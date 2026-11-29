@@ -108,7 +108,7 @@ def lastmod() -> str:
 # SE1: each page's lastmod is the date of the last commit that changed its source (its template, or its section of
 # DOCS.md), written by tools/sitemap_dates.py into sitemap_dates.json. The deploy workflow runs the tool on the full
 # history before the image is built, so the dates are those of the deployed commit; the committed file is the fallback
-# for a deploy by hand. A page the file does not name gets lastmod() above.
+# for a deploy by hand. A page the file does not name gets lastmod() above; a blog post keeps its own date (n145).
 SITEMAP_DATES = HERE / "sitemap_dates.json"
 
 
@@ -131,7 +131,7 @@ def sitemap_xml() -> str:
     dated = {"/blog/" + x["slug"]: x["date"] for x in _BLOG_POSTS}                      # n145: a post's date is its lastmod,
     dated["/blog"] = max(dated.values())                                                # the newest post's is the blog's
     git = page_dates()
-    urls = "".join(f"  <url><loc>{origin}{p}</loc><lastmod>{max(git.get(p, ''), dated.get(p, '')) or d}</lastmod></url>\n"
+    urls = "".join(f"  <url><loc>{origin}{p}</loc><lastmod>{dated.get(p) or git.get(p) or d}</lastmod></url>\n"
                    for p in sitemap_paths())
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 

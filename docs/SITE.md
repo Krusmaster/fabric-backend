@@ -298,7 +298,7 @@ follow `*`, which allows the same paths. To change the lists, edit the tuples in
 `/sitemap.xml` lists `PUBLIC_PAGES` and every docs sub-page (`/docs/facts`, `/docs/answers/...`, `/docs/why`, ...).
 Each `<lastmod>` is the date of the last commit that changed the page's source, its template or its own section of
 `DOCS.md` (`tools/sitemap_dates.py`, which writes `fabric_backend/sitemap_dates.json`; a blog post keeps its own date
-when that is later). The deploy workflow runs the tool on the full history before the image is built; the committed
+and the blog its newest post's, as before). The deploy workflow runs the tool on the full history before the image is built; the committed
 file is the fallback for a deploy by hand, and a page it does not name gets `SITE_LASTMOD` (default 2026-10-25). After
 a successful deploy, `tools/indexnow.py` sends the new and changed URLs to IndexNow; [INDEXING.md](INDEXING.md) has the
 details and the key file.
