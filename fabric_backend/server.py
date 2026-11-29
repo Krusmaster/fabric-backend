@@ -6446,6 +6446,10 @@ def build_app(host: str = "0.0.0.0"):
         return PlainTextResponse(discovery.robots_txt(), headers={"Cache-Control": "public, max-age=86400"})
     app.router.routes.append(Route("/robots.txt", robots))
 
+    async def indexnow_key(_request):                  # SE1: the IndexNow key file, the key and nothing else
+        return PlainTextResponse(discovery.INDEXNOW_KEY, headers={"Cache-Control": "public, max-age=86400"})
+    app.router.routes.append(Route(discovery.indexnow_key_path(), indexnow_key, methods=["GET", "HEAD"]))
+
     async def security_txt(_request):
         return PlainTextResponse(discovery.security_txt(), headers={"Cache-Control": "public, max-age=86400"})
     app.router.routes.append(Route("/.well-known/security.txt", security_txt, methods=["GET", "HEAD"]))

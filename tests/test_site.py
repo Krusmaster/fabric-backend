@@ -455,18 +455,22 @@ def test_server_json_matches_the_package_and_the_card():
     assert sj["name"] == "com.krusgraph/krusgraph" and sj["version"] == version and len(sj["description"]) <= 100
     import fabric_backend
     assert fabric_backend.__version__ == version                                          # the card and serverInfo read this
-    assert sj["remotes"] == [{"type": "streamable-http", "url": "https://krusgraph.com/mcp"}]
+    assert sj["remotes"] == [{"type": "streamable-http", "url": "https://krusgraph.com/mcp/connect"}]   # SE1: clients register there
     from fabric_backend.discovery import DESCRIPTION
     assert sj["description"] == DESCRIPTION
 
 
 def test_ai_crawlers_are_named_in_robots_and_the_full_text_is_one_fetch(client):
     t = client.get("/robots.txt").text
-    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User"):    # n212: answer fetchers read the site
-        assert f"User-agent: {bot}\nDisallow: /mascots\n" in t and t.split(f"User-agent: {bot}\n")[1].split("\n\n")[0].endswith("Allow: /"), bot
-    for bot in ("GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):                       # n212: training crawlers asked out
-        assert f"User-agent: {bot}\n" in t and "Allow: /\n" not in t.split(f"User-agent: {bot}\n")[1].split("\n\n")[0], bot
-    assert t.count("Disallow: /mcp\n") >= 5 and t.strip().endswith("sitemap.xml")
+    from urllib.robotparser import RobotFileParser                                      # SE1: one named group, read as a parser does
+    rp = RobotFileParser()
+    rp.parse(t.splitlines())
+    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "GPTBot", "ClaudeBot"):
+        assert f"User-agent: {bot}\n" in t and rp.can_fetch(bot, "https://krusgraph.test/docs"), bot
+        assert not rp.can_fetch(bot, "https://krusgraph.test/mascots") and not rp.can_fetch(bot, "https://krusgraph.test/mcp"), bot
+    for bot in ("Google-Extended", "CCBot"):                                             # training-only tokens asked out
+        assert f"User-agent: {bot}\n" in t and not rp.can_fetch(bot, "https://krusgraph.test/"), bot
+    assert t.count("Disallow: /mcp\n") == 2 and t.strip().endswith("sitemap.xml")
     full = client.get("/llms-full.txt")
     assert full.status_code == 200 and full.headers["content-type"].startswith("text/plain")
     for marker in ("/docs.md -->", "/start.md -->", "/lovable.md -->", "/privacy.md -->", "## How relationships are inferred", "Snowflake"):

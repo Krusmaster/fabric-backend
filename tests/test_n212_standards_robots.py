@@ -4,8 +4,8 @@
   cybersecurity act, GDPR and Microsoft's publisher requirements; each row links its file and says what is not in
   place; the section never claims a certification, compliance or approval.
 - /trust says in one sentence what robots.txt asks and that it is a request, not a technical block.
-- /robots.txt keeps search engines and the AI answer fetchers in and asks the documented AI training crawlers out of
-  everything; a standard parser reads it that way; /llms.txt and the .md twins are untouched.
+- /robots.txt keeps search engines and the AI answer fetchers in (SE1: GPTBot and ClaudeBot too) and asks the
+  training-only tokens out of everything; a standard parser reads it that way; /llms.txt and the .md twins are untouched.
 - The trust pack has the same rows; the stale "no tool deletes anything" lines are gone; the self-assessment knows the
   incident process.
 """
@@ -67,7 +67,9 @@ def test_trust_says_what_robots_asks_and_that_it_is_a_request(client):
     body = " ".join(crawl.split("\n", 1)[1].split())
     assert body.count(". ") == 0 and body.endswith(".")                 # one sentence
     assert "(/robots.txt)" in crawl and "request" in body and "not a technical block" in body
-    for bot in ("GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):
+    for bot in ("GPTBot", "ClaudeBot"):                                  # SE1: named and let in
+        assert bot in body and bot in discovery.AI_CRAWLERS_LET_IN
+    for bot in ("Google-Extended", "CCBot"):                             # still asked out
         assert bot in body and bot in discovery.AI_TRAINING_CRAWLERS
 
 
@@ -90,11 +92,11 @@ def test_robots_lets_search_and_answer_fetchers_in_and_asks_training_crawlers_ou
     t = client.get("/robots.txt").text
     rp = _parser(t)
     for ua in ("Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "Claude-User",
-               "Claude-SearchBot", "PerplexityBot"):
+               "Claude-SearchBot", "PerplexityBot", "GPTBot", "ClaudeBot"):                  # SE1: GPTBot, ClaudeBot let in
         for path in ("/", "/trust", "/llms.txt", "/docs.md", "/sitemap.xml"):
             assert rp.can_fetch(ua, f"https://krusgraph.test{path}"), (ua, path)
         assert not rp.can_fetch(ua, "https://krusgraph.test/mascots"), ua
-    for ua in ("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent"):
+    for ua in ("Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent"):
         for path in ("/", "/trust", "/llms.txt", "/docs.md"):
             assert not rp.can_fetch(ua, f"https://krusgraph.test{path}"), (ua, path)
     assert "request, not a technical block" in t
@@ -102,16 +104,17 @@ def test_robots_lets_search_and_answer_fetchers_in_and_asks_training_crawlers_ou
 
 
 def test_robots_names_only_documented_agents_and_each_has_its_source():
-    assert set(discovery.AI_ANSWER_FETCHERS).isdisjoint(discovery.AI_TRAINING_CRAWLERS)
+    assert set(discovery.NAMED_CRAWLERS).isdisjoint(discovery.AI_TRAINING_CRAWLERS)
     robots_part = _section(SITE_MD, "## robots.txt and AI crawlers")
-    for bot in discovery.AI_CRAWLERS:
+    for bot in discovery.NAMED_CRAWLERS + discovery.AI_TRAINING_CRAWLERS:
         assert f"`{bot}`" in robots_part, bot
     for host in ("support.claude.com", "developers.openai.com", "developers.google.com", "support.apple.com",
-                 "commoncrawl.org", "developers.facebook.com"):
+                 "commoncrawl.org", "developers.facebook.com", "docs.perplexity.ai", "www.bing.com", "duckduckgo.com"):
         assert host in robots_part, host
-    assert "11 Nov 2026" in robots_part and "**Unverified**" in robots_part
+    assert "29 Nov 2026" in robots_part and "**Unverified**" in robots_part
     rows = [r for r in robots_part.splitlines() if r.startswith("| ") and "---" not in r and "Vendor" not in r]
-    assert sum("Opened" in r for r in rows) + sum("Unverified" in r for r in rows) == len(rows) == 6
+    assert all(("Opened" in r) + ("Search [snippet]" in r) + ("Unverified" in r) == 1 for r in rows)   # SE1: one way each
+    assert len(rows) == 9
 
 
 def test_llms_and_markdown_twins_stay(client):

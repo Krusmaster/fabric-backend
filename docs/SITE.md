@@ -250,32 +250,55 @@ ENTRA_CLIENT_ID=x ENTRA_CLIENT_SECRET=x fabric-backend-server --port 8765`):
   (light), full page, then quantised to 8-bit PNGs. Re-take them after visual changes and look at every one.
 - An axe-core audit (WCAG 2.1 AA + best practices) ran clean on every page in all three variants.
 
-## robots.txt and AI crawlers (n212)
+## robots.txt and AI crawlers (n212, SE1)
 
-The founder's decision, 11 November 2026: the site stays readable by search engines and by the fetchers an AI assistant
-uses when a person asks it a question, and opts out of the crawlers that collect AI training data. The repository stays
-public under the MIT licence; robots.txt covers the website only, and it is a request that well-behaved crawlers follow,
-not a technical block. `/trust` says so in one sentence ("Search engines and AI crawlers"). `/llms.txt`,
-`/llms-full.txt` and the `.md` twins stay as they are.
+The founder's decision of 11 November 2026 (n212) let search engines and AI answer fetchers in and asked AI training
+crawlers out. Round SE1 (29 November 2026; brief approved by the founder: help search engines and AI crawlers find
+krusgraph.com) names twelve crawlers in one allowed group, GPTBot and ClaudeBot among them, and keeps only the four
+tokens their vendors describe as for AI training only asked out. The repository stays public under the MIT licence;
+robots.txt covers the website only, and it is a request that well-behaved crawlers follow, not a technical block.
+`/trust` says so in one sentence ("Search engines and AI crawlers").
 
-`fabric_backend/discovery.py` holds the two lists. `AI_ANSWER_FETCHERS` get their own group with the same rules as `*`,
-so the policy is explicit; `AI_TRAINING_CRAWLERS` share one group with `Disallow: /` (several `User-agent` lines in one
-group, RFC 9309 section 2.2.1). Any crawler not named follows `*`, which includes ordinary search engines such as
-Googlebot, Bingbot and Applebot.
+`fabric_backend/discovery.py` holds the lists. `NAMED_CRAWLERS` (`SEARCH_CRAWLERS`, `AI_ANSWER_FETCHERS`,
+`AI_CRAWLERS_LET_IN`) share one group with several `User-agent` lines (RFC 9309 section 2.2.1) and the same rules as
+`*`: `PRIVATE_PATHS` disallowed, `/mcp/server-card` allowed (listed first, so first-match parsers agree), then
+`Allow: /`. A named group repeats the rules because Bing (and Google) obey only the most specific group.
+`AI_TRAINING_CRAWLERS` share one group with `Disallow: /`. The file ends with a comment naming `/llms.txt` and
+`/llms-full.txt` and the `Sitemap:` line.
 
-Only names from each vendor's own documentation are used. Read 11 November 2026. **Unverified**: the vendor's host
-could not be opened from the session that wrote this (it is outside that session's allowed network); the name and its
-purpose rest on search results that quote the page, marked [snippet]. Re-read each Unverified page before relying on it.
+Private paths: `/mascots`, `/example/`, `/mcp` (with `/mcp/connect`), `/oauth/`, `/consent/`, `/marketplace/`,
+`/workload/v1/`, `/admin/`, `/metrics`, `/check/event`. `/app` is not named on purpose: it answers 404 unless switched on,
+says noindex, and AP1 keeps its address out of robots.txt (`tests/test_ap1_guided_app.py`).
 
-| Vendor | Page | Read | Asked out (training) | Left in (answers, search) |
+To go back to n212 for GPTBot and ClaudeBot: move them from `AI_CRAWLERS_LET_IN` to `AI_TRAINING_CRAWLERS`, put back
+the `/trust` sentence, and change `tests/test_se1_crawlers.py`.
+
+Only tokens from each vendor's own documentation are used. **Opened** = the page was read in full from the session.
+**Search** = the vendor's host was outside that session's network, and the token and its purpose rest on a web search
+limited to the vendor's own domain, whose result quoted the page [snippet]; re-read those pages before relying on them.
+
+| Vendor | Page | Read | Asked out (training) | Let in |
 | --- | --- | --- | --- | --- |
-| Anthropic | https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler | Opened, 11 Nov 2026 | `ClaudeBot`: content that may contribute to training | `Claude-User` (a person's question), `Claude-SearchBot` (search quality) |
-| OpenAI | https://developers.openai.com/api/docs/bots | **Unverified** [snippet] (developers.openai.com not reachable) | `GPTBot`: training | `OAI-SearchBot` (ChatGPT search), `ChatGPT-User` (a person's request; OpenAI says robots.txt may not apply to it) |
-| Google | https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers | **Unverified** [snippet] (developers.google.com not reachable) | `Google-Extended`: a robots.txt token, no own crawler; covers Gemini training and grounding; no effect on Search | Googlebot, via `*` |
-| Apple | https://support.apple.com/en-us/119829 | **Unverified** [snippet] (support.apple.com not reachable) | `Applebot-Extended`: a token for training Apple's foundation models | Applebot, via `*` |
-| Common Crawl | https://commoncrawl.org/ccbot | **Unverified** [snippet] (commoncrawl.org not reachable) | `CCBot`: builds the open web crawl, widely used to train models | none |
-| Meta | https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/ | **Unverified** [snippet] (developers.facebook.com not reachable) | `Meta-ExternalAgent`: training and indexing for AI | `facebookexternalhit` (link previews), via `*` |
+| Anthropic | https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler | Opened, 29 Nov 2026 (and 11 Nov 2026) | none | `ClaudeBot` (training), `Claude-User` (a person's question), `Claude-SearchBot` (search quality) |
+| OpenAI | https://developers.openai.com/api/docs/bots | Search [snippet], 29 Nov 2026 (developers.openai.com not reachable) | none | `GPTBot` (training), `OAI-SearchBot` (ChatGPT search), `ChatGPT-User` (a person's request; OpenAI says robots.txt may not apply to it) |
+| Perplexity | https://docs.perplexity.ai/docs/resources/perplexity-crawlers | Search [snippet], 29 Nov 2026 (docs.perplexity.ai not reachable) | none | `PerplexityBot` (search; not for foundation models), `Perplexity-User` (a person's question; generally ignores robots.txt) |
+| Google | https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers | Search [snippet], 29 Nov 2026 (developers.google.com not reachable) | `Google-Extended`: a control token, Gemini training and grounding; no effect on Search | `Googlebot` |
+| Microsoft | https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0 | Search [snippet], 29 Nov 2026 (www.bing.com not reachable) | none | `Bingbot` (obeys only the most specific group) |
+| Apple | https://support.apple.com/en-us/119829 | Search [snippet], 29 Nov 2026 (support.apple.com not reachable) | `Applebot-Extended`: controls training on what Applebot crawled; crawls nothing itself | `Applebot` (Spotlight, Siri, Safari) |
+| DuckDuckGo | https://duckduckgo.com/duckduckbot | Search [snippet], 29 Nov 2026 (duckduckgo.com not reachable) | none | `DuckDuckBot` |
+| Common Crawl | https://commoncrawl.org/ccbot | **Unverified** [snippet], 11 Nov 2026 | `CCBot`: the open crawl, widely used to train models | none |
+| Meta | https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/ | **Unverified** [snippet], 11 Nov 2026 | `Meta-ExternalAgent`: training and indexing for AI | `facebookexternalhit` (link previews), via `*` |
 
-Not named: PerplexityBot, Bingbot and DuckAssistBot had their own Allow groups before n212; they were dropped because
-their vendors' pages were not read in n212, and they follow `*`, which allows the same paths. To change the lists, edit
-the two tuples and `tests/test_n212_standards_robots.py`.
+Not named: `DuckAssistBot`, `OAI-AdsBot`, `Claude-Agent`, Bing's preview agents and Google's other crawlers; they
+follow `*`, which allows the same paths. To change the lists, edit the tuples in `discovery.py` and
+`tests/test_se1_crawlers.py`.
+
+## Sitemap dates and IndexNow (SE1)
+
+`/sitemap.xml` lists `PUBLIC_PAGES` and every docs sub-page (`/docs/facts`, `/docs/answers/...`, `/docs/why`, ...).
+Each `<lastmod>` is the date of the last commit that changed the page's source, its template or its own section of
+`DOCS.md` (`tools/sitemap_dates.py`, which writes `fabric_backend/sitemap_dates.json`; a blog post keeps its own date
+when that is later). The deploy workflow runs the tool on the full history before the image is built; the committed
+file is the fallback for a deploy by hand, and a page it does not name gets `SITE_LASTMOD` (default 2026-10-25). After
+a successful deploy, `tools/indexnow.py` sends the new and changed URLs to IndexNow; [INDEXING.md](INDEXING.md) has the
+details and the key file.
