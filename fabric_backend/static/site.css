@@ -1889,3 +1889,8 @@ a.chip:hover{text-decoration:underline}
 .why-more{margin:16px 0 0;font-weight:600}
 @media (max-width:1000px){.why-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.why-list{grid-template-columns:1fr}}
+/* DW1: the docs explainer films: one short line over each player, a heading over a page's second or third film */
+.dw-film{margin:4px 0 28px}
+.dw-film .dw-film-h{margin:28px 0 4px;font-size:18px}
+.dw-film .dw-film-line{margin:0 0 10px;color:var(--muted)}
+.dw-film .so-film{margin:0}

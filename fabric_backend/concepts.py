@@ -572,6 +572,10 @@ def _pipeline_words() -> str:
     doc = " ".join(pipeline.__doc__.split())
     if "create_pipeline creates it" not in doc or "no tool runs or schedules it" not in doc:   # the words below are the module's own
         raise ValueError("pipeline.py no longer says how its pipeline is made")
+    from . import tool_status as ts                      # DW1: the same words as tool_status.short() and the Answers facts
+    if ts.short("create_pipeline") == "created live":
+        return ("created live and run in Fabric on 7 November 2026; create_pipeline creates it (dry run by default), "
+                "export_item_definitions gives it as files, no tool runs or schedules it")
     return ("draft; create_pipeline creates it (dry run by default; not yet created live), export_item_definitions gives it as "
             "files, no tool runs or schedules it")
 
@@ -579,7 +583,8 @@ def _pipeline_words() -> str:
 def outputs() -> list[tuple[str, str, str]]:
     """(name, mark, words) for each thing the plan becomes, in the order of the diagram."""
     out = [(n, *mark(t)) for n, t in OUTPUTS]
-    out.insert(6, ("Pipeline: silver, gold, then the check", "draft", _pipeline_words()))
+    words = _pipeline_words()
+    out.insert(6, ("Pipeline: silver, gold, then the check", "live" if words.startswith("created live") else "draft", words))
     return out
 
 
