@@ -17,3 +17,4 @@ TikTok) and 16:9 (YouTube and the docs). Each film has its own folder, `<slug>/k
 | `from-business-to-builder/` | a business person without SQL: keys, joins and doubled totals | /docs/concepts/the-short-version |
 | `apis-through-mcp/` | an API for GraphQL on OneLake, built and queried from any MCP client | /docs/build-from-a-plan/use-with-lovable |
 | `claude-and-krusgraph-under-the-hood/` | how an MCP client signs in and calls Krusgraph | /docs/answers/what-is-an-mcp-server-for-microsoft-fabric |
+| `why-a-graph/` | why the plan is a graph and the API is GraphQL; Fabric's API for GraphQL needs its relationships (added 2026-11-29, round GQ1; footnote cites Brito, Mombach & Valente, SANER 2019) | /docs/concepts/how-krusgraph-uses-graph-theory |
