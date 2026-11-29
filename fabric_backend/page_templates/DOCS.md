@@ -497,6 +497,10 @@ synthetic sample: the suggestion, its data check and the decision that stays you
 **Under the hood: the algorithms.** In 49 seconds: shortest and safest join paths, roles by degree, and one active path per pair. [Film](/static/media/krusgraph-docs-graph-algorithms.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
+<!-- figure:docs-film-why-a-graph -->
+**Why a graph, and why GraphQL.** In 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs. [Film](/static/media/krusgraph-docs-why-a-graph.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 ### Ontologies
 
 <!-- figure:docs-film-ontologies -->

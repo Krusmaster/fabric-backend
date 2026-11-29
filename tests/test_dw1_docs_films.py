@@ -22,12 +22,14 @@ SLUGS = ["the-short-version", "how-relationships-are-inferred", "review-check-th
          "security", "what-is-mcp"]
 # PB1 (29 November 2026): three newer films, each a page's second film (tests/test_pb1_new_docs_films.py)
 PB1 = ["from-business-to-builder", "apis-through-mcp", "under-the-hood"]
-SLUGS = SLUGS + PB1
+# GQ1 (29 November 2026): "Why a graph, and why GraphQL", the graph theory page's third film (tests/test_gq1_why_a_graph_film.py)
+GQ1 = ["why-a-graph"]
+SLUGS = SLUGS + PB1 + GQ1
 # the page of each film (PRODUCT_NAME=Krusgraph), in the order the films appear on it
 PAGES = {
     "/docs/concepts/the-short-version": ["the-short-version", "from-business-to-builder"],
     "/docs/concepts/how-relationships-are-inferred": ["how-relationships-are-inferred"],
-    "/docs/concepts/how-krusgraph-uses-graph-theory": ["graph-theory", "graph-algorithms"],
+    "/docs/concepts/how-krusgraph-uses-graph-theory": ["graph-theory", "graph-algorithms", "why-a-graph"],
     "/docs/concepts/ontologies": ["ontologies"],
     "/docs/concepts/data-products": ["data-products"],
     "/docs/explore-and-check/review-check-then-create": ["review-check-then-create", "verify-what-was-built"],
@@ -42,7 +44,7 @@ PAGES = {
 HEADINGS = {"verify-what-was-built": "After the build: verify", "graph-algorithms": "Under the hood: the algorithms",
             "data-agent": "The data agent", "lineage-and-drift": "Before a change: lineage and drift",
             "from-business-to-builder": "From business to builder", "apis-through-mcp": "The API from any MCP client",
-            "under-the-hood": "Under the hood: a call from Claude"}
+            "under-the-hood": "Under the hood: a call from Claude", "why-a-graph": "Why a graph, and why GraphQL"}
 # what each film's VTT says first and last (converted from its SRT)
 FIRST = {"the-short-version": "Krusgraph starts from your tables,", "verify-what-was-built": "You built it.",
          "graph-algorithms": "Tables are nodes.", "what-is-mcp": "What is an MCP server"}
@@ -65,7 +67,7 @@ def _films(art: str) -> list[tuple[str, str]]:
 
 
 def test_seventeen_films_each_on_one_page():
-    assert [f["slug"] for f in pages.DOCS_FILMS] == SLUGS and len(SLUGS) == 17 + len(PB1)
+    assert [f["slug"] for f in pages.DOCS_FILMS] == SLUGS and len(SLUGS) == 17 + len(PB1) + len(GQ1)
     assert sorted(s for ss in PAGES.values() for s in ss) == sorted(SLUGS)
     for f in pages.DOCS_FILMS:
         assert f["slug"] in PAGES[f["page"]], f["slug"]
@@ -145,7 +147,7 @@ def test_the_files_are_served_small_and_ready_to_stream(client):
             r = client.get(f"/static/media/{name}", headers={"Range": "bytes=0-1023"})
             assert r.status_code in (200, 206) and r.headers["content-type"].startswith(kind), name
         mp4 = MEDIA / f"krusgraph-docs-{slug}.mp4"
-        limit = 5 if slug in PB1 else 4                                     # PB1's masters are 3.5 to 4.7 MB
+        limit = 5 if slug in PB1 + GQ1 else 4                               # PB1's and GQ1's masters are 3.5 to 4.7 MB
         assert mp4.stat().st_size < limit * 1024 * 1024, slug              # the masters copied unchanged, 2.3 to 3.8 MB
         head = mp4.read_bytes()[:64 * 1024]
         assert 0 <= head.find(b"moov") < head.find(b"mdat"), slug          # faststart: metadata first
@@ -154,14 +156,14 @@ def test_the_files_are_served_small_and_ready_to_stream(client):
     # no third party's name in a file name (tests/test_n183_site.py): the Lovable film is "app-on-onelake"
     assert not [p.name for p in MEDIA.glob("krusgraph-docs-*") if "lovable" in p.name]
     total = sum((MEDIA / f"krusgraph-docs-{s}.mp4").stat().st_size for s in SLUGS)
-    assert total < 70 * 1024 * 1024, total
+    assert total < 75 * 1024 * 1024, total
 
 
 @pytest.mark.parametrize("slug", SLUGS)
 def test_the_vtt_tracks_are_converted_from_the_srt(client, slug):
     vtt = client.get(f"/static/media/krusgraph-docs-{slug}.en.vtt").text
     cues = re.findall(r"^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$", vtt, re.M)
-    assert vtt.startswith("WEBVTT\n\n") and 8 <= len(cues) <= 15 and vtt.count(" --> ") == len(cues)
+    assert vtt.startswith("WEBVTT\n\n") and 8 <= len(cues) <= 16 and vtt.count(" --> ") == len(cues)
     assert not re.search(r"^\d+$", vtt, re.M)                                 # no SRT cue numbers left
     assert all(a < b for a, b in cues) and all(cues[i][1] <= cues[i + 1][0] for i in range(len(cues) - 1))
     assert "Krusgraph. Count first." in vtt
