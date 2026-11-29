@@ -14,3 +14,13 @@ and the skill and command frontmatter in CI. The package is not published yet; `
 it is submitted as a plugin bundle next to the connector when the maintainer decides to.
 
 Details, requirements and data handling: `krusgraph/README.md`.
+
+`krusgraph-data-architecture/` is a second plugin with one skill and no connector: `krusgraph-data-architecture`,
+reference knowledge about how SAP, Dynamics 365, Salesforce and Younium tables relate, generated from the knowledge
+packs by `python -m fabric_backend.skill_reference --write` (a test fails when it differs from the packs). The `krusgraph`
+plugin carries the same skill as a generated copy. `docs/DATA-ARCHITECTURE-SKILL.md` covers installing it in Claude
+Code, claude.ai and the Claude API.
+
+`../.claude-plugin/marketplace.json` lists both plugins, so `/plugin marketplace add Krusmaster/fabric-backend` finds
+them. Validate it with `claude plugin validate --strict .` from the repository root. Adding the marketplace is the
+user's step; nothing is submitted to Anthropic's directory.
