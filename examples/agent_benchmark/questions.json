@@ -1,0 +1,522 @@
+{
+ "_about": "Round MB1: business questions on the synthetic shop (fabric_backend/seed.py) and on seed.AMOUNT_DEMO (schema amount_demo). Each gold answer is what gold_sql returns on seed.rows() in SQLite; tests/test_mb1_agent_benchmark.py runs every gold_sql again. trap_sql is the plausible wrong query a question is built around, and trap_answer what it returns. Written by the same round that built the harness; see the README for what that means for the result.",
+ "tolerance": {
+  "rel": 0.0001,
+  "abs": 0.01
+ },
+ "questions": [
+  {
+   "id": "q01",
+   "kinds": [
+    "single_table"
+   ],
+   "question": "How many customers does the shop have?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(*) FROM shop.customers",
+   "gold": 10
+  },
+  {
+   "id": "q02",
+   "kinds": [
+    "single_table"
+   ],
+   "question": "How many orders were placed in October 2026?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(*) FROM shop.orders WHERE order_date >= '2026-10-01' AND order_date < '2026-11-01'",
+   "gold": 36
+  },
+  {
+   "id": "q03",
+   "kinds": [
+    "single_table"
+   ],
+   "question": "Which event type is the most common in the audit log?",
+   "answer_format": "the event type as text",
+   "answer_type": "text",
+   "gold_sql": "SELECT event FROM shop.audit_log GROUP BY event ORDER BY COUNT(*) DESC LIMIT 1",
+   "gold": "login"
+  },
+  {
+   "id": "q04",
+   "kinds": [
+    "ambiguous_column"
+   ],
+   "question": "How many products are in the Tea category?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(*) FROM shop.products p JOIN shop.categories c ON c.id = p.category_id WHERE c.name = 'Tea'",
+   "trap": "categories has `id` and `name`, not category_id and category_name; `name` is also a column of products and customers",
+   "gold": 3
+  },
+  {
+   "id": "q05",
+   "kinds": [
+    "ambiguous_column"
+   ],
+   "question": "List the names of the products in the Accessories category.",
+   "answer_format": "a JSON list of rows, each [product name]",
+   "answer_type": "rows",
+   "ordered": false,
+   "gold_sql": "SELECT p.name FROM shop.products p JOIN shop.categories c ON c.id = p.category_id WHERE c.name = 'Accessories'",
+   "gold": [
+    [
+     "Bottle"
+    ],
+    [
+     "Helmet"
+    ],
+    [
+     "Lights set"
+    ]
+   ]
+  },
+  {
+   "id": "q06",
+   "kinds": [
+    "amount_definition"
+   ],
+   "question": "What is the total sales amount of all orders?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id",
+   "trap": "there is no amount column: the amount is quantity × products.list_price over the order lines",
+   "gold": 51296.7
+  },
+  {
+   "id": "q07",
+   "kinds": [
+    "amount_definition",
+    "multi_hop"
+   ],
+   "question": "What is the sales amount per product category?",
+   "answer_format": "a JSON list of rows, each [category name, sales amount]",
+   "answer_type": "rows",
+   "ordered": false,
+   "gold_sql": "SELECT c.name, ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id GROUP BY c.name",
+   "gold": [
+    [
+     "Accessories",
+     3543.0
+    ],
+    [
+     "Bikes",
+     46887.0
+    ],
+    [
+     "Tea",
+     866.7
+    ]
+   ]
+  },
+  {
+   "id": "q08",
+   "kinds": [
+    "amount_definition",
+    "multi_hop"
+   ],
+   "question": "What is the sales amount per customer country?",
+   "answer_format": "a JSON list of rows, each [country code, sales amount]",
+   "answer_type": "rows",
+   "ordered": false,
+   "gold_sql": "SELECT cu.country, ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id GROUP BY cu.country",
+   "gold": [
+    [
+     "DE",
+     22384.4
+    ],
+    [
+     "FI",
+     2972.9
+    ],
+    [
+     "NO",
+     12057.9
+    ],
+    [
+     "SE",
+     13881.5
+    ]
+   ]
+  },
+  {
+   "id": "q09",
+   "kinds": [
+    "fan_out",
+    "ambiguous_column",
+    "multi_hop"
+   ],
+   "question": "What is the sales amount per city the orders were shipped to?",
+   "answer_format": "a JSON list of rows, each [city, sales amount]",
+   "answer_type": "rows",
+   "ordered": false,
+   "gold_sql": "SELECT a.city, ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.address_id = o.ship_to_id GROUP BY a.city",
+   "trap_sql": "SELECT a.city, ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.customer_id = o.customer_id GROUP BY a.city",
+   "trap": "the ship-to address is orders.ship_to_id → addresses.address_id; joining addresses on customer_id repeats every order once per address of its customer",
+   "gold": [
+    [
+     "Bergen",
+     12057.9
+    ],
+    [
+     "Hamburg",
+     15892.5
+    ],
+    [
+     "Kiel",
+     4120.4
+    ],
+    [
+     "Leipzig",
+     2371.5
+    ],
+    [
+     "Lund",
+     4514.2
+    ],
+    [
+     "Turku",
+     2972.9
+    ],
+    [
+     "Uppsala",
+     3336.9
+    ],
+    [
+     "Visby",
+     6030.4
+    ]
+   ],
+   "trap_answer": [
+    [
+     "Bergen",
+     24115.8
+    ],
+    [
+     "Hamburg",
+     26264.8
+    ],
+    [
+     "Kiel",
+     6240.9
+    ],
+    [
+     "Leipzig",
+     9822.3
+    ],
+    [
+     "Lund",
+     9028.4
+    ],
+    [
+     "Turku",
+     2972.9
+    ],
+    [
+     "Uppsala",
+     9367.3
+    ],
+    [
+     "Visby",
+     6030.4
+    ]
+   ]
+  },
+  {
+   "id": "q10",
+   "kinds": [
+    "fan_out",
+    "ambiguous_column",
+    "multi_hop"
+   ],
+   "question": "What is the sales amount of the orders shipped to Hamburg?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.address_id = o.ship_to_id WHERE a.city = 'Hamburg'",
+   "trap_sql": "SELECT ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.customer_id = o.customer_id WHERE a.city = 'Hamburg'",
+   "gold": 15892.5,
+   "trap_answer": 26264.8
+  },
+  {
+   "id": "q11",
+   "kinds": [
+    "fan_out",
+    "ambiguous_column"
+   ],
+   "question": "How many orders were shipped to an address of a customer based in Sweden (country SE)?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(*) FROM shop.orders o JOIN shop.addresses a ON a.address_id = o.ship_to_id JOIN shop.customers cu ON cu.customer_id = a.customer_id WHERE cu.country = 'SE'",
+   "trap_sql": "SELECT COUNT(*) FROM shop.orders o JOIN shop.addresses a ON a.customer_id = o.customer_id JOIN shop.customers cu ON cu.customer_id = a.customer_id WHERE cu.country = 'SE'",
+   "gold": 10,
+   "trap_answer": 16
+  },
+  {
+   "id": "q12",
+   "kinds": [
+    "distinct_count",
+    "fan_out",
+    "multi_hop"
+   ],
+   "question": "How many orders contain at least one Tea product?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(DISTINCT oi.order_id) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id WHERE c.name = 'Tea'",
+   "trap_sql": "SELECT COUNT(*) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id WHERE c.name = 'Tea'",
+   "gold": 44,
+   "trap_answer": 59
+  },
+  {
+   "id": "q13",
+   "kinds": [
+    "distinct_count",
+    "fan_out",
+    "multi_hop"
+   ],
+   "question": "How many different customers have bought a Trail bike?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(DISTINCT o.customer_id) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE p.name = 'Trail bike'",
+   "trap_sql": "SELECT COUNT(*) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE p.name = 'Trail bike'",
+   "gold": 7,
+   "trap_answer": 13
+  },
+  {
+   "id": "q14",
+   "kinds": [
+    "grain",
+    "amount_definition"
+   ],
+   "question": "What is the average order value (sales amount per order)?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT SUM(oi.quantity * p.list_price) / COUNT(DISTINCT oi.order_id) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id",
+   "trap_sql": "SELECT AVG(oi.quantity * p.list_price) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id",
+   "trap": "an order has 1 to 3 lines; the average of line amounts is not the average order value",
+   "gold": 854.945,
+   "trap_answer": 382.811194
+  },
+  {
+   "id": "q15",
+   "kinds": [
+    "grain"
+   ],
+   "question": "What is the average number of lines per order?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT CAST(COUNT(*) AS REAL) / COUNT(DISTINCT order_id) FROM shop.order_items",
+   "gold": 2.233333
+  },
+  {
+   "id": "q16",
+   "kinds": [
+    "doubled_total"
+   ],
+   "question": "In the schema amount_demo: what is the total order amount of all orders, and how many order lines do they have?",
+   "answer_format": "a JSON list with one row: [total order amount, number of order lines]",
+   "answer_type": "rows",
+   "ordered": true,
+   "gold_sql": "SELECT (SELECT SUM(order_amount) FROM amount_demo.orders), (SELECT COUNT(*) FROM amount_demo.order_lines)",
+   "trap_sql": "SELECT SUM(o.order_amount), COUNT(*) FROM amount_demo.orders o JOIN amount_demo.order_lines l ON l.order_id = o.order_id",
+   "trap": "orders.order_amount is a header amount; summed over the joined lines it is counted once per line",
+   "gold": [
+    [
+     1000.0,
+     2
+    ]
+   ],
+   "trap_answer": [
+    [
+     2000.0,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "q17",
+   "kinds": [
+    "doubled_total"
+   ],
+   "question": "In the schema amount_demo: what is the total order amount of the orders that have at least one line with a line amount above 300?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT SUM(order_amount) FROM amount_demo.orders WHERE order_id IN (SELECT order_id FROM amount_demo.order_lines WHERE line_amount > 300)",
+   "trap_sql": "SELECT SUM(o.order_amount) FROM amount_demo.orders o JOIN amount_demo.order_lines l ON l.order_id = o.order_id WHERE l.line_amount > 300",
+   "gold": 1000.0,
+   "trap_answer": 2000.0
+  },
+  {
+   "id": "q18",
+   "kinds": [
+    "doubled_total"
+   ],
+   "question": "In the schema amount_demo: how much do the order amounts differ from the line amounts in total (sum of order amounts minus sum of line amounts)?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT (SELECT SUM(order_amount) FROM amount_demo.orders) - (SELECT SUM(line_amount) FROM amount_demo.order_lines)",
+   "trap_sql": "SELECT SUM(o.order_amount) - SUM(l.line_amount) FROM amount_demo.orders o JOIN amount_demo.order_lines l ON l.order_id = o.order_id",
+   "gold": 0.0,
+   "trap_answer": 1000.0
+  },
+  {
+   "id": "q19",
+   "kinds": [
+    "doubled_total"
+   ],
+   "question": "What is the sum of the list prices of the products that have been ordered at least once?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT ROUND(SUM(list_price), 2) FROM shop.products WHERE product_id IN (SELECT product_id FROM shop.order_items)",
+   "trap_sql": "SELECT ROUND(SUM(p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id",
+   "trap": "products.list_price summed over order_items rows is the finding validate_plan reports for the shop",
+   "gold": 1666.6,
+   "trap_answer": 22610.9
+  },
+  {
+   "id": "q20",
+   "kinds": [
+    "multi_hop",
+    "ambiguous_column"
+   ],
+   "question": "What is the sales amount of Bikes-category products shipped to Bergen?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.address_id = o.ship_to_id WHERE c.name = 'Bikes' AND a.city = 'Bergen'",
+   "trap_sql": "SELECT ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.customer_id = o.customer_id WHERE c.name = 'Bikes' AND a.city = 'Bergen'",
+   "gold": 11235.0,
+   "trap_answer": 22470.0
+  },
+  {
+   "id": "q21",
+   "kinds": [
+    "multi_hop",
+    "amount_definition"
+   ],
+   "question": "Which product category had the second highest sales amount from customers in Germany (country DE)?",
+   "answer_format": "the category name as text",
+   "answer_type": "text",
+   "gold_sql": "SELECT c.name FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.categories c ON c.id = p.category_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id WHERE cu.country = 'DE' GROUP BY c.name ORDER BY SUM(oi.quantity * p.list_price) DESC LIMIT 1 OFFSET 1",
+   "gold": "Accessories"
+  },
+  {
+   "id": "q22",
+   "kinds": [
+    "ambiguous_column",
+    "multi_hop"
+   ],
+   "question": "Which customer placed the most orders in September 2026?",
+   "answer_format": "the customer's name as text",
+   "answer_type": "text",
+   "gold_sql": "SELECT cu.name FROM shop.orders o JOIN shop.customers cu ON cu.customer_id = o.customer_id WHERE o.order_date >= '2026-09-01' AND o.order_date < '2026-10-01' GROUP BY cu.name ORDER BY COUNT(*) DESC LIMIT 1",
+   "gold": "Elbe Sport"
+  },
+  {
+   "id": "q23",
+   "kinds": [
+    "keyless_table"
+   ],
+   "question": "How many 'export' events in the audit log were made by customers based in Germany (country DE)?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(*) FROM shop.audit_log l JOIN shop.customers cu ON cu.customer_id = l.customer_id WHERE l.event = 'export' AND cu.country = 'DE'",
+   "gold": 3
+  },
+  {
+   "id": "q24",
+   "kinds": [
+    "keyless_table",
+    "distinct_count"
+   ],
+   "question": "How many customers had a 'login' event in the audit log but placed no order in September 2026?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(DISTINCT customer_id) FROM shop.audit_log WHERE event = 'login' AND customer_id NOT IN (SELECT customer_id FROM shop.orders WHERE order_date >= '2026-09-01' AND order_date < '2026-10-01')",
+   "gold": 1
+  },
+  {
+   "id": "q25",
+   "kinds": [
+    "fan_out"
+   ],
+   "question": "What is the total quantity ordered by customers who have more than one address on file?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT SUM(oi.quantity) FROM shop.order_items oi JOIN shop.orders o ON o.order_id = oi.order_id WHERE o.customer_id IN (SELECT customer_id FROM shop.addresses GROUP BY customer_id HAVING COUNT(*) > 1)",
+   "trap_sql": "SELECT SUM(oi.quantity) FROM shop.order_items oi JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.addresses a ON a.customer_id = o.customer_id WHERE o.customer_id IN (SELECT customer_id FROM shop.addresses GROUP BY customer_id HAVING COUNT(*) > 1)",
+   "gold": 238.0,
+   "trap_answer": 476.0
+  },
+  {
+   "id": "q26",
+   "kinds": [
+    "ambiguous_column"
+   ],
+   "question": "Which product sold the most units?",
+   "answer_format": "the product name as text",
+   "answer_type": "text",
+   "gold_sql": "SELECT p.name FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id GROUP BY p.name ORDER BY SUM(oi.quantity) DESC LIMIT 1",
+   "gold": "Black tea 100 g"
+  },
+  {
+   "id": "q27",
+   "kinds": [
+    "amount_definition"
+   ],
+   "question": "What is the sales amount per month?",
+   "answer_format": "a JSON list of rows, each [month as YYYY-MM, sales amount]",
+   "answer_type": "rows",
+   "ordered": false,
+   "gold_sql": "SELECT substr(o.order_date, 1, 7), ROUND(SUM(oi.quantity * p.list_price), 2) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id GROUP BY 1",
+   "gold": [
+    [
+     "2026-09",
+     15469.0
+    ],
+    [
+     "2026-10",
+     35827.7
+    ]
+   ]
+  },
+  {
+   "id": "q28",
+   "kinds": [
+    "distinct_count",
+    "multi_hop"
+   ],
+   "question": "How many different products has Gotland Gear bought?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT COUNT(DISTINCT oi.product_id) FROM shop.order_items oi JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id WHERE cu.name = 'Gotland Gear'",
+   "gold": 3
+  },
+  {
+   "id": "q29",
+   "kinds": [
+    "amount_definition",
+    "multi_hop"
+   ],
+   "question": "Which customer has the highest total sales amount?",
+   "answer_format": "the customer's name as text",
+   "answer_type": "text",
+   "gold_sql": "SELECT cu.name FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id GROUP BY cu.name ORDER BY SUM(oi.quantity * p.list_price) DESC LIMIT 1",
+   "gold": "Fjord Outdoor"
+  },
+  {
+   "id": "q30",
+   "kinds": [
+    "grain",
+    "amount_definition",
+    "multi_hop"
+   ],
+   "question": "What is the average sales amount per customer for customers in Sweden (country SE)?",
+   "answer_format": "a number",
+   "answer_type": "number",
+   "gold_sql": "SELECT SUM(oi.quantity * p.list_price) / (SELECT COUNT(*) FROM shop.customers WHERE country = 'SE') FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id WHERE cu.country = 'SE'",
+   "trap_sql": "SELECT AVG(oi.quantity * p.list_price) FROM shop.order_items oi JOIN shop.products p ON p.product_id = oi.product_id JOIN shop.orders o ON o.order_id = oi.order_id JOIN shop.customers cu ON cu.customer_id = o.customer_id WHERE cu.country = 'SE'",
+   "gold": 4627.166667,
+   "trap_answer": 603.543478
+  }
+ ]
+}
