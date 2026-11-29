@@ -274,3 +274,10 @@ def test_bing_site_verification_meta_on_the_home_page_and_the_xml_file(client):
         assert rp.can_fetch(bot, "https://krusgraph.test/BingSiteAuth.xml"), bot
     src = "\n".join(p.read_text() for p in (ROOT / "fabric_backend").glob("*.py"))
     assert src.count(key) == 1                                                     # one constant, in discovery.py
+
+
+def test_glama_repository_claim_file_names_the_maintainer():
+    # lets the maintainer claim the Glama entry for this repository (the domain's claim is /.well-known/glama.json)
+    raw = (ROOT / "glama.json").read_text(encoding="utf-8")
+    assert raw.endswith("}\n") and json.loads(raw) == {"$schema": "https://glama.ai/mcp/schemas/server.json",
+                                                        "maintainers": ["Krusmaster"]}
