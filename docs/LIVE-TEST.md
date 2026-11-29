@@ -461,6 +461,31 @@ for `shop_report` while the product's report is `shop_overview`.
 **Left in the workspace `demo`** (not deleted): `shop_ontology_2`, `shop_api_2`, and whatever step 5 created of
 `shop_pipeline`, `shop_model` and `shop_agent`.
 
+## 29 Nov 2026 VF1: verify_build over a whole data product, with the verify card
+
+The founder's run of 29 November 2026, about 12:15 CET, in Claude against the hosted service: the workspace `demo`, the
+lakehouse `demo_lh`, the schema `shop` (synthetic data only). Recorded by round VF1 from the founder's report of the
+answer: what it shows, nothing more. No endpoint, workspace id or item id is written here.
+
+| # | Tool and inputs | What a user sees | Result |
+| --- | --- | --- | --- |
+| 1 | `start` | the workspaces listed; `demo_lh` found, with 7 schemas | as expected |
+| 2 | `verify_build` with `items` {ontology: `shop_ontology_2`, api: `shop_api_2`, semantic_model: `shop_model_film`, pipeline: `shop_pipeline`, report: `shop_overview`} | "8 items: 3 verified, 4 differ, 1 not checked". **Verified:** `shop_overview` (report): 6 visuals, the figures Units = 324, Orders = 60 and Order lines = 134 counted again from the rows, no doubled total; `shop_ontology_2`: 7 entity types (5 with a key), 7 relationship types, 14 data bindings; `shop_api_2`: 7 types, 14 relationships. **Differ:** `shop_model_film`: its definition as the dry run, but never refreshed; `shop_pipeline`: never run; the notebooks `silver_shop` and `gold_shop`: built by an earlier version of Krusgraph (their plan id and comment lines differ). **Not checked:** `shop_pipeline_check`: the call's time budget ran out (the call took 47.4 s against a budget of 45 s) | the first live run of `verify_build` over a whole product of five kinds at once. The differences are real ones: a model never refreshed, a pipeline never run, two notebooks of an earlier version; none was planted |
+| 3 | The verify card's data (round SC2) in the same answer | the `verify` block with the head "Some differ" and one plain `line` per item | present live: the first live record of the SC2 card's data. The picture itself in Claude is not recorded here |
+
+**What round VF1 changed after this run** (unit-tested only, not yet run live): the card's sentence for the item not
+checked read "Krusgraph for this item alone reads it" (a tool name swapped for the product's name) and now reads
+"Check this item on its own to read it"; a notebook whose only differences are ones a version change writes (a comment,
+the plan id, a parameter later versions add) keeps the state "differs" but is said apart: "Built by an earlier version
+— update in place" with a neutral icon, counted apart in the summary ("2 built by an earlier version"), its differences
+still under Show details; and verify_build reads the items' definitions side by side, each once per call (the pipeline's
+definition and its check notebook were read three times, the item list three times), with the report compared last. The
+time budget is still 45 s.
+
+**Not tested live in this run, so not claimed.** The "from the card" note to Claude (round SC2: it needs a button press
+in a card in Claude); `match_records` (off by default); the demo capacity on demand (round CA1: not yet switched on).
+No fix offered was applied: `shop_model_film` is still not refreshed and `shop_pipeline` not run. No speed is claimed.
+
 ## Change by chat (LFD) live run
 
 *Written by round LFD9, 25 November 2026. Not run yet.* For the maintainer, in the demo workspace `demo`, synthetic data

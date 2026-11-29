@@ -108,9 +108,9 @@ def test_the_text_lines_and_notes_stay_for_clients_without_the_picture():
 def test_the_cards_budget_is_raised_only_by_what_the_picture_needs():
     from fabric_backend import mcp_apps_verify
     added = len(mcp_apps_verify.JS) + len(mcp_apps_verify.CSS)
-    assert added < 9_000
+    assert added < 9_400                                           # VF1: + the neutral earlier-version row (was 9_000)
     sizes = [len(h) for h in (mcp_apps.card_html(), mcp_apps_review.card_html(), mcp_apps_build.card_html())]
-    assert max(sizes) < 143_000                                    # tests/test_n170_card_pictures.py: 134_000 before SC2
+    assert max(sizes) < 143_600                                    # tests/test_n170_card_pictures.py: 134_000 before SC2; VF1: 143_000 before the earlier-version row
 
 
 # ------------------------------------------------------------------ 1. the picture in Chromium -------------------------

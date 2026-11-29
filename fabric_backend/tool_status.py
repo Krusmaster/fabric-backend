@@ -164,7 +164,8 @@ _RAW = {
                         "unit tests (Fabric replaced by a test double); not run against Fabric"),   # CA1
     "verify_build": (HOSTED, READS, _NO, "unit tests (definitions, rows and Power BI answers replaced by test doubles); "
                      "run live on 26 November 2026: verified, a real differs at relationship level, and not checked with "
-                     "its reason"),   # n229
+                     "its reason; over a whole data product of 8 items on 29 November 2026, with the verify card's "
+                     "picture data present"),   # n229, VF1
     "list_workspaces": (HOSTED, READS, _NO, "unit tests"),
     "list_sources": (HOSTED, READS, _NO, "unit tests"),
     "list_tables": (HOSTED, READS, _NO, "unit tests"),
@@ -251,14 +252,15 @@ LIVE = {
               "step 2: 6 tables, 7 links, 1 needs you, 13 of 13 checks hold; step 3: orders.ship_to_id → addresses, 60 of 60 "
               "found, accepted; step 4: the dry run; step 5: shop_pipeline, shop_model and shop_agent confirmed and Yes, create "
               "for each, with progress lines, ending in Done. What next?; each item's own final state is not recorded"),
-    "verify_build": ("26 November 2026", "shop_ontology_2, shop_ontology and shop_api_2 one by one from Claude, and the "
-                     "whole shop data product",
-                     "each single item verified, by rules (an ontology: 7 entity types, 7 relationships, 14 data bindings; "
-                     "shop_api_2: 7 types, 14 relationships); over the whole product 10 items verified, shop_model_film "
-                     "differs (two relationships with active and inactive swapped; never refreshed; its figures still match "
-                     "the rows), shop_pipeline differs (definition as the plan, never run), and shop_report not checked: no "
-                     "item of that name in the workspace; the product's report, shop_overview, verified on its own: 6 "
-                     "visuals, its 3 figures as the rows (324 units, 60 orders, 134 order lines)"),
+    "verify_build": ("29 November 2026", "the whole shop data product from Claude: an ontology, an API, a semantic model, "
+                     "a pipeline and a report",
+                     "8 items: 3 verified (shop_overview: 6 visuals, its figures Units 324, Orders 60, Order lines 134 "
+                     "counted again from the rows, no doubled total; shop_ontology_2: 7 entity types, 5 with a key, 7 "
+                     "relationship types, 14 data bindings; shop_api_2: 7 types, 14 relationships), 4 differ "
+                     "(shop_model_film: definition as the dry run, never refreshed; shop_pipeline: never run; the silver "
+                     "and gold notebooks: built by an earlier version of Krusgraph), 1 not checked (the pipeline's check "
+                     "notebook: the time budget ran out); the verify card's picture data present. Earlier, on 26 November "
+                     "2026, each item one by one and a relationship-level difference"),
     "create_data_agent": ("26 November 2026", "created shop_agent from the Start Krusgraph card, after the dry run and the "
                           "confirmed name", "created from the start card; not yet read back by verify_build"),
     "lineage": ("2 November 2026", "read-only call from Claude (build src-69aa8afa445e6c97)", "7 tables and 7 objects, none skipped"),

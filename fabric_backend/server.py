@@ -2155,8 +2155,8 @@ def _layers(info: dict, silver_schema: str = "", gold_schema: str = "", pipeline
             headers = _headers(ctx)
             ws = _out_ws(info["workspace_id"])
             label = f"{(info.get('read_from') or {}).get('item_name') or info['item_name']}.{info['schema']}"
-            found, found_from, note = _ls.discover(_workspace_items(ws, headers), label,
-                                                   lambda route, i: _item_definition_parts(ws, route, i, headers),
+            found, found_from, note = _ls.discover(_read_once(("items", ws), _workspace_items, ws, headers), label,
+                                                   lambda route, i: _read_once((route, i), _item_definition_parts, ws, route, i, headers),
                                                    (pipeline or "").strip())
         except Exception as e:                                             # noqa: BLE001 - not known: the defaults, said
             note = (f"The workspace's pipelines could not be read ({type(e).__name__}), so the default schemas are used; "
@@ -5023,6 +5023,47 @@ def export_item_definitions(workspace: _p.Workspace, source: _p.Source, schema: 
 # reads. The two Power BI reads (a DAX query per figure, the refresh history) need a Power BI token; without one the line
 # says "not checked" and why, never "verified".
 VERIFY_ORDER = ("semantic_model", "report", "ontology", "api", "pipeline", "app")
+# VF1 (the founder's live run of 29 November 2026: 8 items took 47.4 s against the 45 s budget, and the pipeline's check
+# notebook was left "not checked (time)"): the items' definitions are read at once, side by side, before any is compared,
+# and the pipeline's notebooks too; the items are then compared with the report last, as its figures are SQL statements
+# and DAX queries against the rows, by far the slowest part. The answer still lists the items in VERIFY_ORDER. The budget
+# is the same 45 s (budget.CALL_SECONDS); reads at once only use it better.
+VERIFY_READ_ORDER = ("semantic_model", "ontology", "api", "pipeline", "app", "report")
+VERIFY_READERS = 8                   # reads at once: the five definitions, the model's refreshes, the runs, the source
+
+
+# VF1: one verify_build call's reads, {key: future}, so a definition read for one purpose (the layers' schemas, the
+# model's basis) is not read again for another. Only verify_build sets it; every other caller reads as before.
+_VERIFY_READS = contextvars.ContextVar("krusgraph_verify_reads", default=None)
+
+
+def _read_once(key, fn, *a, **k):
+    """fn(*a, **k), once per verify_build call for the same key (_VERIFY_READS), else every time. A read that failed
+    is not kept: the next asks again, as before."""
+    reads = _VERIFY_READS.get()
+    if reads is None:
+        return fn(*a, **k)
+    pool, ahead = reads
+    if key not in ahead:
+        ahead[key] = pool.submit(contextvars.copy_context().run, fn, *a, **k)
+    try:
+        return ahead[key].result()
+    except BaseException:
+        ahead.pop(key, None)
+        raise
+
+
+def _read_ahead(key, fn, *a, **k) -> None:
+    """VF1: start a read now, in the background, for _read_once to take later (nothing when no call set _VERIFY_READS)."""
+    reads = _VERIFY_READS.get()
+    if reads is not None and key not in reads[1]:
+        reads[1][key] = reads[0].submit(contextvars.copy_context().run, fn, *a, **k)
+
+
+def _verify_group(ln: dict) -> int:
+    """VF1: where a line goes in the answer: by its kind in VERIFY_ORDER, a notebook with its pipeline."""
+    kind = "pipeline" if ln.get("kind") == "notebook" else ln.get("kind")
+    return VERIFY_ORDER.index(kind) if kind in VERIFY_ORDER else len(VERIFY_ORDER)
 
 
 def _powerbi_headers(ctx) -> dict:
@@ -5222,10 +5263,16 @@ def _verify_built(workspace, source, items, schema, keys, confirmed, tables, ctx
             build_tok = BUILD_IN.set(str(built_in).lower())
     if BUILD_IN.get() is not None and WRITE_TARGET.get() is None:
         target_tok = WRITE_TARGET.set({"lakehouse": build_lakehouse.strip()} if (build_lakehouse or "").strip() else {})
+    import concurrent.futures as _cf
+    pool = _cf.ThreadPoolExecutor(max_workers=VERIFY_READERS, thread_name_prefix="verify-read")
+    reads_tok = _VERIFY_READS.set((pool, {})) if _VERIFY_READS.get() is None else None
     try:
         return _verify_built_in(src_ws, source, items, schema, keys, confirmed, tables, ctx, skip, silver_schema, gold_schema,
                                 key_checks=key_checks, build_workspace=workspace if src_ws != workspace else "")
     finally:
+        if reads_tok is not None:
+            _VERIFY_READS.reset(reads_tok)
+        pool.shutdown(wait=False, cancel_futures=True)
         if target_tok is not None:
             WRITE_TARGET.reset(target_tok)
         if build_tok is not None:
@@ -5266,14 +5313,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     check_tables(p.schema, tables)
     headers = _headers(ctx)
     ws = _out_ws(info["workspace_id"])
-    listing = _workspace_items(ws, headers)
+    listing = _read_once(("items", ws), _workspace_items, ws, headers)
     lakehouse = info.get("item_kind") == "Lakehouse"
     conn: dict = {}
-    # WB2 (#54): the silver schema the model and the ontology read: the call's, else the verified pipeline's, else this
-    # source's one Krusgraph pipeline, else silver. Only read when one of them carries combined key columns.
-    lay = _layers(info, silver_schema, "", items.get("pipeline", ""), ctx, which=("silver",),
-                  need=bool({"semantic_model", "ontology"} & set(items)) and _combines(p, tables))
-    info = {**info, "silver_schema": lay["silver"]}
 
     def execute(sql):                                              # the source's SQL endpoint, opened once, on first use
         if "run" not in conn:
@@ -5290,11 +5332,48 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
         return next((i for i in listing if i.get("type") == typ and name.lower() in (str(i.get("displayName") or "").lower(),
                                                                                    str(i.get("id") or "").lower())), None)
     found_items = {k: find(k, n) for k, n in items.items()}
+    # VF1: every definition the comparison needs is asked for at once (each a long-running getDefinition on Fabric's
+    # REST API), in the call's own context so the budget's deadline is the same clock; each item takes its own when
+    # it comes to it, and a read that failed raises its error there, on the item's own line
+    _AHEAD = {"semantic_model": ("semanticModels", "TMDL"), "report": ("reports", None), "ontology": ("ontologies", None),
+              "pipeline": ("dataPipelines", None)}
+    for _k, _item in found_items.items():
+        if not _item or (skip or {}).get(_k) or _k == "app":
+            continue
+        if _k == "api":
+            _read_ahead(("graphql", _item["id"]), _graphql_definition, ws, _item["id"], headers)
+            _read_ahead(("source_for",), source_for, info["workspace_id"], {"type": info["item_kind"], "id": info["item_id"]}, headers)
+            continue
+        if _k == "semantic_model":
+            _read_ahead(("refreshes", _item["id"]), _powerbi_refreshes, ws, _item["id"], ctx)
+        if _k == "pipeline":
+            _read_ahead(("runs", _item["id"]), _job_instances, ws, _item["id"], headers)
+        if _k in _AHEAD:
+            route, fmt = _AHEAD[_k]
+            _read_ahead((route, _item["id"]) if not fmt else (route, _item["id"], fmt), _item_definition_parts, ws, route,
+                        _item["id"], headers, fmt=fmt)
+    if found_items.get("pipeline") and not (skip or {}).get("pipeline"):     # VF1: its notebooks, as soon as it is read
+        try:
+            from .layer_schemas import notebook_ids as _nb_ids
+            pid = found_items["pipeline"]["id"]
+            pc = json.loads(_read_once(("dataPipelines", pid), _item_definition_parts, ws, "dataPipelines", pid, headers)
+                            .get("pipeline-content.json") or "{}")
+            for nid in _nb_ids(pc):
+                _read_ahead(("notebooks", nid), _item_definition_parts, ws, "notebooks", nid, headers)
+        except Exception:                                                    # noqa: BLE001 - read again, and said, below
+            pass
+    # WB2 (#54): the silver schema the model and the ontology read: the call's, else the verified pipeline's, else this
+    # source's one Krusgraph pipeline, else silver. Only read when one of them carries combined key columns.
+    lay = _layers(info, silver_schema, "", items.get("pipeline", ""), ctx, which=("silver",),
+                  need=bool({"semantic_model", "ontology"} & set(items)) and _combines(p, tables))
+    info = {**info, "silver_schema": lay["silver"]}
     instead = _verify_built_instead(found_items, items, refs, listing, source, schema, info)
     items = {k: (str(found_items[k].get("displayName") or "") or n) if found_items[k] else n for k, n in items.items()}
 
     def reading(what: str):
         _budget.check(what)
+
+    read, later = _read_once, _read_ahead
 
     def not_read(e: BaseException) -> str:
         if isinstance(e, TimeLimit):
@@ -5348,14 +5427,15 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     def model_of(item: dict) -> dict:
         if item["id"] not in models:
             reading(f"reading the semantic model {item.get('displayName')}")
-            models[item["id"]] = _item_definition_parts(ws, "semanticModels", item["id"], headers, fmt="TMDL")
+            models[item["id"]] = read(("semanticModels", item["id"], "TMDL"), _item_definition_parts, ws, "semanticModels", item["id"],
+                                      headers, fmt="TMDL")
         return models[item["id"]]
 
     def figures_for(model: dict, shape: dict | None, model_id: str):
         figs = _verify.figures(model, shape, execute, lambda q: _powerbi_dax(ws, model_id, q, ctx), schema, reading)
         return figs, _verify.doubled(p, model, figs, execute, reading)
     try:
-        for kind, name in items.items():
+        for kind, name in sorted(items.items(), key=lambda kv: VERIFY_READ_ORDER.index(kv[0])):
             if kind == "app":                                      # AP3b: nothing to read back; said plainly, by name
                 lines.append(_verify.line(kind, name, state_check=_verify.app_state()))
                 continue
@@ -5381,9 +5461,10 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     if "report" not in items:                              # without a report the model's own measures are the figures
                         figs, doubles = figures_for(cmp["model"], None, item["id"])
                     lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis],
-                                              state_check=_verify.model_state(state_of(lambda: _powerbi_refreshes(ws, item["id"], ctx)))))
+                                              state_check=_verify.model_state(state_of(
+                                                  lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
                 elif kind == "report":
-                    actual = _item_definition_parts(ws, "reports", item["id"], headers)
+                    actual = read(("reports", item["id"]), _item_definition_parts, ws, "reports", item["id"], headers)
                     shape = _verify.report_shape(actual)
                     m_item = next((i for i in listing if i.get("type") == "SemanticModel" and str(i.get("id") or "").lower() == (shape["model_id"] or "")), None)
                     if not m_item:
@@ -5405,12 +5486,14 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
                                                                                  "item_kind", "schema", "sql_endpoint")})
-                    cmp = _verify.compare_ontology(parts, _item_definition_parts(ws, "ontologies", item["id"], headers))
+                    cmp = _verify.compare_ontology(parts, read(("ontologies", item["id"]), _item_definition_parts, ws, "ontologies",
+                                                               item["id"], headers))
                     lines.append(_verify.line(kind, shown, cmp, state_check=_verify.ontology_state(shown, listing)))
                 elif kind == "api":
                     import base64 as _b64
-                    actual = _graphql_definition(ws, item["id"], headers)
-                    source_id, source_type = source_for(info["workspace_id"], {"type": info["item_kind"], "id": info["item_id"]}, headers)
+                    actual = read(("graphql", item["id"]), _graphql_definition, ws, item["id"], headers)
+                    source_id, source_type = read(("source_for",), source_for, info["workspace_id"],
+                                                  {"type": info["item_kind"], "id": info["item_id"]}, headers)
                     api_plan, _kept = _drift.keep_api_names(p, actual, confirmed)
                     writable = any(t["writable"] for t in _verify.api_shape(actual).values())
                     env = definition(api_plan, shown, info["workspace_id"], source_id, source_type, writable=writable, tables=tables)
@@ -5421,7 +5504,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     if not lakehouse and not cross:
                         lines.append(_verify.line(kind, shown, not_checked="the pipeline is built for a lakehouse source, and this source is not one"))
                         continue
-                    content = json.loads(_item_definition_parts(ws, "dataPipelines", item["id"], headers).get("pipeline-content.json") or "{}")
+                    content = json.loads(read(("dataPipelines", item["id"]), _item_definition_parts, ws, "dataPipelines", item["id"],
+                                              headers).get("pipeline-content.json") or "{}")
                     by_id = {str(i.get("id")): i for i in listing if i.get("type") == "Notebook"}
                     names = {i: n.get("displayName") for i, n in by_id.items()}
                     ran = [s["notebook"] for s in _verify.pipeline_steps(content, names)]
@@ -5430,12 +5514,19 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     # cells set (SILVER_SCHEMA, GOLD_SCHEMA), so a pipeline built with sap_silver/sap_gold is not "differs"
                     # for its schemas alone
                     sources: dict = {}
+                    # VF1: the three notebooks and the pipeline's runs asked for at once, then taken one by one
+                    later(("runs", item["id"]), _job_instances, ws, item["id"], headers)
+                    nbs: dict = {}
                     for n in ([*ran[:2], f"{shown}_check"] if known else []):
+                        nb = next((i for i in by_id.values() if str(i.get("displayName") or "").lower() == n.lower()), None)
+                        if nb:
+                            nbs[n] = nb
+                            later(("notebooks", nb["id"]), _item_definition_parts, ws, "notebooks", nb["id"], headers)
+                    for n, nb in nbs.items():
                         try:
                             reading(f"reading the notebook {n}")
-                            nb = next((i for i in by_id.values() if str(i.get("displayName") or "").lower() == n.lower()), None)
-                            if nb:
-                                sources[n.lower()] = _item_definition_parts(ws, "notebooks", nb["id"], headers).get("notebook-content.py") or ""
+                            sources[n.lower()] = read(("notebooks", nb["id"]), _item_definition_parts, ws, "notebooks", nb["id"],
+                                                      headers).get("notebook-content.py") or ""
                         except Exception as e:                             # noqa: BLE001 - said on the notebook's own line
                             sources[n.lower()] = e
                     from . import layer_schemas as _ls
@@ -5517,7 +5608,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     if cross and binfo is not None and binfo.get("target"):
                         notes.append(f"Built in another workspace than the source: silver and gold compared in the lakehouse "
                                      f"{binfo['target'].get('lakehouse')}.")
-                    lines.append(_verify.line(kind, shown, cmp, state_check=_verify.pipeline_state(state_of(lambda: _job_instances(ws, item["id"], headers))),
+                    lines.append(_verify.line(kind, shown, cmp, state_check=_verify.pipeline_state(state_of(
+                                                  lambda: read(("runs", item["id"]), _job_instances, ws, item["id"], headers))),
                                               notes=[f"Compared with silver tables in {p_lay['silver']} and gold views in {p_lay['gold']} "
                                                      f"({_pipeline_schemas_from(p_lay)}) and no schedule in the check."] + notes))
                     if build is None:                                      # W4: the activities only; each notebook said
@@ -5549,6 +5641,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                 lines.append(_verify.line(kind, name, not_checked=not_read(e)))
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
+    lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
     out = _verify.result(lines, _budget.ran_out())
     _verify_which(out, items, listing, source, schema, info)
     if instead:
