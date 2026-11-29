@@ -510,13 +510,23 @@
      On the start page only, and only when a pointer or the focus reaches a link to /check, or when the page has been
      still for a while on a fast connection (navigator.connection says 4g and no data saver; without that API, never).
      Low priority, the same URLs and credentials mode as /check's worker, so the browser's cache (immutable, one year)
-     answers the worker later. Nothing is sent: plain GETs for public files, the bodies are read and dropped. */
+     answers the worker later. Nothing is sent: plain GETs for public files, the bodies are read and dropped.
+     FX1: the still counts only once the page has what it shows. The film under the headline plays on its own and downloads
+     itself (2.3 MB); on a slower line that took longer than the six seconds, so the 14 MB engine started while the film was
+     still coming in, the two shared the line and the page never went quiet (the flaky networkidle in CI, reproduced at
+     3 Mbit/s or less). Now the six seconds start when no film on the page is still fetching (its networkState is not
+     NETWORK_LOADING: buffered, suspended or failed), and then wait for the browser's idle time (at most 2 s more). A
+     visitor who asks for less data (Save-Data, or prefers-reduced-data) gets nothing ahead unless they point at /check. */
   var pre = document.querySelector('[data-check-prefetch]');
   if (pre && window.fetch) {
     var urls = (pre.getAttribute('data-check-prefetch') || '').split(' ').filter(Boolean), fetched = false, still = null;
     var conn = navigator.connection;
+    var lessData = window.matchMedia && window.matchMedia('(prefers-reduced-data: reduce)');
     var saving = function () { return !!(conn && conn.saveData); };
-    var fast = function () { return !!conn && !conn.saveData && conn.effectiveType === '4g'; };
+    var fast = function () { return !!conn && !conn.saveData && conn.effectiveType === '4g' && !(lessData && lessData.matches); };
+    var films = [].slice.call(document.querySelectorAll('video'));
+    var filmsLoading = function () { return films.some(function (v) { return v.networkState === 2; }); };   // HTMLMediaElement.NETWORK_LOADING
+    var idle = function (fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 2000 }); else fn(); };
     var fetchAhead = function () {
       if (fetched || saving()) return;
       fetched = true; clearTimeout(still);
@@ -534,9 +544,18 @@
     var toCheck = function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && /^\/check(?:[?#]|$)/.test(a.getAttribute('href'))) fetchAhead(); };
     document.addEventListener('pointerover', toCheck, { passive: true });
     document.addEventListener('focusin', toCheck);
-    var rest = function () { clearTimeout(still); if (!fetched && fast()) still = setTimeout(fetchAhead, 6000); };
+    var loaded = false;
+    var rest = function () {
+      clearTimeout(still);
+      if (!loaded || fetched || !fast()) return;
+      if (filmsLoading()) { still = setTimeout(rest, 1000); return; }   // look again; 'suspend' below is only the quick way
+      still = setTimeout(function () { idle(function () { if (!filmsLoading()) fetchAhead(); else rest(); }); }, 6000);
+    };
     ['scroll', 'pointermove', 'keydown', 'touchstart'].forEach(function (t) { window.addEventListener(t, rest, { passive: true }); });
-    if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
+    // a film that stops fetching (all of it buffered, the browser suspended it, or it failed) starts the still at once
+    films.forEach(function (v) { ['suspend', 'error', 'abort'].forEach(function (t) { v.addEventListener(t, rest); }); });
+    var start = function () { loaded = true; rest(); };
+    if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
   }
 
   /* ------------------------------------------------------------------ mascot review page */
