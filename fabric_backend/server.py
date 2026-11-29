@@ -6259,10 +6259,15 @@ def build_app(host: str = "0.0.0.0"):
     page_route("/docs", docs_html)
     # n86a: the docs' sub-pages, cut out of DOCS.md when they are rendered (which pages exist follows the same settings
     # as the text, so they are looked up per request); the same headers and policy as /docs
-    from .pages import docs_page_html, docs_pages, docs_redirects
+    from .pages import docs_page_html, docs_page_md, docs_pages, docs_redirects
 
     async def docs_sub(request):
         path = request.url.path
+        if path.endswith(".md"):                                       # AI1: each docs page's Markdown twin
+            md = docs_page_md(path[:-3])
+            if md is None:
+                return PlainTextResponse("Not found", status_code=404)
+            return compressed(request, md.encode("utf-8"), "text/markdown; charset=utf-8", {"Cache-Control": PAGE_CACHE})
         moved = docs_redirects().get(path.rstrip("/"))               # DS1: a page that moved answers 301 to its new address
         if moved:
             return RedirectResponse(moved, status_code=301)
@@ -6306,7 +6311,8 @@ def build_app(host: str = "0.0.0.0"):
 
     async def llms_full(request):
         parts = [("/docs.md", docs_md()), ("/choose.md", choose_md()), ("/start.md", start_md()), ("/lovable.md", lovable_md()), ("/local.md", local_md()),
-                 ("/use-cases.md", use_cases_md()), ("/privacy.md", privacy_md()), ("/trust.md", trust_md())]
+                 ("/use-cases.md", use_cases_md()), ("/privacy.md", privacy_md()), ("/trust.md", trust_md()), ("/security.md", security_policy_md())]
+        parts += [("/blog/" + x["slug"] + ".md", blog_md(x["slug"])) for x in BLOG_POSTS]      # AI1: the articles too
         return compressed(request, discovery.llms_full_txt(parts).encode("utf-8"), "text/plain; charset=utf-8", {"Cache-Control": PAGE_CACHE})
     app.router.routes.append(Route("/llms-full.txt", llms_full))
 
