@@ -495,6 +495,16 @@ def earlier_version(expected: str, actual: str) -> list[str]:
     return signs
 
 
+_PLAN_ID_LINE = re.compile(r"""^\s*["']plan_id["']\s*:\s*["']plan-[0-9a-f]+["'],?\s*$""")
+
+
+def _version_line(ln: str, missing_parameters: set[str]) -> bool:
+    """VF1: a code line a new version of Krusgraph changes by itself: a comment, the plan's id (review.plan_id, a digest
+    whose form a version can change), or a parameter that later versions add."""
+    m = _PARAM.match(ln)
+    return ln.lstrip().startswith("#") or bool(_PLAN_ID_LINE.match(ln)) or bool(m and m.group(1) in missing_parameters)
+
+
 def compare_notebook(expected: str, actual: str) -> dict:
     import difflib
     e, a = _code_lines(expected), _code_lines(actual)
@@ -509,8 +519,15 @@ def compare_notebook(expected: str, actual: str) -> dict:
                  f" (Fabric has {len(a)} lines, the dry run {len(e)}).")
         signs = earlier_version(expected, actual)
         if signs:
+            # VF1: version_only when every line that differs is one a version change writes: a comment, the plan's id,
+            # or a parameter the earlier version did not have; any other line is a difference of its own
+            missing = set(_parameters(expected)) - set(_parameters(actual))
+            changed = [ln for _, x1, x2, y1, y2 in ops for ln in (*e[x1:x2], *a[y1:y2])]
+            only = all(_version_line(ln, missing) for ln in changed)
             out.append(_diff("code", f"The notebook was {EARLIER_VERSION} ({'; '.join(signs)}). Its code differs from the dry "
-                                     f"run on {differing} line(s); the first is code line {i1 + 1}" + where, earlier_version=True))
+                                     f"run on {differing} line(s); the first is code line {i1 + 1}" + where
+                                     + ("" if only else " Some of those lines are not ones a version change writes."),
+                             earlier_version=True, version_only=only))
         else:
             out.append(_diff("code", f"The notebook's code differs from the dry run on {differing} line(s); the first is code "
                                      f"line {i1 + 1}" + where))
@@ -1008,8 +1025,34 @@ def line(kind: str, name: str, definition: dict | None = None, not_checked: str 
     if notes:
         out["notes"] = notes
     out["state"] = worst(states)
-    out["said"] = f"{name} ({word}): {out['state']}. " + " ".join(parts)
+    if only_earlier_version(out):
+        # VF1 (the founder's live run of 29 November 2026): the state stays "differs", since the code in Fabric is not
+        # the dry run's, but an item whose every difference comes from an earlier Krusgraph is said to be one, apart
+        # from a real difference, with the one action that mends it; the differences are all still listed
+        out["earlier_version"] = True
+        out["said"] = f"{name} ({word}): {out['state']}, {EARLIER_VERSION_SHORT}. " + " ".join(parts)
+    else:
+        out["said"] = f"{name} ({word}): {out['state']}. " + " ".join(parts)
     return out
+
+
+EARLIER_VERSION_SHORT = "only because an earlier version of Krusgraph built it; Update the build in place mends it"
+
+
+def only_earlier_version(ln: dict) -> bool:
+    """VF1: True when an item differs and every difference comes from its being built by an earlier version of
+    Krusgraph (compare_notebook's earlier_version mark): no other definition difference, no figure that differs, no
+    doubled total and no state finding, and every differing code line one a version change writes (version_only). A
+    real difference beside a version one is a real difference."""
+    diffs = [d for d in ln.get("differences") or [] if isinstance(d, dict)]
+    if ln.get("state") != DIFFERS or not diffs or not all(d.get("earlier_version") and d.get("version_only") for d in diffs):
+        return False
+    if int(ln.get("differences_total") or len(diffs)) > len(diffs):
+        return False
+    if any(isinstance(f, dict) and f.get("state") == DIFFERS for f in ln.get("figures") or []) or ln.get("doubled_totals"):
+        return False
+    sc = ln.get("state_check")
+    return not (isinstance(sc, dict) and sc.get("state") == DIFFERS)
 
 
 def result(lines: list[dict], time_budget: dict | None = None, expected_note: str | None = None) -> dict:
@@ -1026,12 +1069,17 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
                 sql.append({"item": ln["item"], "what": d["kpi"] + " (doubled total)", "sql": s})
     fixes = [{"item": ln["item"], **ln["fix"]} for ln in lines if ln.get("fix")]
     n = len(lines)
-    summary = (f"{n} item(s): {counts['verified']} verified, {counts['differs']} differ{'s' if counts['differs'] == 1 else ''}, "
-               f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
+    # VF1: the items that differ only because an earlier Krusgraph built them are counted apart in the summary; in
+    # `counts` they stay among "differs" (their state) and are also counted under "earlier_version"
+    earlier = sum(1 for ln in lines if ln.get("earlier_version"))
+    real = counts["differs"] - earlier
+    summary = (f"{n} item(s): {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
+               + (f"{earlier} built by an earlier version, " if earlier else "")
+               + f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
     if figs:
         fc = {s: sum(1 for f in figs if f["state"] == s) for s in STATES}
         summary += f" Figures: {fc[VERIFIED]} verified, {fc[DIFFERS]} differ{'s' if fc[DIFFERS] == 1 else ''}, {fc[NOT_CHECKED]} not checked."
-    out = {"label": LABEL, "summary": summary, "counts": {**counts, "items": n}, "lines": lines,
+    out = {"label": LABEL, "summary": summary, "counts": {**counts, **({"earlier_version": earlier} if earlier else {}), "items": n}, "lines": lines,
            "result_lines": [ln["said"] for ln in lines], "fixes": fixes, "sql": sql,
            "compared_with": expected_note or EXPECTED_FROM, "writes": "nothing: every call is a read",
            "review_by_ai": CLAUDE_INVITE}

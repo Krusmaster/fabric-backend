@@ -33,6 +33,7 @@ CSS = """
 .vf ul.vf-rows { list-style: none; padding: 0; display: grid; gap: 6px }
 .vf-r { display: grid; grid-template-columns: 26px minmax(0, 1fr) 20px; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--kg-line); border-left-width: 4px; border-radius: 10px }
 .vf-r[data-state="verified"] { border-left-color: var(--okf) } .vf-r[data-state="differs"] { border-left-color: var(--wf) }
+.vf-r[data-e] { border-left-color: var(--kg-line) } .vf-p[data-e] { background: var(--kg-card); color: var(--kg-muted) }
 .vf svg { display: block; width: 100%; height: auto } .vf-t { color: var(--kg-muted) } .vf-i { width: 20px }
 .vf-n { font-weight: 700 } .vf-l { display: block; font-size: 14px }
 .vf-r details { grid-column: 1 / -1 } .vf-r summary { cursor: pointer; color: var(--kg-muted); font-size: 13.5px; font-weight: 600 }
@@ -49,7 +50,7 @@ CSS = """
 
 JS = r"""
   // ---- SC2: the verify card as a picture (kg_card.verify): the overall state, a row per item, plan beside built ----
-  var VF_W = { "verified": "Verified", "differs": "Differs", "not checked": "Not checked" }, VF_K = {
+  var VF_W = { "verified": "Verified", "differs": "Differs", "not checked": "Not checked", e: "Built by an earlier version" }, VF_K = {
     semantic_model: "M3 4h14v12H3zM3 8h14M8 4v12", report: "M3 17h14M5 15v-5M9 15V5M13 15V8M17 15v-3",
     ontology: "M8 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M2 15a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14 15a2 2 0 1 0 4 0a2 2 0 1 0-4 0M9 6l-4 7M11 6l4 7M6 15h8",
     api: "M7 3c-2 0-2 2-2 4s-1 3-2 3c1 0 2 1 2 3s0 4 2 4M13 3c2 0 2 2 2 4s1 3 2 3c-1 0-2 1-2 3s0 4-2 4",
@@ -75,6 +76,7 @@ JS = r"""
     if (!b.add) return b;
     if (st === "verified") return b.add("circle", { cx: 10, cy: 10, r: 9, "class": "vf-g" }).add("path", { d: "M6 10.5l2.6 2.6 5.2-5.6", "class": "vf-m" });
     if (st === "differs") return b.add("path", { d: "M10 1.8l8.6 15.4H1.4z", "class": "vf-y" }).add("path", { d: "M10 7.5v4.3M10 14.6v.2", "class": "vf-m vf-ym" });
+    if (st === "e") return b.add("path", { d: "M15.5 7.2A6.2 6.2 0 1 0 16.2 11M16.4 3.6v4h-4", "class": "vf-qm" });
     return b.add("circle", { cx: 10, cy: 10, r: 8.2, "class": "vf-q" }).add("path", { d: "M6.5 10h7", "class": "vf-qm" });
   }
   function vfEdge(e, v) {                                        // two tables and their line: solid active, dashed inactive
@@ -104,6 +106,7 @@ JS = r"""
   function verifyView(v, result) {
     var box = el("section", null, "vf"), st = VF_W[v.state] ? v.state : "not checked", hd = el("div", null, "vf-hd"), p = el("span", null, "vf-p"), ul = el("ul", null, "vf-rows");
     box.setAttribute("data-state", st); p.setAttribute("data-state", st);
+    if (v.earlier_only === true) p.setAttribute("data-e", st = "e");
     var pi = vfIcon(st); if (pi.firstChild && pi.firstChild.nodeType === 1) pi.lastChild.setAttribute("aria-hidden", "true");
     p.appendChild(pi); p.appendChild(el("span", readable(v.head) || VF_W[st])); hd.appendChild(p);
     if (readable(result)) hd.appendChild(el("span", result, "vf-sum"));
@@ -114,7 +117,8 @@ JS = r"""
       var k = vfSvg("0 0 20 20", x.word || "item", "vf-t");
       li.appendChild(k.add ? k.add("path", { d: VF_K[x.kind] || VF_K.other, "class": "vf-kp" }) : k);
       m.appendChild(el("span", x.name, "vf-n")); m.appendChild(el("span", " " + (x.word || ""), "vf-k")); m.appendChild(el("span", x.line, "vf-l"));
-      li.appendChild(m); li.appendChild(vfIcon(s));
+      if (x.earlier === true) li.setAttribute("data-e", "1");
+      li.appendChild(m); li.appendChild(vfIcon(x.earlier === true ? "e" : s));
       if (s === "differs" && (arr(x.edges).length || arr(x.rest).length || arr(x.numbers).length)) li.appendChild(vfMore(x));
       ul.appendChild(li);
     });

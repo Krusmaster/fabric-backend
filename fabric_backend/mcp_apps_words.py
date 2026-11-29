@@ -98,13 +98,34 @@ def labelled(name: str, table: str | None) -> str:
 
 
 def plain(text: str) -> str:
-    """One sentence a person reads: tool names out (TOOL_NAME), numbers agreeing, no doubled bracket."""
+    """One sentence a person reads: tool names out (TOOL_NAME), numbers agreeing, no doubled bracket.
+
+    VF1 (the founder's live run of 29 November 2026): a tool name with no plain words of its own used to become the bare
+    word "Krusgraph", which reads only where the tool was the one acting ("Krusgraph can add them"). As the subject of
+    a sentence about the tool itself it broke the sentence: "verify_build for this item alone reads it" became
+    "Krusgraph for this item alone reads it". Now a sentence the answers say whole is rewritten whole first (_PHRASES),
+    every tool has its own plain words (_TOOL_WORDS; tests/test_vf1_verify_fixes.py asserts none is missing), and a
+    name at the start of a sentence starts it with a capital."""
     t = undoubled(agree(str(text).strip()))
-    t = TOOL_NAME.sub(lambda m: _TOOL_WORDS.get(m.group(0), "Krusgraph"), t)
-    return t
+    for pattern, said in _PHRASES:
+        t = pattern.sub(said, t)
+
+    def word(m):
+        w = _TOOL_WORDS.get(m.group(0), "Krusgraph")
+        before = t[:m.start()].rstrip()
+        return w[:1].upper() + w[1:] if not before or before[-1] in ".!?:(" else w
+    return TOOL_NAME.sub(word, t)
 
 
-# A tool's name in plain words, where an answer's own sentence names one.
+# VF1: sentences the answers say whole, about a tool rather than by it, rewritten whole (a word swap cannot mend them).
+_PHRASES = (
+    (re.compile(r"[;,]\s*verify_build for this item alone reads it"), ". Check this item on its own to read it"),
+    (re.compile(r"\bverify_build for this item alone reads it"), "Check this item on its own to read it"),
+    (re.compile(r"\brun verify_build from the Krusgraph Model that built it, or give the keys \(keys=\)"),
+     "check it again from the Krusgraph Model that built it, or give the keys"),
+)
+
+# A tool's name in plain words, where an answer's own sentence names one. VF1: every tool in TOOLS_NAMED has one.
 _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "the plan", "review_plan": "the review",
                "create_backend": "Create", "create_semantic_model": "Create", "create_ontology": "Create", "create_report": "Create",
                "semantic_model_draft": "the semantic model draft", "ontology_draft": "the ontology draft",
@@ -112,7 +133,20 @@ _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "t
                "list_sources": "the source list", "list_tables": "the table list", "app_readiness": "the app check",
                "create_pipeline": "Create", "sap_pack_draft": "the SAP pack's list",
                "qlik_plan": "the plan from the load script", "qlik_measures_draft": "the measure drafts",
-               "qlik_reconcile_draft": "the KPI comparison"}
+               "qlik_reconcile_draft": "the KPI comparison",
+               "create_views": "Create", "create_data_agent": "Create", "create_silver_notebook": "Create",
+               "create_gold_views": "Create", "create_drift_monitor": "Create",
+               "verify_build": "the check of what was built", "describe_backend": "the API's description",
+               "query_graphql": "the GraphQL query", "answer_query_draft": "the query draft",
+               "suggest_relationships": "the link suggestions", "plan_drift": "the drift check",
+               "analyze_schema": "the schema analysis", "join_path": "the join path", "data_dictionary": "the data dictionary",
+               "dbt_schema": "the dbt draft", "domain_draft": "the data products draft",
+               "drift_monitor_draft": "the drift monitor draft", "silver_notebook_draft": "the silver notebook draft",
+               "semantic_view_draft": "the semantic view draft", "export_item_definitions": "the export of the item definitions",
+               "compare_semantic_model": "the model comparison", "app_starter": "the app starter",
+               "rayfin_connector": "the Rayfin connector", "analysis_plan": "the analysis plan",
+               "analysis_notebook_draft": "the analysis notebook draft", "requirements_draft": "the requirements check",
+               "publish_catalog": "the catalog entry"}
 
 
 def _plural(n: int, one: str, many: str | None = None) -> str:
@@ -606,6 +640,17 @@ TITLES = {"list_workspaces": "Workspaces", "list_sources": "Sources", "list_tabl
 
 
 VERIFY_RANK = {"differs": 0, "not checked": 1, "verified": 2}
+EARLIER_RANK = 1.5                  # VF1: built by an earlier version: after what differs and what was not read
+
+
+def _verify_rank(x: dict) -> float:
+    return EARLIER_RANK if _earlier(x) else VERIFY_RANK.get(str(x.get("state")), 1)
+
+
+def _earlier(x: dict) -> bool:
+    """VF1: an item whose every difference comes from an earlier Krusgraph (verify_build.only_earlier_version)."""
+    from .verify_build import only_earlier_version
+    return bool(x.get("earlier_version")) and only_earlier_version(x)
 
 
 def verify_card(answer: dict) -> dict:
@@ -613,7 +658,7 @@ def verify_card(answer: dict) -> dict:
     {title, result, lines, notes}. The lines are the items that differ or were not checked, first, each with what
     differs in one line, then the fixes; every item with its verdict is the note behind Show."""
     items = sorted([x for x in answer.get("lines") or [] if isinstance(x, dict) and isinstance(x.get("said"), str)],
-                   key=lambda x: VERIFY_RANK.get(str(x.get("state")), 1))
+                   key=_verify_rank)
     short = [x["said"] if len(x["said"]) <= 300 else x["said"][:299] + "\u2026" for x in items]
     open_ = [t for x, t in zip(items, short) if x.get("state") != "verified"]
     fixes = [f"Fix for {f.get('item')}: {f.get('label') or f.get('said') or f.get('ask')}" for f in answer.get("fixes") or []
@@ -631,6 +676,9 @@ def verify_card(answer: dict) -> dict:
 # SC2: the verify card drawn as a picture a person reads at a glance (mcp_apps.VERIFY_JS). Every word below is taken from
 # the answer: the three states of verify_build.STATES, the counts, each difference's own sentence and each fix's label.
 VERIFY_HEAD = {"verified": "All verified", "differs": "Some differ", "not checked": "Not checked"}
+# VF1: an item that differs only because an earlier version of Krusgraph built it: its own line, a neutral icon
+EARLIER_LINE = "Built by an earlier version — update in place"
+EARLIER_HEAD = "Built by an earlier version"
 VERIFY_ITEMS_MAX = 12
 EDGES_MAX = 4
 _EDGE = re.compile(r"^Relationship (.+?) -> (.+?) (?:is (active|inactive) in the dry run and (active|inactive) in Fabric"
@@ -699,7 +747,11 @@ def _not_checked_words(x: dict) -> str:
     said = str(x.get("said") or "")
     said = said.split("): not checked. ", 1)[-1]
     said = re.sub(r"^Definition not checked: ", "", said)
+    said = re.sub(r"^not checked \(time\): ", "", said)        # VF1: "Not checked: not checked (time): ..." said once
+    said = re.sub(r"[;,]\s*verify_build for this item alone reads it", ". Check this item on its own to read it", said)
     reason = said.split(". ")[0].rstrip(".")
+    if "Check this item on its own to read it" in said and "Check this item" not in reason:
+        reason += ". Check this item on its own to read it"
     reason = reason if len(reason) <= 140 else reason[:139] + "…"
     return "Not checked: " + (reason[:1].lower() + reason[1:] if reason else "no reason given")
 
@@ -710,8 +762,11 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
     (relationships as edges, the rest as the answer's sentences) and the counts compared, as numbers."""
     from .verify_build import WORD_OF
     counts = {s: sum(1 for x in items if x.get("state") == s) for s in VERIFY_HEAD}
+    earlier = sum(1 for x in items if _earlier(x))
     state = "differs" if counts["differs"] else "verified" if items and counts["verified"] == len(items) else "not checked"
     head = VERIFY_HEAD[state] if not (state == "not checked" and counts["verified"]) else "Not all checked"
+    if state == "differs" and earlier == counts["differs"]:           # VF1: nothing differs but the version
+        head = EARLIER_HEAD if not counts["not checked"] else "Not all checked"
     rows = []
     for x in items[:VERIFY_ITEMS_MAX]:
         st, kind = str(x.get("state")), str(x.get("kind") or "")
@@ -719,7 +774,9 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
         if st == "verified":
             row["line"] = "Matches the plan"
         elif st == "differs":
-            row["line"] = plain("; ".join(_differs_words(x)) or "Differs from the plan")
+            row["line"] = EARLIER_LINE if _earlier(x) else plain("; ".join(_differs_words(x)) or "Differs from the plan")
+            if _earlier(x):
+                row["earlier"] = True
             diffs = [d for d in x.get("differences") or [] if isinstance(d, dict)]
             edges = [e for e in (_edge(d.get("said")) for d in diffs) if e][:EDGES_MAX]
             if edges:
@@ -735,13 +792,17 @@ def verify_view(items: list[dict], fixes: list[str]) -> dict:
             checked = x.get("checked") if isinstance(x.get("checked"), dict) else {}
             nums = [[k.replace("_", " "), v] for k, v in checked.items() if isinstance(v, int) and v]
             if diffs:
-                nums.append(["differences", int(x.get("differences_total") or len(diffs))])
+                nd = int(x.get("differences_total") or len(diffs))
+                nums.append(["difference" if nd == 1 else "differences", nd])         # VF1: "1 difference"
             row["numbers"] = nums[:6]
         else:
             row["line"] = plain(_not_checked_words(x))
         rows.append(row)
-    out = {"state": state, "head": head, "counts": {**{k.replace(" ", "_"): v for k, v in counts.items()}, "items": len(items)},
+    out = {"state": state, "head": head, "counts": {**{k.replace(" ", "_"): v for k, v in counts.items()},
+                                                    **({"earlier_version": earlier} if earlier else {}), "items": len(items)},
            "items": rows}
+    if state == "differs" and earlier == counts["differs"]:
+        out["earlier_only"] = True                                     # the pill is neutral, not the mustard warning
     if len(items) > VERIFY_ITEMS_MAX:
         out["more"] = len(items) - VERIFY_ITEMS_MAX
     if fixes:
