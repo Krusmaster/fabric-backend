@@ -775,6 +775,11 @@ DOCS_FILMS = (
      "heading": "Under the hood: a call from Claude",
      "line": "In 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.",
      "label": "Under the hood: a call from Claude"},
+    # GQ1: why the plan is a graph and why the API is GraphQL, the graph theory page's third film
+    {"slug": "why-a-graph", "page": "/docs/concepts/how-krusgraph-uses-graph-theory", "seconds": 55,
+     "heading": "Why a graph, and why GraphQL",
+     "line": "In 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.",
+     "label": "Why a graph, and why GraphQL"},
 )
 for _f in DOCS_FILMS:
     _f.update(mp4=f'{_DW}{_f["slug"]}.mp4', poster=f'{_DW}{_f["slug"]}-poster.webp', vtt=f'{_DW}{_f["slug"]}.en.vtt',
