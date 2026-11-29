@@ -762,6 +762,24 @@ DOCS_FILMS = (
     {"slug": "what-is-mcp", "page": "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric", "seconds": 42,
      "heading": "", "line": "In 42 seconds: what MCP is, and what an MCP server for Fabric does.",
      "label": "What is an MCP server for Microsoft Fabric?"},
+    # PB1: three newer films, each a page's second film
+    {"slug": "from-business-to-builder", "page": "/docs/concepts/the-short-version", "seconds": 54,
+     "heading": "From business to builder",
+     "line": "In 54 seconds: keys, joins and doubled totals, for someone who knows the business but not SQL.",
+     "label": "From business to builder"},
+    {"slug": "apis-through-mcp", "page": "/docs/build-from-a-plan/use-with-lovable", "seconds": 55,
+     "heading": "The API from any MCP client",
+     "line": "In 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake.",
+     "label": "The API for GraphQL from any MCP client"},
+    {"slug": "under-the-hood", "page": "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric", "seconds": 55,
+     "heading": "Under the hood: a call from Claude",
+     "line": "In 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.",
+     "label": "Under the hood: a call from Claude"},
+    # GQ1: why the plan is a graph and why the API is GraphQL, the graph theory page's third film
+    {"slug": "why-a-graph", "page": "/docs/concepts/how-krusgraph-uses-graph-theory", "seconds": 55,
+     "heading": "Why a graph, and why GraphQL",
+     "line": "In 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.",
+     "label": "Why a graph, and why GraphQL"},
 )
 for _f in DOCS_FILMS:
     _f.update(mp4=f'{_DW}{_f["slug"]}.mp4', poster=f'{_DW}{_f["slug"]}-poster.webp', vtt=f'{_DW}{_f["slug"]}.en.vtt',
