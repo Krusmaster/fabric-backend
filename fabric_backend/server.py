@@ -514,6 +514,8 @@ def _instrumented(fn, name: str):
             refusal = _entitlements.check(name, dry_run, (who or {}).get("tid"))
         text = (json.dumps(refusal, indent=2) if refusal is not None
                 else _billing.with_notice(_with_flow(fn, name, sig, args, kwargs), notice))
+        if refusal is None:
+            text = _card_events(name, sig, args, kwargs, text)     # SC2: what a card's buttons did, said once to Claude
         try:
             if _usage_metrics.enabled():                   # UM1: KRUSGRAPH_METRICS=off counts nothing at all
                 outcome = _usage.outcome_of(text)
@@ -523,6 +525,79 @@ def _instrumented(fn, name: str):
             pass
         return text
     return wrapper
+
+
+# SC2: a card's button runs a tool through the host (tools/call); Claude does not see that answer, and the cards may not
+# tell it (no ui/update-model-context, docs/MCP-APPS-BUTTONS.md). The cards mark their calls with this _meta key
+# (mcp_apps.CALL_JS). A create (or a check) a card ran is kept for the person (flow_state.card_did), and the next answer
+# to a call without the mark, Claude's own, says it once under `from_the_card` and forgets it.
+CARD_META = "io.krusgraph/from"
+CARD_KIND = {"create_semantic_model": "semantic model", "create_ontology": "ontology", "create_backend": "API for GraphQL",
+             "create_report": "report", "create_pipeline": "pipeline", "create_data_agent": "data agent",
+             "create_views": "views", "create_gold_views": "gold views", "create_silver_notebook": "silver notebook",
+             "create_drift_monitor": "drift monitor"}
+
+
+def _from_card(ctx) -> bool:
+    """True when the call came from a card's button: its request's _meta says {"io.krusgraph/from": "card"}."""
+    try:
+        meta = ctx.request_context.meta if ctx is not None else None
+    except Exception:  # noqa: BLE001 - no request (a direct call, a test): not a card
+        return False
+    if meta is None:
+        return False
+    return (meta.get(CARD_META) if isinstance(meta, dict) else getattr(meta, CARD_META, None)) == "card"
+
+
+def _card_lines(name: str, call: dict, data: dict) -> list[str]:
+    """What a card's call did, in short lines: a create that succeeded (or was seen by Check status), a create still
+    running, and verify_build's verdict per item. A dry run, a refusal and an error did nothing worth saying."""
+    if data.get("error"):
+        return []
+    if name == "verify_build":
+        return [f"checked {ln['item']} ({_verify.WORD_OF.get(ln.get('kind'), ln.get('kind'))}): {ln.get('state')}"
+                for ln in data.get("lines") or [] if isinstance(ln, dict) and ln.get("item")][:4]
+    if name not in CARD_KIND:
+        return []
+    what = f"{call.get('name') or data.get('name') or 'an item'} ({CARD_KIND[name]})"
+    r = data.get("result") if isinstance(data.get("result"), dict) else {}
+    if r.get("status") == "Succeeded" and (data.get("dry_run") is False or data.get("checked") is True):
+        return [f"created {what}"]
+    if isinstance(data.get("started"), dict):
+        return [f"started creating {what}, not finished when the card last looked"]
+    return []
+
+
+def _card_events(name: str, sig, args, kwargs, text: str) -> str:
+    """SC2: keep what a card's call did; or, on a call that is not a card's, add what the cards did since to the answer
+    once (`from_the_card`). Anything that fails here leaves the answer as it was."""
+    try:
+        call = sig.bind_partial(*args, **kwargs).arguments
+        ctx = call.get("ctx")
+        if _WORKLOAD_TOKENS.get() is not None:                     # the Fabric workload's own calls: no chat to tell
+            return text
+        who = _flow_who(ctx)
+        if _from_card(ctx):
+            try:
+                data = json.loads(text)
+            except (TypeError, ValueError):
+                return text
+            for line in _card_lines(name, call, data) if isinstance(data, dict) else []:
+                _flow_state.card_did(who, line)
+            return text
+        lines = _flow_state.card_take(who)
+        if not lines:
+            return text
+        said = {"note": _flow_state.card_note(lines), "events": lines}
+        try:
+            data = json.loads(text)
+        except (TypeError, ValueError):
+            data = None
+        if isinstance(data, dict):
+            return json.dumps({"from_the_card": said, **data}, indent=2, default=str)
+        return said["note"] + "\n\n" + text
+    except Exception:  # noqa: BLE001 - the answer stands
+        return text
 
 
 def _flow_who(ctx) -> str:
@@ -1664,6 +1739,111 @@ def _privacy_rows(table: str, columns: list[str], rows: list[dict], schema, show
         out["personal_data"] = {"columns": found, "masked": bool(found) and not show, "notice": _privacy.notice(found, show),
                                 "sensitivity_label": label}
     return out
+
+
+# ------------------------------------------------------------------ GR1: match records across systems ---------------
+_CROSS_WORKSPACE_HINT = ("match_records counts all sides in one T-SQL query over one SQL connection, and one query cannot "
+                         "read two workspaces. Create a OneLake shortcut to the other workspace's table in a lakehouse of "
+                         "this workspace (Lakehouse, Tables, New shortcut, Microsoft OneLake), then name that lakehouse as "
+                         "the side's source.")
+_CROSS_HOST_HINT = ("These sources have different SQL endpoint hosts (a Fabric SQL database has its own), so one T-SQL query "
+                    "cannot read them together. Create a OneLake shortcut to the table in a lakehouse of the workspace, or "
+                    "mirror the database, then name that lakehouse as the side's source.")
+
+
+# Registered only with KRUSGRAPH_MATCH_RECORDS=1 (record_match.on; off by default, so every listing, count and golden
+# stays as it is until the maintainer switches it on). The function exists either way, for the tests.
+@safe
+def match_records(sides: _p.MatchSides = None, workspace: _p.MatchWorkspace = "", entity: _p.MatchEntity = "customer",
+                  sample: _p.MatchSample = False, show_personal_data: _p.ShowPersonalData = False, ctx: Context = None) -> str:
+    """Counts the same records (customers) in 2-3 systems on a key normalised by rules N1-N4: matched, only in one,
+    duplicated, conflicts on compare columns, per pair and for all; masked example keys and each count's SQL. Never
+    merges or fuzzy-matches. Read-only. Errors: {error, kind, hint}."""
+    from . import record_match as _rm
+    from .dialects import TSQL, of as _dialect_of
+    try:
+        if sample:
+            parsed = _rm.parse_sides(sides or _rm.SAMPLE_SIDES, sample=True)
+            bound = []
+            for sd in parsed:
+                t = _rm.sample_table(sd["schema"], sd["table"])
+                if t is None:
+                    raise _rm.MatchInputError("table_not_found", f"{sd['label']}: no table {sd['schema']}.{sd['table']} in the sample",
+                                              "The sample holds crm.accounts, erp.KNA1 and mdm.customer.")
+                bound.append(_rm.bind(sd, t, TSQL.table(sd["schema"], t.name)))
+            execute = _rm.sample_db()
+            try:
+                out = _rm.match(_rm.align_rules(bound), execute, TSQL, bool(show_personal_data), entity or "customer")
+            finally:
+                execute.close()
+            out["where"] = {"sample": "the synthetic CRM, ERP and MDM customers (fabric_backend/seed.py RECORDS, SQLite, offline)"}
+            return json.dumps(out, indent=2, default=str)
+        parsed = _rm.parse_sides(sides)
+        headers = _headers(ctx)
+        ids = []
+        for sd in parsed:
+            w = str(sd.get("workspace") or workspace or "").strip()
+            if not w:
+                raise _rm.MatchInputError("bad_input", f"{sd['label']}: no workspace", "Pass workspace, or sample=true for the synthetic set.")
+            ids.append(_workspace_id(w, headers))
+        if len(set(ids)) > 1:
+            return json.dumps({"error": "The sides are in different workspaces; nothing was read or counted.",
+                               "kind": "cross_workspace", "hint": _CROSS_WORKSPACE_HINT}, indent=2)
+        wid = ids[0]
+        items: dict[str, dict] = {}
+        for sd in parsed:
+            if sd["source"].lower() not in items:
+                items[sd["source"].lower()] = _resolve_source(wid, sd["source"], headers)
+        distinct = list({it["id"]: it for it in items.values()}.values())
+        if len({str(it.get("sql_host") or "").lower() for it in distinct}) > 1:
+            return json.dumps({"error": "The sources do not share one SQL endpoint host; nothing was read or counted.",
+                               "kind": "cross_source", "hint": _CROSS_HOST_HINT,
+                               "sources": [it.get("displayName") for it in distinct]}, indent=2)
+        first = items[parsed[0]["source"].lower()]
+        token = auth.sql(ctx)
+        execute = _execute_factory(first, token)
+        try:
+            read: dict[tuple, object] = {}
+            for sd in parsed:
+                it = items[sd["source"].lower()]
+                k = (it["id"], sd["schema"].lower())
+                if k not in read:
+                    if it["id"] == first["id"]:
+                        read[k] = _fabric.PLATFORM.read_schema(execute, sd["schema"])
+                    else:                                              # its metadata on its own connection, closed at once
+                        other = _execute_factory(it, token)
+                        try:
+                            read[k] = _fabric.PLATFORM.read_schema(other, sd["schema"])
+                        finally:
+                            getattr(other, "close", lambda: None)()
+            d = _dialect_of(execute)
+            bound = []
+            for sd in parsed:
+                it = items[sd["source"].lower()]
+                sch = read[(it["id"], sd["schema"].lower())]
+                if len(sch) == 0:
+                    return json.dumps({"error": f"{sd['label']}: schema {sd['schema']!r} has no tables in {sd['source']!r}.",
+                                       "kind": "schema_not_found", "hint": HINTS["schema_not_found"]}, indent=2)
+                t = next((x for x in sch if x.name.lower() == sd["table"].lower()), None)
+                if t is None:
+                    return json.dumps({"error": f"{sd['label']}: no table {sd['table']!r} in schema {sd['schema']!r} of {sd['source']!r}.",
+                                       "kind": "table_not_found", "hint": "list_tables shows the tables in a schema."}, indent=2)
+                dd = d if len(distinct) == 1 else d.with_catalog(it.get("sql_db") or it.get("displayName"))
+                bound.append(_rm.bind(sd, t, dd.table(sch.schema, t.name)))
+            out = _rm.match(_rm.align_rules(bound), execute, d, bool(show_personal_data), entity or "customer")
+        finally:
+            getattr(execute, "close", lambda: None)()
+        out["where"] = {"connection": f"one SQL connection to {first.get('displayName')}",
+                        "names": ("three-part names [item].[schema].[table], one item per side" if len(distinct) > 1
+                                  else "two-part names [schema].[table]")}
+        return json.dumps(out, indent=2, default=str)
+    except _rm.MatchInputError as e:
+        return json.dumps(e.answer(), indent=2)
+
+
+from . import record_match as _record_match  # noqa: E402  (GR1)
+if _record_match.on():
+    match_records = mcp.tool(title="Match records across systems (counted, nothing merged)", annotations=RO)(match_records)
 
 
 # ------------------------------------------------------------------ n229: after a Create ------------------------------
