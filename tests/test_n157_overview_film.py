@@ -74,9 +74,11 @@ def test_the_files_exist_and_are_small_enough():
     sap = {"krusgraph-sap-to-report.mp4", "krusgraph-sap-to-report-poster.webp", "krusgraph-sap-to-report.en.vtt"}
     # ON3: the shared-ontology film's web version on the docs page "Shared ontology" (tests/test_on3_shared_ontology_page.py)
     shared = {"krusgraph-shared-ontology.mp4", "krusgraph-shared-ontology-poster.webp", "krusgraph-shared-ontology.en.vtt"}
+    # MF2: the manifesto film's web version on /docs/why (tests/test_mf1_why_page.py)
+    why = {"krusgraph-why.mp4", "krusgraph-why-poster.webp", "krusgraph-why.en.vtt"}
     # GR2: the golden record vision film's web version on "Match records across systems" (tests/test_gr2_golden_record_film.py)
     golden = {"krusgraph-golden-record.mp4", "krusgraph-golden-record-poster.webp", "krusgraph-golden-record.en.vtt"}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *golden])   # only the web versions; the masters stay out
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -130,5 +132,7 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
     assert "<video" not in client.get("/blog").text
     for post in pages.BLOG_POSTS:
         assert "<video" not in client.get(f"/blog/{post['slug']}").text
-    sub = [p["path"] for p in pages.docs_pages() if p["path"] != "/docs"]
+    # MF2: /docs/why has its own film (the manifesto, tests/test_mf1_why_page.py), never the overview film
+    assert "krusgraph-overview" not in client.get("/docs/why").text
+    sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why")]
     assert sub and all("<video" not in client.get(p).text for p in sub[:6])
