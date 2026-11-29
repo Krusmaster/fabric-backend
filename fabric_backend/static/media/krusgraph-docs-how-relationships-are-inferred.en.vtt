@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:04.410
+How does Krusgraph know
+which tables connect?
+
+00:00:04.570 --> 00:00:07.250
+A lakehouse has no declared keys,
+
+00:00:07.270 --> 00:00:09.780
+so names are all there is.
+
+00:00:09.980 --> 00:00:16.140
+Take customer_id in invoices.
+Customers has the key, id.
+
+00:00:16.160 --> 00:00:18.469
+Rule R1 links them.
+
+00:00:18.629 --> 00:00:21.209
+The check counts it against the rows:
+
+00:00:21.229 --> 00:00:23.819
+every invoice finds its customer.
+
+00:00:23.979 --> 00:00:28.079
+prod_id could mean products, or producers.
+
+00:00:28.099 --> 00:00:31.089
+That is never guessed: it goes to you.
+
+00:00:31.249 --> 00:00:33.749
+Declared keys always win.
+
+00:00:33.769 --> 00:00:38.159
+And every link names its rule,
+so you can overrule it.
+
+00:00:38.339 --> 00:00:41.229
+Krusgraph. Count first.

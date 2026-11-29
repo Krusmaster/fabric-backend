@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.960 --> 00:00:03.060
+A plan is a proposal.
+
+00:00:03.080 --> 00:00:05.930
+So read it before anything is built.
+
+00:00:06.110 --> 00:00:11.660
+First, the check counts every key: unique,
+and never empty.
+
+00:00:11.840 --> 00:00:13.940
+Then every reference.
+
+00:00:13.960 --> 00:00:18.410
+Here, two invoices point at
+a customer that isn't there.
+
+00:00:18.570 --> 00:00:22.920
+It also flags totals that a
+join would count more than once.
+
+00:00:23.140 --> 00:00:26.770
+You decide what to accept,
+and what to fix.
+
+00:00:26.910 --> 00:00:30.090
+A dry run lists what would be created.
+
+00:00:30.110 --> 00:00:33.160
+Nothing is written until you say yes.
+
+00:00:33.320 --> 00:00:36.990
+And no create step ever deletes an item.
+
+00:00:37.150 --> 00:00:39.980
+Krusgraph. Count first.
