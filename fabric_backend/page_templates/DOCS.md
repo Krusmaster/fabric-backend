@@ -1021,8 +1021,8 @@ the /check datasets (tests/test_n156_dbt_flow.py, 8 November 2026); dbt itself h
 
 ### Use with Lovable
 
-<!-- figure:docs-film-lovable-onelake -->
-In 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL. [Film](/static/media/krusgraph-docs-lovable-onelake.mp4). Made with AI. Synthetic data.
+<!-- figure:docs-film-app-on-onelake -->
+In 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL. [Film](/static/media/krusgraph-docs-app-on-onelake.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
 Lovable meets {{PRODUCT}} twice. In Lovable's chat, {{PRODUCT}} is a custom MCP connector{{#IF CLIENT_REGISTRATION}} at `{{CONNECT_URL}}`{{/IF}} that plans,
@@ -1201,7 +1201,7 @@ What the hosted server reads and asks for, and what to know when you run it your
 ### What it accesses
 
 <!-- figure:docs-film-security -->
-In 41 seconds: your own sign-in, counts instead of values, and nothing stored. [Film](/static/media/krusgraph-docs-security.mp4). Made with AI. Synthetic data.
+In 41 seconds: your own sign-in, counts instead of values, and no table contents stored. [Film](/static/media/krusgraph-docs-security.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
 The Entra app asks for delegated permissions only, all acting as the signed-in user. Each one, what the tools use it

@@ -18,7 +18,7 @@ MEDIA = pages.HERE / "static" / "media"
 NOTE = "Made with AI. Synthetic data."
 SLUGS = ["the-short-version", "how-relationships-are-inferred", "review-check-then-create", "verify-what-was-built",
          "keep-your-review", "why-is-my-power-bi-total-doubled", "krusgraph-for-fabric", "data-products", "graph-theory",
-         "graph-algorithms", "ontologies", "create-in-fabric", "data-agent", "lineage-and-drift", "lovable-onelake",
+         "graph-algorithms", "ontologies", "create-in-fabric", "data-agent", "lineage-and-drift", "app-on-onelake",
          "security", "what-is-mcp"]
 # the page of each film (PRODUCT_NAME=Krusgraph), in the order the films appear on it
 PAGES = {
@@ -30,7 +30,7 @@ PAGES = {
     "/docs/explore-and-check/review-check-then-create": ["review-check-then-create", "verify-what-was-built"],
     "/docs/explore-and-check/keep-your-review": ["keep-your-review"],
     "/docs/build-from-a-plan/one-plan-five-fabric-pieces": ["create-in-fabric", "data-agent", "lineage-and-drift"],
-    "/docs/build-from-a-plan/use-with-lovable": ["lovable-onelake"],
+    "/docs/build-from-a-plan/use-with-lovable": ["app-on-onelake"],
     "/docs/krusgraph-for-fabric": ["krusgraph-for-fabric"],
     "/docs/hosting-and-permissions/what-it-accesses": ["security"],
     "/docs/answers/why-is-my-power-bi-total-doubled": ["why-is-my-power-bi-total-doubled"],
@@ -145,6 +145,8 @@ def test_the_files_are_served_small_and_ready_to_stream(client):
         assert 0 <= head.find(b"moov") < head.find(b"mdat"), slug          # faststart: metadata first
         poster = MEDIA / f"krusgraph-docs-{slug}-poster.webp"
         assert poster.stat().st_size < 150 * 1024 and poster.read_bytes()[8:12] == b"WEBP", slug
+    # no third party's name in a file name (tests/test_n183_site.py): the Lovable film is "app-on-onelake"
+    assert not [p.name for p in MEDIA.glob("krusgraph-docs-*") if "lovable" in p.name]
     total = sum((MEDIA / f"krusgraph-docs-{s}.mp4").stat().st_size for s in SLUGS)
     assert total < 56 * 1024 * 1024, total
 
