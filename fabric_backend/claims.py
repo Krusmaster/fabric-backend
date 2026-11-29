@@ -42,6 +42,10 @@ OUTPUTS = (
      "A Fabric data agent with the plan as its instructions; Fabric's own AI answers in it.", "/docs#tools"),
     ("app", "App (Rayfin)", None, "Key figures, lists and charts over the data product; made by Krusgraph for Fabric only.",
      "/docs/krusgraph-for-fabric"),
+    # BX1: the eighth tile. create_views, not create_gold_views: the gold views are a notebook, in the pipeline's tile.
+    ("views", "T-SQL views", "create_views",
+     "Wide views in a schema of their own on the SQL analytics endpoint or a warehouse: one per fact table with its "
+     "dimensions, joined by the plan's relationships.", "/docs/reference/tools"),
 )
 # What is said about running, once: creating is after a dry run; running or scheduling is opt-in.
 RUNS = ("Krusgraph creates an item only when you ask, after a dry run, with your own Fabric permissions. Running or "
