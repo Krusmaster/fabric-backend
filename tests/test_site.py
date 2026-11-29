@@ -336,7 +336,9 @@ def test_json_ld_on_home_only_and_only_facts(client):
     text = json.dumps(blocks).lower()
     for banned in ("aggregaterating", "ratingvalue", "review", "downloads", "interactioncount"):
         assert banned not in text, banned
-    assert "application/ld+json" not in docs_all(client)
+    # AI1: of the docs pages, only the Answers pages carry structured data (TechArticle, FAQPage; tests/test_ai1_ai_readable.py)
+    from fabric_backend.pages import docs_pages
+    assert not [x["path"] for x in docs_pages() if x["group"] != "Answers" and "application/ld+json" in client.get(x["path"]).text]
 
 
 def test_sitemap_lists_public_pages_only(client):
@@ -734,7 +736,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
     assert groups[1:] == ["why-krusgraph", "get-started", "how-it-works", "check", "build", "krusgraph-for-fabric",
-                          "hosting-and-permissions", "tool-reference", "support", "troubleshooting"]
+                          "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
+                          "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",
                    "how-relationships-are-inferred", "cold-start-and-min-replicas-if-you-run-it-yourself", "one-plan-five-fabric-pieces",
                    "with-microsoft-s-fabric-mcp-servers", "fabric-iq-the-same-graph-as-an-ontology", "sources",
