@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:04.610
+What is an MCP server
+for Microsoft Fabric?
+
+00:00:04.760 --> 00:00:08.740
+MCP is an open protocol
+that lets AI assistants,
+
+00:00:08.760 --> 00:00:13.250
+like Claude,
+Cursor or VS Code, call tools.
+
+00:00:13.380 --> 00:00:17.980
+An MCP server for Fabric
+offers Fabric work as tools,
+
+00:00:18.000 --> 00:00:19.690
+run with your sign-in.
+
+00:00:19.800 --> 00:00:23.060
+Krusgraph is one:
+it works out how your tables relate,
+
+00:00:23.080 --> 00:00:27.930
+counts it against the rows,
+and builds after a dry run.
+
+00:00:28.040 --> 00:00:33.340
+Connect at krusgraph.com/mcp/connect,
+
+00:00:33.360 --> 00:00:36.430
+then type “start Krusgraph”.
+
+00:00:36.640 --> 00:00:39.470
+Krusgraph. Count first.

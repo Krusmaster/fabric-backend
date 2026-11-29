@@ -696,6 +696,103 @@ def vision_films_html() -> str:
             + '\n</section>')
 
 
+# DW1: the 17 docs explainer films, one or more per docs page, each 16:9 and 40 to 49 s with AI voice and music and the
+# captions burned in. Each player follows GR2's and VS1's pattern: native controls, playsinline, no autoplay,
+# preload="none" (only the poster loads before a play), a poster, the English track offered but not on by default, a
+# download fallback, an aria-label naming the AI voice and music and the note "Made with AI. Synthetic data." as a
+# figcaption. The page's first film sits at the top under one short line with a class (so the page's description stays its
+# first paragraph); a second or third film on a page has its own heading (no id, so "On this page" is unchanged) and sits
+# where the page's text reaches its subject. "page" is the page with PRODUCT_NAME=Krusgraph. The figure in DOCS.md is
+# `<!-- figure:docs-film-<slug> -->`; its Markdown (a link to the MP4 and the note) is what the page's .md twin keeps.
+DOCS_FILM_NOTE = "Made with AI. Synthetic data."
+_DW = "/static/media/krusgraph-docs-"
+DOCS_FILMS = (
+    {"slug": "the-short-version", "page": "/docs/concepts/the-short-version", "seconds": 43, "heading": "",
+     "line": "In 43 seconds: from your tables to a checked plan, a dry run, your yes and what was built.",
+     "label": "The short version"},
+    {"slug": "how-relationships-are-inferred", "page": "/docs/concepts/how-relationships-are-inferred", "seconds": 44,
+     "heading": "", "line": "In 44 seconds: how a named rule links two tables, and what is never guessed.",
+     "label": "How relationships are inferred"},
+    {"slug": "review-check-then-create", "page": "/docs/explore-and-check/review-check-then-create", "seconds": 43,
+     "heading": "", "line": "In 43 seconds: read the plan, count it against the rows, then create after a dry run.",
+     "label": "Review, check, then create"},
+    {"slug": "verify-what-was-built", "page": "/docs/explore-and-check/review-check-then-create", "seconds": 47,
+     "heading": "After the build: verify",
+     "line": "In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI.",
+     "label": "After the build: verify what was built"},
+    {"slug": "keep-your-review", "page": "/docs/explore-and-check/keep-your-review", "seconds": 48, "heading": "",
+     "line": "In 48 seconds: one file with the plan, your decisions and the checks, for your own repository.",
+     "label": "Keep your review"},
+    {"slug": "why-is-my-power-bi-total-doubled", "page": "/docs/answers/why-is-my-power-bi-total-doubled",
+     "seconds": 42, "heading": "", "line": "In 42 seconds: three invoices, their lines, and the total that doubles.",
+     "label": "Why is my Power BI total doubled?"},
+    {"slug": "krusgraph-for-fabric", "page": "/docs/krusgraph-for-fabric", "seconds": 43, "heading": "",
+     "line": "In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model.",
+     "label": "Krusgraph for Fabric"},
+    {"slug": "data-products", "page": "/docs/concepts/data-products", "seconds": 42, "heading": "",
+     "line": "In 42 seconds: what a data product is, and the domains and contracts drafted from your plan.",
+     "label": "Data products"},
+    {"slug": "graph-theory", "page": "/docs/concepts/how-krusgraph-uses-graph-theory", "seconds": 40, "heading": "",
+     "line": "In 40 seconds: tables as nodes, relationships as edges, and what the graph tells you.",
+     "label": "How Krusgraph uses graph theory"},
+    {"slug": "graph-algorithms", "page": "/docs/concepts/how-krusgraph-uses-graph-theory", "seconds": 49,
+     "heading": "Under the hood: the algorithms",
+     "line": "In 49 seconds: shortest and safest join paths, roles by degree, and one active path per pair.",
+     "label": "Under the hood: the graph algorithms"},
+    {"slug": "ontologies", "page": "/docs/concepts/ontologies", "seconds": 41, "heading": "",
+     "line": "In 41 seconds: business names for your tables, and a Fabric IQ ontology from the same checked plan.",
+     "label": "Ontologies"},
+    {"slug": "create-in-fabric", "page": "/docs/build-from-a-plan/one-plan-five-fabric-pieces", "seconds": 42,
+     "heading": "", "line": "In 42 seconds: five Fabric pieces from one plan, each after a dry run and your yes.",
+     "label": "One plan, five Fabric pieces"},
+    {"slug": "data-agent", "page": "/docs/build-from-a-plan/one-plan-five-fabric-pieces", "seconds": 48,
+     "heading": "The data agent",
+     "line": "In 48 seconds: a Fabric data agent with the checked plan as its instructions.",
+     "label": "The data agent"},
+    {"slug": "lineage-and-drift", "page": "/docs/build-from-a-plan/one-plan-five-fabric-pieces", "seconds": 46,
+     "heading": "Before a change: lineage and drift",
+     "line": "In 46 seconds: what builds on a table, and the nightly drift monitor.",
+     "label": "Before a change: lineage and drift"},
+    {"slug": "app-on-onelake", "page": "/docs/build-from-a-plan/use-with-lovable", "seconds": 41, "heading": "",
+     "line": "In 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL.",
+     "label": "Use with Lovable"},
+    {"slug": "security", "page": "/docs/hosting-and-permissions/what-it-accesses", "seconds": 41, "heading": "",
+     "line": "In 41 seconds: your own sign-in, counts instead of values, and no table contents stored.",
+     "label": "What it accesses"},
+    {"slug": "what-is-mcp", "page": "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric", "seconds": 42,
+     "heading": "", "line": "In 42 seconds: what MCP is, and what an MCP server for Fabric does.",
+     "label": "What is an MCP server for Microsoft Fabric?"},
+)
+for _f in DOCS_FILMS:
+    _f.update(mp4=f'{_DW}{_f["slug"]}.mp4', poster=f'{_DW}{_f["slug"]}-poster.webp', vtt=f'{_DW}{_f["slug"]}.en.vtt',
+              aria=f'{_f["label"]}: an explainer film on a synthetic example, AI-generated voice and music')
+DOCS_FILM = {f["slug"]: f for f in DOCS_FILMS}
+
+
+def docs_film_html(slug: str) -> str:
+    """DW1: one docs explainer film, with its short line (and, for a page's second or third film, its heading) above it."""
+    f = DOCS_FILM[slug]
+    head = f'  <h3 class="dw-film-h">{html.escape(f["heading"])}</h3>\n' if f["heading"] else ""
+    return (f'<div class="dw-film" id="film-{slug}">\n' + head +
+            f'  <p class="dw-film-line">{html.escape(f["line"], quote=False)}</p>\n'
+            '  <figure class="so-film dw-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{html.escape(f["aria"])}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}">\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{DOCS_FILM_NOTE}</figcaption>\n'
+            '  </figure>\n'
+            '</div>')
+
+
+def docs_film_figures() -> dict:
+    """The figure `docs-film-<slug>` of each docs film, for docs_page_html."""
+    return {f"docs-film-{s}": (lambda _rendered, s=s: docs_film_html(s)) for s in DOCS_FILM}
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -1975,6 +2072,7 @@ def docs_page_html(path: str) -> str:
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
     figs["golden-record-film"] = lambda _rendered: golden_film_html()         # GR2: on "Match records across systems"
     figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
+    figs.update(docs_film_figures())                                         # DW1: the 17 docs explainer films
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page

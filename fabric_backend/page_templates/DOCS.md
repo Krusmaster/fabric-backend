@@ -408,6 +408,10 @@ in your browser, with no account.
 
 ### The short version
 
+<!-- figure:docs-film-the-short-version -->
+In 43 seconds: from your tables to a checked plan, a dry run, your yes and what was built. [Film](/static/media/krusgraph-docs-the-short-version.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 {{PRODUCT}} sits between the AI client you ask in and Microsoft Fabric. It reads table and column metadata, makes one
 plan of keys and relationships with the rule behind each one, counts checks against the rows as queries in Fabric, and
 creates Fabric items from that plan only when you ask. Four parts, with how far each has been tested:
@@ -427,6 +431,10 @@ creates Fabric items from that plan only when you ask. Four parts, with how far 
 
 ### How relationships are inferred
 
+<!-- figure:docs-film-how-relationships-are-inferred -->
+In 44 seconds: how a named rule links two tables, and what is never guessed. [Film](/static/media/krusgraph-docs-how-relationships-are-inferred.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 A lakehouse has no declared keys, so names are all there is — and every result says which rule produced it,
 so you can overrule it. Declared keys and foreign keys (warehouses) always win. A column that could point at
 two tables is reported, never guessed; a column no rule matches is left unlinked and you can pass it as
@@ -445,6 +453,10 @@ five public schemas that need no synonyms are unchanged to the number.
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
 ### How {{PRODUCT}} uses graph theory
+
+<!-- figure:docs-film-graph-theory -->
+In 40 seconds: tables as nodes, relationships as edges, and what the graph tells you. [Film](/static/media/krusgraph-docs-graph-theory.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 The plan is a graph: tables are nodes, relationships are edges from the many side to the one side, and every edge
 carries a certainty from its rule (declared or confirmed 1.0; checked against the data 0.9; R1 0.8; R2 0.6; R3 and
@@ -477,7 +489,15 @@ every value present in `addresses.address_id` (15 distinct values) and well belo
 1.5 or less) and held for every value after it (inclusion 1.0). The [guided demo](/check?example=sample&guide=1) walks through this column on the
 synthetic sample: the suggestion, its data check and the decision that stays yours.
 
+<!-- figure:docs-film-graph-algorithms -->
+**Under the hood: the algorithms.** In 49 seconds: shortest and safest join paths, roles by degree, and one active path per pair. [Film](/static/media/krusgraph-docs-graph-algorithms.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 ### Ontologies
+
+<!-- figure:docs-film-ontologies -->
+In 41 seconds: business names for your tables, and a Fabric IQ ontology from the same checked plan. [Film](/static/media/krusgraph-docs-ontologies.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 An ontology gives your tables and relationships business names. Each table becomes an **entity type** with
 properties and a **key**, and each relationship becomes a **relationship type** between two entity types, with a
@@ -504,6 +524,10 @@ RDF/XML file to download for Microsoft's Ontology Playground ({{CONCEPT_RDFXML_S
 ontology item, and why {{PRODUCT}} comes before it, is in [Fabric IQ: the same graph as an ontology](#fabric-iq-the-same-graph-as-an-ontology).
 
 ### Data products
+
+<!-- figure:docs-film-data-products -->
+In 42 seconds: what a data product is, and the domains and contracts drafted from your plan. [Film](/static/media/krusgraph-docs-data-products.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 A **data product** is a domain's tables offered to the rest of the organisation: it has an **owner**, an
 **interface** (the keys other domains use) and a **contract** that says what they can rely on. A **domain** is a group
@@ -638,6 +662,10 @@ How a plan is made, how to read it, how to check it against the rows before anyt
 
 ### Review, check, then create
 
+<!-- figure:docs-film-review-check-then-create -->
+In 43 seconds: read the plan, count it against the rows, then create after a dry run. [Film](/static/media/krusgraph-docs-review-check-then-create.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 A plan is a proposal, so read it before anything is built.
 
 1. **Review the plan.** Each key and relationship carries the rule that made it; ambiguous columns and tables without a key are listed. Correct a key with `keys` and add a relationship the rules did not make with `confirmed`.
@@ -648,7 +676,15 @@ A plan is a proposal, so read it before anything is built.
    file for your own repository. Pass it back later as `previous`: the corrections apply again and what changed since
    is listed (see *Keep your review*).
 
+<!-- figure:docs-film-verify-what-was-built -->
+**After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 ### Keep your review
+
+<!-- figure:docs-film-keep-your-review -->
+In 48 seconds: one file with the plan, your decisions and the checks, for your own repository. [Film](/static/media/krusgraph-docs-keep-your-review.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 A review is worth keeping when the next report or app builds on the same tables. `review_plan` returns one JSON file
 (`krusgraph-review.<source>.<schema>.json`) and a short Markdown report; it creates nothing in Fabric.
@@ -753,6 +789,10 @@ What you can build once the plan is reviewed.
 
 ### One plan, five Fabric pieces
 
+<!-- figure:docs-film-create-in-fabric -->
+In 42 seconds: five Fabric pieces from one plan, each after a dry run and your yes. [Film](/static/media/krusgraph-docs-create-in-fabric.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 Everything {{PRODUCT}} creates comes from one plan: the keys and relationships inferred from a source, with the rule behind
 each one, checked against the rows when you run the checks, and corrected by you through `keys` and `confirmed`. From that plan:
 `create_backend` makes the **API for GraphQL** with nested relationships (a dry run first, as with the others; `plan_drift`
@@ -768,6 +808,14 @@ reference checked, and `gold_views_draft` the **gold views** on top of them, as 
 available in Fabric since September 2026) whose data quality rules are the plan's keys and relationships. A model you
 already have is checked against the plan with `compare_semantic_model`. And when changes go through Git rather than
 straight into the workspace, `export_item_definitions` gives every piece as the files Fabric's Git integration reads.
+
+<!-- figure:docs-film-data-agent -->
+**The data agent.** In 48 seconds: a Fabric data agent with the checked plan as its instructions. [Film](/static/media/krusgraph-docs-data-agent.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
+<!-- figure:docs-film-lineage-and-drift -->
+**Before a change: lineage and drift.** In 46 seconds: what builds on a table, and the nightly drift monitor. [Film](/static/media/krusgraph-docs-lineage-and-drift.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 ### Fabric IQ: the same graph as an ontology
 
@@ -973,6 +1021,10 @@ the /check datasets (tests/test_n156_dbt_flow.py, 8 November 2026); dbt itself h
 
 ### Use with Lovable
 
+<!-- figure:docs-film-app-on-onelake -->
+In 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL. [Film](/static/media/krusgraph-docs-app-on-onelake.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 Lovable meets {{PRODUCT}} twice. In Lovable's chat, {{PRODUCT}} is a custom MCP connector{{#IF CLIENT_REGISTRATION}} at `{{CONNECT_URL}}`{{/IF}} that plans,
 checks and creates the API for GraphQL item. Then Lovable's own
 Microsoft Fabric connector reads that item with a service principal, after the introspection and permission steps above
@@ -1021,6 +1073,10 @@ Fabric has no API for these yet, and the connector tells you when they are neede
 2. **Permissions** on the item for other apps or service principals that should query it.
 
 ## Krusgraph for Fabric
+
+<!-- figure:docs-film-krusgraph-for-fabric -->
+In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model. [Film](/static/media/krusgraph-docs-krusgraph-for-fabric.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 **Krusgraph for Fabric** is {{PRODUCT}} as an item inside Microsoft Fabric, the **Krusgraph Model**. It is the same
 engine as Krusgraph for Claude, without a chat: you click through the review and the build in Fabric's own editor. It uses **no AI model**:
@@ -1143,6 +1199,10 @@ What the hosted server reads and asks for, and what to know when you run it your
 <!-- /figure -->
 
 ### What it accesses
+
+<!-- figure:docs-film-security -->
+In 41 seconds: your own sign-in, counts instead of values, and no table contents stored. [Film](/static/media/krusgraph-docs-security.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 The Entra app asks for delegated permissions only, all acting as the signed-in user. Each one, what the tools use it
 for, and whether anything runs or is scheduled with it (the same table as on [/it](/it) and [/start](/start)):
@@ -1359,6 +1419,10 @@ Facts about {{PRODUCT}} that can be quoted as they are, each with the page it co
 
 **Short answer:** the amount you sum belongs to a header row, such as an invoice, but the table you sum it in has one row per line. A join from headers to lines repeats the header amount on every line, so the sum counts each header once per line. Sum the header amount on the header table, or aggregate the lines to one row per header before you join.
 
+<!-- figure:docs-film-why-is-my-power-bi-total-doubled -->
+In 42 seconds: three invoices, their lines, and the total that doubles. [Film](/static/media/krusgraph-docs-why-is-my-power-bi-total-doubled.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 In Power BI this happens when the header amount sits in a table at line grain: a view or a Power Query merge that joins invoices to their lines, loaded as one table. The report raises no error, so the number looks plausible.
 
 A synthetic example. `invoices` has 3 rows and `invoice_amount` sums to 600. `invoice_lines` has 6 rows: 3 for invoice 1, 1 for invoice 2 and 2 for invoice 3; `line_amount` also sums to 600.
@@ -1458,6 +1522,10 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 ### What is an MCP server for Microsoft Fabric?
 
 **Short answer:** MCP, the Model Context Protocol, is an open protocol through which an AI assistant such as Claude or GitHub Copilot in VS Code calls tools on a server. An MCP server for Microsoft Fabric offers Fabric work as such tools: you ask in the chat, the assistant calls a tool, and the tool runs against Fabric with your own sign-in and permissions.
+
+<!-- figure:docs-film-what-is-mcp -->
+In 42 seconds: what MCP is, and what an MCP server for Fabric does. [Film](/static/media/krusgraph-docs-what-is-mcp.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
 
 An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:
 

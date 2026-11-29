@@ -1,0 +1,41 @@
+WEBVTT
+
+00:00:01.020 --> 00:00:04.310
+You reviewed the plan. Keep that review.
+
+00:00:04.490 --> 00:00:08.290
+review_plan writes one file
+for your own repository:
+
+00:00:08.310 --> 00:00:13.420
+the plan, your decisions with their
+reasons, and the check results.
+
+00:00:13.580 --> 00:00:16.960
+Two statuses per item, kept apart:
+
+00:00:16.980 --> 00:00:20.750
+what a person decided,
+and what the counts found.
+
+00:00:20.910 --> 00:00:25.010
+Pass the file back later.
+Your corrections apply again,
+
+00:00:25.030 --> 00:00:27.210
+what changed since is listed,
+
+00:00:27.230 --> 00:00:31.000
+and a check on a table
+that changed becomes stale.
+
+00:00:31.160 --> 00:00:35.780
+It holds names, rules and counts,
+never a row value.
+
+00:00:35.800 --> 00:00:41.810
+So in Git, a change to your plan shows
+in a diff, and is reviewed like code.
+
+00:00:42.520 --> 00:00:45.270
+Krusgraph. Count first.

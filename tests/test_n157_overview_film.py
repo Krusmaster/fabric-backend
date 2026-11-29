@@ -83,7 +83,10 @@ def test_the_files_exist_and_are_small_enough():
     # VS1: the three new vision films on "Vision" (tests/test_vs1_vision_films.py); film 2 there is the golden record above
     vision = {f"krusgraph-vision-{n}{x}" for n in ("business", "less-waste", "purpose")
               for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision])   # only the web versions; the masters stay out
+    # DW1: the 17 docs explainer films, each on its docs page (tests/test_dw1_docs_films.py)
+    from tests.test_dw1_docs_films import SLUGS
+    docs = {f"krusgraph-docs-{s}{x}" for s in SLUGS for x in (".mp4", "-poster.webp", ".en.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):

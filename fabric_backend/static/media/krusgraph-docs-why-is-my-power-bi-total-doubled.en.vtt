@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:01.020 --> 00:00:04.230
+Why is your Power BI total doubled?
+
+00:00:04.410 --> 00:00:07.670
+Three invoices add up to 600.
+
+00:00:07.690 --> 00:00:12.580
+Joined to their lines,
+the report says 1 300.
+
+00:00:12.740 --> 00:00:14.340
+The invoice amount sits on the header.
+
+00:00:14.360 --> 00:00:18.310
+The join repeats it on every line.
+
+00:00:18.470 --> 00:00:23.410
+Invoice 1 has three lines,
+so it is counted three times.
+
+00:00:23.430 --> 00:00:25.680
+Invoice 3, twice.
+
+00:00:25.860 --> 00:00:29.740
+The fix: sum each amount at its own level,
+
+00:00:29.760 --> 00:00:32.410
+and the total is 600 again.
+
+00:00:32.570 --> 00:00:36.860
+Krusgraph's check finds this
+before a report shows it.
+
+00:00:37.020 --> 00:00:39.850
+Krusgraph. Count first.
