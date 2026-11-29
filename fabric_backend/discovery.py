@@ -16,7 +16,7 @@ import json
 import os
 import re
 
-from .pages import BLOG_POSTS as _BLOG_POSTS, GITHUB, _vars, site_url
+from .pages import BLOG_POSTS as _BLOG_POSTS, CLAUDE_PATH, GITHUB, _vars, site_url
 
 SERVER_CARD_SCHEMA = "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json"
 SERVER_CARD_TYPE = "application/mcp-server-card+json"
@@ -230,7 +230,7 @@ It reads table and column names, infers keys and relationships from names (decla
 
 ## Connect
 
-- Claude (web, desktop, mobile): + → Plugins → Add → Add custom connector → URL `{v['CLAUDE_URL']}`{claude_reg} → sign in with a Microsoft work account. An Entra admin of the organisation grants consent once: {o}/docs.md#connect{(" " + v["CLAUDE_WHY"]) if v["CLAUDE_WHY"] else ""}
+- Claude (web, desktop, mobile): {CLAUDE_PATH} → URL `{v['CLAUDE_URL']}`{claude_reg} → sign in with a Microsoft work account. An Entra admin of the organisation grants consent once: {o}/docs.md#connect{(" " + v["CLAUDE_WHY"]) if v["CLAUDE_WHY"] else ""}
 {connect_lines}
 - First message after connecting: "start Krusgraph", which calls `start` (a guided path, one step at a time; it reads nothing itself, and nothing is created before a dry run and a second confirmation of the names). First calls: `list_workspaces`, then `list_sources` with the workspace name, `plan_backend` (nothing is deployed), `validate_plan` to check the plan against the rows (a step to ask for; `create_backend` does not run it), `create_backend`, then `describe_backend` before `query_graphql`.
 

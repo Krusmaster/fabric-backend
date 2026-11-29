@@ -112,10 +112,11 @@ def test_start_page_has_real_instructions_and_no_fake_sign_in(client):
     assert "Continue with Microsoft" not in html
     assert "not registered on the Entra app yet" in html                                   # no claim that Claude Code sign-in works today
     assert "can’t sign in to krusgraph.test today" in html                                 # nor Cursor
-    for step in ("Get admin approval", "Choose a Fabric workspace", "Add the connector in Claude"):
+    # CN1: the three panes became the step-by-step guide (start_guide.py): before you start, one tab per client, the IT box
+    for step in ("Choose your AI client", "Add Krusgraph to Claude", "For your IT admin", "If something goes wrong"):
         assert step in html
     assert "The first goal is a plan you have read and checked" in html and "check the plan against the data" in html
-    assert html.count('class="start-step"') == 3 and 'data-pane="3"' in html and "Explore a sample first" in html
+    assert html.count('role="tab"') == 3 and 'id="claude"' in html and "Explore a sample first" in html
     # n146: every scope with what the tools use it for and whether anything runs, from access.py (the same table as /it)
     from fabric_backend import access
     assert all(f"<code>{x}</code>" in html for x in access.scopes()) and "Runs or schedules anything?" in html
@@ -633,6 +634,11 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
                             "/llms.txt", "/llms-full.txt", "/mcp/server-card"]
     for path in paths:
         text = client.get(path).text
+        if path == "/start":            # CN1: the picker's tab label and the Cursor tab (its steps only with registration on,
+            text = re.sub(r'<div class="cg-picker".*?</div>|<div class="cg-panel" role="tabpanel" id="cursor".*?</ol></div>|'
+                          r'<div class="cg-panel" role="tabpanel" id="cursor".*?</p></div>', " ", text, flags=re.S)   # else why not; tests/test_cn1_start_guide.py)
+        if path in ("/start.md", "/llms-full.txt"):     # CN1: the same Cursor tab, as Markdown
+            text = re.sub(r"### Add \w+ to Cursor.*?(?=### Add \w+ to VS Code)", " ", text, flags=re.S)
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
         low = plain.lower()
         for banned in ("every tool", "nothing stored", "stores nothing", "never data", "stays in your tenant"):   # n66: the last one
@@ -1496,10 +1502,12 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     hero = home.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
     assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start">Connect to my Fabric</a>' in hero
     assert 'class="hub' not in home                                                     # n206: the hub left the home page
-    html = client.get("/start").text
+    # CN1: /start's client picker took the chooser's place (tests/test_cn1_start_guide.py); the chooser itself is checked as made
+    from fabric_backend import pages
+    assert "data-connect" not in client.get("/start").text
+    html = pages.connect_menu_html("start")
     assert html.count('<details class="connect connect-start" data-connect id="connect">') == 1 and html.count("data-connect") == 1
-    step3 = html.split('data-pane="3" id="step-3"', 1)[1].split('data-pane=', 1)[0]
-    assert "connect-start" in step3 and '<summary class="btn secondary">Choose your client' in step3
+    assert '<summary class="btn secondary">Choose your client' in html
     pop = html.split("connect-start", 1)[1].split("</div>\n</details>", 1)[0]          # the panel (it holds a <details> of its own)
     claude_url = "https://krusgraph.test/mcp/connect" if registration else "https://krusgraph.test/mcp"   # n169
     assert f'data-copy-text="{claude_url}"' in pop and 'href="https://claude.ai/customize/connectors" rel="noopener"' in pop
@@ -1536,7 +1544,7 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     assert ("One address for every client: Claude and the clients that register themselves (VS Code, Cursor, Lovable and other "
             "MCP clients) all use <code>https://krusgraph.test/mcp/connect</code>") in start                     # n169
     assert "added earlier with <code>https://krusgraph.test/mcp</code> keep working" in start
-    assert 'href="/#connect"' not in start and "under “Choose your client” above" in start
+    assert 'href="/#connect"' not in start and "Claude Code, Lovable and Glama included" in start     # CN1
 
 
 def test_the_first_question_only_reads_and_needs_no_workspace_name():

@@ -1,4 +1,4 @@
-"""n80: the Connect menu in a browser (n149: on /start, step 3, "Choose your client") with client registration on, at 375 and 1280 px, by keyboard
+"""CN1: /start's client picker in a browser (before: n80, the Connect menu; n149: on /start, step 3, "Choose your client") with client registration on, at 375 and 1280 px, by keyboard
 (tests/connect_browser.js): Claude first and open with one large button and Copy URL beside it, a first question to
 copy, Lovable under it, "Other clients" closed at the bottom (VS Code, then Cursor), the admin line last with its note;
 no address printed; each copy button puts its client's address, the question or the admin note on the clipboard."""
@@ -55,26 +55,27 @@ def note():
 
 @pytest.mark.parametrize("width", ["375", "1280"])
 def test_the_menu_by_keyboard(report, note, width):
+    """CN1: /start's client picker by keyboard (the chooser that was here became the guide's tabs): reached by Tab,
+    #step-3 opens Claude, the arrow key moves to Cursor and VS Code and the hash follows; every copy button puts the
+    real address, the JSON for the client, the start phrase or the IT e-mail on the clipboard; no horizontal scroll."""
+    import json as _json
+    from fabric_backend import start_guide
     assert report["errors"] == []
     r = report[width]
-    v = r["closedView"]
-    assert r["reachedByTab"] and v["open"] and v["inside"] and v["wide"] <= int(width), v
-    assert v["headings"] == ["Claude", "Lovable"] and v["other"] == {"present": True, "open": False}, v      # Other clients folded
-    assert v["footLast"] and v["foot"].startswith("Your admin approves Krusgraph once;"), v
-    assert not v["printedUrl"], v["text"]
-    assert v["mainBigger"] and v["besideCopy"], v
-    assert r["tabOrder"] == ["Open Claude’s connectors", "Copy URL", "Copy a first question", "Copy URL", "Other clients", "Add to VS Code",
-                             "Insiders", "Add to Cursor", "Copy a note to your admin"], r["tabOrder"]     # n149: on /start, no link to itself
-    o = r["otherOpened"]
-    assert o["open"] and o["outerOpen"] and o["clients"] == ["VS Code", "Cursor"] and o["inside"] and o["wide"] <= int(width), o
-    assert o["links"] == ["vscode:mcp/install", "vscode-insiders:mcp/install", "cursor://anysphere.cursor-deeplink/mcp/install"], o
-    assert r["otherFocusRing"] not in ("none", "")
+    assert r["reachedByTab"] and r["focused"] == "claude", r
+    assert r["first"]["selected"] == ["claude"] and r["first"]["shown"] == ["claude"] and r["first"]["wide"] <= int(width), r["first"]
+    for c in ("cursor", "vscode"):
+        s = r["after-" + c]
+        assert s["selected"] == [c] and s["shown"] == [c] and s["hash"] == "#" + c and s["wide"] <= int(width), s
     c = r["copies"]
     assert c["Claude: Copy URL"]["clip"] == "https://krusgraph.test/mcp/connect" and c["Claude: Copy URL"]["after"] == "Copied"
-    assert c["Lovable: Copy URL"]["clip"] == "https://krusgraph.test/mcp/connect"
-    assert c["Claude: Copy a first question"]["clip"] == pages.FIRST_QUESTION
-    assert c["foot: Copy a note to your admin"]["clip"] == note and "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in note
-    assert r["afterEscape"] == {"open": False, "focus": True} or r["afterEscape2"] == {"open": False, "focus": True}, (r["afterEscape"], r["afterEscape2"])
+    assert c["Claude: Copy “Start Krusgraph”"]["clip"] == start_guide.START_PHRASE
+    assert _json.loads(c["cursor: Copy the JSON"]["clip"]) == {"mcpServers": {"krusgraph": {"url": "https://krusgraph.test/mcp/connect"}}}
+    assert _json.loads(c["vscode: Copy the JSON"]["clip"]) == {"servers": {"krusgraph": {"type": "http", "url": "https://krusgraph.test/mcp/connect"}}}
+    msg = c["IT: Copy the message"]["clip"]
+    assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in msg and msg.rstrip().endswith("[your name]")
+    assert c["IT: Copy the subject"]["clip"].startswith("Approval request: Krusgraph")
+    assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in note          # the admin note of other pages
     cd = report["consent" + width]
     assert cd["clip"] == pages.FIRST_QUESTION and cd["wide"] <= int(width) and cd["next"].startswith("Next step")
 

@@ -85,12 +85,11 @@ def test_the_home_buttons_and_a_visible_focus_ring(report):
     f = report["facts"]
     for v in ("1440-light", "1440-dark", "768-light", "375-light"):
         assert f[f"homeCtas@{v}"] == ["/check", "/start"], v              # n149: "Check my tables", then "Connect to my Fabric"
-        for where in ('.start-pane[data-pane="3"]',):                    # n149: the chooser is on /start, step 3
-            c = f[f"connect@{v}"][where]
-            assert c["open"] and c["inside"] and c["wide"] <= int(v.split("-")[0]), (v, where, c)
-            assert c["links"] == ["https://claude.ai/customize/connectors"], (v, where, c)   # this server: no client registration
-            assert c["copies"][:2] == ["https://krusgraph.test/mcp", pages.FIRST_QUESTION] and len(c["copies"]) == 3 and "/it" in c["copies"][2], (v, where, c)   # n80
-            assert c["afterEscape"] == {"open": False, "focus": True}, (v, where, c)
+        g = f[f"guide@{v}"]                                                # CN1: the guide's client picker on /start
+        w = int(v.split("-")[0])
+        assert g["first"]["selected"] == ["cursor"] and g["first"]["shown"] == ["cursor"] and g["first"]["wide"] <= w, (v, g)
+        assert g["afterArrow"]["selected"] == ["vscode"] and g["afterArrow"]["shown"] == ["vscode"] and g["afterArrow"]["hash"] == "#vscode", (v, g)
+        assert g["focus"] == "tab-vscode" and g["step3"]["selected"] == ["claude"] and g["step3"]["shown"] == ["claude"], (v, g)
     assert f["ctaFocusOutline"] not in ("none", "")
 
 

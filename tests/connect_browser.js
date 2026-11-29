@@ -1,6 +1,7 @@
 // n80: the Connect menu in a browser, with client registration on (all four clients), at 375 and 1280 px.
 // Usage: node tests/connect_browser.js <base url> [chromium path]. Prints one JSON object the Python test asserts on.
-// n149: the chooser is on /start, step 3 ("Choose your client"). Everything by keyboard: Tab to it, Enter opens it; the Tab order through the panel; Enter on
+// CN1: on /start the chooser became the guide's client picker: its tabs by keyboard, each copy button's clipboard.
+// Before that, n149: the chooser is on /start, step 3 ("Choose your client"). Everything by keyboard: Tab to it, Enter opens it; the Tab order through the panel; Enter on
 // "Other clients"; each copy button pressed with the keyboard and the clipboard read back; Escape closes. n91: then Tab on
 // to the hub, which has no Connect button: its node is a link to /start, opened with Enter. (n206: the hub left the home page.)
 const { chromium } = require('playwright');
@@ -14,70 +15,41 @@ const exe = process.argv[3];
     const page = await ctx.newPage();
     page.on('pageerror', e => out.errors.push(`${width}: pageerror ${e.message}`));
     page.on('console', m => { if (m.type() === 'error') out.errors.push(`${width}: console ${m.text()}`); });
-    await page.goto(base + '/start#step-3', { waitUntil: 'networkidle' });
+    await page.goto(base + '/start', { waitUntil: 'networkidle' });
     const r = {};
-    // Tab from the top of the page until the chooser's button has the focus
+    // CN1: the chooser on /start became the guide's client picker. Tab from the top until a tab of the picker has the focus
     let tabs = 0;
-    for (; tabs < 40; tabs++) {
+    for (; tabs < 150; tabs++) {
       await page.keyboard.press('Tab');
-      if (await page.evaluate(() => document.activeElement === document.querySelector('.connect-start summary'))) break;
+      if (await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('cg-tab'))) break;
     }
-    r.reachedByTab = tabs < 40;
-    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-    const panel = '.connect-start .connect-panel';
-    r.closedView = await page.evaluate((sel) => {
-      const p = document.querySelector(sel), box = p.getBoundingClientRect();
-      // checkVisibility: a closed <details> hides its content with content-visibility, which a box size does not show
-      const visible = (e) => e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) && e.getBoundingClientRect().width > 0;
-      const text = [...p.querySelectorAll('*')].filter((e) => visible(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
-        .map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')).join(' ');
-      const main = p.querySelector('.connect-main').getBoundingClientRect(), copy = p.querySelector('.connect-claude [data-copy-text]').getBoundingClientRect();
-      return {
-        open: p.closest('details').open, inside: box.left >= 0 && box.right <= window.innerWidth, wide: document.documentElement.scrollWidth,
-        headings: [...p.querySelectorAll('.connect-item > strong')].filter(visible).map((e) => e.textContent),
-        other: { present: !!p.querySelector('details.connect-other'), open: p.querySelector('details.connect-other').open },
-        foot: visible(p.querySelector('.connect-foot')) ? p.querySelector('.connect-foot').textContent.trim() : null,
-        footLast: p.lastElementChild.classList.contains('connect-foot'),
-        printedUrl: /https?:\/\/|\/mcp/.test(text) || p.querySelectorAll('code').length > 0, text,
-        mainBigger: main.height >= copy.height && main.width > copy.width,
-        besideCopy: Math.abs((main.top + main.bottom) / 2 - (copy.top + copy.bottom) / 2) < 4 || copy.top >= main.bottom - 1,
-      };
-    }, panel);
-    // the Tab order through the open panel, as labels
-    const order = [];
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
-      const label = await page.evaluate((sel) => { const a = document.activeElement; return a.closest(sel) ? (a.childNodes[0] && a.childNodes[0].textContent || a.textContent).trim() : null; }, panel);
-      if (label === null) break;
-      order.push(label);
-      if (label === 'Other clients') {
-        r.otherFocusRing = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-        await page.keyboard.press('Enter'); await page.waitForTimeout(100);
-        r.otherOpened = await page.evaluate((sel) => {
-          const d = document.querySelector(sel + ' details.connect-other'), box = document.querySelector(sel).getBoundingClientRect();
-          return { open: d.open, clients: [...d.querySelectorAll('.connect-item > strong')].map((e) => e.textContent),
-                   links: [...d.querySelectorAll('a')].map((a) => a.getAttribute('href').split('?')[0]), inside: box.left >= 0 && box.right <= window.innerWidth,
-                   wide: document.documentElement.scrollWidth, outerOpen: document.querySelector(sel).closest('details').open };
-        }, panel);
-      }
-    }
-    r.tabOrder = order;
-    // each copy button pressed from the keyboard, and what it put on the clipboard
+    r.reachedByTab = tabs < 150;
+    r.focused = await page.evaluate(() => document.activeElement.getAttribute('data-client'));
+    const state = () => page.evaluate(() => ({
+      selected: [...document.querySelectorAll('.cg-tab[aria-selected=true]')].map((t) => t.dataset.client),
+      shown: [...document.querySelectorAll('.cg-panel')].filter((p) => !p.hidden && p.offsetHeight > 0).map((p) => p.dataset.client),
+      hash: location.hash, wide: document.documentElement.scrollWidth }));
+    r.first = await state();
+    // each copy button pressed from the keyboard, per tab, and what it put on the clipboard
     r.copies = {};
-    const buttons = await page.$$(panel + ' [data-copy-text]');
-    for (const b of buttons) {
-      const label = (await b.textContent()).trim();
-      const where = await b.evaluate((e) => e.closest('.connect-item') ? e.closest('.connect-item').querySelector('strong').textContent : 'foot');
-      await b.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
-      r.copies[where + ': ' + label] = { clip: await page.evaluate(() => navigator.clipboard.readText()), after: (await b.textContent()).trim() };
-      await page.waitForTimeout(1700);                               // the label comes back ("Copied" for 1.6 s)
+    const copyIn = async (sel, where) => {
+      for (const b of await page.$$(sel + ' [data-copy-text], ' + sel + ' [data-copy]')) {
+        if (!(await b.isVisible())) continue;
+        const label = (await b.textContent()).trim();
+        await b.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+        r.copies[where + ': ' + label] = { clip: await page.evaluate(() => navigator.clipboard.readText()), after: (await b.textContent()).trim() };
+        await page.waitForTimeout(1700);                             // the label comes back ("Copied" for 1.6 s)
+      }
+    };
+    await copyIn('#claude', 'Claude');
+    for (const c of ['cursor', 'vscode']) {
+      await page.focus('.cg-tab[aria-selected=true]');
+      await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+      r['after-' + c] = await state();
+      await copyIn('#' + c, c);
     }
-    await page.focus('.connect-start summary');
-    await page.keyboard.press('Escape');
-    r.afterEscape = await page.evaluate(() => ({ open: document.querySelector('details.connect-start').open, focus: document.activeElement === document.querySelector('.connect-start summary') }));
-    if (!r.afterEscape.open) { await page.keyboard.press('Enter'); await page.waitForTimeout(100); }
-    await page.keyboard.press('Escape');
-    r.afterEscape2 = await page.evaluate(() => ({ open: document.querySelector('details.connect-start').open, focus: document.activeElement === document.querySelector('.connect-start summary') }));
+    await page.evaluate(() => { document.getElementById('it-admin').open = true; });
+    await copyIn('#it-admin', 'IT');
     // n206: the hub left the home page (its node was n91's link to /start); the home page has no chooser of its own
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     r.homeHubs = await page.evaluate(() => document.querySelectorAll('.hub').length);
