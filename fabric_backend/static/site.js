@@ -478,20 +478,58 @@
     }
   }
 
-  /* ------------------------------------------------------------------ start: one step at a time (all three without JS) */
+  /* ------------------------------------------------------------------ CN1: /start, the connect guide's client picker
+     Tabs are links to #claude, #cursor and #vscode, so without JS every panel shows and the links jump to them. With JS one
+     panel shows at a time, the hash remembers the choice (no cookie, no storage), arrow keys move between the tabs, and the
+     old anchors keep working: #step-3 is Claude, #step-1 opens the box for the IT admin. */
   var startPage = document.querySelector('[data-page=start]');
-  if (startPage) {
-    document.documentElement.classList.add('js');
-    var stepBtns = startPage.querySelectorAll('.start-step'), panes = startPage.querySelectorAll('.start-pane');
-    var showStep = function (n) {
-      stepBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-step') === n ? 'true' : 'false'); });
-      panes.forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== n; });
+  var guide = document.querySelector('[data-guide]');
+  if (startPage) document.documentElement.classList.add('js');
+  if (guide) {
+    var tabs = Array.prototype.slice.call(guide.querySelectorAll('[role=tab]'));
+    var tabPanels = guide.querySelectorAll('[role=tabpanel]');
+    var clients = tabs.map(function (t) { return t.getAttribute('data-client'); });
+    var current = clients[0];
+    var showClient = function (c, focus) {
+      current = c;
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-client') === c;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      tabPanels.forEach(function (p) { p.hidden = p.getAttribute('data-client') !== c; });
     };
-    stepBtns.forEach(function (b) { b.addEventListener('click', function () { showStep(b.getAttribute('data-step')); if (window.location.hash !== '#step-' + b.getAttribute('data-step')) history.replaceState(null, '', '#step-' + b.getAttribute('data-step')); }); });
-    var fromHash = function () { var m = /^#step-([123])$/.exec(window.location.hash); showStep(m ? m[1] : '1'); return !!m; };
-    fromHash();
-    // n146: a link to #step-N on this page (the "Start with step 1" card) shows that step and scrolls to the steps
-    window.addEventListener('hashchange', function () { if (fromHash()) startPage.querySelector('.start-steps').scrollIntoView({ block: 'start' }); });
+    var fromGuideHash = function () {
+      var h = window.location.hash.slice(1);
+      if (h === 'step-3') h = 'claude';
+      if (clients.indexOf(h) >= 0) { showClient(h); return true; }
+      if (h === 'step-1' || h === 'it-admin') { var it = document.getElementById('it-admin'); if (it) it.open = true; }
+      showClient(current);
+      return false;
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function (e) {
+        e.preventDefault();
+        showClient(t.getAttribute('data-client'));
+        history.replaceState(null, '', '#' + t.getAttribute('data-client'));
+      });
+      t.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        if (j === null) return;
+        e.preventDefault();
+        j = (j + tabs.length) % tabs.length;
+        showClient(clients[j], true);
+        history.replaceState(null, '', '#' + clients[j]);
+      });
+    });
+    fromGuideHash();
+    window.addEventListener('hashchange', function () {
+      var h = window.location.hash.slice(1);
+      fromGuideHash();
+      var target = document.getElementById(h);
+      if (target && (h === 'step-1' || h === 'it-admin' || h === 'step-3' || clients.indexOf(h) >= 0)) target.scrollIntoView({ block: 'start' });
+    });
   }
 
   /* ------------------------------------------------------------------ partner workspace */

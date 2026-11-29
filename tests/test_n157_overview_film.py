@@ -78,7 +78,9 @@ def test_the_files_exist_and_are_small_enough():
     why = {"krusgraph-why.mp4", "krusgraph-why-poster.webp", "krusgraph-why.en.vtt"}
     # GR2: the golden record vision film's web version on "Match records across systems" (tests/test_gr2_golden_record_film.py)
     golden = {"krusgraph-golden-record.mp4", "krusgraph-golden-record-poster.webp", "krusgraph-golden-record.en.vtt"}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden])   # only the web versions; the masters stay out
+    # CN1: the short film "Add Krusgraph to Claude" on /start (tests/test_cn1_start_guide.py)
+    connect = {"krusgraph-connect-short.mp4", "krusgraph-connect-short-poster.webp", "krusgraph-connect-short.en.vtt"}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
