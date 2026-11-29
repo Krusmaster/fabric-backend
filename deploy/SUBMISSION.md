@@ -111,6 +111,7 @@ pass through transiently under their permissions); no sponsored content.
 
 **8 Test & launch** — reviewer instructions in the portal (account, password, ten questions against `demo` with the
 expected answers, what the write tools do for a Viewer). Self-tested: yes.
+Add to the reviewer instructions, once the demo capacity runs on demand (`docs/DEMO-CAPACITY-ON-DEMAND.md`): *"The demo workspace's Fabric capacity sleeps when nobody uses it. The first call that reads data may answer 'Fabric is starting for the demo; try again in about a minute.' Ask the same question again after a minute."*
 
 **9 Compliance** — seven acknowledgements, ticked by the maintainer; additional notes on the operator, OAuth/OBO, no
 storage, write tools never delete, synthetic review data.

@@ -51,6 +51,7 @@ from . import domains as _domains
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import billing as _billing
+from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
@@ -480,6 +481,19 @@ def _identity(ctx) -> dict | None:
     return {"oid": claims.get("oid") or claims.get("sub"), "tid": claims.get("tid")}
 
 
+def _demo_capacity_call(fn, name: str, sig, args, kwargs, dry_run):
+    """CA1: the tool, around which demo_capacity.py wakes the operator's demo capacity on demand and records its use.
+    Off unless KRUSGRAPH_DEMO_CAPACITY_ID is set, and only for a call on one of KRUSGRAPH_DEMO_CAPACITY_WORKSPACES."""
+    run = lambda: _with_flow(fn, name, sig, args, kwargs)    # noqa: E731
+    if not os.environ.get(_demo_capacity.ENV_ID, "").strip():
+        return run()
+    try:
+        workspace = sig.bind_partial(*args, **kwargs).arguments.get("workspace")
+    except TypeError:
+        workspace = kwargs.get("workspace")
+    return _demo_capacity.around(name, workspace, dry_run is False, run)
+
+
 def _instrumented(fn, name: str):
     """Around every tool: the fair-use limit per user and organisation (limits.py), the paid-feature check when
     KRUSGRAPH_ENTITLEMENTS=1 (entitlements.py), or with KRUSGRAPH_TRIAL=1 instead the trial and subscription decision
@@ -513,7 +527,7 @@ def _instrumented(fn, name: str):
         elif refusal is None and _entitlements.enabled():
             refusal = _entitlements.check(name, dry_run, (who or {}).get("tid"))
         text = (json.dumps(refusal, indent=2) if refusal is not None
-                else _billing.with_notice(_with_flow(fn, name, sig, args, kwargs), notice))
+                else _billing.with_notice(_demo_capacity_call(fn, name, sig, args, kwargs, dry_run), notice))
         if refusal is None:
             text = _card_events(name, sig, args, kwargs, text)     # SC2: what a card's buttons did, said once to Claude
         try:
