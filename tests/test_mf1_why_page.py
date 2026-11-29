@@ -97,11 +97,11 @@ def test_the_film_is_at_the_top_with_its_poster_captions_and_note(client):
     assert art.index('<h1 id="why-krusgraph">') < art.index('<figure class="so-film mf-film" id="why-film">') \
         < art.index("<video") < art.index('<section class="mf-sec mf-hero">')
     video = re.search(r"<video\b[^>]*>", art).group(0)
-    for attr in ("controls", 'preload="metadata"', "playsinline", 'width="1920"', 'height="1080"',
+    for attr in ("controls", 'preload="none"', "playsinline", 'width="1920"', 'height="1080"',
                  f'poster="{pages.WHY_FILM_POSTER}"', f'aria-label="{pages.WHY_FILM_LABEL}"'):
         assert attr in video, attr
     assert "autoplay" not in video and "muted" not in video and " loop" not in video   # nothing keeps the network busy
-    assert 'preload="auto"' not in art
+    assert 'preload="auto"' not in art and 'preload="metadata"' not in art    # only the poster loads before play
     assert f'<source src="{pages.WHY_FILM_MP4}" type="video/mp4">' in art
     # the film has its captions burned in; as on ON3 the track is offered, not on by default (Chromium drew each twice)
     assert f'<track kind="captions" srclang="en" label="English" src="{pages.WHY_FILM_VTT}">' in art
@@ -146,7 +146,7 @@ def test_no_film_while_the_file_is_missing(monkeypatch, tmp_path):
     (media / "krusgraph-why.mp4").write_bytes(b"\0")
     film = pages.why_film_html()
     assert f'<source src="{pages.WHY_FILM_MP4}" type="video/mp4">' in film
-    assert 'preload="metadata"' in film and "playsinline" in film and "autoplay" not in film
+    assert 'preload="none"' in film and "playsinline" in film and "autoplay" not in film
     assert "poster=" not in film and "<track" not in film
     (media / "krusgraph-why-poster.webp").write_bytes(b"\0")
     (media / "krusgraph-why.en.vtt").write_text("WEBVTT\n", encoding="utf-8")
