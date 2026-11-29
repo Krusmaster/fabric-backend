@@ -61,6 +61,16 @@ async function flush() {
   for (let i = 0; i < 8; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
+// The map kept with the review is a lazy chunk (lazyParts.PlanMap): until its import resolves, its Suspense fallback
+// ("Drawing the map…", also .kg-skel) stands in. A cold import can take longer than flush's ticks, so wait for the map.
+async function until(seen: () => unknown, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!seen()) {
+    if (Date.now() > end) throw new Error("timed out waiting for the page");
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  }
+}
+
 describe("n223: reopening an item with a review", () => {
   it("reads the item and its definition at the same time, then shows the saved review while it is read again", async () => {
     const order: string[] = [];
@@ -88,6 +98,7 @@ describe("n223: reopening an item with a review", () => {
 
     await act(async () => { giveItem({ item: { id: ITEM, workspaceId: WS, displayName: "Model 1", type: "Org.Krusgraph.Model" } }); });
     await flush();
+    await until(() => host.querySelector(".krusgraph-map"));            // the map kept with the review, drawn
     const text = host.textContent ?? "";
     expect(text).toContain("1 key and 0 links");                          // the saved review, at once
     expect(text).toContain("Check against the rows");
