@@ -239,9 +239,11 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
     assert 'role="img"' in svg and 'aria-label="Gustav Kruse"' in svg
     assert "<path" in svg and 'fill="currentColor"' in svg and "<text" not in svg and "font-family" not in svg   # paths, not text
     assert art.index('class="mf-sign"') < art.index('class="mf-mark"') < art.index('class="mf-sig"') < art.index('class="mf-see"')
-    assert "Herr Von Muellerhoff" in svg and "Open Font License" in svg                       # the font and its licence
-    assert (pages.HERE / "static" / "fonts" / "OFL-HerrVonMuellerhoff.txt").is_file()
-    assert not list((pages.HERE / "static").rglob("*Muellerhoff*.ttf")) and not list((pages.HERE / "static").rglob("*Muellerhoff*.woff*"))
+    assert "Alex Brush" in svg and "Open Font License" in svg                                 # DS2: the font and its licence
+    assert (pages.HERE / "static" / "fonts" / "OFL-AlexBrush.txt").is_file()
+    assert "Copyright 2011 The Alex Brush Project Authors" in (pages.HERE / "static" / "fonts" / "OFL-AlexBrush.txt").read_text()
+    assert not (pages.HERE / "static" / "fonts" / "OFL-HerrVonMuellerhoff.txt").exists()
+    assert not list((pages.HERE / "static").rglob("*.ttf")) and not list((pages.HERE / "static").rglob("*AlexBrush*.woff*"))
     css = (pages.STATIC_DIR / "site.css").read_text()
     assert ".mf-sig .mf-sig-svg{display:block;width:200px" in css and "{.mf-sig .mf-sig-svg{width:160px}}" in css
     assert "signature-gustav.svg" in (pages.HERE.parent / "THIRD_PARTY_NOTICES.md").read_text()
