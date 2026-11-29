@@ -1,6 +1,7 @@
 """Discovery documents for search engines and agents. All public, all derived from the same settings as the site.
 
-    /robots.txt                     crawl rules + sitemap (AI answer fetchers allowed, AI training crawlers asked out)
+    /robots.txt                     crawl rules + sitemap (search engines and AI crawlers allowed, private paths out)
+    /<IndexNow key>.txt             the IndexNow key (SE1), public by design
     /llms-full.txt                  every Markdown page in one file
     /sitemap.xml                    the public pages (not /mascots)
     /llms.txt                       llmstxt.org summary with links to the Markdown versions of the pages
@@ -15,9 +16,11 @@ import hashlib
 import json
 import os
 import re
+from pathlib import Path
 
 from .pages import BLOG_POSTS as _BLOG_POSTS, GITHUB, _vars, site_url
 
+HERE = Path(__file__).resolve().parent
 SERVER_CARD_SCHEMA = "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json"
 SERVER_CARD_TYPE = "application/mcp-server-card+json"
 AI_CATALOG_TYPE = "application/ai-catalog+json"
@@ -98,53 +101,110 @@ def etag(body: bytes) -> str:
 
 
 def lastmod() -> str:
+    """The fallback date for a page that sitemap_dates.json does not date (SITE_LASTMOD overrides it)."""
     return os.environ.get("SITE_LASTMOD", "2026-10-25")
+
+
+# SE1: each page's lastmod is the date of the last commit that changed its source (its template, or its section of
+# DOCS.md), written by tools/sitemap_dates.py into sitemap_dates.json. The deploy workflow runs the tool on the full
+# history before the image is built, so the dates are those of the deployed commit; the committed file is the fallback
+# for a deploy by hand. A page the file does not name gets lastmod() above; a blog post keeps its own date (n145).
+SITEMAP_DATES = HERE / "sitemap_dates.json"
+
+
+def page_dates() -> dict[str, str]:
+    try:
+        data = json.loads(SITEMAP_DATES.read_text(encoding="utf-8"))
+        return {k: v for k, v in data.get("pages", {}).items() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v))}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def sitemap_paths() -> list[str]:
+    """Every public page in sitemap order: PUBLIC_PAGES, then the docs' sub-pages."""
+    from .pages import docs_pages
+    return PUBLIC_PAGES + [x["path"] for x in docs_pages()[1:]]                          # n86a: the docs' sub-pages
 
 
 def sitemap_xml() -> str:
     origin, d = site_url(), lastmod()
-    from .pages import docs_pages
     dated = {"/blog/" + x["slug"]: x["date"] for x in _BLOG_POSTS}                      # n145: a post's date is its lastmod,
     dated["/blog"] = max(dated.values())                                                # the newest post's is the blog's
-    urls = "".join(f"  <url><loc>{origin}{p}</loc><lastmod>{dated.get(p, d)}</lastmod></url>\n"
-                   for p in PUBLIC_PAGES + [x["path"] for x in docs_pages()[1:]])          # n86a: the docs' sub-pages
+    git = page_dates()
+    urls = "".join(f"  <url><loc>{origin}{p}</loc><lastmod>{dated.get(p) or git.get(p) or d}</lastmod></url>\n"
+                   for p in sitemap_paths())
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
-# n212 (the founder, 11 November 2026): search engines and the fetchers an AI assistant uses to answer a person's
-# question may read the site; the crawlers whose vendors document them as collecting AI training data are asked not to.
-# robots.txt is a request, not a block. Only user-agent names from each vendor's own public documentation, read
-# 11 November 2026; "Unverified" = that vendor's host could not be opened from the session that wrote this, and the name
-# rests on search results that quote it ([snippet]). docs/SITE.md, "robots.txt and AI crawlers", has the table.
-#   OpenAI     developers.openai.com/api/docs/bots (Unverified): GPTBot trains; OAI-SearchBot (search) and ChatGPT-User
-#              (a person's request) do not
-#   Anthropic  support.claude.com/en/articles/8896518 (opened): ClaudeBot trains; Claude-User (a person's question) and
-#              Claude-SearchBot (search) do not
-#   Google     developers.google.com/search/docs/crawling-indexing/google-common-crawlers (Unverified): Google-Extended is
-#              a token for Gemini training and grounding, no effect on Search
-#   Apple      support.apple.com/en-us/119829 (Unverified): Applebot-Extended is a token for training Apple's foundation
-#              models; Applebot (search) is not named here and follows the * group
-#   Common Crawl  commoncrawl.org/ccbot (Unverified): CCBot builds the open crawl that is widely used to train models
-#   Meta       developers.facebook.com/docs/sharing/webmasters/web-crawlers (Unverified): Meta-ExternalAgent collects
-#              for training; facebookexternalhit (link previews) is not named here
-AI_ANSWER_FETCHERS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User")
-AI_TRAINING_CRAWLERS = ("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent")
+# SE1: IndexNow (indexnow.org; Bing, Yandex, Seznam, Naver and others share submissions). The key is public by design:
+# the site serves it at /<key>.txt so a search engine can check that a submission comes from the site's owner.
+# tools/indexnow.py submits the sitemap's new and changed URLs after a deploy (.github/workflows/deploy.yml).
+INDEXNOW_KEY = "97893d19abee8602adda322a9d8f2a0d"
+
+
+def indexnow_key_path() -> str:
+    return f"/{INDEXNOW_KEY}.txt"
+
+
+# SE1: Bing Webmaster Tools' site verification for krusgraph.com (the founder's token; public by design, Bing reads it
+# from the page source). One constant: the home page's <meta name="msvalidate.01"> and /BingSiteAuth.xml both use it.
+BING_SITE_AUTH = "E1F8DB3A6F04B2C4D33FAD95645B6E15"
+BING_SITE_AUTH_PATH = "/BingSiteAuth.xml"
+
+
+def bing_site_auth_xml() -> str:
+    return f'<?xml version="1.0"?>\n<users>\n\t<user>{BING_SITE_AUTH}</user>\n</users>'
+
+
+# The founder's decision of 29 November 2026 (round SE1), replacing n212's of 11 November: every crawler may read the
+# site, AI training crawlers and tokens included; only private paths are kept out, for everyone. The named crawlers get
+# the same rules as * in one group, so the policy is explicit. robots.txt is a request, not a block. Only user-agent
+# tokens from each vendor's own public documentation are named; docs/SITE.md, "robots.txt and AI crawlers", has the
+# table with each source and how it was read.
+#   Google     developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers: Googlebot (Search);
+#              Google-Extended is a control token for Gemini training and grounding, no effect on Search
+#   Microsoft  bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0: Bingbot (Bing obeys only the most
+#              specific group, so a named group repeats the private paths)
+#   OpenAI     developers.openai.com/api/docs/bots: OAI-SearchBot (ChatGPT search), ChatGPT-User (a person's request),
+#              GPTBot (training)
+#   Anthropic  support.claude.com/en/articles/8896518: Claude-SearchBot (search), Claude-User (a person's question),
+#              ClaudeBot (training)
+#   Perplexity docs.perplexity.ai/docs/resources/perplexity-crawlers: PerplexityBot (search), Perplexity-User (a
+#              person's question)
+#   Apple      support.apple.com/en-us/119829: Applebot (Spotlight, Siri, Safari); Applebot-Extended controls training
+#   DuckDuckGo duckduckgo.com/duckduckbot: DuckDuckBot
+#   Common Crawl  commoncrawl.org/ccbot: CCBot; Meta  developers.facebook.com/docs/sharing/webmasters/web-crawlers:
+#              Meta-ExternalAgent
+SEARCH_CRAWLERS = ("Googlebot", "Bingbot", "Applebot", "DuckDuckBot")
+AI_ANSWER_FETCHERS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User")
+AI_TRAINING_CRAWLERS = ("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent")   # let in (SE1)
+NAMED_CRAWLERS = SEARCH_CRAWLERS + AI_ANSWER_FETCHERS + AI_TRAINING_CRAWLERS
 AI_CRAWLERS = AI_ANSWER_FETCHERS + AI_TRAINING_CRAWLERS
+
+# Private paths, kept out for every crawler: the mascot review page, the example pages, the MCP endpoints (/mcp and
+# /mcp/connect; the server card stays readable), the sign-in server of client registration (/oauth/), the consent
+# landing, the Marketplace landing and webhooks, the workload's API, the admin pages, the metrics endpoint and /check's
+# event beacon. /app (the guided chat, guided_app.py) is deliberately not named: it answers 404 unless switched on for a
+# tenant, says noindex, and AP1 keeps its address out of robots.txt, the sitemap and llms.txt.
+PRIVATE_PATHS = ("/mascots", "/example/", "/mcp", "/oauth/", "/consent/", "/marketplace/", "/workload/v1/", "/admin/",
+                 "/metrics", "/check/event")
+ALLOWED_UNDER_PRIVATE = ("/mcp/server-card",)
 
 
 def robots_txt() -> str:
-    """Everyone may read the site except the mascot review page, the example pages and the MCP endpoint itself (the server
-    card is the machine-readable entry); the AI assistants' answer fetchers are named with the same rules so the policy
-    is explicit; the AI training crawlers are asked to stay out of everything (n212)."""
-    keep_out = "Disallow: /mascots\nDisallow: /example/\nDisallow: /mcp\nAllow: /mcp/server-card\n"
-    rules = ("# Search engines and AI assistants answering a person's question may read this site.\n"
-             "# Crawlers that collect AI training data are asked not to. This is a request, not a technical block.\n\n"
+    """One rule set for everyone (`*`) and the same rule set said explicitly for the named search engines and AI
+    crawlers (one group, several User-agent lines, RFC 9309 section 2.2.1), AI training crawlers included (SE1).
+    Allow lines for the server card come first, so first-match parsers agree with longest-match ones."""
+    keep_out = "".join(f"Allow: {p}\n" for p in ALLOWED_UNDER_PRIVATE) + "".join(f"Disallow: {p}\n" for p in PRIVATE_PATHS)
+    o = site_url()
+    rules = ("# Every crawler may read this site, AI crawlers included; only private paths are kept out.\n"
+             "# This is a request, not a technical block.\n\n"
              "User-agent: *\n" + keep_out)
-    for bot in AI_ANSWER_FETCHERS:
-        rules += f"\nUser-agent: {bot}\n{keep_out}Allow: /\n"           # Allow last: first-match parsers agree too
-    rules += "\n# AI training crawlers, named by their vendors\n"
-    rules += "".join(f"User-agent: {bot}\n" for bot in AI_TRAINING_CRAWLERS) + "Disallow: /\n"
-    return rules + f"\nSitemap: {site_url()}/sitemap.xml\n"
+    rules += "\n# Search engines and AI crawlers, named by their vendors: the same rules as *\n"
+    rules += "".join(f"User-agent: {bot}\n" for bot in NAMED_CRAWLERS) + keep_out + "Allow: /\n"
+    return rules + (f"\n# For AI assistants: a summary with links to the Markdown pages ({o}/llms.txt)\n"
+                    f"# and all of them in one file ({o}/llms-full.txt)\n"
+                    f"Sitemap: {o}/sitemap.xml\n")
 
 
 # n59: /.well-known/security.txt (RFC 9116). Expires is a fixed date, renewed by hand before it passes;

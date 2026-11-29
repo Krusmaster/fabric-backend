@@ -6446,6 +6446,15 @@ def build_app(host: str = "0.0.0.0"):
         return PlainTextResponse(discovery.robots_txt(), headers={"Cache-Control": "public, max-age=86400"})
     app.router.routes.append(Route("/robots.txt", robots))
 
+    async def indexnow_key(_request):                  # SE1: the IndexNow key file, the key and nothing else
+        return PlainTextResponse(discovery.INDEXNOW_KEY, headers={"Cache-Control": "public, max-age=86400"})
+    app.router.routes.append(Route(discovery.indexnow_key_path(), indexnow_key, methods=["GET", "HEAD"]))
+
+    async def bing_site_auth(_request):                # SE1: Bing Webmaster Tools' verification file
+        return Response(discovery.bing_site_auth_xml(), media_type="application/xml",
+                        headers={"Cache-Control": "public, max-age=3600"})
+    app.router.routes.append(Route(discovery.BING_SITE_AUTH_PATH, bing_site_auth, methods=["GET", "HEAD"]))
+
     async def security_txt(_request):
         return PlainTextResponse(discovery.security_txt(), headers={"Cache-Control": "public, max-age=86400"})
     app.router.routes.append(Route("/.well-known/security.txt", security_txt, methods=["GET", "HEAD"]))
