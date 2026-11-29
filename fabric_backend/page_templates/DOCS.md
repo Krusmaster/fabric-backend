@@ -429,6 +429,10 @@ creates Fabric items from that plan only when you ask. Four parts, with how far 
 - **Model drafts:** a Power BI semantic model in TMDL, or a Fabric IQ ontology draft (preview), with the same keys and
   relationships. [Fabric IQ: the same graph as an ontology](#fabric-iq-the-same-graph-as-an-ontology).
 
+<!-- figure:docs-film-from-business-to-builder -->
+**From business to builder.** In 54 seconds: keys, joins and doubled totals, for someone who knows the business but not SQL. [Film](/static/media/krusgraph-docs-from-business-to-builder.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 ### How relationships are inferred
 
 <!-- figure:docs-film-how-relationships-are-inferred -->
@@ -1035,6 +1039,10 @@ keeps the app's Entra secret on the server side.
 A live example: [Shop Desk](https://demo.krusgraph.com), built in Lovable, reads synthetic data in the demo workspace
 through a read-only API for GraphQL that `create_backend` made.
 
+<!-- figure:docs-film-apis-through-mcp -->
+**The API from any MCP client.** In 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake. [Film](/static/media/krusgraph-docs-apis-through-mcp.mp4). Made with AI. Synthetic data.
+<!-- /figure -->
+
 ### App access
 
 An app built on the API for GraphQL does not use your {{PRODUCT}} sign-in. It calls the API with its own identity,
@@ -1538,3 +1546,7 @@ JOIN customers AS c ON c.customer_id = o.customer_id;
 Microsoft publishes its own MCP servers for Fabric and Power BI, which manage workspaces and items and run queries; they are listed on [With Microsoft's Fabric MCP servers](/docs/reference/with-microsoft-s-fabric-mcp-servers). Several MCP servers can be added to the same assistant.
 
 **With {{PRODUCT}}:** {{PRODUCT}} is a remote MCP server at `{{CLAUDE_URL}}`. Its tools work out how your tables relate (`plan_backend`, `join_path`), count that against the rows (`validate_plan`) and build Fabric items from the result, each after a dry run. [Connect](/docs/get-started/connect) has the steps for Claude{{#IF CLIENT_REGISTRATION}}, and [Other MCP clients](/docs/get-started/other-mcp-clients) those for VS Code and Cursor, which sign in at `{{CONNECT_URL}}`{{/IF}}.
+
+<!-- figure:docs-film-under-the-hood -->
+**Under the hood: a call from Claude.** In 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step. [Film](/static/media/krusgraph-docs-under-the-hood.mp4). Made with AI. Synthetic data.
+<!-- /figure -->

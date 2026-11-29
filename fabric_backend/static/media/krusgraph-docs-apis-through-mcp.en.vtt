@@ -1,0 +1,47 @@
+WEBVTT
+
+00:00:00.780 --> 00:00:04.380
+Any MCP client works. Here it's Grok,
+
+00:00:04.400 --> 00:00:08.340
+through the xAI API's remote MCP tool,
+
+00:00:08.360 --> 00:00:10.830
+with a token from your own sign-in.
+
+00:00:10.850 --> 00:00:16.150
+create_backend turns the checked
+plan into an API for GraphQL.
+
+00:00:16.170 --> 00:00:18.550
+Each link becomes two fields:
+
+00:00:18.570 --> 00:00:22.140
+customer on orders, orders on customers.
+
+00:00:22.160 --> 00:00:24.900
+It's a dry run until your yes.
+
+00:00:24.920 --> 00:00:28.250
+Then the definition goes to Fabric,
+as you.
+
+00:00:28.270 --> 00:00:33.180
+describe_backend reads it back,
+so the field names are exact.
+
+00:00:33.200 --> 00:00:36.800
+query_graphql runs a read-only query.
+
+00:00:36.820 --> 00:00:42.210
+Fabric answers from the lakehouse's
+SQL endpoint, over OneLake.
+
+00:00:42.230 --> 00:00:46.650
+shop_api_2 was created live and verified.
+
+00:00:46.670 --> 00:00:48.840
+Grok hasn't been tried yet.
+
+00:00:49.400 --> 00:00:52.270
+Krusgraph. Count first.
