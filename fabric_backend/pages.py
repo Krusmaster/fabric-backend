@@ -641,6 +641,61 @@ def golden_film_html() -> str:
             '</figure>')
 
 
+# VS1: the four vision films on the docs page "Vision" (/docs/why/vision), in order, each 16:9 and about 45 s with AI voice
+# and music and the captions burned in. Each player follows GR2's pattern: native controls, playsinline, no autoplay,
+# preload="none" (four players on one page, so only the four posters load before a play), a poster, the English track
+# offered but not on by default, a download fallback and the note as a figcaption. Film 2 is the golden record film,
+# the same files as on "Match records across systems" (GOLDEN_FILM_*), not a copy. One column at every width: the docs
+# column is about 700 px wide, and in a 2x2 grid each player would be about 340 px, too small for the burned-in captions.
+VISION_FILMS_INTRO = "Where Krusgraph is going, and why, in four short films; the plan in words follows them."
+VISION_FILMS_TITLE = "The vision in four films"
+VISION_FILMS_NOTE = GOLDEN_FILM_NOTE                   # "A vision of where Krusgraph is going. Made with AI. Synthetic data."
+_VM = "/static/media/krusgraph-vision-"
+VISION_FILMS = (
+    {"id": "vision-film-business", "title": "1. Data is a business question",
+     "line": "A trustworthy answer should not take a team of specialists: you ask, it counts, you decide.",
+     "mp4": _VM + "business.mp4", "poster": _VM + "business-poster.webp", "vtt": _VM + "business.en.vtt",
+     "label": "Data is a business question, not a technical one: a vision film on a synthetic example, AI-generated voice and music"},
+    {"id": "vision-film-golden-record", "title": "2. A golden record you can prove",
+     "line": "One customer in a CRM, an ERP and master data, matched on a key and counted, not guessed.",
+     "mp4": GOLDEN_FILM_MP4, "poster": GOLDEN_FILM_POSTER, "vtt": GOLDEN_FILM_VTT, "label": GOLDEN_FILM_LABEL},
+    {"id": "vision-film-less-waste", "title": "3. Far more with far less",
+     "line": "Start from what is true in the data and the question asked, and build only what that needs.",
+     "mp4": _VM + "less-waste.mp4", "poster": _VM + "less-waste-poster.webp", "vtt": _VM + "less-waste.en.vtt",
+     "label": "Far more with far less: a vision film on a synthetic example, AI-generated voice and music"},
+    {"id": "vision-film-purpose", "title": "4. Why we do this",
+     "line": "Tools that show their work, evidence instead of guesses, and data architecture that lasts.",
+     "mp4": _VM + "purpose.mp4", "poster": _VM + "purpose-poster.webp", "vtt": _VM + "purpose.en.vtt",
+     "label": "Why we do this: a vision film on a synthetic example, AI-generated voice and music"},
+)
+
+
+def _vision_film_html(f: dict) -> str:
+    return (f'<div class="vs-film" id="{f["id"]}">\n'
+            f'  <h3 class="vs-film-h">{f["title"]}</h3>\n'
+            f'  <p class="vs-film-line">{f["line"]}</p>\n'
+            '  <figure class="so-film vs-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{f["label"]}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}">\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{VISION_FILMS_NOTE}</figcaption>\n'
+            '  </figure>\n'
+            '</div>')
+
+
+def vision_films_html() -> str:
+    """VS1: the one-line intro and the section "The vision in four films", at the top of the docs page "Vision"."""
+    return (f'<p class="vs-films-intro">{VISION_FILMS_INTRO}</p>\n'
+            '<section class="vs-films" aria-labelledby="the-vision-in-four-films">\n'
+            f'<h2 id="the-vision-in-four-films">{VISION_FILMS_TITLE}</h2>\n'
+            + "\n".join(_vision_film_html(f) for f in VISION_FILMS)
+            + '\n</section>')
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -1919,6 +1974,7 @@ def docs_page_html(path: str) -> str:
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
     figs["golden-record-film"] = lambda _rendered: golden_film_html()         # GR2: on "Match records across systems"
+    figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page

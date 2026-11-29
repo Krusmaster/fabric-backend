@@ -89,9 +89,10 @@ def test_the_film_files_are_served_small_and_ready_to_stream(client):
 
 
 def test_the_film_is_only_on_this_page(client):
+    # VS1: and on "Vision", as film 2 of "The vision in four films" (tests/test_vs1_vision_films.py), the same file
     for x in pages.docs_pages():
         n = client.get(x["path"]).text.count("krusgraph-golden-record.mp4")
-        assert (n > 0) == (x["path"] == PAGE), x["path"]
+        assert (n > 0) == (x["path"] in (PAGE, "/docs/why/vision")), x["path"]
 
 
 def test_availability_in_customer_words_and_the_setting_in_a_note(client):

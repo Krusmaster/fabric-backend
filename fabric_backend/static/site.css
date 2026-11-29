@@ -1600,6 +1600,14 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 /* MF1: "Why Krusgraph" (/docs/why), the manifesto: short lines, generous space, the belief line large; the theme's tokens,
    so it reads in light and dark; one small mark at the end */
 .mf-film{margin:4px 0 32px}
+/* VS1: the four vision films on /docs/why/vision, one column at every width (in a 2x2 grid in the docs column each player
+   would be about 340 px wide, too small for the burned-in captions) */
+.vs-films{margin:28px 0 40px;padding:0}
+.vs-films>h2{margin-top:20px}
+.vs-film{margin:0 0 28px}
+.vs-film .vs-film-h{margin:0 0 4px;font-size:18px}
+.vs-film .vs-film-line{margin:0 0 10px;color:var(--muted)}
+.vs-film .so-film{margin:0}
 /* DS1: /docs/why in six sections: the belief, the problem and its turn, five numbered cards, a quiet pair of beliefs,
    the values as two sides (what we value in ink, what it comes before muted), and the close */
 .mf-sec{margin:0 0 56px;padding:0;max-width:44em}

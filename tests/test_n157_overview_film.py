@@ -80,7 +80,10 @@ def test_the_files_exist_and_are_small_enough():
     golden = {"krusgraph-golden-record.mp4", "krusgraph-golden-record-poster.webp", "krusgraph-golden-record.en.vtt"}
     # CN1: the short film "Add Krusgraph to Claude" on /start (tests/test_cn1_start_guide.py)
     connect = {"krusgraph-connect-short.mp4", "krusgraph-connect-short-poster.webp", "krusgraph-connect-short.en.vtt"}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect])   # only the web versions; the masters stay out
+    # VS1: the three new vision films on "Vision" (tests/test_vs1_vision_films.py); film 2 there is the golden record above
+    vision = {f"krusgraph-vision-{n}{x}" for n in ("business", "less-waste", "purpose")
+              for x in (".mp4", "-poster.webp", ".en.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -136,5 +139,7 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
         assert "<video" not in client.get(f"/blog/{post['slug']}").text
     # MF2: /docs/why has its own film (the manifesto, tests/test_mf1_why_page.py), never the overview film
     assert "krusgraph-overview" not in client.get("/docs/why").text
-    sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why")]
+    # VS1: /docs/why/vision has the four vision films (tests/test_vs1_vision_films.py), never the overview film
+    assert "krusgraph-overview" not in client.get("/docs/why/vision").text
+    sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why", "/docs/why/vision")]
     assert sub and all("<video" not in client.get(p).text for p in sub[:6])
