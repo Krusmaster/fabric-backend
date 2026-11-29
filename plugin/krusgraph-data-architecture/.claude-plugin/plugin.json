@@ -1,0 +1,17 @@
+{
+  "name": "krusgraph-data-architecture",
+  "displayName": "Krusgraph data architecture",
+  "version": "0.1.0",
+  "description": "Knowledge only, no connector: how the tables of SAP, Dynamics 365, Salesforce and Younium relate (grain, keys, candidate links, header and item amounts, joins that double a total), with the public source and review status of every claim, generated from Krusgraph's knowledge packs. Reads no data and connects to nothing.",
+  "author": {
+    "name": "Kruse Consulting AB",
+    "url": "https://krusgraph.com"
+  },
+  "homepage": "https://krusgraph.com",
+  "repository": "https://github.com/Krusmaster/fabric-backend",
+  "license": "MIT",
+  "keywords": ["data-architecture", "data-modeling", "sap", "dynamics-365", "salesforce", "star-schema", "semantic-model"],
+  "documentationUrl": "https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-ARCHITECTURE-SKILL.md",
+  "supportUrl": "https://github.com/Krusmaster/fabric-backend/issues",
+  "privacyPolicyUrl": "https://krusgraph.com/privacy"
+}
