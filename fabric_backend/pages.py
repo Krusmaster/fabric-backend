@@ -577,13 +577,15 @@ def shared_film_html() -> str:
             '</figure>')
 
 
-# MF1: "Why Krusgraph" (/docs/why), the founder's manifesto. Its film is made separately; until the web file is in
-# static/media the place at the top renders nothing. Then it is the ON3 pattern: native controls, metadata only before
-# play, playsinline, a poster and English captions (offered, not on by default, when the film has them burned in).
+# MF1: "Why Krusgraph" (/docs/why), the founder's manifesto. Its film is made separately (MF2 added it); without the
+# web file in static/media the place at the top renders nothing. Then it is the ON3 pattern: native controls, metadata
+# only before play, playsinline, a poster, English captions (offered, not on by default, when the film has them burned
+# in) and the note under it.
 WHY_FILM_MP4 = "/static/media/krusgraph-why.mp4"
 WHY_FILM_POSTER = "/static/media/krusgraph-why-poster.webp"
 WHY_FILM_VTT = "/static/media/krusgraph-why.en.vtt"
-WHY_FILM_LABEL = "Why Krusgraph: a short film"
+WHY_FILM_LABEL = "Why Krusgraph: a short film, AI-generated voice and music"
+WHY_FILM_NOTE = "Made with AI. Synthetic data."      # MF2: the voice (Lucy) and the music are AI-generated
 
 
 def _static_file(url: str) -> bool:
@@ -603,7 +605,9 @@ def why_film_html() -> str:
             f'      aria-label="{WHY_FILM_LABEL}">\n'
             f'      <source src="{WHY_FILM_MP4}" type="video/mp4">{track}\n'
             f'      <p>Your browser cannot play this film. <a href="{WHY_FILM_MP4}">Download it as MP4</a>.</p>\n'
-            '    </video>\n  </div>\n</figure>')
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{WHY_FILM_NOTE}</figcaption>\n'
+            '</figure>')
 
 
 def _paras(rendered: str) -> list[str]:
