@@ -65,7 +65,7 @@ fallback if the key and the DNS access were both lost.
 
 ## server.json as it stands
 
-`server.json` at the repository root is unchanged by this round. It is valid against the registry's current schema,
+`server.json` at the repository root was unchanged by round R1 (SE1 later changed the remote and the version, below). It is valid against the registry's current schema,
 2025-12-11 (the changelog at
 https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/CHANGELOG.md lists nothing newer
 than 2025-12-11 outside a draft; read 12 November 2026). `tests/test_r1_mcp_registry.py` validates it against a copy of
@@ -77,27 +77,23 @@ that schema in `tests/fixtures/r1/`.
   AI: the rules are fixed rules, and over MCP the model is the user's own client. The registry still shows the
   description of 0.8.0 as it was published on 28 October ("Turn Microsoft Fabric tables into an explainable graph and
   a GraphQL API."), because a published version cannot be changed. The new text goes out with the next version.
-- `remotes`: one entry, `streamable-http`, `https://krusgraph.com/mcp`. The schema has no field for OAuth; a client
-  finds the sign-in from the server's own metadata. `headers` is for API keys and stays out.
+- `remotes`: one entry, `streamable-http`, `https://krusgraph.com/mcp/connect` since round SE1 (29 November 2026,
+  version 0.8.1; it was `https://krusgraph.com/mcp` up to 0.8.0). The schema has no field for OAuth; a client finds the
+  sign-in from the server's own metadata. `headers` is for API keys and stays out.
 - `packages`: left out. `pyproject.toml` defines `fabric-backend` with the stdio command `fabric-backend-mcp`, but it
   is not on PyPI (`https://pypi.org/pypi/fabric-backend/json` answered 404 on 12 November 2026), and the registry
   verifies a package by fetching it. With a first PyPI release: add a `packages` entry (`registryType` `pypi`,
   `identifier` `fabric-backend`, the version, `transport` `stdio`) and the line `<!-- mcp-name: com.krusgraph/krusgraph -->`
   in `README.md`, which is how the registry checks that a PyPI package belongs to the name.
 
-### One decision before the next publish: which URL
+### The URL: decided in SE1, `/mcp/connect`
 
-The entry names `https://krusgraph.com/mcp`. That URL works for Claude with the credentials Anthropic holds, and it
-does not let a client register itself; VS Code, Cursor and Copilot do exactly that, which is why `README.md` and
-`/docs` send them to `https://krusgraph.com/mcp/connect` ([CLIENT-REGISTRATION.md](CLIENT-REGISTRATION.md)). The
-people who find a server on github.com/mcp install it into VS Code and Copilot. With the entry as it is, their
-install would point at the URL that refuses them.
-
-Recommendation: in the version that is nominated, the remote is `https://krusgraph.com/mcp/connect`. That is a
-change to `server.json` and to two tests outside this round's claim (`tests/test_site.py`,
-`test_server_json_matches_the_package_and_the_card`, and `tests/test_plugin.py`, which pins the plugin's URL to
-`remotes[0].url`), and it should be tried first: add the `/mcp/connect` URL in VS Code by hand and sign in. Not done
-here, on purpose: it changes what is published, which is the founder's call.
+`https://krusgraph.com/mcp` works for Claude with the credentials Anthropic holds, and it does not let a client
+register itself; VS Code, Cursor and Copilot do exactly that, which is why `README.md` and `/docs` send them to
+`https://krusgraph.com/mcp/connect` ([CLIENT-REGISTRATION.md](CLIENT-REGISTRATION.md), where VS Code and Cursor signed
+in during the maintainer's live test). Round SE1 (29 November 2026, approved by the founder) changed `server.json` to
+`/mcp/connect` and version 0.8.1; `/mcp` keeps working for the Claude connectors that use it and is not listed.
+The publish steps for 0.8.1 are in [INDEXING.md](INDEXING.md), "The founder's steps".
 
 ## The founder's steps
 

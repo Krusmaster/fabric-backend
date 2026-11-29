@@ -119,10 +119,10 @@ Publisher verification confirms who publishes an app, not its security. None of 
 
 ## Search engines and AI crawlers
 
-Our [robots.txt](/robots.txt) lets search engines and the fetchers an AI assistant uses to answer a person's question
-read this site, and asks the crawlers that collect AI training data (named by their vendors, for example GPTBot,
-ClaudeBot, Google-Extended and CCBot) not to; robots.txt is a request that well-behaved crawlers follow, not a
-technical block.
+Our [robots.txt](/robots.txt) lets every crawler read this site, search engines and AI crawlers alike, including those
+their vendors describe as collecting AI training data (for example GPTBot, ClaudeBot, Google-Extended and CCBot), and
+keeps private paths such as the MCP endpoints and sign-in out; robots.txt is a request that well-behaved crawlers
+follow, not a technical block.
 
 ## Answers to a standard security questionnaire
 

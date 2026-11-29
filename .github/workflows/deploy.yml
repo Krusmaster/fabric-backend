@@ -82,9 +82,11 @@ jobs:
       APP: ${{ needs.gate.outputs.app }}
       RG: ${{ needs.gate.outputs.rg }}
       SHA: ${{ needs.gate.outputs.sha }}
+      SITE: https://krusgraph.com
     steps:
+      # SE1: the full history, so tools/sitemap_dates.py can date each page by the last commit that changed it
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: "${{ needs.gate.outputs.sha }}", persist-credentials: false }
+        with: { ref: "${{ needs.gate.outputs.sha }}", persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -95,6 +97,17 @@ jobs:
       - run: az extension add --name containerapp --upgrade --yes --only-show-errors
       - id: before
         run: python deploy/auto_deploy.py snapshot --app "$APP" --resource-group "$RG"
+      # SE1: the sitemap's lastmod per page from git, written into the checkout the image is built from, and the live
+      # sitemap as it is before the update, for the IndexNow step. Neither can stop the deployment: without them the
+      # committed sitemap_dates.json is used and IndexNow gets every URL.
+      - id: sitemap_dates
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python tools/sitemap_dates.py
+      - id: sitemap_before
+        continue-on-error: true
+        timeout-minutes: 1
+        run: curl -fsS --max-time 20 "$SITE/sitemap.xml" -o "$RUNNER_TEMP/sitemap-before.xml"
       # The same code path as the maintainer's `bash deploy/krusgraph.sh --from-azure --update`: az acr build of this
       # checkout, the app pointed at the new image with KRUSGRAPH_BUILD set, then the home page, docs, privacy page,
       # the MCP login requirement and the build id at /healthz. Only the image and KRUSGRAPH_BUILD change.
@@ -128,3 +141,11 @@ jobs:
           Run: $RUN_URL
           BODY
           )"
+      # SE1: last, after a successful update only: tell IndexNow (Bing, Yandex, Seznam, Naver and others) which pages
+      # are new or changed since the sitemap saved above (every URL without it). Non-blocking: a refusal or a timeout
+      # is logged with its HTTP status and the deployment stays green. The key file is the site's /<key>.txt.
+      - id: indexnow
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python tools/indexnow.py --site "$SITE" --before "$RUNNER_TEMP/sitemap-before.xml" | tee -a "$GITHUB_STEP_SUMMARY"

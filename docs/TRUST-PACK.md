@@ -212,9 +212,9 @@ reading of the repository; none of these rows says Krusgraph meets a standard.
 | GDPR | `/privacy` (`fabric_backend/page_templates/PRIVACY.md`), no table contents stored (section 2), the sub-processor list (section 7), data in Sweden Central, `docs/DPA-DRAFT.md` | The DPA is a project draft, not legal text and not signed; no privacy review | The DPA written with a lawyer (clauses below); a privacy review |
 | Microsoft's publisher requirements for Fabric workloads and Marketplace | Entra publisher verification of the Krusgraph app (MCP), stated on `/it` (screenshot **To confirm by the founder**); the vendor attestation at `/workload/attestation` (`fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, Microsoft's template, `docs/HUB-ATTESTATION.md`); the Marketplace policy notes (`docs/MARKETPLACE-CERTIFICATION-NOTES.md`) | The attestation is a draft, not signed, not accepted by Microsoft; no publisher verification for the workload app; `Krusgraph.Modeler` not registered; no Marketplace listing | Publisher verification of the workload app (`docs/WORKLOAD-PUBLISH.md`, step 2), the name registered (step 1), the attestation signed (step 6) |
 
-`/trust` also says in one sentence what `/robots.txt` asks (round n212): search engines and the fetchers an AI assistant
-uses for a person's question may read the site; the crawlers their vendors document as collecting AI training data are
-asked not to; it is a request, not a technical block (`fabric_backend/discovery.py`, `docs/SITE.md`).
+`/trust` also says in one sentence what `/robots.txt` asks (rounds n212 and SE1): every crawler may read the site,
+AI training crawlers included (the founder's decision of 29 November 2026, replacing n212's opt-out); private paths
+(the MCP endpoints, sign-in) are kept out; it is a request, not a technical block (`fabric_backend/discovery.py`, `docs/SITE.md`).
 
 **When ISO 27001 or SOC 2 would make sense.** A certification is a cost in money and time for a one-person company.
 It makes sense when buyers make it a hard gate in procurement, more than once; when there is revenue to pay for the
