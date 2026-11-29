@@ -69,7 +69,7 @@ def test_the_copy_script_and_style_are_the_shared_ones():
 def test_connect_redirects_to_step_3_of_start(client):
     r = client.get("/connect", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/start#step-3"
-    assert 'data-pane="3" id="step-3"' in client.get("/start").text                # the anchor site.js opens
+    assert 'id="step-3"' in client.get("/start").text.split('id="claude"', 1)[1]    # the anchor site.js opens (CN1: in the Claude tab)
 
 
 def test_connect_does_not_touch_mcp_connect_or_the_metadata(client):

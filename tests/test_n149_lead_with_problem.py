@@ -90,11 +90,14 @@ def test_the_status_is_said_once_by_the_tools_list(client):
 
 
 def test_the_client_chooser_is_on_start_in_the_step_that_adds_the_connector(client):
+    """CN1: the chooser on /start became the guide's client picker; the Claude tab carries #step-3, and the IT box the
+    consent link and an e-mail to copy (the note to the admin, with a subject)."""
     home, start = client.get("/").text, client.get("/start").text
     assert "data-connect" not in home and "connect-pop" not in home
-    step3 = start.split('data-pane="3" id="step-3"', 1)[1].split('<details id="access"', 1)[0]
-    assert '<details class="connect connect-start" data-connect id="connect">' in step3
-    assert "Open Claude’s connectors" in step3 and "Copy a note to your admin" in step3
+    claude = start.split('id="claude"', 1)[1].split('id="cursor"', 1)[0]
+    assert 'id="step-3"' in claude and '<code id="mcp-url">' in claude and "Add custom connector" in claude
+    it = start.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    assert "Grant admin consent in Entra" in it and "Copy the message" in it
 
 
 def test_start_has_no_check_line_and_no_what_you_need_box_and_step_3_still_works(client):
@@ -105,8 +108,8 @@ def test_start_has_no_check_line_and_no_what_you_need_box_and_step_3_still_works
     hero = re.search(r'<section class="hero wrap".*?</section>', html, re.S).group(0)
     assert "Coming from /check?" not in html and "start-from-check" not in html
     assert "start-needs" not in html and "What you need</summary>" not in html
-    assert 'id="step-3"' in html and "Add the connector" in html
-    steps = html.split('id="step-1"', 1)[1].split('<details id="access"', 1)[0]
+    assert 'id="step-3"' in html and "Add a custom connector" in html            # CN1: the Claude tab's step 2
+    steps = html.split('id="guide"', 1)[1].split('<details id="access"', 1)[0]           # CN1: the guide
     assert "admin" in steps and "capacity" in steps and "Microsoft work account" in steps
     assert "start-from-check" not in CSS_TEXT() and "start-needs" not in CSS_TEXT()
 

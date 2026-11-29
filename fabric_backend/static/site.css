@@ -575,28 +575,64 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .uc-t-multi code{font-size:11.5px;background:none;border:0;padding:0;color:var(--ink)}
 .uc-t-multi .uc-c-link{margin-left:0}
 
-/* ---------- /start: the three steps beside the current step ---------- */
-.start-card{display:grid;grid-template-columns:minmax(0,1fr);background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
-@media (min-width:860px){.start-card{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}}
-.start-steps{list-style:none;margin:0;padding:22px 18px;display:grid;gap:10px;align-content:start;background:var(--coral-soft)}
-.start-step{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;width:100%;text-align:left;background:transparent;border:1.5px solid transparent;border-radius:16px;padding:12px;cursor:pointer;font:inherit;color:inherit}
-.start-step .step-n{margin:0;width:36px;height:36px;font-size:17px}
-.start-step strong{display:block;font-family:var(--font-head);font-size:17px}
-.start-step .muted{display:block;font-size:14px;margin-top:2px}
-.start-step[aria-pressed=true]{background:var(--card);border-color:var(--line)}
-.js .start-step:hover{border-color:var(--line-strong)}
+/* ---------- /start: the card under the guide ("After the start card", the permissions) ---------- */
+.start-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
 .start-panes{padding:26px 28px 22px;min-width:0}
-.start-pane{display:grid;gap:10px}
-.start-pane+.start-pane{margin-top:28px;padding-top:22px;border-top:1px dashed var(--line)}
-.js .start-pane[hidden]{display:none}
-.js .start-pane+.start-pane{margin-top:0;padding-top:0;border-top:0}
-.start-pane-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
-.start-pane-head h2{margin:0 0 8px}
-.start-figure .mascot{width:88px;height:88px}
-@media (max-width:600px){.start-pane-head{grid-template-columns:1fr}.start-figure{display:none}}
+@media (max-width:600px){.start-panes{padding:20px 18px 18px}}
+.start-panes h2{margin:0 0 8px}
 .start-sample{margin:18px 0 6px;font-weight:700}
 .start-sample a{color:var(--coral-ink)}
 .start-panes details{margin:12px 0 0}
+
+/* ---------- CN1: /start, the step-by-step connect guide (start_guide.py) ---------- */
+.cg{padding-top:0;scroll-margin-top:80px}
+.cg>h2{margin:0 0 14px;text-align:center}
+.cg-alias{display:block;position:relative;top:-90px;height:0}
+.cg-pick-h{margin:0 0 10px;text-align:center}
+.cg-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 auto 22px;padding:5px;width:max-content;max-width:100%;background:var(--card);border:1px solid var(--line-strong);border-radius:999px}
+.cg-tab{display:inline-block;padding:9px 20px;border-radius:999px;font-family:var(--font-head);font-weight:600;font-size:16px;color:var(--ink);text-decoration:none;border:1.5px solid transparent}
+.cg-tab:hover{border-color:var(--line-strong)}
+.cg-tab[aria-selected=true]{background:var(--coral);color:#1B1B1F}
+.cg-tab:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (max-width:420px){.cg-tab{padding:8px 14px;font-size:15px}}
+.cg-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 26px;margin:0 0 22px;min-width:0;scroll-margin-top:80px}
+@media (max-width:600px){.cg-panel{padding:18px 16px}}
+.js .cg-panel[hidden]{display:none}
+.cg-panel-h{margin:0 0 14px}
+.cg-film{margin:0 0 20px}
+.cg-steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.cg-step{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px dashed var(--line);min-width:0}
+.cg-step:first-child{border-top:0;padding-top:6px}
+@media (min-width:900px){.cg-step-pic{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.cg-step-text{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.cg-step-text .step-n{margin:0;width:36px;height:36px;font-size:17px;background:var(--coral-soft);color:var(--coral-ink)}
+.cg-step-h{margin:4px 0 6px;font-size:19px}
+.cg-step-body p{margin:0 0 8px}
+.cg-step-body .copy-row{margin:4px 0 10px}
+.cg-see{background:var(--sage-soft);border-radius:var(--radius-s);padding:8px 12px;font-size:15px}
+.cg-shot{margin:0;min-width:0;grid-column:1/-1}
+.cg-shots{display:grid;gap:14px;min-width:0;grid-column:1/-1}
+@media (min-width:900px){.cg-step-pic .cg-shot,.cg-step-pic .cg-shots{grid-column:auto}}
+.cg-shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line-strong);border-radius:var(--radius-s);box-shadow:var(--shadow);background:#fff}
+.cg-code{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:4px 0 10px;min-width:0}
+.cg-code pre{margin:0;flex:1 1 260px;min-width:0;overflow-x:auto;font-size:13.5px}
+.cg-code-inline{margin:0 0 8px}
+.cg-note{background:var(--mustard-soft);border-radius:var(--radius-s);padding:12px 14px;margin:0}
+.cg-it{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0;margin:0 0 22px;scroll-margin-top:80px}
+.cg-it>summary{cursor:pointer;padding:18px 24px;list-style-position:inside}
+.cg-it-h{font-family:var(--font-head);font-weight:600;font-size:19px}
+.cg-it>summary .muted{font-family:var(--font-body);font-weight:400;font-size:15px}
+.cg-it-body{padding:0 24px 20px;min-width:0}
+.cg-it-body h3{margin:18px 0 6px}
+.cg-it-body .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cg-perms{margin:0 0 8px;padding-left:20px;columns:2 220px}
+.cg-mail-label{margin:10px 0 2px}
+.cg-troubles{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin:0 0 22px;scroll-margin-top:80px}
+.cg-troubles h2{margin:0 0 10px}
+.cg-trouble-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:12px}
+.cg-trouble{border-left:4px solid var(--coral);padding:4px 0 4px 14px}
+.cg-trouble p{margin:0 0 4px}
+@media (max-width:600px){.cg-it>summary,.cg-troubles{padding-left:16px;padding-right:16px}.cg-it-body{padding:0 16px 16px}}
 
 /* ---------- the local demo page (fabric-backend demo) ---------- */
 .page-demo-local .site-header .brand{cursor:default}

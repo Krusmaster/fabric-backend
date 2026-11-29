@@ -142,6 +142,7 @@ def _vars() -> dict[str, str]:
         # connectors added before.
         "CLAUDE_URL": (url.split("/mcp")[0] + "/mcp/connect") if _registration_on() else url,
         "CLAUDE_WHY": CLAUDE_WHY if _registration_on() else "",
+        "CLAUDE_PATH": CLAUDE_PATH,                                       # CN1: the menu path in Claude, one source (start_guide.py)
         # n146: one instruction for Claude Code on every page that gives one (llms.txt, and {{CLAUDE_CODE_CONNECT}} for /docs)
         "CLAUDE_CODE_CONNECT": _claude_code_connect(product.lower(), url, domain),
         # n73: Lovable's two rows in tool_status.CLIENTS (as an MCP client, and reading the API), for /lovable
@@ -167,6 +168,7 @@ def _vars() -> dict[str, str]:
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
 CLAUDE_WHY = ("Why /mcp/connect: Claude’s connector dialog now registers itself as a client, and /mcp/connect is the address "
               "that accepts that; connectors added earlier with /mcp keep working.")
+from .start_guide import CLAUDE_PATH  # noqa: E402  (CN1: the menu path in Claude; /start, the docs, the home page, llms.txt)
 CLAUDE_STEP = "keep “Register automatically” selected (no client ID or secret), add it, then sign in with Microsoft now"
 
 
@@ -323,7 +325,7 @@ def try_in_claude_html(connect_href: str, short: bool = False) -> str:
     if short:
         return head + f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">{e(TRY_SHORT_NOTE)}</p></div>'
     return (head +
-            f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">Connect {p} first (<a href="{e(connect_href)}">step 3 of the set-up guide</a>). '
+            f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">Connect {p} first (<a href="{e(connect_href)}">the steps above</a>). '
             f'The button copies the first question, <q>{e(TRY_QUESTION)}</q>, and opens a new chat on claude.ai: paste it there. '
             f'claude.ai has no documented way to fill in a chat from a link; Claude Desktop does, and its link fills the question in for you to send.</p></div>')
 
@@ -1427,6 +1429,9 @@ def render(path: str) -> str:
         from .sources_page import page_vars as src_vars
         srv = src_vars(path)
         body = re.sub(r"\{\{(SRC_\w+)\}\}", lambda m: srv[m.group(1)], body)
+    if "{{START_GUIDE}}" in body:                                         # CN1: the step-by-step connect guide (start_guide.py)
+        from .start_guide import guide_html
+        body = body.replace("{{START_GUIDE}}", guide_html())
     if "{{START_CONNECT}}" in body:                                       # n149: the client chooser, on /start (it was the home page's)
         body = body.replace("{{START_CONNECT}}", connect_menu_html("start"))
     if "{{TRY_IN_CLAUDE}}" in body:                                       # n170: one click from the site into Claude
@@ -1630,7 +1635,7 @@ def consent_done_html(params) -> str:
     if granted:
         title, kicker, h1 = "Admin consent granted — {{PRODUCT}}", "Admin consent", f"Admin consent granted for your organisation."
         q = e(FIRST_QUESTION)
-        claude_add = (f"<p>Add {p} to Claude: <strong>+ → Plugins → Add → Add custom connector</strong>, paste "
+        claude_add = (f"<p>Add {p} to Claude: <strong>{CLAUDE_PATH}</strong>, paste "
                       f"<code>{e(v['CLAUDE_URL'])}</code>, {CLAUDE_STEP}. {e(CLAUDE_WHY)} Then paste this question in a new chat; it only reads:</p>"
                       if _registration_on() else
                       f"<p>Add {p} to Claude (step 3 of the set-up guide) and sign in with your Microsoft work account. Then paste this question in a new chat; it only reads:</p>")
@@ -2115,7 +2120,9 @@ def blog_index_html() -> str:
 def start_md() -> str:
     """The get-started page as Markdown, converted from the same template the HTML page uses."""
     v = _vars()
+    from .start_guide import guide_html
     body = (_read("start.html").replace("{{START_CONNECT}}", "")        # n149: the chooser's buttons need the page; the steps say the same
+            .replace("{{START_GUIDE}}", guide_html(markdown=True))        # CN1: the guide's steps, without the pictures and the film
             .replace("{{CHOOSE_SHORT_START}}", _offering().short_html("start"))   # n177
             .replace("{{TRY_IN_CLAUDE}}", f"<p>Try it in Claude: open <a href=\"{CLAUDE_NEW}\">a new chat</a> and ask: <em>“{TRY_QUESTION}”</em></p>"))
     return _html_to_md(_fill(_conditional(_access(body), v)), "https://" + v["DOMAIN"])
@@ -2156,6 +2163,7 @@ def _html_to_md(src: str, origin: str) -> str:
     s = re.sub(r"<h1[^>]*>(.*?)</h1>", r"\n\n# \1\n\n", s, flags=re.S)
     s = re.sub(r"<h2[^>]*>(.*?)</h2>", r"\n\n## \1\n\n", s, flags=re.S)
     s = re.sub(r"<h3[^>]*>(.*?)</h3>", r"\n\n### \1\n\n", s, flags=re.S)
+    s = re.sub(r"<h4[^>]*>(.*?)</h4>", r"\n\n#### \1\n\n", s, flags=re.S)          # CN1: the guide's steps
     s = re.sub(r"<tr>(.*?)</tr>", lambda m: "| " + " | ".join(c.strip() for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", m.group(1), flags=re.S)) + " |\n", s, flags=re.S)
     s = re.sub(r"(<thead>\s*)(\|.*?\|)\n", lambda m: m.group(2) + "\n" + "|" + " --- |" * m.group(2).count(" | ") + " --- |\n", s, flags=re.S)
     s = re.sub(r'<a href="(/[^"]*)"', lambda m: f'<a href="{origin}{m.group(1)}"', s)
@@ -2163,7 +2171,7 @@ def _html_to_md(src: str, origin: str) -> str:
     s = re.sub(r"</?(strong|b)>", "**", s)
     s = re.sub(r"</?em>", "*", s)
     s = re.sub(r"</?code>", "`", s)
-    s = re.sub(r'<span class="step-n[^"]*">\d+</span>', "", s)
+    s = re.sub(r'<span class="step-n[^"]*"[^>]*>\d+</span>', "", s)
     s = re.sub(r"<li>", "\n- ", s)
     s = re.sub(r"<p[^>]*>", "\n\n", s)
     s = re.sub(r"<[^>]+>", "", s)

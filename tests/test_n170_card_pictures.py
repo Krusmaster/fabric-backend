@@ -282,9 +282,9 @@ def test_try_in_claude_is_on_the_home_page_and_start_with_the_question():
         assert "copies the first question" in html
     # n206: /start keeps the long note with the link to step 3; the home page has one short line
     start = pages.render("/start")
-    assert '<a href="#step-3">step 3 of the set-up guide</a>' in start and "no documented way" in start
+    assert '<a href="#step-3">the steps above</a>' in start and "no documented way" in start      # CN1: in the Claude tab
     home = pages.render("/")
-    assert pages.TRY_SHORT_NOTE in home and "step 3 of the set-up guide" not in home and "no documented way" not in home
+    assert pages.TRY_SHORT_NOTE in home and "the steps above" not in home and "no documented way" not in home
     q = pages.FIRST_QUESTION
     assert q == ("List my Fabric workspaces, then map how the tables in the lakehouse I choose connect, and check the links "
                  "against the rows.")

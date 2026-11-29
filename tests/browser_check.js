@@ -59,24 +59,21 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
       if (path === '/') {
         facts[`homeCtas@${vname}`] = await page.evaluate(() => [...document.querySelectorAll('.hero .ctas a')].map(a => a.getAttribute('href')));
         // n206: the hub left the home page (one diagram: the four products); its checks went with it (tests/test_n206_home_tidy.py)
-        // n68: the Connect chooser (n149: on /start, step 3, "Choose your client"; the home page links there): opened by keyboard, its
-        // panel on the screen, its links the clients' install links, Escape closes it and returns the focus; no horizontal scroll
-        facts[`connect@${vname}`] = await (async () => {
-          const out = {};
-          // its own tab: leaving the home page would cut off its prefetch of /check's engine (a failed request)
-          const page = await ctx.newPage(); watch(page, `/start#step-3@${vname}`);
+        // CN1: /start's client picker (the chooser became the guide's tabs): #cursor shows Cursor's steps only, the arrow key
+        // moves to VS Code and the hash follows, #step-3 (the old link) shows Claude; no horizontal scroll
+        facts[`guide@${vname}`] = await (async () => {
+          const page = await ctx.newPage(); watch(page, `/start#cursor@${vname}`);
+          await page.goto(base + '/start#cursor', { waitUntil: 'load' });
+          const state = () => page.evaluate(() => ({
+            selected: [...document.querySelectorAll('.cg-tab[aria-selected=true]')].map(t => t.dataset.client),
+            shown: [...document.querySelectorAll('.cg-panel')].filter(p => !p.hidden && p.offsetHeight > 0).map(p => p.dataset.client),
+            hash: location.hash, wide: document.documentElement.scrollWidth }));
+          const out = { first: await state() };
+          await page.focus('#tab-cursor'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+          out.afterArrow = await state();
+          out.focus = await page.evaluate(() => document.activeElement && document.activeElement.id);
           await page.goto(base + '/start#step-3', { waitUntil: 'load' });
-          for (const where of ['.start-pane[data-pane="3"]']) {
-            await page.focus(where + ' summary'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-            out[where] = await page.evaluate((w) => {
-              const d = document.querySelector(w + ' details'), r = d.querySelector('.connect-panel').getBoundingClientRect();
-              return { open: d.open, inside: r.left >= 0 && r.right <= window.innerWidth, wide: document.documentElement.scrollWidth,
-                       links: [...d.querySelectorAll('a')].map(a => (a.getAttribute('href') || '').split('?')[0].split('#')[0]),
-                       copies: [...d.querySelectorAll('[data-copy-text]')].map(b => b.getAttribute('data-copy-text')) };
-            }, where);
-            await page.keyboard.press('Escape');
-            out[where].afterEscape = await page.evaluate((w) => ({ open: document.querySelector(w + ' details').open, focus: document.activeElement === document.querySelector(w + ' summary') }), where);
-          }
+          out.step3 = await state();
           await page.close();
           return out;
         })();
