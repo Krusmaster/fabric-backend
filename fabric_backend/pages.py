@@ -606,6 +606,34 @@ def why_film_html() -> str:
             '    </video>\n  </div>\n</figure>')
 
 
+# GR2: the golden record vision film (one customer in a CRM, an ERP and master data; 16:9, 45 s, synthetic example, AI
+# voice and music) at the top of the docs page "Match records across systems", in the pattern of ON3 and MF2: native
+# controls, playsinline, no autoplay, preload="none" (only the poster loads before play, as MF2 measured), a poster, the
+# English captions track offered but not on by default (the captions are burned in; on by default Chromium drew each
+# line twice) and a figcaption note. The one-line intro has a class, so the page's description stays its first paragraph.
+GOLDEN_FILM_MP4 = "/static/media/krusgraph-golden-record.mp4"
+GOLDEN_FILM_POSTER = "/static/media/krusgraph-golden-record-poster.webp"
+GOLDEN_FILM_VTT = "/static/media/krusgraph-golden-record.en.vtt"
+GOLDEN_FILM_LABEL = "A golden record you can prove: a vision film on a synthetic example, AI-generated voice and music"
+GOLDEN_FILM_INTRO = "Where this is heading: a golden record you can prove."
+GOLDEN_FILM_NOTE = "A vision of where Krusgraph is going. Made with AI. Synthetic data."
+
+
+def golden_film_html() -> str:
+    """The golden record vision film, with its one-line intro above it."""
+    return (f'<p class="gr-film-intro">{GOLDEN_FILM_INTRO}</p>\n'
+            '<figure class="so-film gr-film" id="golden-record-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{GOLDEN_FILM_POSTER}"\n'
+            f'      aria-label="{GOLDEN_FILM_LABEL}">\n'
+            f'      <source src="{GOLDEN_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{GOLDEN_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{GOLDEN_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{GOLDEN_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -1877,6 +1905,7 @@ def docs_page_html(path: str) -> str:
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
+    figs["golden-record-film"] = lambda _rendered: golden_film_html()         # GR2: on "Match records across systems"
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page

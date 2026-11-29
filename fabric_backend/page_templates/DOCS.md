@@ -687,6 +687,10 @@ notebook runs only when you run it. Unit-tested on 8 November 2026 on the six da
 
 ### Match records across systems
 
+<!-- figure:golden-record-film -->
+Where this is heading: a golden record you can prove. Film: [one customer in a CRM, an ERP and master data](/static/media/krusgraph-golden-record.mp4), 45 seconds. A vision of where {{PRODUCT}} is going. Made with AI. Synthetic data.
+<!-- /figure -->
+
 The same customer often sits in several systems: a CRM, an ERP and a master data hub. `match_records` counts how
 they line up on a key you name, such as an organisation number, VAT id or e-mail address. It reads two or three tables
 (each a source, a schema, a table and its key column or columns), normalises the key by fixed rules and counts on the
@@ -721,9 +725,12 @@ field which source wins.
 
 **What it does not do yet.** No fuzzy matching: keys meet only when their normalised text is equal, and names are never
 used to match. No merge: nothing is joined or written. The golden record view, one row per customer with the winning
-value per field, comes next. The tool is registered only when the operator sets `KRUSGRAPH_MATCH_RECORDS=1`. Unit-tested
-on the synthetic set and the multi-lakehouse fixture (SQLite); three-part names were checked as SQL text only, and
-nothing has run against Fabric.
+value per field, comes next. Unit-tested on the synthetic set and the multi-lakehouse fixture (SQLite); three-part names
+were checked as SQL text only, and nothing has run against Fabric.
+
+**Availability.** Not yet switched on in the hosted service; available in a [pilot](/partners) on request.
+
+*For operators: the tool is registered only when the setting `KRUSGRAPH_MATCH_RECORDS=1` is set.*
 
 ## Build
 
