@@ -1450,6 +1450,9 @@ def render(path: str) -> str:
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
+    if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
+        from .discovery import BING_SITE_AUTH
+        head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
     out = _shell(title, description, body, page=template.split(".")[0], nav=nav, noindex=(path == "/mascots"), head=head, path=path,
                  chat=path not in CHAT_OFF)
     return out

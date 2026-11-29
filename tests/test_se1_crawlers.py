@@ -254,3 +254,23 @@ def test_registry_entry_names_the_connect_url_and_the_package_version():
                    "https://krusgraph.com/mcp/connect", discovery.INDEXNOW_KEY):
         assert needle in doc, needle
     assert '"sitemap_dates.json"' in (ROOT / "pyproject.toml").read_text()        # packaged with the server
+
+
+# ------------------------------------------------------------------ Bing site verification ---------------------------
+
+def test_bing_site_verification_meta_on_the_home_page_and_the_xml_file(client):
+    key = discovery.BING_SITE_AUTH
+    assert key == "E1F8DB3A6F04B2C4D33FAD95645B6E15"
+    home = client.get("/", headers={"accept": "text/html"}).text
+    head = home[:home.index("</head>")]
+    assert f'<meta name="msvalidate.01" content="{key}" />' in head and home.count("msvalidate.01") == 1
+    assert "msvalidate.01" not in client.get("/docs", headers={"accept": "text/html"}).text      # the home page only
+    r = client.get("/BingSiteAuth.xml")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/xml"
+    assert r.text == f'<?xml version="1.0"?>\n<users>\n\t<user>{key}</user>\n</users>'
+    assert client.head("/BingSiteAuth.xml").status_code == 200
+    rp = _parser(client.get("/robots.txt").text)
+    for bot in ("Bingbot", "SomeOtherBot"):
+        assert rp.can_fetch(bot, "https://krusgraph.test/BingSiteAuth.xml"), bot
+    src = "\n".join(p.read_text() for p in (ROOT / "fabric_backend").glob("*.py"))
+    assert src.count(key) == 1                                                     # one constant, in discovery.py

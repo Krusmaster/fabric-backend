@@ -40,6 +40,13 @@ was outside the session's network).
   `https://krusgraph.com/sitemap.xml` once in Google Search Console (and in Bing Webmaster Tools, which also shows the
   IndexNow submissions).
 
+## Bing Webmaster Tools verification
+
+`discovery.BING_SITE_AUTH` holds the founder's verification token (public by design: Bing reads it from the page). The
+home page carries it as `<meta name="msvalidate.01" content="...">` in its `<head>`, and the site serves
+`/BingSiteAuth.xml` (`application/xml`, `<users><user>...</user></users>`). robots.txt does not block either. After
+the deploy, click Verify in Bing Webmaster Tools; either method is enough.
+
 ## MCP Registry: 0.8.1 with the /mcp/connect address
 
 `server.json` now names `https://krusgraph.com/mcp/connect` and version 0.8.1. Why that URL: `/mcp` does not let a

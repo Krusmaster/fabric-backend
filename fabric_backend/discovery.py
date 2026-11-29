@@ -146,6 +146,16 @@ def indexnow_key_path() -> str:
     return f"/{INDEXNOW_KEY}.txt"
 
 
+# SE1: Bing Webmaster Tools' site verification for krusgraph.com (the founder's token; public by design, Bing reads it
+# from the page source). One constant: the home page's <meta name="msvalidate.01"> and /BingSiteAuth.xml both use it.
+BING_SITE_AUTH = "E1F8DB3A6F04B2C4D33FAD95645B6E15"
+BING_SITE_AUTH_PATH = "/BingSiteAuth.xml"
+
+
+def bing_site_auth_xml() -> str:
+    return f'<?xml version="1.0"?>\n<users>\n\t<user>{BING_SITE_AUTH}</user>\n</users>'
+
+
 # n212 (the founder, 11 November 2026) and SE1 (29 November 2026): search engines and AI assistants may read the site;
 # only private paths are kept out. SE1 moved GPTBot and ClaudeBot from "asked out" to "named and let in" (the round's
 # brief, approved by the founder: help search engines and AI crawlers find krusgraph.com); the four training-only tokens
