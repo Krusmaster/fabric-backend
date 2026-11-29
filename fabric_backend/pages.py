@@ -1547,6 +1547,9 @@ def docs_md() -> str:
     md = md.replace("{{CLAIMS_INTRO}}", claims.INTRO).replace("{{CLAIMS_TABLE}}", claims.markdown())
     from . import why                                                        # W8: /docs/why-krusgraph, one source with the home page
     md = md.replace("{{WHY_POINTS}}", why.markdown())
+    from . import answer_pages                                               # AI1: "Krusgraph in brief", from tool_status
+    if "{{FACTS}}" in md:
+        md = md.replace("{{FACTS}}", answer_pages.facts_md(_vars(), site_url(), _registration_on()))
     md = _conditional(_access(md, markdown=True).replace("{{RULES_TABLE}}", _rules_table()), _vars())
     return _fill(concepts.fill(_tool_statuses(md)), escape=False)          # n86b: the Concepts pages' examples and statuses
 
@@ -1748,14 +1751,15 @@ def _with_toc(rendered: str) -> str:
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
 DOCS_GROUPS = ["Overview", "Why", "Get started", "How it works", "Check", "Build", "Krusgraph for Fabric",
-               "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]
+               "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
 DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
-DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph"}
+DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
+                   "krusgraph-in-brief": "/docs/facts"}            # AI1: the facts page (answer_pages.py) has a short address
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -1935,7 +1939,23 @@ def docs_page_html(path: str) -> str:
     desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
     desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""
+    if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
+        head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
+    from . import answer_pages
+    head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
+
+
+def docs_page_md(path: str) -> str | None:
+    """AI1: one docs page as Markdown (its <path>.md twin), cut from docs_md() like the HTML page: its own heading as the
+    title, the figure markers left out, and where it is on the site. None when there is no such page."""
+    pg = next((x for x in docs_pages() if x["path"] == path), None)
+    if pg is None:
+        return None
+    md = re.sub(r"^<!--.*?-->[ \t]*\n?", "", pg["md"], flags=re.M)
+    if pg["depth"]:
+        md = re.sub(r"^#{2,3} ", "# ", md, count=1)
+    return md.strip() + f"\n\nSource: {site_url()}{path} (part of the {_vars()['PRODUCT']} docs; all of them in one file: {site_url()}/llms-full.txt)\n"
 
 
 def docs_html() -> str:
@@ -2137,9 +2157,11 @@ def json_ld() -> str:
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": v["PRODUCT"],
          "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "url": origin + "/",
          "description": _fill(JSON_LD_DESC, escape=False), "license": "https://opensource.org/licenses/MIT",
+         "applicationSubCategory": "MCP server for Microsoft Fabric",                # AI1: what an assistant should call it
+         "softwareHelp": {"@type": "CreativeWork", "url": origin + "/docs"}, "codeRepository": GITHUB,
          "sameAs": [GITHUB], "publisher": {"@type": "Organization", "name": "Kruse Consulting AB", "url": origin + "/"}},
         {"@context": "https://schema.org", "@type": "Organization", "name": "Kruse Consulting AB", "url": origin + "/",
-         "email": v["CONTACT"], "sameAs": [GITHUB]},
+         "email": v["CONTACT"], "sameAs": [GITHUB, LINKEDIN]},
         {"@context": "https://schema.org", "@type": "WebSite", "name": v["PRODUCT"], "url": origin + "/",
          "publisher": {"@type": "Organization", "name": "Kruse Consulting AB"}, "inLanguage": "en"},
     ]
