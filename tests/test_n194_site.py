@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from fabric_backend import claims, server, tool_status as ts
+from fabric_backend import claims, pages, server, tool_status as ts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,9 +43,12 @@ def test_claims_are_derived_from_tool_status():
     assert claims.status("data_agent") == "Experimental" and "create_data_agent" in ts.CREATE_RECORD
     assert claims.status("graphql") == "Experimental" and ts.create_api_word() == "Experimental"
     assert claims.status("app") == "Preview"
+    # BX1: create_views has no recorded creating run (tool_status.CREATE_RECORD), so its tile says Experimental
+    assert claims.status("views") == "Experimental" and "create_views" in ts.CREATE_RECORD
     assert {r["status"] for r in claims.table()} <= set(claims.CHIPS)
     assert [n for _k, n, *_ in claims.OUTPUTS] == ["Power BI semantic model", "Power BI report", "Fabric IQ ontology",
-                                                    "Notebooks and a pipeline", "API for GraphQL", "Data agent", "App (Rayfin)"]
+                                                    "Notebooks and a pipeline", "API for GraphQL", "Data agent", "App (Rayfin)",
+                                                    "T-SQL views"]
 
 
 def test_docs_start_page_has_what_you_can_build_after_which_krusgraph(client):
@@ -54,12 +57,12 @@ def test_docs_start_page_has_what_you_can_build_after_which_krusgraph(client):
     # n196: "What Krusgraph does" (the sentence and the three points) now opens the page, before the guide
     assert html.index("See how your tables connect:") < which < html.index('id="film"') < build
     sec = html[build:html.index("</section>", build)]
-    assert sec.count('class="out-tile"') == len(claims.OUTPUTS) == 7
+    assert sec.count('class="out-tile"') == len(claims.OUTPUTS) == 8
     found = re.findall(r'data-claim="(\w+)" data-status="([^"]+)"[^>]*>([^<]+)</a>', sec)
     assert [k for k, _, _ in found] == [k for k, *_ in claims.OUTPUTS]
     for key, status, text in found:
         assert status == claims.status(key) == text, key
-    assert sec.count('class="out-tile-more"') == 7 and "chip-legend" in sec
+    assert sec.count('class="out-tile-more"') == 8 and "chip-legend" in sec
     assert claims.RUNS in sec and claims.CHECK_LINE in sec
 
 
@@ -86,3 +89,11 @@ def test_choose_no_longer_says_fabric_never_runs_the_pipeline(client):
 def test_n190_documents_are_marked_not_applied(name):
     first = (ROOT / "docs" / name).read_text().splitlines()[0]
     assert first == "Not applied: the founder kept the previous home page on 10 Nov 2026 (n194)."
+
+
+def test_views_tile_links_to_a_current_docs_page_that_names_the_tool(client):
+    """BX1: the eighth tile's More link answers 200 without a redirect, and that page has create_views' row."""
+    link = next(l for k, *_r, l in claims.OUTPUTS if k == "views")
+    r = client.get(link, follow_redirects=False)
+    assert r.status_code == 200 and "<code>create_views</code>" in r.text
+    assert link not in pages.docs_redirects()

@@ -1322,3 +1322,129 @@ promised response time), or report a bug or a plan that came out wrong on
 | `schema_ambiguous` | Two schemas differ only by case (`Shop` and `shop`). Type the one you mean exactly as listed. |
 | A card says "no answer yet" after Create | Fabric may still be creating it. Reopen the item in a minute and choose Create again: what was built is skipped. |
 | `already_exists` on a card | An item of that name exists and this Model did not build it. Choose another name. |
+
+## Answers
+
+Short answers to questions people ask about tables in Microsoft Fabric. Each page answers one question, shows it on a small synthetic example with the SQL, and says what {{PRODUCT}} does about it. The numbers on these pages come from running that SQL on the synthetic rows shown (in SQLite, in the repository's tests), not from a Fabric workspace.
+
+### {{PRODUCT}} in brief
+
+Facts about {{PRODUCT}} that can be quoted as they are, each with the page it comes from. The test status below is generated from the same record as the tool table, so it changes when a tool is tested.
+
+{{FACTS}}
+
+### Why is my Power BI total doubled?
+
+**Short answer:** the amount you sum belongs to a header row, such as an invoice, but the table you sum it in has one row per line. A join from headers to lines repeats the header amount on every line, so the sum counts each header once per line. Sum the header amount on the header table, or aggregate the lines to one row per header before you join.
+
+In Power BI this happens when the header amount sits in a table at line grain: a view or a Power Query merge that joins invoices to their lines, loaded as one table. The report raises no error, so the number looks plausible.
+
+A synthetic example. `invoices` has 3 rows and `invoice_amount` sums to 600. `invoice_lines` has 6 rows: 3 for invoice 1, 1 for invoice 2 and 2 for invoice 3; `line_amount` also sums to 600.
+
+```sql
+CREATE TABLE invoices (invoice_id int, customer_id int, invoice_amount decimal(10,2));
+INSERT INTO invoices VALUES (1, 1, 200.00), (2, 2, 100.00), (3, 1, 300.00);
+CREATE TABLE invoice_lines (invoice_id int, line_no int, line_amount decimal(10,2));
+INSERT INTO invoice_lines VALUES (1, 1, 100.00), (1, 2, 50.00), (1, 3, 50.00), (2, 1, 100.00), (3, 1, 200.00), (3, 2, 100.00);
+```
+
+The join that doubles (here it more than doubles): it returns 1300, not 600, because invoice 1 is counted 3 times and invoice 3 twice.
+
+```sql
+SELECT SUM(i.invoice_amount) AS total
+FROM invoices AS i
+JOIN invoice_lines AS l ON l.invoice_id = i.invoice_id;
+```
+
+To confirm it, compare the rows with the headers across the same join: 6 rows, 3 invoices.
+
+```sql
+SELECT COUNT(*) AS join_rows, COUNT(DISTINCT i.invoice_id) AS invoices
+FROM invoices AS i
+JOIN invoice_lines AS l ON l.invoice_id = i.invoice_id;
+```
+
+The fix: sum each amount at its own level. The header amount on `invoices` gives 600; the lines, aggregated to one row per invoice first, give 600 too.
+
+```sql
+SELECT SUM(i.invoice_amount) AS total
+FROM invoices AS i
+JOIN (SELECT invoice_id, SUM(line_amount) AS lines_amount FROM invoice_lines GROUP BY invoice_id) AS l
+  ON l.invoice_id = i.invoice_id;
+```
+
+In the semantic model, keep `invoices` and `invoice_lines` as two tables with a one-to-many relationship, and put the measure for `invoice_amount` on `invoices`. The longer walk-through is in the article [Why your Fabric totals double when you join orders to order lines](/blog/fabric-totals-double-after-join).
+
+**With {{PRODUCT}}:** `validate_plan` finds this before a report shows it. It reports every header amount that a join with its line rows would repeat, with the line rows per header counted. `semantic_model_draft` puts the sum of such an amount on the header table and does not sum the column by default, with the reason written next to the measure. The [guided demo](/check?example=sample&guide=1) shows the total that doubles on a synthetic shop in your browser.
+
+### How do I find primary and foreign keys in a Fabric lakehouse?
+
+**Short answer:** a lakehouse has no declared keys, so you find them in two steps. First propose them from the column names (`customer_id` in `customers` is that table's key; `customer_id` in `orders` points at it). Then count the rows: a key must be unique and never NULL, and every value of a foreign key must exist in the key it points at.
+
+A synthetic example: `customers` has 3 rows and `orders` 4, and one order points at a customer that does not exist.
+
+```sql
+CREATE TABLE customers (customer_id int, name varchar(50));
+INSERT INTO customers VALUES (1, 'Alpha AB'), (2, 'Beta AB'), (3, 'Gamma AB');
+CREATE TABLE orders (order_id int, customer_id int, order_total decimal(10,2));
+INSERT INTO orders VALUES (10, 1, 120.00), (11, 2, 80.00), (12, 2, 250.00), (13, 4, 80.00);
+```
+
+Is `customer_id` a key of `customers`? It is when the rows equal the distinct values and no value is NULL: 3 rows, 3 distinct values, 0 NULLs.
+
+```sql
+SELECT COUNT(*) AS row_count, COUNT(DISTINCT customer_id) AS distinct_values,
+       SUM(CASE WHEN customer_id IS NULL THEN 1 ELSE 0 END) AS null_values
+FROM customers;
+```
+
+Does every `orders.customer_id` exist in `customers`? The orders with no matching customer are the orphans: here 1, order 13.
+
+```sql
+SELECT COUNT(*) AS orphans
+FROM orders AS o
+LEFT JOIN customers AS c ON c.customer_id = o.customer_id
+WHERE o.customer_id IS NOT NULL AND c.customer_id IS NULL;
+```
+
+A Fabric warehouse can declare keys with `PRIMARY KEY NONCLUSTERED ... NOT ENFORCED`; they are not checked by Fabric, so the same counts apply there.
+
+**With {{PRODUCT}}:** `plan_backend` proposes the keys and relationships by fixed rules and names the rule behind each one: here rule K2 for the key of `customers` and rule R1 for the link from `orders`. A column that could point at two tables is reported, never guessed. `validate_plan` then runs the counts above for every key and relationship and answers with the numbers. The rules are listed on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred).
+
+### How do I create a Fabric IQ ontology from my tables?
+
+**Short answer:** an ontology in Fabric IQ (preview) describes your business as entity types with keys, relationship types between them, and bindings that map each one to a table and its columns. Make the keys and relationships right first, then each table with a key becomes an entity type and each checked relationship a relationship type, bound to the tables they came from.
+
+A synthetic example, with the `customers` and `orders` tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse):
+
+| Ontology part | From the tables |
+| --- | --- |
+| Entity type `Customer`, key `customer_id` | `customers` (3 rows, 3 distinct keys) |
+| Entity type `Order`, key `order_id` | `orders` (4 rows, 4 distinct keys) |
+| Relationship type `Order` → `Customer` | `orders.customer_id` = `customers.customer_id` |
+
+Before you bind the relationship, count how many orders find their customer. Here 3 of 4 do; order 13 would be an order with no customer in the ontology.
+
+```sql
+SELECT COUNT(*) AS orders, COUNT(c.customer_id) AS with_customer
+FROM orders AS o
+LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
+```
+
+**With {{PRODUCT}}:** `ontology_draft` turns the checked plan into the ontology (entity types, keys, relationship types and bindings) and creates nothing. `create_ontology` answers with a dry run of the same ontology first and creates the Fabric IQ item only when you call it again with `dry_run=false`. More on [Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology).
+
+### What is an MCP server for Microsoft Fabric?
+
+**Short answer:** MCP, the Model Context Protocol, is an open protocol through which an AI assistant such as Claude or GitHub Copilot in VS Code calls tools on a server. An MCP server for Microsoft Fabric offers Fabric work as such tools: you ask in the chat, the assistant calls a tool, and the tool runs against Fabric with your own sign-in and permissions.
+
+An example, on the synthetic tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse). You ask *"How do orders connect to customers, and is the link complete?"*. The assistant calls a tool that finds the join, `orders.customer_id` = `customers.customer_id`, and a tool that counts it: 4 orders, 3 with a customer, 1 orphan. The join it answers with:
+
+```sql
+SELECT o.order_id, o.order_total, c.name
+FROM orders AS o
+JOIN customers AS c ON c.customer_id = o.customer_id;
+```
+
+Microsoft publishes its own MCP servers for Fabric and Power BI, which manage workspaces and items and run queries; they are listed on [With Microsoft's Fabric MCP servers](/docs/reference/with-microsoft-s-fabric-mcp-servers). Several MCP servers can be added to the same assistant.
+
+**With {{PRODUCT}}:** {{PRODUCT}} is a remote MCP server at `{{CLAUDE_URL}}`. Its tools work out how your tables relate (`plan_backend`, `join_path`), count that against the rows (`validate_plan`) and build Fabric items from the result, each after a dry run. [Connect](/docs/get-started/connect) has the steps for Claude{{#IF CLIENT_REGISTRATION}}, and [Other MCP clients](/docs/get-started/other-mcp-clients) those for VS Code and Cursor, which sign in at `{{CONNECT_URL}}`{{/IF}}.
