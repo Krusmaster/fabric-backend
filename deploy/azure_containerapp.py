@@ -241,7 +241,14 @@ OPERATOR_FLAGS = {"mcp_apps": "KRUSGRAPH_MCP_APPS", "read_only": "KRUSGRAPH_READ
 # --update keeps it. A key in deploy/krusgraph.json sets it; an empty value there leaves it out of a full run.
 # AP1: KRUSGRAPH_APP_TENANTS, the comma-separated tenant ids that may open the guided chat at /app (guided_app.py), is
 # set by hand on the app the same way and carried the same way; empty or missing, /app answers 404 for everyone.
-OPERATOR_VALUES = {"catalog_write_workspaces": "KRUSGRAPH_CATALOG_WRITE_WORKSPACES", "app_tenants": "KRUSGRAPH_APP_TENANTS"}
+# CA1: the demo capacity on demand (fabric_backend/demo_capacity.py, docs/DEMO-CAPACITY-ON-DEMAND.md): the capacity's ARM
+# id, its demo workspaces and the idle, wait and keep-awake settings, set by hand on the app and carried the same way.
+OPERATOR_VALUES = {"catalog_write_workspaces": "KRUSGRAPH_CATALOG_WRITE_WORKSPACES", "app_tenants": "KRUSGRAPH_APP_TENANTS",
+                   "demo_capacity_id": "KRUSGRAPH_DEMO_CAPACITY_ID",
+                   "demo_capacity_workspaces": "KRUSGRAPH_DEMO_CAPACITY_WORKSPACES",
+                   "demo_capacity_idle_minutes": "KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES",
+                   "demo_capacity_wait_seconds": "KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS",
+                   "demo_capacity_keep_awake_until": "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL"}
 
 
 def flag_on(variable: str, value) -> bool:

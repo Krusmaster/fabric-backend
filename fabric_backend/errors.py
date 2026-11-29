@@ -8,7 +8,9 @@ quoted only after `scrub()`, which strips anything that looks like a bearer toke
 Kinds: sign_in, consent, no_access, not_found, capacity, source_not_ready, schema_not_found, table_not_found,
 column_not_found, sql_sign_in, timeout, unreachable, throttled, fabric_unavailable, unsupported, bad_input, server_config,
 fabric_error, sql_error, unexpected, feature_disabled, fabric_refused, already_exists; and two the server's own tool wrapper answers with: rate_limited (limits.py, with
-retry_after in seconds) and upgrade (entitlements.py, off unless KRUSGRAPH_ENTITLEMENTS=1).
+retry_after in seconds) and upgrade (entitlements.py, off unless KRUSGRAPH_ENTITLEMENTS=1); and capacity_starting, with
+retry_after, when the operator's demo capacity was asleep and this call started it (demo_capacity.py, CA1, off unless
+KRUSGRAPH_DEMO_CAPACITY_ID is set).
 """
 from __future__ import annotations
 
@@ -54,6 +56,7 @@ HINTS = {
     "unexpected": "Try again. If it keeps failing, report the kind and the message to the operator.",
     "rate_limited": "Wait the number of seconds in retry_after and try again.",
     "upgrade": "This feature is part of the paid plan; the hint names the page with the plans.",
+    "capacity_starting": "The demo capacity is starting. Wait the seconds in retry_after and call the same tool again.",
 }
 
 
