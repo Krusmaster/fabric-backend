@@ -61,6 +61,15 @@ async function flush() {
   for (let i = 0; i < 8; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
+/** Lets React work until `ready` holds, or fails after `ms`: for what takes real time rather than a number of ticks. */
+async function until(ready: () => boolean, what: string, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!ready()) {
+    if (Date.now() > end) throw new Error(`not within ${ms} ms: ${what}`);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  }
+}
+
 describe("n223: reopening an item with a review", () => {
   it("reads the item and its definition at the same time, then shows the saved review while it is read again", async () => {
     const order: string[] = [];
@@ -92,7 +101,13 @@ describe("n223: reopening an item with a review", () => {
     expect(text).toContain("1 key and 0 links");                          // the saved review, at once
     expect(text).toContain("Check against the rows");
     expect(text).toContain("Reading the tables in shop and finding keys and links again; the saved review is shown meanwhile…");
+    // The map is its own chunk (lazyParts.PlanMap). Until the test runner has loaded planMapView, its Suspense rows stand
+    // in for it, and once they are shown React keeps them up to 500 ms (FALLBACK_THROTTLE_MS): real time, not a number
+    // of ticks (main a1711299, CI job 141406907219). Only that stand-in may show here; then the map, and no grey rows.
+    for (const s of Array.from(host.querySelectorAll(".kg-skel"))) expect(s.getAttribute("aria-label")).toBe("Drawing the map…");
+    await until(() => !!host.querySelector(".krusgraph-map"), "the map kept with the review");
     expect(host.querySelector(".kg-skel")).toBeNull();                    // a line above the review, not a page of grey rows
+    expect(host.textContent).toContain("the saved review is shown meanwhile");   // still the quiet read, not its answer
     expect(engine.review).toHaveBeenCalledTimes(1);
     expect(engine.schemas).not.toHaveBeenCalled();                        // not listed where it is not shown
 
