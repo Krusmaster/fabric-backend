@@ -4,8 +4,8 @@
   cybersecurity act, GDPR and Microsoft's publisher requirements; each row links its file and says what is not in
   place; the section never claims a certification, compliance or approval.
 - /trust says in one sentence what robots.txt asks and that it is a request, not a technical block.
-- /robots.txt keeps search engines and the AI answer fetchers in (SE1: GPTBot and ClaudeBot too) and asks the
-  training-only tokens out of everything; a standard parser reads it that way; /llms.txt and the .md twins are untouched.
+- /robots.txt lets every crawler in, AI training crawlers included (the founder's decision of 29 November 2026, SE1,
+  replacing n212's opt-out), and keeps the private paths out for all; a standard parser reads it that way; /llms.txt and the .md twins are untouched.
 - The trust pack has the same rows; the stale "no tool deletes anything" lines are gone; the self-assessment knows the
   incident process.
 """
@@ -67,10 +67,9 @@ def test_trust_says_what_robots_asks_and_that_it_is_a_request(client):
     body = " ".join(crawl.split("\n", 1)[1].split())
     assert body.count(". ") == 0 and body.endswith(".")                 # one sentence
     assert "(/robots.txt)" in crawl and "request" in body and "not a technical block" in body
-    for bot in ("GPTBot", "ClaudeBot"):                                  # SE1: named and let in
-        assert bot in body and bot in discovery.AI_CRAWLERS_LET_IN
-    for bot in ("Google-Extended", "CCBot"):                             # still asked out
-        assert bot in body and bot in discovery.AI_TRAINING_CRAWLERS
+    assert "lets every crawler read" in body and "private paths" in body    # SE1, 29 Nov 2026: all crawlers in
+    for bot in ("GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):
+        assert bot in body and bot in discovery.AI_TRAINING_CRAWLERS and bot in discovery.NAMED_CRAWLERS
 
 
 def test_trust_no_longer_says_no_tool_deletes(client):
@@ -88,25 +87,26 @@ def _parser(text: str) -> RobotFileParser:
     return rp
 
 
-def test_robots_lets_search_and_answer_fetchers_in_and_asks_training_crawlers_out(client):
+def test_robots_lets_every_crawler_in_and_keeps_private_paths_out(client):
     t = client.get("/robots.txt").text
     rp = _parser(t)
     for ua in ("Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "Claude-User",
-               "Claude-SearchBot", "PerplexityBot", "GPTBot", "ClaudeBot"):                  # SE1: GPTBot, ClaudeBot let in
+               "Claude-SearchBot", "PerplexityBot", "GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended",
+               "CCBot", "Meta-ExternalAgent"):                         # SE1 (29 Nov 2026): training crawlers too
         for path in ("/", "/trust", "/llms.txt", "/docs.md", "/sitemap.xml"):
             assert rp.can_fetch(ua, f"https://krusgraph.test{path}"), (ua, path)
-        assert not rp.can_fetch(ua, "https://krusgraph.test/mascots"), ua
-    for ua in ("Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent"):
-        for path in ("/", "/trust", "/llms.txt", "/docs.md"):
+        for path in ("/mascots", "/mcp", "/oauth/authorize"):           # private paths stay out for everyone
             assert not rp.can_fetch(ua, f"https://krusgraph.test{path}"), (ua, path)
+    assert "Disallow: /\n" not in t                                     # no group is asked out of everything
     assert "request, not a technical block" in t
     assert t.strip().endswith("Sitemap: https://krusgraph.test/sitemap.xml")
 
 
 def test_robots_names_only_documented_agents_and_each_has_its_source():
-    assert set(discovery.NAMED_CRAWLERS).isdisjoint(discovery.AI_TRAINING_CRAWLERS)
+    assert set(discovery.AI_TRAINING_CRAWLERS) <= set(discovery.NAMED_CRAWLERS)
     robots_part = _section(SITE_MD, "## robots.txt and AI crawlers")
-    for bot in discovery.NAMED_CRAWLERS + discovery.AI_TRAINING_CRAWLERS:
+    assert "29 November 2026" in robots_part and "replacing" in robots_part     # the decision that replaced n212
+    for bot in discovery.NAMED_CRAWLERS:
         assert f"`{bot}`" in robots_part, bot
     for host in ("support.claude.com", "developers.openai.com", "developers.google.com", "support.apple.com",
                  "commoncrawl.org", "developers.facebook.com", "docs.perplexity.ai", "www.bing.com", "duckduckgo.com"):

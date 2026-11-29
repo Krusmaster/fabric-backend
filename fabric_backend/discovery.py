@@ -156,11 +156,11 @@ def bing_site_auth_xml() -> str:
     return f'<?xml version="1.0"?>\n<users>\n\t<user>{BING_SITE_AUTH}</user>\n</users>'
 
 
-# n212 (the founder, 11 November 2026) and SE1 (29 November 2026): search engines and AI assistants may read the site;
-# only private paths are kept out. SE1 moved GPTBot and ClaudeBot from "asked out" to "named and let in" (the round's
-# brief, approved by the founder: help search engines and AI crawlers find krusgraph.com); the four training-only tokens
-# stay asked out. robots.txt is a request, not a block. Only user-agent tokens from each vendor's own public
-# documentation are used; docs/SITE.md, "robots.txt and AI crawlers", has the table with each source and how it was read.
+# The founder's decision of 29 November 2026 (round SE1), replacing n212's of 11 November: every crawler may read the
+# site, AI training crawlers and tokens included; only private paths are kept out, for everyone. The named crawlers get
+# the same rules as * in one group, so the policy is explicit. robots.txt is a request, not a block. Only user-agent
+# tokens from each vendor's own public documentation are named; docs/SITE.md, "robots.txt and AI crawlers", has the
+# table with each source and how it was read.
 #   Google     developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers: Googlebot (Search);
 #              Google-Extended is a control token for Gemini training and grounding, no effect on Search
 #   Microsoft  bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0: Bingbot (Bing obeys only the most
@@ -177,10 +177,9 @@ def bing_site_auth_xml() -> str:
 #              Meta-ExternalAgent
 SEARCH_CRAWLERS = ("Googlebot", "Bingbot", "Applebot", "DuckDuckBot")
 AI_ANSWER_FETCHERS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User")
-AI_CRAWLERS_LET_IN = ("GPTBot", "ClaudeBot")                      # SE1: training crawlers that are now let in
-AI_TRAINING_CRAWLERS = ("Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent")   # still asked out
-NAMED_CRAWLERS = SEARCH_CRAWLERS + AI_ANSWER_FETCHERS + AI_CRAWLERS_LET_IN
-AI_CRAWLERS = AI_ANSWER_FETCHERS + AI_CRAWLERS_LET_IN + AI_TRAINING_CRAWLERS
+AI_TRAINING_CRAWLERS = ("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent")   # let in (SE1)
+NAMED_CRAWLERS = SEARCH_CRAWLERS + AI_ANSWER_FETCHERS + AI_TRAINING_CRAWLERS
+AI_CRAWLERS = AI_ANSWER_FETCHERS + AI_TRAINING_CRAWLERS
 
 # Private paths, kept out for every crawler: the mascot review page, the example pages, the MCP endpoints (/mcp and
 # /mcp/connect; the server card stays readable), the sign-in server of client registration (/oauth/), the consent
@@ -194,17 +193,15 @@ ALLOWED_UNDER_PRIVATE = ("/mcp/server-card",)
 
 def robots_txt() -> str:
     """One rule set for everyone (`*`) and the same rule set said explicitly for the named search engines and AI
-    crawlers (one group, several User-agent lines, RFC 9309 section 2.2.1); the four training-only tokens are asked out.
+    crawlers (one group, several User-agent lines, RFC 9309 section 2.2.1), AI training crawlers included (SE1).
     Allow lines for the server card come first, so first-match parsers agree with longest-match ones."""
     keep_out = "".join(f"Allow: {p}\n" for p in ALLOWED_UNDER_PRIVATE) + "".join(f"Disallow: {p}\n" for p in PRIVATE_PATHS)
     o = site_url()
-    rules = ("# Search engines and AI assistants may read this site; only private paths are kept out.\n"
-             "# Crawlers that only collect AI training data are asked not to. This is a request, not a technical block.\n\n"
+    rules = ("# Every crawler may read this site, AI crawlers included; only private paths are kept out.\n"
+             "# This is a request, not a technical block.\n\n"
              "User-agent: *\n" + keep_out)
     rules += "\n# Search engines and AI crawlers, named by their vendors: the same rules as *\n"
     rules += "".join(f"User-agent: {bot}\n" for bot in NAMED_CRAWLERS) + keep_out + "Allow: /\n"
-    rules += "\n# AI training tokens, named by their vendors\n"
-    rules += "".join(f"User-agent: {bot}\n" for bot in AI_TRAINING_CRAWLERS) + "Disallow: /\n"
     return rules + (f"\n# For AI assistants: a summary with links to the Markdown pages ({o}/llms.txt)\n"
                     f"# and all of them in one file ({o}/llms-full.txt)\n"
                     f"Sitemap: {o}/sitemap.xml\n")

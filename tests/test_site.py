@@ -465,11 +465,9 @@ def test_ai_crawlers_are_named_in_robots_and_the_full_text_is_one_fetch(client):
     from urllib.robotparser import RobotFileParser                                      # SE1: one named group, read as a parser does
     rp = RobotFileParser()
     rp.parse(t.splitlines())
-    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "GPTBot", "ClaudeBot"):
+    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):
         assert f"User-agent: {bot}\n" in t and rp.can_fetch(bot, "https://krusgraph.test/docs"), bot
         assert not rp.can_fetch(bot, "https://krusgraph.test/mascots") and not rp.can_fetch(bot, "https://krusgraph.test/mcp"), bot
-    for bot in ("Google-Extended", "CCBot"):                                             # training-only tokens asked out
-        assert f"User-agent: {bot}\n" in t and not rp.can_fetch(bot, "https://krusgraph.test/"), bot
     assert t.count("Disallow: /mcp\n") == 2 and t.strip().endswith("sitemap.xml")
     full = client.get("/llms-full.txt")
     assert full.status_code == 200 and full.headers["content-type"].startswith("text/plain")

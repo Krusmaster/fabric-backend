@@ -1,7 +1,7 @@
 """SE1 (29 November 2026): search engines and AI crawlers find krusgraph.com.
 
-- /robots.txt lets the named search engines and AI crawlers in, keeps the private paths out for all of them, keeps the
-  training-only tokens out, names /llms.txt and ends with the Sitemap line;
+- /robots.txt lets the named search engines and AI crawlers in, AI training crawlers included (the founder's decision of
+  29 November 2026), keeps the private paths out for all of them, names /llms.txt and ends with the Sitemap line;
 - /sitemap.xml has every public page, the new docs pages included, each with a lastmod from sitemap_dates.json;
 - the IndexNow key file is served with the key as its whole body, as text/plain;
 - tools/indexnow.py sends the protocol's payload (no network: the opener is a fake) and never fails a deploy;
@@ -54,7 +54,9 @@ def _parser(text):
 # ------------------------------------------------------------------ robots.txt ---------------------------------------
 
 BRIEF_BOTS = ("Bingbot", "Googlebot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User",
-              "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Applebot", "DuckDuckBot")
+              "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Applebot", "DuckDuckBot",
+              # the founder's decision of 29 November 2026: the AI training tokens are let in too
+              "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent")
 PUBLIC = ("/", "/start", "/docs", "/docs/facts", "/docs/why", "/docs/answers/why-is-my-power-bi-total-doubled",
           "/docs/explore-and-check/match-records-across-systems", "/llms.txt", "/llms-full.txt", "/sitemap.xml",
           "/mcp/server-card", "/.well-known/ai-catalog.json", "/workload/attestation", "/static/site.css")
@@ -75,8 +77,7 @@ def test_robots_lets_every_named_crawler_read_the_public_pages_and_none_the_priv
             assert rp.can_fetch(bot, f"https://krusgraph.test{path}"), (bot, path)
         for path in PRIVATE:
             assert not rp.can_fetch(bot, f"https://krusgraph.test{path}"), (bot, path)
-    for bot in discovery.AI_TRAINING_CRAWLERS:
-        assert not rp.can_fetch(bot, "https://krusgraph.test/"), bot
+    assert "Disallow: /\n" not in t                                                # nobody is asked out of everything
 
 
 def test_robots_groups_repeat_the_private_paths_because_bing_reads_only_the_most_specific_group(client):

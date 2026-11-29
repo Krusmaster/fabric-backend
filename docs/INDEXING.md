@@ -6,9 +6,10 @@ publish. The founder's steps are at the end.
 ## robots.txt
 
 `/robots.txt` (`fabric_backend/discovery.py`, `robots_txt`) lets every crawler read the site except private paths, and
-names twelve search engines and AI crawlers in one group with the same rules: Googlebot, Bingbot, Applebot,
-DuckDuckBot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, GPTBot and
-ClaudeBot. Google-Extended, Applebot-Extended, CCBot and Meta-ExternalAgent stay asked out. The file names `/llms.txt`
+names sixteen search engines and AI crawlers in one group with the same rules: Googlebot, Bingbot, Applebot,
+DuckDuckBot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, GPTBot,
+ClaudeBot, Google-Extended, Applebot-Extended, CCBot and Meta-ExternalAgent (the founder's decision of 29 November
+2026: every crawler in, AI training included; only private paths out). The file names `/llms.txt`
 and `/llms-full.txt` in a comment and ends with the `Sitemap:` line. Each token's source, and how it was read, is the
 table in [SITE.md](SITE.md), "robots.txt and AI crawlers".
 

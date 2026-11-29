@@ -250,37 +250,33 @@ ENTRA_CLIENT_ID=x ENTRA_CLIENT_SECRET=x fabric-backend-server --port 8765`):
   (light), full page, then quantised to 8-bit PNGs. Re-take them after visual changes and look at every one.
 - An axe-core audit (WCAG 2.1 AA + best practices) ran clean on every page in all three variants.
 
-## robots.txt and AI crawlers (n212, SE1)
+## robots.txt and AI crawlers (SE1, replacing n212)
 
-The founder's decision of 11 November 2026 (n212) let search engines and AI answer fetchers in and asked AI training
-crawlers out. Round SE1 (29 November 2026; brief approved by the founder: help search engines and AI crawlers find
-krusgraph.com) names twelve crawlers in one allowed group, GPTBot and ClaudeBot among them, and keeps only the four
-tokens their vendors describe as for AI training only asked out. The repository stays public under the MIT licence;
-robots.txt covers the website only, and it is a request that well-behaved crawlers follow, not a technical block.
-`/trust` says so in one sentence ("Search engines and AI crawlers").
+The founder's decision of 29 November 2026 (round SE1), replacing his n212 decision of 11 November 2026 (which asked AI
+training crawlers out): every crawler may read the site, search engines, AI answer fetchers and AI training crawlers
+and tokens alike. Only private paths are kept out, for every crawler. The repository stays public under the MIT
+licence; robots.txt covers the website only, and it is a request that well-behaved crawlers follow, not a technical
+block. `/trust` says so in one sentence ("Search engines and AI crawlers").
 
 `fabric_backend/discovery.py` holds the lists. `NAMED_CRAWLERS` (`SEARCH_CRAWLERS`, `AI_ANSWER_FETCHERS`,
-`AI_CRAWLERS_LET_IN`) share one group with several `User-agent` lines (RFC 9309 section 2.2.1) and the same rules as
-`*`: `PRIVATE_PATHS` disallowed, `/mcp/server-card` allowed (listed first, so first-match parsers agree), then
-`Allow: /`. A named group repeats the rules because Bing (and Google) obey only the most specific group.
-`AI_TRAINING_CRAWLERS` share one group with `Disallow: /`. The file ends with a comment naming `/llms.txt` and
-`/llms-full.txt` and the `Sitemap:` line.
+`AI_TRAINING_CRAWLERS`, sixteen tokens) share one group with several `User-agent` lines (RFC 9309 section 2.2.1) and the
+same rules as `*`: `/mcp/server-card` allowed (listed first, so first-match parsers agree), `PRIVATE_PATHS` disallowed,
+then `Allow: /`. A named group repeats the rules because Bing (and Google) obey only the most specific group. There is
+no `Disallow: /` group any more. The file ends with a comment naming `/llms.txt` and `/llms-full.txt` and the
+`Sitemap:` line.
 
 Private paths: `/mascots`, `/example/`, `/mcp` (with `/mcp/connect`), `/oauth/`, `/consent/`, `/marketplace/`,
 `/workload/v1/`, `/admin/`, `/metrics`, `/check/event`. `/app` is not named on purpose: it answers 404 unless switched on,
 says noindex, and AP1 keeps its address out of robots.txt (`tests/test_ap1_guided_app.py`).
 
-To go back to n212 for GPTBot and ClaudeBot: move them from `AI_CRAWLERS_LET_IN` to `AI_TRAINING_CRAWLERS`, put back
-the `/trust` sentence, and change `tests/test_se1_crawlers.py`.
-
 Only tokens from each vendor's own documentation are used. **Opened** = the page was read in full from the session.
 **Search** = the vendor's host was outside that session's network, and the token and its purpose rest on a web search
 limited to the vendor's own domain, whose result quoted the page [snippet]; re-read those pages before relying on them.
 
-| Vendor | Page | Read | Asked out (training) | Let in |
+| Vendor | Page | Read | AI training token (let in since SE1) | Search and answers |
 | --- | --- | --- | --- | --- |
-| Anthropic | https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler | Opened, 29 Nov 2026 (and 11 Nov 2026) | none | `ClaudeBot` (training), `Claude-User` (a person's question), `Claude-SearchBot` (search quality) |
-| OpenAI | https://developers.openai.com/api/docs/bots | Search [snippet], 29 Nov 2026 (developers.openai.com not reachable) | none | `GPTBot` (training), `OAI-SearchBot` (ChatGPT search), `ChatGPT-User` (a person's request; OpenAI says robots.txt may not apply to it) |
+| Anthropic | https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler | Opened, 29 Nov 2026 (and 11 Nov 2026) | `ClaudeBot` | `Claude-User` (a person's question), `Claude-SearchBot` (search quality) |
+| OpenAI | https://developers.openai.com/api/docs/bots | Search [snippet], 29 Nov 2026 (developers.openai.com not reachable) | `GPTBot` | `OAI-SearchBot` (ChatGPT search), `ChatGPT-User` (a person's request; OpenAI says robots.txt may not apply to it) |
 | Perplexity | https://docs.perplexity.ai/docs/resources/perplexity-crawlers | Search [snippet], 29 Nov 2026 (docs.perplexity.ai not reachable) | none | `PerplexityBot` (search; not for foundation models), `Perplexity-User` (a person's question; generally ignores robots.txt) |
 | Google | https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers | Search [snippet], 29 Nov 2026 (developers.google.com not reachable) | `Google-Extended`: a control token, Gemini training and grounding; no effect on Search | `Googlebot` |
 | Microsoft | https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0 | Search [snippet], 29 Nov 2026 (www.bing.com not reachable) | none | `Bingbot` (obeys only the most specific group) |
