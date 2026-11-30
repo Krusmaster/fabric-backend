@@ -987,6 +987,10 @@ def _with_source(out: dict, p, execute) -> dict:
     sap = M.sap_offer(p)
     if sap:
         out["sap"] = sap
+    from . import landing
+    landed = landing.for_plan(p, kind)                             # AM1 (I-41): what landed the tables, shown, not applied
+    if landed:
+        out["landing"] = landed
     return out
 
 

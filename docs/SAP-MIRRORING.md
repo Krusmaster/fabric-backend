@@ -62,6 +62,33 @@ mirrored, with the signed-in person's own Fabric permissions.
    data mirrored into Fabric". Learn shows `compatibleItemTypes` with Fabric item type names and gives no list of
    accepted values, so how Fabric renders the three new names is **Unverified** until the founder uploads the package.
 
+## What landed the tables (round AM1, 30 November 2026)
+
+`plan_backend` and the Model item's review and check carry `landing` when the names say how the tables arrived. It is
+read from the source item's type and the table and column names only (`fabric_backend/landing.py`): no rows, no vendor
+page, no call. It is a hint that is shown, never applied (`applied: false`); the plan's keys and links are the same
+without it, and the pack the plan reads is still the one the engine picks.
+
+| Shape | Read from | Said as |
+| --- | --- | --- |
+| Mirrored database | the item type MirroredDatabase | "These look like mirrored SAP tables without MANDT" (with the system when the names show one) |
+| SAP, with or without the client | the SAP pack's table names; MANDT, RCLNT or CLIENT per table, from the pack's key | "SAP tables with MANDT (the SAP client)" / "SAP tables without MANDT"; CDS views have no client by design and are said as CDS views |
+| SAP Datasphere replication flow | its change columns `__operation_type`, `__sequence_number`, `__timestamp` (`docs/SAP-CDS.md`) | ", replicated by an SAP Datasphere replication flow"; a mirror without them may still have come through Datasphere, and the answer says it cannot tell |
+| A content package's tables | business names over SAP field names the pack documents as keys (VBELN, KUNNR, MATNR), with a modelling word (dim, fact) | "tables a prepared content package made from SAP data"; without a modelling word it is ambiguous with renamed SAP extracts |
+| Business Central | the dynamics365 pack's Business Central tables; `-<id>` names or `$Company` (bc2adls), `$` in the name (per-company SQL tables) | "Business Central tables exported with bc2adls" |
+| Dataverse | the pack's Dataverse tables; the Link to Fabric system columns, or `_<name>_value` lookups | "Dataverse tables landed by Link to Microsoft Fabric" |
+
+The answer also says which pack fits and whether the plan reads it, and which metadata file is optional: a CSN file for
+SAP (for a mirrored database, chosen in the Model item, which has no Files area of its own), the Dataverse `$metadata`,
+or open mirroring's `_metadata.json`. Shapes it cannot tell apart are listed under `ambiguous` and the sentence says
+"Ambiguous": some tables with MANDT and some without, SAP and Dynamics 365 tables in one schema, the pack's own
+ambiguous tables, and business names without a modelling word.
+
+Unverified: every shape is tested on synthetic names only (`tests/fixtures/landing/shapes.json`, `tests/test_am1_landing.py`);
+none has been read from a real mirror, Datasphere replication, content package, Business Central or Dataverse landing.
+How a mirror lays out its Tables folder per schema stays unverified (item 3 above), and what a particular vendor's
+content package creates is not documented here.
+
 ## Other routes for SAP data into Fabric
 
 - **Open mirroring.** Learn's open mirroring partner page lists SAP extraction tools that write change data into a
