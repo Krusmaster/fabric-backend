@@ -4,16 +4,13 @@ copy, Lovable under it, "Other clients" closed at the bottom (VS Code, then Curs
 no address printed; each copy button puts its client's address, the question or the admin note on the clipboard."""
 import json
 import os
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 
 import pytest
 
 from test_browser import CHROMIUM, ROOT, _playwright_available
 from fabric_backend import pages
+from tests.server_support import start_server
 
 pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
 ENV = {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
@@ -23,18 +20,8 @@ ENV = {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mc
 
 @pytest.fixture(scope="module")
 def report():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=os.environ | ENV,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
+    proc, base = start_server(os.environ | ENV)   # FX2: a port this server holds
     try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
         out = subprocess.run(["node", str(ROOT / "tests" / "connect_browser.js"), base] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=300)
         assert out.returncode == 0, out.stderr[-2000:]

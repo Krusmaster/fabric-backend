@@ -3,6 +3,13 @@
   'use strict';
   var M = window.Mascots;
 
+  /* ------------------------------------------------------------------ FX2: the page says when its start-up is done
+     html[data-ready] is set once this script has run and the plans its graphs start with (/demo/plan.json) have been
+     drawn or have failed. Browser tests wait for it instead of a quiet network: the films and /check's engine, fetched
+     ahead, can keep the line busy for longer than a test should wait, and say nothing about whether the page is drawn. */
+  var starting = 1;
+  var started = function () { if (--starting === 0) document.documentElement.dataset.ready = '1'; };
+
   /* ------------------------------------------------------------------ the guided demo's old anchors on the start page */
   // The guided demo moved from the start page to /demo (round n17). Links into it there (#guide from the old "Try the
   // guided demo" button, #demo, a step's heading, the graph) go on to the same anchor on /demo. Without JavaScript, #demo
@@ -399,9 +406,10 @@
   Graph.prototype.reset = function () { var self = this; this.clearSelection(); this.edges.forEach(function (e) { if (e.kind === 'suggested') self.setAccepted(e, false); }); this.fit(); };
 
   function loadPlan(cb) {
+    starting++;
     fetch('/demo/plan.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(cb).catch(function (err) {
       document.querySelectorAll('[data-plan-error]').forEach(function (x) { x.hidden = false; }); console.error(err);
-    });
+    }).then(started);
   }
   function suggestions(data) {
     // Dashed wires: what suggest_relationships proposes, on the demo's rows, for a column no naming rule links, with its data
@@ -849,4 +857,5 @@
   }
 
   window.KrusGraph = { Graph: Graph, loadPlan: loadPlan };
+  started();
 })();

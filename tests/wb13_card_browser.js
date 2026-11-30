@@ -9,18 +9,30 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const card = fs.readFileSync(process.argv[2], 'utf8');
 const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const within = (promise, what, ms = 30000) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error(what)), ms); })]).finally(() => clearTimeout(timer));
+};
 (async () => {
   const browser = await chromium.launch();
   const width = data.width || 390;
   const page = await browser.newPage({ colorScheme: data.scheme || 'light', viewport: { width: width + 20, height: data.viewport || 900 } });
-  const log = [], errors = [];
+  const log = [], errors = [], synced = new Map();
+  let initialized;
+  const isInitialized = new Promise(ok => { initialized = ok; });
   page.on('pageerror', e => errors.push(e.message));
-  await page.exposeFunction('logMsg', m => log.push(m));
+  await page.exposeFunction('logMsg', m => {
+    if (m && m.kgTestSync) { const done = synced.get(m.kgTestSync); if (done) done(); return; }
+    log.push(m);
+    if (m && m.method === 'ui/notifications/initialized') initialized();
+  });
   await page.setContent(`<body style="margin:0"><iframe id="f" sandbox="allow-scripts" style="border:0;width:${width}px;height:${data.frame || 4000}px"></iframe></body>`);
   await page.evaluate(([card, data]) => {
     const f = document.getElementById('f');
     window.addEventListener('message', e => {
-      const m = e.data; window.logMsg(m);
+      const m = e.data;
+      if (m && m.kgTestPing) { f.contentWindow.postMessage({ kgTestPong: m.kgTestPing }, '*'); return; }   // FX2: see settled()
+      window.logMsg(m);
       const reply = r => f.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: r }, '*');
       if (m.method === 'ui/initialize') reply({ protocolVersion: '2026-01-26', hostCapabilities: data.caps || {}, hostContext: { theme: data.scheme || 'light' } });
       else if (m.method === 'ui/notifications/initialized') {
@@ -33,8 +45,29 @@ const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
   }, [card, data]);
   const fr = page.frameLocator('#f');
   await fr.locator('main').waitFor({ timeout: 10000 });
-  await page.waitForTimeout(500);
   const frame = page.frames().find(x => x !== page.mainFrame());
+  // FX2: measure when the card has caught up, not after a fixed pause (500 ms, 350 ms after a click: too short with four
+  // xdist workers on four CPUs). The card pings the host and waits for the pong: messages between two windows arrive in
+  // the order they were sent, so everything the host sent before (the answer, sent when the card said initialized) has
+  // reached the card and been drawn. Then its fonts, and two animation frames: in between the card laid itself out and
+  // its ResizeObserver ran, so any size-changed for that layout is posted. Last the card posts a marker to the host: when
+  // the marker is here, so is the card's last report.
+  let syncs = 0;
+  const settled = async () => {
+    const id = ++syncs, here = new Promise(ok => synced.set(id, ok));
+    await frame.evaluate(id => new Promise(ok => {
+      const pong = e => {
+        if (!e.data || e.data.kgTestPong !== id) return;
+        removeEventListener('message', pong);
+        document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { parent.postMessage({ kgTestSync: id }, '*'); ok(); })));
+      };
+      addEventListener('message', pong);
+      parent.postMessage({ kgTestPing: id }, '*');
+    }), id);
+    await within(here, 'the card did not settle');
+  };
+  await within(isInitialized, 'the card did not say initialized');
+  await settled();
   const sizes = () => log.filter(m => m.method === 'ui/notifications/size-changed').map(m => m.params);
   const measure = async () => {
     const m = await frame.evaluate(() => {
@@ -48,7 +81,7 @@ const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
   for (const c of data.clicks || []) {
     const loc = c.text ? fr.locator(c.css || 'button', { hasText: c.text }) : fr.locator(c.css);
     await loc.nth(c.nth || 0).click({ timeout: 10000 });
-    await page.waitForTimeout(350);
+    await settled();
     phases.push({ ...(await measure()), click: c.css || c.text });
   }
   const info = await frame.evaluate(() => {
