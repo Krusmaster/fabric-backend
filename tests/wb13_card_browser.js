@@ -19,22 +19,54 @@ const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
   await page.setContent(`<body style="margin:0"><iframe id="f" sandbox="allow-scripts" style="border:0;width:${width}px;height:${data.frame || 4000}px"></iframe></body>`);
   await page.evaluate(([card, data]) => {
     const f = document.getElementById('f');
+    window.kgPending = 0;                      // n244: tools/call answers still to send
     window.addEventListener('message', e => {
       const m = e.data; window.logMsg(m);
+      if (m && m.kgFlushed) return;
       const reply = r => f.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: r }, '*');
       if (m.method === 'ui/initialize') reply({ protocolVersion: '2026-01-26', hostCapabilities: data.caps || {}, hostContext: { theme: data.scheme || 'light' } });
       else if (m.method === 'ui/notifications/initialized') {
         f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-input', params: { arguments: data.args || {} } }, '*');
         f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: data.result }, '*');
-      } else if (m.method === 'tools/call') setTimeout(() => reply(data.reply || { content: [{ type: 'text', text: '{"summary": "done"}' }] }), 20);
+      } else if (m.method === 'tools/call') {
+        window.kgPending++;
+        setTimeout(() => { reply(data.reply || { content: [{ type: 'text', text: '{"summary": "done"}' }] }); window.kgPending--; }, 20);
+      }
       else if (m.method === 'ui/message') reply({});
     });
     f.srcdoc = card;
   }, [card, data]);
   const fr = page.frameLocator('#f');
   await fr.locator('main').waitFor({ timeout: 10000 });
-  await page.waitForTimeout(500);
   const frame = page.frames().find(x => x !== page.mainFrame());
+  // n244: measure when the card has settled, not after a fixed wait (under `pytest -n 4` 350 ms was sometimes too short
+  // for the last size-changed to reach the host). A round trip host -> card -> host: the card answers after two animation
+  // frames (a ResizeObserver fires before the next paint), and postMessage keeps the order between two windows, so every
+  // size-changed the card sent before its answer is in the log when the answer is. Settled = no tools/call answer is
+  // pending and a whole round trip brought no other message. A card that keeps changing fails here, as it should.
+  await frame.evaluate(() => window.addEventListener('message', (e) => {
+    if (e.data && e.data.kgFlush) requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage({ kgFlushed: e.data.kgFlush }, '*')));
+  }));
+  const inLog = async (pred, what) => {
+    for (const end = Date.now() + 10000; !log.some(pred);) {
+      if (Date.now() > end) throw new Error('timeout: ' + what);
+      await new Promise(r => setTimeout(r, 10));
+    }
+  };
+  let flushes = 0;
+  const settle = async () => {
+    for (let round = 0; round < 100; round++) {
+      await page.waitForFunction(() => window.kgPending === 0, null, { timeout: 10000 });
+      const id = ++flushes, before = log.length;
+      await page.evaluate(id => document.getElementById('f').contentWindow.postMessage({ kgFlush: id }, '*'), id);
+      await inLog(m => m && m.kgFlushed === id, 'flush ' + id);
+      const between = log.slice(before).filter(m => !(m && m.kgFlushed));
+      if (!between.length && await page.evaluate(() => window.kgPending === 0)) return;
+    }
+    throw new Error('the card did not settle');
+  };
+  await inLog(m => m && m.method === 'ui/notifications/initialized', 'initialized');
+  await settle();
   const sizes = () => log.filter(m => m.method === 'ui/notifications/size-changed').map(m => m.params);
   const measure = async () => {
     const m = await frame.evaluate(() => {
@@ -48,7 +80,7 @@ const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
   for (const c of data.clicks || []) {
     const loc = c.text ? fr.locator(c.css || 'button', { hasText: c.text }) : fr.locator(c.css);
     await loc.nth(c.nth || 0).click({ timeout: 10000 });
-    await page.waitForTimeout(350);
+    await settle();
     phases.push({ ...(await measure()), click: c.css || c.text });
   }
   const info = await frame.evaluate(() => {
@@ -69,5 +101,5 @@ const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
   });
   if (data.shot) await page.screenshot({ path: data.shot, clip: { x: 0, y: 0, width, height: Math.min(4000, phases[phases.length - 1].content + 20) } });
   await browser.close();
-  process.stdout.write(JSON.stringify({ phases, ...info, errors, log: log.filter(m => m.method !== 'ui/notifications/size-changed') }));
+  process.stdout.write(JSON.stringify({ phases, ...info, errors, log: log.filter(m => m.method !== 'ui/notifications/size-changed' && !(m && m.kgFlushed)) }));
 })().catch(e => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });
