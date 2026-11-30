@@ -60,7 +60,7 @@ import {
 import { PREPARING, Ticked, chosenProducts, ticked } from "./productSuggestions";
 import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
-import { Busy, EmptyView, ErrorBar, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
+import { Busy, ChangeDrawer, EmptyView, ErrorBar, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
 import { notCheckedLine } from "./ed1Words";
@@ -1367,13 +1367,14 @@ export function ModelItemEditor(props: PageProps) {
 
   // ---------------------------------------------------------------- ribbon (one sticky ribbon, Home first)
   const homeActions = (): RibbonAction[] => {
-    const back: Partial<Record<ModelView, ModelView>> = { review: "empty", outputs: "review", preview: "outputs", result: "outputs", product: "result" };
+    // U1: Choose what to build is the dry run's Change drawer, so Back from the dry run goes to the review
+    const back: Partial<Record<ModelView, ModelView>> = { review: "empty", outputs: preview ? "preview" : "review", preview: "review", result: "preview", product: "result" };
     const actions: RibbonAction[] = [createSaveAction(() => save(), !dirty || !itemMeta)];
     actions.push({ key: "choose-source", icon: Database24Regular, label: "Choose source", onClick: () => go("empty") });
     if (view === "review") {
       actions.push({ key: "check", icon: CheckmarkStarburst24Regular, label: def.review?.items.some((it) => it.check) ? "Check against the rows again" : "Check against the rows", onClick: () => void checkRows(), disabled: !!busy || !def.review });
       actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy });
-      actions.push({ key: "next", icon: ArrowRight24Regular, label: "Next", onClick: () => go("outputs") });
+      actions.push({ key: "next", icon: ArrowRight24Regular, label: "Next", onClick: () => void previewBuild(), disabled: !!busy });
     }
     if (view === "preview") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating });
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
@@ -1392,10 +1393,13 @@ export function ModelItemEditor(props: PageProps) {
   const goStep = (v: ModelView) => {
     if (v === "product") { go("product"); void loadProduct(); } else go(v);
   };
-  /** W13: a next step's "Dry run": those outputs ticked (and only those), then Choose what to build, as for any output */
+  /** W13: a next step's "Dry run": those outputs ticked (and only those). U1: straight to their dry run, where Change
+   * opens the choices, as for any dry run */
   const buildNext = (outputs: string[]) => {
-    setChoices((cs) => cs.map((c) => ({ ...c, enabled: outputs.includes(c.type) })));
-    go("outputs");
+    const next = choicesRef.current.map((c) => ({ ...c, enabled: outputs.includes(c.type) }));
+    setChoices(next);
+    choicesRef.current = next;
+    void previewBuild(next);
   };
   /** ED3: Advanced analytics is one section on the Data product step; Next links there and scrolls to it. The focus goes
    * to its heading too: the button pressed is gone with the view, and a keyboard or screen reader user would otherwise
@@ -1428,6 +1432,40 @@ export function ModelItemEditor(props: PageProps) {
       {quiet && !wait ? <Busy wait={quiet} mascotsOn={mascotsOn} skeleton={false} /> : null}
       {wait ? <Busy wait={wait} mascotsOn={mascotsOn} onCancel={cancelWait} /> : node}
     </div>
+  );
+
+  // U1: what was the page "Choose what to build", as a page (no dry run yet) or inside the dry run's Change drawer
+  const outputsView = (inDrawer: boolean) => (
+    <OutputsView
+      choices={choices}
+      onChange={setChoices}
+      created={def.outputs.created}
+      product={product}
+      onProduct={setProduct}
+      stored={def.outputs.product}
+      onOpen={openItem}
+      onPreview={() => void previewBuild()}
+      jobsBlocked={jobsBlocked(preview?.outputs)}
+      source={def.source}
+      itemWorkspaceId={itemMeta?.workspaceId}
+      onBuildIn={chooseBuildIn}
+      onChooseTarget={chooseTarget}
+      onPickModel={() => void pickReportModel()}
+      owner={def.outputs.product?.owner || preview?.product?.owner || dp.status?.you || null}
+      inDrawer={inDrawer}
+      extra={<SuggestedProductsPanel suggested={suggested} ticked={ticked(def)} disabled={!!busy || creating}
+        onTicked={(list: Ticked[]) => void update((d) => ({ ...d, outputs: { ...d.outputs, products: list } }))} />}
+    />
+  );
+  // U1: the dry run as summary cards; `changing` opens the Change drawer over it (the "outputs" view)
+  const previewView = (changing: boolean) => preview && (
+    <PreviewView answer={preview} onCreate={() => void create()} creating={creating || !!busy} mascotsOn={mascotsOn} createLabel={createLabel(preview)}
+      stale={staleNote} onFixBlocker={(b) => void fixBlocker(b)}
+      appChoices={choices.find((c) => c.type === "rayfin_app")?.app} onAppChoices={chooseApp}
+      roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
+      appRecord={readAppRecord(choices.find((c) => c.type === "rayfin_app")?.app_package, choices.find((c) => c.type === "rayfin_app")?.name)}
+      onChange={() => go("outputs")} changeOpen={changing}
+      drawer={<ChangeDrawer open={changing} onClose={() => go("preview")}>{outputsView(true)}</ChangeDrawer>} />
   );
 
   const views = [
@@ -1466,7 +1504,7 @@ export function ModelItemEditor(props: PageProps) {
             onChoice={onChoice}
             readOnly={sourceInfo.readOnly}
             sap={sourceInfo.sap}
-            onNext={() => go("outputs")}
+            onNext={() => void previewBuild()}
             csn={def.source.csn}
             onCsn={(v) => void onCsn(v)}
             onSapDemo={(dryRun, confirm) => engine.sapDemo<SapDemoAnswer>(workloadClient,
@@ -1477,35 +1515,13 @@ export function ModelItemEditor(props: PageProps) {
     },
     {
       name: "outputs",
-      component: wrap(
-        <OutputsView
-          choices={choices}
-          onChange={setChoices}
-          created={def.outputs.created}
-          product={product}
-          onProduct={setProduct}
-          stored={def.outputs.product}
-          onOpen={openItem}
-          onPreview={() => void previewBuild()}
-          jobsBlocked={jobsBlocked(preview?.outputs)}
-          source={def.source}
-          itemWorkspaceId={itemMeta?.workspaceId}
-          onBuildIn={chooseBuildIn}
-          onChooseTarget={chooseTarget}
-          onPickModel={() => void pickReportModel()}
-          owner={def.outputs.product?.owner || preview?.product?.owner || dp.status?.you || null}
-          extra={<SuggestedProductsPanel suggested={suggested} ticked={ticked(def)} disabled={!!busy || creating}
-            onTicked={(list: Ticked[]) => void update((d) => ({ ...d, outputs: { ...d.outputs, products: list } }))} />}
-        />
-      ),
+      // U1: with a dry run to show, "outputs" is the dry run with its Change drawer open; without one (an item reopened
+      // here), the choices as a page of their own, as before
+      component: wrap(preview ? previewView(true) : outputsView(false)),
     },
     {
       name: "preview",
-      component: wrap(preview ? <PreviewView answer={preview} onCreate={() => void create()} creating={creating || !!busy} mascotsOn={mascotsOn} createLabel={createLabel(preview)}
-        stale={staleNote} onFixBlocker={(b) => void fixBlocker(b)}
-        appChoices={choices.find((c) => c.type === "rayfin_app")?.app} onAppChoices={chooseApp}
-        roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
-        appRecord={readAppRecord(choices.find((c) => c.type === "rayfin_app")?.app_package, choices.find((c) => c.type === "rayfin_app")?.name)} /> : null),
+      component: wrap(preview ? previewView(false) : null),
     },
     // W13: next steps with other Fabric workloads, under the result once something was built
     {
