@@ -85,7 +85,7 @@ describe("AM1 (U-26): the after-mirroring path", () => {
   });
 
   it("shows the landing and the steps in the review of a mirrored database, and only the landing elsewhere", () => {
-    const review = { format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "dbo" }, items: [], open_questions: [] };
+    const review = { format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "dbo" }, items: [] as unknown[], open_questions: [] as unknown[] };
     const view = (itemType: string) => renderToStaticMarkup(
       <ReviewView review={review as never} answered={{}} map={undefined as never} checking={false} mascotsOn={false}
         source={{ version: 1, platform: "fabric", workspaceId: "ws", itemId: "md", displayName: "sap_mirror", schema: "dbo", itemType } as never}
