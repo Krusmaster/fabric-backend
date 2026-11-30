@@ -106,7 +106,7 @@ def _sap(schema, cols, mirrored: bool) -> tuple[dict | None, list[dict]]:
         words = "SAP CDS views (no client column, as a CDS view has none)"
     if client == "mixed":
         ambiguous.append({"shape": "sap", "tables": with_ + without,
-                          "why": f"{', '.join(with_)} carry the SAP client MANDT and {', '.join(without)} do not: two "
+                          "why": f"{', '.join(with_)} carry the SAP client column (MANDT) and {', '.join(without)} do not: two "
                                  "extractions, or one that dropped the client for some tables. Not guessed; the keys "
                                  "follow each table as it is."})
     shape = {"shape": "sap", "words": words, "tables": sorted(m.tables), "client": client,
