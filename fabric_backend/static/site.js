@@ -4,8 +4,8 @@
   var M = window.Mascots;
 
   /* ------------------------------------------------------------------ FX2: the page says when its start-up is done
-     html[data-ready] is set once this script has run and the plans its graphs start with (/demo/plan.json) have been
-     drawn or have failed. Browser tests wait for it instead of a quiet network: the films and /check's engine, fetched
+     html[data-ready] is set once this script has run, the plans its graphs start with (/demo/plan.json) have been
+     drawn or have failed, and a chat that was open on the previous page is back (or could not come back). Browser tests wait for it instead of a quiet network: the films and /check's engine, fetched
      ahead, can keep the line busy for longer than a test should wait, and say nothing about whether the page is drawn. */
   var starting = 1;
   var started = function () { if (--starting === 0) document.documentElement.dataset.ready = '1'; };
@@ -728,7 +728,8 @@
       kgcWasOpen = !!kgcWas && typeof kgcWas === 'object' && kgcWas.open === true && Array.isArray(kgcWas.steps);
     } catch (e) { kgcWasOpen = false; }
     if (kgcWasOpen && !window.matchMedia('(max-width: 560px)').matches) {
-      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc); });
+      starting++;                                    // FX2: a chat restored at start-up is part of the start-up
+      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc, started); else started(); });
     }
   }
 
