@@ -1,0 +1,106 @@
+{
+  "_about": "Round AM1 (I-41), 30 November 2026. Synthetic landing shapes for fabric_backend/landing.py: table and column names only, written from the public names the knowledge packs use (fabric_backend/packs) and the change and system columns the repository already cites. No row, name or figure comes from a customer or from an SAP, Business Central or Dataverse system. 'expect' is what detection must say.",
+  "shapes": {
+    "mirrored_sap_with_mandt": {
+      "item_type": "MirroredDatabase",
+      "tables": {
+        "KNA1": ["MANDT", "KUNNR", "NAME1", "LAND1"],
+        "MARA": ["MANDT", "MATNR", "MTART", "MEINS"],
+        "VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "VKORG", "NETWR", "WAERK", "ERDAT"],
+        "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR", "WAERK", "KWMENG"]
+      },
+      "expect": {"words": "These look like mirrored SAP tables with MANDT", "shapes": ["mirrored_database", "sap"], "pack": "sap", "metadata": "CSN", "ambiguous": false}
+    },
+    "mirrored_sap_without_mandt": {
+      "item_type": "MirroredDatabase",
+      "tables": {
+        "KNA1": ["KUNNR", "NAME1", "LAND1"],
+        "MARA": ["MATNR", "MTART", "MEINS"],
+        "VBAK": ["VBELN", "AUART", "KUNNR", "VKORG", "NETWR", "WAERK", "ERDAT"],
+        "VBAP": ["VBELN", "POSNR", "MATNR", "NETWR", "WAERK", "KWMENG"]
+      },
+      "expect": {"words": "These look like mirrored SAP tables without MANDT", "shapes": ["mirrored_database", "sap"], "pack": "sap", "metadata": "CSN", "ambiguous": false}
+    },
+    "datasphere_replication": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "VKORG", "NETWR", "WAERK", "__operation_type", "__sequence_number", "__timestamp"],
+        "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR", "WAERK", "__operation_type", "__sequence_number", "__timestamp"],
+        "KNA1": ["MANDT", "KUNNR", "NAME1", "LAND1", "__operation_type", "__sequence_number", "__timestamp"]
+      },
+      "expect": {"words": "These look like SAP tables with MANDT (the SAP client), replicated by an SAP Datasphere replication flow", "shapes": ["sap", "datasphere_replication"], "pack": "sap", "metadata": "CSN", "ambiguous": false}
+    },
+    "content_package": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "dim_customer": ["customer_key", "KUNNR", "customer_name", "country"],
+        "dim_material": ["material_key", "MATNR", "material_type"],
+        "fact_sales_order_item": ["VBELN", "POSNR", "KUNNR", "MATNR", "net_value", "currency", "order_date"]
+      },
+      "expect": {"words": "These look like tables a prepared content package made from SAP data", "shapes": ["content_package"], "pack": "sap", "metadata": "CSN", "ambiguous": false}
+    },
+    "renamed_sap_extracts": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "customers": ["KUNNR", "NAME1", "LAND1"],
+        "sales_orders": ["VBELN", "KUNNR", "NETWR", "WAERK"],
+        "sales_order_items": ["VBELN", "POSNR", "MATNR", "NETWR"]
+      },
+      "expect": {"words": "These look like SAP data under business names", "shapes": ["content_package"], "pack": "sap", "metadata": "CSN", "ambiguous": true}
+    },
+    "business_central_bc2adls": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "Customer-18": ["$Company", "No-1", "Name-2", "CountryRegionCode-35"],
+        "SalesHeader-36": ["$Company", "DocumentType-1", "SelltoCustomerNo-2", "No-3", "OrderDate-19"],
+        "SalesLine-37": ["$Company", "DocumentType-1", "DocumentNo-3", "LineNo-4", "Type-5", "No-6", "Amount-29"],
+        "Item-27": ["$Company", "No-1", "Description-3", "UnitPrice-18"]
+      },
+      "expect": {"words": "These look like Business Central tables exported with bc2adls", "shapes": ["business_central"], "pack": "dynamics365", "metadata": null, "ambiguous": false}
+    },
+    "dataverse_link_to_fabric": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "account": ["Id", "accountid", "name", "parentaccountid", "IsDelete", "SinkCreatedOn", "SinkModifiedOn", "versionnumber"],
+        "contact": ["Id", "contactid", "fullname", "parentcustomerid", "parentcustomeridtype", "IsDelete", "SinkCreatedOn", "SinkModifiedOn", "versionnumber"],
+        "salesorder": ["Id", "salesorderid", "name", "customerid", "customeridtype", "totalamount", "IsDelete", "SinkCreatedOn", "SinkModifiedOn", "versionnumber"]
+      },
+      "expect": {"words": "These look like Dataverse tables landed by Link to Microsoft Fabric", "shapes": ["dataverse"], "pack": "dynamics365", "metadata": "Dataverse $metadata", "ambiguous": false}
+    },
+    "mirrored_unknown_system": {
+      "item_type": "MirroredDatabase",
+      "tables": {
+        "orders": ["order_id", "customer_id", "order_date", "amount"],
+        "customers": ["customer_id", "name", "country"]
+      },
+      "expect": {"words": "These are in a mirrored database; the table names do not say which system they came from", "shapes": ["mirrored_database"], "pack": null, "metadata": null, "ambiguous": false}
+    },
+    "mixed_client": {
+      "item_type": "MirroredDatabase",
+      "tables": {
+        "VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "VKORG", "NETWR", "WAERK"],
+        "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR", "WAERK"],
+        "KNA1": ["KUNNR", "NAME1", "LAND1"],
+        "MARA": ["MATNR", "MTART", "MEINS"]
+      },
+      "expect": {"words": "Ambiguous:", "shapes": ["mirrored_database", "sap"], "pack": "sap", "metadata": "CSN", "ambiguous": true}
+    },
+    "sap_and_dataverse": {
+      "item_type": "Lakehouse",
+      "tables": {
+        "VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "NETWR"],
+        "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR"],
+        "account": ["Id", "accountid", "name", "IsDelete", "SinkCreatedOn", "versionnumber"],
+        "contact": ["Id", "contactid", "fullname", "parentcustomerid", "parentcustomeridtype", "IsDelete", "SinkCreatedOn", "versionnumber"]
+      },
+      "expect": {"words": "Ambiguous:", "shapes": ["sap", "dataverse"], "pack": null, "metadata": "CSN", "ambiguous": true}
+    }
+  },
+  "plain_lakehouse": {
+    "item_type": "Lakehouse",
+    "tables": {
+      "orders": ["order_id", "customer_id", "order_date", "amount"],
+      "customers": ["customer_id", "name", "country"]
+    }
+  }
+}

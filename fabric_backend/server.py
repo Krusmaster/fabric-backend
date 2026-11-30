@@ -1424,8 +1424,10 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
         schema = chosen = schemas[0]["schema"] if schemas else "dbo"
     if (drawio or "").strip():                                        # n228: the map, the model draft or the data flow as a file
         return _with_schema_chosen(_drawio_file(drawio, workspace, source, schema, keys, confirmed, tables, ctx), chosen)
-    p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx, rows=True, **({"csn_path": csn_path} if csn_path else {}))
+    p, item, _ = _plan(workspace, source, schema, keys, confirmed, ctx, rows=True, **({"csn_path": csn_path} if csn_path else {}))
     schema = p.schema.schema                                   # n175: the name the metadata returns
+    from . import landing as _landing
+    landed = _landing.for_plan(p, (item or {}).get("type"))   # AM1 (I-41): what landed the tables, a hint only
     from . import csn_onelake as _csn_onelake
     csn_digest = _csn_onelake.digest(p)                        # CSN2: which file each CSN key and link came from
     keep = _compact.match_tables(p.schema, tables)
@@ -1439,6 +1441,8 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
         if csn_digest:
             body["csn"] = csn_digest
+        if landed:
+            body["landing"] = landed
         _with_products(body, products)
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
@@ -1446,6 +1450,8 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
                                 p, per_item=False)
         if csn_digest:
             body["csn"] = csn_digest
+        if landed:
+            body["landing"] = landed
         _with_products(body, products)
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
