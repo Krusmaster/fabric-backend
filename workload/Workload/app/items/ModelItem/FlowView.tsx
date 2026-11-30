@@ -90,15 +90,17 @@ export function FlowView(props: { flow: DataFlow; mascotsOn?: boolean; initialOp
                 }
               : { role: "img" };
             return (
-              <g key={n.id} className={cls} data-id={n.id} transform={`translate(${b.x},${b.y})`} aria-label={boxLabel(n, isOpen)} {...extra}>
+              <g key={n.id} className={cls} data-id={n.id} transform={`translate(${b.x},${b.y})`} aria-label={boxLabel(n, isOpen, b)} {...extra}>
                 <title>{n.label}</title>
                 <rect width={b.w} height={b.h} rx={6} />
+                {/* U1 (WCAG 2.5.3): a space after each drawn text, which SVG does not render at the end of a text, so the
+                    box's visible text reads as words, the same words its name (boxLabel) starts with */}
                 <text x={10} y={18}>
-                  {b.label}
+                  {b.label}{" "}
                 </text>
                 {b.lines.map((l, i) => (
                   <text key={i} className="kgc-sub" x={10} y={34 + i * 15}>
-                    {l}
+                    {l}{" "}
                   </text>
                 ))}
                 {n.pills.length > 0 && (
@@ -107,7 +109,7 @@ export function FlowView(props: { flow: DataFlow; mascotsOn?: boolean; initialOp
                       <g key={i} className="kgc-lab" transform={`translate(${i * 30},0)`}>
                         <rect width={26} height={13} rx={6} />
                         <text className="r" x={13} y={10} textAnchor="middle">
-                          {r}
+                          {r}{" "}
                         </text>
                       </g>
                     ))}

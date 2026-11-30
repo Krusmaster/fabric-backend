@@ -54,6 +54,15 @@ describe("the layout", () => {
     expect(boxLabel(silver, false)).toContain("not part of this build");
     expect(boxLabel(silver, false)).toContain("press Enter to show its code");
   });
+
+  it("names each box by its visible text first, as drawn (U1, WCAG 2.5.3 label in name)", () => {
+    const flow = layoutFlow(FLOW);
+    for (const b of flow.boxes) {
+      const name = boxLabel(b.node, false, b);
+      const seen = [b.label, ...b.lines.filter(Boolean), ...b.node.pills.slice(0, 6)].join(" ");
+      expect(name.startsWith(`${seen}.`)).toBe(true);
+    }
+  });
 });
 
 describe("the boxes' code", () => {

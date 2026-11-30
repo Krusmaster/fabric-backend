@@ -27,12 +27,9 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 // exclusion as workload/scripts/e2e/run.js (WB8), counted in the JSON line, named in docs/ACCESSIBILITY.md.
 const EXCLUDE = '[data-tabster-dummy]';
 // Findings left for another round, each one rule on one component, reported in the JSON line (known) and listed in
-// docs/ACCESSIBILITY.md; the test fails on anything else. U1 is reworking the dry run's view into cards (branch
-// u1-dry-run-cards), so the data flow boxes there are not edited here.
-const KNOWN = [
-  { rule: 'label-content-name-mismatch', selector: '.krusgraph-flow g.kgf-n', owner: 'U1',
-    why: "FlowView.tsx: a box's aria-label (\"Silver silver.categories: ...\") does not hold its visible text in order (WCAG 2.5.3)" },
-];
+// docs/ACCESSIBILITY.md; the test fails on anything else. U1 fixed the one A11Y1 left (the data flow boxes' names,
+// dataFlow.boxLabel), so there is none now.
+const KNOWN = [];
 const PORT = 8900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT}`;
 
