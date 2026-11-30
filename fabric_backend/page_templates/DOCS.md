@@ -619,6 +619,12 @@ Snowflake has no `KEY_COLUMN_USAGE` view, so keys there come from names (rule K2
 informational primary and foreign keys are read as declared keys (K0, R0). The item types, routes and `sqlEndpointProperties`
 follow Microsoft's published REST specification; these source types are experimental until a live run.
 
+Nordic ERP systems (Business Central, Dynamics 365 Finance and Supply Chain Management, Fortnox, Visma.net, Monitor): how
+each one lands in Fabric, what Krusgraph recognises in it, what is built and what is only designed, and the steps from
+landed tables to a dry run and create are in
+[the Nordic pack guide in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NORDIC-PACK.md).
+Of these, only Business Central has a pack today, and it has not been run against a real company's rows.
+
 ### SAP on Fabric
 
 <!-- figure:sap-film -->
