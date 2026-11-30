@@ -1,0 +1,8 @@
+{
+  "name": "krusgraph-a11y1-axe",
+  "private": true,
+  "description": "A11Y1: the pinned axe-core that tests/test_a11y1_axe.py injects into every site page and the Model editor's harness (WCAG 2.0 and 2.1, A and AA). Installed with npm ci from the lock file when missing; never loaded from a CDN.",
+  "devDependencies": {
+    "axe-core": "4.14.0"
+  }
+}

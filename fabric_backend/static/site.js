@@ -93,10 +93,12 @@
       var color = colorOf(t.name, i);
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'g-node c-' + color + (t.key.length ? '' : ' keyless'); b.setAttribute('data-table', t.name);
-      b.setAttribute('aria-label', t.name + ', ' + (t.key.length ? keyText(t) + ' ' + t.key.join(' + ') + ', rule ' + t.key_rule : 'no key, rule K3') + ', ' + t.columns.length + ' fields');
+      // A11Y1: named by its content, the visible table name first, then the key and rule as hidden text (WCAG 2.5.3,
+      // label in name: an aria-label replaced the visible column list that a voice-control user reads off the card)
       var cols = t.columns.slice(0, maxFields);
       b.innerHTML = '<span class="g-node-head">' + ICON_TABLE + '<span class="g-node-name">' + esc(t.name) + '</span>' +
-        '</span>' +
+        '<span class="visually-hidden">, ' + esc(t.key.length ? keyText(t) + ' ' + t.key.join(' + ') + ', rule ' + t.key_rule : 'no key, rule K3') +
+        ', ' + t.columns.length + ' fields</span></span>' +
         '<span class="g-node-cols" aria-hidden="true">' + cols.map(function (c) {
           return '<span class="g-col' + (c.key ? ' key' : '') + (c.linked && !c.key ? ' linked' : '') + '">' + (c.key ? ICON_KEY : '<i class="g-pad"></i>') +
             '<span class="n">' + esc(c.name) + '</span><span class="t">' + esc(c.type) + '</span></span>';
@@ -142,14 +144,14 @@
     var src = this.nodes[r.source];
     var g = el('g', { 'class': 'g-edge c-' + src.color + ' rule-' + r.rule + (e.kind === 'suggested' ? ' suggested' : ''), tabindex: '0', role: 'button', 'data-id': id });
     e.id = id; e.el = g;
-    g.setAttribute('aria-label', this.edgeLabel(e));
     e.hit = el('path', { 'class': 'hit' }); e.wire = el('path', { 'class': 'wire' });
     e.dotA = el('circle', { 'class': 'dot', r: 3.6 }); e.dotB = el('circle', { 'class': 'dot', r: 3.6 });
     e.card = el('text', { 'class': 'card-n', 'text-anchor': 'middle' });
     e.tag = el('g', { 'class': 'tag' }); e.tagRect = el('rect', { height: 20, rx: 10 }); e.tagText = el('text', { 'text-anchor': 'middle' });
     e.tag.appendChild(e.tagRect); e.tag.appendChild(e.tagText);
-    [e.hit, e.wire, e.dotA, e.dotB, e.card, e.tag].forEach(function (x) { g.appendChild(x); });
-    this.setTag(e);
+    // A11Y1: a space between the ends and the rule chip (not drawn in SVG), so the shown words read apart, as in the name
+    [e.hit, e.wire, e.dotA, e.dotB, e.card, document.createTextNode(' '), e.tag].forEach(function (x) { g.appendChild(x); });
+    this.setTag(e); this.nameEdge(e);
     this.svg.appendChild(g);
     g.addEventListener('mouseenter', function () { self.highlightEdge(e); });
     g.addEventListener('mouseleave', function () { self.rehighlight(); });
@@ -157,6 +159,12 @@
     g.addEventListener('blur', function () { self.rehighlight(); });
     g.addEventListener('click', function () { self.select({ type: 'edge', edge: e, el: g }); });
     g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); self.select({ type: 'edge', edge: e, el: g }); } });
+  };
+  // A11Y1: an edge's name starts with the text it shows (its ends, such as "many — 1", and its rule chip), then the
+  // sentence, so the visible label is part of the name (WCAG 2.5.3); route() renames it, since layout and Accept change that text
+  Graph.prototype.nameEdge = function (e) {
+    var shown = [e.card.textContent, e.tagText.textContent].filter(Boolean).join(' ');
+    e.el.setAttribute('aria-label', (shown ? shown + ': ' : '') + this.edgeLabel(e));
   };
   Graph.prototype.setTag = function (e) {
     var t = e.kind === 'suggested' ? (this.accepted[e.id] ? 'Accepted in this demo' : this.opts.autoLayout ? 'suggested' : 'Needs review') : e.rel.rule;
@@ -304,7 +312,8 @@
       list.forEach(function (it, i) { it.e['f' + it.end] = (i + 1) / (list.length + 1); });
     });
   };
-  Graph.prototype.route = function (e) {
+  Graph.prototype.route = function (e) { this.route_(e); this.nameEdge(e); };
+  Graph.prototype.route_ = function (e) {
     var r = e.rel, S = this.nodes[r.source], T = this.nodes[r.target], a, b, c1, c2, many, one;
     var headY = function (n) { return n.y + 21; };
     if (e.horizontal) {
@@ -394,7 +403,7 @@
   };
   Graph.prototype.setAccepted = function (e, on) {
     this.accepted[e.id] = !!on; e.el.classList.toggle('accepted', !!on);
-    this.setTag(e); e.el.setAttribute('aria-label', this.edgeLabel(e)); this.route(e);
+    this.setTag(e); this.route(e);
   };
   Graph.prototype.reset = function () { var self = this; this.clearSelection(); this.edges.forEach(function (e) { if (e.kind === 'suggested') self.setAccepted(e, false); }); this.fit(); };
 
