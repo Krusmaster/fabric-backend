@@ -1132,6 +1132,8 @@ def _tips_json() -> str:
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
            path: str = "", chat: bool = False, og_type: str = "website") -> str:
     v = _vars()
+    # A11Y1: the brand link's name holds the words it shows, wordmark then tagline, with a space between them (not drawn
+    # in the flex column), so axe-core reads them as words (WCAG 2.5.3, label in name; tests/test_a11y1_axe.py)
     links = [("product", "/", "Product"), ("check", "/check", CHECK_LABEL), ("usecases", "/use-cases", "Use cases"), ("docs", "/docs", "Docs"), ("blog", "/blog", "Blog"), ("support", "/support", "Get help"), ("partners", "/partners", "Try a pilot"), ("pricing", "/pricing", "Pricing")]
     nav_html = "".join(f'<a href="{href}"{" aria-current=page" if key == nav else ""}>{label}</a>' for key, href, label in links)
     robots = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
@@ -1191,9 +1193,9 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 <div class="deco deco-arc deco-br" aria-hidden="true"></div>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="/" aria-label="{html.escape(v['PRODUCT'])} home">
+    <a class="brand" href="/" aria-label="{html.escape(v['PRODUCT'])}, for Microsoft Fabric, home">
       {_LOGO}
-      <span class="brand-text"><span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span><span class="tagline">For Microsoft Fabric.</span></span>
+      <span class="brand-text"><span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span> <span class="tagline">For Microsoft Fabric.</span></span>
     </a>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       {nav_html}

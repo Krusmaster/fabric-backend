@@ -322,7 +322,7 @@ async function main() {
     expectTrue(/Data product/.test(t), "no data product page");
     await shot(r, "11-product", false);
     const said = [];
-    for (const name of ["Read Fabric again", "Check against the rows again", "Look for leftovers"]) {
+    for (const name of ["Refresh, read Fabric again", "Check against the rows again", "Look for leftovers"]) {
       const b = r.getByRole("button", { name, exact: true }).first();
       if (!(await b.count())) { said.push(`${name}: not shown`); continue; }
       const before = await text(r);

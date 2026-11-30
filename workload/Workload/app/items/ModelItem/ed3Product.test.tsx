@@ -86,7 +86,7 @@ describe("refresh and health", () => {
   it("the manual refresh is small, and health has one button", () => {
     const check = vi.fn();
     act(() => root.render(<DataProductView productName="shop" outputs={OUTPUTS} status={STATUS} onCheckHealth={check} />));
-    const refresh = host.querySelector("button[aria-label='Read Fabric again']")!;
+    const refresh = host.querySelector("button[aria-label='Refresh, read Fabric again']")!;
     expect(refresh.className).toContain("kg-dp-small");
     const health = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Check health now")!;
     act(() => health.click());

@@ -24,16 +24,18 @@ export function roleLine(n: number): string {
   return n === 1 ? "1 person or group has a role in this workspace." : `${n} people and groups have a role in this workspace.`;
 }
 
+// A11Y1: the state colours follow Fluent's status tokens like the rest of the page, so a browser in dark mode inside
+// Fabric's light theme keeps dark text on the light rows (axe-core color-contrast); the literal colours are the fallbacks
 export const PRODUCT_CSS = `
 .kg-dp{--kg-fg:var(--colorNeutralForeground1,#1f1f1f);--kg-fg2:var(--colorNeutralForeground2,#424242);
 --kg-bg:var(--colorNeutralBackground1,#ffffff);--kg-bg2:var(--colorNeutralBackground2,#f5f5f5);
 --kg-line:var(--colorNeutralStroke1,#c7c7c7);--kg-brand:var(--colorBrandBackground,#0f6cbd);--kg-on-brand:var(--colorNeutralForegroundOnBrand,#ffffff);
---kg-ok:#0e700e;--kg-bad:#b10e1c;--kg-warn:#8a3707;--kg-wait:#3b3a39;--kg-focus:var(--colorStrokeFocus2,#000000);
+--kg-ok:var(--colorStatusSuccessForeground1,#0e700e);--kg-bad:var(--colorStatusDangerForeground1,#b10e1c);--kg-warn:var(--colorStatusWarningForeground2,#8a3707);--kg-wait:var(--colorNeutralForeground2,#3b3a39);--kg-focus:var(--colorStrokeFocus2,#000000);
 color:var(--kg-fg);background:var(--kg-bg);font-family:var(--fontFamilyBase,"Segoe UI",system-ui,sans-serif);font-size:14px;line-height:1.45;
 box-sizing:border-box;max-width:960px;padding:16px;overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){.kg-dp{--kg-fg:var(--colorNeutralForeground1,#f0f0f0);--kg-fg2:var(--colorNeutralForeground2,#d6d6d6);
 --kg-bg:var(--colorNeutralBackground1,#1f1f1f);--kg-bg2:var(--colorNeutralBackground2,#2b2b2b);--kg-line:var(--colorNeutralStroke1,#666666);
---kg-brand:var(--colorBrandBackground,#115ea3);--kg-ok:#6ccb5f;--kg-bad:#ff99a4;--kg-warn:#fce100;--kg-wait:#d6d6d6;--kg-focus:var(--colorStrokeFocus2,#ffffff)}}
+--kg-brand:var(--colorBrandBackground,#115ea3);--kg-ok:var(--colorStatusSuccessForeground1,#6ccb5f);--kg-bad:var(--colorStatusDangerForeground1,#ff99a4);--kg-warn:var(--colorStatusWarningForeground2,#fce100);--kg-wait:var(--colorNeutralForeground2,#d6d6d6);--kg-focus:var(--colorStrokeFocus2,#ffffff)}}
 .kg-dp *{box-sizing:border-box}
 .kg-dp h2{font-size:20px;margin:0 0 4px}.kg-dp h3{font-size:16px;margin:0 0 8px}
 .kg-dp section{border-top:1px solid var(--kg-line);padding:12px 0;margin:0}
@@ -149,10 +151,11 @@ export function DataProductView(props: DataProductProps) {
         : <p className="kg-dp-muted" aria-live="polite">{props.busy ? `${props.busy}` : summary(rows)}</p>}
       {props.problem && <p className="kg-dp-note" role="alert">{props.problem}</p>}
       {adoptedLine(props.adopted ?? []) && <p className="kg-dp-note" role="status">{adoptedLine(props.adopted ?? [])}</p>}
-      {/* ED3: read when the page opens and after every action; this small button is the manual refresh */}
+      {/* ED3: read when the page opens and after every action; this small button is the manual refresh. A11Y1: its name
+          starts with the word it shows (WCAG 2.5.3, label in name) */}
       <div className="kg-dp-actions">
         <button type="button" className="kg-dp-small" onClick={() => props.onRefresh?.()} disabled={busy}
-          aria-label="Read Fabric again">Refresh</button>
+          aria-label="Refresh, read Fabric again">Refresh</button>
       </div>
 
       <section aria-labelledby="kg-dp-owner">

@@ -6,6 +6,7 @@
 
   <h2 id="checked">How the site was checked</h2>
   <p>On {{A11Y_CHECKED}} every public page was opened in Chromium at 375, 768 and 1280 pixels wide, in the light and the dark theme, and tested with axe-core 4.10.3, an open-source checker, against its rules for WCAG 2.0, 2.1 and 2.2 at levels A and AA. A check that runs with the site’s tests looks at every public page for text contrast, alt text on images, names on buttons, links and form fields, keyboard focus and requests to other websites.</p>
+  <p>Since 30 November 2026 the same checker, axe-core 4.14.0, runs with every change to the code: on every page of this site and on the pages of the Krusgraph Model editor in Fabric that are kept for the tests, at 375 and 1280 pixels wide, light and dark, against the WCAG 2.0 and 2.1 rules at levels A and AA. A change with a finding does not pass. The findings, what was fixed and what is still open are listed in <a href="{{GITHUB}}/blob/main/docs/ACCESSIBILITY.md">docs/ACCESSIBILITY.md</a>.</p>
   <p>Automatic checks find only part of the problems. The site has not yet been tested by people who use a screen reader, a magnifier or voice control.</p>
 
   <h2 id="works">What works today</h2>
@@ -23,6 +24,7 @@
     <li>The relationship maps on <a href="/check">{{LABEL_CHECK}}</a> and <a href="/use-cases">Use cases</a> are drawn graphics. Moving around inside a map with a screen reader has not been tested, and not every relationship drawn there may also be given as text.</li>
     <li>The “Try a demo” chat is scripted. It has not been tested with screen readers, so some of its steps may not be announced as they appear.</li>
     <li>The sign-in and approval pages under <code>/oauth</code> and <code>/marketplace</code> have not had the same check as the public pages.</li>
+    <li>In the Krusgraph Model editor, the boxes of the data flow in the dry run have names that do not start with the words they show, which makes them harder to use with voice control. The editor has not been checked inside Fabric's own frame and themes.</li>
     <li>Some pages use technical terms (SQL, keys, Fabric item names) that are hard to avoid; the docs explain them.</li>
   </ul>
 

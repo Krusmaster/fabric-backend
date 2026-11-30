@@ -1,0 +1,87 @@
+# Accessibility: the automated check and its findings
+
+30 November 2026, round A11Y1 (backlog X-12, WCAG 2.1 AA). It follows round G1 (15 November 2026, commit 6c5f57f), which
+added the public statement at `/accessibility` (`fabric_backend/page_templates/accessibility.html`) and the browser
+check `tests/g1_site_browser.js`.
+
+This file says what an automated checker looked at, what it found, what was fixed and what is open. It is not a
+statement that the site or the editor meets WCAG 2.1 AA: automated rules find only part of the problems, and nothing
+here replaces a test by people who use assistive technology.
+
+## What was checked
+
+axe-core 4.14.0, pinned as the one devDependency of `tests/fixtures/a11y1_axe/` (`package.json` and
+`package-lock.json`, installed with `npm ci` when missing; the scripts read `axe.min.js` from disk, never from a CDN).
+The rules run are those tagged `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` (WCAG 2.0 and 2.1, levels A and AA). Any
+violation fails the test, whatever axe calls its impact.
+
+| What | How | Where it runs |
+| --- | --- | --- |
+| Every page of the site: the 84 paths of `discovery.sitemap_paths()` (the public pages and every docs sub-page) and `/check?example=sample` with and without `&guide=1` (the drawn map and the evidence) | `tests/a11y1_site_axe.js` against a local server, 375 and 1280 px, light and dark colour scheme: 344 scans | CI, `test` job, with every push and pull request (`tests/test_a11y1_axe.py`) |
+| The editor's pages kept as fixtures: `tests/fixtures/n198/` (9 states of the Data product page) and `tests/fixtures/n225/` (Review, Choose what to build, Data product, three catalog states, Copilot), rendered by the workload's own vitest tests with Fluent's light theme tokens | the same script on `file:` URLs, 375 and 1280 px, light and dark: 64 scans | CI, `test` job |
+| The live editor in the W13 end-to-end harness (`workload/scripts/e2e/`: the real `ModelItemEditor`, a stand-in Fabric host, the engine on the Fabric and SQL doubles, synthetic shop rows): the empty state, the source picked, the review after Find keys and the check, Choose what to build with More outputs open, the dry run, the result with the next steps, the reopened Data product page, and the no-access message (scenario `forbidden`) | `tests/a11y1_editor_axe.js`, 1280 and 390 px, light and dark colour scheme (the editor keeps Fabric's light theme): 29 scans | locally, when `workload/Workload/node_modules` is installed; **not in CI** (below) |
+
+Run it locally from the repository root: `python -m pytest -q tests/test_a11y1_axe.py` (needs node, Playwright with
+Chromium and, for the live editor, `npm ci` in `workload/Workload`).
+
+## Results
+
+| | Before (axe-core 4.14.0 on `main` at 08056c4) | After A11Y1 |
+| --- | --- | --- |
+| Site, 344 scans | 204 violations, one rule (`label-content-name-mismatch`, serious): the header's brand link on every page at 1280 px (168), the map's five table cards and four links on `/partners/workspace` (36) | 0 |
+| Editor fixtures, 64 scans | 58: the Data product page's Refresh button on 10 pages (40, `label-content-name-mismatch`); the state words (Built, Missing, Changed outside Krusgraph, Pending) and the Delete button on `n225/product.html` in the dark scheme (18, `color-contrast`) | 0 |
+| Live editor, 29 scans | 28: the dry run's data flow boxes (22, `label-content-name-mismatch`), the Refresh button (4), the Built state words at 1280 px dark (2, `color-contrast`) | 22, all the dry run's data flow boxes, left to U1 (below) |
+
+The workload's own harness run (`workload/scripts/e2e/run.js`, WB8) used axe-core 4.10.2 from
+`workload/Workload/package.json` and reported 0 findings on the same states; 4.14.0 finds more under the same tags.
+Contrast on the site was already clean (G1's fixes): axe found no `color-contrast` violation on any site page.
+
+## Fixed in A11Y1
+
+- **The brand link** (`fabric_backend/pages.py`, every page's header): its name was "Krusgraph home" while it shows
+  "krusgraph For Microsoft Fabric." Now "Krusgraph, for Microsoft Fabric, home", with a space between the wordmark and the
+  tagline (not drawn: the two sit in a flex column) so the shown words read as words (WCAG 2.5.3, label in name).
+- **The map's table cards** (`fabric_backend/static/site.js`, `Graph`): a card's `aria-label` replaced the column names it
+  shows. The card is now named by its content: the table name first, then the key, rule and field count as visually
+  hidden text, so a voice-control user can say what they see.
+- **The map's links**: the name now starts with the text the link shows (its ends, such as "many — 1", and its rule chip),
+  then the sentence ("orders.customer_id points at customers.customer_id, rule R1, …"); it is renamed whenever the layout
+  changes those ends. A space text node sits between the two SVG texts so they read apart.
+- **The Data product page's Refresh button** (`workload/.../DataProductView.tsx`): its name "Read Fabric again" did not
+  contain "Refresh". Now "Refresh, read Fabric again" (the unit test and `run.js` flow 11 use the new name).
+- **The Data product page's state colours**: the dark scheme set light status colours (#6ccb5f, #ff99a4, #fce100,
+  #d6d6d6) while the rows took Fluent's light background tokens, so in Fabric's light theme with a browser in dark mode
+  the state words were light on light. The colours now follow Fluent's status tokens
+  (`colorStatusSuccessForeground1`, `colorStatusDangerForeground1`, `colorStatusWarningForeground2`,
+  `colorNeutralForeground2`) like the rest of the page, with the old values as fallbacks. `tests/fixtures/n198/` and
+  `n225/product.html` were regenerated (`N198_WRITE=1 N225_WRITE=1 npm test`).
+
+## Left open
+
+| Finding | Where | Why not now | Owner |
+| --- | --- | --- | --- |
+| `label-content-name-mismatch` (WCAG 2.5.3) on the data flow boxes that open their code: the name ("Silver silver.categories: …") does not hold the box's visible text in order (6 boxes on the shop sample, at both widths) | the dry run, `FlowView.tsx`, `boxLabel` | Round U1 is reworking the dry run's view into cards (branch `u1-dry-run-cards`), not merged on 30 November 2026 | U1 |
+| The live editor check is not in CI | `tests/a11y1_editor_axe.js` | CI's `test` job does not install the workload's 728 packages, and installing them in the middle of that job would race other tests that look at `workload/Workload/node_modules`. Adding the check to the `workload` job (which runs `npm ci`) needs Playwright there, a change to `.github/workflows/ci.yml`, which a round may not merge (`needs-gustav`) | the maintainer |
+| `workload/scripts/e2e/run.js` flows 3 and 4 fail on `main` ("unexpected review summary", "check result missing"): the expected sentences are older than the editor. Not an accessibility finding; seen while running the harness | `run.js` | outside this round | open |
+
+The one narrow exclusion that stays: in the live editor, Fluent UI's focus guards (`[data-tabster-dummy]`, `<i tabindex=0
+aria-hidden>` at the edges of tab lists and toolbars, for arrow keys) are left out of the scan and counted, as WB8 did in
+`run.js`; axe reports them as `aria-hidden-focus`. The U1 boxes above are the only other exception: the test fails on any
+other finding, and on any finding of another rule or in another state on those boxes. The site and the fixture pages have
+no exclusion.
+
+## What was not checked
+
+- **A manual pass with a screen reader** (NVDA, JAWS, VoiceOver, TalkBack), a magnifier or voice control, on the site or
+  the editor. Nobody who uses assistive technology has tested either.
+- **The editor in Fabric's own themes and frame**: the harness and the fixtures use Fluent's light theme in a plain page;
+  Fabric's dark theme, high contrast, its iframe and its own controls around the editor were not scanned.
+- **The site's interactive states** beyond a page load and the sample check: the "Try a demo" chat after its first steps,
+  a map after a click (the side panel, Accept in the demo), the use-case pages' steps, the cookie panel opened (G1's
+  browser test covers its keyboard use).
+- **Pages outside the sitemap**: `/oauth/*` and `/marketplace/*` sign-in and approval pages, `/mascots`, the
+  `/workload/attestation` page, the generated Rayfin app (checked by `tests/test_n189_rayfin_design.py` with its own
+  axe-core).
+- **The screenshot harness** `workload/scripts/screens/` (its fixtures are generated, not kept).
+- Rules axe-core has for WCAG 2.2 only, AAA and best practices; reflow at 400 % zoom and text spacing, which axe does not
+  test. Automated rules cannot judge whether alt text, names and headings make sense.

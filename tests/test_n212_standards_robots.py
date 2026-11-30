@@ -47,8 +47,8 @@ def test_trust_has_a_standards_row_for_each_and_links_the_files(client):
     md = client.get("/trust.md").text
     std = _section(md, "## Standards")
     rows = [r for r in std.splitlines() if r.startswith("| ") and not r.startswith("| ---") and "Standard or requirement" not in r]
-    assert len(rows) == 4
-    for row, name in zip(rows, ("ISO/IEC 27001", "NIS2", "GDPR", "Microsoft's publisher requirements")):
+    assert len(rows) == 5                                               # A11Y1 (30 Nov 2026): the accessibility row
+    for row, name in zip(rows, ("ISO/IEC 27001", "NIS2", "GDPR", "Microsoft's publisher requirements", "Accessibility")):
         assert name in row, name
         assert row.count(" | ") >= 3                                     # has, does not have, next
     for link in ("docs/ISO27001-SELF-ASSESSMENT.md", "docs/SECURITY-SUPPLIER.md", "docs/INCIDENT-RESPONSE.md",
