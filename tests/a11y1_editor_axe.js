@@ -8,7 +8,7 @@
 // rows, no tenant, no network). Each state a person reaches on the main path is scanned with axe-core's rules tagged
 // wcag2a, wcag2aa, wcag21a and wcag21aa, at 1280 and 390 px, with the browser in the light and the dark colour scheme
 // (the editor itself keeps Fabric's light theme): the empty state, the source picked, the review after Find keys and the
-// check, Choose what to build (with More outputs open), the dry run, the result with the next steps, the reopened Data
+// check, the dry run, Choose what to build (U1: the dry run's Change drawer, with More outputs open), the result with the next steps, the reopened Data
 // product page, and, on the `forbidden` scenario, the no-access message. Prints one JSON line:
 // {runs, states, violations: [{rule, impact, help, state, width, theme, target, html}], excluded, known, known_found,
 // errors, axe}.
@@ -77,18 +77,19 @@ async function mainPath(browser, width, theme) {
       await button(p, /Check against the rows again/).waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'review and check', width, theme);
     });
-    await step('choose what to build', async () => {
-      await button(p, /Accept all that passed/).click(); await settle(p, 600);
-      await button(p, 'Next: Decide what to build').click(); await settle(p);
-      await p.getByText('Choose what to build').first().waitFor({ timeout: 15000 });
-      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 400);
-      await scan(p, 'choose what to build', width, theme);
-      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 300);
-    });
+    // U1: Next on the review is the dry run of the suggested set; Choose what to build is its Change drawer
     await step('dry run', async () => {
-      await button(p, 'Dry run', true).click();
+      await button(p, /Accept all that passed/).click(); await settle(p, 600);
+      await button(p, 'Next: Dry run').click();
       await p.getByText(/Nothing was created or changed in Fabric/).first().waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'dry run', width, theme);
+    });
+    await step('choose what to build', async () => {
+      await p.locator("[data-u1='change']").click(); await settle(p);
+      await p.getByRole('dialog').getByText('Choose what to build').first().waitFor({ timeout: 15000 });
+      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 400);
+      await scan(p, 'choose what to build', width, theme);
+      await p.keyboard.press('Escape'); await settle(p, 600);
     });
     await step('result and next steps', async () => {
       await button(p, /^Create/).click(); await settle(p, 7000);

@@ -158,7 +158,10 @@ def test_the_live_editor_has_no_axe_violation_but_the_known_ones(axe, tmp_path):
     assert report["violations"] == [], _summary(report["violations"], "state")
     # the known findings are left to their owner and named in the findings doc; nothing else hides behind them
     assert {k["owner"] for k in report["known"]} == {"U1"} and "U1" in DOC
-    assert all(v["rule"] == "label-content-name-mismatch" and v["state"] == "dry run" for v in report["known_found"])
+    # U1: Choose what to build is the dry run's Change drawer, so the dry run's data flow boxes are on that page too; and
+    # after Create of the suggested set (which builds the gold views) the result's data flow has the same boxes
+    assert all(v["rule"] == "label-content-name-mismatch" and v["state"] in ("dry run", "choose what to build", "result and next steps")
+               for v in report["known_found"])
 
 
 # ------------------------------------------------------------------ what /trust and the findings say ------------------
