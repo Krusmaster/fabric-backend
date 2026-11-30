@@ -1,5 +1,7 @@
 # Nordic pack: the spike (30 October 2026)
 
+What is built since, per system, and how to use it: [NORDIC-PACK.md](NORDIC-PACK.md).
+
 What a second knowledge pack, after the SAP pack ([SAP.md](SAP.md)), could cover for the ERP systems common in the
 Nordic countries, and which one to build first. This is the investigation of 30 October 2026 as it was handed to the
 repository, nothing more: the round that wrote it down made no web calls of its own (Microsoft Learn is not reachable
