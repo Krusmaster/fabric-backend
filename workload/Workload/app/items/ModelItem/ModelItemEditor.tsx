@@ -60,6 +60,8 @@ import {
 import { PREPARING, Ticked, chosenProducts, ticked } from "./productSuggestions";
 import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
+import { LandingHint } from "./AfterMirroringViews";
+import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
@@ -181,7 +183,7 @@ export function ModelItemEditor(props: PageProps) {
   /** n197: one line on the result when the saved state or the engine could not be read */
   const [notice, setNotice] = useState<string>();
   /** n201: what the last review said about the source: read-only (where the build writes) and the SAP pack's items */
-  const [sourceInfo, setSourceInfo] = useState<{ readOnly?: ReadOnlySource; sap?: SapOffer }>({});
+  const [sourceInfo, setSourceInfo] = useState<{ readOnly?: ReadOnlySource; sap?: SapOffer; landing?: Landing }>({});
   const [setView, setSetView] = useState<(v: string) => void>();
   /** n198: the Data product page's state (productWords.ts, DataProductView.tsx) */
   const [dp, setDp] = useState<{ status?: StatusAnswer; health?: string; updates?: OutOfDate[]; retire?: RetireAnswer;
@@ -211,7 +213,7 @@ export function ModelItemEditor(props: PageProps) {
 
   /** n201: the source's real item type (the picker may name it otherwise) and what the review says about it. */
   const withKind = (d: ModelDefinition, a: engine.ReviewAnswer): ModelDefinition => {
-    setSourceInfo({ readOnly: a.read_only, sap: a.sap });
+    setSourceInfo({ readOnly: a.read_only, sap: a.sap, landing: a.landing });
     return a.source_kind && d.source && d.source.itemType !== a.source_kind ? { ...d, source: { ...d.source, itemType: a.source_kind } } : d;
   };
 
@@ -425,9 +427,12 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   /** n201: a lakehouse, a warehouse, a SQL database or a mirrored database (SAP via SAP Datasphere among them). */
-  async function chooseLakehouse() {
-    const picked = await callDatahubOpen(workloadClient, PICKER_TYPES,
-      "Choose what Krusgraph should read: a lakehouse, a warehouse, a SQL database or a mirrored database", false);
+  async function chooseLakehouse(mirror = false) {
+    // AM1 (U-26): the after-mirroring path asks the picker for mirrored databases only
+    const picked = mirror
+      ? await callDatahubOpen(workloadClient, MIRROR_PICKER_TYPES, AFTER_MIRRORING_TITLE, false)
+      : await callDatahubOpen(workloadClient, PICKER_TYPES,
+        "Choose what Krusgraph should read: a lakehouse, a warehouse, a SQL database or a mirrored database", false);
     if (!picked) return;
     const source = {
       version: 1,
@@ -1465,6 +1470,11 @@ export function ModelItemEditor(props: PageProps) {
       roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
       appRecord={readAppRecord(choices.find((c) => c.type === "rayfin_app")?.app_package, choices.find((c) => c.type === "rayfin_app")?.name)}
       onChange={() => go("outputs")} changeOpen={changing}
+      beside={restType(def.source?.itemType) === "MirroredDatabase" && sourceInfo.landing ? (
+        <LandingHint landing={sourceInfo.landing} steps={afterMirroringSteps({ source: { itemType: "MirroredDatabase",
+          displayName: def.source!.displayName }, landing: sourceInfo.landing, csnChosen: !!def.source?.csn,
+          checked: !!preview?.row_check?.checked, previewed: true, built: def.outputs.created.length > 0 })} />
+      ) : undefined}
       drawer={<ChangeDrawer open={changing} onClose={() => go("preview")}>{outputsView(true)}</ChangeDrawer>} />
   );
 
@@ -1477,7 +1487,8 @@ export function ModelItemEditor(props: PageProps) {
           schema={schema}
           schemas={schemaList}
           onSchemaChange={pickSchema}
-          onChooseLakehouse={chooseLakehouse}
+          onChooseLakehouse={() => void chooseLakehouse()}
+          onChooseMirror={() => void chooseLakehouse(true)}
           onChooseTarget={chooseTarget}
           onReview={() => plan(def, {}, true)}
           emptyShown={!!error && error.kind === "schema_not_found" && everySchemaEmpty(schemaList.list)}
@@ -1504,6 +1515,7 @@ export function ModelItemEditor(props: PageProps) {
             onChoice={onChoice}
             readOnly={sourceInfo.readOnly}
             sap={sourceInfo.sap}
+            landing={sourceInfo.landing}
             onNext={() => void previewBuild()}
             csn={def.source.csn}
             onCsn={(v) => void onCsn(v)}

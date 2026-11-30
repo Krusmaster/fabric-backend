@@ -89,6 +89,24 @@ none has been read from a real mirror, Datasphere replication, content package, 
 How a mirror lays out its Tables folder per schema stays unverified (item 3 above), and what a particular vendor's
 content package creates is not documented here.
 
+### The after-mirroring path in the Model item (round AM1, U-26)
+
+The Model item's first screen has **After mirroring: choose a mirrored database** under Choose a source. It asks the
+source picker for mirrored databases only (the picker's name for one is not documented, so the REST name and the
+workload client's two candidates are passed; Unverified until tried in Fabric). Then:
+
+1. **Mirrored database.** The schema is chosen as for any source; Find keys and links reads its SQL analytics endpoint.
+2. **What landed the tables.** The review shows the engine's `landing` above the SAP fields ("These look like mirrored
+   SAP tables without MANDT"), with the path's steps; it is shown, never applied.
+3. **Pack by key columns.** The pack's keys and links are marked "from the SAP pack" with their sources, as in item 4
+   above; the person accepts or rejects each.
+4. **CSN file, optional.** The existing Choose a CSN file in the review; without one the pack's keys are used.
+5. **Check, Dry run, Create**, as on every path. The dry run shows the landing and the steps beside its summary card,
+   names the target lakehouse, and Create writes only there.
+
+`tests/test_am1_after_mirroring.py` runs review, check, dry run and Create on n201's fake SAP-shaped mirror with and
+without the client column; `afterMirroring.test.tsx` renders the button, the hint and the steps. Not run in Fabric.
+
 ## Other routes for SAP data into Fabric
 
 - **Open mirroring.** Learn's open mirroring partner page lists SAP extraction tools that write change data into a
