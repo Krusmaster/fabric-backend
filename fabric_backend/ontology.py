@@ -295,8 +295,7 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
     """Turtle for the portal's Import ontology (an empty item): classes, datatype properties, object properties, with
     the rule in every description and the table in the class description. Bindings are not part of a TTL import."""
     check_tables(plan.schema, tables)
-    plan, lay, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
-    at = f"{schema}." if with_schema_name(schema, "Lakehouse", schemas_enabled, lay) else ""
+    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
@@ -310,7 +309,7 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
         e = entity_name(t.name)
         keytxt = f"key {'+'.join(cols)} ({rule})" if cols else "no key (K3)"
         out += [f":{e} a owl:Class ;", f"    rdfs:label {_ttl_str(e)} ;", f"    skos:altLabel {_ttl_str(t.name)} ;",
-                f"    rdfs:comment {_ttl_str(f'Table {at}{prefix}{t.name}; {keytxt}.')} .", ""]
+                f"    rdfs:comment {_ttl_str(f'Table {schema}.{prefix}{t.name}; {keytxt}.')} .", ""]
         for c in t.columns:
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
             out += [f":{e}__{_ident(c.name)} a owl:DatatypeProperty ;", f"    rdfs:label {_ttl_str(c.name)} ;", f"    rdfs:domain :{e} ;",
