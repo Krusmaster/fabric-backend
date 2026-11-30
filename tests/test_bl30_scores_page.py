@@ -14,17 +14,14 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, pages, server
+from tests.server_support import start_server
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORES = json.loads((ROOT / "docs" / "scores.json").read_text(encoding="utf-8"))
@@ -153,6 +150,7 @@ CHROMIUM = os.environ.get("PLAYWRIGHT_CHROMIUM") or ""                 # as test
 
 PHONE_JS = r"""
 const { chromium } = require('playwright');
+const { open } = require('./tests/page_ready');   // FX2: ready without waiting for a quiet network
 const [base, executablePath] = process.argv.slice(1);
 (async () => {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
@@ -160,7 +158,7 @@ const [base, executablePath] = process.argv.slice(1);
   for (const scheme of ['light', 'dark']) {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, colorScheme: scheme });
     const page = await ctx.newPage();
-    await page.goto(base + '/scores', { waitUntil: 'networkidle' });
+    await open(page, base + '/scores');
     out.push(await page.evaluate((scheme) => ({
       scheme,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -182,20 +180,10 @@ def _playwright() -> bool:
 
 @pytest.mark.skipif(not _playwright(), reason="node + playwright not available")
 def test_fits_a_phone_in_light_and_dark():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
     env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
                         "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
+    proc, base = start_server(env)   # FX2: a port this server holds
     try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
         out = subprocess.run(["node", "-e", PHONE_JS, base] + ([CHROMIUM] if CHROMIUM else []), capture_output=True, text=True,
                              timeout=300, cwd=ROOT)
         assert out.returncode == 0, out.stderr[-2000:]

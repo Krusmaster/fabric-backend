@@ -8,11 +8,7 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -21,6 +17,7 @@ from starlette.testclient import TestClient
 from fabric_backend import dbt, dbt_flow, demo, evidence, mcp_apps, mcp_apps_build, offering, pages, seed, server
 from fabric_backend import tool_status as ts
 from fabric_backend.infer import plan
+from tests.server_support import start_server
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -254,20 +251,10 @@ def _playwright() -> bool:
 def browser_site():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
     env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
                         "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
+    proc, base = start_server(env)   # FX2: a port this server holds
     try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
         run = subprocess.run(["node", str(ROOT / "tests" / "n177_browser.js"), "site", base], capture_output=True, text=True, timeout=400)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout)

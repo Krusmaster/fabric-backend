@@ -9,11 +9,7 @@ import html
 import json
 import os
 import re
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -22,6 +18,7 @@ from starlette.testclient import TestClient
 from fabric_backend import server, sources_page as sp
 from fabric_backend.discovery import PUBLIC_PAGES
 from test_site import SALES
+from tests.server_support import start_server
 
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = ("/sources", "/sources/salesforce", "/sources/dynamics365")
@@ -163,18 +160,10 @@ def _playwright() -> bool:
 
 
 def _run_browser(script):
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
     env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
                         "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only", "KRUSGRAPH_PREVIEW": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
+    proc, base = start_server(env)   # FX2: a port this server holds
     try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
         from tests.test_browser import CHROMIUM
         out = subprocess.run(["node", str(ROOT / "tests" / script), base] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=300)

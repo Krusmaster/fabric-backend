@@ -1103,13 +1103,14 @@
       begin(steps.slice(), function () { log.scrollTop = log.scrollHeight; save(); });
     },
     // the previous page had the chat open (site.js): open it again as it was, without animation and without taking the
-    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed
-    restore: function (button) {
+    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed. FX2: done, if
+    // given, is called once the chat is back (or will not come back), so site.js can say when the page's start-up is done
+    restore: function (button, done) {
       ensure(button);
       var st = readState();
-      if (!st || !st.open || narrow.matches || S) return;
+      if (!st || !st.open || narrow.matches || S) { if (done) done(); return; }
       steps = st.steps;
-      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); });
+      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); if (done) done(); });
     }
   };
 })();
