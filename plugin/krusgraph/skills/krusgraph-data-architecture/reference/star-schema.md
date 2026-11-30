@@ -10,12 +10,27 @@
   unless it is allocated to the items by a stated rule.
 - Keep each dimension's key unique. Count it: a dimension with two rows for one key multiplies every fact row that
   points at it.
+- Give every fact row a dimension row to point at. A reference that is empty or finds no row is kept and pointed at
+  an "unknown" member, so that the fact's amount stays in the total. Dropping such rows in an inner join lowers the
+  total without a message.
+
+## What can be summed
+
+- **Additive**: an amount or a quantity of events (sales, postings). It sums across every dimension.
+- **Summed across some dimensions only**: a balance, a stock level, a head count. It sums across accounts or products
+  on one date, not across dates.
+- **Never summed**: a price, a rate, a percentage, an average, a distinct count. Store the parts (the two sums of a
+  ratio, the key for a distinct count) on the fact and work the figure out when it is asked for.
 
 ## Roles: one dimension, several meanings
 
 One order can point at several customers: the sold-to, ship-to, bill-to and payer parties (SAP keeps them as partner
 functions; other systems as separate reference columns). Each is a separate relationship from the fact to the same
-customer dimension. Name each role. A report that filters "customer" must say which role it means.
+customer dimension. Name each role. A report that filters "customer" must say which role it means. SAP's partner
+functions are in `sap-order-to-cash.md` (table VBPA, trap `partners`).
+
+A role column is the row's own reference: the order's ship-to party is the one the order names, not every address or
+partner its customer has. Joining through the customer instead repeats the order once per address.
 
 ## History
 

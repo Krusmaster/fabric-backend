@@ -4,6 +4,10 @@ Designed and built on **29 November 2026** (round MB1). **Not run against a mode
 harness that runs offline; nothing in this directory has called a paid model API, and no result below is a
 measurement. `tests/test_mb1_agent_benchmark.py` checks the harness without a network.
 
+Round SK3 (30 November 2026) added two arms for the data architecture skill and a coverage table that is read off
+each arm's text by rules; see [The skill arms](#the-skill-arms-round-sk3). **No model has answered these questions
+yet**, in any arm.
+
 The question it is built to answer: does an AI agent that writes SQL answer business questions more often correctly,
 with fewer calls and tokens, when it is given Krusgraph's checked plan of the tables (keys, grain, relationships with
 their rules, join paths, the amounts that a join doubles) than when it is given the schema alone?
@@ -12,6 +16,7 @@ their rules, join paths, the amounts that a join doubles) than when it is given 
 python examples/agent_benchmark/agent_benchmark.py --estimate             # context sizes and the cost of a full run
 python examples/agent_benchmark/agent_benchmark.py --show-context B       # exactly what arm B's agent is told
 python examples/agent_benchmark/agent_benchmark.py --model replay-gold    # the whole pipeline, scripted, offline
+python examples/agent_benchmark/agent_benchmark.py --coverage             # what each arm's text holds, by rules; no model
 # for real, once a key is in place (spends money):
 pip install anthropic
 ANTHROPIC_API_KEY=... python examples/agent_benchmark/agent_benchmark.py \
@@ -79,6 +84,78 @@ left out (`unique in all 10 rows` would answer "how many customers?"), and the t
 or trap SQL appears in any arm's text. C is worth having for a reason of its own: the model draft makes `ship_to_id`
 inactive, which is right for a Power BI filter path and could pull an agent toward the customer's addresses; whether more
 context helps or hurts is part of what is measured.
+
+## The skill arms (round SK3)
+
+What does the skill `krusgraph-data-architecture` (`plugin/krusgraph-data-architecture/`, `docs/DATA-ARCHITECTURE-SKILL.md`)
+add, alone and together with the map? Two more arms, on the same questions, instructions and tool:
+
+| Arm | What the agent is told | Size (about) |
+| --- | --- | --- |
+| A | schema only: **no skill** | 200 tokens |
+| S | A + **the skill's text**: `SKILL.md` without its frontmatter and the general reference files it routes to (`skill_files()` reads the list from `SKILL.md`), byte for byte as they are in the repository | 13 600 tokens |
+| T | S + **Krusgraph's map**, the same text arm B adds | 15 500 tokens |
+
+The skill's system files (SAP, Dynamics 365, Salesforce, Younium) are not loaded: the shop is none of those systems,
+and they would add about 65 000 tokens no question needs. Arm S gives the agent every general file at once; an agent
+that uses the skill for real opens only the file that matches the question, so S is the skill at its largest. The
+tests check that the skill's text names no table and no distinctive column of the benchmark's schemas and holds no
+gold answer or gold SQL (`tests/test_sk3_skill_benchmark.py`).
+
+```bash
+python examples/agent_benchmark/agent_benchmark.py --coverage                               # offline, by rules
+python examples/agent_benchmark/agent_benchmark.py --model replay-gold --arms A,S,T         # offline, the plumbing
+python examples/agent_benchmark/agent_benchmark.py --estimate --arms A,S,T                  # offline, the cost
+# the measurement itself: a local script, not run in CI, needs a key and spends money
+ANTHROPIC_API_KEY=... python examples/agent_benchmark/agent_benchmark.py \
+    --model claude-opus-5-5 --arms A,S,T --repeats 3 --out runs/sk3
+```
+
+### What was produced offline on 30 November 2026
+
+No model has answered these questions. What can be said without one is what each arm's text holds, and
+`--coverage` reads that off by two rules (`coverage()` in the harness):
+
+- **Gold join conditions stated**: the join conditions of the questions' gold SQL (43, in the 21 questions that
+  join), aliases resolved, looked up in the arm's text as `schema.table.column = schema.table.column`. A fact about
+  this database: either the text states the join or the agent has to find it.
+- **General rules stated**: eleven rules, one or more per kind of trap in `questions.json` (`RULES` in the harness:
+  a join that matches more than one row repeats the amount; count the thing by its key, not the joined rows; an
+  average is taken at the grain of the thing averaged; and so on), each with a pattern for its wording. A kind of
+  trap is covered when every rule of that kind is stated. This is a checklist written by round SK3 for the skill's
+  own text. It says a rule is written down, not that a model follows it.
+
+Output of `python examples/agent_benchmark/agent_benchmark.py --coverage --arms A,B,S,T` on this commit:
+
+| Arm | Context (about, tokens) | Gold join conditions stated | Questions with every join stated | General rules stated | Kinds of trap with every rule stated |
+| --- | --- | --- | --- | --- | --- |
+| A (schema only) | 200 | 0 of 43 | 0 of 21 | 0 of 11 | 0 of 8 |
+| B (schema + Krusgraph's checked plan) | 2059 | 43 of 43 | 21 of 21 | 0 of 11 | 0 of 8 |
+| S (schema + the data architecture skill's text) | 13617 | 0 of 43 | 0 of 21 | 11 of 11 | 8 of 8 |
+| T (S + Krusgraph's checked plan) | 15476 | 43 of 43 | 21 of 21 | 11 of 11 | 8 of 8 |
+
+The same command with `--skill-dir` pointed at the skill as round SK2 shipped it (commit `3ada8fea`, version 1):
+arm S 6 989 tokens, 0 of 43 joins, **4 of 11 rules, 1 of 8 kinds**. The seven rules version 1 stated nowhere
+(`derived_amount`, `count_distinct`, `average_grain`, `keyless_table`, `same_name`, `two_paths`, `chain_of_hops`) are
+what round SK3 wrote into `grain-and-keys.md`, `doubled-totals.md` and `counting.md`.
+
+How to read it, and what it is not:
+
+- It is **not an accuracy**, and nothing here says an agent answers more questions correctly with the skill. That
+  needs the run above.
+- The two additions are different in kind. The skill states rules and no fact about the database (0 of 43 joins, as
+  it should: it reads no data). The map states every join the gold SQL uses and none of the general rules in the
+  skill's words. Whether an agent needs the rules once it has the map, and how much the rules help without the map,
+  is the question arms S and T are there to answer.
+- **11 of 11 is by construction.** Round SK3 wrote the checklist and then wrote the missing rules into the skill.
+  The figure that carries information is version 1's 4 of 11: which kinds of trap the skill said nothing about.
+- **Round SK3 read `questions.json` before editing the skill.** The rules it added are general (the skill names no
+  table or distinctive column of the shop, and the tests check it), but they were chosen with these traps in view. A
+  result of arm S on these 30 questions is therefore not a held-out test of the skill. The held-out questions of the
+  external reviewer below are, and a claim about the skill needs them.
+- The skill costs context: arm S is about 68 times arm A and 6.6 times arm B. `--estimate --arms A,S,T` gives, on
+  the same assumptions as below (not measurements), about $25 for Opus 5.5, $12 for Sonnet 5.5 and $0.70 for Haiku
+  5.5 at three repeats with prompt caching (up to $66, $33 and $1.70 without).
 
 ## The agent
 

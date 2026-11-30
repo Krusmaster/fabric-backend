@@ -1,7 +1,7 @@
 {
   "name": "krusgraph-data-architecture",
   "displayName": "Krusgraph data architecture",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Knowledge only, no connector: how the tables of SAP, Dynamics 365, Salesforce and Younium relate (grain, keys, candidate links, header and item amounts, joins that double a total), with the public source and review status of every claim, generated from Krusgraph's knowledge packs. Reads no data and connects to nothing.",
   "author": {
     "name": "Kruse Consulting AB",
