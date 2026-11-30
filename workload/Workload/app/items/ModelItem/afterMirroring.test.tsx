@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LandingHint } from "./AfterMirroringViews";
+import { EmptyView, ReviewView } from "./ModelItemViews";
 import { AFTER_MIRRORING_BUTTON, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps, landingView } from "./afterMirroring";
 import { PICKER_TYPES, restType } from "./sourceWords";
 
@@ -68,5 +69,32 @@ describe("AM1 (U-26): the after-mirroring path", () => {
     const html = renderToStaticMarkup(<LandingHint landing={MIRROR} steps={reviewed} />);
     expect(html).toContain('aria-current="step"');
     expect(html).toContain("Pack by key columns");
+  });
+
+  it("offers the path on the first screen, and not once a mirrored database is chosen", () => {
+    const base = { version: 1, platform: "fabric" as const, workspaceId: "ws", itemId: "md", displayName: "sap_mirror", schema: "dbo" };
+    const props = { schema: "dbo", schemas: { loading: false }, onSchemaChange: () => {}, onChooseLakehouse: () => {},
+      onChooseMirror: () => {}, onChooseTarget: () => {}, onReview: () => {} };
+    const first = renderToStaticMarkup(<EmptyView {...props} />);
+    expect(first).toContain(AFTER_MIRRORING_BUTTON);
+    expect(first).toContain('data-am1="mirror"');
+    const mirror = renderToStaticMarkup(<EmptyView {...props} source={{ ...base, itemType: "MirroredDatabase" }} />);
+    expect(mirror).not.toContain(AFTER_MIRRORING_BUTTON);
+    const without = renderToStaticMarkup(<EmptyView {...props} onChooseMirror={undefined} />);
+    expect(without).not.toContain(AFTER_MIRRORING_BUTTON);
+  });
+
+  it("shows the landing and the steps in the review of a mirrored database, and only the landing elsewhere", () => {
+    const review = { format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "dbo" }, items: [], open_questions: [] };
+    const view = (itemType: string) => renderToStaticMarkup(
+      <ReviewView review={review as never} answered={{}} map={undefined as never} checking={false} mascotsOn={false}
+        source={{ version: 1, platform: "fabric", workspaceId: "ws", itemId: "md", displayName: "sap_mirror", schema: "dbo", itemType } as never}
+        onToggleMascots={() => {}} onDecide={() => {}} onAcceptAll={() => {}} onCheck={() => {}} onChoice={() => {}} landing={MIRROR} />);
+    const mirror = view("MirroredDatabase");
+    expect(mirror).toContain("These look like mirrored SAP tables without MANDT");
+    expect(mirror).toContain("After mirroring, step by step");
+    const lake = view("Lakehouse");
+    expect(lake).toContain("These look like mirrored SAP tables without MANDT");
+    expect(lake).not.toContain("After mirroring, step by step");
   });
 });

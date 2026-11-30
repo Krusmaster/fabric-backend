@@ -944,3 +944,31 @@
     min-height: 44px;
   }
 }
+
+// AM1 (U-26): the after-mirroring path: its button on the first screen, and what landed the tables in the review and
+// beside the dry run's summary card. Tokens only, so light and dark follow the host theme.
+.kg-after-mirroring {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.krusgraph-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--colorBrandStroke1);
+  overflow-wrap: anywhere;
+
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  li[data-state="now"] {
+    font-weight: 600;
+  }
+}

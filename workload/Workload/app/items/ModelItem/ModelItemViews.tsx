@@ -9,6 +9,8 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
+import { LandingHint } from "./AfterMirroringViews";
+import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
 import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine } from "./sourceWords";
 import React, { useState } from "react";
@@ -266,6 +268,8 @@ export function EmptyView(props: {
   schemas: { loading: boolean; list?: SchemasAnswer; error?: EngineError; wait?: Wait };
   onSchemaChange: (schema: string) => void;
   onChooseLakehouse: () => void;
+  /** AM1 (U-26): the after-mirroring path: the picker for mirrored databases only */
+  onChooseMirror?: () => void;
   mascotsOn?: boolean;
   /** n201: a read-only source's target lakehouse */
   onChooseTarget?: () => void;
@@ -299,6 +303,12 @@ export function EmptyView(props: {
             icon={source ? <TypeIcon type={restType(source.itemType)} beside={sourceButton(source)} /> : undefined}>
             {sourceButton(source)}
           </Button>
+          {props.onChooseMirror && restType(source?.itemType) !== "MirroredDatabase" && (
+            <section className="kg-after-mirroring" aria-label="After mirroring">
+              <Button appearance="secondary" onClick={props.onChooseMirror} data-am1="mirror">{AFTER_MIRRORING_BUTTON}</Button>
+              <Caption1 as="p">{AFTER_MIRRORING_LINE}</Caption1>
+            </section>
+          )}
           {source && <SchemaChoice schema={props.schema} schemas={props.schemas} onSchemaChange={props.onSchemaChange} mascotsOn={props.mascotsOn}
             sourceName={source.displayName} emptyShown={props.emptyShown} />}
           {source && props.schemas.loading && props.schemas.list && (
@@ -428,6 +438,8 @@ export function ReviewView(props: {
   /** n201: a read-only source, and the SAP pack's items with their sources */
   readOnly?: ReadOnlySource;
   sap?: SapOffer;
+  /** AM1 (I-41, U-26): what landed the tables, shown and never applied; on a mirrored database, the path's steps too */
+  landing?: Landing;
   /** W13: the step after the review, shown on the page (it was only the ribbon's arrow) */
   onNext?: () => void;
   /** WB5: the CSN file chosen in the editor, and choosing or removing one */
@@ -461,6 +473,10 @@ export function ReviewView(props: {
           {notes.map((line) => <Body1 key={line}>{line}</Body1>)}
         </section>
       )}
+      <LandingHint landing={props.landing} steps={restType(props.source.itemType) === "MirroredDatabase"
+        ? afterMirroringSteps({ source: { itemType: "MirroredDatabase", displayName: props.source.displayName }, landing: props.landing,
+          csnChosen: !!props.csn, checked: !!totals.checked })
+        : undefined} />
       <SapFields sap={props.sap} />
       {props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
       {!props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
@@ -1428,6 +1444,8 @@ export function PreviewView(props: {
   drawer?: React.ReactNode;
   /** U1: the drawer is open; when it closes, the focus goes back to Change (docs/WORKLOAD-UX-DESIGN.md section 9) */
   changeOpen?: boolean;
+  /** AM1 (U-26): what landed the tables and the after-mirroring steps, beside the summary card */
+  beside?: React.ReactNode;
 }) {
   const a = props.answer;
   const changeRef = React.useRef<HTMLButtonElement>(null);
@@ -1469,6 +1487,7 @@ export function PreviewView(props: {
           </div>
         )}
       </Card>
+      {props.beside}
       {/* BL54 in the editor (W1): two short lines under the Builder's, as start_flow's dry run has them */}
       {a.access && <Caption1 as="p" block data-bl54="access">{a.access}</Caption1>}
       {a.contract && <Caption1 as="p" block data-bl54="contract">{a.contract}</Caption1>}

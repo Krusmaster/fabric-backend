@@ -13,6 +13,7 @@
  * into index.html from its own KRUSGRAPH_WORKLOAD_APP_ID_URI (fabric_backend/workload_host.py), so a new Entra app needs
  * no new image.
  */
+import type { Landing } from "./afterMirroring";
 import type { ReadOnlySource, SapOffer } from "./sourceWords";
 import { WorkloadClientAPI } from "@ms-fabric/workload-client";
 import { PlanMark, ReviewFile } from "./ModelItemDefinition";
@@ -57,6 +58,8 @@ export interface ReviewAnswer {
   schema_used?: SchemaUsed;
   /** n201: the item type the engine read (Lakehouse, Warehouse, SQLDatabase, MirroredDatabase) */
   source_kind?: string;
+  /** AM1 (I-41): what landed the tables, a hint shown and never applied (fabric_backend/landing.py) */
+  landing?: Landing;
   /** n201: a read-only source: where the build writes, and what mirroring delivers */
   read_only?: ReadOnlySource;
   /** n201: the SAP pack's keys and links in this review, each "from the SAP pack" with its public sources */
