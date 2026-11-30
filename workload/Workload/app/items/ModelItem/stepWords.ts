@@ -36,6 +36,19 @@ const ORDER: { view: ModelView; label: string; also?: ModelView[] }[] = [
 export const DEFAULT_BUILD = ["pipeline", "semantic_model", "data_agent"] as const;
 export const PIPELINE_PARTS = ["silver_notebook", "gold_views"] as const;
 
+/**
+ * U1 (backlog U-01, docs/WORKLOAD-UX-DESIGN.md 4.4): THE SUGGESTED SET, the outputs a new Model item starts with ticked,
+ * so a first user goes from the review straight to a dry run of everything and Create. The design's set: every output
+ * but the App (Rayfin, preview). Gustav decides which outputs are in it; this one list is the place to change it
+ * (buildWords.choicesFor reads it, and the dry run's summary card says "The suggested set" when the ticks equal it).
+ * The safety defaults are not part of it and stay as they are: nothing is scheduled or published unless ticked (Schedule
+ * off, the agent an unpublished draft: jobsWords.DEFAULT_JOBS, NO_AGENT), and the pipeline's Run once is on, as ED2 set it.
+ * The chat's Start card keeps its own three (DEFAULT_BUILD above, start_flow.SUGGESTED), which come first in Change.
+ */
+export const SUGGESTED_SET = [
+  "silver_notebook", "gold_views", "pipeline", "semantic_model", "report", "graphql", "ontology", "data_agent",
+] as const;
+
 /** The steps for the current view; `reached` says how far the item got (a review exists, something was built). */
 export function flowSteps(view: ModelView, reached: { review: boolean; preview: boolean; built: boolean }): FlowStep[] {
   const at = ORDER.findIndex((s) => s.view === view || (s.also ?? []).includes(view));

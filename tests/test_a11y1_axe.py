@@ -146,7 +146,7 @@ def test_the_editor_fixture_pages_have_no_axe_violation(axe):
 
 # ------------------------------------------------------------------ the live editor (W13 harness) ----------------------
 
-def test_the_live_editor_has_no_axe_violation_but_the_known_ones(axe, tmp_path):
+def test_the_live_editor_has_no_axe_violation(axe, tmp_path):
     if not (WORKLOAD / "node_modules" / "esbuild").is_dir():
         pytest.skip("workload/Workload/node_modules is not installed (npm ci there); CI's test job does not install it")
     report = _run("a11y1_editor_axe.js", str(tmp_path), sys.executable, str(axe), timeout=1500)
@@ -156,9 +156,8 @@ def test_the_live_editor_has_no_axe_violation_but_the_known_ones(axe, tmp_path):
                                       "result and next steps", "data product page", "no access (Fabric answers 403)"}
     assert report["runs"] >= 29
     assert report["violations"] == [], _summary(report["violations"], "state")
-    # the known findings are left to their owner and named in the findings doc; nothing else hides behind them
-    assert {k["owner"] for k in report["known"]} == {"U1"} and "U1" in DOC
-    assert all(v["rule"] == "label-content-name-mismatch" and v["state"] == "dry run" for v in report["known_found"])
+    # U1 fixed the data flow boxes' names (WCAG 2.5.3) that A11Y1 left to it: no finding is set aside any more
+    assert report["known"] == [] and report["known_found"] == []
 
 
 # ------------------------------------------------------------------ what /trust and the findings say ------------------

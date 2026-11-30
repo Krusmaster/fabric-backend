@@ -8,7 +8,7 @@
 // rows, no tenant, no network). Each state a person reaches on the main path is scanned with axe-core's rules tagged
 // wcag2a, wcag2aa, wcag21a and wcag21aa, at 1280 and 390 px, with the browser in the light and the dark colour scheme
 // (the editor itself keeps Fabric's light theme): the empty state, the source picked, the review after Find keys and the
-// check, Choose what to build (with More outputs open), the dry run, the result with the next steps, the reopened Data
+// check, the dry run, Choose what to build (U1: the dry run's Change drawer, with More outputs open), the result with the next steps, the reopened Data
 // product page, and, on the `forbidden` scenario, the no-access message. Prints one JSON line:
 // {runs, states, violations: [{rule, impact, help, state, width, theme, target, html}], excluded, known, known_found,
 // errors, axe}.
@@ -27,12 +27,9 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 // exclusion as workload/scripts/e2e/run.js (WB8), counted in the JSON line, named in docs/ACCESSIBILITY.md.
 const EXCLUDE = '[data-tabster-dummy]';
 // Findings left for another round, each one rule on one component, reported in the JSON line (known) and listed in
-// docs/ACCESSIBILITY.md; the test fails on anything else. U1 is reworking the dry run's view into cards (branch
-// u1-dry-run-cards), so the data flow boxes there are not edited here.
-const KNOWN = [
-  { rule: 'label-content-name-mismatch', selector: '.krusgraph-flow g.kgf-n', owner: 'U1',
-    why: "FlowView.tsx: a box's aria-label (\"Silver silver.categories: ...\") does not hold its visible text in order (WCAG 2.5.3)" },
-];
+// docs/ACCESSIBILITY.md; the test fails on anything else. U1 fixed the one A11Y1 left (the data flow boxes' names,
+// dataFlow.boxLabel), so there is none now.
+const KNOWN = [];
 const PORT = 8900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT}`;
 
@@ -77,18 +74,19 @@ async function mainPath(browser, width, theme) {
       await button(p, /Check against the rows again/).waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'review and check', width, theme);
     });
-    await step('choose what to build', async () => {
-      await button(p, /Accept all that passed/).click(); await settle(p, 600);
-      await button(p, 'Next: Decide what to build').click(); await settle(p);
-      await p.getByText('Choose what to build').first().waitFor({ timeout: 15000 });
-      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 400);
-      await scan(p, 'choose what to build', width, theme);
-      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 300);
-    });
+    // U1: Next on the review is the dry run of the suggested set; Choose what to build is its Change drawer
     await step('dry run', async () => {
-      await button(p, 'Dry run', true).click();
+      await button(p, /Accept all that passed/).click(); await settle(p, 600);
+      await button(p, 'Next: Dry run').click();
       await p.getByText(/Nothing was created or changed in Fabric/).first().waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'dry run', width, theme);
+    });
+    await step('choose what to build', async () => {
+      await p.locator("[data-u1='change']").click(); await settle(p);
+      await p.getByRole('dialog').getByText('Choose what to build').first().waitFor({ timeout: 15000 });
+      await p.locator('details.kg-more-outputs > summary').first().click(); await settle(p, 400);
+      await scan(p, 'choose what to build', width, theme);
+      await p.keyboard.press('Escape'); await settle(p, 600);
     });
     await step('result and next steps', async () => {
       await button(p, /^Create/).click(); await settle(p, 7000);

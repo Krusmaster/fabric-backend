@@ -10,7 +10,7 @@
 import { blockedBy, dependsOn, inSentence, waitingCard } from "./ed2Create";
 import { jobsOf } from "./jobsWords";
 import { cleanRoles, modelOnGold } from "./roleWords";
-import { DEFAULT_BUILD, PIPELINE_PARTS } from "./stepWords";
+import { SUGGESTED_SET } from "./stepWords";
 import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition } from "./ModelItemDefinition";
 import {
   BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, OutputKind, OutputRequest,
@@ -561,9 +561,9 @@ export function resultLine(a: ManyAnswer): string {
 }
 
 /** The choices the outputs view starts from: what outputs.json saved (phase 1 saved the API for GraphQL), the rest off
- * with a default name. SM3: a new item starts with the chat's default build on (stepWords.DEFAULT_BUILD: the pipeline
- * with its silver and gold notebooks, the semantic model and the data agent); the API for GraphQL is off. */
-const STARTS_ON: string[] = [...PIPELINE_PARTS, ...DEFAULT_BUILD];
+ * with a default name. U1: a new item starts with the suggested set on (stepWords.SUGGESTED_SET: every output but the
+ * App), which holds the chat's default build (the pipeline with its notebooks, the semantic model and the data agent). */
+const STARTS_ON: string[] = [...SUGGESTED_SET];
 
 export function choicesFor(
   saved: OutputChoice[],

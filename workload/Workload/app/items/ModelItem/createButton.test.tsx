@@ -135,14 +135,13 @@ async function open(slowSave = false) {
     );
   });
   await flush();
-  await act(async () => { button(/^Next$/).click(); });
-  await flush();
   return wc;
 }
 
+/** U1: Next on the review goes straight to the dry run (Choose what to build is the dry run's Change drawer). */
 async function toDryRun(slowSave = false) {
   const wc = await open(slowSave);
-  await act(async () => { button(/^Dry run$/).click(); });
+  await act(async () => { button(/^Next$/).click(); });
   await flush();
   expect(host.textContent).toMatch(/Dry run/);
   return wc;
@@ -178,21 +177,27 @@ describe("n222: Create on the dry run page", () => {
 });
 
 describe("n222: suggested data products", () => {
-  it("are shown after the review with tables, rule, interface and evidence; a ticked one is in the dry run", async () => {
-    await open();
-    const panel = host.querySelector('[aria-label="Suggested data products"]');
+  it("are shown in the dry run's Change drawer with tables, rule, interface and evidence; a ticked one is in the dry run again", async () => {
+    await toDryRun();
+    await act(async () => { button(/^Change$/).click(); });     // U1: the drawer (a portal on document.body)
+    await flush();
+    const panel = document.querySelector('[aria-label="Suggested data products"]');
     expect(panel?.textContent).toMatch(/2 suggested data products/);
     expect(panel?.textContent).toMatch(/Tables: categories, products/);
     expect(panel?.textContent).toMatch(/Grouped by: Tables joined by their keys/);
     expect(panel?.textContent).toMatch(/Provides to customers: order_items.product_id → products \(R1\)/);
     expect(panel?.textContent).toMatch(/Evidence \(1\)/);
     expect(panel?.textContent).toMatch(/audit_log \(no key\)/);
-    const box = host.querySelector('[data-product="products"] input[type="checkbox"]') as HTMLInputElement;
+    const box = document.querySelector('[data-product="products"] input[type="checkbox"]') as HTMLInputElement;
     await act(async () => { box.click(); });
     await flush();
-    await act(async () => { button(/^Dry run$/).click(); });
+    const again = Array.from(document.querySelectorAll("button")).find((b) => (b.textContent ?? "").trim() === "Dry run again") as HTMLButtonElement;
+    await act(async () => { again.click(); });
     await flush();
-    const opts = (engine.buildMany as unknown as { mock: { calls: unknown[][] } }).mock.calls[0][8] as { products?: unknown[] };
+    const calls = (engine.buildMany as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls.length).toBe(2);                                // the first dry run, then the dry run again
+    expect((calls[0][8] as { products?: unknown[] }).products ?? []).toEqual([]);
+    const opts = calls[1][8] as { products?: unknown[] };
     expect(opts.products).toEqual([{ id: "products", name: "products" }]);
     const shown = host.querySelector('[aria-label="Data products (dry run)"]');
     expect(shown?.textContent).toMatch(/products: categories, products/);
@@ -206,7 +211,7 @@ describe("n222: the dry run's progress line", () => {
       (_a: unknown, _b: unknown, _c: unknown, _d: unknown, _e: unknown, _f: unknown, _g: unknown, _h: unknown, opts: { onWait: (s: unknown) => void }) =>
         new Promise((r) => { hold.progress = opts.onWait; finish = r; }));
     await open();
-    await act(async () => { button(/^Dry run$/).click(); });
+    await act(async () => { button(/^Next$/).click(); });          // U1: Next is the dry run
     await flush();
     expect(host.textContent).toMatch(/Preparing the dry run of each output/);
     await act(async () => { hold.progress?.({ kind: "engine", words: "Dry run: 3 of 6 outputs prepared (Silver notebook, Gold views, API for GraphQL)." }); });

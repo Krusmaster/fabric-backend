@@ -30,7 +30,7 @@ Chromium and, for the live editor, `npm ci` in `workload/Workload`).
 | --- | --- | --- |
 | Site, 344 scans | 204 violations, one rule (`label-content-name-mismatch`, serious): the header's brand link on every page at 1280 px (168), the map's five table cards and four links on `/partners/workspace` (36) | 0 |
 | Editor fixtures, 64 scans | 58: the Data product page's Refresh button on 10 pages (40, `label-content-name-mismatch`); the state words (Built, Missing, Changed outside Krusgraph, Pending) and the Delete button on `n225/product.html` in the dark scheme (18, `color-contrast`) | 0 |
-| Live editor, 29 scans | 28: the dry run's data flow boxes (22, `label-content-name-mismatch`), the Refresh button (4), the Built state words at 1280 px dark (2, `color-contrast`) | 22, all the dry run's data flow boxes, left to U1 (below) |
+| Live editor, 29 scans | 28: the dry run's data flow boxes (22, `label-content-name-mismatch`), the Refresh button (4), the Built state words at 1280 px dark (2, `color-contrast`) | 22, all the dry run's data flow boxes, left to U1; 0 after U1 (PR #247) |
 
 The workload's own harness run (`workload/scripts/e2e/run.js`, WB8) used axe-core 4.10.2 from
 `workload/Workload/package.json` and reported 0 findings on the same states; 4.14.0 finds more under the same tags.
@@ -60,14 +60,13 @@ Contrast on the site was already clean (G1's fixes): axe found no `color-contras
 
 | Finding | Where | Why not now | Owner |
 | --- | --- | --- | --- |
-| `label-content-name-mismatch` (WCAG 2.5.3) on the data flow boxes that open their code: the name ("Silver silver.categories: …") does not hold the box's visible text in order (6 boxes on the shop sample, at both widths) | the dry run, `FlowView.tsx`, `boxLabel` | Round U1 is reworking the dry run's view into cards (branch `u1-dry-run-cards`), not merged on 30 November 2026 | U1 |
 | The live editor check is not in CI | `tests/a11y1_editor_axe.js` | CI's `test` job does not install the workload's 728 packages, and installing them in the middle of that job would race other tests that look at `workload/Workload/node_modules`. Adding the check to the `workload` job (which runs `npm ci`) needs Playwright there, a change to `.github/workflows/ci.yml`, which a round may not merge (`needs-gustav`) | the maintainer |
 | `workload/scripts/e2e/run.js` flows 3 and 4 fail on `main` ("unexpected review summary", "check result missing"): the expected sentences are older than the editor. Not an accessibility finding; seen while running the harness | `run.js` | outside this round | open |
 
 The one narrow exclusion that stays: in the live editor, Fluent UI's focus guards (`[data-tabster-dummy]`, `<i tabindex=0
 aria-hidden>` at the edges of tab lists and toolbars, for arrow keys) are left out of the scan and counted, as WB8 did in
-`run.js`; axe reports them as `aria-hidden-focus`. The U1 boxes above are the only other exception: the test fails on any
-other finding, and on any finding of another rule or in another state on those boxes. The site and the fixture pages have
+`run.js`; axe reports them as `aria-hidden-focus`. The data flow boxes A11Y1 left to U1 were fixed there (each box's name starts with its visible text,
+`dataFlow.boxLabel`), so there is no other exception: the test fails on any finding. The site and the fixture pages have
 no exclusion.
 
 ## What was not checked

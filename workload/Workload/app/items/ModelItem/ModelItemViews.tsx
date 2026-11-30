@@ -17,13 +17,19 @@ import {
   Body1,
   Button,
   Caption1,
+  Card,
   Checkbox,
+  DrawerBody,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerHeaderTitle,
   Field,
   Input,
   Link,
   MessageBar,
   MessageBarActions,
   MessageBarBody,
+  OverlayDrawer,
   Radio,
   RadioGroup,
   Spinner,
@@ -34,7 +40,7 @@ import {
   Title3,
   Tooltip,
 } from "@fluentui/react-components";
-import { ArrowRight24Regular, CheckmarkCircle20Filled, CheckmarkStarburst24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
+import { ArrowRight24Regular, CheckmarkCircle20Filled, CheckmarkStarburst24Regular, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
 import { ItemEditorEmptyView } from "../../components/ItemEditor";
 import { SelfCheck, SelfCheckAnswer } from "./SelfCheck";
 import { AppChoices, BuildCard, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
@@ -62,6 +68,7 @@ import {
   cardProblem,
   cardTitle,
   choiceProblems,
+  kindInfo,
   nameAction,
   nameLabel,
   needsChoice,
@@ -84,6 +91,7 @@ import { ICON_SIZE, KIND_TYPE, NOTICES, altBeside, itemIcon } from "./fabricIcon
 import { TypeIcon, TypeName } from "./itemIcons";
 import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS } from "./stepWords";
 import { ProofStrip } from "./NextStepsView";
+import { DRY_RUN_WORDS, createButtonWords, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
 import {
   APP_STEPS_TITLE, CardState, FINISH_CSS, LastCreate, STATE_MARK, banner, cardState, itemTypeLabel, keepUpToDate, nextSteps,
   readLastCreate, running, stepsTitle,
@@ -488,7 +496,7 @@ export function ReviewView(props: {
       {props.onNext && (
         <div className="kg-primary-row">
           <Button appearance={totals.checked ? "primary" : "secondary"} icon={<ArrowRight24Regular />} onClick={props.onNext}>
-            Next: Decide what to build
+            Next: Dry run
           </Button>
           <Caption1>{totals.checked ? "A dry run comes before anything is created." : "You can check against the rows first, or go on without it."}</Caption1>
         </div>
@@ -610,6 +618,9 @@ export function OutputsView(props: {
   changeOpen?: boolean;
   /** ED2: the data product's owner: the one chosen, else the signed-in person (the same line as the dry run's) */
   owner?: string | null;
+  /** U1: shown inside the dry run's Change drawer: no heading of its own (the drawer has it), the button says Dry run
+   * again, and the fold of the names and settings says Show */
+  inDrawer?: boolean;
 }) {
   const [changing, setChanging] = React.useState(!!props.changeOpen);
   const pipe = props.choices.find((c) => c.type === "pipeline" && c.enabled);
@@ -624,9 +635,11 @@ export function OutputsView(props: {
   const main = DEFAULT_BUILD.map((d) => KINDS.find((k) => k.kind === d)!).filter(Boolean);
   const more = KINDS.filter((k) => !isMain(k.kind));
   const moreTicked = more.filter((k) => props.choices.find((x) => x.type === k.kind)?.enabled).length;
-  // the fold opens when something other than the defaults (and the pipeline's own notebooks) is ticked, e.g. by a next step
+  // the fold opens when something other than the defaults (and the pipeline's own notebooks) is ticked, e.g. by a next step.
+  // U1: not for the suggested set itself, so its ticks under the fold are counted on the summary, not all shown
   const pipeOn = !!props.choices.find((x) => x.type === "pipeline")?.enabled;
-  const openMore = more.some((k) => props.choices.find((x) => x.type === k.kind)?.enabled && !(pipeOn && (PIPELINE_PARTS as readonly string[]).includes(k.kind)));
+  const suggested = isSuggestedSet(props.choices.filter((c) => c.enabled).map((c) => c.type));
+  const openMore = !suggested && more.some((k) => props.choices.find((x) => x.type === k.kind)?.enabled && !(pipeOn && (PIPELINE_PARTS as readonly string[]).includes(k.kind)));
   const card = (k: KindInfo) => {
           const c = props.choices.find((x) => x.type === k.kind);
           if (!c) return null;
@@ -684,9 +697,11 @@ export function OutputsView(props: {
   };
   return (
     <div className="krusgraph-view">
-      <Title3>Choose what to build</Title3>
+      {!props.inDrawer && <Title3>Choose what to build</Title3>}
       <Body1>
-        The pipeline, a semantic model and a data agent, as in Claude. Dry run shows each; nothing is created until you choose Create.
+        {props.inDrawer
+          ? "Tick what Create makes. Dry run again shows each; nothing is created until you choose Create."
+          : "The pipeline, a semantic model and a data agent, as in Claude. Dry run shows each; nothing is created until you choose Create."}
       </Body1>
       {props.source && props.onBuildIn && (
         <BuildInChoice source={props.source} itemWorkspaceId={props.itemWorkspaceId} onBuildIn={props.onBuildIn}
@@ -696,7 +711,7 @@ export function OutputsView(props: {
           pipeline's runs, the agent's layer and publishing, the permissions */}
       <div>
         <Button appearance="transparent" aria-expanded={changing} onClick={() => setChanging(!changing)}>
-          {changing ? "Done changing" : "Change"}
+          {props.inDrawer ? (changing ? "Hide names and settings" : "Show names and settings") : changing ? "Done changing" : "Change"}
         </Button>
       </div>
       {props.stored && <ProductView product={props.stored} onOpen={props.onOpen} title="Data product built so far" />}
@@ -730,14 +745,50 @@ export function OutputsView(props: {
           <MessageBarBody>{p}</MessageBarBody>
         </MessageBar>
       ))}
-      <div>
+      <div className={props.inDrawer ? "kg-drawer-primary" : undefined}>
         <Button appearance="primary" disabled={problems.length > 0 || !productOk} onClick={props.onPreview}>
-          Dry run
+          {props.inDrawer ? "Dry run again" : "Dry run"}
         </Button>
       </div>
-      <AboutNotices />
+      {!props.inDrawer && <AboutNotices />}
     </div>
   );
+}
+
+/** U1 (docs/WORKLOAD-UX-DESIGN.md 4.4): Change on the dry run opens what was the page "Choose what to build" in a drawer
+ * at the end, full width on a narrow canvas. Escape or Close closes it (and Fluent gives the focus back to Change);
+ * Dry run again inside it closes it with the new dry run. */
+export function ChangeDrawer(props: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+  const narrow = useNarrow(640);
+  return (
+    <OverlayDrawer open={props.open} position="end" size={narrow ? "full" : "medium"} className="kg-change-drawer"
+      onOpenChange={(_, d) => { if (!d.open) props.onClose(); }}>
+      <DrawerHeader>
+        <DrawerHeaderTitle action={<Button appearance="subtle" aria-label="Close" icon={<Dismiss24Regular />} onClick={props.onClose} />}>
+          Choose what to build
+        </DrawerHeaderTitle>
+      </DrawerHeader>
+      <DrawerBody>{props.children}</DrawerBody>
+      <DrawerFooter>
+        <AboutNotices />
+      </DrawerFooter>
+    </OverlayDrawer>
+  );
+}
+
+/** Whether the window is at most `px` wide (the editor's own frame inside Fabric), followed as it changes. */
+function useNarrow(px: number): boolean {
+  const query = `(max-width: ${px}px)`;
+  const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+  const [narrow, setNarrow] = React.useState(read);
+  React.useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+    const m = window.matchMedia(query);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener?.("change", on);
+    return () => m.removeEventListener?.("change", on);
+  }, [query]);
+  return narrow;
 }
 
 // ------------------------------------------------------------------ the cards, the product -------------------------
@@ -1091,7 +1142,10 @@ export function AboutNotices() {
   );
 }
 
-export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["item"]) => void } & CardActions) {
+/** U1: an output's summary card on the dry run: the item type's icon, the label, the name, the state in a word, one
+ * sentence, the problem (when there is one) and the security roles to tick; the full card behind Show details, open by
+ * itself when the card needs you (outputSummary.needsYou). */
+export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["item"]) => void; fold?: boolean } & CardActions) {
   const c = props.card;
   const facts = cardFacts(c);
   const links = openLinks(c.created?.length ? c.created : c.existing_items ?? []);
@@ -1100,19 +1154,21 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const refresh = refreshWords(c);
   const refused = !!(c.refusal || c.answer?.error) && !isWaiting(c);
   const retry = retryState(c);                                  // ED2: Try again only where a retry can work
-  return (
-    <section className={`krusgraph-output${refused ? " refused" : ""}`} aria-label={cardTitle(c)} data-output={c.output}>
-      <ItemTitle kind={c.output} label={cardTitle(c)}><Subtitle2>{cardTitle(c)}</Subtitle2><StateMark state={cardState(c)} /></ItemTitle>
-      {facts.length > 0 && (
-        <ul className="krusgraph-list">
-          {facts.map((f) => (
-            <li key={f}>
-              <Body1>{f}</Body1>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Problem card={c} shared={props.shared} />
+  const factList = facts.length > 0 && (
+    <ul className="krusgraph-list">
+      {facts.map((f) => (
+        <li key={f}>
+          <Body1>{f}</Body1>
+        </li>
+      ))}
+    </ul>
+  );
+  const problem = <Problem card={c} shared={props.shared} />;
+  const roles = c.output === "semantic_model" && (
+    <RolesPanel card={c} saved={props.roles} onRoles={c.dry_run ? props.onRoles : undefined} onDryRunAgain={props.onDryRunAgain} busy={props.busy} />
+  );
+  const middle = (
+    <>
       {c.reads && <Body1 data-ed2="reads">{c.reads}</Body1>}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}
       {c.output === "pipeline" && <JobsPanel card={c} />}
@@ -1125,9 +1181,10 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
       )}
       {/* W3: Thinker's line without tables; once ready, Onto's cheer, Builder's advice and Make it available in Copilot */}
       {c.output === "data_agent" && <AgentGuide card={c} selectTries={props.selectTries} run={props.run} />}
-      {c.output === "semantic_model" && (
-        <RolesPanel card={c} saved={props.roles} onRoles={c.dry_run ? props.onRoles : undefined} onDryRunAgain={props.onDryRunAgain} busy={props.busy} />
-      )}
+    </>
+  );
+  const rest = (
+    <>
       {refresh && (
         <MessageBar intent={c.refresh?.status === "refreshed" ? "success" : c.refresh?.status === "planned" || c.refresh?.status === "refreshing" ? "info" : "warning"} layout="multiline">
           <MessageBarBody>
@@ -1237,6 +1294,38 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
         needs={c.permissions.needs}
         extra={c.output === "semantic_model" ? "Create refreshes the model once (Dataset.ReadWrite.All); nothing else is run or scheduled." : c.output === "pipeline" && (c.jobs?.run_once || c.jobs?.schedule) ? `Run once and Schedule use ${c.jobs.permission.scope} (or ${c.jobs.permission.or}).` : c.output === "data_agent" && c.agent?.publish ? "Publishing uses the same permission as creating the agent." : "No run or schedule permission is used."}
       />
+    </>
+  );
+  if (props.fold) {
+    const state = DRY_RUN_WORDS[dryRunState(c)];
+    const label = kindInfo(c.output)?.label ?? c.label;
+    return (
+      <section className={`krusgraph-output kg-summary-card${refused ? " refused" : ""}`} aria-label={`${label} ${c.name}`} data-output={c.output}>
+        <div className="kg-summary-head">
+          <ItemTitle kind={c.output} label={label}><Subtitle2>{label}</Subtitle2></ItemTitle>
+          <Badge appearance="tint" color={state.color} data-u1="state">{state.word}</Badge>
+        </div>
+        <Caption1 as="p" data-u1="name">{c.name}</Caption1>
+        <Body1 as="p" data-u1="sentence">{outputSentence(c)}</Body1>
+        {problem}
+        {roles}
+        <details className="kg-card-details" open={needsYou(c) || undefined}>
+          <summary>Show details</summary>
+          {factList}
+          {middle}
+          {rest}
+        </details>
+      </section>
+    );
+  }
+  return (
+    <section className={`krusgraph-output${refused ? " refused" : ""}`} aria-label={cardTitle(c)} data-output={c.output}>
+      <ItemTitle kind={c.output} label={cardTitle(c)}><Subtitle2>{cardTitle(c)}</Subtitle2><StateMark state={cardState(c)} /></ItemTitle>
+      {factList}
+      {problem}
+      {middle}
+      {roles}
+      {rest}
     </section>
   );
 }
@@ -1333,8 +1422,20 @@ export function PreviewView(props: {
   roles?: string[];
   onRoles?: (roles: string[]) => void;
   onDryRunAgain?: () => void;
+  /** U1: Change on the summary card opens the drawer with the choices (the editor's "outputs" state) */
+  onChange?: () => void;
+  /** U1: the Change drawer, rendered over this dry run when it is open */
+  drawer?: React.ReactNode;
+  /** U1: the drawer is open; when it closes, the focus goes back to Change (docs/WORKLOAD-UX-DESIGN.md section 9) */
+  changeOpen?: boolean;
 }) {
   const a = props.answer;
+  const changeRef = React.useRef<HTMLButtonElement>(null);
+  const wasOpen = React.useRef(!!props.changeOpen);
+  React.useEffect(() => {
+    if (wasOpen.current && !props.changeOpen) setTimeout(() => changeRef.current?.focus(), 0);
+    wasOpen.current = !!props.changeOpen;
+  }, [props.changeOpen]);
   const checkLine = dryRunCheckLine(a.row_check);
   const builder = previewLine(a);
   const checked = !!a.row_check?.checked;
@@ -1356,22 +1457,41 @@ export function PreviewView(props: {
           <Body1>{builder}</Body1>
         </>
       )}
+      {/* U1 (docs/WORKLOAD-UX-DESIGN.md 4.4): one summary card: how many outputs, the data product, the suggested set or
+          your choice and what is left out, where silver and gold go, and Change (the drawer with the choices) */}
+      <Card className="kg-dry-summary" appearance="outline" aria-label="What Create would make">
+        <Subtitle2 as="h2" data-u1="summary">{summaryTitle(a)}</Subtitle2>
+        <Body1 as="p" data-u1="set">{summarySet(a)}</Body1>
+        {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
+        {props.onChange && (
+          <div>
+            <Button ref={changeRef} appearance="secondary" aria-haspopup="dialog" aria-expanded={!!props.changeOpen} disabled={!!props.creating} onClick={props.onChange} data-u1="change">Change</Button>
+          </div>
+        )}
+      </Card>
       {/* BL54 in the editor (W1): two short lines under the Builder's, as start_flow's dry run has them */}
       {a.access && <Caption1 as="p" block data-bl54="access">{a.access}</Caption1>}
       {a.contract && <Caption1 as="p" block data-bl54="contract">{a.contract}</Caption1>}
       {props.stale && <Caption1 data-ed2="stale">{props.stale}</Caption1>}
-      {a.lakehouse && <Body1 data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
       <Body1>{a.note}</Body1>
-      {a.product && <ProductView product={a.product} title="Data product (dry run)" />}
-      <ChosenProductsView products={a.products} />
+      {/* U1: the data product's items and the suggested products are said once above; the list is one Show away */}
+      {(a.product || (a.products ?? []).length > 0) && (
+        <details className="kg-dry-product">
+          <summary>Show the data product{a.product ? ` ${a.product.name}` : ""}</summary>
+          {a.product && <ProductView product={a.product} title="Data product (dry run)" />}
+          <ChosenProductsView products={a.products} />
+        </details>
+      )}
       {a.flow && <FlowView flow={a.flow} mascotsOn={props.mascotsOn} idPrefix="kg-flow-preview" />}
-      {a.outputs.map((c) => (
-        <OutputCard key={c.output} card={c} appChoices={props.appChoices} onAppChoices={props.onAppChoices} appRecord={props.appRecord}
-          roles={props.roles} onRoles={props.onRoles} onDryRunAgain={props.onDryRunAgain} busy={props.creating} />
-      ))}
+      <div className="kg-summary-cards">
+        {a.outputs.map((c) => (
+          <OutputCard key={c.output} card={c} fold appChoices={props.appChoices} onAppChoices={props.onAppChoices} appRecord={props.appRecord}
+            roles={props.roles} onRoles={props.onRoles} onDryRunAgain={props.onDryRunAgain} busy={props.creating} />
+        ))}
+      </div>
       {a.left_out_by_review.length > 0 && (
-        <section>
-          <Subtitle2>Left out because of your review</Subtitle2>
+        <details className="kg-left-out">
+          <summary>Left out by your review ({a.left_out_by_review.length})</summary>
           <ul className="krusgraph-list">
             {a.left_out_by_review.map((x) => (
               <li key={x.id}>
@@ -1381,7 +1501,7 @@ export function PreviewView(props: {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
       {blocker && (
         <MessageBar intent="warning" layout="multiline" aria-label="Create is off" data-ed2="blocker">
@@ -1395,9 +1515,10 @@ export function PreviewView(props: {
       )}
       <div>
         <Button appearance="primary" disabled={!canCreate || !!props.creating} onClick={props.onCreate}>
-          {props.creating ? "Creating…" : props.createLabel}
+          {props.creating ? "Creating…" : createButtonWords(props.createLabel, a)}
         </Button>
       </div>
+      {props.drawer}
     </div>
   );
 }

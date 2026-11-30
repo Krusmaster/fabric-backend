@@ -856,3 +856,91 @@
   white-space: normal;
   max-width: 100%;
 }
+
+// U1 (docs/WORKLOAD-UX-DESIGN.md 4.4): the dry run as summary cards. One summary card with the selected border (as the
+// data product's), one card per output (icon, label, state badge, name, one sentence), the full card behind Show details.
+.kg-dry-summary {
+  max-width: 880px;
+  box-sizing: border-box;
+  border: 2px solid var(--colorBrandStroke1);
+  gap: var(--spacingVerticalXS);
+
+  h2, p {
+    margin: 0;
+  }
+}
+
+.kg-summary-cards {
+  display: grid;
+  gap: var(--spacingVerticalS);
+  max-width: 880px;
+  min-width: 0;
+}
+
+.kg-summary-card {
+  min-width: 0;
+
+  > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.kg-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacingHorizontalS);
+}
+
+.kg-card-details,
+.kg-dry-product,
+.kg-left-out {
+  max-width: 880px;
+  min-width: 0;
+
+  > summary {
+    cursor: pointer;
+    padding: 6px 0;
+  }
+}
+
+.kg-card-details[open] > summary {
+  margin-bottom: var(--spacingVerticalXS);
+}
+
+// the Change drawer: the choices as on the page they were, without the page's own heading; Dry run again at its foot
+.kg-change-drawer .krusgraph-view {
+  padding: 0;
+}
+
+.kg-drawer-primary {
+  position: sticky;
+  bottom: 0;
+  padding: var(--spacingVerticalS) 0;
+  background: var(--colorNeutralBackground1);
+}
+
+@media (max-width: 600px) {
+  .kg-dry-summary,
+  .kg-summary-cards,
+  .kg-card-details,
+  .kg-dry-product,
+  .kg-left-out {
+    max-width: none;
+  }
+
+  .kg-card-details > summary,
+  .kg-dry-product > summary,
+  .kg-left-out > summary {
+    min-height: 44px;
+    padding: 12px 0;
+    box-sizing: border-box;
+  }
+
+  .kg-drawer-primary .fui-Button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

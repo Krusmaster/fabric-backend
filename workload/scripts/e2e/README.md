@@ -59,3 +59,12 @@ A network failure is made in the browser (`page.route(...).abort()`). What the d
 (the double has no route for it, so its card shows Try again), real Fabric ids (Look for leftovers expects GUIDs),
 Fabric's own frame (the iframe's width, theme, the picker's look). `tests/test_w13_workload_e2e.py` checks the scenarios
 without a browser.
+
+U1 changes the main path and adds flow **26b**, at desktop width and at 390 px. Next on the review is the dry run of
+the suggested set (`stepWords.SUGGESTED_SET`, every output but the App), shown as one summary card per output with
+Show details folded; **Change** opens "Choose what to build" in a drawer (step 5 checks the ticks, the fold, the
+suggested data products, and that Escape closes it with the focus back on Change); a next step's Dry run (flows 9
+and 22, now the App's card, since the suggested set built the ontology) goes straight to its dry run. Flow 26b counts
+the backlog's acceptance test (U-01): from a fresh item on the shop sample to **Create 8 items**, the clicks are
+Choose a source, Find keys and relationships, Accept all that passed, Next: Dry run, Create 8 items (5); it fails above
+7 and checks that Create sent the eight outputs. Flows 25 and 27 untick the defaults inside the drawer.
