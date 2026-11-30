@@ -198,7 +198,7 @@ def test_the_card_is_there_only_with_the_flag():
     html = mcp_apps_start.card_html()
     assert "<script src" not in html and "fetch(" not in html and "@import" not in html
     assert set(mcp_apps_start.ALLOWED) == {"start", "list_workspaces", "list_sources", "plan_backend", "validate_plan",
-                                           "review_plan"} | WRITERS
+                                           "review_plan"} | WRITERS | {"create_silver_notebook"}   # LS1: without schemas
 
 
 def _res(a: dict) -> dict:

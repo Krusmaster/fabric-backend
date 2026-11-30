@@ -2895,6 +2895,8 @@ def model_reads(answer: dict, req: dict) -> str:
     if isinstance(reads, dict) and reads.get("layer") == "gold":       # DPM1: said in one line, the dry run and the result
         return f"Reads: {reads.get('said')}"
     if isinstance(reads, dict) and reads.get("layer") == "silver":
+        if str(reads.get("tables") or "<table>") != "<table>":      # LS1: a lakehouse without schemas: prefixed tables
+            return f"Reads: the silver tables {reads['tables']} beside the source tables (Direct Lake)."
         return f"Reads: the silver tables in schema {reads.get('schema')} (Direct Lake)."
     return (f"Reads: the source tables of {req.get('source_name') or 'the source'}, schema {req.get('schema')} (bronze, Direct Lake): "
             "no gold views in this build.")
