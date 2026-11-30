@@ -14,11 +14,7 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -26,6 +22,7 @@ from starlette.testclient import TestClient
 
 from fabric_backend import legal, server
 from fabric_backend.discovery import PUBLIC_PAGES
+from tests.live_site import serve
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -178,28 +175,13 @@ def _playwright() -> bool:
 
 @pytest.mark.skipif(not _playwright(), reason="node + playwright not available")
 def test_in_a_browser_nothing_third_party_nothing_stored_contrast_names_and_the_cookie_panel():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    with serve() as base:                                                  # n244: this worker's own server
         out = subprocess.run(["node", str(ROOT / "tests" / "g1_site_browser.js"), base, json.dumps(PUBLIC_PAGES)] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=600)
         assert out.returncode == 0, out.stderr[-2000:]
         report = json.loads(out.stdout.strip().splitlines()[-1])
         assert report["pages"] == len(PUBLIC_PAGES)
         assert report["problems"] == [], report["problems"][:20]
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_no_personal_address_on_the_site(client):
