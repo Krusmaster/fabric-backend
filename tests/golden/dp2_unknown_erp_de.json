@@ -1,6 +1,6 @@
 {
  "counted": {
-  "queries": 6,
+  "queries": 5,
   "with_rows": true
  },
  "details": [
@@ -12,7 +12,7 @@
   "Inventory: 1 of 5 products present; delivery without its line table, and organisation and company, inventory movement and stock and goods receipt missing, so a question like “Which deliveries left later than the customer was promised?” cannot be answered.",
   "Artikel: product (master), high. the table name reads as artikel: product or material; ArtikelNr reads as the business key (product_number); 2 relationship(s) of the plan point at it; key ArtikelNr counted: unique in all 6 rows.",
   "Auftragskopf: sales order (header), high. the table name reads as auftrag + kopf: sales order (header and line); AuftragsNr reads as the business key (order_number); Auftragspositionen holds its lines by AuftragsNr; amount column(s): Nettobetrag; key AuftragsNr counted: unique in all 12 rows.",
-  "Auftragspositionen: sales order (line), high. the table name reads as auftrag + positionen: sales order (header and line); AuftragsNr+PosNr reads as the business key (order_number, line_number); its lines point at Auftragskopf through AuftragsNr (same document number column); amount column(s): Betrag; key AuftragsNr+PosNr counted: unique in all 24 rows; Auftragspositionen.AuftragsNr -> Auftragskopf counted: holds for all 24 rows with a value.",
+  "Auftragspositionen: sales order (line), high. the table name reads as auftrag + positionen: sales order (header and line); AuftragsNr+PosNr reads as the business key (order_number, line_number); its lines point at Auftragskopf through AuftragsNr (plan relationship (R2)); amount column(s): Betrag; key AuftragsNr+PosNr counted: unique in all 24 rows; Auftragspositionen.AuftragsNr -> Auftragskopf counted: holds for all 24 rows with a value.",
   "Kunden: customer (master), high. the table name reads as kunden: customer; KundenNr reads as the business key (customer_number); 2 relationship(s) of the plan point at it; key KundenNr counted: unique in all 8 rows.",
   "Lieferanten: supplier (master), high. the table name reads as lieferanten: supplier; LieferantenNr reads as the business key (supplier_number); key LieferantenNr counted: unique in all 3 rows.",
   "Lieferscheine: delivery (header), high. the table name reads as lieferscheine: delivery (outbound shipment); LieferscheinNr reads as the business key (delivery_number); key LieferscheinNr counted: unique in all 10 rows.",
@@ -770,7 +770,7 @@
     },
     {
      "rule": "DP2-L1",
-     "what": "its lines point at Auftragskopf through AuftragsNr (same document number column)"
+     "what": "its lines point at Auftragskopf through AuftragsNr (plan relationship (R2))"
     },
     {
      "rule": "DP2-A1",

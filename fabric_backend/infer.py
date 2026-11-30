@@ -545,10 +545,15 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
                 via = "synonym"
             if not hits:                                                   # abbreviation: cust_key in customer
                 others = set().union(*(_bases(o.name) | _canon_bases(o.name) for o in schema if o.name != t.name)) if len(schema) > 1 else set()
+                lined = any(_line_like(_strip_prefix(c, prefix)) for c in t.column_names)
                 for c in t.column_names:
                     stem, suf = _stem(_strip_prefix(c, prefix))
                     # ps_partkey in PARTSUPP names PART, another table: a reference, not an abbreviated key
                     if suf and len(stem) == 1 and _abbreviates(stem[0], t.name) and stem[0] not in others:
+                        # NR1: ordernr in orderrader, next to a line number (radnr), where orderhuvud starts with the same
+                        # word: the order the line belongs to, not the line's key (K5 makes that ordernr + radnr)
+                        if lined and any(_abbreviates(stem[0], o.name) for o in schema if o.name != t.name):
+                            continue
                         hits.append(c)
                 hits.sort(key=len)
                 via = "abbreviation"

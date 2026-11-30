@@ -225,3 +225,92 @@ def test_an_excel_workbook_is_read_from_its_first_sheet(spark, tmp_path):
     assert got == {10: (datetime.date(2026, 11, 15), 2, "open"), 11: (datetime.date(2026, 11, 16), None, "closed")}
     out = run(spark, spec, root, "b3h", extra="READ_EXCEL = False")["sales_orders"]
     assert out["skipped"] == [{"file": "orders.xlsx", "why": "not read: READ_EXCEL is False"}] and out["bronze_rows"] == 0
+
+
+# ---- NR1 (30 November 2026): the rehearsal kit's exports, through the notebook generated from them --------------------
+# tests/erp_csv_rehearsal.py writes the files (an ERP customer on CSV exports, synthetic) and the notebook; the tool
+# sequence on the same rows runs in tests/test_nr1_erp_csv_rehearsal.py. Here the committed notebook itself runs.
+
+def _rehearsal():
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    import erp_csv_rehearsal
+    return erp_csv_rehearsal
+
+
+def run_ipynb(spark, path, root, bronze, extra=""):
+    """The committed .ipynb's code cells, in order, with the parameters cell overridden as in run()."""
+    nb = json.loads(path.read_text(encoding="utf-8"))
+    ns = {"spark": spark, "print": lambda *a, **k: None}
+    for c in nb["cells"]:
+        if c["cell_type"] != "code":
+            continue
+        exec(compile("".join(c["source"]), "<notebook>", "exec"), ns)
+        if "parameters" in c["metadata"].get("tags", []):
+            exec(f'TABLE_FORMAT = "parquet"; CONNECT_FOLDER = {str(root)!r}; BRONZE_SCHEMA = {bronze!r}; LOCAL_FILES_ROOT = ""; ' + extra, ns)
+    return ns["RESULT"]["entities"]
+
+
+def test_nr1_the_rehearsal_exports_load_with_semicolons_decimal_commas_two_encodings_and_excel(spark):
+    pytest.importorskip("openpyxl")
+    pytest.importorskip("pandas")
+    r = _rehearsal()
+    out = run_ipynb(spark, r.NOTEBOOK, r.CONNECT, "nr1a")
+    expected = r.rows()
+    for t, file_name in r.FILES.items():
+        loaded = {"file": file_name, "rows": len(expected[t])}
+        if t == "kunder":
+            loaded["read_as"] = "windows-1252"                  # not UTF-8: read again as windows-1252, and said so
+        assert out[t]["loaded"] == [loaded] and out[t]["refused"] == [] and out[t]["bronze_rows"] == len(expected[t]), t
+        got = spark.read.table(f"nr1a.{t}")
+        assert [(f.name, f.dataType.simpleString()) for f in got.schema.fields] == r.COLUMNS[t], t
+        want = sorted(tuple(float(v) if isinstance(v, r.Decimal) else v for v in row) for row in expected[t])
+        have = sorted(tuple(row) for row in got.collect())
+        assert len(have) == len(want)
+        for h, w in zip(have, want):
+            assert h == tuple(pytest.approx(x) if isinstance(x, float) else x for x in w), (t, h, w)
+    # the traps are in bronze as they were exported: the text keeps its leading zeros and its å, ä and ö
+    arts = {row[0] for row in spark.read.table("nr1a.artiklar").select("artikelnr").collect()}
+    assert {"000120", "004711", "4711"} <= arts and len(arts) == 60
+    names = [row[0] for row in spark.read.table("nr1a.kunder").select("kundnamn").collect()]
+    assert "Ågrens Mekaniska AB (påhittat)" in names and not [n for n in names if "�" in n or "Ã" in n]
+    benamning = {row[0] for row in spark.read.table("nr1a.artiklar").select("benamning").collect()}
+    assert 'Hydraulslang ½"' in benamning and "Svetstråd 1,0 mm" in benamning      # a quoted field; a comma inside a value
+    assert spark.read.table("nr1a.kunder").filter(f"kundnr = {r.DUPLICATE_CUSTOMER}").count() == 2
+
+
+def test_nr1_wrong_settings_refuse_the_files_with_the_reason_and_a_number_read_as_number_loses_the_zeros(spark):
+    r = _rehearsal()
+    # the comma as delimiter: every file is refused, and the reason names the separator the header holds
+    out = run_ipynb(spark, r.NOTEBOOK, r.CONNECT, "nr1b", extra='DELIMITER = ","; READ_EXCEL = False')
+    hint = "the header holds ';' and not ',': the file looks separated by ';'; set DELIMITER = ';'"
+    for t in ("artiklar", "orderhuvud", "orderrader"):          # values with a comma in them: rows of uneven length
+        assert out[t]["refused"] == [{"file": r.FILES[t], "why": hint}] and out[t]["bronze_rows"] == 0, t
+    assert out["kunder"]["refused"] == [{"file": "kunder.csv", "why": hint, "read_as": "windows-1252"}]
+    # without the decimal comma, the amounts are not numbers: refused whole, with counts per column
+    out = run_ipynb(spark, r.NOTEBOOK, r.CONNECT, "nr1c", extra="DECIMAL_COMMA = False; READ_EXCEL = False")
+    assert out["orderhuvud"]["refused"] == [{"file": "orderhuvud.csv",
+                                             "why": "value(s) that are not of the column's type: ordervarde (120)"}]
+    assert out["orderrader"]["refused"] == [{"file": "orderrader.csv",
+                                             "why": "value(s) that are not of the column's type: a_pris (319), belopp (319)"}]
+    # windows-1252 named outright gives the same rows as "auto"; UTF-8 named outright cannot read å, ä and ö in it
+    out = run_ipynb(spark, r.NOTEBOOK, r.CONNECT, "nr1d", extra='ENCODING = "windows-1252"; READ_EXCEL = False')
+    assert out["kunder"]["loaded"] == [{"file": "kunder.csv", "rows": 41, "read_as": "windows-1252"}]
+    assert "Ågrens Mekaniska AB (påhittat)" in [x[0] for x in spark.read.table("nr1d.kunder").select("kundnamn").collect()]
+    # article numbers read as a number: 004711 and 4711 become one key, and the zeros are gone
+    spec = cf.spec(cf.schema_from_files(r.CONNECT)[0], tables=["artiklar"], types={"artiklar": {"artikelnr": "bigint"}},
+                   csv={"delimiter": ";", "decimal_comma": True})
+    out = run(spark, spec, r.CONNECT, "nr1e")
+    assert out["artiklar"]["loaded"] == [{"file": "artiklar.csv", "rows": 60}]
+    numbers = [x[0] for x in spark.read.table("nr1e.artiklar").select("artikelnr").collect()]
+    assert len(set(numbers)) == 59 and numbers.count(4711) == 2 and 120 in numbers
+
+
+def test_nr1_windows_1252_reads_the_euro_sign_and_typographic_quotes(spark, tmp_path):
+    root = tmp_path / "connect"
+    (root / "kunder").mkdir(parents=True)
+    (root / "kunder" / "k.csv").write_bytes("kundnr;kundnamn;ort;land;kundkategori\r\n1;”Öst” – 5 €;Gävle;SE;A\r\n".encode("cp1252"))
+    spec = cf.spec(cf.schema_from_files(root)[0], csv={"delimiter": ";"})
+    out = run(spark, spec, root, "nr1f")
+    assert out["kunder"]["loaded"] == [{"file": "k.csv", "rows": 1, "read_as": "windows-1252"}]
+    assert spark.read.table("nr1f.kunder").collect()[0]["kundnamn"] == "”Öst” – 5 €"

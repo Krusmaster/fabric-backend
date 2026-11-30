@@ -36,7 +36,7 @@ def test_the_notebook_has_one_load_per_table_and_round_trips_as_a_fabric_noteboo
             ast.parse(code)
     params = {t.targets[0].id: ast.literal_eval(t.value) for t in ast.parse(cells[1][1]).body}
     assert params == {"CONNECT_FOLDER": "Files/connect", "BRONZE_SCHEMA": "bronze", "TABLE_FORMAT": "delta", "DELIMITER": ",",
-                      "ENCODING": "UTF-8", "DECIMAL_COMMA": False, "DATE_FORMAT": "", "TIMESTAMP_FORMAT": "", "ON_BAD_VALUE": "refuse",
+                      "ENCODING": "auto", "DECIMAL_COMMA": False, "DATE_FORMAT": "", "TIMESTAMP_FORMAT": "", "ON_BAD_VALUE": "refuse",
                       "READ_EXCEL": True, "LOCAL_FILES_ROOT": "/lakehouse/default"}
     entities = next(ast.literal_eval(n.value) for n in ast.parse(cells[2][1]).body
                     if isinstance(n, ast.Assign) and n.targets[0].id == "ENTITIES")
