@@ -902,7 +902,8 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
                             decisions=plan.get("decisions"), create=create, confirm=confirm,
                             sample=sample, options=options, review=review, picked=picked, suggested=suggested,
                             targets=_start_targets(workspace, source, schema, step, bool(sample), ctx),
-                            combine=combined, taken=taken, taken_error=taken_error)
+                            combine=combined, taken=taken, taken_error=taken_error,
+                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx))
     out["seq"] = kept.get("seq") or 0
     return json.dumps(out, indent=2)
 
@@ -919,6 +920,22 @@ def _start_taken(workspace: str, source: str, schema: str, step: str, sample: bo
         return list(_item_names(c["workspace"], ctx)), None
     except Exception as e:                                       # noqa: BLE001 - said on step 5, no Create offered
         return None, (str(e) or type(e).__name__).splitlines()[0][:200]
+
+
+def _start_flat(workspace: str, source: str, schema: str, step: str, sample: bool, ctx) -> bool:
+    """LS1 (XA1): on the dry run, Create and Done, whether the source is a lakehouse created without schemas (the REST
+    flag _resolve_source reads), where gold views cannot be built. False elsewhere, and when it cannot be read: the path
+    is then the one with the pipeline, as before."""
+    c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
+         "schema": (schema or "").strip() or None}
+    if sample or not all(c.values()) or _start_flow.current((step or "").strip().lower() or None, c) not in ("dry_run", "create", "done"):
+        return False
+    try:
+        headers = _headers(ctx)
+        item = _resolve_source(_workspace_id(c["workspace"], headers), c["source"], headers)
+    except Exception:                                            # noqa: BLE001 - not known: the usual path
+        return False
+    return item.get("type", "Lakehouse") == "Lakehouse" and item.get("schemas_enabled") is False
 
 
 def _start_latest(workspace: str, source: str, schema: str, sample: bool, ctx) -> dict:
@@ -2206,12 +2223,13 @@ def _ontology_inputs(workspace, source, schema, keys, confirmed, ctx):
     """The subset ontology.envelope takes as keyword arguments."""
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    return p, {k: info[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")}
+    return p, {**{k: info[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
+               "schemas_enabled": info.get("schemas_enabled")}             # LS1: a partition names its schema only with schemas
 
 
-def _ontology_summary(p, tables, lay: dict) -> dict:
+def _ontology_summary(p, tables, lay: dict, schemas_enabled: bool | None = None) -> dict:
     """The ontology's summary; WB2 (#54): when it reads the silver layer, which schema and where that came from."""
-    out = _ontology.summary(p, tables, silver_schema=lay["silver"])
+    out = _ontology.summary(p, tables, silver_schema=lay["silver"], schemas_enabled=schemas_enabled)
     if out.get("reads"):
         out["reads_schema"] = {"silver": lay["silver"], "from": lay["from"]["silver"], **({"note": lay["note"]} if lay.get("note") else {})}
     return out
@@ -2232,12 +2250,12 @@ def ontology_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Ontology
     lay = _layers(args, silver_schema, "", "", ctx, need=_combines(p, tables), which=("silver",))   # WB2 (#54)
     silver = lay["silver"]
     parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, **args)
-    _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver),
-                                                               _ontology.summary(p, tables, silver_schema=silver)))   # n170: the proposal on the card
+    _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
+                                                               _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the proposal on the card
     out = {
-        "summary": _ontology_summary(p, tables, lay),
-        "bindings": _ontology.bindings(p, args["item_name"], schema, tables, silver),
-        "ttl": _ontology.ontology_ttl(p, name, schema, tables, silver_schema=silver),
+        "summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]),
+        "bindings": _ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
+        "ttl": _ontology.ontology_ttl(p, name, schema, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"]),
         "definition_parts": parts,
         "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{args['workspace_id']}/ontologies",
                  "delegated_scope": "Item.ReadWrite.All", "body": _ontology.envelope(name, parts)},
@@ -2287,12 +2305,13 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
         at, refusal = _read_at(args, target_lakehouse, silver, ctx)
         if refusal:
             return refusal
-        args = {k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")}
+        args = {**{k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
+                "schemas_enabled": at.get("schemas_enabled")}
     parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
-    _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver),
-                                                               _ontology.summary(p, tables, silver_schema=silver)))   # n170: the dry run's picture
-    out = {"summary": _ontology_summary(p, tables, lay), "dry_run": dry_run,
+    _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
+                                                               _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
+    out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
                     "delegated_scope": "Item.ReadWrite.All", "workspace_role": "Contributor", "parts": list(parts),
@@ -3429,11 +3448,11 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
     accepted = _security_roles.accepted_columns(p, roles)     # BL46: an unknown role is refused before anything is read
-    if accepted and MODEL_ON_GOLD.get() and not tables:
+    og, no_gold = _gold_possible(MODEL_ON_GOLD.get(), info)     # LS1: no gold views on a lakehouse without schemas
+    if accepted and og and not tables:
         raise _p_error("roles: this model reads the gold views, which a role is not drafted on yet; build the model "
                              "without roles, or on the source tables (no gold views in the build).")
     read = _model_reads(workspace, source, schema, p, tables, ctx)          # n151: the calendar's range, whole-number quantities
-    og = MODEL_ON_GOLD.get()
     if (og and not tables) or (target_lakehouse or "").strip():
         on_silver = False
         lay = _layers(info, silver_schema, "", pipeline, ctx, need=_combines(p, tables), which=("silver",))   # WB2 (#54): the dry run's and Create's
@@ -3460,6 +3479,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     body = _semantic_model.envelope(draft["parts"], name, description=_marked(f"Created by Krusgraph from {source} ({schema})", p, schema))
     replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx))   # n221: where it is built
     out = {"replaces": replaces} if replaces else {}
+    if no_gold:
+        out["gold_left_out"] = no_gold
     if info.get("reads_at"):                                       # SM6: one line, where the model reads
         out["layers_to"] = f"model \u2192 {info['reads_at']} ({info['schema']})"
         try:
@@ -4262,6 +4283,18 @@ def _schemas_only(info: dict) -> str | None:
         "kind": "unsupported",
         "hint": "Create a lakehouse with Lakehouse schemas, add the tables to it as shortcuts and plan that lakehouse; or T-SQL views with create_views "
                 "for T-SQL views on the SQL analytics endpoint, which needs no schemas."}, indent=2)
+
+
+def _gold_possible(og: dict | None, info: dict) -> tuple[dict | None, str]:
+    """LS1 (C-14): a build's gold views (MODEL_ON_GOLD) go into the source lakehouse unless the build names a lakehouse
+    for them. A lakehouse created without schemas cannot hold materialized lake views, so there the model reads the
+    source tables instead of failing with the gold views' refusal. (og, "") when gold can be built; (None, why) when not."""
+    if not og or og.get("target_lakehouse") or og.get("gold_lakehouse"):
+        return og, ""
+    if info.get("item_kind", "Lakehouse") != "Lakehouse" or info.get("schemas_enabled", True):
+        return og, ""
+    return None, (f"{info.get('item_name')!r} was created without schemas, so it cannot hold the build's gold views "
+                  "(materialized lake views need Lakehouse schemas); the model reads the source tables instead.")
 
 
 def _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed, tables, show_personal_data, ctx,
@@ -5491,7 +5524,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     if parts is None:
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
-                                                                                 "item_kind", "schema", "sql_endpoint")})
+                                                                                 "item_kind", "schema", "sql_endpoint")},
+                                                         schemas_enabled=info.get("schemas_enabled"))
                     cmp = _verify.compare_ontology(parts, read(("ontologies", item["id"]), _item_definition_parts, ws, "ontologies",
                                                                item["id"], headers))
                     lines.append(_verify.line(kind, shown, cmp, state_check=_verify.ontology_state(shown, listing)))

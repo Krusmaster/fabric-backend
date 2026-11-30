@@ -86,6 +86,25 @@ BUILDS = (
     ("create_ontology", "ontology", "a Fabric IQ ontology"),
     ("create_data_agent", "agent", "a Fabric data agent with the plan as instructions"),
 )
+# LS1 (B-12, XA1 of the 13 November findings): a lakehouse created without schemas cannot hold materialized lake views,
+# so the gold views and the pipeline that runs them answer `unsupported` there. On such a source (the start tool reads
+# the lakehouse's REST flag) the path builds the silver notebook in their place; the rest is the same.
+FLAT_SWAP = {"create_pipeline": ("create_silver_notebook", "silver",
+                                 "a silver notebook: one row per key, references checked (no gold views: this lakehouse has no schemas)")}
+BUILDS_FLAT = tuple(FLAT_SWAP.get(t, (t, s_, w)) for t, s_, w in BUILDS)
+NO_GOLD = ("This lakehouse was created without schemas, so it cannot hold gold views (materialized lake views need "
+           "Lakehouse schemas): the silver notebook takes the pipeline's place, and the model reads the source tables.")
+
+
+def builds(c: dict | None = None) -> tuple:
+    """BUILDS, or BUILDS_FLAT on a lakehouse without schemas (c["flat"])."""
+    return BUILDS_FLAT if (c or {}).get("flat") else BUILDS
+
+
+def suggested_tools(c: dict | None = None) -> tuple:
+    return tuple(FLAT_SWAP[t][0] if (c or {}).get("flat") and t in FLAT_SWAP else t for t in SUGGESTED)
+
+
 # The data flow, as data_flow.COLUMNS draws it: bronze -> silver -> gold, the check last; the model, the API, the
 # ontology and the data agent read the source tables; the report reads the model.
 FLOW = (
@@ -95,6 +114,8 @@ FLOW = (
     "source tables -> ontology",
     "source tables -> data agent",
 )
+FLOW_FLAT = ("source tables (bronze) -> silver (one row per key, references checked), in one notebook; no gold views "
+             "(a lakehouse without schemas cannot hold them)",) + FLOW[1:]
 # WB12 (#72): the full sentence on the first card, then this line, which opens to the full sentence.
 HONEST_SHORT = "Only step 5 writes."
 # WB12 (#71): each rule code in words, once per card (infer.RULES says the same at length).
@@ -210,11 +231,12 @@ def base_name(source: str | None, schema: str | None) -> str:
     return out or "krusgraph"
 
 
-def build_names(source: str | None, schema: str | None, taken=None) -> dict[str, str]:
+def build_names(source: str | None, schema: str | None, taken=None, flat: bool = False) -> dict[str, str]:
     """{tool: proposed name}: <stem>_pipeline, <stem>_model, ... SC1: with `taken` (the workspace's item names) a name an
-    item already has moves to <name>_2, <name>_3 ..., as the build card does, so nothing that exists is overwritten."""
+    item already has moves to <name>_2, <name>_3 ..., as the build card does, so nothing that exists is overwritten.
+    LS1: `flat` (a lakehouse without schemas) names the silver notebook in the pipeline's place."""
     stem = base_name(source, schema)
-    out = {tool: f"{stem}_{suffix}" for tool, suffix, _ in BUILDS}
+    out = {tool: f"{stem}_{suffix}" for tool, suffix, _ in builds({"flat": flat})}
     if taken:
         from .mcp_apps_build import free_name
         used = {str(t) for t in taken}
@@ -224,12 +246,12 @@ def build_names(source: str | None, schema: str | None, taken=None) -> dict[str,
     return out
 
 
-def renamed_lines(source: str | None, schema: str | None, taken, tools=None) -> list[str]:
+def renamed_lines(source: str | None, schema: str | None, taken, tools=None, flat: bool = False) -> list[str]:
     """SC1: one plain line per suggested name that moved to _2, _3 ... because the name before it is taken."""
     if not taken:
         return []
     from .mcp_apps_build import name_why
-    base, names = build_names(source, schema), build_names(source, schema, taken)
+    base, names = build_names(source, schema, flat=flat), build_names(source, schema, taken, flat)
     return [w for t in (tools or names) if (w := name_why(base[t], names[t], taken))]
 
 
@@ -415,7 +437,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
           create: list | None = None, confirm: bool = False, sample: bool = False, options: dict | None = None,
           review: dict | None = None, picked: list | None = None, suggested: dict | None = None,
           targets: dict | None = None, combine: dict | None = None, taken: list | None = None,
-          taken_error: str | None = None) -> dict:
+          taken_error: str | None = None, flat: bool = False) -> dict:
     """The stepper's answer (see the module docstring). Pure: no Fabric, no SQL. `options` (WB12, #76) is what the
     start tool read for a choosing stage: {step, items: [{name, hint?, tables?}]} or {step, error}. `review` (WB13, #66)
     is review_plan's file with the checks counted, built by the start tool for Check and Decide, or {error}. `picked`
@@ -429,6 +451,8 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
         c["taken_error"] = str(taken_error)[:200]
     if isinstance(targets, dict) and targets.get("silver") and targets.get("gold") and not c["sample"]:
         c["targets"] = {"silver": str(targets["silver"]), "gold": str(targets["gold"])}       # SM6: one lakehouse per layer
+    if flat and not c.get("targets") and not c["sample"]:  # LS1: no gold views in a lakehouse without schemas
+        c["flat"] = True
     if c["sample"]:
         return _sample(step, c, run=bool(confirm))
     now = current(step, c)
@@ -437,7 +461,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
     n = KEYS.index(key) + 1
     out = {"flow": PROMPT_TITLE, "step": {"n": n, "of": len(STEPS), "key": key, "title": title, "does": does,
                                           "short": SHORT[key]},
-           "stage": now, "who": WHO[key], "path": _path(key), "chosen": {k: v for k, v in c.items() if v and k not in ("sample", "targets", "taken", "taken_error")}}
+           "stage": now, "who": WHO[key], "path": _path(key), "chosen": {k: v for k, v in c.items() if v and k not in ("sample", "targets", "taken", "taken_error", "flat")}}
     out["done_line"] = _finished(out["path"])
     actions: list[dict] = []
     nxt = _next_key(now) if now not in CHOOSE else None
@@ -543,9 +567,11 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
                 out["review_error"] = str(review["error"])[:200]
             actions.append(_call("Record my decisions", "review_plan", args))
     elif now == "dry_run":
-        names = build_names(c["source"], c["schema"], c.get("taken"))
+        names = build_names(c["source"], c["schema"], c.get("taken"), bool(c.get("flat")))
         out["say"] = "One tap dry-runs everything. Nothing is created."
-        moved = renamed_lines(c["source"], c["schema"], c.get("taken"))
+        if c.get("flat"):                                  # LS1: one sentence on why gold is left out
+            out["no_gold"] = NO_GOLD
+        moved = renamed_lines(c["source"], c["schema"], c.get("taken"), flat=bool(c.get("flat")))
         if moved:                                          # SC1: a taken name moved to _2, said plainly
             out["renamed"] = moved
         if c.get("targets"):                               # SM6: where the build writes, in one line
@@ -556,26 +582,28 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
             out["say"] = f"One tap dry-runs everything over both sources: {combine['accepted']['customers']} customers in one dim_customer."
         elif isinstance(combine, dict) and combine.get("proposed"):
             out["combined"] = "No match accepted: each source is built apart. Accept the match on Decide to combine them."
-        out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in BUILDS]
-        out["data_flow"] = list(FLOW)
+        out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c)]
+        out["data_flow"] = list(FLOW_FLAT if c.get("flat") else FLOW)
         runs = []
-        for t, _, w in BUILDS:
+        for t, _, w in builds(c):
             if t == "create_report":
                 continue
             args = {**_build_args(c, t), "name": names[t]}
-            label = {"create_pipeline": "Dry run: silver and gold", "create_semantic_model": "Dry run: semantic model",
+            label = {"create_pipeline": "Dry run: silver and gold", "create_silver_notebook": "Dry run: silver",
+                     "create_semantic_model": "Dry run: semantic model",
                      "create_data_agent": "Dry run: data agent", "create_backend": "Dry run: API for GraphQL",
                      "create_ontology": "Dry run: ontology"}.get(t, f"Dry run: {w}")
             a = _call(label, t, args, kind="dry_run")
             a["more"] = True                               # SM2: one button runs them all; each one under Details
             actions.append(a)
-            if t in SUGGESTED:
+            if t in suggested_tools(c):
                 runs.append({k: a[k] for k in ("label", "tool", "arguments", "name") if k in a})
         everything = _call("Dry run everything", runs[0]["tool"], runs[0]["arguments"], kind="dry_run")
         everything.update({"kind": "dry_run_all", "primary": True, "runs": runs,
                            "say": "Dry run everything: " + "; ".join(f"{r['tool']} as a dry run with "
                                                                     f"{_shown(r['arguments'])}" for r in runs) + ".",
-                           "ask": "Dry run the silver and gold pipeline, the semantic model and the data agent."})
+                           "ask": ("Dry run the silver notebook, the semantic model and the data agent." if c.get("flat") else
+                                   "Dry run the silver and gold pipeline, the semantic model and the data agent.")})
         actions.insert(0, everything)
         out["needs"] = _settings_line([r["tool"] for r in runs])               # BL40: tenant settings, never blocks
         out["access"] = _access_line()                     # BL54: roles proposed, labels read; nothing written
@@ -753,7 +781,7 @@ def _made_names(c: dict, create: list | None) -> dict[str, str]:
     """SC1: {tool: name} of the names confirmed on step 5 (they travel to the closing step in `create`), matched to their
     tool by the stem's suffix (<stem>_model, <stem>_model_2 ...); the plain names for the rest."""
     import re
-    names = build_names(c["source"], c["schema"])
+    names = build_names(c["source"], c["schema"], flat=bool(c.get("flat")))
     for x in create or []:
         for t, n in names.items():
             if str(x) == n or re.fullmatch(re.escape(n) + r"_[0-9]+", str(x)):
@@ -766,8 +794,8 @@ def _closing(c: dict, create: list | None = None) -> dict:
     the schedule's draft (schedules.draft) and creates nothing. SC1: it lists what was made: the confirmed names that
     are in the workspace now (the start tool reads its item names), and the ones that are not, plainly."""
     names = _made_names(c, create)
-    pipe = names["create_pipeline"]
-    preview = _schedule_preview(names)
+    pipe = names.get("create_pipeline")                  # LS1: none on a lakehouse without schemas: nothing to schedule
+    preview = _schedule_preview(names) if pipe else None
     asked = [str(x) for x in create or []]
     made: dict = {}
     if asked and isinstance(c.get("taken"), list):
@@ -783,27 +811,28 @@ def _closing(c: dict, create: list | None = None) -> dict:
                          "url": FABRIC_URL, "primary": True, "say": f"Open Fabric ({FABRIC_URL}).",
                          "ask": f"Open {c['workspace']} in Fabric."},
                         {**_call("Add a source", TOOL, {"workspace": c["workspace"], "step": "source"}),
-                         "ask": f"Add another source in {c['workspace']}."},
-                        {"kind": "chat", "label": "Schedule it", "who": "builder", "tool": TOOL, "arguments": {},
-                         "say": f"Schedule {pipe} daily at {preview['at']} {preview['time_zone']}; the model refreshes as its last step. Nothing is created yet.",
-                         "ask": f"Schedule {pipe} to run every day.", "schedule": preview}]}
+                         "ask": f"Add another source in {c['workspace']}."}]
+            + ([{"kind": "chat", "label": "Schedule it", "who": "builder", "tool": TOOL, "arguments": {},
+                 "say": f"Schedule {pipe} daily at {preview['at']} {preview['time_zone']}; the model refreshes as its last step. Nothing is created yet.",
+                 "ask": f"Schedule {pipe} to run every day.", "schedule": preview}] if pipe else [])}
 
 
 def _create(c: dict, create: list | None, confirm: bool) -> dict:
     """Step 9: the creating calls with dry_run=false, only for names the dry run showed and only with confirm=true.
     SC1: the names are free in the workspace (build_names with its item names), the API for GraphQL and the ontology are
     offered unticked (`optional`), and without the item names no Create button is offered: nothing is overwritten."""
-    names = build_names(c["source"], c["schema"], c.get("taken"))
+    names = build_names(c["source"], c["schema"], c.get("taken"), bool(c.get("flat")))
     by_name = {v: k for k, v in names.items()}
     asked = [str(x) for x in (create or [])]
     unknown = [x for x in asked if x not in by_name]
     if not asked or unknown or not confirm:
         # WB15 (item 11): never a dead end: the names are suggested and one button confirms them
-        suggest = [x for x in asked if x in by_name] or [names[t] for t in SUGGESTED]
+        suggest = [x for x in asked if x in by_name] or [names[t] for t in suggested_tools(c)]
         confirm_args = {**_start_args(c, "create"), "create": suggest, "confirm": True}
         why = (f"Not in the dry run: {', '.join(unknown)}. " if unknown else "")
-        optional = [{"tool": t, "name": names[t], "what": w} for t, _, w in BUILDS if t in OPTIONAL and names[t] not in suggest]
-        moved = renamed_lines(c["source"], c["schema"], c.get("taken"), [by_name[x] for x in suggest] + [o["tool"] for o in optional])
+        optional = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c) if t in OPTIONAL and names[t] not in suggest]
+        moved = renamed_lines(c["source"], c["schema"], c.get("taken"), [by_name[x] for x in suggest] + [o["tool"] for o in optional],
+                              bool(c.get("flat")))
         return {"needs_confirmation": True, "would_create": [{"tool": by_name[x], "name": x} for x in suggest],
                 "suggested": suggest, **({"optional": optional} if optional else {}),
                 **({"renamed": moved} if moved else {}),
@@ -816,7 +845,7 @@ def _create(c: dict, create: list | None, confirm: bool) -> dict:
                 "actions": [{**_call("Confirm these names", TOOL, confirm_args), "kind": "confirm", "primary": True,
                              "ask": "Yes, use the names " + ", ".join(suggest) + "."},
                             {**_call("Back to the dry run", TOOL, _start_args(c, "dry_run")), "secondary": True}]}
-    ordered = [t for t, _, _ in BUILDS if names[t] in asked]
+    ordered = [t for t, _, _ in builds(c) if names[t] in asked]
     if c.get("taken_error"):                     # SC1: a name may be taken: no Create from here, said plainly
         return {"needs_confirmation": True, "would_create": [{"tool": t, "name": names[t]} for t in ordered],
                 "names_unread": c["taken_error"],

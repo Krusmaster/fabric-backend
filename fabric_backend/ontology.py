@@ -89,18 +89,32 @@ def _ident(s: str) -> str:
     return s if s[0].isalpha() else "x_" + s
 
 
-def _carry(plan: Plan, tables: list[str] | None, schema: str = "dbo", item_kind: str = "Lakehouse", silver_schema: str | None = None):
+def _carry(plan: Plan, tables: list[str] | None, schema: str = "dbo", item_kind: str = "Lakehouse", silver_schema: str | None = None,
+           schemas_enabled: bool | None = None):
     """n226: (plan, layer, schema, prefix) as the ontology reads it. When a relationship needs a composite key
     (combined_keys.py), the plan with one combined key column per composite key and link, read from the silver layer
     the silver step writes them into (silver_schema, WB2: the pipeline's, else "silver"); otherwise the plan itself, the
-    source schema and no prefix, exactly as before."""
+    source schema and no prefix, exactly as before. LS1: `schemas_enabled` (the source's REST flag) decides whether
+    the silver layer is a schema or a prefix; None guesses it as the semantic model draft does."""
     from . import combined_keys as _combined
     carried, combined = _combined.carry(plan, tables)
-    lay = _combined.layer({"schema": schema, "item_kind": item_kind, "silver_schema": silver_schema}, combined)
+    lay = _combined.layer({"schema": schema, "item_kind": item_kind, "silver_schema": silver_schema,
+                           "schemas_enabled": schemas_enabled}, combined)
     if not lay:
         return plan, None, schema, ""
     lay["columns"] = _combined.describe(combined)
     return carried, lay, lay["schema"] or schema, lay["prefix"]
+
+
+def with_schema_name(schema: str, item_kind: str = "Lakehouse", schemas_enabled: bool | None = None, lay: dict | None = None) -> bool:
+    """LS1 (B-12): whether a Direct Lake partition names its schema. A lakehouse created without schemas keeps its tables
+    directly under Tables/, so the partition has entityName only; one created with schemas (REST: defaultSchema present)
+    names it, dbo included. Without the flag, a lakehouse's dbo is taken as "no schemas" (semantic_model.draft's rule)."""
+    if lay:
+        return bool(lay["schemas_enabled"])
+    if schemas_enabled is not None:
+        return bool(schemas_enabled)
+    return not (item_kind == "Lakehouse" and (schema or "dbo").lower() == "dbo")
 
 
 def _model(plan: Plan, tables: set[str] | None):
@@ -122,9 +136,11 @@ def _type_of(t, col: str) -> str:
     return "string"
 
 
-def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = None, silver_schema: str | None = None) -> dict:
+def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = None, silver_schema: str | None = None,
+            schemas_enabled: bool | None = None) -> dict:
     """What the ontology will contain and what needs a hand in the portal."""
-    plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema)
+    plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema,
+                             schemas_enabled=schemas_enabled)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
@@ -155,16 +171,18 @@ def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = No
 
 
 def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str] | None = None,
-             silver_schema: str | None = None) -> list[dict]:
-    """The checklist for binding in the portal (or for reading the definition): one entry per entity type."""
-    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema)
+             silver_schema: str | None = None, schemas_enabled: bool | None = None) -> list[dict]:
+    """The checklist for binding in the portal (or for reading the definition): one entry per entity type. LS1: on a
+    lakehouse without schemas the table is named without a schema, as the lakehouse lists it."""
+    plan, lay, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
+    at = f"{schema}." if with_schema_name(schema, "Lakehouse", schemas_enabled, lay) else ""
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
     out = []
     for t, key, cols, rule in model:
         out.append({
-            "entity_type": entity_name(t.name), "table": f"{schema}.{prefix}{t.name}", "source": source_name,
+            "entity_type": entity_name(t.name), "table": f"{at}{prefix}{t.name}", "source": source_name,
             "key": key, "key_rule": rule or "K3", "key_columns": cols,
             "properties": [{"name": c.name, "column": c.name, "type": prop_type(c.data_type)[1], "source_type": c.data_type} for c in t.columns],
             "relationships": [{"name": _entity_relationship_name(r, plan), "to": entity_name(r.target), "from_columns": r.source_cols,
@@ -176,15 +194,17 @@ def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str
 
 def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
                    schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None, namespace: str = "default",
-                   silver_schema: str | None = None) -> dict[str, str]:
-    """The item definition as {part path: text}. Generation 2 (TMDL)."""
+                   silver_schema: str | None = None, schemas_enabled: bool | None = None) -> dict[str, str]:
+    """The item definition as {part path: text}. Generation 2 (TMDL). LS1: a partition names its schema only on a source
+    with schemas (with_schema_name)."""
     if namespace != "default":
         # B2: Learn's ontology definition (read 15 November 2026) says namespaces/default.tmdl is required and referenced
         # by `ref namespace default`, and an unqualified entities/{name}.tmdl is an entity in the default namespace,
         # which is what this writer makes. Another namespace would need `{namespace}#{name}` paths; not written yet.
         raise ValueError(f"only the default namespace is written (asked: {namespace!r})")
     check_tables(plan.schema, tables)
-    plan, _, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema)
+    plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
+    schema_line = [f"\t\t\tschemaName: {schema}"] if with_schema_name(schema, item_kind, schemas_enabled, lay) else []
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     if not model:
@@ -222,7 +242,7 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
             lines += [f"\tcolumn {_tmdl(c.name)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
                       f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {c.name}", ""]
         lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {prefix}{t.name}",
-                  f"\t\t\tschemaName: {schema}", f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
+                  *schema_line, f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind), ("ONT_ItemName", item_name),
                      ("ONT_SqlEndpoint", sql_endpoint), ("ONT_SqlDatabase", item_name)):
             if v:
@@ -271,11 +291,12 @@ _XSD = {"int64": "xsd:integer", "double": "xsd:double", "dateTime": "xsd:dateTim
 
 
 def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] | None = None, base: str = "",
-                 silver_schema: str | None = None) -> str:
+                 silver_schema: str | None = None, schemas_enabled: bool | None = None) -> str:
     """Turtle for the portal's Import ontology (an empty item): classes, datatype properties, object properties, with
     the rule in every description and the table in the class description. Bindings are not part of a TTL import."""
     check_tables(plan.schema, tables)
-    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema)
+    plan, lay, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
+    at = f"{schema}." if with_schema_name(schema, "Lakehouse", schemas_enabled, lay) else ""
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
@@ -289,7 +310,7 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
         e = entity_name(t.name)
         keytxt = f"key {'+'.join(cols)} ({rule})" if cols else "no key (K3)"
         out += [f":{e} a owl:Class ;", f"    rdfs:label {_ttl_str(e)} ;", f"    skos:altLabel {_ttl_str(t.name)} ;",
-                f"    rdfs:comment {_ttl_str(f'Table {schema}.{prefix}{t.name}; {keytxt}.')} .", ""]
+                f"    rdfs:comment {_ttl_str(f'Table {at}{prefix}{t.name}; {keytxt}.')} .", ""]
         for c in t.columns:
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
             out += [f":{e}__{_ident(c.name)} a owl:DatatypeProperty ;", f"    rdfs:label {_ttl_str(c.name)} ;", f"    rdfs:domain :{e} ;",
@@ -415,16 +436,17 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
 
 
 def ontology_files(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
-                   schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None) -> dict[str, str]:
+                   schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None,
+                   schemas_enabled: bool | None = None) -> dict[str, str]:
     """Everything as files under ontology/<name>/: the definition parts, the TTL, the bindings and a README."""
     parts = ontology_parts(plan, name, workspace_id=workspace_id, item_id=item_id, item_name=item_name, item_kind=item_kind,
-                           schema=schema, sql_endpoint=sql_endpoint, tables=tables)
+                           schema=schema, sql_endpoint=sql_endpoint, tables=tables, schemas_enabled=schemas_enabled)
     folder = f"ontology/{_ident(name)}"
     files = {f"{folder}/definition/{p}": text for p, text in parts.items()}
-    files[f"{folder}/{_ident(name)}.ttl"] = ontology_ttl(plan, name, schema, tables)
+    files[f"{folder}/{_ident(name)}.ttl"] = ontology_ttl(plan, name, schema, tables, schemas_enabled=schemas_enabled)
     files[f"{folder}/{_ident(name)}.rdf"] = ontology_rdfxml(plan, name, schema, tables)
-    files[f"{folder}/bindings.json"] = json.dumps(bindings(plan, item_name, schema, tables), indent=2) + "\n"
-    files[f"{folder}/README.generated.md"] = _readme(name, summary(plan, tables, schema), workspace_id)
+    files[f"{folder}/bindings.json"] = json.dumps(bindings(plan, item_name, schema, tables, schemas_enabled=schemas_enabled), indent=2) + "\n"
+    files[f"{folder}/README.generated.md"] = _readme(name, summary(plan, tables, schema, schemas_enabled=schemas_enabled), workspace_id)
     return files
 
 

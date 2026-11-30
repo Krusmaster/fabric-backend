@@ -53,7 +53,7 @@ from . import start_flow
 
 CARD_URI = "ui://krusgraph/start-card.html"
 READS = ("list_workspaces", "list_sources", "plan_backend", "validate_plan", "review_plan")
-ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS}}
+ALLOWED = {start_flow.TOOL: "call", **{t: "call" for t in READS}, **{t: "build" for t, _, _ in start_flow.BUILDS + start_flow.BUILDS_FLAT}}
 
 
 def tool_meta(on: bool | None = None) -> dict | None:
