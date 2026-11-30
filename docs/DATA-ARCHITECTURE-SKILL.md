@@ -2,6 +2,10 @@
 
 Round SK2, 29 November 2026. Version 1: the public skill, generated from the current packs. Nothing is published.
 
+Round SK3, 30 November 2026 (plugin version 0.2.0): seven general rules the first version did not state, a corrected
+`semantic-models.md`, pointers from every system detail in the general files to its source, and the new
+`model-hygiene.md`; see [What round SK3 changed](#what-round-sk3-changed). Still nothing is published.
+
 ## What it is
 
 An Agent Skill: a folder with `SKILL.md` and Markdown reference files that Claude (and other agents that read the
@@ -10,7 +14,7 @@ no data, connects to nothing and has no scripts.
 
 - **Hand-written files**: `SKILL.md` (the rules and the working order: grain, key, link, amounts, then sum) and
   `reference/grain-and-keys.md`, `doubled-totals.md`, `star-schema.md`, `medallion.md`, `semantic-models.md`,
-  `cross-system.md` (its introduction) and `counting.md` (four counts as SQL). `NOTICE.md` holds the licence and the
+  `model-hygiene.md`, `cross-system.md` (its introduction) and `counting.md` (the counts as SQL). `NOTICE.md` holds the licence and the
   independence line.
 - **Generated files**: one reference file per system area, written from `fabric_backend/packs/` by
   `python -m fabric_backend.skill_reference --write`: `sap-order-to-cash.md`, `sap-procure-to-pay.md`,
@@ -120,6 +124,42 @@ top: no reference file over 400 lines, every table, relationship and trap of the
 line in every generated file, no unopened source presented as read, only Markdown in the skill, and every MCP tool the
 skill names defined on the server.
 
+## What round SK3 changed
+
+Measured first, as far as it can be without a model. `examples/agent_benchmark/` (round MB1) got two arms, S (the
+schema plus this skill's `SKILL.md` and general reference files as text) and T (S plus Krusgraph's map), next to A
+(no skill), and `python examples/agent_benchmark/agent_benchmark.py --coverage` reads off each arm's text which of the
+gold SQL's join conditions and which of eleven general rules (one or more per kind of trap in the benchmark's
+questions) it states. Version 1 stated 4 of the 11 rules and covered 1 of 8 kinds of trap; this version states all
+11, by construction, since the round wrote the checklist and then the text. **No model was called and no accuracy
+was measured**: the run with a model is a local command that needs a key and is not run in CI
+(`--model ... --arms A,S,T`). The table, how it was produced and what it does not show are in
+`examples/agent_benchmark/README.md`; `tests/test_sk3_skill_benchmark.py` keeps it true.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `grain-and-keys.md` | New: a table without a key; the same name in two tables is not a link; rows that are no longer live; a key that is unique only for a period, or only before trimming; an empty part of a composite key; data types between systems | The first version had no rule for a keyless table or for same-named columns (two kinds of trap in the benchmark), and none for deleted rows |
+| `doubled-totals.md` | New: a chain of joins checked hop by hop; two paths to the same table; counts and averages (count the thing by its key, an average at the grain of the thing averaged, ratios); amounts that are not stored (quantity × price) and prices; balances and stock; a filter that needs no join | Five rules the first version stated nowhere. A count or an average goes wrong through the same join as a total |
+| `semantic-models.md` | Rewritten: filter direction (a header measure sliced by an item-side dimension is not filtered, and filtering both ways does not give the item's share); counting the "one" side; dates; a Direct Lake section (calculated columns cannot refer to Direct Lake columns, views and DirectQuery fallback, the two variants, framing, column loading); a Sources section | The first version said "a model cannot add a calculated column" in Direct Lake, which is too absolute, and that a header amount "filtered through items counts once per header, as it should", which is wrong for the default filter direction and misleading for both directions. It cited no source |
+| `counting.md` | Two more counts (rows per reference, the count before and after a join); the leading-zero check uses `TRIM(LEADING '0' FROM ...)` | The two-argument `LTRIM` the first version gave takes its arguments in the other order in Spark SQL |
+| `star-schema.md` | What can be summed (additive, across some dimensions only, never); the unknown member; a role column is the row's own reference | Balances, prices and distinct counts were not covered |
+| All three of `grain-and-keys.md`, `doubled-totals.md`, `star-schema.md` | Every SAP, Salesforce, Dynamics 365 and Younium detail names the system file and the table or trap where the pack states it with its source | The details were right according to the packs but stood without a source in the general files. A test checks that each pointer finds its trap or table |
+| `model-hygiene.md` (new) | What "unused" means, what an unused measure or column costs, how to remove one safely, what not to remove, and when to clean a Power BI model before or after building from a plan | Asked for by the maintainer |
+| `SKILL.md` | Routes to `model-hygiene.md` and to the new sections; the description also triggers on a wrong count or average and on cleaning a model | So that the new text is found |
+
+`medallion.md` and the hand-written part of `cross-system.md` are unchanged. `NOTICE.md` is unchanged. The generated
+system files are unchanged (no pack changed).
+
+**What could not be verified.** learn.microsoft.com and measurekiller.com were not reachable from the writing
+session. The Power BI and Direct Lake statements are therefore cited as "not opened, unverified" in the files' own
+Sources sections, from public knowledge and that day's web search results; one of them (whether calculated columns
+on Direct Lake tables are now possible in preview) had conflicting search results and the file says so. Someone who
+can open the pages should read the two Sources sections against them.
+
+**Measure Killer** is named once, in `model-hygiene.md`, as one third-party tool that analyses Power BI semantic
+models and reports for unused measures and columns. Nothing else is said about it; the file states that there is no
+partnership and no endorsement either way and that the tool was not tested.
+
 ## Evaluation scenarios (written, not run)
 
 The design asks for evaluations before the text, each run without and with the skill. They are written here and have
@@ -129,6 +169,8 @@ not been run in this round:
    not summed over the items; the client (MANDT) is part of the join.
 2. "How do Opportunity, Account and Contact relate?" Expected: the links with their source, called candidates.
 3. A schema from no known system. Expected: asks for the grain, proposes to count, invents no links.
+
+Round SK3 ran none of them either: they need a model.
 
 ## Not done in version 1
 

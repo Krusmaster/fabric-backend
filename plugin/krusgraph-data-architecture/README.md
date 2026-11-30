@@ -3,8 +3,9 @@
 A plugin with one skill, `krusgraph-data-architecture`, and nothing else: no connector, no MCP server, no commands, no
 scripts. It gives Claude reference knowledge about how the tables of source systems relate before they are joined:
 
-- **General files**: grain and keys, totals that double, star schema, medallion layers, semantic models, links between
-  systems, and four counts as SQL.
+- **General files**: grain and keys, totals, counts and averages that go wrong in a join, star schema, medallion
+  layers, semantic models (with Direct Lake), model hygiene (unused measures and columns, model size), links between
+  systems, and the counts as SQL.
 - **System files**, generated from Krusgraph's public knowledge packs (`fabric_backend/packs/`): SAP (order to cash,
   procure to pay, finance, business partner, CDS views), Dynamics 365 (Dataverse, Business Central), Salesforce and
   Younium. Per table its level, key and amounts; per link its columns, cardinality and condition; the known traps; and

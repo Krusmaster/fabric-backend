@@ -1,4 +1,4 @@
-# Counting: four checks on the rows
+# Counting: checks on the rows
 
 Each check returns counts only. Replace the table and column names; for a composite key, list every key column. The
 SQL is plain ANSI and runs, with small changes, on most engines (T-SQL, Spark SQL, PostgreSQL).
@@ -27,7 +27,9 @@ LEFT JOIN parent p ON p.k1 = c.r1 AND p.k2 = c.r2
 WHERE  c.r1 IS NOT NULL AND c.r2 IS NOT NULL;
 ```
 
-An empty reference is not an orphan; it means "no reference". In SAP a blank or all-zero value usually means the same.
+An empty reference is not an orphan; it means "no reference". In SAP a blank or all-zero value usually means the same
+(the SAP system files say so on each link it applies to). Count the empty and the blank references as their own figure,
+so that "no orphans" is not read as "every row has a parent".
 
 ## 3. Multiple matches: references that find more than one row
 
@@ -50,6 +52,31 @@ SELECT (SELECT SUM(amount) FROM header)                        AS before_join,
 
 If `after_join` is larger, the join repeats the header amount. Sum at the amount's own grain first.
 
+## 5. Rows per reference: the direction of a hop
+
+```sql
+SELECT MAX(n) AS most_rows_per_reference,
+       SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) AS references_with_several_rows
+FROM  (SELECT r1, r2, COUNT(*) AS n FROM child GROUP BY r1, r2) d;
+```
+
+`most_rows_per_reference` above 1 means the hop from parent to child goes from one to many: an amount on the parent
+is repeated after it. Run it for each hop of a chain of joins.
+
+## 6. The count before and after the join
+
+```sql
+SELECT (SELECT COUNT(*) FROM header)                           AS things,
+       (SELECT COUNT(*) FROM header h JOIN item i
+               ON i.k1 = h.k1 AND i.k2 = h.k2)                 AS joined_rows,
+       (SELECT COUNT(*) FROM (SELECT DISTINCT h.k1, h.k2 FROM header h JOIN item i
+               ON i.k1 = h.k1 AND i.k2 = h.k2) d)              AS things_after_join;
+```
+
+`joined_rows` counts items. `things_after_join` counts the headers that have at least one item; when it is lower
+than `things`, the inner join dropped headers without items. With a single key column,
+`COUNT(DISTINCT h.k1)` gives the same figure.
+
 ## Format checks between systems
 
 Before counting a link between two systems, count how many values are found as they are, and how many after removing
@@ -58,11 +85,14 @@ leading zeros:
 ```sql
 SELECT (SELECT COUNT(*) FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.id = a.id)) AS found_as_is,
        (SELECT COUNT(*) FROM a WHERE EXISTS (SELECT 1 FROM b
-               WHERE LTRIM(b.id, '0') = LTRIM(a.id, '0')))                  AS found_without_leading_zeros;
+               WHERE TRIM(LEADING '0' FROM b.id) = TRIM(LEADING '0' FROM a.id))) AS found_without_leading_zeros;
 ```
 
-`LTRIM` with a second argument exists in PostgreSQL, Spark SQL and SQL Server 2022 and later; elsewhere cast numeric
-text to a number on both sides instead. Do the same with `UPPER` and `TRIM` for case and spaces.
+`TRIM(LEADING ... FROM ...)` is the ANSI form and is documented for PostgreSQL, Spark SQL and SQL Server 2022 and
+later; try it on one value first. A two-argument `LTRIM` is not portable: PostgreSQL and SQL Server take the text
+first and the characters second, Spark SQL the characters first. Where neither works, cast numeric text to a number on
+both sides instead. A value of only zeros becomes empty text; decide whether that is a key or "no reference". Do the
+same with `UPPER` and `TRIM` for case and spaces.
 
 ## With Krusgraph
 

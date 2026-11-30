@@ -1,6 +1,6 @@
 ---
 name: krusgraph-data-architecture
-description: Explains how the tables of source systems relate before they are joined - grain, keys, the links between tables in SAP, Dynamics 365, Salesforce and Younium, header and item amounts, and joins that double a total. Use when the user joins or models ERP or CRM tables, builds a star schema, a medallion layer or a semantic model, or asks why a total is too high. Every link it gives is a candidate from a public source, to be counted against the rows. Knowledge only - it reads no data; running the Krusgraph connector or command line is covered by their own skills.
+description: Explains how the tables of source systems relate before they are joined - grain, keys, the links between tables in SAP, Dynamics 365, Salesforce and Younium, header and item amounts, and joins that double a total. Use when the user joins or models ERP or CRM tables, builds a star schema, a medallion layer or a semantic model, asks why a total, a count or an average is wrong, or cleans unused measures and columns out of a Power BI model. Every link it gives is a candidate from a public source, to be counted against the rows. Knowledge only - it reads no data; running the Krusgraph connector or command line is covered by their own skills.
 ---
 
 # How source-system tables relate
@@ -8,7 +8,7 @@ description: Explains how the tables of source systems relate before they are jo
 This skill is reference knowledge. It reads no data and runs nothing. It holds:
 
 - **General files**, written by hand: grain and keys, totals that double, star schema, medallion layers, semantic
-  models, links between systems, and how to count.
+  models, model hygiene, links between systems, and how to count.
 - **System files**, generated from Krusgraph's public knowledge packs: per table its level, key and amounts; per link
   its columns, cardinality and whether it applies to every row; known traps; and the source of each claim.
 
@@ -37,7 +37,12 @@ Before anything is summed across a join:
    its currency.
 5. **Sum.** Sum each amount at its own grain first; join the result afterwards.
 
-The four counts are written as SQL in [reference/counting.md](reference/counting.md).
+The same order holds for a count or an average: count the thing by its key, not the joined rows, and take an average
+at the grain of the thing averaged. A column name is not a link: the same name in two tables can mean two things,
+and with two paths to a table the row's own reference is the one to follow
+([reference/doubled-totals.md](reference/doubled-totals.md)).
+
+The counts are written as SQL in [reference/counting.md](reference/counting.md).
 
 ## Which statement wins
 
@@ -59,11 +64,12 @@ General files. Read the one that matches the question:
 
 | File | Read when |
 | --- | --- |
-| [reference/grain-and-keys.md](reference/grain-and-keys.md) | Deciding what a row is, which columns form the key, or whether two systems' numbers are the same key |
-| [reference/doubled-totals.md](reference/doubled-totals.md) | A total is too high, or a header amount meets item rows in a join |
+| [reference/grain-and-keys.md](reference/grain-and-keys.md) | Deciding what a row is, which columns form the key, what to do with a table without a key or with same-named columns, or whether two systems' numbers are the same key |
+| [reference/doubled-totals.md](reference/doubled-totals.md) | A total, a count or an average is wrong after a join, a header amount meets item rows, a chain of joins, two paths to one table, or an amount that is quantity times price |
 | [reference/star-schema.md](reference/star-schema.md) | Designing facts and dimensions, roles such as sold-to and bill-to, history, many-to-many |
 | [reference/medallion.md](reference/medallion.md) | Deciding what belongs in bronze, silver and gold, and what happens to rows that fail a check |
-| [reference/semantic-models.md](reference/semantic-models.md) | Building a Power BI semantic model or another layer with one relationship path and one column per side |
+| [reference/semantic-models.md](reference/semantic-models.md) | Building a Power BI semantic model or another layer with one relationship path and one column per side, filter direction, or Direct Lake |
+| [reference/model-hygiene.md](reference/model-hygiene.md) | Finding and removing unused measures and columns, reducing a model's size, or deciding whether to clean a Power BI model before or after building from a plan |
 | [reference/cross-system.md](reference/cross-system.md) | Joining a customer, product or order across two systems |
 | [reference/counting.md](reference/counting.md) | Checking a key, a link or a total on the rows |
 

@@ -9,6 +9,12 @@ prompt says about the data:
      the amount levels that a join doubles, the order amount measure, same-named columns the plan does not link
   C  B + the semantic model draft's relationships and measures (TMDL)
 
+Round SK3 adds two arms for the data architecture skill (plugin/krusgraph-data-architecture), so that "no skill"
+(A), "the skill's text" (S) and "the skill plus the map" (T) run on the same questions:
+
+  S  A + the skill krusgraph-data-architecture as text: SKILL.md and the general reference files it routes to
+  T  S + Krusgraph's checked plan (the same text arm B adds)
+
 Each answer is scored against a gold answer computed by gold SQL (questions.json); the harness also counts tool calls,
 SQL errors, turns, input and output tokens as the API reports them, and wall time.
 
@@ -16,6 +22,7 @@ Offline (no network, no key):
     python examples/agent_benchmark/agent_benchmark.py --estimate            # contexts' sizes and the cost of a full run
     python examples/agent_benchmark/agent_benchmark.py --model replay-gold   # the whole pipeline with a scripted client
     python examples/agent_benchmark/agent_benchmark.py --show-context B      # what arm B's agent is told
+    python examples/agent_benchmark/agent_benchmark.py --coverage            # what each arm's text holds, by rules; no model
 For real (needs ANTHROPIC_API_KEY and `pip install anthropic`; spends money):
     python examples/agent_benchmark/agent_benchmark.py --model claude-opus-5-5 --repeats 3 --out runs/mb1
 """
@@ -45,9 +52,13 @@ from fabric_backend.schema import Column, Schema, Table                         
 from fabric_backend.seed import AMOUNT_DEMO, SCHEMAS, rows                                                       # noqa: E402
 
 QUESTIONS_PATH = HERE / "questions.json"
-ARMS = ("A", "B", "C")
-ARM_NAMES = {"A": "schema only", "B": "schema + Krusgraph's checked plan", "C": "B + semantic model draft"}
-HARNESS_VERSION = "mb1-1"
+ARMS = ("A", "B", "C", "S", "T")
+ARM_NAMES = {"A": "schema only", "B": "schema + Krusgraph's checked plan", "C": "B + semantic model draft",
+             "S": "schema + the data architecture skill's text", "T": "S + Krusgraph's checked plan"}
+SKILL_ARMS = ("A", "S", "T")                                     # round SK3: no skill, the skill, the skill and the map
+SKILL_DIR = HERE.parents[1] / "plugin" / "krusgraph-data-architecture" / "skills" / "krusgraph-data-architecture"
+SYSTEMS_MARK = "<!-- generated: systems begin -->"
+HARNESS_VERSION = "sk3-1"
 MAX_TURNS = 12
 MAX_ROWS = 50
 QUESTIONS_ABOUT = ("Round MB1: business questions on the synthetic shop (fabric_backend/seed.py) and on seed.AMOUNT_DEMO "
@@ -292,10 +303,133 @@ def semantic_model_excerpt(con: sqlite3.Connection) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
-def contexts(con: sqlite3.Connection) -> dict[str, str]:
+def skill_files(skill_dir: Path = SKILL_DIR) -> list[str]:
+    """The reference files SKILL.md routes a general question to: the links of its body before the generated table of
+    system files, in the order SKILL.md names them. The system files (SAP, Dynamics 365, Salesforce, Younium) are left
+    out: the shop is none of those systems, and a skill-using agent would not open them for these questions."""
+    body = (skill_dir / "SKILL.md").read_text(encoding="utf-8").split(SYSTEMS_MARK)[0]
+    return list(dict.fromkeys(re.findall(r"\]\((reference/[\w\-]+\.md)\)", body)))
+
+
+def skill_text(skill_dir: Path = SKILL_DIR) -> str:
+    """Arm S's addition: the skill as an agent that has loaded it reads it. SKILL.md without its frontmatter, then each
+    general reference file under a heading with its path. Nothing is written for these questions; the text is the
+    files in the repository, byte for byte."""
+    md = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    body = md.split("\n---\n", 1)[1] if md.startswith("---\n") else md
+    out = ["# The skill krusgraph-data-architecture (reference knowledge, loaded as text)", "",
+           "General knowledge about tables, keys and joins. It was not written for this database and knows nothing "
+           "about its tables.", "", "## File SKILL.md", "", body.strip(), ""]
+    for rel in skill_files(skill_dir):
+        out += [f"## File {rel}", "", (skill_dir / rel).read_text(encoding="utf-8").strip(), ""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def contexts(con: sqlite3.Connection, skill_dir: Path = SKILL_DIR) -> dict[str, str]:
     a = schema_text()
-    b = a + "\n" + krusgraph_map(con)
-    return {"A": a, "B": b, "C": b + "\n" + semantic_model_excerpt(con)}
+    the_map = krusgraph_map(con)
+    b = a + "\n" + the_map
+    s = a + "\n" + skill_text(skill_dir)
+    return {"A": a, "B": b, "C": b + "\n" + semantic_model_excerpt(con), "S": s, "T": s + "\n" + the_map}
+
+
+# ---------------------------------------------------------------- coverage: what an arm's text holds, by rules ------------
+#
+# Round SK3. No model is called. Two things are read off each arm's text:
+#   joins  the share of the join conditions in the questions' gold SQL that the text states (schema.table.column =
+#          schema.table.column, either way round). Read from gold_sql by rule; a fact about this database.
+#   rules  which of the general rules below the text states. Each rule is one thing an analyst must know to avoid one
+#          kind of trap in questions.json, with a pattern for its wording. The patterns are a checklist written by round
+#          SK3; they say whether a rule is written down, not whether a model follows it.
+# Neither is an accuracy. Accuracy needs a model: --model with --arms A,S,T.
+
+RULES = (
+    {"id": "join_repeats", "kinds": ("fan_out",), "rule": "a join that matches more than one row repeats the amount",
+     "pattern": r"join that matches more than one row|matches several rows per reference"},
+    {"id": "header_over_items", "kinds": ("doubled_total",), "rule": "a header amount summed over item rows counts once per item",
+     "pattern": r"header amount summed over item rows|counts the header amount once per item"},
+    {"id": "sum_at_own_grain", "kinds": ("doubled_total", "fan_out"), "rule": "sum each amount at its own grain, then join",
+     "pattern": r"sum each amount at its own grain first"},
+    {"id": "price_not_amount", "kinds": ("doubled_total", "amount_definition"), "rule": "a price is not an amount and is not summed",
+     "pattern": r"prices?,? not amounts?|a price is not an amount"},
+    {"id": "derived_amount", "kinds": ("amount_definition",), "rule": "an amount that is not stored is quantity times price per line, then summed",
+     "pattern": r"quantity (?:×|x|\*|times) (?:the )?(?:unit |list )?price,? (?:worked out |computed |calculated )?per (?:item|line)"},
+    {"id": "count_distinct", "kinds": ("distinct_count",), "rule": "count the thing by its key, not the joined rows",
+     "pattern": r"COUNT\(DISTINCT"},
+    {"id": "average_grain", "kinds": ("grain",), "rule": "an average or ratio is taken at the grain of the thing averaged",
+     "pattern": r"average (?:over|of) (?:the )?(?:item|line)s? (?:rows )?is not (?:an|the) average"},
+    {"id": "keyless_table", "kinds": ("keyless_table",), "rule": "a table without a key can point at others; nothing can point at it",
+     "pattern": r"table without a key can point at|nothing can point at it"},
+    {"id": "same_name", "kinds": ("ambiguous_column",), "rule": "the same column name in two tables is not a link",
+     "pattern": r"same (?:column )?name in two tables"},
+    {"id": "two_paths", "kinds": ("ambiguous_column", "fan_out"), "rule": "with two paths to a table, follow the row's own reference",
+     "pattern": r"two (?:paths|roads|ways) to (?:the same|one|a) table"},
+    {"id": "chain_of_hops", "kinds": ("multi_hop",), "rule": "a chain of joins is checked hop by hop, each for its direction",
+     "pattern": r"hop by hop|each hop"},
+)
+_JOIN = re.compile(r"\b(\w+)\.(\w+)\s*=\s*(\w+)\.(\w+)\b")
+_ALIAS = re.compile(r"\b(?:FROM|JOIN)\s+(\w+)\.(\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|GROUP\b|JOIN\b|ORDER\b)(\w+))?", re.I)
+
+
+def gold_joins(q: dict) -> list[tuple[str, str]]:
+    """The join conditions of a question's gold SQL as (schema.table.column, schema.table.column), aliases resolved."""
+    sql = q["gold_sql"]
+    alias = {}
+    for schema, table, a in _ALIAS.findall(sql):
+        alias[(a or table).lower()] = f"{schema}.{table}"
+    out = []
+    for a, x, b, y in _JOIN.findall(sql):
+        if a.lower() in alias and b.lower() in alias:
+            out.append((f"{alias[a.lower()]}.{x}", f"{alias[b.lower()]}.{y}"))
+    return out
+
+
+def _states_join(text: str, pair: tuple[str, str]) -> bool:
+    return f"{pair[0]} = {pair[1]}" in text or f"{pair[1]} = {pair[0]}" in text
+
+
+def rule_sources(skill_dir: Path = SKILL_DIR) -> dict[str, list[str]]:
+    """{rule id: the skill files that state it}, so a missing rule shows which file to mend."""
+    names = ["SKILL.md"] + skill_files(skill_dir)
+    texts = {n: (skill_dir / n).read_text(encoding="utf-8") for n in names}
+    return {r["id"]: [n for n, t in texts.items() if re.search(r["pattern"], t, re.I)] for r in RULES}
+
+
+def coverage(ctx: dict[str, str], questions: list[dict], arms=ARMS) -> dict:
+    """Per arm: approximate tokens, gold join conditions stated, general rules stated, and per kind of question whether
+    every rule of that kind is stated. By rules on the text; no model, no accuracy."""
+    kinds = sorted({k for r in RULES for k in r["kinds"]})
+    joins = [(q["id"], j) for q in questions for j in gold_joins(q)]
+    out = {}
+    for arm in arms:
+        text = ctx[arm]
+        has = {r["id"]: bool(re.search(r["pattern"], text, re.I)) for r in RULES}
+        stated = [j for _, j in joins if _states_join(text, j)]
+        with_joins = sorted({i for i, _ in joins})
+        full = [i for i in with_joins if all(_states_join(text, j) for k, j in joins if k == i)]
+        out[arm] = {"tokens_approx": math.ceil(len(text) / 4),
+                    "joins_stated": len(stated), "joins": len(joins),
+                    "questions_with_every_join_stated": len(full), "questions_with_joins": len(with_joins),
+                    "rules_stated": sum(has.values()), "rules": len(RULES), "rule": has,
+                    "kinds_covered": {k: all(has[r["id"]] for r in RULES if k in r["kinds"]) for k in kinds}}
+    return out
+
+
+def coverage_markdown(cov: dict, sources: dict[str, list[str]] | None = None) -> str:
+    lines = ["| Arm | Context (about, tokens) | Gold join conditions stated | Questions with every join stated | "
+             "General rules stated | Kinds of trap with every rule stated |", "| --- | --- | --- | --- | --- | --- |"]
+    for arm, c in cov.items():
+        k = c["kinds_covered"]
+        lines.append(f"| {arm} ({ARM_NAMES[arm]}) | {c['tokens_approx']} | {c['joins_stated']} of {c['joins']} | "
+                     f"{c['questions_with_every_join_stated']} of {c['questions_with_joins']} | "
+                     f"{c['rules_stated']} of {c['rules']} | {sum(k.values())} of {len(k)} |")
+    if sources is not None:
+        lines += ["", "| Rule | Kinds | Stated in |", "| --- | --- | --- |"]
+        for r in RULES:
+            where = ", ".join(sources[r["id"]]) or "**nowhere in the skill**"
+            lines.append(f"| {r['rule']} (`{r['id']}`) | {', '.join(r['kinds'])} | {where} |")
+    lines += ["", "Read off each arm's text by rules; no model was called and this is not an accuracy."]
+    return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------- the prompt ----------------------------------------------
@@ -531,14 +665,14 @@ def sha(text: str) -> str:
 
 
 def run(models: list[str], arms: list[str], repeats: int, effort: str = "medium", only: list[str] | None = None,
-        client_factory=None, progress=None) -> dict:
+        client_factory=None, progress=None, skill_dir: Path = SKILL_DIR) -> dict:
     """Every model x repeat x arm x question, in the questions file's order for every arm (the same order each time).
     Arms alternate within a repeat, so drift in the API over the run falls on all arms alike."""
     doc = load_questions()
     questions = [q for q in doc["questions"] if not only or q["id"] in only]
     tol = doc["tolerance"]
     con = build_db()
-    ctx = contexts(con)
+    ctx = contexts(con, skill_dir)
     factory = client_factory or (lambda m: make_client(m, questions, effort))
     records = []
     for model in models:
@@ -669,10 +803,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(HERE / "runs"), help="directory for results.json and report.md")
     ap.add_argument("--estimate", action="store_true", help="print context sizes and the cost of a full run, call nothing")
     ap.add_argument("--show-context", choices=ARMS, help="print what an arm's agent is told, call nothing")
+    ap.add_argument("--coverage", action="store_true",
+                    help="print what each arm's text holds (gold joins stated, general rules stated), call nothing")
+    ap.add_argument("--skill-dir", default=str(SKILL_DIR), help="the skill folder arms S and T read (default: the repository's)")
     args = ap.parse_args(argv)
     arms = [a.strip().upper() for a in args.arms.split(",") if a.strip()]
+    unknown = [a for a in arms if a not in ARMS]
+    if unknown:
+        ap.error(f"unknown arm(s) {', '.join(unknown)}; the arms are {', '.join(ARMS)}")
     con = build_db()
-    ctx = contexts(con)
+    skill_dir = Path(args.skill_dir)
+    ctx = contexts(con, skill_dir)
+    if args.coverage:
+        shown = arms if args.arms != "A,B,C" else list(ARMS)
+        print(coverage_markdown(coverage(ctx, load_questions()["questions"], shown), rule_sources(skill_dir)))
+        return 0
     if args.show_context:
         print(system_prompt(ctx[args.show_context]))
         return 0
@@ -686,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.model:
         ap.error("--model is required (or --estimate / --show-context)")
     only = [x.strip() for x in args.questions.split(",")] if args.questions else None
-    res = run(args.model, arms, args.repeats, args.effort, only,
+    res = run(args.model, arms, args.repeats, args.effort, only, skill_dir=skill_dir,
               progress=lambda r: print(f"{r['model']} {r['arm']} r{r['repeat']} {r['id']}: "
                                        f"{'ok' if r['correct'] else 'wrong'} ({r['tool_calls']} calls)", file=sys.stderr))
     out = Path(args.out)
