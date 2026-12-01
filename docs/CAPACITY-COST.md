@@ -182,6 +182,15 @@ switch-off with a dry run and a yes per item is a later round.
 
 Code: `fabric_backend/sweep_readers.py` (the SW3 section); tests: `tests/test_sw3_cost_sweep.py`.
 
+### One ranked list: `cost_sweep` over a workspace (round SW4)
+
+Since round SW4, `cost_sweep` without a source gives one list for the workspace, ranked by evidence class: it also
+reads who queries each lakehouse's and warehouse's SQL endpoint (R1 above, at most 5 endpoints, two statements each,
+counted in the answer), checks R1's last condition (no API for GraphQL, semantic model or data agent in the workspace
+reads the endpoint), and adds an idle eventhouse (R4), hours with no activity (R5), the default model's sync setting to
+check (R6) and items with the same definition (R7). Rules, classes, the evidence format, an example and what it cannot
+see: [COST-SWEEP.md](COST-SWEEP.md).
+
 ## Step 4. Common causes, and what to do
 
 | Cause | How it shows | What to do | Source |

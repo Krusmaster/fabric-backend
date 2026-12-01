@@ -2475,6 +2475,9 @@ def semantic_view_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Vie
 # (tool_listing.DEFAULT). The function exists either way, for the tests.
 # SW3: without a source, the workspace pass (sweep_readers.workspace_sweep: rules R2, R3, R7 and the tips C2, C3, C7, REST
 # reads only); with a lakehouse as the source, also C1 from its krusgraph.health table (sweep_readers.c1).
+# SW4: without a source, one ranked answer over the workspace: also R1 and C1 on its lakehouses and warehouses (at most
+# sweep_readers.MAX_ENDPOINTS, the statements counted), R1's lineage condition, R4, R5, R6 and R7's same-definition
+# branch, ranked by evidence class (docs/COST-SWEEP.md). Still off by default and outside the default listing.
 class _SweepReader:
     """The workspace pass's reads (sweep_readers.workspace_sweep), as the signed-in user; GETs and getDefinition only."""
 
@@ -2522,11 +2525,24 @@ class _SweepReader:
     def unused(self, lakehouse: dict):
         return _lakehouse_unused(self.ws, lakehouse, self.ctx)
 
+    def sql(self, item: dict):
+        """SW4: an `execute` on the SQL endpoint of a lakehouse or warehouse, with the user's own SQL sign-in."""
+        return _execute_factory(_resolve_source(self.ws, item["id"], self.headers), auth.sql(self.ctx))
+
+    def kql_databases(self) -> list[dict]:
+        """SW4: List KQL Databases (Workspace.Read.All), for properties.parentEventhouseItemId; at most three pages."""
+        out, url, pages = [], f"{FABRIC}/v1/workspaces/{self.ws}/kqlDatabases", 0
+        while url and pages < 3:
+            body = self._get(url, self.headers)
+            out += body.get("value") or []
+            url, pages = body.get("continuationUri"), pages + 1
+        return out
+
 
 @safe
 def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource = "", days: _p.SweepDays = 30, ctx: Context = None) -> str:
-    """What runs in a workspace for no use Krusgraph can see: schedules, runs, refreshes; with source, who queries that
-    SQL endpoint. Read-only. Errors: {error, kind, hint}."""
+    """What runs in a workspace for no use Krusgraph can see, as one list ranked by evidence: schedules, runs, refreshes,
+    who queries its SQL endpoints; with source, that one endpoint in detail. Read-only. Errors: {error, kind, hint}."""
     from . import sweep_readers as _sweep
     from .errors import explain as _explain_error
     headers = _headers(ctx)

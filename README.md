@@ -555,7 +555,9 @@ What is measured or recorded, and where; no claim beyond what these say.
   program, background load with no users flagged by a fixed rule, what it cannot see, no money stated; unit tests only:
   [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md), "Who reads a SQL endpoint". Without a source (round SW3) it reads the
   workspace's schedules, runs and refreshes: schedules that run for nothing downstream, models refreshed with no use it
-  can see, names like a test or a copy, and three tips from the runs; "What runs in a workspace for no use".
+  can see, names like a test or a copy, and three tips from the runs; "What runs in a workspace for no use". Since round
+  SW4 that is one list ranked by evidence class, with who queries the workspace's SQL endpoints, idle eventhouses, hours
+  with no activity, default models to check and duplicates: [docs/COST-SWEEP.md](docs/COST-SWEEP.md).
 
 ## Status
 
