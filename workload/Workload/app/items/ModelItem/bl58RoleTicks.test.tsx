@@ -231,7 +231,7 @@ async function toDryRun(wc: ReturnType<typeof client>) {
     );
   });
   await flush();
-  await act(async () => { button(/^Next$/).click(); });          // U1: Next on the review is the dry run
+  await act(async () => { button(/^Next: Dry run$/).click(); });   // U2: Decide's foot bar (nothing checked here): Next: Dry run
   await flush();
 }
 

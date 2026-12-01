@@ -145,7 +145,12 @@ const COPILOT: CopilotAnswer = {
 export const PAGES: Record<string, () => React.ReactElement> = {
   review: () => (
     <ReviewView source={SOURCE} review={REVIEW} answered={{}} checking={false} mascotsOn={false} onToggleMascots={noop}
-      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} />
+      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} onPart={noop} onBack={noop} />
+  ),
+  // U2 (backlog U-04): the review's second screen, Decide: the evidence with Accept and Reject on each row, the foot bar
+  decide: () => (
+    <ReviewView source={SOURCE} review={REVIEW} answered={{}} checking={false} mascotsOn={false} onToggleMascots={noop}
+      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} onPart={noop} onNext={noop} onAcceptAndDryRun={noop} part="decide" />
   ),
   outputs: () => {
     const choices = choicesFor([], SOURCE.displayName).map((c) => (c.type === "silver_notebook" ? { ...c, enabled: true, name: `${LONG}_silver` } : c));
@@ -156,7 +161,7 @@ export const PAGES: Record<string, () => React.ReactElement> = {
   },
   // U1: the dry run as summary cards, the suggested set on the synthetic shop (one card refused, so it is open)
   "dry-run": () => (
-    <PreviewView answer={DRY_RUN} onCreate={noop} mascotsOn={false} createLabel="Create" onChange={noop} />
+    <PreviewView answer={DRY_RUN} onCreate={noop} mascotsOn={false} createLabel="Create" onChange={noop} onBack={noop} />
   ),
   product: () => (
     <DataProductView productName="Shop sales" outputs={TWO_PLANS} status={STATUS}

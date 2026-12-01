@@ -155,11 +155,15 @@ describe("W13: the panel", () => {
 
 describe("W13: where you are", () => {
   it("marks the step now, the steps done and ahead, and which can be gone back to", () => {
-    const s = flowSteps("outputs", { review: true, preview: false, built: false });
+    // U2 (backlog U-04): the review is two steps, Check (the map) and Decide (Accept next to the evidence); the Change
+    // drawer ("outputs") is part of Dry run
+    const s = flowSteps("review", { review: true, preview: false, built: false }, "decide");
     expect(s.map((x) => `${x.label}:${x.state}:${x.canGo}`)).toEqual([
       "Your data:done:true", "Check:done:true", "Decide:now:false", "Dry run:ahead:false", "Create:ahead:false",
     ]);
     expect(stepLine(s)).toBe("Step 3 of 5 · Decide · Next: Dry run");   // SM3: the chat's five steps and words
+    expect(stepLine(flowSteps("review", { review: true, preview: false, built: false }))).toBe("Step 2 of 5 · Check · Next: Decide");
+    expect(stepLine(flowSteps("outputs", { review: true, preview: true, built: false }))).toBe("Step 4 of 5 · Dry run · Next: Create");
     expect(stepLine(flowSteps("product", { review: true, preview: true, built: true }))).toBe("Step 5 of 5 · Create");
   });
 

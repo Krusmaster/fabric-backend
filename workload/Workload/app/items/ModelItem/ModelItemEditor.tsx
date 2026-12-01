@@ -22,7 +22,6 @@ import { useParams } from "react-router-dom";
 import { NotificationType } from "@ms-fabric/workload-client";
 import {
   ArrowClockwise24Regular,
-  ArrowLeft24Regular,
   ArrowRight24Regular,
   BoxMultiple24Regular,
   CheckmarkStarburst24Regular,
@@ -79,7 +78,8 @@ import { autoAdopt } from "./ed3Product";
 import { DataProductPage, preloadParts } from "./lazyParts";   // n223: the Data product page loads when first shown
 import { OntoWait } from "./OntoWait";
 import { FlowSteps } from "./FlowSteps";
-import { flowSteps } from "./stepWords";
+import { FootBar } from "./FootBar";
+import { ReviewPart, flowSteps } from "./stepWords";
 import { AdvancedAnalytics, AnalysisContext, AnalysisSource, NextStepsPanel, StarterAnswer, StarterContext, StarterSource } from "./NextStepsView";
 import { RunContext, RunSource } from "./RunNowView";
 import { RUN_ONLY_WHEN, RunAnswer } from "./runNow";
@@ -189,8 +189,12 @@ export function ModelItemEditor(props: PageProps) {
   const [dp, setDp] = useState<{ status?: StatusAnswer; health?: string; updates?: OutOfDate[]; retire?: RetireAnswer;
     leftovers?: LeftoversAnswer; busy?: string; problem?: string; wait?: Wait; adopted?: string[] }>({});
   const view = def.item.view;
+  /** U2 (backlog U-04): the review's two screens, Check (the map) and Decide (Accept next to the evidence). Not saved: an
+   * item reopened with a review lands on Decide, where its decisions are; Find keys lands on the map. */
+  const [part, setPart] = useState<ReviewPart>("decide");
 
-  const go = (v: ModelView) => {
+  const go = (v: ModelView, p?: ReviewPart) => {
+    if (p) setPart(p);
     setDef((d) => ({ ...d, item: { ...d.item, view: v } }));
     setView?.(v);
     // n223: the schemas are listed when Choose source is shown, once per opening (not on every reopen)
@@ -273,6 +277,7 @@ export function ModelItemEditor(props: PageProps) {
     const next = { ...d, review: a.review, item: withCache({ ...d.item, view: "review" }, { map: a.map }) };
     setDef(next);
     setDirty(true);
+    setPart("map");                                            // U2: Find keys shows the map first (step 2, Check)
     setView?.("review");
     if (check && a.review) await checkRows(next);
   }
@@ -527,6 +532,20 @@ export function ModelItemEditor(props: PageProps) {
     setDef((d) => (d.review ? { ...d, review: acceptAll(d.review, onlyPassed) } : d));
     whileQuiet.current?.push((r) => acceptAll(r, onlyPassed));
     setDirty(true);
+  }
+
+  /** U2 (backlog U-04, docs/WORKLOAD-UX-DESIGN.md 4.3): Decide's primary, "Accept all 13 that passed", accepts them and
+   * starts the dry run in one click, so offering Accept on the path adds no click (U1's Next went past it). The accepted
+   * review is in defRef before the dry run reads it, so the dry run and the autosave both have the decisions. */
+  async function acceptAndDryRun() {
+    const d0 = defRef.current;
+    if (!d0.review) return;
+    const next = { ...d0, review: acceptAll(d0.review, true) };
+    whileQuiet.current?.push((r) => acceptAll(r, true));
+    defRef.current = next;
+    setDef(next);
+    setDirty(true);
+    await previewBuild();
   }
 
   // ED1: items the last check did not count that a check would count (changed since, or not part of it) are checked
@@ -1371,21 +1390,29 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   // ---------------------------------------------------------------- ribbon (one sticky ribbon, Home first)
+  /** U2: Back is in the foot bar of each step (FootBar.tsx), no longer in the ribbon (docs/WORKLOAD-UX-DESIGN.md 5) */
+  const back: Partial<Record<ModelView, () => void>> = {
+    review: part === "decide" ? () => go("review", "map") : () => go("empty"),
+    outputs: () => go(preview ? "preview" : "review", "decide"),
+    preview: () => go("review", "decide"),
+    result: () => go("preview"),
+    product: () => go("result"),
+  };
   const homeActions = (): RibbonAction[] => {
-    // U1: Choose what to build is the dry run's Change drawer, so Back from the dry run goes to the review
-    const back: Partial<Record<ModelView, ModelView>> = { review: "empty", outputs: preview ? "preview" : "review", preview: "review", result: "preview", product: "result" };
-    const actions: RibbonAction[] = [createSaveAction(() => save(), !dirty || !itemMeta)];
-    actions.push({ key: "choose-source", icon: Database24Regular, label: "Choose source", onClick: () => go("empty") });
+    // U2 (backlog U-02, docs/WORKLOAD-UX-DESIGN.md 5): Save (icon only), then the steps a person who knows the flow jumps
+    // to, each labelled and subtle; at narrow widths the lowest priorities move into More with their labels, and the
+    // current step's own action stays outside. "Read the lakehouse again" overflows first.
+    const actions: RibbonAction[] = [{ ...createSaveAction(() => save(), !dirty || !itemMeta), priority: 100 }];
+    actions.push({ key: "choose-source", icon: Database24Regular, label: "Choose source", onClick: () => go("empty"), priority: view === "empty" ? 90 : 20 });
     if (view === "review") {
-      actions.push({ key: "check", icon: CheckmarkStarburst24Regular, label: def.review?.items.some((it) => it.check) ? "Check against the rows again" : "Check against the rows", onClick: () => void checkRows(), disabled: !!busy || !def.review });
-      actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy });
-      actions.push({ key: "next", icon: ArrowRight24Regular, label: "Next", onClick: () => void previewBuild(), disabled: !!busy });
+      actions.push({ key: "check", icon: CheckmarkStarburst24Regular, label: def.review?.items.some((it) => it.check) ? "Check against the rows again" : "Check against the rows", onClick: () => void checkRows(), disabled: !!busy || !def.review, priority: 80 });
+      actions.push({ key: "dry-run", icon: ArrowRight24Regular, label: "Dry run", onClick: () => void previewBuild(), disabled: !!busy, priority: 70 });
+      actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy, priority: 5 });
     }
-    if (view === "preview") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating });
+    if (view === "preview" || view === "outputs") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating || !preview, priority: 80 });
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
-      actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating });
+      actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
     }
-    if (back[view]) actions.push({ key: "back", icon: ArrowLeft24Regular, label: "Back", onClick: () => go(back[view]) });
     // W13: every action but Save shows its label (Save stays icon only: Learn, publishing requirements for items, 3.4)
     return actions.map((a) => (a.key === "save" ? a : { ...a, showLabel: true }));
   };
@@ -1394,9 +1421,9 @@ export function ModelItemEditor(props: PageProps) {
   const steps = flowSteps(view, {
     review: !!def.review, preview: !!preview || def.outputs.created.length > 0,
     built: def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0,
-  });
-  const goStep = (v: ModelView) => {
-    if (v === "product") { go("product"); void loadProduct(); } else go(v);
+  }, part);
+  const goStep = (v: ModelView, p?: ReviewPart) => {
+    if (v === "product") { go("product"); void loadProduct(); } else go(v, p);
   };
   /** W13: a next step's "Dry run": those outputs ticked (and only those). U1: straight to their dry run, where Change
    * opens the choices, as for any dry run */
@@ -1469,7 +1496,7 @@ export function ModelItemEditor(props: PageProps) {
       appChoices={choices.find((c) => c.type === "rayfin_app")?.app} onAppChoices={chooseApp}
       roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
       appRecord={readAppRecord(choices.find((c) => c.type === "rayfin_app")?.app_package, choices.find((c) => c.type === "rayfin_app")?.name)}
-      onChange={() => go("outputs")} changeOpen={changing}
+      onChange={() => go("outputs")} changeOpen={changing} onBack={back.preview}
       beside={restType(def.source?.itemType) === "MirroredDatabase" && sourceInfo.landing ? (
         <LandingHint landing={sourceInfo.landing} steps={afterMirroringSteps({ source: { itemType: "MirroredDatabase",
           displayName: def.source!.displayName }, landing: sourceInfo.landing, csnChosen: !!def.source?.csn,
@@ -1517,6 +1544,10 @@ export function ModelItemEditor(props: PageProps) {
             sap={sourceInfo.sap}
             landing={sourceInfo.landing}
             onNext={() => void previewBuild()}
+            part={part}
+            onPart={(p) => go("review", p)}
+            onBack={back.review}
+            onAcceptAndDryRun={() => void acceptAndDryRun()}
             csn={def.source.csn}
             onCsn={(v) => void onCsn(v)}
             onSapDemo={(dryRun, confirm) => engine.sapDemo<SapDemoAnswer>(workloadClient,
@@ -1559,6 +1590,8 @@ export function ModelItemEditor(props: PageProps) {
             busy={updating || creating}
           />
           {!creating && nextPanel}
+          {/* U2: Back in the foot bar; the result's one primary is its own (Create the rest), when there is one */}
+          {!creating && preview && <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.result!, label: "Back to the dry run" }} /></div>}
         </>
       ) : null
     ),
@@ -1596,7 +1629,8 @@ export function ModelItemEditor(props: PageProps) {
   );
   views.push({ name: "product", component: wrap(<>{productPage}
     <AdvancedAnalytics review={def.review} source={def.source} created={def.outputs.created} />
-    <CatalogPanel />{nextPanel}</>) });   // CA1; ED3: Advanced analytics
+    <CatalogPanel />{nextPanel}
+    <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.product!, label: "Back to the result" }} /></div></>) });   // CA1; ED3: Advanced analytics
 
 
   // n228: "Download as draw.io" under the map and the data flow (drawioDownload.tsx); the engine makes the file from what is shown
