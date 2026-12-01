@@ -69,6 +69,11 @@ Three rules follow:
   what it covers; a tool sees the reports and models it is pointed at, and the three rules above still apply to its
   result.
 - Krusgraph does not read report usage. It cannot say which measures or columns of an existing model are unused.
+- **Using such a list in a build.** Krusgraph can read a list of unused measures and columns, made by hand or
+  exported from a tool, from the lakehouse's `Files/krusgraph/unused/`, and propose leaving those objects out of
+  the semantic model, T-SQL views and gold views it builds from a plan. Keys and link columns are refused, and
+  nothing is left out without a yes. The format and the steps: Krusgraph's `docs/MODEL-HYGIENE.md`
+  (https://github.com/Krusmaster/fabric-backend/blob/main/docs/MODEL-HYGIENE.md).
 
 ## What not to remove
 

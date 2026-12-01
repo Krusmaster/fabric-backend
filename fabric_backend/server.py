@@ -376,14 +376,39 @@ def _lakehouse_csn(workspace_id: str, item: dict, ctx, csn_path: str | None = No
     return found
 
 
+def _lakehouse_unused(workspace_id: str, item: dict, ctx):
+    """MK2 (I-47): the lists of unused measures and columns in the lakehouse's Files (unused_objects.find), by default
+    Files/krusgraph/unused/, found the way CSN files are (_lakehouse_csn). Read-only, as the signed-in user, in this call
+    only; only counts are logged. None when there is nothing to read (not a lakehouse, switched off, no OneLake sign-in,
+    a failure): the plan is then made as before."""
+    from . import csn_onelake as _co, unused_objects as _uo
+    if not _uo.enabled() or item.get("type") not in _co.LAKEHOUSE_TYPES:
+        return None
+    try:
+        token = auth.onelake(ctx)
+    except Exception:  # noqa: BLE001 - no OneLake sign-in: the plan goes on without the list
+        token = None
+    if not token:
+        return None
+    try:
+        found = _uo.find(_co.OneLake(workspace_id, item["id"], token))
+    except Exception:  # noqa: BLE001 - a network failure reading Files never fails the plan
+        return None
+    import logging
+    logging.getLogger("krusgraph.unused").info("unused_objects files_used=%d rows=%d skipped=%d", len(found.used),
+                                                len(found.entries), len(found.skipped))
+    return found
+
+
 def _p_error(msg: str):
     from .infer import PlanInputError
     return PlanInputError(msg)
 
 
-def _attach_csn(execute, found) -> None:
+def _attach_csn(execute, found, unused=None) -> None:
     try:
         execute.csn_found = found
+        execute.unused_found = unused                      # MK2: the unused-objects lists, which _hosted_plan proposes
     except AttributeError:
         pass
 
@@ -395,11 +420,13 @@ def _hosted_plan(s, keys, confirmed, execute):
     again on every call, over the connection the call opened and closes."""
     from . import propose                                      # F2: keys counted in this call, K6 and R6 from the rows
     n = propose.max_queries()
-    from . import csn_onelake                                 # CSN2: a CSN in the lakehouse's Files comes first
-    p = csn_onelake.plan_with(s, getattr(execute, "csn_found", None), make_plan, keys, confirmed, execute=execute,
+    from . import csn_onelake, unused_objects as _uo
+    confirmed, leave = _uo.split_confirmed(confirmed)          # MK2: {"leave_out": ...} confirms leaving listed objects out
+    p = csn_onelake.plan_with(s, getattr(execute, "csn_found", None), make_plan, keys, confirmed, execute=execute,   # CSN2 first
                               sample=R5_SAMPLE, max_queries=R5_MAX_QUERIES, profile=n > 0, profile_queries=n)
     scope = _PLAN_SCOPE.get()                                  # n174: the workload's review applied (plan_scope)
-    return scope["adjust"](p) if scope else p
+    p = scope["adjust"](p) if scope else p
+    return _uo.apply(p, getattr(execute, "unused_found", None), leave)   # MK2: proposed, refused, or left out when confirmed
 
 
 def _within_call(execute):
@@ -413,7 +440,7 @@ def _within_call(execute):
         if sql not in seen:
             seen[sql] = list(execute(sql))
         return seen[sql]
-    for name in ("close", "source_item", "dialect", "csn_found"):
+    for name in ("close", "source_item", "dialect", "csn_found", "unused_found"):
         if hasattr(execute, name):
             try:
                 setattr(run, name, getattr(execute, name))
@@ -444,8 +471,9 @@ def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, c
     workspace = _workspace_id(workspace, headers)
     item = _resolve_source(workspace, source, headers)
     found = _lakehouse_csn(workspace, item, ctx, csn_path)                 # CSN2: before the SQL connection opens
+    unused = _lakehouse_unused(workspace, item, ctx)                       # MK2
     execute = _execute_factory(item, auth.sql(ctx))
-    _attach_csn(execute, found)
+    _attach_csn(execute, found, unused)
     try:
         s = _multi_schema.read(_fabric.PLATFORM.read_schema, execute, schema)   # SM5: "sap+crm" reads both
         if len(s) == 0:
@@ -1575,8 +1603,9 @@ def _connected(workspace: str, source: str, schema: str, ctx, csn_path: str | No
     workspace = _workspace_id(workspace, headers)
     item = _resolve_source(workspace, source, headers)
     found = _lakehouse_csn(workspace, item, ctx, csn_path)
+    unused = _lakehouse_unused(workspace, item, ctx)                       # MK2
     execute = _execute_factory(item, auth.sql(ctx))
-    _attach_csn(execute, found)
+    _attach_csn(execute, found, unused)
     try:
         execute.source_item = item                                         # the sensitivity label, for the answers that show values
     except AttributeError:
@@ -3494,6 +3523,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
         out["layers_to"] = f"model \u2192 {info['item_name']} ({info['schema']})"
         out["first"] = (f"Run the gold views once first (the pipeline, or the gold notebook): the model reads the gold views in "
                         f"{info['item_name']} ({info['schema']}), which they create.")
+    out |= _left_out_proposed(p, draft["summary"])                 # MK2: "Left out (proposed)", the measures with them
     out |= {"summary": draft["summary"], "read_from_rows": read["said"], "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels/{{id}}/updateDefinition",
@@ -3740,7 +3770,8 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
         stmts = _views.statements(p, views_schema)
-        out = {"summary": p.summary(), "schema": views_schema, "dry_run": dry_run, "schema_sql": stmts["schema_sql"], "views": stmts["views"],
+        out = {"summary": p.summary(), **_left_out_proposed(p),          # MK2: "Left out (proposed)"
+               "schema": views_schema, "dry_run": dry_run, "schema_sql": stmts["schema_sql"], "views": stmts["views"],
                "note": "Views are allowed on a lakehouse SQL analytics endpoint, a warehouse and the endpoints of mirrored and SQL "
                        "database items (read-only data, writable T-SQL objects). Unit-tested on SQLite and against the shop schema. "
                        + _tool_status.answer_note("create_views")}
@@ -3763,6 +3794,22 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
         return json.dumps(out, indent=2, default=str)
     finally:
         getattr(execute, "close", lambda: None)()
+
+
+def _left_out_proposed(p, model_summary: dict | None = None) -> dict:
+    """MK2 (I-47): {"left_out_proposed": ...} when the plan read a list of unused objects (unused_objects.apply), else {}.
+    For the semantic model, each measure's line says whether this model has a measure of that name."""
+    from . import unused_objects as _uo
+    lo = _uo.answer(p)
+    if not lo:
+        return {}
+    if model_summary is not None and any(x["kind"] == "measure" for x in lo.get("items", [])):
+        names = {m["measure"].lower() for m in model_summary.get("left_out_measures") or []}
+        names |= {m["name"].lower() for m in model_summary.get("measures") or []}
+        lo = {**lo, "items": [x if x["kind"] != "measure" or x["measure"].lower() in names
+                              else {**x, "in_this_model": False, "note": "this model has no measure of that name; nothing to leave out"}
+                              for x in lo["items"]]}
+    return {"left_out_proposed": lo}
 
 
 def _views_personal(stmts: dict) -> dict:
@@ -4352,6 +4399,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                       f"silver tables in {spec['silver_schema']} of {spec.get('silver_lakehouse') or info['item_name']}"
                       + (f", written to {info['item_name']}" if spec.get("silver_lakehouse") else "")
                       + "; source and silver tables are only read",
+           **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
            **({"target": info["gold_target"]} if info.get("gold_target") else {}),
            "views": statements, "notebook": {"name": name, "path": "notebook-content.py", "format": "fabricGitSource", "content": text},
