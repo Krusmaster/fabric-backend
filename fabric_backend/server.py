@@ -2469,6 +2469,44 @@ def semantic_view_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Vie
     return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass tables=[\"pattern*\"] to get a few tables at a time.")
 
 
+# SW2 (Krusgraph Sweep): who reads a SQL endpoint, from Query Insights; read-only, by fixed rules (sweep_readers.py,
+# docs/CAPACITY-COST.md). Registered only with KRUSGRAPH_SWEEP=1 (sweep_readers.on; off by default, like match_records, so every
+# listing, count, cap and golden stays as it is until the maintainer switches it on); never in the default listing
+# (tool_listing.DEFAULT). The function exists either way, for the tests.
+@safe
+def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource, days: _p.SweepDays = 30, ctx: Context = None) -> str:
+    """Who queries one SQL endpoint, per login and program, from Query Insights. Read-only.
+    Errors: {error, kind, hint}."""
+    from . import sweep_readers as _sweep
+    headers = _headers(ctx)
+    workspace_id = _workspace_id(workspace, headers)
+    item = _resolve_source(workspace_id, source, headers)
+    refused = _sweep.unsupported(item)
+    if refused:
+        return json.dumps(refused, indent=2)
+    execute = _execute_factory(item, auth.sql(ctx))
+    try:
+        out = _sweep.sweep(execute, item, days)
+    except Exception as exc:  # noqa: BLE001 - a refused Query Insights read is said as such; the rest as usual
+        answer = _sweep.no_access(exc)
+        if answer is None:
+            raise
+        return json.dumps(answer, indent=2)
+    finally:
+        getattr(execute, "close", lambda: None)()
+    # No tool_status row: the docs page's tool table must equal tool_status (pages._tool_statuses), and the tool is off
+    # by default; untested live, so its title ends in "(experimental)" (tool_status.experimental).
+    out["note"] = ("Unit-tested on synthetic Query Insights rows; not yet run against a live workspace. Rules, no AI; "
+                   "nothing was changed.")
+    text = json.dumps(out, indent=2, default=str)
+    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")
+
+
+from . import sweep_readers as _sweep_readers  # noqa: E402  (SW2)
+if _sweep_readers.on():
+    cost_sweep = mcp.tool(title="Who reads a SQL endpoint", annotations=RO)(cost_sweep)
+
+
 MODEL_READ_SCOPE = "SemanticModel.ReadWrite.All (or Item.ReadWrite.All)"
 MODEL_READ_SPEC = ("fabric-rest-api-specs a96c37a semanticModel/swagger.json, Items_GetSemanticModelDefinition (format TMDL): delegated "
                    "scope SemanticModel.ReadWrite.All or Item.ReadWrite.All, read and write permission on the model. The read-only "

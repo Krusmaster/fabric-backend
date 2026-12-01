@@ -281,3 +281,6 @@ MatchSides = Annotated[list[dict] | None, _d(
 MatchWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
 MatchEntity = Annotated[str, _d('What a row is. Default "customer".')]
 MatchSample = Annotated[bool, _d('true: synthetic CRM, ERP, MDM; no Fabric.')]
+# SW2: cost_sweep, who reads a SQL endpoint (Query Insights)
+SweepSource = Annotated[str, _d('Lakehouse or warehouse, name or id.')]
+SweepDays = Annotated[int, _d('Days back, 1-30.')]
