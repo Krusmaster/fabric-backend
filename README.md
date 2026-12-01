@@ -551,6 +551,9 @@ What is measured or recorded, and where; no claim beyond what these say.
   ISO 27001 or SOC 2 certification. The licences of every dependency, generated from the pins:
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Related MCP servers and Krusgraph's place beside Microsoft's:
   [docs/ECOSYSTEM-WATCHLIST.md](docs/ECOSYSTEM-WATCHLIST.md), [docs/COMPANION-MCP.md](docs/COMPANION-MCP.md).
+- **Who reads a SQL endpoint** (`cost_sweep`, behind `KRUSGRAPH_SWEEP=1`, off by default): Query Insights per login and
+  program, background load with no users flagged by a fixed rule, what it cannot see, no money stated; unit tests only:
+  [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md), "Who reads a SQL endpoint".
 
 ## Status
 

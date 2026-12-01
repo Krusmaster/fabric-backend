@@ -120,6 +120,34 @@ ORDER  BY allocated_cpu_time_ms DESC;
 Microsoft's Query Capacity Correlation report puts steps 2 and 3 on one time axis
 (`docs/data-warehouse/correlate-capacity-metrics-query-insights.md`, the `microsoft/fabric-toolbox` repository).
 
+### Who reads a SQL endpoint: `cost_sweep` (round SW2)
+
+Krusgraph can run step 3 for you on one lakehouse SQL analytics endpoint or warehouse, with your own sign-in and the
+**Contributor** role or higher (Query Insights needs it; with less the answer is `kind: no_access`). It is registered
+only when the operator sets `KRUSGRAPH_SWEEP=1` (off by default) and is never in the default listing of 16 tools; with
+the setting on it answers when called by name: `cost_sweep(workspace=..., source=..., days=30)` (1 to 30 days). It is
+read-only, changes nothing and states no money. Unit-tested on synthetic Query Insights rows; not yet run against a
+live workspace.
+
+- **What it runs:** two `SELECT`s on `queryinsights.exec_requests_history` over the window (statements per day, hour,
+  `login_name` and `program_name`; and the 25 heaviest `query_hash` and `label` shapes). The answer says it ran two;
+  they are billable, wake an idle endpoint and show in Query Insights within about 15 minutes.
+- **What it answers:** per login and program (rows without a login kept apart as `(no login)`, Krusgraph's own as
+  `kind: krusgraph`): statements, CPU and elapsed seconds, per day and per hour of the day (UTC), first and last seen,
+  weekend days; the ten heaviest query shapes with every literal replaced by `?`; `cannot_see`; and `empty` for a
+  window without statements.
+- **Rule R1, background load with no users**, by fixed thresholds: a reader is *steady* when it has statements on at
+  least 3 days, on at least 80 % of the days from its first to its last, in at least 20 of the 24 hours, and on a
+  weekend day whenever its days include one; R1 holds when the steady readers sign in as at most two login names (no
+  login counts none) or come from one program. The finding shows the readers, their share of statements and CPU, the
+  heaviest shapes, what switching them off would free in statements and CPU seconds per day, and a manual next step.
+  Whether lineage or schedules explain the load is not checked yet, and the finding says so.
+- **What it cannot see:** the *System* part of step 2, CU (CPU seconds are never converted), why an app queries, other
+  items on the capacity, statements older than 30 days or from the last 15 minutes. A Fabric SQL database has no Query
+  Insights and is refused.
+
+Code: `fabric_backend/sweep_readers.py`; tests: `tests/test_sw2_cost_sweep.py`.
+
 ## Step 4. Common causes, and what to do
 
 | Cause | How it shows | What to do | Source |
