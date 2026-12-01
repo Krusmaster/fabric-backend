@@ -2,6 +2,9 @@
 // W14: autosave in the real editor with a stand-in Fabric host (W13 found decisions lost when the item was closed
 // before Save). A decision is saved without Save; a decision made just before the item is closed comes back on the next
 // opening and is saved; another session's save in the meantime is merged and said in words.
+// FL1: the autosave's pause is a timer, so these tests run on vitest's fake timers and move time themselves. On real
+// timers a worker that stalled for a second (a loaded runner, a cold chunk being evaluated, the editor's idle preload)
+// let the pause run out between two clicks the test meant to be inside one pause, and two saves were counted.
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -23,6 +26,7 @@ vi.mock("./engineClient", async (orig) => {
 });
 
 import { ModelItemEditor } from "./ModelItemEditor";
+import { loadDataProduct, loadFlowView, loadPlanMap } from "./lazyParts";
 import { EditorErrorBoundary } from "./EditorErrorBoundary";
 import { AUTOSAVE_DELAY_MS, AUTOSAVE_WAITS_MS, DRAFT_PREFIX } from "./autosave";
 import * as engine from "./engineClient";
@@ -76,6 +80,7 @@ function host(initial: ModelDefinition) {
 let el: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  vi.useFakeTimers();
   localStorage.clear();
   el = document.createElement("div");
   document.body.appendChild(el);
@@ -84,10 +89,13 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   el.remove();
+  vi.clearAllTimers();
+  vi.useRealTimers();
 });
 
+/** Moves the fake clock by ms, then lets what that started settle (promises, follow-up timers at 0 ms). */
 async function flush(ms = 0) {
-  for (let i = 0; i < 5; i++) await act(async () => { await new Promise((r) => setTimeout(r, i === 0 ? ms : 0)); });
+  for (let i = 0; i < 5; i++) await act(async () => { await vi.advanceTimersByTimeAsync(i === 0 ? ms : 0); });
 }
 async function open(wc: unknown) {
   await act(async () => {
@@ -99,7 +107,9 @@ async function open(wc: unknown) {
       </MemoryRouter>
     );
   });
-  for (let i = 0; i < 40 && !/Accept all|Check against the rows/.test(el.textContent ?? ""); i++) await flush(25);   // lazy parts
+  // the lazy parts load through the module loader, not a timer: wait for their chunks themselves
+  await act(async () => { await Promise.all([loadPlanMap(), loadFlowView(), loadDataProduct()]); });
+  for (let i = 0; i < 40 && !/Accept all|Check against the rows/.test(el.textContent ?? ""); i++) await flush(25);
   await flush();
 }
 function accept(n: number) {
@@ -184,31 +194,26 @@ describe("W14: autosave in the Model editor", () => {
   });
 
   it("WB3: Fabric refuses the autosave: tried once more, one sentence, and Save again still saves the decision", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const h = host(stored());
-      const real = h.wc.itemCrud.updateItemDefinition.getMockImplementation()!;
-      h.wc.itemCrud.updateItemDefinition.mockImplementation(async () => undefined as never);
-      await open(h.wc);
-      const before = h.wc.itemCrud.updateItemDefinition.mock.calls.length;
-      accept(0);
-      await act(async () => { await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS + AUTOSAVE_WAITS_MS[0] + 20000); });
-      await flush();
-      expect(h.wc.itemCrud.updateItemDefinition.mock.calls.length - before).toBe(2);   // the save and one more try
-      expect(line()?.textContent).toBe("✕ Not saved yet: your decisions are kept here, and Save tries again.Save again");
-      expect(localStorage.getItem(DRAFT_PREFIX + ITEM)).toContain("accepted");
-      // the decision is still in the editor: it is not lost, and the person can go on deciding meanwhile
-      expect(status(h.saved(), "k1")).toBe("proposed");
-      h.wc.itemCrud.updateItemDefinition.mockImplementation(real);
-      const again = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Save again") as HTMLButtonElement;
-      act(() => { again.click(); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-      await flush();
-      expect(status(h.saved(), "k1")).toBe("accepted");
-      expect(line()?.textContent).toMatch(/✓ Saved \d\d:\d\d UTC/);
-    } finally {
-      vi.useRealTimers();
-    }
+    const h = host(stored());
+    const real = h.wc.itemCrud.updateItemDefinition.getMockImplementation()!;
+    h.wc.itemCrud.updateItemDefinition.mockImplementation(async () => undefined as never);
+    await open(h.wc);
+    const before = h.wc.itemCrud.updateItemDefinition.mock.calls.length;
+    accept(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS + AUTOSAVE_WAITS_MS[0] + 20000); });
+    await flush();
+    expect(h.wc.itemCrud.updateItemDefinition.mock.calls.length - before).toBe(2);   // the save and one more try
+    expect(line()?.textContent).toBe("✕ Not saved yet: your decisions are kept here, and Save tries again.Save again");
+    expect(localStorage.getItem(DRAFT_PREFIX + ITEM)).toContain("accepted");
+    // the decision is still in the editor: it is not lost, and the person can go on deciding meanwhile
+    expect(status(h.saved(), "k1")).toBe("proposed");
+    h.wc.itemCrud.updateItemDefinition.mockImplementation(real);
+    const again = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Save again") as HTMLButtonElement;
+    act(() => { again.click(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    await flush();
+    expect(status(h.saved(), "k1")).toBe("accepted");
+    expect(line()?.textContent).toMatch(/✓ Saved \d\d:\d\d UTC/);
   });
 });
 

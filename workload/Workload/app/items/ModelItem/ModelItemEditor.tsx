@@ -126,11 +126,17 @@ export function isBusy(e: unknown): boolean {
   return ["throttled", "rate_limited", "no_answer", "fabric_unavailable", "timeout"].includes(kind) || /429|throttl|busy|capacity|fetch|timeout|503/i.test(text);
 }
 
-/** n223: run fn when the browser is idle (or soon), after the first paint. */
-function idle(fn: () => void): void {
-  const w = typeof window === "undefined" ? undefined : (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void });
-  if (w?.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 });
-  else setTimeout(fn, 1500);
+/** n223: run fn when the browser is idle (or soon), after the first paint. FL1: returns what cancels it, so an editor
+ * that is closed before then starts nothing (its pending preload used to fire into whatever ran next). */
+function idle(fn: () => void): () => void {
+  const w = typeof window === "undefined" ? undefined : (window as unknown as {
+    requestIdleCallback?: (f: () => void, o?: object) => number; cancelIdleCallback?: (h: number) => void });
+  if (w?.requestIdleCallback && w.cancelIdleCallback) {
+    const h = w.requestIdleCallback(fn, { timeout: 3000 });
+    return () => w.cancelIdleCallback!(h);
+  }
+  const t = setTimeout(fn, 1500);
+  return () => clearTimeout(t);
 }
 
 /** n223: the schema list kept in the item for this source, if any (shown at once, then read again). */
@@ -340,6 +346,8 @@ export function ModelItemEditor(props: PageProps) {
 
   // ---------------------------------------------------------------- load
   useEffect(() => {
+    let closed = false;
+    let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
       void engine.access(workloadClient).then((a) => setTrialLine(accessLine(a)));   // n213: also starts the trial
@@ -385,7 +393,7 @@ export function ModelItemEditor(props: PageProps) {
         const reviewFirst = !hasResult && !!loaded.source && !!loaded.review;
         if (reviewFirst) setDef({ ...loaded, item: { ...loaded.item, view: "review" } });
         setIsLoading(false);
-        idle(preloadParts);   // n223: the map, the data flow and the Data product page, fetched while nothing else is
+        if (!closed) cancelPreload = idle(preloadParts);   // n223: the map, the data flow and the Data product page, fetched while nothing else is
         // n223: the schema list only where it shows (Choose source); elsewhere the list kept in the item waits for it
         if (loaded.source && !reviewFirst && !hasResult) void listSchemas(loaded.source.workspaceId, loaded.source.itemId, loaded.source.displayName,
           loaded.source.schema, cachedSchemas(loaded));
@@ -407,6 +415,7 @@ export function ModelItemEditor(props: PageProps) {
         setIsLoading(false);
       }
     })();
+    return () => { closed = true; cancelPreload?.(); };
   }, [itemObjectId]);
 
   useEffect(() => {
