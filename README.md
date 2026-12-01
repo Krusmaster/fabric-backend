@@ -98,7 +98,7 @@ The agent can then say *"give me a GraphQL API over orders, customers and produc
 
 ## Remote server (Krusgraph: Claude, VS Code, Cursor and other MCP clients)
 
-Add `https://krusgraph.com/mcp/connect` in Claude under Customize → Connectors → Add → Add custom connector, keep
+Add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
 "Register automatically" selected and sign in with your Microsoft work account; your Entra admin consents once
 (https://krusgraph.com/start has the steps, https://krusgraph.com/docs the details). Why /mcp/connect: on 8 November
 2026 Claude's new connector dialog registers itself as a client, which `https://krusgraph.com/mcp` does not offer

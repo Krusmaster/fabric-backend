@@ -350,6 +350,12 @@ export function isJobsRecord(x: unknown): x is PipelineJobsRecord {
 }
 
 /** Version 1 is the first format, so migrating means filling defaults. Later versions add a step here per version. */
+/** SC1: the source with a schema: a missing or empty one reads as dbo, the rule of every definition read from Fabric.
+ * A draft recovered from this browser is not read through migrate, so it gets the same rule here (autosave.recover). */
+export function withSchema<T extends { schema?: string }>(source: T): T {
+  return typeof source.schema === "string" && source.schema.trim() ? source : { ...source, schema: "dbo" };
+}
+
 export function migrate(def: ModelDefinition): ModelDefinition {
   return {
     item: {
@@ -360,7 +366,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(cleanCache(def.item?.cache) ? { cache: cleanCache(def.item?.cache) } : {}),   // n223
       ...(cleanSaved(def.item?.saved) ? { saved: cleanSaved(def.item?.saved) } : {}),   // W14
     },
-    source: def.source ? { ...def.source, version: DEFINITION_VERSION, schema: def.source.schema || "dbo" } : undefined,
+    source: def.source ? { ...withSchema(def.source), version: DEFINITION_VERSION } : undefined,
     outputs: {
       version: DEFINITION_VERSION,
       outputs: (def.outputs?.outputs ?? []).filter((c) => c && typeof c === "object").map(cleanChoice),   // n209

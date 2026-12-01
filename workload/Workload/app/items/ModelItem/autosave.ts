@@ -20,6 +20,7 @@
  * Pure functions, no React and no Fabric client (autosave.test.ts). The draft holds what item.json and review.json hold:
  * names, rules and decisions, never a row value, a token or a secret.
  */
+import { withSchema } from "./ModelItemDefinition";
 import type { ModelDefinition, ReviewFile, ReviewStatus, SavedMark } from "./ModelItemDefinition";
 
 export type { SavedMark };
@@ -208,12 +209,15 @@ export interface Recovery {
  */
 export function recover(draft: Draft | undefined, loaded: ModelDefinition): Recovery | undefined {
   if (!draft) return undefined;
-  if (content(draft.def) === content(loaded)) return undefined;
+  // SC1: the draft is the editor's state as it was, not read through migrate: a source without a schema would show one
+  // schema (the editor's fallback) and send none ("'schema' is required"). It gets the rule a definition from Fabric gets.
+  const def = draft.def.source ? { ...draft.def, source: withSchema(draft.def.source) } : draft.def;
+  if (content(def) === content(loaded)) return undefined;
   const loadedRev = revisionOf(loaded);
   if (draft.baseRev >= loadedRev) {
-    return { def: draft.def, baseRev: Math.max(loadedRev, draft.baseRev), at: draft.at };
+    return { def, baseRev: Math.max(loadedRev, draft.baseRev), at: draft.at };
   }
-  const r = resolve(draft.def, draft.base, draft.baseRev, loaded);
+  const r = resolve(def, draft.base, draft.baseRev, loaded);
   return { def: r.def, baseRev: r.baseRev, at: draft.at, conflict: r.conflict };
 }
 
@@ -224,8 +228,15 @@ export function hhmm(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(11, 16) + " UTC";
 }
 
-export function recoveredWords(r: Recovery): string {
+export function recoveredWords(r: Recovery, savedAt?: string): string {
+  // SC1: once Fabric has confirmed the save, the line says so in the past tense (it stayed "being saved now" before)
+  if (savedAt) return `Recovered changes from ${hhmm(r.at)} were saved in Fabric at ${hhmm(savedAt)}.`;
   return `Recovered changes from ${hhmm(r.at)} that were not saved in Fabric yet; they are being saved now.`;
+}
+
+/** SC1: the whole note about a recovered draft (and the merge with another session's save, if any). */
+export function recoveryNote(r: Recovery, savedAt?: string): string {
+  return r.conflict ? `${recoveredWords(r, savedAt)} ${conflictWords(r.conflict)}` : recoveredWords(r, savedAt);
 }
 
 export function conflictWords(c: ConflictNote): string {
