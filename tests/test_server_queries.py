@@ -94,6 +94,9 @@ def test_sql_connection_has_timeouts_and_is_closed_after_the_plan(monkeypatch):
     assert seen["timeout"] == server.LOGIN_TIMEOUT and conn.timeout == server.QUERY_TIMEOUT
     assert "Encrypt=yes" in seen["conn_str"] and "sql-token" not in seen["conn_str"]      # the token travels as an attribute, not in the string
     assert 1256 in seen["attrs_before"]
+    # DMS1: the connection is named, so its statements show as Krusgraph's in Query Insights (docs/CAPACITY-COST.md)
+    from fabric_backend.platforms import fabric as fabric_platform
+    assert fabric_platform.APPLICATION_NAME == "Krusgraph" and seen["conn_str"].endswith(";APP=Krusgraph")
     assert execute("select 1") == [{"TABLE_NAME": "orders", "COLUMN_NAME": "order_id"}]
     execute.close()
     assert conn.closed
