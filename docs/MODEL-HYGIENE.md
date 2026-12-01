@@ -36,7 +36,7 @@ Tool-neutral: one row per object.
 | --- | --- | --- |
 | `table` | yes | The table the object belongs to, as the plan names it (case does not matter) |
 | `column_or_measure` | yes | The column's or the measure's name |
-| `kind` | yes | `column` or `measure` |
+| `kind` | yes | `column` or `measure`; or `model` for a whole semantic model nothing uses (round SW3: then `table` holds the model's name and `column_or_measure` stays empty; only `cost_sweep` reads such a row, rule R2, and no build leaves anything out for it) |
 | `source_tool` | no | What produced the row, free text: `Measure Killer`, `by hand`, another tool |
 | `reason` | no | Why it is unused, free text (shown as given, at most 300 characters) |
 
@@ -55,7 +55,7 @@ A `.json` file is a list of such objects, or `{"adapter": "generic", "objects": 
 [{"table": "customers", "column_or_measure": "country", "kind": "column", "source_tool": "by hand"}]
 ```
 
-A row without `table` or `column_or_measure`, or with another `kind`, is skipped and listed with its row number. A file
+A row without `table` or `column_or_measure` (other than a `model` row), or with another `kind`, is skipped and listed with its row number. A file
 in another format is skipped as a whole, with why.
 
 ## 3. Measure Killer's export: pending

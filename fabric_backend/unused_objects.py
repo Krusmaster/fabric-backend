@@ -46,6 +46,7 @@ SWITCH = "KRUSGRAPH_LAKEHOUSE_UNUSED"                    # "0" turns the read of
 HEADING = "Left out (proposed)"
 PROPOSED, LEFT_OUT, REFUSED = "proposed_exclusion", "left_out", "refused"
 KINDS = ("column", "measure")
+MODEL = "model"                                          # SW3: a whole semantic model named as unused (cost_sweep, rule R2)
 EXTENSIONS = (".csv", ".json")
 MAX_FILES = 10
 MAX_FILE_BYTES = 2 * 1024 * 1024
@@ -101,10 +102,12 @@ class Generic:
         for i, r in enumerate(records, start=1):
             r = {_norm(k): v for k, v in (r or {}).items()} if isinstance(r, dict) else {}
             table, name, kind = _text(r.get("table")), _text(r.get("column_or_measure")), _text(r.get("kind")).lower()
-            if not table or not name:
+            if kind == MODEL and table:                  # SW3: table holds the model's name; column_or_measure stays empty
+                entries.append(Entry(table, name, kind, _text(r.get("source_tool")), _text(r.get("reason")), file, i))
+            elif not table or not name:
                 skipped.append({"file": file, "row": i, "why": "table and column_or_measure are required"})
             elif kind not in KINDS:
-                skipped.append({"file": file, "row": i, "why": f"kind is {kind or 'empty'}; it is column or measure"})
+                skipped.append({"file": file, "row": i, "why": f"kind is {kind or 'empty'}; it is column, measure or model"})
             else:
                 entries.append(Entry(table, name, kind, _text(r.get("source_tool")), _text(r.get("reason")), file, i))
         return entries, skipped
@@ -281,6 +284,8 @@ def apply(plan, found: Found | None, leave):
     """The plan with `plan.unused` (what the list proposes, what is refused and why, what was left out) and, for what
     the person confirmed, a copy of the plan without those columns and with `left_out_measures` for the semantic model.
     The plan itself is returned unchanged when there is no list and nothing was confirmed."""
+    if found is not None and any(e.kind == MODEL for e in found.entries):     # SW3: model rows are cost_sweep's, not a plan's
+        found = replace(found, entries=[e for e in found.entries if e.kind != MODEL])
     if (found is None or not (found.entries or found.skipped or found.not_read)) and not leave:
         return plan
     found = found or Found()
