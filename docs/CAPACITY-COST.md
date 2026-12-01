@@ -138,7 +138,7 @@ What Krusgraph itself runs, so that you can rule it in or out: it sends T-SQL to
 What you build with it (an API for GraphQL, a data agent, a semantic model) reads the endpoint under its own name when
 someone uses it.
 
-## Step 5. Pause, reserve, or a smaller capacity
+## Step 5. Pause, reserve, F0, or a smaller capacity
 
 - **Pause** when the capacity is unused for hours at a time. A paused capacity is not billed for compute; OneLake
   storage is. At the pause, "the remaining cumulative overages and smoothed operations on your capacity are summed, and
@@ -150,10 +150,19 @@ someone uses it.
   stays on (`docs/enterprise/licenses.md`). A reservation is a commitment for the period, so check in Azure's own
   reservation terms how it counts hours when the capacity is paused before you plan to do both. Take the current
   prices from Azure's pricing page, not from here.
-- **A smaller capacity.** F2 is the smallest F capacity in Learn's table (`docs/enterprise/licenses.md`); there is no
-  F0. A trial capacity is free for 60 days (`docs/fundamentals/fabric-trial.md`). If step 2 shows a utilisation far
-  below 100 % after smoothing, the next size down is the saving; if it is the *System* part that fills a small
-  capacity, fix step 4 first.
+- **F0 (public preview).** A capacity with no provisioned CUs and no upfront cost: you pay for the CU-hours used, at a
+  per-workload on-demand rate, with a spend limit and a quota per billing category
+  (`docs/enterprise/on-demand-billing.md`, "F0 capacity"; on-demand billing is marked as in preview there). The rate is
+  the regional pay-as-you-go price per CU-hour times a multiplier. In Learn's table on 23 November 2026
+  (`docs/enterprise/on-demand-billing-meters-multipliers.md`) the multiplier is 1 for notebook and Spark runs and for
+  OneLake, 1.2 for Dataflow Gen2, 1.3 for *Warehouse Query* and *SQL Endpoint Query*, 3 for Power BI semantic models
+  and reports, and between 1 and 3 for Data Factory operations. Learn says the multipliers can change, so check Microsoft
+  Learn for the current multipliers and limits. On F0 every CU-second of steps 2 to 4 is money, at 1.3 times the
+  pay-as-you-go rate for the SQL analytics endpoint, so background work on an endpoint matters more there, not less.
+- **A smaller provisioned capacity.** F2 is the smallest F capacity with provisioned CUs in Learn's SKU table
+  (`docs/enterprise/licenses.md`). A trial capacity is free for 60 days (`docs/fundamentals/fabric-trial.md`). If step 2
+  shows a utilisation far below 100 % after smoothing, the next size down is the saving; if it is the *System* part that
+  fills a small capacity, fix step 4 first.
 
 ## What this guide cannot tell you
 
