@@ -3,7 +3,9 @@ folder. Nothing is written to Fabric or OneLake; the answer is the file text and
 
 A semantic view is part of Fabric IQ: YAML files in a lakehouse define datasets, relationships and metrics; Publish
 compiles them to TMDL in `SystemContext/` and creates a read-only Direct Lake semantic model named after the view's
-folder. The format is open YAML based on Apache Ossie (incubating), with Fabric's own requirements.
+folder. The format is open YAML based on Apache Ossie (incubating), with Fabric's own requirements. OS1: the file is
+written by ossie.py's writer (ossie.dump and the naming, description, comment and metric helpers it shares with the
+vendor-neutral Ossie export), with Fabric's constraints applied; the output is the same, byte for byte.
 
 Format followed: the Microsoft Learn pages as they stand in MicrosoftDocs/fabric-docs at commit 0374a4d (read 23
 November 2026): docs/fundamentals/semantic-views-yaml-reference.md ("Semantic view YAML syntax reference", ms.date
@@ -39,9 +41,9 @@ the view is published. Without `combined`, or when nothing is combined, the outp
 """
 from __future__ import annotations
 
-import json
 import re
 
+from . import ossie as _ossie
 from . import privacy as _privacy
 from . import semantic_model as _sm
 from .infer import Plan
@@ -84,22 +86,9 @@ SILVER_NOTHING = ("silver=true changes nothing here: no relationship among these
 SILVER_NOT_LAKEHOUSE = ("silver=true changes nothing here: the silver step writes into a lakehouse only, so the view reads the "
                         "source tables, as without it.")
 
-_PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
-_RESERVED = {"yes", "no", "true", "false", "null", "on", "off", "y", "n"}
 _BAD_NAME = re.compile(r"[\\/:*?\"<>|\x00-\x1f]")
-
-
-def _y(value: str) -> str:
-    """A YAML scalar: bare when it is a plain identifier, otherwise a double-quoted string (JSON's escaping is valid in
-    YAML's double-quoted style)."""
-    s = str(value)
-    if _PLAIN.match(s) and s.lower() not in _RESERVED:
-        return s
-    return json.dumps(s, ensure_ascii=False)
-
-
-def _comment(text: str) -> str:
-    return "# " + " ".join(str(text).split())
+_y = _ossie.y
+counts_text = _ossie.counts_text                     # OS1: one writer for both flavours (ossie.py)
 
 
 def view_name_problem(name: str) -> str | None:
@@ -117,14 +106,6 @@ def file_path(view: str) -> str:
     """Where the file goes: the view folder, with the name Fabric's own starter file uses (<view>_semantic_view.yaml),
     which this file replaces when the view was started with New semantic view."""
     return f"{FOLDER}/{view}/{view}_semantic_view.yaml"
-
-
-def counts_text(e: dict | None) -> str:
-    """validate_plan's counts of one link (graphs.link_counts), counts only, never a row value."""
-    if not e or e.get("rows_with_value") is None:
-        return "not counted by validate_plan" if not e else f"validate_plan: {e.get('state')}"
-    return (f"validate_plan counted {e['rows_with_value']} rows with a value, {e['matched']} matched, "
-            f"{e['orphans']} orphans ({e['state']})")
 
 
 def checked_unique(plan: Plan, validation: dict | None, composite: bool = False) -> set[str]:
@@ -186,15 +167,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_view", tables: list[str]
         return f"{where}.{layer['prefix']}{table}" if layer else f"{schema}.{table}"
 
     # Dataset names are the table names; a second table whose name differs only by case gets a suffix, because the
-    # generated model's table names are not case-sensitive.
-    dataset: dict[str, str] = {}
-    taken: set[str] = set()
-    for t in chosen:
-        n, i = t.name, 2
-        while n.lower() in taken:
-            n, i = f"{t.name}_{i}", i + 1
-        taken.add(n.lower())
-        dataset[t.name] = n
+    # generated model's table names are not case-sensitive (ossie.dataset_names, the Ossie export's naming too).
+    dataset = _ossie.dataset_names([t.name for t in chosen])
+    taken = {n.lower() for n in dataset.values()}
 
     # The relationships: the semantic model draft's own split and active set, on the source tables (its combined=False),
     # or with `combined` on the silver tables as the model draft reads them (n226).
@@ -218,74 +193,70 @@ def draft(plan: Plan, info: dict, name: str = "semantic_view", tables: list[str]
 
     analysis = graphs.analyze(original, validation)
     role_of = {t: r["role"] for t, r in analysis["roles"].items()}
-    ref_cols = {(r.source, r.source_cols[0].lower()) for r in single}
-    measures = [m for m in _sm.suggested_measures(plan, chosen, role_of, ref_cols) if m["column"] is None]
+    measures = _ossie.row_count_metrics(plan, chosen, role_of, single)
     metrics_why = ""
     if "metrics" in taken:
         metrics_why = ("A table is named Metrics, the name of the table Publish creates for the metrics, so no metric is drafted; "
                        "give that dataset another name first.")
         measures = []
 
-    lines = [_comment("Drafted by Krusgraph from the plan; nothing was written to OneLake or Fabric."),
-             _comment(f"Format: Fabric semantic view YAML {VERSION}, {LEARN}"),
-             _comment(f"Upload to {FOLDER}/{name}/ in the lakehouse; the folder name becomes the view and semantic model name.")]
+    # OS1: the file is an Ossie document with Fabric's constraints, written by ossie.dump: version 0.2.0.dev0, datasets
+    # with name, source and description only, one column per side, the active set onto counted unique keys, and each
+    # metric at the model root with a DAX dialect.
+    header = ["Drafted by Krusgraph from the plan; nothing was written to OneLake or Fabric.",
+              f"Format: Fabric semantic view YAML {VERSION}, {LEARN}",
+              f"Upload to {FOLDER}/{name}/ in the lakehouse; the folder name becomes the view and semantic model name."]
     if layer:
-        lines.append(_comment("Before publishing: run the silver notebook in Fabric. The datasets are silver tables and the "
-                              "relationships use combined key columns that only the silver step writes."))
-    lines += [f"version: {VERSION}",
-              f"name: {_y(name)}",
-              "description: " + _y(f"Tables of {schema} with the relationships Krusgraph inferred and checked; drafted from the plan."
-                                   if not layer else
-                                   f"Silver tables of {schema} with the relationships Krusgraph inferred and checked, on combined key "
-                                   "columns where a key has several columns; drafted from the plan."),
-              "datasets:"]
+        header.append("Before publishing: run the silver notebook in Fabric. The datasets are silver tables and the "
+                      "relationships use combined key columns that only the silver step writes.")
+    datasets = []
     for t in chosen:
         key, krule = original.keys.get(t.name, ([], ""))
-        if layer:
-            desc = (f"Silver table {source_of(t.name)}, written by the silver step from {schema}.{t.name}; its role in the plan's "
-                    f"graph: {role_of.get(t.name, 'other')}.")
-        else:
-            desc = f"Table {schema}.{t.name}; its role in the plan's graph: {role_of.get(t.name, 'other')}."
-        if key and t.name not in dup:
-            kc = _combined.key_column(original, t.name, carried) if layer else None
-            desc += (f" Key: {kc}, combining {' + '.join(key)} (rule {krule})." if kc else f" Key: {' + '.join(key)} (rule {krule}).")
+        kc = _combined.key_column(original, t.name, carried) if layer and key and t.name not in dup else None
+        desc = _ossie.dataset_description(t.name, schema, role_of.get(t.name, "other"), key if t.name not in dup else [], krule,
+                                          silver_source=source_of(t.name) if layer else None, key_column=kc)
+        d = {"name": dataset[t.name], "source": source_of(t.name), "description": desc}
         cols = sorted(c for (tt, c) in personal if tt == t.name)
         if cols:
-            lines.append("  " + _comment(f"{t.name} holds columns named like personal data ({', '.join(cols)}); the view reads "
-                                         "every column of the table. See personal_data in Krusgraph's answer."))
-        lines += [f"  - name: {_y(dataset[t.name])}", f"    source: {_y(source_of(t.name))}", f"    description: {_y(desc)}"]
+            d["#"] = (f"{t.name} holds columns named like personal data ({', '.join(cols)}); the view reads every column of the "
+                      "table. See personal_data in Krusgraph's answer.")
+        datasets.append(d)
 
     def link_text(o) -> str:
         return f"{o.source}.{'+'.join(o.source_cols)} -> {o.target}.{'+'.join(o.target_cols)}"
     rel_names: set[str] = set()
     out_rels = []
-    if emitted:
-        lines.append("relationships:")
+    relationships = []
     for r in emitted:
         o = orig(r)
-        rname = f"{dataset[r.source]}_to_{dataset[r.target]}"
-        if rname.lower() in rel_names:
-            rname = f"{dataset[r.source]}_{r.source_cols[0]}_to_{dataset[r.target]}"
-        rel_names.add(rname.lower())
+        rname = _ossie.relationship_name(dataset[r.source], dataset[r.target], r.source_cols[:1], rel_names)
         e = counted.get(o.key)
         via = f"combined key columns of {link_text(o)}; " if o is not r else ""
-        lines += ["  " + _comment(f"rule {r.rule}; {via}{counts_text(e)}"),
-                  f"  - name: {_y(rname)}", f"    from: {_y(dataset[r.source])}", f"    to: {_y(dataset[r.target])}",
-                  "    from_columns:", f"      - {_y(r.source_cols[0])}", "    to_columns:", f"      - {_y(r.target_cols[0])}"]
+        relationships.append({"#": _ossie.relationship_comment(r.rule, e, via), "name": rname, "from": dataset[r.source],
+                              "to": dataset[r.target], "from_columns": [r.source_cols[0]], "to_columns": [r.target_cols[0]]})
         out_rels.append({"name": rname, "from": dataset[r.source], "to": dataset[r.target], "from_column": r.source_cols[0],
                          "to_column": r.target_cols[0], "rule": r.rule,
                          **({"combines": {"from": list(o.source_cols), "to": list(o.target_cols)}} if o is not r else {}),
-                         **({k: e.get(k) for k in ("state", "rows_with_value", "matched", "orphans")} if e else {"state": "not_counted"})})
+                         **_ossie.counts_data(e)})
     out_metrics = []
-    if measures:
-        lines.append("metrics:")
+    metrics = []
     for m in measures:
         ds = dataset[m["table"]]
         expr = f"COUNTROWS({_sm._dax_table(ds)})"
-        lines += [f"  - name: {_y(m['name'])}", f"    description: {_y('The number of rows in ' + ds + '.')}",
-                  "    expression:", "      dialects:", "        - dialect: DAX", f"          expression: {json.dumps(expr)}"]
+        metrics.append({"name": m["name"], "description": "The number of rows in " + ds + ".",
+                        "expression": {"dialects": [{"dialect": "DAX", "expression": _ossie.Q(expr)}]}})
         out_metrics.append({"name": m["name"], "dax": expr, "why": m["why"]})
-    text = "\n".join(lines) + "\n"
+    doc = {"#": header, "version": _ossie.Raw(VERSION), "name": name,
+           "description": (f"Tables of {schema} with the relationships Krusgraph inferred and checked; drafted from the plan."
+                           if not layer else
+                           f"Silver tables of {schema} with the relationships Krusgraph inferred and checked, on combined key "
+                           "columns where a key has several columns; drafted from the plan."),
+           "datasets": datasets}
+    if relationships:
+        doc["relationships"] = relationships
+    if metrics:
+        doc["metrics"] = metrics
+    text = _ossie.dump(doc)
 
     def item(r, why: str) -> dict:
         o = orig(r)
