@@ -75,7 +75,7 @@ def test_choose_shows_the_three_defaults_and_folds_the_other_six():
 
 def test_the_check_runs_on_its_own_after_find_keys():
     editor = (ITEM / "ModelItemEditor.tsx").read_text()
-    assert "onReview={() => plan(def, {}, true)}" in editor
+    assert "onReview={() => plan(defRef.current, {}, true)}" in editor   # SC1: the definition as it is now, not as rendered
     assert "if (check && a.review) await checkRows(next);" in editor
 
 
