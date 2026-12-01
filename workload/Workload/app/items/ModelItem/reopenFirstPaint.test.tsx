@@ -97,8 +97,14 @@ describe("n223: reopening an item with a review", () => {
     expect(text).toContain("Check against the rows");
     expect(text).toContain("Reading the tables in shop and finding keys and links again; the saved review is shown meanwhile…");
     expect(host.querySelector('.kg-skel:not([role="status"])')).toBeNull();   // a line above the review, not a page of grey rows
+    expect(text).toContain("Decide: what the rows proved");               // U2 (#260): a reopened item lands on Decide, where its decisions are
+    expect(host.querySelector(".krusgraph-map")).toBeNull();              // Decide draws no map
+    const back = host.querySelector<HTMLButtonElement>('[data-foot="back"]');
+    expect(back).not.toBeNull();
+    await act(async () => { back!.click(); });                            // Back to Check, the map
     await act(async () => { await loadPlanMap(); });                      // the map's chunk, however long it takes to load
     await flush();
+    expect(host.textContent).toContain("Check: the map");
     expect(host.querySelector(".kg-skel")).toBeNull();                    // then the map itself, no skeleton left
     expect(host.querySelector(".krusgraph-map")).not.toBeNull();
     expect(engine.review).toHaveBeenCalledTimes(1);
