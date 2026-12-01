@@ -178,7 +178,7 @@ def test_a_model_named_in_an_unused_list_is_r2_class_b_even_with_a_report():
 
 def test_a_model_refreshed_by_a_pipeline_says_where_to_look():
     r = FakeReader(items=[SM], rhistory={SM["id"]: refreshes(kind="ViaApi")})
-    [f] = sw.workspace_sweep(r, "shop_ws", 30, now=NOW)["findings"]
+    [f] = [x for x in sw.workspace_sweep(r, "shop_ws", 30, now=NOW)["findings"] if x["rule"] != "R5"]   # SW4: R5 as well
     assert f["rule"] == "R2" and "no refresh schedule of its own" in f["next_step"] and "ViaApi 20" in f["next_step"]
 
 
@@ -244,7 +244,7 @@ def test_names_like_a_test_or_a_copy():
     t_ep = {"id": "dddddddd-0000-0000-0000-000000000004", "type": "SQLEndpoint", "displayName": "tmp_lh"}
     r = FakeReader(items=[t_nb, t_sched, t_rep, t_ep], schedules={t_sched["id"]: DAILY})
     out = sw.workspace_sweep(r, "ws", 30, now=NOW)
-    [f] = out["findings"]
+    [f] = [x for x in out["findings"] if x["rule"] != "R5"]                    # SW4: nothing ran, so R5 as well
     assert (f["rule"], f["class"], f["basis"]) == ("R7", "D", "indication")
     assert [(i["name"], i["matches"], i["schedule"]) for i in f["items"]] == [
         ("orders_test", ["test"], "none enabled"), ("shop_report (1)", ["(1)"], "not read for this item type")]
@@ -400,8 +400,14 @@ def test_the_workspace_pass_reads_with_gets_and_get_definition_only(hosted):
     hosted.setattr(server, "_item_definition_parts", lambda ws, route, item_id, headers, fmt=None:
                    calls.append(("getDefinition", route, fmt)) or defs[item_id])
     hosted.setattr(server, "_lakehouse_unused", lambda ws, item, ctx: None)
+    sql = FakeHealth(exists=False)                                   # SW4: the pass asks Query Insights too; none here
+    sql.close = lambda: None
+    hosted.setattr(server, "_resolve_source", lambda ws, source, headers: {**LH, "sql_host": "x", "sql_db": "shop_lh"})
+    hosted.setattr(server.auth, "sql", lambda ctx: "t")
+    hosted.setattr(server, "_execute_factory", lambda item, token: (lambda q: [] if "queryinsights" in q else sql(q)))
     out = json.loads(server.cost_sweep("shop_ws"))
-    assert rules(out) == ["R3", "R2"] and out["workspace"] == {"name": "shop_ws", "items": 4}
+    assert rules(out) == ["R3", "R2", "R5"] and out["workspace"] == {"name": "shop_ws", "items": 4}   # SW4: R5 too
+    assert out["read"]["statements_run"] == 3 and out["read"]["endpoints_queried"] == ["shop_lh"]
     assert all(c[0] == "getDefinition" or (c[0] == "get" and c[1] is False) for c in calls)
     assert ("getDefinition", "semanticModels", "TMDL") in calls and ("getDefinition", "notebooks", None) in calls
     assert any(u.endswith(f"/items/{NB['id']}/jobs/RunNotebook/schedules") for _, _, u in calls if isinstance(u, str))
