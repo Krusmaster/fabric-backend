@@ -25,7 +25,7 @@ from fabric_backend.workload_api import BadRequest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "workload" / "Workload" / "app"
 PAGES = ROOT / "tests" / "fixtures" / "n225"
-PAGE_NAMES = ("review", "outputs", "dry-run", "product", "catalog", "catalog-gate", "catalog-written", "copilot")
+PAGE_NAMES = ("review", "decide", "outputs", "dry-run", "product", "catalog", "catalog-gate", "catalog-written", "copilot")
 WS = "aaaaaaaa-0000-4000-8000-000000000001"
 ITEM = "cccccccc-0000-4000-8000-000000000003"
 
@@ -115,7 +115,7 @@ def runs():
 
 def test_the_pages_are_rendered():
     # CA1: the catalog step; W3: the catalog's write beside Prepare again, its finish, and the agent's Copilot step;
-    # U1: the dry run as summary cards
+    # U1: the dry run as summary cards; U2: the review's Decide screen
     assert {p.stem for p in PAGES.glob("*.html")} == set(PAGE_NAMES)
 
 

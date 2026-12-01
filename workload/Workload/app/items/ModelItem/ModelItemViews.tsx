@@ -32,6 +32,9 @@ import {
   MessageBarActions,
   MessageBarBody,
   OverlayDrawer,
+  Popover,
+  PopoverSurface,
+  PopoverTrigger,
   Radio,
   RadioGroup,
   Spinner,
@@ -40,9 +43,8 @@ import {
   Tab,
   TabList,
   Title3,
-  Tooltip,
 } from "@fluentui/react-components";
-import { ArrowRight24Regular, CheckmarkCircle20Filled, CheckmarkStarburst24Regular, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
+import { CheckmarkCircle20Filled, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
 import { ItemEditorEmptyView } from "../../components/ItemEditor";
 import { SelfCheck, SelfCheckAnswer } from "./SelfCheck";
 import { AppChoices, BuildCard, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
@@ -91,7 +93,8 @@ import { AfterRunActions } from "./AfterRunActions";
 import { agentOf, jobsOf, portalSteps, scheduleProblems } from "./jobsWords";
 import { ICON_SIZE, KIND_TYPE, NOTICES, altBeside, itemIcon } from "./fabricIcons";
 import { TypeIcon, TypeName } from "./itemIcons";
-import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS } from "./stepWords";
+import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS, FootAct, FootChoice, ReviewPart, reviewFoot } from "./stepWords";
+import { FootBar } from "./FootBar";
 import { ProofStrip } from "./NextStepsView";
 import { DRY_RUN_WORDS, createButtonWords, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
 import {
@@ -177,7 +180,8 @@ export function ErrorBar({ error }: { error?: EngineError }) {
   if (!error) return null;
   const offer = upgradeLink(error);
   return (
-    <MessageBar intent={offer ? "warning" : "error"}>
+    // U2: multiline, as an engine's error is often a few sentences (and the reflow measure needs no ResizeObserver)
+    <MessageBar intent={offer ? "warning" : "error"} layout="multiline">
       <MessageBarBody>
         {error.error}
         {error.hint ? <> <HintText hint={error.hint} /></> : ""}
@@ -367,24 +371,35 @@ const CHECK_BADGE: Record<CheckState, { color: "success" | "danger" | "warning" 
   not_checked: { color: "informative", label: "Not checked" },
 };
 
+/** U2 (backlog U-04, docs/WORKLOAD-UX-DESIGN.md 4.2): the rule that produced a key or a link opens in a popover, which a
+ * tap on a phone and Enter or Space on a keyboard open, where a tooltip could only be hovered. Its name starts with the
+ * rule as shown (WCAG 2.5.3). */
 export function RulePill({ rule }: { rule: string }) {
   return (
-    <Tooltip content={ruleMeaning(rule)} relationship="description" withArrow>
-      <Badge appearance="tint" color={rule.startsWith("K") ? "brand" : "informative"} tabIndex={0} className="krusgraph-pill">
-        {rule}
-      </Badge>
-    </Tooltip>
+    <Popover withArrow positioning="below-start">
+      <PopoverTrigger disableButtonEnhancement>
+        <button type="button" className="krusgraph-pill-button" aria-label={`${rule}: the rule that found it`} data-rule={rule}>
+          <Badge appearance="tint" color={rule.startsWith("K") ? "brand" : "informative"} className="krusgraph-pill">
+            {rule}
+          </Badge>
+        </button>
+      </PopoverTrigger>
+      <PopoverSurface className="krusgraph-rule-popover" aria-label={`Rule ${rule}`}>
+        <Body1 as="p"><strong>{rule}</strong>: {ruleMeaning(rule)}</Body1>
+      </PopoverSurface>
+    </Popover>
   );
 }
 
-function ReviewRow(props: { item: ReviewItem; onDecide: (id: string, status: ReviewStatus) => void; sap?: SapOffer }) {
+/** One key or link. U2: Accept and Reject only on Decide, next to the evidence (the check's words and badge). */
+function ReviewRow(props: { item: ReviewItem; onDecide: (id: string, status: ReviewStatus) => void; sap?: SapOffer; decide?: boolean }) {
   const { item } = props;
   const st = checkState(item);
   const pack = sapMark(props.sap, item.id);                      // n201: "from the SAP pack", with the pack's sources
   const holds = holdsText(item);                                 // n209: a link the rows hold says so next to Reject
   const lost = rejectedRowText(item);
   return (
-    <li className={`krusgraph-row krusgraph-row-${item.review} krusgraph-check-${st}`} data-id={item.id} data-check={st}>
+    <li className={`krusgraph-row krusgraph-row-${item.review} krusgraph-check-${st}${props.decide ? "" : " krusgraph-row-read"}`} data-id={item.id} data-check={st}>
       <RulePill rule={item.rule} />
       <div className="krusgraph-row-what">
         <Body1>{itemText(item)}</Body1>
@@ -405,15 +420,20 @@ function ReviewRow(props: { item: ReviewItem; onDecide: (id: string, status: Rev
         {CHECK_BADGE[st].label}
       </Badge>
       <Caption1 className="krusgraph-row-status">{STATUS_LABEL[item.review]}</Caption1>
-      <Button size="small" appearance={item.review === "accepted" ? "primary" : "secondary"}
-        aria-pressed={item.review === "accepted"} onClick={() => props.onDecide(item.id, "accepted")}>
-        Accept
-      </Button>
-      <Button size="small" appearance={item.review === "rejected" ? "primary" : "secondary"}
-        aria-pressed={item.review === "rejected"} onClick={() => props.onDecide(item.id, "rejected")}>
-        Reject
-      </Button>
-      {holds && <Caption1 className="krusgraph-row-holds" data-holds="true">{holds}</Caption1>}
+      {/* U2: one primary per screen: a decision shows as pressed (aria-pressed and a check mark), never as a primary */}
+      {props.decide && (
+        <>
+          <Button size="small" appearance={item.review === "accepted" ? "outline" : "secondary"} icon={item.review === "accepted" ? <CheckmarkCircle20Filled /> : undefined}
+            aria-pressed={item.review === "accepted"} onClick={() => props.onDecide(item.id, "accepted")}>
+            Accept
+          </Button>
+          <Button size="small" appearance={item.review === "rejected" ? "outline" : "secondary"} icon={item.review === "rejected" ? <Dismiss24Regular /> : undefined}
+            aria-pressed={item.review === "rejected"} onClick={() => props.onDecide(item.id, "rejected")}>
+            Reject
+          </Button>
+        </>
+      )}
+      {props.decide && holds && <Caption1 className="krusgraph-row-holds" data-holds="true">{holds}</Caption1>}
       {lost && (
         <MessageBar intent="warning" className="krusgraph-row-lost"><MessageBarBody>{lost}</MessageBarBody></MessageBar>
       )}
@@ -423,6 +443,15 @@ function ReviewRow(props: { item: ReviewItem; onDecide: (id: string, status: Rev
 
 // n223: the map (planMapView.tsx) loads when a review first shows it: lazyParts.PlanMap
 
+/**
+ * The review, as two screens (U2, backlog U-04, docs/WORKLOAD-UX-DESIGN.md 4.2 and 4.3):
+ * - part "map", step 2 Check: the map with Onto's totals, Thinker's questions and the check that ran on its own after
+ *   Find keys; the list beside the map says the same in words, without Accept and Reject;
+ * - part "decide", step 3 Decide: what the check proved (tiles, Thinker's result, the proof strip), and every key and link
+ *   with its evidence and its own Accept and Reject. The primary, in the foot bar, is Accept all that passed, which also
+ *   starts the dry run; when something failed and still waits, Review the ones that failed.
+ * Each screen has one primary action, in the foot bar (FootBar.tsx).
+ */
 export function ReviewView(props: {
   source: SourceDefinition;
   review: ReviewFile;
@@ -440,61 +469,93 @@ export function ReviewView(props: {
   sap?: SapOffer;
   /** AM1 (I-41, U-26): what landed the tables, shown and never applied; on a mirrored database, the path's steps too */
   landing?: Landing;
-  /** W13: the step after the review, shown on the page (it was only the ribbon's arrow) */
+  /** W13: the step after the review, the dry run (U2: Next: Dry run on Decide when nothing waits) */
   onNext?: () => void;
   /** WB5: the CSN file chosen in the editor, and choosing or removing one */
   csn?: CsnUpload;
   onCsn?: (v: CsnUpload | null) => void;
   /** WB5: Load SAP demo data (shown when the review found no SAP tables) */
   onSapDemo?: (dryRun: boolean, confirm?: string) => Promise<SapDemoAnswer>;
+  /** U2: which screen: the map (step 2, Check; the default) or the evidence with Accept (step 3, Decide) */
+  part?: ReviewPart;
+  /** U2: going between the two screens (the foot bar's Next: Decide and Back) */
+  onPart?: (part: ReviewPart) => void;
+  /** U2: Back from the map, to the source */
+  onBack?: () => void;
+  /** U2: Accept all that passed, then the dry run, in one click (the editor keeps both in one step) */
+  onAcceptAndDryRun?: () => void;
 }) {
+  const part: ReviewPart = props.part ?? "map";
   const [tab, setTab] = useState<"map" | "list">("map");
+  const [onlyFailed, setOnlyFailed] = useState(false);
+  const listRef = React.useRef<HTMLDetailsElement>(null);
   const notes = sourceNotes(props.readOnly, props.sap);
   const items = sortForReview(props.review.items);
   const say = sayings(props.review, props.answered);
   const qs = questions(props.review, props.answered);
   const totals = totalsOf(props.review);
-  const passed = acceptAllTargets(props.review, true).length;
+  const toAccept = acceptAllTargets(props.review, true).length;
   const failedCount = totals.keys.failed + totals.relationships.failed;
+  const failedOpen = props.review.items.filter((it) => checkState(it) === "failed" && (it.review === "proposed" || it.review === "open")).length;
   const notChecked = notCheckedLine(props.review?.items as never, totals.checked);
+  const foot = reviewFoot(part, { checked: totals.checked, toAccept, failedOpen });
+  const tables = Object.keys(((props.review?.snapshot as { tables?: object }) ?? {}).tables ?? {}).length || (props.map?.tables?.length ?? 0);
+  const keys = props.review.items.filter((it) => it.type === "key").length;
+  const links = props.review.items.length - keys;
+  const act = (a: FootAct) => () => {
+    if (a === "check") props.onCheck();
+    else if (a === "decide") props.onPart?.("decide");
+    else if (a === "dry_run") props.onNext?.();
+    else if (a === "accept") (props.onAcceptAndDryRun ?? (() => props.onAcceptAll(true)))();
+    else if (a === "failed") {
+      setOnlyFailed(true);
+      if (listRef.current) listRef.current.open = true;
+      setTimeout(() => listRef.current?.querySelector<HTMLElement>("summary")?.focus(), 0);
+    }
+  };
+  const button = (c: FootChoice) => ({ label: c.label, onClick: act(c.act), id: c.act,
+    disabled: props.checking || (c.act === "dry_run" && !props.onNext) || (c.act === "decide" && !props.onPart) });
+  const shownItems = onlyFailed ? items.filter((it) => checkState(it) === "failed") : items;
+  const title = part === "map" ? "Check: the map" : "Decide: what the rows proved";
   return (
-    <div className="krusgraph-view">
-      <Title3>
-        {props.source.displayName} / {props.source.schema}
-      </Title3>
-      <Mascots on={props.mascotsOn} onToggle={props.onToggleMascots}
-        plain={[...summaryLines(props.review), ...checkLines(props.review), say.thinker ?? ""]}>
-        <MascotSays kind="onto" text={say.onto} pose={say.glad ? "celebrate" : "explain"} glad={say.glad} />
-        <MascotSays kind="thinker" text={say.thinker} pose={failedCount ? "notice" : totals.checked ? "calm" : "think"} />
-        <MascotSays kind="builder" text={say.builder} pose="point" />
-      </Mascots>
-      {notes.length > 0 && (
+    <div className="krusgraph-view" data-part={part}>
+      <Title3 as="h1" className="kg-step-title">{title}</Title3>
+      <Caption1 as="p" className="kg-step-source">{props.source.displayName} / {props.source.schema}</Caption1>
+      {part === "map" ? (
+        <Mascots on={props.mascotsOn} onToggle={props.onToggleMascots} plain={[...summaryLines(props.review), ...checkLines(props.review)]}>
+          <MascotSays kind="onto" text={say.onto} pose={say.glad ? "celebrate" : "explain"} glad={say.glad} />
+        </Mascots>
+      ) : (
+        <Mascots on={props.mascotsOn} onToggle={props.onToggleMascots}
+          plain={[...summaryLines(props.review), ...checkLines(props.review), say.thinker ?? ""]}>
+          <MascotSays kind="onto" text={say.onto} pose={say.glad ? "celebrate" : "explain"} glad={say.glad} />
+          <MascotSays kind="thinker" text={say.thinker} pose={failedCount ? "notice" : totals.checked ? "calm" : "think"} />
+        </Mascots>
+      )}
+      {part === "map" && notes.length > 0 && (
         <section className="krusgraph-source-notes" aria-label="About this source">
           {notes.map((line) => <Body1 key={line}>{line}</Body1>)}
         </section>
       )}
-      <LandingHint landing={props.landing} steps={restType(props.source.itemType) === "MirroredDatabase"
-        ? afterMirroringSteps({ source: { itemType: "MirroredDatabase", displayName: props.source.displayName }, landing: props.landing,
-          csnChosen: !!props.csn, checked: !!totals.checked })
-        : undefined} />
-      <SapFields sap={props.sap} />
-      {props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
-      {!props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
+      {part === "map" && (
+        <LandingHint landing={props.landing} steps={restType(props.source.itemType) === "MirroredDatabase"
+          ? afterMirroringSteps({ source: { itemType: "MirroredDatabase", displayName: props.source.displayName }, landing: props.landing,
+            csnChosen: !!props.csn, checked: !!totals.checked })
+          : undefined} />
+      )}
+      {part === "map" && <SapFields sap={props.sap} />}
+      {part === "map" && props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
+      {part === "map" && !props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
 
-      <div className="krusgraph-actions">
-        <Button appearance={totals.checked ? "secondary" : "primary"} icon={<CheckmarkStarburst24Regular />}
-          disabled={props.checking} onClick={props.onCheck}>
-          {totals.checked ? "Check against the rows again" : "Check against the rows"}
-        </Button>
-        {/* SM3: "Accept all that passed" is the only accept-all; each link is still accepted or rejected on its own.
-            ED1: shown only when there is something to accept */}
-        {passed > 0 && (
-          <Button onClick={() => props.onAcceptAll(true)}>
-            Accept all that passed the check ({passed})
-          </Button>
-        )}
-      </div>
-      {totals.checked > 0 && (
+      {part === "map" && (
+        <ul className="kg-proof kg-map-tiles" aria-label="What I found">
+          {tables > 0 && <li><strong>{tables}</strong><Caption1>{tables === 1 ? "table" : "tables"}</Caption1></li>}
+          <li><strong>{keys}</strong><Caption1>{keys === 1 ? "key" : "keys"}</Caption1></li>
+          <li><strong>{links}</strong><Caption1>{links === 1 ? "link" : "links"}</Caption1></li>
+        </ul>
+      )}
+
+      {part === "decide" && totals.checked > 0 && (
         <div className="krusgraph-legend" aria-label="What the check found">
           <Badge appearance="filled" color={totals.keys.passed + totals.relationships.passed ? "success" : "informative"}>
             {totals.keys.passed + totals.relationships.passed} passed
@@ -503,22 +564,19 @@ export function ReviewView(props: {
           <Badge appearance="filled" color="informative">
             {totals.keys.not_checked + totals.relationships.not_checked + totals.keys.stale + totals.relationships.stale} not checked
           </Badge>
+          {/* U2: the check again, next to what it found (secondary; the words the after-Create guidance names) */}
+          <Button appearance="secondary" disabled={props.checking} onClick={props.onCheck} data-u2="check-again">
+            Check against the rows again
+          </Button>
         </div>
       )}
 
       {/* ED1: which items the check did not count, and why, in one line */}
       {notChecked && <Caption1 as="p" data-ed1="not-checked">{notChecked.text}{notChecked.again ? " Krusgraph checks them again on its own." : ""}</Caption1>}
-      {totals.checked > 0 && <ProofStrip review={props.review} />}
-      {props.onNext && (
-        <div className="kg-primary-row">
-          <Button appearance={totals.checked ? "primary" : "secondary"} icon={<ArrowRight24Regular />} onClick={props.onNext}>
-            Next: Dry run
-          </Button>
-          <Caption1>{totals.checked ? "A dry run comes before anything is created." : "You can check against the rows first, or go on without it."}</Caption1>
-        </div>
-      )}
+      {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
 
-      {qs.length > 0 && (
+      {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
+      {part === "decide" && qs.length > 0 && (
         <section aria-label="Thinker's questions">
           <ul className="krusgraph-mascots">
             {qs.map((q) => (
@@ -537,26 +595,52 @@ export function ReviewView(props: {
         </section>
       )}
 
-      <TabList selectedValue={tab} onTabSelect={(_, d) => setTab(d.value as "map" | "list")} aria-label="Map or list">
-        <Tab value="map">Map</Tab>
-        <Tab value="list">List</Tab>
-      </TabList>
       {rejectedHoldingText(props.review) && (
         <MessageBar intent="warning" data-lost="relationships">
           <MessageBarBody>{rejectedHoldingText(props.review)}</MessageBarBody>
         </MessageBar>
       )}
-      {tab === "map" ? (
-        <PlanMap map={props.map} review={props.review} />
+      {part === "map" ? (
+        <>
+          <TabList selectedValue={tab} onTabSelect={(_, d) => setTab(d.value as "map" | "list")} aria-label="Map or list">
+            <Tab value="map">Map</Tab>
+            <Tab value="list">List ({items.length})</Tab>
+          </TabList>
+          {tab === "map" ? (
+            <PlanMap map={props.map} review={props.review} />
+          ) : (
+            <section aria-label="Keys and links">
+              <ul className="krusgraph-list">
+                {items.map((it) => (
+                  <ReviewRow key={it.id} item={it} onDecide={props.onDecide} sap={props.sap} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       ) : (
-        <section aria-label="Keys and links">
-          <ul className="krusgraph-list">
-            {items.map((it) => (
-              <ReviewRow key={it.id} item={it} onDecide={props.onDecide} sap={props.sap} />
-            ))}
-          </ul>
-        </section>
+        <details className="kg-decide-list" ref={listRef} open={onlyFailed || totals.checked === 0 || undefined}>
+          <summary>
+            {onlyFailed ? `Show the ${shownItems.length} that failed, one by one` : `Show the ${items.length}, one by one`}
+          </summary>
+          {onlyFailed && (
+            <Button appearance="subtle" onClick={() => setOnlyFailed(false)} data-u2="show-all">Show all {items.length}</Button>
+          )}
+          <section aria-label="Keys and links">
+            <ul className="krusgraph-list">
+              {shownItems.map((it) => (
+                <ReviewRow key={it.id} item={it} onDecide={props.onDecide} sap={props.sap} decide />
+              ))}
+            </ul>
+          </section>
+        </details>
       )}
+      <FootBar
+        hint={foot.hint}
+        back={part === "decide" ? (props.onPart ? { onClick: () => props.onPart?.("map") } : undefined) : props.onBack ? { onClick: props.onBack } : undefined}
+        secondary={foot.secondary.map(button)}
+        primary={button(foot.primary)}
+      />
     </div>
   );
 }
@@ -1219,8 +1303,8 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
         <div className="krusgraph-actions">
           {links.map((l) => (
             <React.Fragment key={l.item.id}>
-              {/* ED3: primary, a new tab; Run now beside a notebook or pipeline this Create made */}
-              <Button appearance="primary" icon={<Open24Regular />} onClick={() => props.onOpen?.(l.item)}>
+              {/* ED3: a new tab (U2: secondary, the screen has one primary); Run now beside a notebook or pipeline this Create made */}
+              <Button appearance="secondary" icon={<Open24Regular />} onClick={() => props.onOpen?.(l.item)}>
                 Open in Fabric: {l.label}
               </Button>
               <RunNow item={l.item} />
@@ -1259,7 +1343,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
         (c.answer?.note as string | undefined) ?? "Already in the workspace, built from this plan by an earlier Create; nothing was written again."}</Body1>}
       {!c.dry_run && props.onRetry && retry.can && (
         <div className="krusgraph-actions">
-          <Button appearance="primary" disabled={props.busy} onClick={() => props.onRetry?.(c)}>
+          <Button appearance="secondary" disabled={props.busy} onClick={() => props.onRetry?.(c)}>
             Try again
           </Button>
         </div>
@@ -1275,7 +1359,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
           </Body1>
           <div className="krusgraph-actions">
             {c.choices?.includes("update") && props.onUpdate && (
-              <Button appearance="primary" disabled={props.busy} onClick={() => props.onUpdate?.(c)}>
+              <Button appearance="secondary" disabled={props.busy} onClick={() => props.onUpdate?.(c)}>
                 Update
               </Button>
             )}
@@ -1294,7 +1378,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
           </Body1>
           {props.onUpdate && (
             <div className="krusgraph-actions">
-              <Button appearance="primary" disabled={props.busy} onClick={() => props.onUpdate?.(c)}>
+              <Button appearance="secondary" disabled={props.busy} onClick={() => props.onUpdate?.(c)}>
                 Update in Fabric
               </Button>
               {props.onNewName && (
@@ -1446,6 +1530,8 @@ export function PreviewView(props: {
   changeOpen?: boolean;
   /** AM1 (U-26): what landed the tables and the after-mirroring steps, beside the summary card */
   beside?: React.ReactNode;
+  /** U2: Back in the foot bar, to Decide */
+  onBack?: () => void;
 }) {
   const a = props.answer;
   const changeRef = React.useRef<HTMLButtonElement>(null);
@@ -1525,18 +1611,18 @@ export function PreviewView(props: {
       {blocker && (
         <MessageBar intent="warning" layout="multiline" aria-label="Create is off" data-ed2="blocker">
           <MessageBarBody>{blocker.line}</MessageBarBody>
-          {props.onFixBlocker && (
-            <MessageBarActions>
-              <Button size="small" appearance="primary" disabled={!!props.creating} onClick={() => props.onFixBlocker?.(blocker)}>{blocker.button}</Button>
-            </MessageBarActions>
-          )}
         </MessageBar>
       )}
-      <div>
-        <Button appearance="primary" disabled={!canCreate || !!props.creating} onClick={props.onCreate}>
-          {props.creating ? "Creating…" : createButtonWords(props.createLabel, a)}
-        </Button>
-      </div>
+      {/* U2: the one primary, in the foot bar: Create; while a known blocker keeps Create off, the button that fixes it */}
+      <FootBar
+        hint={blocker ? `Create stays off until this is fixed${props.onFixBlocker ? `: ${blocker.button}` : ""}.` : "Nothing is created until you choose Create; each item then gets its own result."}
+        back={props.onBack ? { onClick: props.onBack, disabled: !!props.creating } : undefined}
+        secondary={blocker && props.onFixBlocker
+          ? [{ label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: true, id: "create" }] : []}
+        primary={blocker && props.onFixBlocker
+          ? { label: blocker.button, onClick: () => props.onFixBlocker?.(blocker), disabled: !!props.creating, id: "fix" }
+          : { label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: !canCreate || !!props.creating, id: "create" }}
+      />
       {props.drawer}
     </div>
   );
@@ -1620,7 +1706,7 @@ export function ResultView(props: {
           <div className="krusgraph-actions">
             {earlier.map((l) => (
               <React.Fragment key={l.item.id}>
-                <Button appearance="primary" icon={<Open24Regular />} onClick={() => props.onOpen(l.item)}>
+                <Button appearance="secondary" icon={<Open24Regular />} onClick={() => props.onOpen(l.item)}>
                   Open in Fabric: {l.label}
                 </Button>
                 <RunNow item={l.item} />

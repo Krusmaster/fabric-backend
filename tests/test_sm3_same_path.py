@@ -55,7 +55,10 @@ def test_the_chat_and_the_editor_name_the_same_default_outputs():
 
 def test_one_accept_all_and_no_request_to_copy_for_claude():
     views = (ITEM / "ModelItemViews.tsx").read_text()
-    assert "Accept all that passed the check ({passed})" in views
+    # U2 (backlog U-04): the one accept-all is Decide's primary, "Accept all 13 that passed", which also starts the dry run
+    steps = (ITEM / "stepWords.ts").read_text()
+    assert 'return n === 1 ? "Accept the one that passed" : `Accept all ${n} that passed`;' in steps
+    assert "acceptAllTargets(props.review, true)" in views and "acceptAllTargets(props.review)" not in views
     assert "Accept all ({all})" not in views
     nxt = (ITEM / "nextSteps.ts").read_text()
     assert 'label: "Copy the request for Claude"' not in nxt

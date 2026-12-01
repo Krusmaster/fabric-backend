@@ -68,3 +68,11 @@ and 22, now the App's card, since the suggested set built the ontology) goes str
 the backlog's acceptance test (U-01): from a fresh item on the shop sample to **Create 8 items**, the clicks are
 Choose a source, Find keys and relationships, Accept all that passed, Next: Dry run, Create 8 items (5); it fails above
 7 and checks that Create sent the eight outputs. Flows 25 and 27 untick the defaults inside the drawer.
+
+U2 (backlog U-02 and U-04) splits the review into **Check** (the map, after the check that runs on its own) and
+**Decide** (the evidence with Accept and Reject on each row, behind "Show the 13, one by one"). Each step's one primary
+is in a foot bar: Next: Decide, then **Accept all 13 that passed**, which also starts the dry run, then Create 8 items.
+Flow 26 reaches the dry run in 4 clicks (Choose a source, Find keys and relationships, Next: Decide, Accept all 13 that
+passed) and flow 26b Creates 8 items in 5. Flows 18, 19 and 23 decide on Decide (a reopened item lands there); flow 23
+allows the dry run's own calls (`/build`, `/operation`) after Accept all. Flow 15 checks that the ribbon keeps its labels
+at 390 px, with what does not fit in More.

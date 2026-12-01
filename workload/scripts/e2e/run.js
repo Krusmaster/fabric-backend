@@ -134,14 +134,17 @@ async function main() {
   await step("3 Find keys and relationships (review)", async () => {
     const t0 = Date.now();
     await button(p, "Find keys and relationships").click();
-    // SM3: the check against the rows runs on its own after Find keys (the button then says "again")
-    await button(p, BEFORE ? /Check against the rows/ : /Check against the rows again/).waitFor({ timeout: 30000 });
+    // SM3: the check against the rows runs on its own after Find keys (the button then says "again"). U2: Find keys
+    // lands on the map (step 2, Check), whose one primary is then Next: Decide
+    await button(p, BEFORE ? /Check against the rows/ : "Next: Decide").waitFor({ timeout: 30000 });
     const t = await text(p);
     expectTrue(/7 tables, 6 with a key, and 7 links/.test(t), "unexpected review summary");
+    if (!BEFORE) expectTrue((await p.getByRole("button", { name: "Accept", exact: true }).count()) === 0, "Accept on the map (U2: it is on Decide)");
     return `${await shot(p, "03-review")}; 7 tables, 6 keys, 7 links in ${Date.now() - t0} ms`;
   });
   await step("4 Check against the rows (evidence)", async () => {
     if (BEFORE) { await button(p, "Check against the rows").click(); await settle(p, 2500); }   // SM3: it ran on its own
+    else { await button(p, "Next: Decide").click(); await settle(p, 600); }   // U2: the evidence is on Decide (step 3)
     const t = await text(p);
     expectTrue(t.includes("6 of 6 keys are unique in the rows") && t.includes("7 of 7 links hold"), "check result missing");
     if (!BEFORE) {
@@ -151,15 +154,15 @@ async function main() {
   });
   await step(BEFORE ? "5 Accept what passed, go on to Choose what to build" : "5 Accept what passed, Next is the dry run; Change opens Choose what to build in a drawer", async () => {
     if (!BEFORE) expectTrue((await p.getByRole("button", { name: /^Accept all \(\d+\)$/ }).count()) === 0, "a second accept-all next to Accept all that passed");
-    await button(p, /Accept all that passed/).click(); await settle(p, 600);
+    await button(p, BEFORE ? /Accept all that passed/ : "Accept all 13 that passed").click(); await settle(p, 600);
     if (BEFORE) {
       await button(p, "Next", true).click(); await settle(p);
       expectTrue((await text(p)).includes("Choose what to build"), "not on Choose");
       for (const n of ["Semantic model", "Data agent"]) await p.getByRole("checkbox", { name: n }).first().check();
       return `${await shot(p, "05-outputs")}`;
     }
-    // U1: Next on the review goes straight to the dry run of the suggested set; Change on its summary card opens the choices
-    await button(p, "Next: Dry run").click();
+    // U1: the dry run of the suggested set; Change on its summary card opens the choices. U2: Accept all 13 that passed
+    // starts it (one click where U1 had Next: Dry run, which went past Accept)
     await p.locator("[aria-label='What Create would make']").waitFor({ timeout: 30000 }); await settle(p, 800);
     const change = p.locator("[data-u1='change']");
     await change.click(); await settle(p, 800);
@@ -448,12 +451,29 @@ async function main() {
   await step("15 Phone width (390 px): review and next steps", async () => {
     const r = await open({ viewport: { width: 390, height: 844 } });
     await button(r, "Choose a source").click(); await settle(r);
-    await button(r, "Find keys and relationships").click(); await button(r, /Check against the rows/).waitFor();
-    await button(r, "Check against the rows").click(); await settle(r, 2500);
+    // U2: the check runs on its own after Find keys; the map's one primary is then Next: Decide (at 390 px the ribbon's
+    // Check may be in its More menu)
+    await button(r, "Find keys and relationships").click(); await button(r, "Next: Decide").waitFor({ timeout: 30000 }); await settle(r, 1000);
     const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // U2 (backlog U-02): the ribbon keeps its labels at 390 px; what does not fit is in More, with its label
+    const ribbon = await r.evaluate(() => [...document.querySelectorAll(".ribbon-container .toolbarContainer button")]
+      .filter((b) => b.offsetParent !== null).map((b) => {
+        const l = b.querySelector(".ribbon-action-label");
+        return { name: b.getAttribute("aria-label") || b.innerText, label: l ? l.innerText : "", cut: l ? l.scrollWidth > l.clientWidth + 1 : false };
+      }));
+    expectTrue(ribbon.filter((b) => b.name !== "Save").every((b) => b.label && !b.cut), `ribbon at 390 px: ${JSON.stringify(ribbon)}`);
+    const more = r.getByTestId("ribbon-more-btn");
+    let inMore = [];
+    if (await more.count()) {
+      await more.click(); await settle(r, 400);
+      inMore = await r.getByRole("menuitem").allInnerTexts();
+      await r.keyboard.press("Escape");
+    }
+    const primaries = await r.locator(".krusgraph-view .fui-Button").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector(".kg-foot .fui-Button:last-child")).backgroundColor).length);
     await shot(r, "15-phone-review");
     await r.close();
-    return `15-phone-review.png; horizontal overflow ${overflow} px`;
+    expectTrue(inMore.length > 0 || ribbon.length >= 4, "nothing in More and not every action shown");
+    return `15-phone-review.png; horizontal overflow ${overflow} px; ribbon shows ${ribbon.map((b) => b.label || b.name).join(", ")}; More holds ${inMore.join(", ") || "nothing"}; buttons coloured as the primary: ${primaries}`;
   });
   await step("16 Keyboard: the first-run path without a mouse", async () => {
     const r = await open();
@@ -507,10 +527,12 @@ async function main() {
     await step("18 Autosave: a decision is saved without Save (phone width)", async () => {
       await button(a, "Choose a source").click(); await settle(a);
       await button(a, "Find keys and relationships").click();
-      await button(a, /Check against the rows/).waitFor({ timeout: 30000 });
+      await button(a, "Next: Decide").waitFor({ timeout: 30000 });
       await settle(a, 2500);                                     // the review itself is autosaved first
       const before = await a.evaluate(() => window.__host.saves);
-      await a.getByRole("tab", { name: "List" }).click(); await settle(a, 300);
+      // U2: Accept and Reject are on Decide, next to the evidence, behind "Show the 13, one by one"
+      await button(a, "Next: Decide").click(); await settle(a, 300);
+      await a.locator(".kg-decide-list > summary").click(); await settle(a, 300);
       await a.getByRole("button", { name: "Accept", exact: true }).first().click();
       const pending = await a.locator(".kg-autosave-line").innerText();
       await settle(a, 2500);
@@ -528,10 +550,11 @@ async function main() {
     await step("19 Closed before the save: the decision comes back on reopening", async () => {
       await a.close();
       const b = await firstPage("?slowsave=60000");              // this tab's save never finishes before it is closed
-      await b.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      // U2: an item reopened with a review lands on Decide, where its decisions are
+      await b.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(b, 2500);
       const was = await decisions(b);
-      await b.getByRole("tab", { name: "List" }).click(); await settle(b, 300);
+      await b.locator(".kg-decide-list > summary").click(); await settle(b, 300);
       await b.getByRole("button", { name: "Reject", exact: true }).first().click();
       await b.waitForTimeout(150);
       await b.close();                                           // closed at once: Fabric never got the decision
@@ -546,18 +569,19 @@ async function main() {
       return r;
     });
     // WB3 (F6, the founder's yes of 18 Nov 2026): Accept all, the line says Saved, the item is closed without Save and
-    // with no draft left in this browser; reopening shows every decision from Fabric's copy. No engine route is called
-    // for the decisions, so nothing is created
+    // with no draft left in this browser; reopening shows every decision from Fabric's copy. Nothing is created. U2
+    // (backlog U-04): Accept all that passed also starts the dry run, so the only engine calls are the dry run's (reads)
     await step("23 Close without Save, reopen: every decision is there (phone width)", async () => {
       const d = await firstPage("");
-      await d.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      await d.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(d, 2500);                                     // the review read again on opening is saved first
       const createdBefore = (await (await fetch(`${BASE}/e2e/log`)).json()).created.length;
       const engineCalls = [];
       d.on("request", (q) => { if (q.url().includes("/workload/v1/")) engineCalls.push(`${q.method()} ${new URL(q.url()).pathname}`); });
       const savesBefore = await d.evaluate(() => window.__host.saves);
-      await d.getByRole("button", { name: /^Accept all that passed the check \(\d+\)$/ }).first().click();   // SM3: the only accept-all
+      await d.getByRole("button", { name: /^Accept (all \d+|the one) that passed$/ }).first().click();   // SM3, U2: the only accept-all
       const quick = (await d.locator(".kg-autosave-line").innerText()).trim();
+      await d.locator("[aria-label='What Create would make']").waitFor({ timeout: 30000 });   // U2: the dry run it starts
       await d.locator(".kg-autosave-line", { hasText: /Saved/ }).waitFor({ timeout: 10000 });
       const line = (await d.locator(".kg-autosave-line").innerText()).trim();
       const savesAfter = await d.evaluate(() => window.__host.saves);
@@ -565,24 +589,25 @@ async function main() {
       const overflow = await d.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       await d.close();                                           // closed: Save was never chosen
       const e = await firstPage("");
-      await e.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      await e.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(e, 2500);
       const now = await decisions(e);
-      // ED1: with every passed item accepted there is nothing left to accept, so the accept-all is hidden (it read "(0)")
-      const left = e.getByRole("button", { name: /^Accept all that passed the check \(\d+\)$/ });
-      const allLeft = (await left.count()) ? await left.first().innerText() : "Accept all that passed the check: hidden (0)";
+      // ED1: with every passed item accepted there is nothing left to accept, so the accept-all is hidden (it read "(0)");
+      // U2: Decide's primary is then Next: Dry run
+      const left = e.getByRole("button", { name: /^Accept (all \d+|the one) that passed$/ });
+      const allLeft = (await left.count()) ? await left.first().innerText() : `Accept all that passed: hidden (0); the primary is ${await e.locator("[data-foot='dry_run']").innerText()}`;
       const recovered = await e.getByText(/Recovered changes from/).count();
       const createdAfter = (await (await fetch(`${BASE}/e2e/log`)).json()).created.length;
-      expectTrue(savesAfter === savesBefore + 1, `saves ${savesBefore} -> ${savesAfter}, expected one more`);
+      expectTrue(savesAfter >= savesBefore + 1, `saves ${savesBefore} -> ${savesAfter}, expected at least one more`);
       expectTrue(/^\S\s*Saving…$/.test(quick) || /Saved/.test(quick), `line right after Accept all: ${quick}`);
       expectTrue(drafts === 0, `${drafts} drafts left in this browser: reopening would be a recovery`);
-      expectTrue(engineCalls.length === 0, `engine calls for the decisions: ${engineCalls.join(", ")}`);
+      expectTrue(engineCalls.every((c) => /^POST \/workload\/v1\/(build|operation)$/.test(c)), `engine calls other than the dry run: ${engineCalls.join(", ")}`);
       expectTrue(createdAfter === createdBefore, `created ${createdBefore} -> ${createdAfter}`);
       expectTrue(!now.proposed && !now.open && (now.accepted || 0) > 0, `Fabric's copy after reopening: ${JSON.stringify(now)}`);
       expectTrue(/\(0\)/.test(allLeft) && recovered === 0, `reopened: "${allLeft}", recovered notes ${recovered}`);
       expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
       const r = `${await shot(e, "23-reopened-without-save")}; "${quick}" then "${line}"; saves ${savesBefore} -> ${savesAfter}; ` +
-        `no engine call, nothing created; reopened from Fabric's copy ${JSON.stringify(now)}, "${allLeft.trim()}"; overflow ${overflow} px`;
+        `engine calls: ${engineCalls.length} (the dry run's), nothing created; reopened from Fabric's copy ${JSON.stringify(now)}, "${allLeft.trim()}"; overflow ${overflow} px`;
       await e.close();
       return r;
     });
@@ -661,7 +686,7 @@ async function main() {
         await r.goto(`${BASE}/index.html?fresh=1&onelake=1`); await settle(r, 1200);
         await button(r, "Choose a source").click(); await settle(r);
         await button(r, "Find keys and relationships").click();
-        await button(r, /Check against the rows/).waitFor({ timeout: 30000 }); await settle(r);
+        await button(r, "Next: Decide").waitFor({ timeout: 30000 }); await settle(r);   // U2: the map, after the check
         const mode = dark ? "dark" : "light";
         const save = r.getByRole("button", { name: "Save to lakehouse Files" }).first();
         expectTrue(await save.count() > 0, "no Save to lakehouse Files button");
@@ -714,16 +739,16 @@ async function main() {
       if (!(await sap.isChecked())) await press(sap, "Space");
       await press(button(r, "Find keys and relationships"));
       // SM3: the check runs on its own after Find keys; the ranking is still asked only after the check answered
-      await waitFor(button(r, /Check against the rows again/), "the check after Find keys");
+      await waitFor(button(r, "Next: Decide"), "the check after Find keys (U2: the map's Next: Decide)");
       await settle(r, 1500);
       const calls = routes.slice();
       const firstAnalysis = calls.findIndex((c) => c.includes("/workload/v1/analysis"));
       const lastCheck = calls.map((c) => c.includes("/workload/v1/check")).lastIndexOf(true);
       expectTrue(firstAnalysis < 0 || (lastCheck >= 0 && firstAnalysis > lastCheck), `Recommended analyses before the check: ${calls.slice(-6).join(", ")}`);
-      await press(button(r, "Check against the rows")); await settle(r, 3000);
-      await press(button(r, /Accept all that passed/)); await settle(r, 600);
-      // U1: Next is the dry run of the suggested set; Change opens the choices in a drawer
-      await press(button(r, "Next: Dry run")); await waitFor(r.locator("[data-u1='change']"), "the dry run after Next"); await settle(r, 800);
+      // U2: Next: Decide, then Decide's primary accepts what passed and starts the dry run of the suggested set; Change
+      // opens the choices in a drawer
+      await press(button(r, "Next: Decide")); await settle(r, 600);
+      await press(button(r, /^Accept (all \d+|the one) that passed$/)); await waitFor(r.locator("[data-u1='change']"), "the dry run after Accept"); await settle(r, 800);
       await press(r.locator("[data-u1='change']")); await settle(r, 800);
       // SM3: the defaults are ticked; unticking the pipeline unticks its notebooks under More outputs, which opens once
       // the ticks are no longer the suggested set (all() gives nth locators that are read again, so untick the first
@@ -806,11 +831,11 @@ async function main() {
       const sap = r.getByRole("radio", { name: /sap_sd/ });
       if (!(await sap.isChecked())) await press(sap, "Space");
       await press(button(r, "Find keys and relationships"));
-      await button(r, /Check against the rows again/).waitFor({ timeout: 30000 });
+      await button(r, "Next: Decide").waitFor({ timeout: 30000 });
       await settle(r, 1500);
-      await press(button(r, /Accept all that passed/)); await settle(r, 600);
-      // U1: Next is the dry run of the suggested set; Change, then only the semantic model, then Dry run again
-      await press(button(r, "Next: Dry run")); await r.locator("[data-u1='change']").waitFor({ timeout: 30000 }); await settle(r, 800);
+      // U2: Decide's primary accepts what passed and starts the dry run; Change, then only the semantic model, Dry run again
+      await press(button(r, "Next: Decide")); await settle(r, 600);
+      await press(button(r, /^Accept (all \d+|the one) that passed$/)); await r.locator("[data-u1='change']").waitFor({ timeout: 30000 }); await settle(r, 800);
       await press(r.locator("[data-u1='change']")); await settle(r, 800);
       for (let i = 0; i < 12; i++) {
         const on = r.locator(".krusgraph-outputs > section.krusgraph-output:visible").getByRole("checkbox", { checked: true }).first();
@@ -875,9 +900,11 @@ async function main() {
         for (const n of ["Pipeline", "Semantic model", "Data agent"]) await click(r.getByRole("checkbox", { name: n }).first());
         await click(button(r, "Preview", true));
       } else {
-        // U1: Next on the review is the dry run of the suggested set (Choose what to build is its Change drawer)
-        await button(r, "Next: Dry run").waitFor({ timeout: 30000 });
-        await click(button(r, "Next: Dry run"));
+        // U1: the dry run of the suggested set (Choose what to build is its Change drawer). U2: the map, then Decide, whose
+        // primary accepts what passed and starts the dry run
+        await button(r, "Next: Decide").waitFor({ timeout: 30000 });
+        await click(button(r, "Next: Decide"));
+        await click(button(r, "Accept all 13 that passed"));
       }
       await r.getByText(/Nothing was created or changed in Fabric/).first().waitFor({ timeout: 30000 });
       const ms = Date.now() - t0;
@@ -915,9 +942,10 @@ async function main() {
       await click(button(r, "Choose a source"), "Choose a source");
       await button(r, "Find keys and relationships").waitFor({ timeout: 30000 });
       await click(button(r, "Find keys and relationships"), "Find keys and relationships");
-      await button(r, /Accept all that passed/).waitFor({ timeout: 30000 });
-      await click(button(r, /Accept all that passed/), "Accept all that passed"); await settle(r, 600);
-      await click(button(r, "Next: Dry run"), "Next: Dry run");
+      // U2 (backlog U-04): the map (Check), then Decide, whose primary accepts the 13 that passed and starts the dry run
+      await button(r, "Next: Decide").waitFor({ timeout: 30000 });
+      await click(button(r, "Next: Decide"), "Next: Decide");
+      await click(button(r, "Accept all 13 that passed"), "Accept all 13 that passed");
       const create = r.getByRole("button", { name: /^Create \d+ items?$/ }).first();
       await create.waitFor({ timeout: 30000 });
       const label8 = (await create.innerText()).trim();

@@ -34,6 +34,8 @@
   padding: var(--spacingVerticalS) var(--spacingHorizontalS);
   border-bottom: 1px solid var(--colorNeutralStroke2);
 }
+// U2: on the map's list a row has no Accept and Reject (they are on Decide, next to the evidence)
+.krusgraph-row-read { grid-template-columns: 5.5rem minmax(0, 1fr) 7rem 7.5rem; }
 
 /* n209: a link the rows hold says so under its Accept and Reject; rejecting it says what the outputs lose */
 .krusgraph-row-holds,
@@ -635,12 +637,41 @@
   .kg-next-actions .fui-Button, .kg-primary-row .fui-Button { min-height: 44px; flex: 1 1 100%; }
 }
 
-// W13: the ribbon's labels stay on one line, and give way to icon-only buttons (with their tooltips and aria-labels) when
-// the editor's frame is narrow: a labelled ribbon wrapped and cut off Next and Back at 390 px (the kit has no overflow).
+// W13: the ribbon's labels stay on one line. U2 (backlog U-02): at narrow widths they stay too; what does not fit moves,
+// with its label, into the ribbon's More menu (RibbonToolbar.tsx, Fluent Overflow), instead of W13's icon-only buttons.
 .ribbon-action-label { white-space: nowrap; }
-@media (max-width: 640px) {
-  .ribbon-action-label { display: none; }
+.ribbon-container .toolbarContainer > .ribbon-overflow { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ribbon-overflow-item { display: inline-flex; flex: 0 0 auto; }
+
+// ------------------------------------------------------------------ U2: the step's heading, the foot bar, Map and Decide
+// docs/WORKLOAD-UX-DESIGN.md sections 3, 4.2, 4.3 and 9: one h1 per step; one primary action per screen, in a bar that
+// sticks to the foot of the canvas, full width and 44 px high on a narrow canvas; the rule behind a tap.
+.kg-step-title { margin: 0; }
+.kg-step-source { margin: 0; color: var(--colorNeutralForeground2); }
+.kg-map-tiles li { min-width: 96px; }
+.kg-foot {
+  position: sticky; bottom: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  margin: 16px 0 0; padding: 12px 0;
+  background: var(--colorNeutralBackground1); border-top: 1px solid var(--colorNeutralStroke2);
 }
+.kg-foot-hint { margin: 0; flex: 1 1 240px; color: var(--colorNeutralForeground2); }
+.kg-foot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.kg-foot-only { padding-top: 0; }
+@container (max-width: 640px) {
+  .kg-foot { padding: 8px 0; gap: 4px; }
+  .kg-foot-actions { margin-left: 0; flex: 1 1 100%; }
+  // Back keeps its own width beside the primary; the primary (and a secondary) take the rest, 44 px high
+  .kg-foot-actions .fui-Button { min-height: 44px; flex: 1 1 0; min-width: 0; }
+  .kg-foot-actions .fui-Button[data-foot="back"] { flex: 0 0 auto; }
+}
+.kg-decide-list > summary { cursor: pointer; padding: 8px 0; font-weight: var(--fontWeightSemibold); }
+.krusgraph-pill-button {
+  background: none; border: none; padding: 2px; margin: 0; cursor: pointer; border-radius: var(--borderRadiusMedium);
+  display: inline-flex; align-items: center; justify-self: start;
+  &:focus-visible { outline: 2px solid var(--colorStrokeFocus2); outline-offset: 1px; }
+}
+.krusgraph-rule-popover { max-width: 320px; }
 
 /* CA1: Publish to OneLake catalog (CatalogPanel.tsx). One column; each change its own block, nothing scrolls sideways. */
 .kg-catalog { margin: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; max-width: 880px; }
