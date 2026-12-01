@@ -82,7 +82,7 @@ def _items(out: dict) -> dict:
 def test_the_generic_csv_and_json_forms_read_the_same_rows():
     csv_entries, skipped, why = uo.parse("Files/krusgraph/unused/a.csv", LIST_CSV)
     assert why is None and len(csv_entries) == 7
-    assert skipped == [{"file": "Files/krusgraph/unused/a.csv", "row": 8, "why": "kind is table; it is column or measure"}]
+    assert skipped == [{"file": "Files/krusgraph/unused/a.csv", "row": 8, "why": "kind is table; it is column, measure or model"}]
     rows = [{"table": "customers", "column_or_measure": "country", "kind": "column", "source_tool": "Measure Killer"},
             {"table": "orders", "column_or_measure": "Old margin", "kind": "measure"}]
     for raw in (json.dumps(rows), json.dumps({"adapter": "generic", "objects": rows})):

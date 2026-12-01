@@ -148,6 +148,40 @@ live workspace.
 
 Code: `fabric_backend/sweep_readers.py`; tests: `tests/test_sw2_cost_sweep.py`.
 
+### What runs in a workspace for no use: `cost_sweep` without a source (round SW3)
+
+Called without `source`, `cost_sweep(workspace=..., days=30)` reads the workspace with **REST reads only**, as you:
+the items, the schedules and latest runs of pipelines and notebooks (Fabric's Job Scheduler, `Item.Read.All`), the
+refresh schedule and history of each semantic model (Power BI, `Dataset.Read.All`), and the definitions of the items
+that can name a lakehouse or bind a model (notebooks, pipelines, models as TMDL, reports, APIs for GraphQL, data
+agents). It runs no SQL statement and wakes no endpoint. Per workspace, no admin role, no Azure permission, nothing
+changed, nothing deleted, no money stated. Fixed rules, the same answer twice on the same reads. Unit-tested on
+synthetic reads; not yet run against a live workspace.
+
+| Rule | Holds when (counted) | Class | Shows |
+| --- | --- | --- | --- |
+| R3, schedule that runs for nothing downstream | An enabled schedule with runs in the window; the item writes to lakehouses Krusgraph can name (a notebook's default lakehouse, a pipeline's notebook activities), and nothing else in the workspace names them in its definition (by id, SQL endpoint id or name), or only R2 models do | B, indication | The schedule, runs, scheduled runs, run minutes, failures, what it writes, what is downstream; run minutes per 30 days |
+| R2, model refreshed with no use Krusgraph can see | Refreshed in the window and either named as unused in a list (`Files/krusgraph/unused/`, kind `model`, [MODEL-HYGIENE.md](MODEL-HYGIENE.md)) or with no report in the workspace bound to it and no data agent naming it | B with a list, C without | Refreshes by type, refresh minutes, the refresh schedule, the bound reports, where "unused" comes from |
+| R7, items named like a test or a copy | The name matches `test`, `tmp`, `copy`, `_old` or `(1)` (whole words) and no enabled schedule is seen | D, indication | The items, the pattern, schedule and downstream as far as read; by name only |
+| C2, runs that fill the interval | The median completed run is longer than 80 % of the schedule's interval (3 runs at least) | tip | Median and interval |
+| C3, failed and capacity-limited runs | Any failed run or refresh in the window | tip | Failures per item, those whose error reads as a capacity limit (run_results' catalogue, a heuristic), their hours |
+| C7, hours when nothing runs | No run or refresh in the same hours on every day of at least 14 days, every run read | tip | The idle hours (UTC), weekends without runs; one input to a pause decision, never the decision |
+
+With a **lakehouse as the source**, the answer also has **C1**, R3's second branch: from the check notebook's
+`krusgraph.health` table (a pipeline Krusgraph made), per plan, how many check runs found a source table written since
+the run before; fewer than 1 in 4 (at least 4 runs compared, at least 14 days) is a finding. It costs one statement to
+ask whether the table is there and one to read it; the answer counts them.
+
+What it does not do: R3 is not concluded for a pipeline with other activities than notebooks (a copy, a dataflow, a
+nested pipeline), nor when a definition could not be read; the answer lists those under `not_checked`. It does not read
+Spark job definitions, dataflows, copy jobs, lakehouse maintenance or materialized lake views, who opens reports (that
+needs the administrator's activity log), SQL readers (that is R1, with `source`), shortcuts or other workspaces. Fabric
+keeps about the 100 most recent runs per item; C7 is not concluded when that cut the window. Reads are capped (40
+pipelines and notebooks, 30 models, 60 definitions, the lists of 5 lakehouses), and a cap that was reached is said. A
+switch-off with a dry run and a yes per item is a later round.
+
+Code: `fabric_backend/sweep_readers.py` (the SW3 section); tests: `tests/test_sw3_cost_sweep.py`.
+
 ## Step 4. Common causes, and what to do
 
 | Cause | How it shows | What to do | Source |

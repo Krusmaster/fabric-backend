@@ -358,3 +358,714 @@ def unsupported(item: dict) -> dict | None:
                 "kind": "unsupported",
                 "hint": "Point the sweep at a lakehouse (its SQL analytics endpoint), a warehouse or a mirrored database."}
     return None
+
+
+# =================================================================== SW3 ==============================================
+# Round SW3 (Krusgraph Sweep): the workspace pass and C1. Read-only, REST reads only (no SQL statement), per workspace,
+# with the signed-in user's own sign-in; the SW1 design, section 3.2, rules R2, R3 and R7, and P-23's tips C1, C2, C3
+# and C7 (docs/DOMAINS-DESIGN.md section 8). Fixed rules, no AI, the same answer twice on the same reads.
+#
+#   R3  a schedule that runs for nothing downstream: an enabled schedule (Job Scheduler, D2) with runs in the window
+#       (D3) whose item writes only to lakehouses Krusgraph can name (a notebook's default lakehouse; a pipeline's
+#       notebook activities) and where nothing else in the workspace names those lakehouses in its definition, or only
+#       R2 candidates do (D6). Its second branch, C1 (fewer than 1 run in 4 found new source data), needs the
+#       krusgraph.health table and is read with source= (c1 below).
+#   R2  a semantic model that is refreshed (D5) but is named in an unused-objects list (I-47, kind "model"; class B) or
+#       has no report in the workspace bound to it and no data agent naming it (class C, an indication).
+#   R7  items named like a test or a copy (test, tmp, copy, _old, (1)) with no enabled schedule and nothing seen
+#       downstream; by name only (the design's "two items with the same definition" is not checked).
+#   C2  runs that fill the interval: the median run above 80 % of the schedule's interval.
+#   C3  failed runs and refreshes in the window, with those whose error reads as a capacity limit counted apart.
+#   C7  hours of the day (UTC) when nothing Krusgraph can see ran, on every day of at least 14 days.
+#
+# Sources (read as documentation): microsoft/fabric-rest-api-specs platform/swagger.json (List Item Schedules, List
+# Item Job Instances: Item.Read.All; "Most items have a limit of 100 recently completed entities"), as cited in
+# pipeline_jobs.py and run_results.py; the job types RunNotebook and Pipeline (workload_api.RUN_JOB_TYPE, from Learn's
+# notebook-public-api and pipeline-rest-api-capabilities); Power BI REST, Datasets - Get Refresh History In Group and
+# Get Refresh Schedule In Group (Dataset.Read.All); getDefinition of notebooks, pipelines, semantic models (TMDL),
+# reports (definition.pbir, as verify_build.report_shape reads it), APIs for GraphQL and data agents, as lineage reads them.
+
+RUNNABLE = {"DataPipeline": "Pipeline", "Notebook": "RunNotebook"}        # item type -> the Job Scheduler's job type
+ROUTES = {"DataPipeline": "dataPipelines", "Notebook": "notebooks", "SemanticModel": "semanticModels",
+          "Report": "reports", "DataAgent": "dataAgents", "GraphQLApi": "items"}
+CONSUMERS = ("SemanticModel", "GraphQLApi", "DataAgent", "Notebook")        # whose definition can name a lakehouse
+QUIET_ACTIVITIES = {"TridentNotebook", "Wait", "SetVariable", "AppendVariable", "Fail"}   # write nothing themselves
+MAX_RUNNABLE = 40              # pipelines and notebooks whose schedules and runs are read
+MAX_MODELS = 30                # semantic models whose refresh schedule and history are read
+MAX_DEFINITIONS = 60           # getDefinition reads in one pass
+MAX_LIST_LAKEHOUSES = 5        # lakehouses whose Files/krusgraph/unused/ is read
+RUN_LIMIT = 100                # Fabric keeps about the 100 most recent job instances per item
+REFRESH_TOP = 100
+C_DAYS = 14                    # P-23: C1 and C7 need 14 days
+C1_SHARE, C1_MIN_RUNS = 0.25, 4
+C2_SHARE, C2_MIN_RUNS = 0.8, 3
+CAPACITY = "capacity_paused_or_throttled"   # run_results.CATALOG's category for a capacity limit
+NAME_PATTERNS = (("test", re.compile(r"(?<![a-z])test(?![a-z])", re.I)),
+                 ("tmp", re.compile(r"(?<![a-z])tmp(?![a-z])", re.I)),
+                 ("copy", re.compile(r"(?<![a-z])copy(?![a-z])", re.I)),
+                 ("_old", re.compile(r"_old(?![a-z])", re.I)),
+                 ("(1)", re.compile(r"\(\d+\)\s*$")))
+_LAKEHOUSE_ID = re.compile(r'"default_lakehouse"\s*:\s*"([0-9a-fA-F-]{36})"')
+_MODEL_ID = re.compile(r"semanticmodelid=([0-9a-fA-F-]{36})", re.I)
+_FAILED = object()
+
+NO_ACTION = ("Krusgraph changes nothing in this version: switching a schedule off from Krusgraph comes later, as a dry "
+             "run with a yes per item, and can be switched on again.")
+
+WORKSPACE_CANNOT_SEE = (
+    "Capacity units: run and refresh minutes are time, not CU. The CU per item is only in the Capacity Metrics app.",
+    "Who opens reports, and reports, Excel workbooks or apps in other workspaces that use a model here (that needs the "
+    "Fabric administrator's activity log, which Krusgraph does not read).",
+    "Who queries a lakehouse or warehouse over SQL: Query Insights, read by cost_sweep with source= (rule R1).",
+    "Shortcuts from other lakehouses or workspaces, and readers outside this workspace.",
+    "Schedules and runs of other item types (Spark job definitions, dataflows, copy jobs, lakehouse maintenance, "
+    "materialized lake views, eventstreams): not read by this version.",
+    "Runs older than about the 100 most recent per item (Fabric keeps no more) and refreshes beyond the 100 most recent.",
+    "Whether anyone needs the freshness a schedule gives.",
+)
+
+
+def _t(v) -> datetime | None:
+    """A Fabric or Power BI time (ISO 8601, Z or offset, any fraction) as naive UTC."""
+    if v in (None, ""):
+        return None
+    if isinstance(v, datetime):
+        return (v.astimezone(timezone.utc).replace(tzinfo=None) if v.tzinfo else v).replace(microsecond=0)
+    s = str(v).strip().replace(" ", "T")
+    head, offset = s, ""
+    m = re.match(r"^(.*?)(Z|[+-]\d\d:?\d\d)?$", s)
+    if m:
+        head, offset = m.group(1), m.group(2) or ""
+    head = head.split(".")[0]
+    try:
+        t = datetime.fromisoformat(head)
+    except ValueError:
+        return None
+    if offset and offset != "Z":
+        sign = 1 if offset[0] == "+" else -1
+        hh, mm = int(offset[1:3]), int(offset[-2:])
+        t -= sign * timedelta(hours=hh, minutes=mm)
+    return t
+
+
+def _minutes(a: datetime | None, b: datetime | None) -> float | None:
+    return round((b - a).total_seconds() / 60.0, 1) if a and b and b >= a else None
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    m = len(xs) // 2
+    return round(xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2, 1)
+
+
+def _per_30(minutes: float, days: int) -> float:
+    return round(minutes * 30.0 / days, 1) if days else 0.0
+
+
+def interval_minutes(schedule: dict) -> int | None:
+    """Minutes between runs of one Job Scheduler schedule (Cron: interval; Daily: times; Weekly: weekdays x times)."""
+    c = schedule.get("configuration") or {}
+    kind = str(c.get("type") or "")
+    times = len(c.get("times") or []) or None
+    if kind == "Cron" and c.get("interval"):
+        return int(c["interval"])
+    if kind == "Daily" and times:
+        return 1440 // times
+    if kind == "Weekly" and times and c.get("weekdays"):
+        return 10080 // (times * len(c["weekdays"]))
+    return None
+
+
+def refresh_interval(rs: dict) -> int | None:
+    """Minutes between scheduled refreshes of a Power BI refresh schedule (days x times a week)."""
+    days, times = len(rs.get("days") or []), len(rs.get("times") or [])
+    return 10080 // (days * times) if rs.get("enabled") and days and times else None
+
+
+def _schedule(s: dict) -> dict:
+    c = s.get("configuration") or {}
+    return {"id": s.get("id"), "enabled": bool(s.get("enabled")), "type": c.get("type"),
+            "interval_minutes": interval_minutes(s), "times": c.get("times"), "weekdays": c.get("weekdays"),
+            "time_zone": c.get("localTimeZoneId")}
+
+
+def run_facts(instances: list[dict], start: datetime, end: datetime) -> dict:
+    """The job instances of one item in the window: counts, minutes, failures, and whether Fabric's limit cut them."""
+    starts = [_t(i.get("startTimeUtc")) for i in instances]
+    inside = [(i, s) for i, s in zip(instances, starts) if s and start <= s < end]
+    spans = [(i, s, _minutes(s, _t(i.get("endTimeUtc")))) for i, s in inside]
+    durations = [d for _, _, d in spans if d is not None]
+    done = [d for i, _, d in spans if i.get("status") == "Completed" and d is not None]
+    oldest = min((s for s in starts if s), default=None)
+    return {"runs": len(inside), "scheduled": sum(1 for i, _ in inside if i.get("invokeType") == "Scheduled"),
+            "failed": sum(1 for i, _ in inside if i.get("status") == "Failed"),
+            "run_minutes": round(sum(durations), 1), "median_minutes": _median(done), "completed": len(done),
+            "first": _iso(min((s for _, s in inside), default=None)), "last": _iso(max((s for _, s in inside), default=None)),
+            "cut": len(instances) >= RUN_LIMIT and oldest is not None and oldest > start,
+            "_spans": [(s, _t(i.get("endTimeUtc"))) for i, s in inside],
+            "_failures": [(s, i.get("failureReason") or {}) for i, s in inside if i.get("status") == "Failed"]}
+
+
+def refresh_facts(refreshes: list[dict], start: datetime, end: datetime) -> dict:
+    """The refresh history of one model in the window, in run_facts' shape, with the refresh types counted."""
+    as_runs = [{"startTimeUtc": r.get("startTime"), "endTimeUtc": r.get("endTime"),
+                "status": {"Completed": "Completed", "Failed": "Failed"}.get(r.get("status"), r.get("status")),
+                "invokeType": "Scheduled" if r.get("refreshType") == "Scheduled" else r.get("refreshType"),
+                "failureReason": {"message": str(r.get("serviceExceptionJson") or "")[:300]} if r.get("status") == "Failed" else None}
+               for r in refreshes]
+    out = run_facts(as_runs, start, end)
+    starts = [t for r in refreshes if (t := _t(r.get("startTime")))]
+    out["cut"] = len(refreshes) >= REFRESH_TOP and bool(starts) and min(starts) > start
+    kinds: dict[str, int] = defaultdict(int)
+    for r in refreshes:
+        s = _t(r.get("startTime"))
+        if s and start <= s < end:
+            kinds[str(r.get("refreshType") or "unknown")] += 1
+    out["by_type"] = dict(sorted(kinds.items()))
+    return out
+
+
+def _public(facts: dict) -> dict:
+    return {k: v for k, v in facts.items() if not k.startswith("_")}
+
+
+def name_marks(name: str) -> list[str]:
+    """The fixed patterns of R7 the name matches."""
+    return [label for label, rx in NAME_PATTERNS if rx.search(name or "")]
+
+
+def report_model(parts: dict[str, str], by_name: dict[str, str]) -> str | None:
+    """The id of the semantic model a report is bound to: definition.pbir's byConnection semanticmodelid, or its
+    byPath "../<name>.SemanticModel" matched to a model in the workspace by name."""
+    for path, text in parts.items():
+        if not path.endswith("definition.pbir"):
+            continue
+        m = _MODEL_ID.search(text or "")
+        if m:
+            return m.group(1).lower()
+        p = re.search(r'"path"\s*:\s*"\.\./([^"]+)\.SemanticModel"', text or "")
+        if p:
+            return by_name.get(p.group(1).lower())
+    return None
+
+
+def _text(parts) -> str:
+    return "\n".join(str(v) for v in (parts or {}).values()).lower()
+
+
+class _Pass:
+    """One workspace pass: the reads (each counted, each failure kept), then the rules."""
+
+    def __init__(self, reader, days: int, now: datetime | None):
+        self.reader = reader
+        self.start, self.end, self.days = window(days, now)
+        self.reads: dict[str, int] = defaultdict(int)
+        self.not_read: list[dict] = []
+        self.defs: dict[str, dict | None] = {}
+        self.cut: list[str] = []
+
+    def read(self, what: str, item: dict, fn):
+        self.reads[what] += 1
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001 - one unreadable item must not hide the rest; it is said, and no rule holds on it
+            from .errors import explain
+            a = explain(e, f"the {what} of {item.get('displayName')!r}")
+            self.not_read.append({"item": item.get("displayName"), "type": item.get("type"), "read": what,
+                                  "reason": a.get("kind", "unexpected"), "error": a.get("error", "")})
+            return _FAILED
+
+    def definition(self, item: dict) -> dict | None:
+        """{path: text}, or None when it was not read (refused, or beyond MAX_DEFINITIONS)."""
+        if item["id"] in self.defs:
+            return self.defs[item["id"]]
+        if self.reads["definition"] >= MAX_DEFINITIONS:
+            self.defs[item["id"]] = None
+            self.not_read.append({"item": item.get("displayName"), "type": item.get("type"), "read": "definition",
+                                  "reason": "limit", "error": f"more than {MAX_DEFINITIONS} definitions in one pass"})
+            return None
+        got = self.read("definition", item, lambda: self.reader.definition(item))
+        self.defs[item["id"]] = None if got is _FAILED else (got or {})
+        return self.defs[item["id"]]
+
+
+def _names_it(text: str, ids: set[str], name: str | None) -> bool:
+    """Whether a definition's text (lower case) names a lakehouse: by one of its ids, or by its name as a whole word."""
+    if any(i and i in text for i in ids):
+        return True
+    n = str(name or "").lower()
+    return bool(n) and re.search(r"(?<![a-z0-9_])" + re.escape(n) + r"(?![a-z0-9_])", text) is not None
+
+
+def _lakehouse_of(parts: dict | None) -> str | None:
+    m = _LAKEHOUSE_ID.search(_text(parts)) if parts else None
+    return m.group(1).lower() if m else None
+
+
+def workspace_sweep(reader, workspace: str, days: int = MAX_DAYS, now: datetime | None = None) -> dict:
+    """The SW3 workspace pass (see the section comment above). `reader` has items(), schedules(item), runs(item),
+    refresh_schedule(model), refreshes(model), definition(item) and unused(lakehouse) -> unused_objects.Found | None;
+    the server passes Fabric's and Power BI's REST reads, the tests a fake."""
+    from . import run_results as _rr
+    from .lineage import as_json
+    ps = _Pass(reader, days, now)
+    items = sorted(({**i, "id": str(i.get("id") or "").lower()} for i in reader.items()),
+                   key=lambda i: (str(i.get("type")), str(i.get("displayName")).lower(), i["id"]))
+    ps.reads["items"] += 1
+    by_id = {i["id"]: i for i in items}
+    of_type: dict[str, list[dict]] = defaultdict(list)
+    for i in items:
+        of_type[str(i.get("type"))].append(i)
+
+    # --- schedules and runs of pipelines and notebooks; refresh schedules and history of semantic models -------------
+    runnable = [i for i in items if i.get("type") in RUNNABLE]
+    if len(runnable) > MAX_RUNNABLE:
+        ps.cut.append(f"The schedules and runs of {len(runnable) - MAX_RUNNABLE} of {len(runnable)} pipelines and notebooks "
+                      f"(the first {MAX_RUNNABLE} by type and name were read).")
+        runnable = runnable[:MAX_RUNNABLE]
+    jobs: dict[str, dict] = {}
+    for it in runnable:
+        sch = ps.read("schedules", it, lambda: reader.schedules(it))
+        runs = ps.read("runs", it, lambda: reader.runs(it))
+        jobs[it["id"]] = {"schedules": None if sch is _FAILED else [_schedule(s) for s in sch or []],
+                          "facts": None if runs is _FAILED else run_facts(runs or [], ps.start, ps.end)}
+    models = of_type.get("SemanticModel", [])
+    if len(models) > MAX_MODELS:
+        ps.cut.append(f"The refreshes of {len(models) - MAX_MODELS} of {len(models)} semantic models (the first "
+                      f"{MAX_MODELS} by name were read).")
+        models = models[:MAX_MODELS]
+    refresh: dict[str, dict] = {}
+    for m in models:
+        rs = ps.read("refresh_schedule", m, lambda: reader.refresh_schedule(m))
+        rh = ps.read("refreshes", m, lambda: reader.refreshes(m))
+        refresh[m["id"]] = {"schedule": None if rs is _FAILED else (rs or {}),
+                            "facts": None if rh is _FAILED else refresh_facts(rh or [], ps.start, ps.end)}
+
+    # --- R2: models refreshed for nothing Krusgraph can see -----------------------------------------------------------
+    refreshed = [m for m in models if (refresh[m["id"]]["facts"] or {}).get("runs")]
+    listed: dict[str, list[dict]] = defaultdict(list)
+    bound: dict[str, list[str]] = defaultdict(list)
+    named_by_agent: dict[str, list[str]] = defaultdict(list)
+    bindings_complete = True
+    lists_read: list[dict] = []
+    if refreshed:
+        for lh in of_type.get("Lakehouse", [])[:MAX_LIST_LAKEHOUSES]:
+            found = ps.read("unused_list", lh, lambda: reader.unused(lh))
+            if found is _FAILED or found is None:
+                continue
+            report = found.report()
+            if report.get("files") or report.get("not_read") or report.get("skipped"):
+                lists_read.append({"lakehouse": lh.get("displayName"), **report})
+            for e in found.entries:
+                if e.kind == "model":
+                    listed[e.table.lower()].append({"lakehouse": lh.get("displayName"), **e.source(),
+                                                    "reason": e.reason or "named as unused in the list"})
+        if len(of_type.get("Lakehouse", [])) > MAX_LIST_LAKEHOUSES:
+            ps.cut.append(f"Unused-objects lists in lakehouses beyond the first {MAX_LIST_LAKEHOUSES}.")
+        by_name = {m.get("displayName", "").lower(): m["id"] for m in of_type.get("SemanticModel", [])}
+        for rp in of_type.get("Report", []):
+            parts = ps.definition(rp)
+            target = report_model(parts, by_name) if parts is not None else None
+            if parts is None or target is None:
+                bindings_complete = bindings_complete and parts is not None and target is not None
+                continue
+            bound[target].append(rp.get("displayName"))
+        for ag in of_type.get("DataAgent", []):
+            parts = ps.definition(ag)
+            if parts is None:
+                bindings_complete = False
+                continue
+            text = _text(parts)
+            for m in refreshed:
+                if m["id"] in text:
+                    named_by_agent[m["id"]].append(ag.get("displayName"))
+    r2: dict[str, dict] = {}
+    for m in refreshed:
+        facts, rs = refresh[m["id"]]["facts"], refresh[m["id"]]["schedule"]
+        in_list = listed.get(str(m.get("displayName")).lower())
+        unseen = bindings_complete and not bound.get(m["id"]) and not named_by_agent.get(m["id"])
+        if not in_list and not unseen:
+            continue
+        sched = None if rs is None else {"enabled": bool(rs.get("enabled")), "days": rs.get("days"), "times": rs.get("times"),
+                                         "time_zone": rs.get("localTimeZoneId"), "interval_minutes": refresh_interval(rs)}
+        if sched and sched["enabled"]:
+            step = ("Switch off the model's scheduled refresh (the model's settings, Scheduled refresh) once whoever owns it "
+                    "agrees nothing needs it. " + NO_ACTION)
+        else:
+            how = ", ".join(f"{k} {v}" for k, v in facts["by_type"].items())
+            step = (f"It has no refresh schedule of its own and was refreshed by: {how}. Find the pipeline or app that "
+                    "refreshes it and stop that step, once whoever owns it agrees nothing needs it. Krusgraph changes nothing.")
+        r2[m["id"]] = {
+            "rule": "R2", "title": "Semantic model refreshed with no use Krusgraph can see",
+            "class": "B" if in_list else "C", "basis": "counted" if in_list else "indication",
+            "item": {"name": m.get("displayName"), "type": "SemanticModel", "id": m["id"]},
+            "condition": ("Refreshed in the window and named as unused (kind model) in an unused-objects list."
+                          if in_list else "Refreshed in the window; no report in this workspace is bound to it and no "
+                                          "data agent names it."),
+            "evidence": {"refreshes": _public(facts), "refresh_schedule": sched,
+                         "unused_from": in_list or "no use Krusgraph can see: no report in this workspace, no data agent",
+                         "reports_bound": sorted(bound.get(m["id"], [])), "source": "Power BI refresh history; definitions"},
+            "frees": {"refresh_minutes": facts["run_minutes"], "refresh_minutes_per_30_days": _per_30(facts["run_minutes"], ps.days),
+                      "level": "load measured (refresh time, not CU)", "money": NO_MONEY},
+            "next_step": step,
+            "cannot_see": ["Who opens the reports on it; reports, Excel or apps in other workspaces." if not in_list else
+                           "Whether the list is still right: it says what the tool that wrote it saw.",
+                           "Capacity units for these refreshes."],
+        }
+
+    # --- R3: schedules that run for nothing downstream ---------------------------------------------------------------
+    endpoints = {str(i.get("displayName")).lower(): i["id"] for i in of_type.get("SQLEndpoint", [])}
+    r3, r3_unknown = [], []
+    candidates = [i for i in runnable if jobs[i["id"]]["schedules"] and any(s["enabled"] for s in jobs[i["id"]]["schedules"])
+                  and (jobs[i["id"]]["facts"] or {}).get("runs")]
+    consumers_read: dict[str, dict | None] | None = None
+    for it in candidates:
+        chain, targets, unknown = {it["id"]}, set(), None
+        parts = ps.definition(it)
+        if parts is None:
+            unknown = "its definition could not be read"
+        elif it["type"] == "Notebook":
+            targets = {x for x in [_lakehouse_of(parts)] if x}
+            unknown = None if targets else "the notebook has no default lakehouse Krusgraph can read"
+        else:
+            content = next((as_json(v) for k, v in parts.items() if k.endswith("pipeline-content.json")), {})
+            acts = _rr.activities(content)
+            other = sorted({a["type"] for a in acts if a["type"] not in QUIET_ACTIVITIES})
+            if other or not acts:
+                unknown = ("activities that write where Krusgraph does not read: " + ", ".join(map(str, other))) if other \
+                    else "the pipeline has no activities Krusgraph can read"
+            for a in acts:
+                nb = by_id.get(str(a.get("notebook_id") or "").lower())
+                if a["type"] == "TridentNotebook":
+                    if nb is None:
+                        unknown = unknown or "a notebook activity names a notebook outside this workspace"
+                        continue
+                    chain.add(nb["id"])
+                    lh = _lakehouse_of(ps.definition(nb))
+                    if lh:
+                        targets.add(lh)
+                    else:
+                        unknown = unknown or f"the notebook {nb.get('displayName')} has no default lakehouse Krusgraph can read"
+        if unknown or not targets:
+            r3_unknown.append({"item": it.get("displayName"), "type": it.get("type"), "why": unknown or "no target"})
+            continue
+        if consumers_read is None:                 # read once, the first time a schedule's targets are known
+            consumers_read = {c["id"]: ps.definition(c) for t in CONSUMERS for c in of_type.get(t, [])}
+        downstream, blind = [], []
+        for tid in sorted(targets):
+            lh = by_id.get(tid) or {}
+            ids = {tid, endpoints.get(str(lh.get("displayName")).lower(), "")}
+            for cid, cparts in consumers_read.items():
+                if cid in chain:
+                    continue
+                if cparts is None:
+                    blind.append(by_id[cid].get("displayName"))
+                    continue
+                if _names_it(_text(cparts), ids, lh.get("displayName")):
+                    downstream.append(cid)
+        if blind:
+            r3_unknown.append({"item": it.get("displayName"), "type": it.get("type"),
+                               "why": "definitions not read: " + ", ".join(sorted(set(map(str, blind))))})
+            continue
+        in_use = [d for d in sorted(set(downstream)) if d not in r2]
+        if in_use:
+            continue
+        facts = jobs[it["id"]]["facts"]
+        on = [s for s in jobs[it["id"]]["schedules"] if s["enabled"]]
+        r3.append({
+            "rule": "R3", "title": "Schedule that runs for nothing downstream", "class": "B", "basis": "indication",
+            "item": {"name": it.get("displayName"), "type": it.get("type"), "id": it["id"]},
+            "condition": ("An enabled schedule with runs in the window; what it writes (" + ", ".join(
+                str((by_id.get(t) or {}).get("displayName") or t) for t in sorted(targets)) + ") is named by nothing "
+                "else in this workspace" + (", or only by models refreshed for no use Krusgraph can see (R2)" if downstream else "") + "."),
+            "evidence": {"schedules": on, "runs": _public(facts),
+                         "writes_to": sorted(str((by_id.get(t) or {}).get("displayName") or t) for t in targets),
+                         "downstream": [{"name": by_id[d].get("displayName"), "type": by_id[d].get("type"), "rule": "R2"}
+                                        for d in sorted(set(downstream))] or "nothing in this workspace",
+                         "source": "Job Scheduler schedules and job instances; definitions"},
+            "frees": {"run_minutes": facts["run_minutes"], "run_minutes_per_30_days": _per_30(facts["run_minutes"], ps.days),
+                      "runs": facts["runs"], "level": "load measured (run time, not CU)", "money": NO_MONEY},
+            "next_step": ("Check with the item's owner that nothing needs what it writes, then switch the schedule off in the "
+                          "item's Schedule pane (schedule id " + ", ".join(str(s["id"]) for s in on) + "). " + NO_ACTION),
+            "cannot_see": ["SQL readers of what it writes (Query Insights; cost_sweep with source= reads them).",
+                           "Shortcuts and readers outside this workspace.", "Whether someone needs the freshness."],
+        })
+
+    # --- R7: names like a test or a copy -------------------------------------------------------------------------------
+    stores = {str(i.get("displayName")).lower() for t in ("Lakehouse", "Warehouse") for i in of_type.get(t, [])}
+    r7_items = []
+    for it in items:
+        if it.get("type") == "SQLEndpoint" or (it.get("type") == "SemanticModel" and str(it.get("displayName")).lower() in stores):
+            continue                                   # made by Fabric with its lakehouse or warehouse
+        marks = name_marks(str(it.get("displayName")))
+        if not marks:
+            continue
+        schedule, downstream = "not read for this item type", "not checked for this item type"
+        if it["id"] in jobs:
+            sch = jobs[it["id"]]["schedules"]
+            if sch and any(s["enabled"] for s in sch):
+                continue
+            schedule = "not read" if sch is None else "none enabled"
+        elif it["id"] in refresh:
+            rs = refresh[it["id"]]["schedule"]
+            if rs and rs.get("enabled"):
+                continue
+            schedule, downstream = ("not read" if rs is None else "no scheduled refresh"), "not checked"
+            if refreshed and bindings_complete:
+                if bound.get(it["id"]) or named_by_agent.get(it["id"]):
+                    continue
+                downstream = "no report in this workspace, no data agent"
+        elif it.get("type") == "Lakehouse" and consumers_read is not None:
+            ids = {it["id"], endpoints.get(str(it.get("displayName")).lower(), "")}
+            hit = [c for c, p in consumers_read.items() if p is not None and _names_it(_text(p), ids, it.get("displayName"))]
+            if hit:
+                continue
+            downstream = "nothing in this workspace names it" if all(p is not None for p in consumers_read.values()) \
+                else "not all definitions read"
+        r7_items.append({"name": it.get("displayName"), "type": it.get("type"), "id": it["id"], "matches": marks,
+                         "schedule": schedule, "downstream": downstream})
+    r7 = None
+    if r7_items:
+        r7 = {"rule": "R7", "title": "Items named like a test or a copy", "class": "D", "basis": "indication",
+              "condition": "The name matches a fixed pattern (" + ", ".join(label for label, _ in NAME_PATTERNS) + ") and the "
+                           "item has no enabled schedule Krusgraph can see.",
+              "items": r7_items,
+              "evidence": {"source": "the workspace's item list; schedules; definitions where read",
+                           "not_checked": "Two items with the same definition (by name only in this version)."},
+              "frees": {"level": "order and storage; capacity only when an item has a schedule (R3) or wakes an endpoint (R1)",
+                        "money": NO_MONEY},
+              "next_step": "For each, ask its owner whether it is still needed; removing it is theirs to do. Krusgraph never "
+                           "deletes an item.",
+              "cannot_see": ["Whether the name tells the truth.", "When the item was created and how much it stores."]}
+
+    # --- C2, C3, C7: tips from the runs ----------------------------------------------------------------------------------
+    tips = []
+    filling, failed = [], []
+    for it in runnable:
+        j = jobs[it["id"]]
+        f = j["facts"]
+        on = [s for s in j["schedules"] or [] if s["enabled"] and s["interval_minutes"]]
+        if f and on and f["completed"] >= C2_MIN_RUNS and f["median_minutes"] is not None:
+            every = min(s["interval_minutes"] for s in on)
+            if f["median_minutes"] > C2_SHARE * every:
+                filling.append({"name": it.get("displayName"), "type": it.get("type"), "median_minutes": f["median_minutes"],
+                                "interval_minutes": every, "completed_runs": f["completed"]})
+        if f and f["failed"]:
+            failed.append((it, f))
+    for m in models:
+        f, rs = refresh[m["id"]]["facts"], refresh[m["id"]]["schedule"]
+        every = refresh_interval(rs or {})
+        if f and every and f["completed"] >= C2_MIN_RUNS and f["median_minutes"] is not None and f["median_minutes"] > C2_SHARE * every:
+            filling.append({"name": m.get("displayName"), "type": "SemanticModel", "median_minutes": f["median_minutes"],
+                            "interval_minutes": every, "completed_runs": f["completed"]})
+        if f and f["failed"]:
+            failed.append((m, f))
+    if filling:
+        tips.append({"rule": "C2", "title": "Runs that fill the interval", "basis": "counted",
+                     "condition": f"The median completed run is longer than {int(C2_SHARE * 100)}% of the schedule's interval "
+                                  f"(at least {C2_MIN_RUNS} completed runs in the window).",
+                     "items": sorted(filling, key=lambda x: (str(x["name"]).lower(), x["type"])),
+                     "says": "Runs can overlap or queue behind each other.",
+                     "cannot_see": ["Why the runs are slow."]})
+    if failed:
+        rows = []
+        for it, f in sorted(failed, key=lambda x: str(x[0].get("displayName")).lower()):
+            cap = [s for s, why in f["_failures"]
+                   if _rr.classify(str(why.get("message") or ""), why.get("errorCode")).get("category") == CAPACITY]
+            rows.append({"name": it.get("displayName"), "type": it.get("type"), "failed": f["failed"], "of": f["runs"],
+                         "capacity_limit": len(cap),
+                         "hours_utc": sorted({s.hour for s, _ in f["_failures"]})})
+        tips.append({"rule": "C3", "title": "Failed and capacity-limited runs", "basis": "counted",
+                     "condition": "Any failed run or refresh in the window.", "items": rows,
+                     "says": (f"{sum(r['failed'] for r in rows)} failed run(s) or refresh(es) in {ps.days} days, "
+                              f"{sum(r['capacity_limit'] for r in rows)} with an error that reads as a capacity limit."),
+                     "classified": _rr.HEURISTIC,
+                     "cannot_see": ["What else ran on the capacity then: that is in the Capacity Metrics app."]})
+    c7, c7_why = _c7(ps, runnable, jobs, models, refresh)
+    if c7:
+        tips.append(c7)
+
+    # --- the answer ------------------------------------------------------------------------------------------------------
+    findings = sorted(list(r2.values()) + r3, key=lambda f: (f["class"], -(f["frees"].get("run_minutes") or
+                                                                           f["frees"].get("refresh_minutes") or 0),
+                                                             str(f["item"]["name"]).lower()))
+    if r7:
+        findings.append(r7)
+    not_checked = ["C1 (runs that found new source data, R3's second branch): it reads the krusgraph.health table, "
+                   "which cost_sweep reads with source=<the lakehouse>."]
+    if r3_unknown:
+        not_checked.append({"rule": "R3", "why": "what these scheduled items write, or what reads it, is not known",
+                            "items": r3_unknown})
+    if refreshed and not bindings_complete:
+        not_checked.append({"rule": "R2", "why": "not every report's or data agent's definition was read, so a model "
+                                                 "without a list is not called unused"})
+    if c7_why:
+        not_checked.append({"rule": "C7", "why": c7_why})
+    cannot = list(WORKSPACE_CANNOT_SEE) + ps.cut
+    out = {
+        "workspace": {"name": workspace, "items": len(items)},
+        "window": {"from": _ts(ps.start) + "Z", "to": _ts(ps.end) + "Z", "days": ps.days},
+        "read": {"rest_reads": dict(sorted(ps.reads.items())), "statements_run": 0,
+                 "note": "REST reads only, as you: no SQL statement was run and no endpoint was woken."},
+        "summary": {"pipelines_and_notebooks": len(runnable),
+                    "with_enabled_schedule": sum(1 for i in runnable if any(s["enabled"] for s in jobs[i["id"]]["schedules"] or [])),
+                    "runs": sum((jobs[i["id"]]["facts"] or {}).get("runs", 0) for i in runnable),
+                    "run_minutes": round(sum((jobs[i["id"]]["facts"] or {}).get("run_minutes", 0) for i in runnable), 1),
+                    "semantic_models": len(models),
+                    "refreshes": sum((refresh[m["id"]]["facts"] or {}).get("runs", 0) for m in models),
+                    "refresh_minutes": round(sum((refresh[m["id"]]["facts"] or {}).get("run_minutes", 0) for m in models), 1)},
+        "findings": findings,
+        "tips": tips,
+        "not_checked": not_checked,
+        "not_read": ps.not_read,
+        "cannot_see": cannot,
+        "money": NO_MONEY,
+    }
+    if lists_read:
+        out["unused_lists"] = lists_read
+    return out
+
+
+def _c7(ps: _Pass, runnable, jobs, models, refresh) -> tuple[dict | None, str | None]:
+    """C7: hours of the day (UTC) with no run or refresh on any day of the window, and weekends without one; or why not."""
+    if ps.days < C_DAYS:
+        return None, f"it needs {C_DAYS} days; the window has {ps.days}."
+    facts = [(i, jobs[i["id"]]["facts"]) for i in runnable] + [(m, refresh[m["id"]]["facts"]) for m in models]
+    blind = [str(i.get("displayName")) for i, f in facts if f is None]
+    cut = [str(i.get("displayName")) for i, f in facts if f and f["cut"]]
+    if blind or cut or ps.cut:
+        parts = ([f"runs not read: {', '.join(blind)}"] if blind else []) + \
+                ([f"runs beyond Fabric's last {RUN_LIMIT} not readable for: {', '.join(cut)}"] if cut else []) + \
+                (["not every item was read"] if ps.cut else [])
+        return None, "every run of the window must be read; " + "; ".join(parts) + "."
+    busy = [0] * 24
+    run_days = set()
+    for _, f in facts:
+        for s, e in f["_spans"]:
+            e = e if e and e >= s else s
+            run_days.add(s.date())
+            h = s.replace(minute=0, second=0)
+            while h <= e and h < s + timedelta(hours=24):
+                busy[h.hour] += 1
+                h += timedelta(hours=1)
+            if e - s >= timedelta(hours=24):
+                busy = [b + 1 for b in busy]
+    idle = [h for h in range(24) if not busy[h]]
+    first = ps.start.date() + timedelta(days=1) if ps.start.time() != datetime.min.time() else ps.start.date()
+    whole = [first + timedelta(days=d) for d in range((ps.end.date() - first).days)]
+    weekend = [d for d in whole if d.weekday() >= 5]
+    quiet_weekend = bool(weekend) and not any(d in run_days for d in weekend)
+    if not idle and not quiet_weekend:
+        return None, None
+    ranges = _hour_ranges(idle)
+    words = []
+    if len(idle) == 24:
+        words.append(f"Nothing Krusgraph can see ran in this workspace in {ps.days} days.")
+    elif idle:
+        words.append(f"Nothing Krusgraph can see ran between {', '.join(ranges)} UTC on any of {ps.days} days.")
+    if quiet_weekend and len(idle) < 24:
+        words.append(f"Nothing ran on any of the {len(weekend)} weekend days.")
+    return {"rule": "C7", "title": "Hours when nothing Krusgraph can see runs", "basis": "counted",
+            "condition": f"No run or refresh in the same hours on every day of at least {C_DAYS} days (UTC).",
+            "idle_hours_utc": ranges, "weekend_days_without_runs": len(weekend) if quiet_weekend else 0,
+            "runs_by_hour_utc": busy, "says": " ".join(words),
+            "use": "One input to a decision to pause the capacity at those hours, never the decision.",
+            "cannot_see": ["Reports opened, Copilot, SQL queries (cost_sweep with source= reads them), other workspaces "
+                           "on the capacity."]}, None
+
+
+def _hour_ranges(hours: list[int]) -> list[str]:
+    """[19, 20, 21, 22, 23, 0, 1] -> ["19:00-02:00"]: runs of idle hours, joined over midnight."""
+    if not hours:
+        return []
+    if len(hours) == 24:
+        return ["00:00-24:00"]
+    s = set(hours)
+    starts = [h for h in hours if (h - 1) % 24 not in s]
+    out = []
+    for a in sorted(starts):
+        b = a
+        while (b + 1) % 24 in s:
+            b = (b + 1) % 24
+        out.append(f"{a:02d}:00-{(b + 1) % 24:02d}:00")
+    return out
+
+
+# ------------------------------------------------------------------ C1: on one lakehouse, from krusgraph.health ------
+
+HEALTH_ROWS = 5000
+HEALTH_EXISTS_SQL = ("SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE (TABLE_SCHEMA = 'krusgraph' AND "
+                     "TABLE_NAME = 'health') OR (TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'krusgraph_health')")
+
+
+def health_sql(name: str, start: datetime, end: datetime) -> str:
+    """The freshness rows of the check notebook's health table (health.py) in the window: per run and source table, the
+    minutes since the table's last write."""
+    return (f"SELECT TOP ({HEALTH_ROWS}) plan_id, run_id, checked_at, [object], [count] FROM {name} "
+            "WHERE [check] = 'freshness' AND [rule] = 'minutes since last write' "
+            f"AND checked_at >= '{_ts(start)}' AND checked_at < '{_ts(end)}' ORDER BY checked_at DESC")
+
+
+def c1_plans(rows: list[dict]) -> list[dict]:
+    """Per plan: the check runs in order and, for each run after the first, whether a source table was written after
+    the run before it (minutes since last write shorter than the time between the two runs)."""
+    plans: dict[str, dict[str, dict]] = defaultdict(dict)
+    for r in rows:
+        r = {str(k).lower(): v for k, v in r.items()}
+        run = plans[str(r.get("plan_id"))].setdefault(str(r.get("run_id")), {"at": None, "minutes": []})
+        at = _t(r.get("checked_at"))
+        run["at"] = max(x for x in (run["at"], at) if x) if (run["at"] or at) else None
+        run["minutes"].append(None if r.get("count") is None else _num(r.get("count")))
+    out = []
+    for plan_id, runs in sorted(plans.items()):
+        ordered = sorted((v for v in runs.values() if v["at"]), key=lambda v: v["at"])
+        compared = new = unknown = 0
+        for prev, cur in zip(ordered, ordered[1:]):
+            gap = (cur["at"] - prev["at"]).total_seconds() / 60.0
+            known = [m for m in cur["minutes"] if m is not None]
+            if not known:
+                unknown += 1
+                continue
+            compared += 1
+            if any(m < gap for m in known):
+                new += 1
+        out.append({"plan_id": plan_id, "runs": len(ordered), "compared": compared, "found_new_data": new,
+                    "without_history": unknown, "first": _iso(ordered[0]["at"]) if ordered else None,
+                    "last": _iso(ordered[-1]["at"]) if ordered else None,
+                    "sources": max((len(v["minutes"]) for v in ordered), default=0)})
+    return out
+
+
+def c1(execute, item: dict, days: int = MAX_DAYS, now: datetime | None = None) -> dict:
+    """R3's second branch on one lakehouse: {statements_run, findings, plans, note}. Reads the health table only when
+    it exists (one statement to ask, one to read). Raises what execute raises."""
+    start, end, days = window(days, now)
+    found = execute(HEALTH_EXISTS_SQL)
+    if not found:
+        return {"statements_run": 1, "findings": [], "plans": [],
+                "note": "No krusgraph.health table in this lakehouse: C1 needs the check notebook of a pipeline Krusgraph made."}
+    first = {str(k).lower(): v for k, v in found[0].items()}
+    name = "[krusgraph].[health]" if str(first.get("table_schema")).lower() == "krusgraph" else "[dbo].[krusgraph_health]"
+    plans = c1_plans(execute(health_sql(name, start, end)))
+    findings = []
+    for p in plans:
+        if days < C_DAYS or p["compared"] < C1_MIN_RUNS or p["found_new_data"] >= C1_SHARE * p["compared"]:
+            continue
+        findings.append({
+            "rule": "R3", "via": "C1", "title": "Schedule that runs more often than its data changes", "class": "B",
+            "basis": "counted", "item": {"name": f"the pipeline whose check writes {p['plan_id']}", "type": "DataPipeline",
+                                         "plan_id": p["plan_id"]},
+            "condition": f"Fewer than 1 check run in {int(1 / C1_SHARE)} found a source table written since the run before it "
+                         f"(at least {C1_MIN_RUNS} runs compared, {C_DAYS} days or more).",
+            "evidence": {**p, "source": f"{name} (freshness rows)"},
+            "says": (f"The pipeline's check ran {p['runs']} times in {days} days. The source tables had new data before "
+                     f"{p['found_new_data']} of the {p['compared']} runs compared."),
+            "frees": {"runs_without_new_data": p["compared"] - p["found_new_data"],
+                      "level": "runs counted; their minutes are read by cost_sweep without source", "money": NO_MONEY},
+            "next_step": "Run the pipeline less often (its Schedule pane), at about the rate its sources change. " + NO_ACTION,
+            "cannot_see": ["Whether someone needs the freshness.",
+                           "Writes the check does not see: it reads the Delta history of the source tables only."]})
+    note = None if days >= C_DAYS else f"C1 needs {C_DAYS} days; the window has {days}."
+    return {"statements_run": 2, "findings": findings, "plans": plans, "note": note}

@@ -2473,13 +2473,70 @@ def semantic_view_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Vie
 # docs/CAPACITY-COST.md). Registered only with KRUSGRAPH_SWEEP=1 (sweep_readers.on; off by default, like match_records, so every
 # listing, count, cap and golden stays as it is until the maintainer switches it on); never in the default listing
 # (tool_listing.DEFAULT). The function exists either way, for the tests.
+# SW3: without a source, the workspace pass (sweep_readers.workspace_sweep: rules R2, R3, R7 and the tips C2, C3, C7, REST
+# reads only); with a lakehouse as the source, also C1 from its krusgraph.health table (sweep_readers.c1).
+class _SweepReader:
+    """The workspace pass's reads (sweep_readers.workspace_sweep), as the signed-in user; GETs and getDefinition only."""
+
+    def __init__(self, workspace_id: str, headers: dict, ctx):
+        self.ws, self.headers, self.ctx = workspace_id, headers, ctx
+
+    def _get(self, url: str, headers: dict) -> dict:
+        from .deploy import send, Budget
+        r = send("get", url, headers, write=False, budget=Budget(60), timeout=30)
+        r.raise_for_status()
+        return r.json() or {}
+
+    def items(self) -> list[dict]:
+        return _workspace_items(self.ws, self.headers)
+
+    def schedules(self, item: dict) -> list[dict]:
+        """List Item Schedules, at most three pages (pipeline_jobs.py cites the route and its Item.Read.All)."""
+        from . import sweep_readers as _sweep
+        out, url, pages = [], (f"{FABRIC}/v1/workspaces/{self.ws}/items/{item['id']}/jobs/"
+                               f"{_sweep.RUNNABLE[item['type']]}/schedules"), 0
+        while url and pages < 3:
+            body = self._get(url, self.headers)
+            out += body.get("value") or []
+            url, pages = body.get("continuationUri"), pages + 1
+        return out
+
+    def runs(self, item: dict) -> list[dict]:
+        return _job_instances(self.ws, item["id"], self.headers)
+
+    def refresh_schedule(self, model: dict) -> dict:
+        """Power BI REST, Datasets - Get Refresh Schedule In Group (Dataset.Read.All)."""
+        return self._get(f"{POWERBI}/groups/{self.ws}/datasets/{model['id']}/refreshSchedule", _powerbi_headers(self.ctx))
+
+    def refreshes(self, model: dict) -> list[dict]:
+        from . import sweep_readers as _sweep
+        body = self._get(f"{POWERBI}/groups/{self.ws}/datasets/{model['id']}/refreshes?$top={_sweep.REFRESH_TOP}",
+                         _powerbi_headers(self.ctx))
+        return list(body.get("value") or [])
+
+    def definition(self, item: dict) -> dict:
+        from . import sweep_readers as _sweep
+        return _item_definition_parts(self.ws, _sweep.ROUTES[item["type"]], item["id"], self.headers,
+                                      "TMDL" if item["type"] == "SemanticModel" else None)
+
+    def unused(self, lakehouse: dict):
+        return _lakehouse_unused(self.ws, lakehouse, self.ctx)
+
+
 @safe
-def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource, days: _p.SweepDays = 30, ctx: Context = None) -> str:
-    """Who queries one SQL endpoint, per login and program, from Query Insights. Read-only.
-    Errors: {error, kind, hint}."""
+def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource = "", days: _p.SweepDays = 30, ctx: Context = None) -> str:
+    """What runs in a workspace for no use Krusgraph can see: schedules, runs, refreshes; with source, who queries that
+    SQL endpoint. Read-only. Errors: {error, kind, hint}."""
     from . import sweep_readers as _sweep
+    from .errors import explain as _explain_error
     headers = _headers(ctx)
     workspace_id = _workspace_id(workspace, headers)
+    note = "Unit-tested on synthetic reads; not yet run against a live workspace. Rules, no AI; nothing was changed."
+    if not (source or "").strip():
+        out = _sweep.workspace_sweep(_SweepReader(workspace_id, headers, ctx), workspace, days)
+        out["note"] = note
+        text = json.dumps(out, indent=2, default=str)
+        return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")
     item = _resolve_source(workspace_id, source, headers)
     refused = _sweep.unsupported(item)
     if refused:
@@ -2487,6 +2544,17 @@ def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource, days: _p.SweepDa
     execute = _execute_factory(item, auth.sql(ctx))
     try:
         out = _sweep.sweep(execute, item, days)
+        if item.get("type") == "Lakehouse":            # SW3: C1, from the check notebook's health table when it is there
+            try:
+                got = _sweep.c1(execute, item, days)
+                out["findings"] += got["findings"]
+                out["c1"] = {"plans": got["plans"], **({"note": got["note"]} if got["note"] else {})}
+                out["read"]["statements_run"] += got["statements_run"]
+            except Exception as exc:  # noqa: BLE001 - C1 is one more line; Query Insights was read
+                out["cannot_see"].append("C1 (runs that found new source data): the health table could not be read ("
+                                         + _explain_error(exc, "the health table").get("kind", "unexpected") + ").")
+            out["read"]["note"] = (f"This sweep ran {out['read']['statements_run']} statements on the endpoint. They are "
+                                   "billable, wake an idle endpoint and show in Query Insights within about 15 minutes.")
     except Exception as exc:  # noqa: BLE001 - a refused Query Insights read is said as such; the rest as usual
         answer = _sweep.no_access(exc)
         if answer is None:
@@ -2496,15 +2564,14 @@ def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource, days: _p.SweepDa
         getattr(execute, "close", lambda: None)()
     # No tool_status row: the docs page's tool table must equal tool_status (pages._tool_statuses), and the tool is off
     # by default; untested live, so its title ends in "(experimental)" (tool_status.experimental).
-    out["note"] = ("Unit-tested on synthetic Query Insights rows; not yet run against a live workspace. Rules, no AI; "
-                   "nothing was changed.")
+    out["note"] = note
     text = json.dumps(out, indent=2, default=str)
     return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")
 
 
 from . import sweep_readers as _sweep_readers  # noqa: E402  (SW2)
 if _sweep_readers.on():
-    cost_sweep = mcp.tool(title="Who reads a SQL endpoint", annotations=RO)(cost_sweep)
+    cost_sweep = mcp.tool(title="What runs with no use", annotations=RO)(cost_sweep)
 
 
 MODEL_READ_SCOPE = "SemanticModel.ReadWrite.All (or Item.ReadWrite.All)"
