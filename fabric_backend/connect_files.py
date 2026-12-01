@@ -21,9 +21,19 @@ tables (tests/test_b3_connect_files_spark.py; Delta is not available in a local 
 rest on Microsoft's documentation and were not tried: that a relative `Files/...` path resolves to the notebook's default
 lakehouse, and that the same folder is mounted at `/lakehouse/default` for pandas (used for Excel only).
 No tool, route or workload screen uses this module yet.
+
+NR1 (30 November 2026), for a customer whose ERP gives only CSV or Excel exports: `python -m fabric_backend.connect_files
+FOLDER` writes the notebook from the export files themselves (schema_from_files: the columns from each table's header,
+the types from the values, a leading zero keeps a column text; the delimiter and the decimal comma as the files have
+them). ENCODING "auto" (the new default) reads each file as UTF-8, with or without a byte order mark, and a file that is
+not UTF-8 as windows-1252, which is read as ISO-8859-1 with its 32 extra characters put right, because Spark 4 refuses
+the name windows-1252. A file read with the wrong delimiter is refused with the separator its header holds. Verified on
+a local PySpark 4.0.1 with the synthetic exports in tests/fixtures/erp_csv_rehearsal (tests/test_b3_connect_files_spark.py);
+not run in Fabric.
 """
 from __future__ import annotations
 
+import json
 import re
 
 from . import notebook
@@ -48,6 +58,9 @@ _TEXT = {"string", "varchar", "nvarchar", "char", "nchar", "text", "ntext", "uni
 _DECIMAL = re.compile(r"^(decimal|numeric)\s*\(\s*(\d{1,2})\s*(?:,\s*(\d{1,2})\s*)?\)$")
 _SAFE_NAME = re.compile(r"^[^/\\*?\[\]{}`\x00-\x1f]+$")     # a folder name and a table name: no path, glob or quote characters
 _ALLOWED_OVERRIDES = set(_TYPES.values()) | {"string"}
+# The CSV settings the notebook's parameters cell starts with (each can be changed there before a run).
+CSV_DEFAULTS = {"delimiter": ",", "encoding": "auto", "decimal_comma": False, "date_format": ""}
+_ENCODINGS = ("auto", "utf-8", "windows-1252", "cp1252", "iso-8859-1")
 
 
 def spark_type(data_type: str) -> tuple[str, bool]:
@@ -72,11 +85,20 @@ def _check_name(kind: str, name: str) -> str:
 
 
 def spec(schema: Schema, tables: list[str] | None = None, bronze_schema: str = "bronze", folder: str = FOLDER,
-         schemas_enabled: bool = True, types: dict[str, dict[str, str]] | None = None, owner: str | None = None) -> dict:
+         schemas_enabled: bool = True, types: dict[str, dict[str, str]] | None = None, owner: str | None = None,
+         csv: dict | None = None) -> dict:
     """What the notebook loads: one entity per table of `schema` (or of `tables`), each with its columns and Spark types.
 
     `types` overrides a column's type per table ({"orders": {"row_version": "string"}}); `owner` is the mark written on
-    every table the notebook creates (default: the source schema's name), so it never appends to someone else's table."""
+    every table the notebook creates (default: the source schema's name), so it never appends to someone else's table.
+    `csv` sets the parameters cell's CSV settings (CSV_DEFAULTS: delimiter, encoding, decimal_comma, date_format)."""
+    settings = {**CSV_DEFAULTS, **(csv or {})}
+    if set(settings) != set(CSV_DEFAULTS):
+        raise ValueError(f"csv takes {', '.join(CSV_DEFAULTS)}; it was given {', '.join(sorted(set(settings) - set(CSV_DEFAULTS)))}.")
+    if not isinstance(settings["delimiter"], str) or len(settings["delimiter"]) != 1 or settings["delimiter"] in "\r\n\"":
+        raise ValueError(f"The delimiter is one character such as ';' or ','; it was given {settings['delimiter']!r}.")
+    if str(settings["encoding"]).lower() not in _ENCODINGS:
+        raise ValueError(f"The encoding is one of {', '.join(_ENCODINGS)}; it was given {settings['encoding']!r}.")
     wanted = list(tables) if tables is not None else [t.name for t in schema]
     missing = [t for t in wanted if t not in schema]
     if missing:
@@ -118,7 +140,8 @@ def spec(schema: Schema, tables: list[str] | None = None, bronze_schema: str = "
     if len(set(lowered)) != len(lowered):
         raise ValueError("Two tables have the same name but for case; a folder and a table per entity need distinct names.")
     return {"folder": folder.rstrip("/"), "bronze_schema": bronze_schema, "schemas_enabled": bool(schemas_enabled),
-            "owner": owner or f"connect-files/{schema.schema}", "source_schema": schema.schema, "entities": entities}
+            "owner": owner or f"connect-files/{schema.schema}", "source_schema": schema.schema, "entities": entities,
+            "csv": settings}
 
 
 def kept_as_text(s: dict) -> list[str]:
@@ -133,10 +156,11 @@ def _table_name(s: dict, table: str) -> str:
 PARAMETERS = '''CONNECT_FOLDER = {folder}   # one folder per entity under it, in this notebook's default lakehouse
 BRONZE_SCHEMA = {bronze}       # where the tables go (on a lakehouse without schemas: a prefix)
 TABLE_FORMAT = "delta"         # lakehouse tables are Delta; leave as it is
-DELIMITER = ","                # the field separator of the CSV files; many exports use ";"
-ENCODING = "UTF-8"             # the CSV files' encoding, for example "windows-1252"
-DECIMAL_COMMA = False          # True when numbers are written 1234,5 (spaces are removed; 1.234,5 is refused)
-DATE_FORMAT = ""               # "" reads 2026-11-15; otherwise a Spark pattern such as "dd.MM.yyyy"
+DELIMITER = {delimiter}# the field separator of the CSV files; many exports use ";"
+ENCODING = {encoding}# "auto": UTF-8 (with or without a byte order mark), and windows-1252 for a file that is
+                               # not valid UTF-8; or name one: "UTF-8", "windows-1252", "ISO-8859-1"
+DECIMAL_COMMA = {decimal_comma}# True when numbers are written 1234,5 (spaces are removed; 1.234,5 is refused)
+DATE_FORMAT = {date_format}# "" reads 2026-11-15; otherwise a Spark pattern such as "dd.MM.yyyy"
 TIMESTAMP_FORMAT = ""          # "" reads 2026-11-15 08:30:00; otherwise a Spark pattern
 ON_BAD_VALUE = "refuse"        # "refuse": a file with a value that is not of its column's type is not loaded at all;
                                # "null": the file is loaded with those values empty, and the count is reported
@@ -165,6 +189,14 @@ if ON_BAD_VALUE not in ("refuse", "null"):
     raise ValueError('ON_BAD_VALUE is "refuse" or "null". Nothing was written.')
 if len(DELIMITER) != 1:
     raise ValueError("DELIMITER is one character. Nothing was written.")
+
+# windows-1252 (the Windows default for Swedish and other Western European text) is read as ISO-8859-1, which every Spark
+# version accepts (Spark 4 refuses the name windows-1252), and its 32 characters at bytes 0x80-0x9F (the euro sign,
+# typographic quotes, dashes) are then put right: the two encodings are the same everywhere else, å, ä and ö included.
+WINDOWS_1252 = ("windows-1252", "cp1252", "cp-1252", "win-1252", "1252")
+_C1 = "".join(chr(c) for c in range(0x80, 0xA0))
+_CP1252 = "".join(chr(c) if c in (0x81, 0x8D, 0x8F, 0x90, 0x9D) else bytes([c]).decode("cp1252") for c in range(0x80, 0xA0))
+_FIX_1252 = str.maketrans(_C1, _CP1252)
 
 
 def q(*parts):
@@ -239,10 +271,29 @@ def list_files(entity):
     return sorted(files, key=lambda f: (f["modified_s"], f["name"]))
 
 
-def read_csv(f):
-    return (spark.read.option("header", "true").option("sep", DELIMITER).option("encoding", ENCODING)
-            .option("quote", '"').option("escape", '"').option("multiLine", "true").option("mode", "FAILFAST")
-            .option("inferSchema", "false").csv(f["path"]))
+def read_csv(f, encoding):
+    windows = encoding.lower() in WINDOWS_1252
+    df = (spark.read.option("header", "true").option("sep", DELIMITER).option("encoding", "ISO-8859-1" if windows else encoding)
+          .option("quote", '"').option("escape", '"').option("multiLine", "true").option("mode", "FAILFAST")
+          .option("inferSchema", "false").csv(f["path"]))
+    if windows:
+        df = df.select(*[F.translate(col(c), _C1, _CP1252).alias(c.translate(_FIX_1252)) for c in df.columns])
+    return df
+
+
+def read_text(f):
+    """(the file's rows as text, the encoding they were read with). With ENCODING "auto" a file is read as UTF-8 first;
+    when that gives a replacement character (a byte that is not UTF-8) in the header or any value, it is read again as
+    windows-1252."""
+    if ENCODING.lower() != "auto":
+        return read_csv(f, ENCODING), ENCODING
+    df = read_csv(f, "UTF-8")
+    broken = F.lit(False)
+    for c in df.columns:
+        broken = broken | F.coalesce(F.instr(col(c), "\ufffd") > 0, F.lit(False))
+    if any("\ufffd" in c for c in df.columns) or df.filter(broken).limit(1).count():
+        return read_csv(f, "windows-1252"), "windows-1252"
+    return df, "UTF-8"
 
 
 def read_xlsx(entity, f):
@@ -252,6 +303,17 @@ def read_xlsx(entity, f):
     names = [str(c) for c in pdf.columns]
     rows = [tuple(None if pd.isna(v) else str(v) for v in r) for r in pdf.itertuples(index=False, name=None)]
     return spark.createDataFrame(rows, ", ".join("`" + n.replace("`", "``") + "` string" for n in names))
+
+
+def delimiter_hint(f):
+    """When the file's first line holds another usual separator and not DELIMITER: the reason to give, else None.
+    Only the first line is read, and only the separator is named."""
+    first = spark.read.text(f["path"]).limit(1).collect()
+    line = first[0][0] if first else ""
+    other = [d for d in (";", ",", "\\t", "|") if d != DELIMITER and d in line]
+    if not other or DELIMITER in line:
+        return None
+    return f"the header holds {{other[0]!r}} and not {{DELIMITER!r}}: the file looks separated by {{other[0]!r}}; set DELIMITER = {{other[0]!r}}"
 
 
 def typed(name, kind, as_text):
@@ -302,12 +364,14 @@ def load(entity):
             out["skipped"].append({{"file": f["name"], "why": "not read: not a .csv or .xlsx file" if ext not in (".csv", ".xlsx")
                                    else "not read: READ_EXCEL is False"}})
             continue
-        why, bad, rows, df = None, {{}}, None, None
+        why, bad, rows, df, read_as = None, {{}}, None, None, None
         try:
-            raw = read_csv(f) if ext == ".csv" else read_xlsx(entity, f)
+            raw, read_as = read_text(f) if ext == ".csv" else (read_xlsx(entity, f), None)
             have = {{c.lstrip("\\ufeff").strip().lower(): c for c in raw.columns}}
             missing = [c for c, _ in columns if c.lower() not in have]
-            if missing:
+            if missing and ext == ".csv" and delimiter_hint(f):
+                why = delimiter_hint(f)
+            elif missing:
                 why = "missing column(s): " + ", ".join(missing)
             else:
                 extra = sorted(set(have) - {{c.lower() for c, _ in columns}})
@@ -325,16 +389,17 @@ def load(entity):
                     why = "value(s) that are not of the column's type: " + ", ".join(f"{{c}} ({{n}})" for c, n in bad.items())
         except Exception as e:  # noqa: BLE001 - the file could not be read: refused with the kind of error, never its text
             malformed = "MALFORMED" in str(e) or "Malformed" in str(e)
-            why = ("a row has a different number of fields than the header" if malformed
+            why = ((delimiter_hint(f) or "a row has a different number of fields than the header") if malformed
                    else f"could not be read ({{type(e).__name__}})")
         if why:
             record(entity, f, "refused")
-            out["refused"].append({{"file": f["name"], "why": why}})
+            out["refused"].append({{"file": f["name"], "why": why, **({{"read_as": read_as}} if read_as == "windows-1252" else {{}})}})
             continue
         record(entity, f, "started")
         append(df, entity)
         record(entity, f, "loaded", rows)
-        out["loaded"].append({{"file": f["name"], "rows": rows, **({{"values_left_empty": bad}} if bad else {{}})}})
+        out["loaded"].append({{"file": f["name"], "rows": rows, **({{"values_left_empty": bad}} if bad else {{}}),
+                              **({{"read_as": read_as}} if read_as == "windows-1252" else {{}})}})
         out["rows_loaded"] += rows
     return out
 '''
@@ -365,7 +430,14 @@ def cells(s: dict) -> list[tuple[str, str]]:
              "nothing anywhere.")
     if text:
         intro += ("\n\nLoaded as text, because the source type is not one this notebook converts: " + ", ".join(text) + ".")
-    params = PARAMETERS.format(folder=repr(s["folder"]), bronze=repr(s["bronze_schema"]))
+    csv_ = {**CSV_DEFAULTS, **(s.get("csv") or {})}
+
+    def value(name: str, v) -> str:                         # the value, padded so the comments stay in one column
+        return (repr(v) if isinstance(v, bool) else json.dumps(v, ensure_ascii=False)).ljust(28 - len(name))
+    params = PARAMETERS.format(folder=repr(s["folder"]), bronze=repr(s["bronze_schema"]),
+                               delimiter=value("DELIMITER", csv_["delimiter"]), encoding=value("ENCODING", csv_["encoding"]),
+                               decimal_comma=value("DECIMAL_COMMA", bool(csv_["decimal_comma"])),
+                               date_format=value("DATE_FORMAT", csv_["date_format"]))
     entities = "{\n" + "".join(f"    {e['entity']!r}: {[(c['name'], c['type']) for c in e['columns']]!r},\n" for e in s["entities"]) + "}"
     setup = SETUP.format(entities=entities, schemas_enabled="True" if s["schemas_enabled"] else "False", owner=repr(s["owner"]),
                          state=repr(STATE))
@@ -378,3 +450,130 @@ def cells(s: dict) -> list[tuple[str, str]]:
 def source(s: dict, workspace_id: str = "", lakehouse_id: str = "", lakehouse_name: str = "") -> str:
     """The notebook as Fabric's notebook-content.py, with the lakehouse as its default when one is given."""
     return notebook.fabric_source(cells(s), notebook.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
+
+
+# ---------------------------------------------------------------- the notebook from the export files themselves -------
+# NR1 (30 November 2026): for a customer with no schema export, the column names and types come from the files that will
+# be uploaded. The same folder layout as in the lakehouse: one folder per table, its files in it.
+
+_GUESSED = {"int": "bigint", "real": "double", "date": "date", "text": "string"}
+_SPACED_NUMBER = re.compile(r"^[+-]?\d{1,3}(?:[ \u00a0]\d{3})+(?:,\d+)?$")       # 1 234,50: a thousands space, as Swedish exports write it
+
+
+def decode(data: bytes) -> tuple[str, str]:
+    """(the text, the encoding): UTF-8 with or without a byte order mark, and windows-1252 when the bytes are not UTF-8,
+    the same choice the notebook's ENCODING = "auto" makes."""
+    try:
+        return data.decode("utf-8-sig"), "UTF-8"
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace"), "windows-1252"
+
+
+def read_export(path) -> dict:
+    """One export file as {header, rows, delimiter, encoding}: a .csv decoded as above, its delimiter the more frequent of
+    ';' and ',' in the first line; an .xlsx its first sheet (platforms/local.read_xlsx, no library needed)."""
+    import csv as _csv
+    from pathlib import Path
+
+    from .platforms import local
+    path = Path(path)
+    if path.suffix.lower() == ".xlsx":
+        sheets = local.read_xlsx(path)
+        header, rows = (sheets[0][1], sheets[0][2]) if sheets else ([], [])
+        return {"header": header, "rows": rows, "delimiter": None, "encoding": None}
+    text, encoding = decode(path.read_bytes())
+    first = text.split("\n", 1)[0]
+    delimiter = ";" if first.count(";") > first.count(",") else ","
+    rows = [r for r in _csv.reader(text.splitlines(), delimiter=delimiter) if any(c.strip() for c in r)]
+    header = [h.strip() for h in rows[0]] if rows else []
+    return {"header": header, "rows": rows[1:], "delimiter": delimiter, "encoding": encoding}
+
+
+def _guess(values: list) -> tuple[str, bool]:
+    """(the Spark type, whether a number was written with a decimal comma) from a column's values (platforms/local's
+    rules: a value with a leading zero, 004711, keeps the column text)."""
+    from .platforms import local
+    plain = [re.sub(r"[ \u00a0]", "", v) if isinstance(v, str) and _SPACED_NUMBER.match(v) else v
+             for v in values if v not in (None, "")]
+    kind = local._guess_type(plain)
+    comma = kind == "real" and any(isinstance(v, str) and "," in v for v in plain)
+    return _GUESSED[kind], comma
+
+
+def schema_from_files(root, schema_name: str = "bronze") -> tuple[Schema, dict, list[str]]:
+    """(a Schema with one table per folder under `root`, the CSV settings for the notebook, notes) from the export files:
+    each table's columns from its first file's header and their types from the values of all its files. Notes say what a
+    person should look at: files that disagree on the delimiter or encoding, a header that differs between files."""
+    from pathlib import Path
+
+    from .schema import Column, Table
+    root = Path(root)
+    out = Schema(schema=schema_name)
+    delimiters, encodings, notes, comma = set(), {}, [], False
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        files = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".csv", ".xlsx"))
+        if not files:
+            notes.append(f"{folder.name}: no .csv or .xlsx file, left out")
+            continue
+        read = [(p, read_export(p)) for p in files]
+        header = read[0][1]["header"]
+        values: dict[str, list] = {h: [] for h in header}
+        for p, r in read:
+            if [h.lower() for h in r["header"]] != [h.lower() for h in header]:
+                notes.append(f"{folder.name}/{p.name}: the header differs from {read[0][0].name}'s; the notebook matches columns "
+                             "by name and refuses a file that lacks one")
+            if r["delimiter"]:
+                delimiters.add(r["delimiter"])
+                encodings[f"{folder.name}/{p.name}"] = r["encoding"]
+            index = {h.lower(): i for i, h in enumerate(r["header"])}
+            for h in header:
+                i = index.get(h.lower())
+                values[h] += [row[i] if i is not None and i < len(row) else "" for row in r["rows"]]
+        cols = []
+        for h in header:
+            t, c = _guess(values[h])
+            comma = comma or c
+            cols.append(Column(h, t))
+        out.tables[folder.name] = Table(folder.name, cols, schema=schema_name)
+    if not out.tables:
+        raise ValueError(f"No table folder with a .csv or .xlsx file under {root}.")
+    if len(delimiters) > 1:
+        notes.append("the CSV files use different delimiters (" + " and ".join(sorted(delimiters)) + "); the notebook reads one: "
+                     "load them in two runs or export them alike")
+    settings = {**CSV_DEFAULTS, "delimiter": sorted(delimiters)[0] if len(delimiters) == 1 else ",", "decimal_comma": comma}
+    if len(set(encodings.values())) > 1:
+        notes.append("encodings differ between files (" + ", ".join(f"{k}: {v}" for k, v in sorted(encodings.items())) +
+                     "); ENCODING \"auto\" reads each file as it is")
+    return out, settings, notes
+
+
+def main(argv: list[str] | None = None) -> int:
+    """python -m fabric_backend.connect_files FOLDER [--out load_connect_files.ipynb]: the load notebook for the export
+    files under FOLDER (one folder per table), with the types and CSV settings read from the files. Writes one file;
+    sends nothing anywhere."""
+    import argparse
+    from pathlib import Path
+
+    from .sap_demo36 import ipynb
+    a = argparse.ArgumentParser(prog="python -m fabric_backend.connect_files", description=main.__doc__)
+    a.add_argument("folder")
+    a.add_argument("--out", default="load_connect_files.ipynb", help=".ipynb (to import into Fabric) or .py (Fabric's Git format)")
+    a.add_argument("--bronze-schema", default="bronze")
+    a.add_argument("--no-schemas", action="store_true", help="the lakehouse was created without schemas")
+    args = a.parse_args(argv)
+    schema, settings, notes = schema_from_files(args.folder, args.bronze_schema)
+    s = spec(schema, bronze_schema=args.bronze_schema, schemas_enabled=not args.no_schemas, csv=settings,
+             owner=f"connect-files/{args.bronze_schema}")
+    out = Path(args.out)
+    text = source(s) if out.suffix == ".py" else json.dumps(ipynb(cells(s)), indent=1, ensure_ascii=False) + "\n"
+    out.write_text(text, encoding="utf-8")
+    print(f"{out}: {len(s['entities'])} table(s), delimiter {settings['delimiter']!r}, decimal comma {settings['decimal_comma']}")
+    for e in s["entities"]:
+        print(f"  {e['entity']}: " + ", ".join(f"{c['name']} {c['type']}" for c in e["columns"]))
+    for n in notes:
+        print("  note: " + n)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
