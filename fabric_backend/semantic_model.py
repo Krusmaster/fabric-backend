@@ -756,6 +756,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     if changes and changes.get("changes"):                         # LFD3: the change list's measures, after every suggested one
         changed = _change_measures(changes, chosen, measures, "gold" if on_gold else "silver" if layer else "source")
         measures += changed["measures"]
+    from . import unused_objects as _unused                      # MK2: measures the person confirmed leaving out
+    measures, left_out_measures = _unused.drop_measures(measures, getattr(original, "left_out_measures", None)
+                                                        or getattr((on_gold or {}).get("source_plan"), "left_out_measures", None) or set(),
+                                                        on_gold=bool(on_gold))
     by_table: dict[str, list[dict]] = {}
     for m in measures:
         by_table.setdefault(m["table"], []).append(m)
@@ -1043,6 +1047,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                                    for r in composite],
 
                "measures": [{k: m[k] for k in ("table", "name", "expression", "why")} for m in measures],
+               **({"left_out_measures": left_out_measures} if left_out_measures else {}),      # MK2
                "header_amounts": [{"table": t, "column": c, "lines": ls, "summarize_by": "none"} for (t, c), ls in header_level.items()],
                "order_amount": {"measures": [{k: m[k] for k in ("table", "name", "expression", "dimension", "price", "via", "rule", "price_note")}
                                              for m in order_amount["measures"]],
