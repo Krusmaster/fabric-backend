@@ -1,0 +1,25 @@
+Round OS2, 1 December 2026.
+
+# A converter prepared for apache/ossie-converters
+
+This folder holds a converter for Microsoft Fabric semantic views to and from Apache Ossie. It is laid out as it will
+be in [apache/ossie-converters](https://github.com/apache/ossie-converters), and it is licensed Apache-2.0 (see
+[NOTICE.md](NOTICE.md)). The steps for submitting it are in [SUBMIT.md](SUBMIT.md). Krusgraph's own code does not use
+it.
+
+| Here | In apache/ossie-converters |
+| --- | --- |
+| `fabric-semantic-view/` (code, tests, `README.md`, `pyproject.toml`, `uv.lock`) | `fabric-semantic-view/` |
+| `.github/workflows/converter-fabric-semantic-view-ci.yml` | the same path |
+| `upstream-wiring.patch` | the changes to files the repository already has: labeler, dependabot, issue forms, the interop matrix and its CI paths, and the README counts |
+
+To run the tests here, give them an apache/ossie checkout. The target repository has one as its `ossie` submodule.
+
+```bash
+cd contrib/ossie-converters/fabric-semantic-view
+OSSIE_ROOT=/path/to/apache/ossie PYTHONPATH=src python -m pytest -q
+```
+
+Without `OSSIE_ROOT`, the tests that need the schema or the TPC-DS example are skipped. The others still run. On 1
+December 2026, the schema the target repository pins (apache/ossie `31400fe`) still names dialect entries `dialects`.
+apache/ossie main renamed them to `nonportable_dialects` that day. Use the pinned commit, or see SUBMIT.md.
