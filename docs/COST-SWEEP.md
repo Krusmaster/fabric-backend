@@ -6,8 +6,12 @@ something that is not a person, eventhouses nothing reads, hours when nothing ru
 a copy. Each candidate comes with the evidence it was read from and with what Krusgraph cannot see. It is one ranked
 list, not a dashboard, and it changes nothing.
 
-**Status: unit-tested on synthetic reads; not yet run against a live workspace.** The tool is off by default (see
-"Switching it on").
+Round SW5 adds one action, in a tool of its own: `sweep_apply` switches off a schedule that `cost_sweep` found, after a
+dry run and a yes per item, writes a receipt, and switches it back on from that receipt. See "Switching a schedule off,
+and back on". It never deletes anything.
+
+**Status: unit-tested on synthetic reads and faked calls; not yet run against a live workspace.** Both tools are off by
+default (see "Switching it on").
 
 ## Switching it on
 
@@ -22,10 +26,14 @@ cost_sweep(workspace="<workspace>", source="<lakehouse or warehouse>")   # one S
 `days` is 1 to 30 (Query Insights keeps 30 days). With the setting on, the next steps after a Create also offer
 "What runs here with no use", under More.
 
+`sweep_apply` has its own operator setting, `KRUSGRAPH_SWEEP_APPLY=1`, separate from `KRUSGRAPH_SWEEP` and off by
+default. It is never in the default listing either, and `KRUSGRAPH_READ_ONLY=1` leaves it out like every tool that
+writes.
+
 ## What it never does
 
-- **No change, no delete.** It reads. Every next step is a manual step for a person; Krusgraph never deletes an item.
-  Switching a schedule off from Krusgraph, with a dry run and a yes per item, is a later round.
+- **No change, no delete.** It reads. Every next step is a manual step for a person, or, for a schedule (R3) or a
+  model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes. Krusgraph never deletes an item.
 - **No money it has not measured.** It counts load: run and refresh minutes, statements and CPU seconds. CPU time is not
   capacity units (CU), and on a provisioned capacity less load lowers consumption, not the bill, until someone pauses
   the capacity or picks a smaller size. Hours without activity come with the arithmetic to apply to your own bill,
@@ -88,7 +96,8 @@ the remaining smoothed load to the bill (Microsoft Learn, `enterprise/pause-resu
 
 `rank`, `rule`, `title`, `class`, `basis`, `item` (or `items`), `condition` (the rule in words), `evidence` (the counted
 facts and their `source`), `frees` (the load and its `level`; `money` always says no amount was measured), `load`
-(minutes per 30 days and of what, or none), `says` (one line), `next_step`, `cannot_see`; R1 also `lineage`. Around the
+(minutes per 30 days and of what, or none), `says` (one line), `next_step`, `cannot_see`; R1 also `lineage`; R3, and R2
+when the model has a scheduled refresh that is on, also `switch_off` (the ids `sweep_apply` takes). Around the
 list: `read` (REST reads, statements run, endpoints queried), `covered`, `ranking`, `sql` (per endpoint), `tips`,
 `not_checked` (a rule that could not be concluded, and why), `not_read` (a read that failed, and why) and `cannot_see`.
 
@@ -119,6 +128,110 @@ synthetic shop names and invented ids. Abridged:
 
 R1 ranks above R3 although R3 counted more minutes: class comes first, and inside a class the load decides.
 
+## Switching a schedule off, and back on: `sweep_apply`
+
+`sweep_apply` changes one thing: whether a schedule is on. Nothing else is ever sent.
+
+| What | From | Request | Delegated permission (Microsoft's reference) | The hosted app has it? |
+| --- | --- | --- | --- | --- |
+| A pipeline's schedule | R3 | `PATCH /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{scheduleId}` with `{"enabled": false, "configuration": <as it is>}` | (`DataPipeline.Execute.All` or `Item.Execute.All`) and (`DataPipeline.ReadWrite.All` or `Item.ReadWrite.All`) | `DataPipeline.ReadWrite.All` yes; `DataPipeline.Execute.All` **no** (the opt-in `pipeline_execute`, [SCOPES.md](SCOPES.md)) |
+| A notebook's schedule | R3 | `PATCH /v1/workspaces/{ws}/items/{id}/jobs/RunNotebook/schedules/{scheduleId}`, the same body | `Item.Execute.All` and `Item.ReadWrite.All` | `Item.ReadWrite.All` yes; `Item.Execute.All` **no** (not requested) |
+| A semantic model's scheduled refresh | R2 | Power BI `PATCH /groups/{ws}/datasets/{id}/refreshSchedule` with `{"value": {"enabled": false}}`; you must own the model | `Dataset.ReadWrite.All` | **no** (the app has `Dataset.Read.All`) |
+
+Sources: microsoft/fabric-rest-api-specs (dataPipeline `BackgroundJobs_UpdateExecuteSchedule`, platform
+`JobScheduler_UpdateItemSchedule`) and the Power BI REST reference (`Datasets - Update Refresh Schedule In Group`: "A
+request that disables the refresh schedule should contain no other changes"), read 1 December 2026. The dry run reads
+each schedule at the same address the change writes to, with the permissions the app has (`Item.Read.All`,
+`Dataset.Read.All`).
+
+So today every switch needs a permission the hosted app does not have. Until an administrator adds it, the dry run still
+works and says which one is missing; asked to change, the tool answers `kind: consent` naming the permission (as the
+creating tools do), sends nothing, and gives the way to do it in Fabric (the item's Schedule pane, or the model's
+Scheduled refresh). Adding a permission is the operator's decision; Krusgraph changes nothing in Entra.
+
+### A dry run, then a yes per item
+
+`cost_sweep`'s R3 findings, and R2 findings whose model has a scheduled refresh that is on, carry `switch_off`: the ids
+to send, `"<item id>/<schedule id>"` or `"<model id>/refresh"`.
+
+```text
+sweep_apply(workspace="<workspace>", switch_off=["<item id>/<schedule id>", "<model id>/refresh"])        # dry run
+sweep_apply(workspace="<workspace>", switch_off=[...the same ids...], dry_run=false,
+            confirmed=["off-c39af6583b"])                                                              # the yes
+```
+
+1. **Dry run** (the default). Each schedule is read as it is now. Per item the answer gives what would change
+   (`enabled` true to false, nothing else), the exact request, the permission it needs and a **confirm code** bound to
+   the schedule as read. Nothing is sent.
+2. **A yes per item.** The person is asked about each item on its own. With `dry_run=false`, only the items whose
+   confirm code is in `confirmed` change. An item without its code (not in the dry run, or its schedule changed since)
+   is refused and nothing is sent for it. There is no "all" shortcut, and at most 10 schedules go in one call.
+3. **Not enabled.** A schedule that is off already answers `not_enabled` and is left as it is.
+4. **The receipt.** Every change answers one receipt row: what (the item, the schedule, the request sent), when (UTC),
+   by whom (the signed-in user's name from the token), the previous schedule exactly as Fabric or Power BI returned it,
+   the schedule read back after the change, and how to undo it. The answer also gives the rows as a Markdown table to
+   keep. As with what the creating tools make, Krusgraph keeps no copy of its own: the receipt is in the answer, and the
+   switched-off schedule stays in Fabric with its configuration.
+
+### Undo: `switch_on`
+
+```text
+sweep_apply(workspace="<workspace>", switch_on=[<the receipt's undo.switch_on entry>])                     # dry run
+sweep_apply(workspace="<workspace>", switch_on=[...the same...], dry_run=false, confirmed=["on-f11df68c63"])
+```
+
+`switch_on` takes the receipt back, with its own dry run and yes. It reads the schedule in Fabric and puts the previous
+schedule back exactly (the pipeline's or notebook's `configuration`, or the model's days, times, time zone and notify
+option, with `enabled` true), then reads it back. It refuses a receipt whose fields were changed after it was given or
+that belongs to another workspace, and a schedule in Fabric that is no longer the one switched off (switching it on would
+then not restore the previous schedule).
+
+Two things it cannot put back: Fabric records whoever changed a schedule last as its owner, so after the change the
+owner is you; and Microsoft does not document whether switching on a schedule whose start time is in the past starts a
+run at once, as creating one does.
+
+### An example, on synthetic data
+
+From `tests/test_sw5_sweep_apply.py`, with the calls faked. The dry run for a pipeline's hourly schedule (abridged):
+
+```json
+{"target": "bbbbbbbb-0000-0000-0000-000000000002/dddddddd-0000-0000-0000-000000000002", "action": "switch_off",
+ "item": {"id": "bbbbbbbb-0000-0000-0000-000000000002", "name": "nightly_copy", "type": "DataPipeline",
+          "schedule_id": "dddddddd-0000-0000-0000-000000000002"},
+ "now": {"enabled": true, "configuration": {"type": "Cron", "interval": 60, "startDateTime": "2026-11-01T06:00:00",
+                                           "endDateTime": "2036-11-01T23:59:00", "localTimeZoneId": "UTC"}},
+ "status": "ready",
+ "would": "Switch this schedule of nightly_copy (DataPipeline) off: enabled true -> false; nothing else changes.",
+ "request": {"method": "PATCH",
+             "url": "https://api.fabric.microsoft.com/v1/workspaces/0f0f0f0f-.../dataPipelines/bbbbbbbb-.../jobs/execute/schedules/dddddddd-...",
+             "body": {"enabled": false, "configuration": {"type": "Cron", "interval": 60, "...": "as it is"}}},
+ "needs": "(DataPipeline.Execute.All or Item.Execute.All) and (DataPipeline.ReadWrite.All or Item.ReadWrite.All)",
+ "confirm": "off-c39af6583b"}
+```
+
+The receipt after the yes (abridged), and its Markdown row:
+
+```json
+{"receipt": "rcpt-82890443dc79", "action": "switch_off", "at": "2026-12-01T10:00:00Z", "by": "Alpha Tester",
+ "workspace": "0f0f0f0f-0000-0000-0000-000000000001",
+ "target": "bbbbbbbb-0000-0000-0000-000000000002/dddddddd-0000-0000-0000-000000000002",
+ "previous": {"enabled": true, "configuration": {"type": "Cron", "interval": 60, "...": "as it was"}},
+ "after": {"enabled": false, "configuration": {"type": "Cron", "interval": 60, "...": "unchanged"}},
+ "verified": true,
+ "undo": {"tool": "sweep_apply", "switch_on": [{"receipt": "rcpt-82890443dc79", "action": "switch_off", "...": "the fields above"}]}}
+```
+
+```text
+| When (UTC) | By | Action | Item | Id | Previous schedule | Receipt |
+| 2026-12-01T10:00:00Z | Alpha Tester | switch_off | nightly_copy (DataPipeline) | `bbbbbbbb-…/dddddddd-…` | `{"configuration":{…,"interval":60,"type":"Cron"},"enabled":true}` | `rcpt-82890443dc79` |
+```
+
+### What it never does
+
+- Delete anything: Krusgraph never deletes a schedule or an item. It never runs, refreshes or adds anything either.
+- Change a schedule before a dry run and that item's own yes, or change anything but `enabled`.
+- Change who owns a model, a capacity's state or size, or anything in Entra or Azure.
+
 ## What it cannot see
 
 - Capacity units per item: they are only in the Capacity Metrics app. Run, refresh and CPU time are time, not CU.
@@ -132,5 +245,5 @@ R1 ranks above R3 although R3 counted more minutes: class comes first, and insid
 - Whether anyone needs the freshness a schedule gives, and whether a name tells the truth.
 
 More on finding what drives a capacity's cost, with or without Krusgraph: [CAPACITY-COST.md](CAPACITY-COST.md). Code:
-`fabric_backend/sweep_readers.py`; tests: `tests/test_sw2_cost_sweep.py`, `tests/test_sw3_cost_sweep.py`,
-`tests/test_sw4_cost_sweep.py`.
+`fabric_backend/sweep_readers.py`, `fabric_backend/sweep_apply.py`; tests: `tests/test_sw2_cost_sweep.py`,
+`tests/test_sw3_cost_sweep.py`, `tests/test_sw4_cost_sweep.py`, `tests/test_sw5_sweep_apply.py`.
