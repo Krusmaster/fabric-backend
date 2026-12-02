@@ -557,7 +557,10 @@ What is measured or recorded, and where; no claim beyond what these say.
   workspace's schedules, runs and refreshes: schedules that run for nothing downstream, models refreshed with no use it
   can see, names like a test or a copy, and three tips from the runs; "What runs in a workspace for no use". Since round
   SW4 that is one list ranked by evidence class, with who queries the workspace's SQL endpoints, idle eventhouses, hours
-  with no activity, default models to check and duplicates: [docs/COST-SWEEP.md](docs/COST-SWEEP.md).
+  with no activity, default models to check and duplicates: [docs/COST-SWEEP.md](docs/COST-SWEEP.md). Round SW5 adds
+  `sweep_apply` (behind its own `KRUSGRAPH_SWEEP_APPLY=1`, off by default): a schedule or a model's scheduled refresh that
+  `cost_sweep` found is switched off after a dry run and a yes per item, with a receipt, and `switch_on` puts the
+  previous schedule back; it never deletes anything and needs a permission the hosted app does not have yet.
 
 ## Status
 

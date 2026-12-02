@@ -191,6 +191,11 @@ reads the endpoint), and adds an idle eventhouse (R4), hours with no activity (R
 check (R6) and items with the same definition (R7). Rules, classes, the evidence format, an example and what it cannot
 see: [COST-SWEEP.md](COST-SWEEP.md).
 
+Since round SW5, a schedule or a model's scheduled refresh that it found can be switched off from Krusgraph with
+`sweep_apply` (its own operator setting, off by default): a dry run, a yes per item, a receipt, and `switch_on` to put
+the previous schedule back. It never deletes anything: [COST-SWEEP.md](COST-SWEEP.md), "Switching a schedule off, and
+back on".
+
 ## Step 4. Common causes, and what to do
 
 | Cause | How it shows | What to do | Source |
