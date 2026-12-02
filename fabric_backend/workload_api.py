@@ -985,6 +985,8 @@ def run_review(req: dict) -> dict:
     saved review.json stays the same across workspaces (Git, deployment pipelines)."""
     from . import server as S, review as R
     prev = R.read(req["previous"]) if req["previous"] else None
+    match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
     s, execute = _connect(req)
@@ -996,6 +998,7 @@ def run_review(req: dict) -> dict:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]},
                  decisions=req["decisions"], previous=prev)
+    with_matches(rv, (prev or {}).get("matches"), match_taps)
     out = _with_source(_answer(rv), p, execute)
     out["suggested_products"] = _suggested(p, rv)                  # n222
     return _with_schema(_with_csn(out, p), req)
@@ -1048,6 +1051,80 @@ def check_progress(clock=time.monotonic, every: float = 1.0):
     return step
 
 
+# ------------------------------------------------------------------ MLC: the same customer across several systems --
+# On a plan of several schemas, Check also counts the cross_match.py candidates between the schemas' customer masters
+# on the same connection (counts only), and the review file keeps them as `matches`, beside `items`, so the key and link
+# counts stay as they were. A tap on a match (`match:...`) is applied by cross_match.decide, which refuses Accept below
+# 95 % and for review items: the API enforces it, not only the editor. The shared Customer (`shared`) exists only once a
+# match is accepted; the build's dry run draws the conformed gold from the accepted matches only (cross_match.dry_run).
+
+def _checked(checks: dict | None) -> int:
+    return len((checks or {}).get("keys", [])) + len((checks or {}).get("relationships", []))
+
+
+def count_matches(p, execute, budget: int) -> dict | None:
+    """cross_match.count on a plan of several schemas with two or more customer masters, within what is left of
+    max_items (at most cross_match.MAX_COUNTED statements); None otherwise."""
+    from . import cross_match as X, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema) or len(X.sides(p.schema)) < 2:
+        return None
+    r = X.count(p.schema, execute, of(execute), limit=max(0, min(X.MAX_COUNTED, budget)))
+    return {"cards": [X.card(c) for c in r["candidates"]], "summary": X.summary(r), "queries": r["queries"]}
+
+
+def with_matches(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `matches` (and `shared`): fresh counts merged with the earlier decisions, or the previous
+    file's matches carried; then the person's taps. A tap with no counted match says Check comes first."""
+    from . import cross_match as X
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = X.merge(fresh["cards"] if fresh else old, old)          # a carried Accept stands only where the offer holds
+    if taps and not items:
+        raise BadRequest("there are no counted matches to decide on yet: run Check against the rows first")
+    try:
+        items = X.decide(items, taps) if taps else items
+    except X.MatchDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        rv["matches"] = items
+        shared = X.shared_entity(items)
+        if shared:
+            rv["shared"] = shared
+    return rv
+
+
+def match_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each match's card and decision, and the shared entity."""
+    from . import cross_match as X
+    items = rv.get("matches") or []
+    return {"summary": summary, "wording": X.WORDING, "items": items, "shared": rv.get("shared"),
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"]}
+
+
+def _snapshot_schema(rv: dict):
+    """The review file's snapshot as a Schema (names and types; no connection): enough for cross_match's gold SQL."""
+    from .schema import Column, Schema, Table
+    snap = rv.get("snapshot") or {}
+    s = Schema(schema=str((rv.get("source") or {}).get("schema") or ""))
+    for name, t in (snap.get("tables") or {}).items():
+        cols = t.get("columns") or {}
+        s.tables[name] = Table(name, [Column(c, ty) for c, ty in cols.items()], schema=s.schema)
+    return s
+
+
+def shared_dry_run(rv: dict) -> dict | None:
+    """MLC: the build's word on the shared customer, from the review file's accepted matches only; None for a review
+    without matches."""
+    from . import cross_match as X
+    if not rv.get("matches"):
+        return None
+    out = X.dry_run(rv["matches"], _snapshot_schema(rv))
+    if out.get("shared"):
+        out["create"] = ("Create builds each system apart in this version: the shared gold above is a dry run. Run its SQL "
+                         "in a notebook of the lakehouse, or wait for the round that creates it (MLC2).")
+    return out
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1062,11 +1139,16 @@ def run_check(req: dict) -> dict:
         counted = S._within_call(execute)
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
+        counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
     finally:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]}, previous=prev,
                  checks=checks, checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+    if counted_matches is not None:
+        with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
+    if counted_matches is not None:
+        out["matches"] = match_view(rv, counted_matches["summary"])
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
@@ -1539,6 +1621,85 @@ def run_sap_demo(req: dict) -> dict:
                "attached": lake["id"]}
     return {**out, "would": "created", "created": created,
             "words": f"Created the notebook {req['name']} in {where}, attached to {lake['name']}. {SAP_DEMO_NOT_RUN}",
+            "note": "Created as you; nothing was run."}
+
+
+# ------------------------------------------------------------------ MLC: Load the multi-system demo -----------------
+# POST /workload/v1/multi-demo: the same as Load SAP demo data, for the cross-source match (cross_match.py): the
+# multi_system_demo generator notebook is created, never run; a dry run first, then Create with the dry run's confirm.
+# The notebook defaults to DRY_RUN = True, writes only the schemas d365, sfdc, m3 and ebs, refuses dbo, silver and gold,
+# and replaces only tables it wrote. Synthetic rows only; the ground truth stays in the tests.
+
+MULTI_DEMO_NAME = "krusgraph_multi_system_demo"
+MULTI_DEMO_NOT_RUN = ("Krusgraph does not run it. In Fabric, open it, set DRY_RUN = False and run it to write the "
+                      "synthetic tables; then pick the lakehouse and tick the schemas d365, sfdc, m3 and ebs in this item.")
+
+
+def multi_demo_request(body) -> dict:
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    req = _source(body)
+    name = _item_name(body.get("name") or MULTI_DEMO_NAME, "The notebook's name")
+    dry = body.get("dry_run", True)
+    if not isinstance(dry, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    confirm = body.get("confirm")
+    if confirm is not None and (not isinstance(confirm, str) or len(confirm) > 40):
+        raise BadRequest("'confirm' is the dry run's confirm value")
+    return {**req, "name": name, "dry_run": dry, "confirm": confirm, "target": target_request(body.get("target"))}
+
+
+def multi_demo_confirm(workspace: str, name: str) -> str:
+    text = json.dumps([workspace.lower(), name, "multi_system_demo"], ensure_ascii=False)
+    return "msysdemo-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def run_multi_demo(req: dict) -> dict:
+    from . import server as S, notebook as _notebook, multi_system_demo as demo
+    from .deploy import create_item_with_definition, find_item
+    headers = S._headers(None)
+    place = build_place(req, headers)
+    ws = place["workspace_id"]
+    src = S._resolve_source(S._workspace_id(req["workspace"], headers), req["source"], headers)
+    lake = starter_lakehouse(req, place, S._list_items(ws, headers) if place["cross"] else [], src)
+    if lake is None or (not place["cross"] and src.get("type") not in ("Lakehouse", None)):
+        return {"error": "There is no lakehouse here for the demo notebook to write its tables to.", "kind": "bad_input",
+                "hint": "Pick a lakehouse with schemas as the source, or create one first. Nothing was created."}
+    where = place.get("name") or "this item's workspace"
+    exists = find_item(ws, req["name"], headers, "Notebook")
+    confirm = multi_demo_confirm(ws, req["name"])
+    n = sum(len(t) for t in demo.tables().values())
+    out = {"name": req["name"], "type": "Notebook", "workspace": ws, "workspace_name": place.get("name"),
+           "lakehouse": lake["name"], "lakehouse_id": lake["id"], "schemas": list(demo.SCHEMAS), "tables": n,
+           "would": "exists" if exists else "create", "runs": False, "confirm": None if exists else confirm,
+           "trademarks": demo.TRADEMARKS,
+           "words": (f"A notebook named {req['name']} is already in {where}: Krusgraph does not overwrite it. "
+                     "Choose another name, or open that one." if exists else
+                     f"Would create the notebook {req['name']} in {where}, attached to {lake['name']}. When you run it "
+                     f"with DRY_RUN = False it writes {n} synthetic tables of four systems to the schemas "
+                     f"{', '.join(demo.SCHEMAS)} (made-up companies). {MULTI_DEMO_NOT_RUN}")}
+    if req["dry_run"] or exists:
+        log("multi_demo", dry_run=req["dry_run"], exists=bool(exists))
+        return {**out, "note": NOTHING_CHANGED}
+    if req["confirm"] != confirm:
+        return {"error": "Send back the confirm value of the dry run, so what is created is what you saw.", "kind": "not_allowed",
+                "hint": "Nothing was created. Run the dry run again."}
+    source = demo.notebook_source(workspace_id=ws, lakehouse_id=lake["id"], lakehouse_name=lake["name"])
+    got = create_item_with_definition("notebooks", "Notebook",
+                                      _notebook.envelope(req["name"], source, "Krusgraph synthetic multi-system demo "
+                                                         "(four systems, made-up companies); not data from any system"),
+                                      ws, token_provider=lambda: S.auth.fabric(None), update_existing=False)
+    log("multi_demo", dry_run=False, status=got.get("status"))
+    if got.get("status") == "Timeout":
+        return {"error": f"Fabric had not finished creating {req['name']} when Krusgraph stopped waiting.", "kind": "timeout",
+                "hint": "Look in the workspace before trying again: it may have arrived. Nothing else was changed."}
+    if got.get("status") != "Succeeded" or not got.get("id"):
+        return {"error": f"Fabric did not create the notebook {req['name']} (HTTP {got.get('http', '?')}).", "kind": "fabric",
+                "hint": "Creating a notebook needs the Contributor role on the workspace. Nothing else was changed."}
+    created = {"type": "Notebook", "id": got["id"], "name": req["name"], "workspace": ws, "output": "multi_system_demo",
+               "attached": lake["id"]}
+    return {**out, "would": "created", "created": created,
+            "words": f"Created the notebook {req['name']} in {where}, attached to {lake['name']}. {MULTI_DEMO_NOT_RUN}",
             "note": "Created as you; nothing was run."}
 
 
@@ -3319,6 +3480,9 @@ def run_build_many(req: dict) -> dict:
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
                               place)
         out["build_in"] = place
+        shared = shared_dry_run(rv)                                # MLC: the shared customer, from accepted matches only
+        if shared is not None:
+            out["shared_customer"] = shared
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
@@ -4116,6 +4280,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/agent-publish", endpoint(agent_publish_request, run_agent_publish, "agent-publish", gate=licence),
                   methods=["POST", "OPTIONS"]),   # W3
             Route(f"{PREFIX}/sap-demo", endpoint(sap_demo_request, run_sap_demo, "sap-demo", gate=licence), methods=["POST", "OPTIONS"]),   # WB5
+            Route(f"{PREFIX}/multi-demo", endpoint(multi_demo_request, run_multi_demo, "multi-demo", gate=licence),
+                  methods=["POST", "OPTIONS"]),   # MLC
             Route(f"{PREFIX}/selfcheck", endpoint(selfcheck_request, run_selfcheck, "selfcheck"), methods=["POST", "OPTIONS"]),   # WB9
             Route(f"{PREFIX}/run", endpoint(run_item_request, run_item, "run"), methods=["POST", "OPTIONS"]),   # ED3: Run now
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
