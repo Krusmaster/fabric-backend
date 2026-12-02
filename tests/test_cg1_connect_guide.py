@@ -31,9 +31,8 @@ BROWSER = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;
 
 
 def _page(c, env) -> str:  # noqa: F811
-    # the registration fixture's public URL is https://mcp.example.com/mcp, which pages._vars() cuts at the first "/mcp";
-    # the pages are rendered per request, so they get a host that does not start with "mcp"
-    env["monkeypatch"].setenv("MCP_PUBLIC_URL", "https://krusgraph.test/mcp")
+    # BF1: the registration fixture's public URL is https://mcp.example.com/mcp, a host that starts with "mcp"; the
+    # page is rendered with it as it is (pages.mcp_base parses the URL instead of cutting at the first "/mcp")
     r = c.get("/mcp/connect", headers=BROWSER)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), r.status_code
     assert "Content-Security-Policy" in r.headers and r.headers["Vary"].startswith("Accept")

@@ -272,7 +272,8 @@ def install_md(connect_url: str = HOSTED_CONNECT_URL) -> str:
     a coding agent, any other agent, and the manual JSON config."""
     c = _status()
     cmd = commands(connect_url)
-    site = connect_url.split("/mcp")[0]
+    from .pages import mcp_base
+    site = mcp_base(connect_url, "/mcp/connect")     # BF1: parsed, never cut at the first "/mcp"
     exp = lambda name: " Experimental: not tried with this client yet." if c.get(name) == "Experimental" else ""
     return f"""# Install the Krusgraph MCP server
 

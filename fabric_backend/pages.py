@@ -101,6 +101,19 @@ TERMS_UPDATED = "15 November 2026"
 BUILT = ("Built for Microsoft Fabric", "Sign in with Microsoft Entra ID", "Hosted in Azure, Sweden Central")
 
 
+def mcp_base(url: str, suffix: str = "/mcp") -> str:
+    """BF1: the address before the MCP endpoint: MCP_PUBLIC_URL without its trailing path segment(s) `suffix` (by default
+    "/mcp"), so https://krusgraph.com/mcp gives https://krusgraph.com and https://example.com/tools/mcp/ gives
+    https://example.com/tools. Parsed with urllib, never cut at the first "/mcp" in the string: a host such as
+    mcp.example.com starts with those letters too. Query and fragment are dropped."""
+    from urllib.parse import urlsplit, urlunsplit
+    parts = urlsplit(url.strip())
+    path = parts.path.rstrip("/")
+    if path.endswith(suffix):                        # suffix starts with "/", so only a whole segment matches
+        path = path[: len(path) - len(suffix)]
+    return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
+
+
 def _vars() -> dict[str, str]:
     from urllib.parse import quote
     from . import tool_status as ts
@@ -134,13 +147,13 @@ def _vars() -> dict[str, str]:
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
         # the MCP clients the site names as working with the hosted service, and the address for those that register
-        "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": url.split("/mcp")[0] + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
-        "CONNECT_URL_OAUTH": url.split("/mcp")[0] + "/oauth",
+        "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": mcp_base(url) + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
+        "CONNECT_URL_OAUTH": mcp_base(url) + "/oauth",
         # n169: the address Claude's connector dialog takes. Live on 8 November 2026: Claude's new custom-connector dialog
         # registers itself as an OAuth client, which /mcp does not offer ("Automatic client registration isn't supported"),
         # so with client registration on Claude uses /mcp/connect with "Register automatically"; /mcp keeps working for
         # connectors added before.
-        "CLAUDE_URL": (url.split("/mcp")[0] + "/mcp/connect") if _registration_on() else url,
+        "CLAUDE_URL": (mcp_base(url) + "/mcp/connect") if _registration_on() else url,
         "CLAUDE_WHY": CLAUDE_WHY if _registration_on() else "",
         "CLAUDE_PATH": CLAUDE_PATH,                                       # CN1: the menu path in Claude, one source (start_guide.py)
         # n146: one instruction for Claude Code on every page that gives one (llms.txt, and {{CLAUDE_CODE_CONNECT}} for /docs)
@@ -177,7 +190,7 @@ def _claude_code_connect(low: str, url: str, domain: str) -> str:
     from .tool_status import CLIENTS
     c = next(c for c in CLIENTS if c.name == "Claude Code")
     if _registration_on():
-        connect = url.split("/mcp")[0] + "/mcp/connect"
+        connect = mcp_base(url) + "/mcp/connect"
         return (f"`claude mcp add --transport http {low} {connect}`: Claude Code registers itself at /mcp/connect and signs in "
                 f"with Microsoft. {c.status} (not tried yet).")
     return (f"`claude mcp add --transport http {low} {url}` takes the URL, but Claude Code's local sign-in redirect is not "
