@@ -117,6 +117,8 @@ import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
 import { CreatedItem, ItemCache, RemovedItem, ReviewFile } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
+import { MultiDemoAnswer } from "./MatchesView";
+import { decideMatch } from "./matchWords";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -545,6 +547,13 @@ export function ModelItemEditor(props: PageProps) {
   function onDecide(id: string, status: ReviewStatus) {
     setDef((d) => ({ ...d, review: decide(d.review, id, status) }));
     whileQuiet.current?.push((r) => decide(r, id, status));   // n223: kept for the review being read again
+    setDirty(true);
+  }
+
+  /** MLC: a tap on a link between systems; the review file keeps it (the engine checks the offer again on every read) */
+  function onMatch(id: string, status: "accepted" | "rejected" | "proposed") {
+    setDef((d) => (d.review ? { ...d, review: decideMatch(d.review, id, status) } : d));
+    whileQuiet.current?.push((r) => decideMatch(r, id, status));
     setDirty(true);
   }
 
@@ -1591,6 +1600,9 @@ export function ModelItemEditor(props: PageProps) {
             csn={def.source.csn}
             onCsn={(v) => void onCsn(v)}
             onSapDemo={(dryRun, confirm) => engine.sapDemo<SapDemoAnswer>(workloadClient,
+              { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
+            onMatch={onMatch}
+            onMultiDemo={(dryRun, confirm) => engine.multiDemo<MultiDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
           />
         ) : null

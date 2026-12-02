@@ -654,7 +654,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1095,6 +1095,12 @@ export function file<T>(workloadClient: WorkloadClientAPI, body: object, fetchIm
  * generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
 export function sapDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
   return callOnce<T>(workloadClient, "sap-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** MLC: Load the multi-system demo (POST /workload/v1/multi-demo, fabric_backend/workload_api.run_multi_demo): the
+ * multi_system_demo generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
+export function multiDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "multi-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
 /** WB9: the pilot's self-check (POST /workload/v1/selfcheck, fabric_backend/workload_api.run_selfcheck): consent,

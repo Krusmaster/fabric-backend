@@ -9,6 +9,8 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
+import { MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer } from "./MatchesView";
+import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
@@ -66,6 +68,7 @@ import {
   SCHEMA_SEP,
   SourceDefinition,
   schemaWords,
+  schemasOf,
   sortForReview,
 } from "./ModelItemDefinition";
 import {
@@ -511,6 +514,10 @@ export function ReviewView(props: {
   onBack?: () => void;
   /** U2: Accept all that passed, then the dry run, in one click (the editor keeps both in one step) */
   onAcceptAndDryRun?: () => void;
+  /** MLC: a tap on a link between systems (Accept the link, Keep them apart, Undo) */
+  onMatch?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
+  /** MLC: Load the multi-system demo (shown with several schemas ticked and no links between systems counted) */
+  onMultiDemo?: (dryRun: boolean, confirm?: string) => Promise<MultiDemoAnswer>;
 }) {
   const part: ReviewPart = props.part ?? "map";
   const [tab, setTab] = useState<"map" | "list">("map");
@@ -573,6 +580,10 @@ export function ReviewView(props: {
       {part === "map" && <SapFields sap={props.sap} />}
       {part === "map" && props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
       {part === "map" && !props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
+      {part === "map" && <MatchCheckLine review={props.review} />}
+      {part === "map" && props.onMultiDemo && schemasOf(props.source).length > 1 && !matchesOf(props.review).length && (
+        <MultiDemo send={props.onMultiDemo} />
+      )}
 
       {part === "map" && (
         <ul className="kg-proof kg-map-tiles" aria-label="What I found">
@@ -601,6 +612,7 @@ export function ReviewView(props: {
       {/* ED1: which items the check did not count, and why, in one line */}
       {notChecked && <Caption1 as="p" data-ed1="not-checked">{notChecked.text}{notChecked.again ? " Krusgraph checks them again on its own." : ""}</Caption1>}
       {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
+      {part === "decide" && props.onMatch && <MatchCards review={props.review} onDecide={props.onMatch} disabled={props.checking} />}
 
       {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
       {part === "decide" && qs.length > 0 && (
