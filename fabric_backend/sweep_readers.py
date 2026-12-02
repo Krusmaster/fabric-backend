@@ -412,8 +412,8 @@ _LAKEHOUSE_ID = re.compile(r'"default_lakehouse"\s*:\s*"([0-9a-fA-F-]{36})"')
 _MODEL_ID = re.compile(r"semanticmodelid=([0-9a-fA-F-]{36})", re.I)
 _FAILED = object()
 
-NO_ACTION = ("Krusgraph changes nothing in this version: switching a schedule off from Krusgraph comes later, as a dry "
-             "run with a yes per item, and can be switched on again.")
+NO_ACTION = ("cost_sweep changes nothing. Where the operator has switched on sweep_apply (SW5), it switches the schedule "
+             "off with the switch_off id of this finding, after a dry run and a yes per item, and switch_on puts it back.")
 
 WORKSPACE_CANNOT_SEE = (
     "Capacity units: run and refresh minutes are time, not CU. The CU per item is only in the Capacity Metrics app.",
@@ -715,6 +715,7 @@ def workspace_sweep(reader, workspace: str, days: int = MAX_DAYS, now: datetime 
             "frees": {"refresh_minutes": facts["run_minutes"], "refresh_minutes_per_30_days": _per_30(facts["run_minutes"], ps.days),
                       "level": "load measured (refresh time, not CU)", "money": NO_MONEY},
             "next_step": step,
+            **({"switch_off": [f"{m['id']}/refresh"]} if sched and sched["enabled"] else {}),     # SW5: sweep_apply's ids
             "cannot_see": ["Who opens the reports on it; reports, Excel or apps in other workspaces." if not in_list else
                            "Whether the list is still right: it says what the tool that wrote it saw.",
                            "Capacity units for these refreshes."],
@@ -794,6 +795,7 @@ def workspace_sweep(reader, workspace: str, days: int = MAX_DAYS, now: datetime 
                       "runs": facts["runs"], "level": "load measured (run time, not CU)", "money": NO_MONEY},
             "next_step": ("Check with the item's owner that nothing needs what it writes, then switch the schedule off in the "
                           "item's Schedule pane (schedule id " + ", ".join(str(s["id"]) for s in on) + "). " + NO_ACTION),
+            "switch_off": [f"{it['id']}/{str(s['id']).lower()}" for s in on],                  # SW5: sweep_apply's ids
             "cannot_see": ["SQL readers of what it writes (Query Insights; cost_sweep with source= reads them).",
                            "Shortcuts and readers outside this workspace.", "Whether someone needs the freshness."],
         })

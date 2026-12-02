@@ -10,6 +10,10 @@ common:
 `docs/MULTI-SOURCE.md` (26 October, n12) already said "design only" for several sources. This page brings that up to
 date and adds layout (a).
 
+**Next (ML1, 1 December 2026):** several schemas and several lakehouses in the workload editor are decided. The plan, in
+rounds MLA (schemas), MLB (lakehouses through schema shortcuts) and MLC (matching across sources), is
+[MULTI-SOURCE-WORKLOAD.md](MULTI-SOURCE-WORKLOAD.md).
+
 ## How the code is built, for all three layouts
 
 | Fact | Where |

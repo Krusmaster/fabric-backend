@@ -2590,6 +2590,76 @@ if _sweep_readers.on():
     cost_sweep = mcp.tool(title="What runs with no use", annotations=RO)(cost_sweep)
 
 
+# SW5: switching a schedule off that cost_sweep found (R3: a pipeline's or a notebook's schedule; R2: a model's scheduled
+# refresh), after a dry run and a yes per item, with a receipt row, and switch_on to put the previous schedule back
+# (sweep_apply.py, docs/COST-SWEEP.md). Registered only with KRUSGRAPH_SWEEP_APPLY=1, an operator setting of its own,
+# off by default and separate from KRUSGRAPH_SWEEP; never in the default listing (tool_listing.DEFAULT), and left out
+# with KRUSGRAPH_READ_ONLY=1 like every tool that writes. It never deletes anything.
+def _signed_in_name(ctx) -> str:
+    """The signed-in user's name for a receipt: the validated token's name claim (as the guided app shows it), else its
+    preferred_username; empty outside Entra mode or without one."""
+    if not getattr(auth, "entra", None):
+        return ""
+    tok = Auth._bearer(ctx)
+    if not tok:
+        return ""
+    try:
+        claims = auth.validator.validate(tok)
+    except Exception:  # noqa: BLE001 - no name: the receipt says so
+        return ""
+    return str(claims.get("name") or claims.get("preferred_username") or "")[:120]
+
+
+def _sweep_calls(ctx) -> tuple:
+    """(fabric, powerbi, scopes): the two callers sweep_apply.run uses, as the signed-in user, and the delegated
+    permissions each token is known to carry (None when it cannot be read; then the service is asked)."""
+    from . import pipeline_jobs as _jobs
+    from .deploy import send, Budget
+    tokens: dict = {}
+
+    def token(audience: str, read: bool) -> str:
+        key = (audience, read)
+        if key not in tokens:
+            tokens[key] = auth.fabric(ctx) if audience == "Fabric" else auth.powerbi(ctx, read=read)
+        return tokens[key]
+
+    def caller(audience: str):
+        def call(method: str, url: str, json=None):
+            hdr = {"Authorization": f"Bearer {token(audience, method == 'get')}", "Content-Type": "application/json"}
+            kw = {"json": json} if json is not None else {}
+            return send(method, url, hdr, write=method != "get", budget=Budget(60), timeout=30, **kw)
+        return call
+    scopes: dict = {}
+    for audience in ("Fabric", "Power BI"):
+        try:
+            scopes[audience] = _jobs.token_scopes(token(audience, False))
+        except Exception:  # noqa: BLE001 - no token now: the call itself says so
+            scopes[audience] = None
+    return caller("Fabric"), caller("Power BI"), scopes
+
+
+@safe
+def sweep_apply(workspace: _p.Workspace, switch_off: _p.SweepSwitchOff = None, switch_on: _p.SweepSwitchOn = None,
+                dry_run: _p.DryRun = True, confirmed: _p.SweepConfirmed = None, ctx: Context = None) -> str:
+    """Switches off a schedule cost_sweep found (a pipeline's or notebook's schedule, a model's scheduled refresh), or
+    back on from its receipt. Dry run by default; changes only items whose confirm code is in confirmed. Never deletes.
+    Errors: {error, kind, hint}."""
+    from . import sweep_apply as _apply
+    headers = _headers(ctx)
+    workspace_id = _workspace_id(workspace, headers)
+    fabric, powerbi, scopes = _sweep_calls(ctx)
+    out = _apply.run(fabric, powerbi, workspace_id, _workspace_items(workspace_id, headers), switch_off, switch_on,
+                     dry_run, confirmed, by=_signed_in_name(ctx), scopes=scopes, admin=_execute_admin())
+    out["workspace"] = workspace
+    text = json.dumps(out, indent=2, default=str)
+    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Name fewer schedules in one call.")
+
+
+from . import sweep_apply as _sweep_apply  # noqa: E402  (SW5)
+if _sweep_apply.on():
+    sweep_apply = mcp.tool(title="Switch a schedule off, or back on", annotations=WRITE)(sweep_apply)
+
+
 MODEL_READ_SCOPE = "SemanticModel.ReadWrite.All (or Item.ReadWrite.All)"
 MODEL_READ_SPEC = ("fabric-rest-api-specs a96c37a semanticModel/swagger.json, Items_GetSemanticModelDefinition (format TMDL): delegated "
                    "scope SemanticModel.ReadWrite.All or Item.ReadWrite.All, read and write permission on the model. The read-only "
