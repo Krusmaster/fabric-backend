@@ -265,12 +265,10 @@ def test_by_keyboard_at_390_and_1280_px_light_and_dark(live):
             assert {c["client"] for c in run["copies"]} == set(keys_), where
 
 
-def test_axe_finds_nothing_on_the_page(live):
-    from test_a11y1_axe import AXE_JS, AXE_VERSION, _summary, axe  # noqa: F401
-    if not AXE_JS.is_file():
-        if os.environ.get("CI") == "true":
-            pytest.fail("axe-core is not installed (tests/fixtures/a11y1_axe)")
-        pytest.skip("axe-core is not installed (tests/fixtures/a11y1_axe: npm ci)")
-    report = _node("a11y1_site_axe.js", live, json.dumps(["/mcp/connect"]), str(AXE_JS))
+from test_a11y1_axe import AXE_VERSION, _summary, axe  # noqa: E402,F401  (axe: the fixture that installs axe-core)
+
+
+def test_axe_finds_nothing_on_the_page(live, axe):
+    report = _node("a11y1_site_axe.js", live, json.dumps(["/mcp/connect"]), str(axe))
     assert report["axe"] == AXE_VERSION and report["errors"] == [] and report["runs"] == 4
     assert report["violations"] == [], _summary(report["violations"], "page")
