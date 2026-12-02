@@ -1914,3 +1914,12 @@ a.chip:hover{text-decoration:underline}
 .dw-film .dw-film-h{margin:28px 0 4px;font-size:18px}
 .dw-film .dw-film-line{margin:0 0 10px;color:var(--muted)}
 .dw-film .so-film{margin:0}
+/* DV1: the tutorials and the Krusgraph for Fabric films, in DW1's pattern; on Videos with a transcript */
+.dv-film{margin:4px 0 32px}
+.dv-film .dv-film-h{margin:28px 0 4px;font-size:18px}
+.dv-film .dv-film-line{margin:0 0 10px;color:var(--muted)}
+.dv-film .so-film{margin:0}
+.dv-film .dv-film-meta{margin:8px 0 0}
+.dv-film .dv-film-tr{margin:8px 0 0}
+.dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.dv-film .dv-film-tr p{margin:4px 0 0}
