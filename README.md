@@ -713,7 +713,7 @@ nothing Lovable-specific is generated.
 
 What comes next. Each item is planned: none is built or promised for a date.
 
-- **Create in the background, in use** (planned): Krusgraph for Fabric's Create running in the background for pilot users.
+- **Create in the background, in use** (planned): Krusgraph for Fabric's Create running in the background for organisations in the public preview.
 - **A data product page** (planned): one page per checked plan with its tables, keys, relationships and checks.
 - **Health over time** (planned): the checks run again on a schedule and shown as a history.
 - **Mirrored sources, including SAP via SAP Datasphere** (planned): mirrored databases read end to end, SAP tables

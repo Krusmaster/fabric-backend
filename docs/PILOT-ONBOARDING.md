@@ -4,8 +4,8 @@ For a pilot customer's Fabric admin, Entra admin and first users, and for Krusgr
 (replaces the n176 version of this file). The same administrator steps are on the site at `https://krusgraph.com/pilot/fabric`.
 What Krusgraph reads, stores and signs in with, and what is not in place yet, is in `docs/TRUST-PACK.md`.
 
-Krusgraph is published by Kruse Consulting AB. It is not affiliated with Microsoft, and the workload is not listed in
-Fabric's Workload Hub. Nothing in this guide is a claim about speed, certification or endorsement.
+Krusgraph for Fabric is in public preview. Krusgraph is published by Kruse Consulting AB. It is not affiliated with
+Microsoft, and the workload is not yet listed in Fabric's Workload Hub. Nothing in this guide is a claim about speed, certification or endorsement.
 
 ## Who does what
 

@@ -68,12 +68,13 @@ def points() -> list[dict]:
                    "check exports in the browser, where the files are not uploaded."),
              links=[("/local", "Run it locally"), ("/it#open-source", "For your IT department"),
                     ("/trust", "Security and data")]),
-        dict(id="free-and-workload", title="Free to try; the Fabric workload is a pilot",
-             short=("Check my tables and the connector for Claude are free; Krusgraph for Fabric is a pilot (preview), and "
+        dict(id="free-and-workload", title="Free to try; the Fabric workload is in public preview",
+             short=("Check my tables and the connector for Claude are free; Krusgraph for Fabric is in public preview, and "
                    "Marketplace is planned."),
              line=("Check my tables, the connector for Claude and the open-source code are free today; Krusgraph for "
-                   "Fabric, the packaged workload, is a pilot (preview) for selected organisations, and a Workload Hub "
-                   "listing and buying through Microsoft Marketplace are planned, not available yet."),
+                   "Fabric, the packaged workload, is in public preview (ask at krusgraph.com, or your Microsoft sales "
+                   "representative), and a Workload Hub listing and buying through Microsoft Marketplace are planned, "
+                   "not available yet."),
              links=[("/choose", "Which Krusgraph should I use?"), ("/check", "Check my tables")]),
         dict(id="who-makes-it", title="Who makes it",
              short="Made by Kruse Consulting AB. Based in Uppsala, Sweden, and Bern, Switzerland.",

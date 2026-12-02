@@ -20,7 +20,7 @@ import html
 CHIPS = ("Tested live", "Preview", "Experimental", "Planned")
 CHIP_MEANING = {
     "Tested live": "created by the hosted service in a live Fabric workspace with synthetic data, as the test record says",
-    "Preview": "available in Krusgraph for Fabric (a pilot) or as a Fabric preview item; not yet in the recorded live runs",
+    "Preview": "available in Krusgraph for Fabric (in public preview) or as a Fabric preview item; not yet in the recorded live runs",
     "Experimental": "built and unit-tested; creating it has no recorded live run, or one not verified yet",
     "Planned": "not available yet",
 }

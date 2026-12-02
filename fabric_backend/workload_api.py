@@ -4147,9 +4147,10 @@ def tenant_refusal(tenant: str) -> dict:
     """What a signed-in user from a tenant outside KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS sees in the editor (n176): who to ask
     and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said."""
     return {"error": "Krusgraph is not turned on for your organisation yet.",
-            "hint": (f"It runs for a small number of pilot organisations. Your Fabric administrator can ask for it at "
-                     f"hello@krusgraph.com with your tenant id, {tenant}; the steps are at {PILOT_PAGE}. Nothing was read or "
-                     f"changed."),
+            "hint": (f"Krusgraph for Fabric is in public preview; it runs only in organisations it has been published to, "
+                     f"and until the name Krusgraph.Modeler is registered, that means only in Kruse Consulting AB's own tenant. "
+                     f"Your Fabric administrator can ask at krusgraph.com, or your Microsoft sales representative, with your tenant "
+                     f"id, {tenant}; what the administrator does is at {PILOT_PAGE}. Nothing was read or changed."),
             "kind": "tenant_not_allowed", "tenant": tenant, "pilot_page": PILOT_PAGE}
 
 

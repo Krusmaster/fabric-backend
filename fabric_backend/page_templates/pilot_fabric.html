@@ -1,18 +1,18 @@
 <div data-page="pilot-fabric">
 <article class="wrap prose pilot-fabric-page">
-  <p class="eyebrow">Pilot in Microsoft Fabric</p>
+  <p class="eyebrow">Krusgraph for Fabric · public preview</p>
   <h1>{{PRODUCT}} in Fabric: what your administrator does</h1>
-  <p class="lede">{{PRODUCT}} adds one item type to Microsoft Fabric, <strong>Krusgraph</strong>. Kruse Consulting AB publishes it as <code>Krusgraph.Modeler</code> to a small number of selected organisations. It is not listed in Fabric’s Workload Hub and has not been validated by Microsoft, which is why step 2 is needed. Kruse Consulting AB is not affiliated with Microsoft.</p>
-  <p>Do the steps in this order. Each one is done once for your organisation.</p>
+  <p class="lede">Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. {{PRODUCT}} adds one item type to Microsoft Fabric, <strong>Krusgraph</strong>. Until Microsoft registers the name <code>Krusgraph.Modeler</code>, it runs only in Kruse Consulting AB’s own tenant; you can try it there as a guest (<a href="#guest-trial">below</a>). After registration we publish it to each organisation’s tenant on request (up to 20 tenants while it is not listed in Fabric’s Workload Hub). It is not yet listed in the Workload Hub and has not been validated by Microsoft, which is why steps 1 and 2 are needed. Kruse Consulting AB is not affiliated with Microsoft.</p>
+  <p>After registration, do the steps in this order. Each one is done once for your organisation.</p>
 
   <ol class="pilot-steps">
     <li id="tenant-id"><h2 class="h3">Send us your tenant id</h2>
-      <p>It is shown in the Microsoft Entra admin centre under <strong>Overview → Tenant ID</strong>. Send it to <a href="mailto:{{CONTACT}}?subject=Krusgraph%20pilot%20in%20Fabric">{{CONTACT}}</a>. We add it to Fabric’s list of selected tenants for the workload and to the list of organisations our server answers, and reply when both are done. Fabric says it can take up to 10 minutes after that before the workload shows.</p>
+      <p>It is shown in the Microsoft Entra admin centre under <strong>Overview → Tenant ID</strong>. Send it to <a href="mailto:{{CONTACT}}?subject=Krusgraph%20for%20Fabric">{{CONTACT}}</a>. We add it to Fabric’s list of selected tenants for the workload and to the list of organisations our server answers, and reply when both are done. Fabric says it can take up to 10 minutes after that before the workload shows.</p>
       <p class="muted">Until then, people in your organisation either do not see {{PRODUCT}}, or the editor says “{{PRODUCT}} is not turned on for your organisation yet.” with your tenant id. Nothing is read or changed in that case.</p></li>
     <li id="tenant-setting"><h2 class="h3">Turn on the tenant setting for workloads not validated by Microsoft</h2>
       <p>In the Fabric admin portal, <strong>Tenant settings → Additional workloads</strong>:</p>
       <ul>
-        <li><strong>Users can see and work with additional workloads not validated by Microsoft</strong>: on, for the organisation or for a security group of the people in the pilot.</li>
+        <li><strong>Users can see and work with additional workloads not validated by Microsoft</strong>: on, for the organisation or for a security group of the people who will use it.</li>
         <li><strong>Capacity admins and contributors can add and remove additional workloads</strong> (or the preview setting for workspace admins, where your tenant has it): on, for the people who will add {{PRODUCT}} to a capacity or workspace.</li>
       </ul>
       <p>The capacity’s administrator then allows the workload in the capacity settings. Microsoft notes that with these settings on, data and access tokens, including name and email, are sent to the workload’s publisher; <a href="/it">For your IT department</a> says what {{PRODUCT}} keeps and for how long. The workload needs a workspace on a Fabric capacity: it does not run on Power BI Pro alone, and it is blocked where Private Link is on.</p></li>
@@ -39,7 +39,7 @@
     <p>On a capacity smaller than F64, a guest who creates or opens the semantic model or the report needs a Power BI Pro or Premium Per User licence. Some of these steps are not yet confirmed for guests; the guide marks them. The steps, with the Microsoft Learn pages they rest on: <a href="{{GITHUB}}/blob/main/docs/GUEST-TRIAL.md" rel="noopener">the guest trial guide</a>.</p>
   </section>
 
-  <p class="muted tiny">Screenshots we send of these steps use the synthetic shop schema from {{PRODUCT}}’s open source code, not anyone’s data. If something does not work, write to <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> with the text the screen showed; please do not send table contents. To leave the pilot, tell us and we remove your tenant id from both lists; you can remove the consent and turn the setting off yourself at any time.</p>
-  <p class="muted tiny">The same steps as a document: <a href="{{GITHUB}}/blob/main/docs/PILOT-ONBOARDING.md" rel="noopener">pilot onboarding guide</a>. A pilot of the work itself, with a number your team cannot agree on, is on <a href="/partners">Try a pilot</a>.</p>
+  <p class="muted tiny">Screenshots we send of these steps use the synthetic shop schema from {{PRODUCT}}’s open source code, not anyone’s data. If something does not work, write to <a href="mailto:{{CONTACT}}">{{CONTACT}}</a> with the text the screen showed; please do not send table contents. To stop using it, tell us and we remove your tenant id from both lists; you can remove the consent and turn the setting off yourself at any time.</p>
+  <p class="muted tiny">The same steps as a document: <a href="{{GITHUB}}/blob/main/docs/PILOT-ONBOARDING.md" rel="noopener">onboarding guide</a>. A pilot of the work itself, with a number your team cannot agree on, is on <a href="/partners">Try a pilot</a>.</p>
 </article>
 </div>
