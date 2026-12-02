@@ -163,6 +163,11 @@ PIPELINE_JOBS = contextvars.ContextVar("krusgraph_pipeline_jobs", default=None)
 # target_lakehouse, gold_lakehouse}): the gold notebook adds the dimension views, and the model reads the gold views,
 # grouped by data product (semantic_model.draft_on_gold). Not a tool argument: the tools' signatures stay as they are.
 MODEL_ON_GOLD = contextvars.ContextVar("krusgraph_model_on_gold", default=None)
+# MLC2: set by the Krusgraph item's build (and its verify) when the person accepted links between the systems of a plan
+# over several schemas and the build has a gold step: the review's accepted matches ({"matches", "gold_schema"}). The gold
+# notebook then builds the shared customer (cross_match.build_spec), the model on gold relates the re-keyed order tables
+# to dim_customer, and the ontology binds Customer and the order tables to the conformed gold. None: each system apart.
+SHARED_CUSTOMER = contextvars.ContextVar("krusgraph_shared_customer", default=None)
 
 
 @contextlib.contextmanager
@@ -2337,11 +2342,13 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
             return refusal
         args = {**{k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
                 "schemas_enabled": at.get("schemas_enabled")}
-    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, **args)
+    shared = shared_customer_spec(p, _shared_gold_schema())                        # MLC2: the accepted links' Customer
+    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=shared, **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
+           **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
                     "delegated_scope": "Item.ReadWrite.All", "workspace_role": "Contributor", "parts": list(parts),
@@ -3715,6 +3722,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
         out["layers_to"] = f"model \u2192 {info['item_name']} ({info['schema']})"
         out["first"] = (f"Run the gold views once first (the pipeline, or the gold notebook): the model reads the gold views in "
                         f"{info['item_name']} ({info['schema']}), which they create.")
+    if og and not tables and gspec.get("shared_customer"):         # MLC2: the model relates the order tables to dim_customer
+        out["shared_customer"] = _shared_said(gspec["shared_customer"], "model")
     out |= _left_out_proposed(p, draft["summary"])                 # MK2: "Left out (proposed)", the measures with them
     out |= {"summary": draft["summary"], "read_from_rows": read["said"], "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
@@ -4554,7 +4563,44 @@ def _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed
         return None, None, None, refusal
     spec = _gold_mod.spec(p, info, silver_schema, gold_schema, tables, show_personal_data,
                           dimensions=MODEL_ON_GOLD.get() is not None)          # DPM1: the star schema the model reads
-    return p, info, spec, None
+    return p, info, _with_shared(spec, p), None
+
+
+def shared_customer_spec(p, gold_schema: str = "gold") -> dict | None:
+    """MLC2: the shared customer this build makes (cross_match.build_spec) from the accepted links the Krusgraph item's
+    build handed over (SHARED_CUSTOMER), on a plan over several schemas; None without an accepted link whose two
+    systems both have a customer master in this plan."""
+    got = SHARED_CUSTOMER.get()
+    if not got or not _multi_schema.is_multi(p.schema.schema):
+        return None
+    from . import cross_match as _X
+    s = _X.dotted(p.schema)
+    have = _X.sides(s)
+    acc = [m for m in _X.accepted(got.get("matches")) if m["from"]["schema"] in have and m["to"]["schema"] in have]
+    return _X.build_spec(acc, s, gold_schema) if acc else None
+
+
+def _shared_gold_schema() -> str:
+    return (SHARED_CUSTOMER.get() or {}).get("gold_schema") or "gold"
+
+
+def _shared_said(sc: dict, kind: str) -> dict:
+    """MLC2: what an output's answer says about the shared customer it builds on (names, never a row value)."""
+    from . import cross_match as _X
+    who = _X.and_list([sc["names"].get(x, x) for x in sc["systems"]])
+    words = {"ontology": (f"Customer across {who}, bound to {sc['gold_schema']}.dim_customer; each order table is bound to "
+                          f"its re-keyed gold table and related to Customer."),
+             "model": (f"dim_customer across {who}; each re-keyed order table related to it only, never to another order "
+                       "table."),
+             "gold": (f"Builds the customer across {who} after the views: {', '.join(sc['tables'])}; its checks fail the run.")}
+    return {"line": words[kind], "links": list(sc["links"]), "survivorship": sc["survivorship"]["line"],
+            "never_joined": list(sc["never_joined"])}
+
+
+def _with_shared(spec: dict, p) -> dict:
+    """MLC2: the gold spec with the shared customer in it (gold.cells builds it after the views), else as it was."""
+    sc = shared_customer_spec(p, spec["gold_schema"])
+    return {**spec, "shared_customer": sc} if sc else spec
 
 
 def _prediction_tables(ginfo: dict, gold_schema: str, ctx) -> list[dict]:
@@ -4659,6 +4705,8 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
         return refusal
     out = _gold_answer(p, info, spec, name, "create_gold_views")
     out["dry_run"] = dry_run
+    if spec.get("shared_customer"):                                # MLC2
+        out["shared_customer"] = _shared_said(spec["shared_customer"], "gold")
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
@@ -4855,8 +4903,8 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
     # refresh failed): in a build whose semantic model reads gold (MODEL_ON_GOLD), the pipeline's gold notebook is the same
     # notebook create_gold_views writes, dimension views included. Before, this spec had no dimensions, so the pipeline step
     # (after the gold views step, same notebook name) replaced the notebook with the fact views only.
-    gold_spec = _gold_mod.spec(p, gi, silver_schema, gold_schema, None, show_personal_data, within=tables,
-                               dimensions=MODEL_ON_GOLD.get() is not None, **kw)
+    gold_spec = _with_shared(_gold_mod.spec(p, gi, silver_schema, gold_schema, None, show_personal_data, within=tables,
+                                            dimensions=MODEL_ON_GOLD.get() is not None, **kw), p)   # MLC2
     # n200: the plan the outputs are built from (the item's review, handed over by the Create; else the plan's own id),
     # for the health rows and the drift step, which becomes the silver notebook's first cell in the pipeline
     from . import health as _health
@@ -4875,7 +4923,7 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
          "content": _pipeline.check_source(check_spec, label, gi["workspace_id"], gi["item_id"], gi["item_name"]),
          "description": f"Krusgraph check after the gold views for {label}"}]
     return {"label": label, "notebooks": notebooks, "names": (silver_name, gold_name, check), "silver_spec": silver_spec,
-            "check_spec": check_spec}
+            "check_spec": check_spec, **({"shared_customer": gold_spec["shared_customer"]} if gold_spec.get("shared_customer") else {})}
 
 
 # n200: what the pipeline now keeps and how its owner hears about a failure (docs/HEALTH.md). Shown on the item's
@@ -4963,6 +5011,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
            "dry_run": dry_run,
            "steps": [f"{n['step']}: {n['name']}" for n in build["notebooks"]] + ([kept] if kept else []) + list(PIPELINE_HEALTH_STEPS),
            "health": pipeline_health(build),
+           **({"shared_customer": _shared_said(build["shared_customer"], "gold")} if build.get("shared_customer") else {}),   # MLC2
            "stops": "When the check finds a key the silver notebook de-duplicates on that is not unique or has NULLs, a reference "
                     "without its row, or a gold view whose rows or sums differ from its silver fact table, the check notebook raises "
                     "an error and the pipeline run fails. A key guessed from names is counted and reported, never a failure: silver "
@@ -5763,6 +5812,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     parts = _shared_parts(workspace, source, schema, shown, ctx)        # ON2: the shared ontology's path
                     if parts is None:
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
+                                                         shared=shared_customer_spec(p, _shared_gold_schema()),   # MLC2
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
                                                                                  "item_kind", "schema", "sql_endpoint")},
                                                          schemas_enabled=info.get("schemas_enabled"))
@@ -5919,6 +5969,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                             lines.append(_verify.line("notebook", n["name"], not_checked=not_read(e)))
             except Exception as e:                                         # noqa: BLE001 - one item not read is one line
                 lines.append(_verify.line(kind, name, not_checked=not_read(e)))
+        shared_line = _verify_shared(p, gold_schema or _shared_gold_schema(), execute, reading) if "pipeline" in items else None
+        if shared_line:                                            # MLC2: the built shared customer, read back
+            lines.append(shared_line)
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
     lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
@@ -5934,6 +5987,30 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     if _mcp_apps.enabled():                                        # the cards' rows; with the flag off the answer has none
         out["checks"] = _verify_checks(out)
     return out
+
+
+def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:
+    """MLC2: one verify line for the customer shared across the systems, when the build had one (SHARED_CUSTOMER): its
+    gold tables read back on the SQL endpoint (counts only) and compared with the dry run (cross_match.readback): every
+    table there, each customer row in the crosswalk once, every check of the notebook 0. None without a shared customer."""
+    sc = shared_customer_spec(p, gold_schema)
+    if not sc:
+        return None
+    from . import cross_match as _X
+    name = "Customer across " + _X.and_list([sc["names"].get(x, x) for x in sc["systems"]])
+    try:
+        reading("reading the shared customer's gold tables")
+        acc = _X.accepted((SHARED_CUSTOMER.get() or {}).get("matches"))
+        got = _X.readback(acc, _X.dotted(p.schema), execute, gold_schema)
+    except Exception as e:                                         # noqa: BLE001 - said on its own line
+        return _verify.line("shared_customer", name, not_checked=_verify._why(e))
+    if got["state"] == "not_checked":
+        return _verify.line("shared_customer", name, not_checked=got["why"])
+    ln = _verify.line("shared_customer", name, {"differences": [{"said": d} for d in got["differences"]],
+                                                 "checked": {"gold_tables": len(sc["tables"]), "checks": len(sc["checks"])}},
+                      notes=[sc["survivorship"]["line"]])
+    ln["counts"] = got["counts"]
+    return ln
 
 
 @mcp.tool(title="Verify what was built (by rules, no AI)", annotations=RO)

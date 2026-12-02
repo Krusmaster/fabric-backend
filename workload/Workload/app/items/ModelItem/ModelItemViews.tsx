@@ -9,7 +9,7 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
-import { MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer } from "./MatchesView";
+import { MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
 import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
@@ -1625,6 +1625,7 @@ export function PreviewView(props: {
         <Subtitle2 as="h2" data-u1="summary">{summaryTitle(a)}</Subtitle2>
         <Body1 as="p" data-u1="set">{summarySet(a)}</Body1>
         {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
+        {a.shared_customer && <SharedCustomerLine shared={a.shared_customer} />}
         {props.onChange && (
           <div>
             <Button ref={changeRef} appearance="secondary" aria-haspopup="dialog" aria-expanded={!!props.changeOpen} disabled={!!props.creating} onClick={props.onChange} data-u1="change">Change</Button>

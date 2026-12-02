@@ -249,8 +249,9 @@ def test_the_gold_is_built_from_the_accepted_links_only_one_key_per_row_one_comp
     with pytest.raises(ValueError):
         X.gold_sql([], s)
     sql = X.gold_sql(X.accepted(items), s)
-    assert list(sql) == ["xref_customer", "dim_customer", "fact_d365_salesorder", "fact_sfdc_opportunity",
-                         "fact_m3_oohead", "fact_ebs_oe_order_headers_all"]
+    assert list(sql) == ["xref_customer", "dim_customer", "fact_d365_salesorder", "fact_d365_salesorderdetail",
+                         "fact_sfdc_opportunity", "fact_sfdc_opportunitylineitem", "fact_m3_oohead", "fact_m3_ooline",
+                         "fact_ebs_oe_order_headers_all", "fact_ebs_oe_order_lines_all"]   # MLC2: the lines too
     con = _gold(ex, sql)
     rows = con.execute("SELECT source_system, source_key, customer_key, settled FROM gold.xref_customer").fetchall()
     assert len(rows) == sum(F.EXPECTED_ROWS.values())                                         # every master row once

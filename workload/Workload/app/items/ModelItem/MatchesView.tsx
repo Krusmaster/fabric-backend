@@ -4,11 +4,14 @@
  * Accept the link is offered only when the overlap holds (95 % or more, the engine's `offer`); a finding or a review
  * item offers Keep them apart only. Nothing is joined until the person accepts, and the engine checks it again.
  * Also: Load the multi-system demo, a notebook Krusgraph creates and never runs (POST /workload/v1/multi-demo).
+ * MLC2: each system is said by its name (Dynamics 365, Salesforce, ...), and the lines are at outcome level: the
+ * columns and the engine's counted evidence are in "The counts". The dry run's shared Customer is one line (SharedCustomerLine).
  */
 import React, { useState } from "react";
 import { Badge, Body1, Button, Caption1, MessageBar, MessageBarBody } from "@fluentui/react-components";
 import type { ReviewFile } from "./ModelItemDefinition";
-import { MATCH_WORDING, MatchItem, OFFER_WORDS, matchCheckLine, matchesOf, sharedOf } from "./matchWords";
+import { MATCH_WORDING, MatchItem, OFFER_WORDS, SharedCustomerAnswer, matchCheckLine, matchLine, matchesOf, neverJoined, sharedOf,
+  systemName } from "./matchWords";
 
 const COLOR = { accept: "success", finding: "warning", review: "informative", not_counted: "subtle" } as const;
 
@@ -30,18 +33,15 @@ function MatchCard(props: { m: MatchItem; onDecide: (id: string, status: "accept
     <li className="krusgraph-item" data-mlc-match={m.id} data-offer={m.offer}>
       <div className="krusgraph-item-head">
         <Badge appearance="filled" color={COLOR[m.offer]}>{OFFER_WORDS[m.offer]}</Badge>
-        <Body1>
-          {m.from.system} <code>{m.from.table}.{m.from.column}</code> ↔ {m.to.system} <code>{m.to.table}.{m.to.column}</code>
-        </Body1>
+        <Body1 data-mlc2="systems">{systemName(m.from)} ↔ {systemName(m.to)}</Body1>
       </div>
-      <Body1>{m.line}</Body1>
-      {(m.warnings ?? []).map((w) => <Caption1 as="p" key={w}>{w}</Caption1>)}
-      {m.evidence && (
-        <details>
-          <summary>The counts</summary>
-          <ul>{m.evidence.map((e) => <li key={e}><Caption1>{e}</Caption1></li>)}</ul>
-        </details>
-      )}
+      <Body1 data-mlc2="line">{matchLine(m)}</Body1>
+      {neverJoined(m).map((w) => <Caption1 as="p" key={w}>{w}</Caption1>)}
+      <details>
+        <summary>The counts</summary>
+        <Caption1 as="p" data-mlc2="columns"><code>{m.from.table}.{m.from.column}</code> ↔ <code>{m.to.table}.{m.to.column}</code></Caption1>
+        <ul>{[...(m.evidence ?? []), ...(m.warnings ?? [])].map((e) => <li key={e}><Caption1>{e}</Caption1></li>)}</ul>
+      </details>
       <div className="krusgraph-choices">
         {m.offer === "accept" && (
           <Button size="small" appearance={m.review === "accepted" ? "primary" : "secondary"} disabled={props.disabled}
@@ -72,6 +72,27 @@ export function MatchCards(props: { review: ReviewFile; onDecide: (id: string, s
       <ul className="krusgraph-list">
         {sorted.map((m) => <MatchCard key={m.id} m={m} onDecide={props.onDecide} disabled={props.disabled} />)}
       </ul>
+    </section>
+  );
+}
+
+/** MLC2: one line in the dry run, and what Create builds, with the survivorship rule and the rows never joined one Show away. */
+export function SharedCustomerLine(props: { shared: SharedCustomerAnswer }) {
+  const sc = props.shared;
+  return (
+    <section aria-label="Customer across systems" data-mlc2="shared">
+      <Body1 as="p">{sc.line}</Body1>
+      {sc.create && <Caption1 as="p">{sc.create}</Caption1>}
+      {sc.shared && (sc.survivorship || (sc.never_joined ?? []).length > 0 || (sc.builds ?? []).length > 0) && (
+        <details>
+          <summary>What it builds</summary>
+          <ul>
+            {sc.survivorship && <li><Caption1>{sc.survivorship.line}</Caption1></li>}
+            {(sc.never_joined ?? []).map((w) => <li key={w}><Caption1>{w}</Caption1></li>)}
+            {(sc.builds ?? []).map((b) => <li key={b}><Caption1><code>{b}</code></Caption1></li>)}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

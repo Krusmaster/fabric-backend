@@ -36,7 +36,7 @@ function review(): ReviewFile {
 describe("MLC: the words", () => {
   it("Check says it in one line within 25 words, with the honest wording", () => {
     const line = matchCheckLine(review())!;
-    expect(line).toBe("Between 3 systems: 1 link to accept, 1 finding, 1 for review.");
+    expect(line).toBe("Between d365, sfdc and m3: 1 link to accept, 1 finding, 1 for review.");   // MLC2: unknown systems by schema
     expect(line.split(" ").length).toBeLessThanOrEqual(25);
     expect(MATCH_WORDING).toMatch(/^If a link is in the rows, by a shared key or identifier, the check finds it and counts it/);
     expect(MATCH_WORDING.toLowerCase()).not.toContain("always");
@@ -50,7 +50,8 @@ describe("MLC: the words", () => {
     expect(decideMatch(r, FINDING, "accepted")).toEqual(r);
     expect(matchesOf(decideMatch(r, REVIEW, "accepted")).find((m) => m.id === REVIEW)!.review).toBe("proposed");
     const a = decideMatch(r, ACCEPT, "accepted");
-    expect(sharedOf(a)).toEqual({ entity: "Customer", systems: ["d365", "m3"], links: [ACCEPT], line: "Customer across d365, m3: 1 accepted link." });
+    expect(sharedOf(a)).toEqual({ entity: "Customer", systems: ["d365", "m3"], names: { d365: "d365", m3: "m3" }, links: [ACCEPT],
+      line: "Customer across d365 and m3: 1 accepted link." });
     const k = decideMatch(a, FINDING, "rejected");
     expect(matchesOf(k).find((m) => m.id === FINDING)!.review).toBe("rejected");
     expect(sharedOf(decideMatch(k, ACCEPT, "proposed"))).toBeUndefined();
@@ -87,7 +88,7 @@ describe("MLC: Decide's cards", () => {
     const accept = Array.from(card(ACCEPT).querySelectorAll("button")).find((b) => b.textContent === "Accept the link")!;
     act(() => accept.click());
     expect(matchesOf(r).find((m) => m.id === ACCEPT)!.review).toBe("accepted");
-    expect(el.textContent).toContain("Customer across d365, m3: 1 accepted link.");
+    expect(el.textContent).toContain("Customer across d365 and m3: 1 accepted link.");
     expect(buttons(ACCEPT)).toContain("Undo");
   });
 

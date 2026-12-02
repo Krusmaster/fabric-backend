@@ -27,7 +27,7 @@ import re
 import uuid
 
 from . import multi_schema as _multi
-from .infer import Plan, check_tables
+from .infer import Plan, Relationship, check_tables
 
 _BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _LINEAGE_NS = uuid.UUID("6f1c6a5e-7b1e-5d3a-9c2b-0a0b0c0d0e0f")      # fixed namespace: same plan, same lineage tags
@@ -193,18 +193,64 @@ def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str
     return out
 
 
+def with_shared(plan: Plan, shared: dict) -> tuple[Plan, dict[str, tuple[str, str, list]]]:
+    """MLC2: the plan with the customer shared across the systems (cross_match.build_spec's `shared`): an entity type
+    Customer bound to gold's dim_customer (key customer_key), and each order header and line table bound to its re-keyed
+    gold table, with customer_key, related to Customer. The systems' own customer tables stay entity types of their
+    own. Returns (plan, {table: (gold schema, gold table, columns)})."""
+    from dataclasses import replace
+    from . import cross_match as _X
+    from .multi_schema import flat
+    from .schema import Column, Schema as _Schema, Table
+    gold = shared.get("gold_schema") or "gold"
+    acc = [{"from": {"schema": x}, "to": {"schema": x}} for x in shared.get("systems", [])]
+    made = _X.conformed_tables(acc, _X.dotted(plan.schema))
+    s = _Schema(schema=plan.schema.schema, asked=getattr(plan.schema, "asked", None))
+    bound: dict[str, tuple[str, str, list]] = {}
+    by_flat = {flat(f["table"]): n for n, f in shared.get("facts", {}).items()}
+    for t in plan.schema:
+        if t.name in by_flat:
+            cols = [Column(c, ty) for c, ty in made[by_flat[t.name]][0]]
+            s.tables[t.name] = Table(t.name, cols, list(t.keys), list(t.foreign_keys), schema=t.schema, tags=dict(t.tags))
+            bound[t.name] = (gold, by_flat[t.name], cols)
+        else:
+            s.tables[t.name] = t
+    dim_cols = [Column(c, ty) for c, ty in made["dim_customer"][0]]
+    s.tables[SHARED_ENTITY] = Table(SHARED_ENTITY, dim_cols, ["customer_key"], [], schema=gold)
+    bound[SHARED_ENTITY] = (gold, "dim_customer", dim_cols)
+    rels = list(plan.relationships) + [Relationship(t, ["customer_key"], SHARED_ENTITY, ["customer_key"], "MLC2",
+                                                    note="the shared customer key, from the links the person accepted")
+                                       for t in by_flat if t in s.tables]
+    return replace(plan, schema=s, keys={**plan.keys, SHARED_ENTITY: (["customer_key"], "MLC2")}, relationships=rels), bound
+
+
+SHARED_ENTITY = "Customer"
+
+
 def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
                    schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None, namespace: str = "default",
-                   silver_schema: str | None = None, schemas_enabled: bool | None = None) -> dict[str, str]:
+                   silver_schema: str | None = None, schemas_enabled: bool | None = None, shared: dict | None = None) -> dict[str, str]:
     """The item definition as {part path: text}. Generation 2 (TMDL). LS1: a partition names its schema only on a source
-    with schemas (with_schema_name)."""
+    with schemas (with_schema_name). MLC2: `shared` (cross_match.build_spec) adds the Customer shared across the
+    systems and binds the order tables to their re-keyed gold tables (with_shared); None: exactly as before."""
     if namespace != "default":
         # B2: Learn's ontology definition (read 15 November 2026) says namespaces/default.tmdl is required and referenced
         # by `ref namespace default`, and an unqualified entities/{name}.tmdl is an entity in the default namespace,
         # which is what this writer makes. Another namespace would need `{namespace}#{name}` paths; not written yet.
         raise ValueError(f"only the default namespace is written (asked: {namespace!r})")
     check_tables(plan.schema, tables)
+    bound: dict = {}
+    if shared:
+        plan, bound = with_shared(plan, shared)
+        tables = [*tables, SHARED_ENTITY] if tables else tables
     plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
+    if bound:                                                  # MLC2: a gold table has its own columns, never silver's
+        from dataclasses import replace as _replace
+        from .schema import Table as _Table
+        plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
+        plan = _replace(plan, relationships=[r for r in plan.relationships if all(
+            r2 not in bound or all(c in {x.name for x in bound[r2][2]} for c in cs)
+            for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))])
     schema_line = [f"\t\t\tschemaName: {schema}"] if with_schema_name(schema, item_kind, schemas_enabled, lay) else []
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
@@ -244,6 +290,8 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
                       f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {c.name}", ""]
         # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
         in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")
+        if t.name in bound:                                    # MLC2: bound to the conformed gold
+            in_schema, entity = bound[t.name][0], bound[t.name][1]
         lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {entity}",
                   *([f"\t\t\tschemaName: {in_schema}"] if schema_line else []), f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind), ("ONT_ItemName", item_name),
