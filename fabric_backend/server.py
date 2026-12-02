@@ -6678,6 +6678,20 @@ def build_app(host: str = "0.0.0.0"):
         return compressed(request, consent_done_html(request.query_params).encode("utf-8"), "text/html; charset=utf-8", headers)
     app.router.routes.append(Route(CONSENT_PATH, consent_done))
 
+    # CG1: "Connect an app or agent" at /mcp/connect, for a browser only (connect_guide.py). The address is the MCP
+    # endpoint of client registration: an MCP request never reaches this route (the guard below sends it to /mcp), and
+    # while registration is off the address does not exist, so the page answers the site's 404 then.
+    from .connect_guide import PAGE_PATH as CONNECT_GUIDE_PATH, page_html as connect_guide_html
+    from .pages import _registration_on
+
+    async def connect_guide(request):
+        if request.method not in ("GET", "HEAD") or not _registration_on():
+            from starlette.exceptions import HTTPException
+            raise HTTPException(status_code=404)                      # the site's 404, as if the route did not exist
+        headers = {"Cache-Control": PAGE_CACHE, **PAGE_HEADERS, "Vary": "Accept"}
+        return compressed(request, connect_guide_html().encode("utf-8"), "text/html; charset=utf-8", headers)
+    app.router.routes.append(Route(CONNECT_GUIDE_PATH, connect_guide, methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]))
+
     # The same content as Markdown, for /llms.txt and agents.
     def md_route(path: str, fn):
         async def handler(request):
@@ -6885,9 +6899,19 @@ def build_app(host: str = "0.0.0.0"):
 
     inner = app
 
+    def _browser_page(scope, headers: dict) -> bool:
+        """CG1: a browser opening /mcp/connect: GET or HEAD, asking for HTML and not for an event stream, with no
+        Authorization header at all. Everything else (an MCP client's POST, its GET for the stream, any request with a
+        token, even a bad one) goes on to the MCP endpoint and its 401 exactly as before."""
+        accept = headers.get("accept", "")
+        return (scope.get("method") in ("GET", "HEAD") and "authorization" not in headers
+                and "text/html" in accept and "text/event-stream" not in accept)
+
     async def guarded(scope, receive, send):
         if layer is not None and scope["type"] == "http" and scope["path"].rstrip("/") == _reg.CONNECT_PATH:
             headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+            if _browser_page(scope, headers):                            # CG1: a person's browser gets the connect guide
+                return await inner({**scope, "path": _reg.CONNECT_PATH, "raw_path": _reg.CONNECT_PATH.encode()}, receive, send)
             a = headers.get("authorization", "")
             token = a[7:].strip() if a.lower().startswith("bearer ") else ""
             err = "invalid_request"
