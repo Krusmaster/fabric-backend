@@ -322,6 +322,12 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026).
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
+
+{{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-keys-and-joins -->
+See how your lakehouse tables connect, 43 seconds: Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows. [Film](/static/media/krusgraph-tutorial-keys-and-joins.mp4) · [Captions](/static/media/krusgraph-tutorial-keys-and-joins.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+The other tutorials, one per thing to build, are on [Videos](/docs/get-started/videos).{{/IF}}
 {{#IF CLIENT_REGISTRATION}}
 ### Other MCP clients
 
@@ -399,6 +405,89 @@ Two more that a first-time user of the Krusgraph item in Fabric can meet:
 | --- | --- | --- |
 | Krusgraph keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
 | `schema_ambiguous` | Two schemas in the lakehouse differ only by case (`Shop` and `shop`) | Type the schema exactly as one of the names the answer lists. A schema typed in another case than the only one that exists is read under the lakehouse's spelling, and the answer says which name was used (`schema_used`). |
+
+### Videos
+
+Short films on what {{PRODUCT}} does for you. We find the links between your systems, and from that you easily create items, artifacts and data products to use in Power BI.
+
+Every film here has captions and a transcript, and nothing loads until you press play. The films use synthetic data, and their voice and music are made with AI. {{PRODUCT}} is independent and not affiliated with Microsoft or Anthropic.
+
+{{#IF CLIENT_REGISTRATION}}#### Krusgraph in Claude
+
+Six tutorials of about 40 seconds. Each one connects {{PRODUCT}} in Claude, types *Start Krusgraph* and shows one result. The steps in words are on [Connect](/docs/get-started/connect) and [/start](/start).
+
+<!-- figure:videos-tutorial-keys-and-joins -->
+See how your lakehouse tables connect, 43 seconds: Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows. [Film](/static/media/krusgraph-tutorial-keys-and-joins.mp4) · [Captions](/static/media/krusgraph-tutorial-keys-and-joins.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-doubled-totals -->
+Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-model-and-report -->
+A semantic model and a Power BI report, 43 seconds: From a checked plan to a semantic model and a report in one conversation: a dry run first, then your yes. [Film](/static/media/krusgraph-tutorial-model-and-report.mp4) · [Captions](/static/media/krusgraph-tutorial-model-and-report.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-graphql-api -->
+An API for GraphQL on your lakehouse, 41 seconds: Ask for the API, read the dry run, and say yes: the API for GraphQL is created in Fabric. [Film](/static/media/krusgraph-tutorial-graphql-api.mp4) · [Captions](/static/media/krusgraph-tutorial-graphql-api.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-ontology -->
+A Fabric IQ ontology from your lakehouse, 42 seconds: Ask for the ontology, read the dry run, and say yes; your admin turns on ontology items first. [Film](/static/media/krusgraph-tutorial-ontology.mp4) · [Captions](/static/media/krusgraph-tutorial-ontology.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-data-agent -->
+A Fabric data agent that knows your tables, 40 seconds: A data agent with your checked plan as its instructions, created in Fabric after the dry run and your yes. [Film](/static/media/krusgraph-tutorial-data-agent.mp4) · [Captions](/static/media/krusgraph-tutorial-data-agent.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->{{/IF}}
+
+#### Krusgraph for Fabric
+
+Krusgraph for Fabric is in public preview. Two short films on the item in a Fabric workspace; more of it is on [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
+
+<!-- figure:videos-workload-keys-and-links -->
+Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+<!-- figure:videos-workload-decide -->
+You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+#### Explainers on these docs
+
+Each explainer plays at the top of its docs page or where the page reaches its subject, with captions in the player.
+
+- [The short version](/docs/concepts/the-short-version), 43 seconds: from your tables to a checked plan, a dry run, your yes and what was built.
+- [How relationships are inferred](/docs/concepts/how-relationships-are-inferred), 44 seconds: how a named rule links two tables, and what is never guessed.
+- [Review, check, then create](/docs/explore-and-check/review-check-then-create), 43 seconds: read the plan, count it against the rows, then create after a dry run.
+- [After the build: verify what was built](/docs/explore-and-check/review-check-then-create), 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI.
+- [Keep your review](/docs/explore-and-check/keep-your-review), 48 seconds: one file with the plan, your decisions and the checks, for your own repository.
+- [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), 42 seconds: three invoices, their lines, and the total that doubles.
+- [Krusgraph for Fabric](/docs/krusgraph-for-fabric), 43 seconds: the same engine as an item in Fabric, Krusgraph.
+- [Data products](/docs/concepts/data-products), 42 seconds: what a data product is, and the domains and contracts drafted from your plan.
+- [How Krusgraph uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), 40 seconds: tables as nodes, relationships as edges, and what the graph tells you.
+- [Under the hood: the graph algorithms](/docs/concepts/how-krusgraph-uses-graph-theory), 49 seconds: shortest and safest join paths, roles by degree, and one active path per pair.
+- [Ontologies](/docs/concepts/ontologies), 41 seconds: business names for your tables, and a Fabric IQ ontology from the same checked plan.
+- [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 42 seconds: five Fabric pieces from one plan, each after a dry run and your yes.
+- [The data agent](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 48 seconds: a Fabric data agent with the checked plan as its instructions.
+- [Before a change: lineage and drift](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 46 seconds: what builds on a table, and the nightly drift monitor.
+- [Use with Lovable](/docs/build-from-a-plan/use-with-lovable), 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL.
+- [What it accesses](/docs/hosting-and-permissions/what-it-accesses), 41 seconds: your own sign-in, counts instead of values, and no table contents stored.
+- [What is an MCP server for Microsoft Fabric?](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 42 seconds: what MCP is, and what an MCP server for Fabric does.
+- [From business to builder](/docs/concepts/the-short-version), 54 seconds: keys, joins and doubled totals, for someone who knows the business but not SQL.
+- [The API for GraphQL from any MCP client](/docs/build-from-a-plan/use-with-lovable), 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake.
+- [Under the hood: a call from Claude](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.
+- [Why a graph, and why GraphQL](/docs/concepts/how-krusgraph-uses-graph-theory), 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.
+
+Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds) and [the SAP film](/sap) (56 seconds).
+
+#### Fabric explained, on YouTube
+
+A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube, one part a day. The links open YouTube, which has its own privacy terms; nothing from YouTube loads on this page.
+
+1. [What is Microsoft Fabric?](https://www.youtube.com/watch?v=vz2VJRxnCCg) One platform, as a map.
+2. [Capacity and CUs](https://www.youtube.com/watch?v=5NfU7x3XKtU) What a capacity is, and pausing it.
+3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
+4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
 
 ## How it works
 
@@ -1132,6 +1221,14 @@ You create it with **+ New item → Krusgraph** in a workspace on a Fabric capac
 Nothing is run or scheduled: you run the notebooks or the pipeline yourself, refresh the semantic model once and turn
 on introspection on the API, as each card says.
 
+<!-- figure:guide-film-workload-keys-and-links -->
+Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+<!-- figure:guide-film-workload-decide -->
+You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
 <!-- figure:shot-model-review -->
 <!-- /figure -->
 
@@ -1480,6 +1577,10 @@ JOIN (SELECT invoice_id, SUM(line_amount) AS lines_amount FROM invoice_lines GRO
 In the semantic model, keep `invoices` and `invoice_lines` as two tables with a one-to-many relationship, and put the measure for `invoice_amount` on `invoices`. The longer walk-through is in the article [Why your Fabric totals double when you join orders to order lines](/blog/fabric-totals-double-after-join).
 
 **With {{PRODUCT}}:** `validate_plan` finds this before a report shows it. It reports every header amount that a join with its line rows would repeat, with the line rows per header counted. `semantic_model_draft` puts the sum of such an amount on the header table and does not sum the column by default, with the reason written next to the measure. The [guided demo](/check?example=sample&guide=1) shows the total that doubles on a synthetic shop in your browser.
+
+{{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
+Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->{{/IF}}
 
 ### How do I find primary and foreign keys in a Fabric lakehouse?
 

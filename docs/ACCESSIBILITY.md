@@ -69,6 +69,16 @@ aria-hidden>` at the edges of tab lists and toolbars, for arrow keys) are left o
 `dataFlow.boxLabel`), so there is no other exception: the test fails on any finding. The site and the fixture pages have
 no exclusion.
 
+## Films on the site (DV1)
+
+Every film on the site is a native `<video>` with visible controls, no autoplay, `preload="none"` (only the poster loads
+before a play), a poster and an English WebVTT captions track; the films' captions are also burned into the picture, so
+the track is offered in the player's menu, not on by default. The docs page Videos (`/docs/get-started/videos`) gives
+each tutorial and Krusgraph for Fabric film its length, its captions file and a transcript in a closed `<details>`.
+`tests/test_dv1_videos_browser.py` checks at 390 and 1280 px that nothing scrolls sideways, nothing loads from another host
+or plays before a play, Tab reaches every player in reading order and the transcript opens from the keyboard; axe-core
+covers the page through the sitemap. Not checked: audio description of what the picture shows beyond the spoken words.
+
 ## What was not checked
 
 - **A manual pass with a screen reader** (NVDA, JAWS, VoiceOver, TalkBack), a magnifier or voice control, on the site or
