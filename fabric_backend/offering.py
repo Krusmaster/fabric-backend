@@ -24,8 +24,11 @@ import html
 
 # Where the docs of each product are. /docs/krusgraph-for-fabric is the DOCS.md group "Krusgraph for Fabric".
 FABRIC_DOCS = "/docs/krusgraph-for-fabric"
-PILOT_PAGE = "/pilot/fabric"           # n176: what a pilot organisation's administrator does
+PILOT_PAGE = "/pilot/fabric"           # n176: what an organisation's administrator does (PP1: no longer the main call to action)
 CHOOSE = "/choose"
+# PP1 (2 December 2026, the founder: "ja till public preview"): the label and the call to action the films and posts use.
+PREVIEW = "Krusgraph for Fabric is in public preview."
+CTA = "Ask at krusgraph.com, or your Microsoft sales representative."
 
 
 def _mcp_clients() -> list[str]:
@@ -110,7 +113,9 @@ def _status_self() -> str:
 
 
 def _status_fabric() -> str:
-    return "A pilot (preview), on request, for up to 20 selected organisations. Workload Hub listing: planned, not available."
+    return ("Public preview. " + CTA + " Not yet listed in Fabric's Workload Hub, so we turn it on for each "
+            "organisation's tenant (Fabric allows up to 20 until a workload is listed). Workload Hub listing: planned, "
+            "not available.")
 
 
 # The four products, in the founder's order. `colour` is a site token (n183: the colour of the product's mascot, mustard
@@ -120,7 +125,8 @@ WAYS = (
      "docs": FABRIC_DOCS,
      "who": "Teams that work in Microsoft Fabric and do not want an AI chat.",
      "needs": ["A Fabric workspace on a capacity (Power BI Pro alone is not enough)",
-               "Your organisation in the pilot, and the tenant setting for workloads not validated by Microsoft",
+               "Your organisation's tenant turned on for the workload (it is not yet in the Workload Hub), and the tenant "
+               "setting for workloads not validated by Microsoft",
                "Your Entra admin's consent for the workload app, once"],
      "how": "The Krusgraph item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
             "and links, check them against the rows, choose outputs, see the dry run, then Create. No AI.",
@@ -129,10 +135,10 @@ WAYS = (
      "data": "Krusgraph's engine (Azure, Sweden Central) and your Fabric. It uses no AI model, so nothing goes to an AI "
              "provider.",
      "data_short": "Krusgraph (Sweden Central) only; no AI",
-     "price": "Not on /pricing yet: the pilot is on request.",
+     "price": "Not on /pricing yet. " + CTA,
      "status": lambda: _status_fabric(),
      "lacks": ["No questions in your own words: there is no chat",
-               "Pilot only; not in Fabric's Workload Hub",
+               "Public preview; not yet listed in Fabric's Workload Hub, so each organisation is turned on by us",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
                "DataPipeline.Execute.All (n185)"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,
@@ -189,7 +195,7 @@ WAYS = (
 BUILT = ("Semantic model", "Report", "Ontology", "API for GraphQL", "Pipeline and notebooks", "Data agent", "App (Rayfin, preview)",
          "Data product")
 # n224 (S1 section 4 #5): each item with its status, the chips of claims.py (derived from tool_status), so the list does
-# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (a pilot).
+# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (in public preview).
 BUILT_CLAIM = {"Semantic model": "semantic_model", "Report": "report", "Ontology": "ontology", "API for GraphQL": "graphql",
                "Pipeline and notebooks": "pipeline", "Data agent": "data_agent", "App (Rayfin, preview)": "app"}
 

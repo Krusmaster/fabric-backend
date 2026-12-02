@@ -237,9 +237,10 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "Krusgraph and you work in chat; [the set-up guide](/start) has the address and the steps. Everything on "
             "this page works on this path.",
             "**The Krusgraph item inside Fabric.** The same engine as an item type in your workspace "
-            "(+ New item → Krusgraph). Its listing in Fabric's Workload Hub is pending, so it cannot yet be added "
-            "from the Hub. What your administrator does for it, and how to try it before then, is on "
-            "[the Fabric pilot page](/pilot/fabric).",
+            "(+ New item → Krusgraph), in public preview. Its listing in Fabric's Workload Hub is pending, so it cannot "
+            "yet be added from the Hub: we turn it on for your organisation's tenant. Ask at krusgraph.com, or your "
+            "Microsoft sales representative. What your administrator does for it, and how to try it before then, is on "
+            "[Krusgraph in Microsoft Fabric](/pilot/fabric).",
         ]),
         ("steps", "Steps for a first pilot, in order", [
             "Who does what, from \"we have Fabric\" to the first items built. Each step says which error a missing "

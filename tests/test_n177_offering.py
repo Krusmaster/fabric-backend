@@ -75,7 +75,7 @@ def test_status_lines_say_no_more_than_tool_status_and_live_test():
         assert not any(t in s for t in ts.STATUS), w["key"]
     assert offering.val(offering.way("claude"), "status").startswith("Available in Claude")
     fabric = offering.val(offering.way("fabric"), "status")
-    assert "pilot (preview)" in fabric and "planned, not available" in fabric
+    assert fabric.startswith("Public preview. " + offering.CTA) and "planned, not available" in fabric    # PP1
     live = (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
     assert "Krusgraph item" not in live and "workload" not in live.lower()      # if a run is recorded, say it here too
     me = offering.val(offering.way("self"), "status")
@@ -96,7 +96,7 @@ def test_prices_say_only_what_pricing_says(client):
     assert "Free, open source (MIT)" in pricing                                    # the connector in Claude
     assert offering.way("claude")["price"].startswith("Free; open source (MIT)")
     assert "workload" not in pricing.lower() and "Krusgraph item" not in pricing
-    assert offering.way("fabric")["price"] == "Not on /pricing yet: the pilot is on request."
+    assert offering.way("fabric")["price"] == "Not on /pricing yet. Ask at krusgraph.com, or your Microsoft sales representative."
     assert "Team offer on /pricing" in offering.way("self")["price"] and "Team" in pricing
 
 
