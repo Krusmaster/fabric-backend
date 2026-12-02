@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Rounds MLB and MLC are design only. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Rounds MLB2 and MLC are design only. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -222,6 +222,47 @@ sales_product_lh (schema-enabled)
 - Editor: `mlbLakehouses.test.tsx`: Add a lakehouse with two picked, Remove, the product line and Change, the refusal
   line, the dry run's shortcut lines within 25 words each.
 - Definition: an item with `sources` and `product` round-trips; an item without them is unchanged.
+
+### What MLB1 built (2 December 2026)
+
+The dry run only; no shortcut is created. As planned, with these differences:
+
+- **Shortcut names.** The stable rule `<lakehouse>_<schema>` (`sap_lh_sap_silver`), as MLA's `flat`: the name depends
+  only on the lakehouse and the schema, so it does not change when a lakehouse is added. The plan's "the source
+  schema's name, or `<lakehouse>_<schema>` when two would clash" would rename a schema when a second source arrives.
+  Two names that would collide (case aside, `a` + `b_c` and `A_b` + `c`), or a name the product already uses for
+  another target or a schema of its own, are a clash: named in the dry run, never renamed, and Create is off. A
+  shortcut already in the product with the same target is reused under its own name (on the fixture, the simulated
+  `sap` and `crm`, so the schema stays `sap+crm`).
+- **Check before Create is not built.** MLA's multi-schema path reads every schema on one SQL connection to one item;
+  before the shortcuts exist the lakehouses are separate items, and three-part names (G8) only reach the current
+  workspace. So the dry run lists the shortcuts and says plainly that keys and links are found once the shortcuts
+  exist; Find keys waits while several lakehouses are chosen. Reading each lakehouse on its own connection and
+  combining under the shortcut names (the plan's step 2) is left for MLB2.
+- **The API.** `POST /workload/v1/shortcuts/plan` (`workload_api.run_shortcuts_plan`, the rules in
+  `fabric_backend/shortcut_plan.py`) reads each lakehouse with `GET` (schemas enabled from
+  `properties.defaultSchema`, its schemas from the SQL endpoint), the product's shortcuts with
+  `GET .../items/{id}/shortcuts`, and, when no product is chosen, the item's workspace's items for rule L2's suggestion
+  (one lakehouse named as a product). `product: "new"` asks for a new one; `<item>_product` is then proposed. The
+  answer holds the shortcuts with their target `{oneLake: {workspaceId, itemId, path: "Tables/<schema>"}}`, the
+  refusals, the clashes, the scope (`OneLake.ReadWrite.All`, read from the token's `scp`; missing today), conflict
+  policy `Abort`, `deletes: 0`, `create.ready: false` with why, and the editor's lines (each at most 25 words).
+  `/schemas` with `with_kind: true` also says whether a lakehouse has schemas; without it, it answers as before.
+- **The editor.** Add a lakehouse (`callDatahubOpenMany`: `multiSelectionEnabled` and `workspaceNavigationEnabled`),
+  a row per added lakehouse with MLA's checkboxes (its only schema with tables ticked) and Remove; a lakehouse without
+  schemas shows "No schemas: Fabric documents no schema shortcut from a lakehouse without schemas. Choose one with
+  schemas." With two or more: the count line, "Combined in ..." with Change and Use a new lakehouse, and Dry run the
+  shortcuts with the engine's lines (`LakehousesView.tsx`, `lakehouseWords.ts`). Add a lakehouse is shown only for a
+  lakehouse source.
+- **The definition.** `sources` lists every lakehouse, the first the source's own (written again from `itemId` and
+  `schemas` on save), and `product` is `{workspaceId, itemId, displayName}` or `{..., create: true}`. Until MLB2 the
+  existing fields still describe the first lakehouse, not the product. `as` is not stored: the dry run gives the names
+  by the stable rule each time. An item with one lakehouse has neither field and is saved byte for byte as before.
+- **Tests.** `tests/test_mlb_shortcut_plan.py` (layout (b): 2 shortcuts, names, paths and targets; reuse; clash;
+  colliding names; a source and a product without schemas; a new product; another workspace; at most 10; every
+  `requests` entry point fails on anything but GET) and `mlbLakehouses.test.tsx`.
+- Not done: the new product's name is not checked against the workspace's item names (Create, MLB2, does that);
+  nothing was run in Fabric.
 
 ### Out of scope
 

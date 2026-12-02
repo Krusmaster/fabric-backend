@@ -12,6 +12,7 @@ import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
+import { SEVERAL_LINE } from "./lakehouseWords";
 import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaChoiceLines, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine, tickedSchemas } from "./sourceWords";
 import React, { useState } from "react";
 import {
@@ -299,6 +300,10 @@ export function EmptyView(props: {
   onSelfCheck?: () => Promise<SelfCheckAnswer>;
   /** W1: the error bar already shows the empty-lakehouse sentence */
   emptyShown?: boolean;
+  /** MLB1: the lakehouses added to this one (LakehousesView), under its schemas */
+  more?: React.ReactNode;
+  /** MLB1: several lakehouses are chosen: Find keys waits until the shortcuts exist */
+  several?: boolean;
 }) {
   const { source } = props;
   const readOnly = !!source && isReadOnly(source.itemType);
@@ -335,6 +340,7 @@ export function EmptyView(props: {
           {source && props.schemas.loading && props.schemas.list && (
             <Caption1 role="status">The schemas kept in this item are shown; reading them again…</Caption1>
           )}
+          {props.more}
           {readOnly && (
             <>
               <Body1>{targetLine(source, source.target)}</Body1>
@@ -342,7 +348,8 @@ export function EmptyView(props: {
                 icon={<TypeIcon type="Lakehouse" beside={targetButton(source.target)} />}>{targetButton(source.target)}</Button>
             </>
           )}
-          <Button appearance={source ? "primary" : "secondary"} disabled={!source || !props.schema.trim() || (props.schemas.loading && !props.schemas.list) ||
+          {props.several && <Caption1 as="p" role="status" data-mlb="several">{SEVERAL_LINE}</Caption1>}
+          <Button appearance={source && !props.several ? "primary" : "secondary"} disabled={!source || !!props.several || !props.schema.trim() || (props.schemas.loading && !props.schemas.list) ||
             (!!props.schemas.error && !schemaProblem(props.schemas.error, source.displayName).typeIt)} onClick={props.onReview}>
             Find keys and relationships
           </Button>
