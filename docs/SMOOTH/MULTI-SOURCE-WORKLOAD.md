@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: design only. Nothing here is built. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Rounds MLB and MLC are design only. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -10,7 +10,7 @@ This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.
 
 | Part | Chat (start card, MCP tools) | Workload editor |
 |---|---|---|
-| Several schemas of one lakehouse | **Works** (SM5): `schema="sap+crm"`, tables keyed `sap.KNA1`, one connection, join checks across schemas | **No.** `SchemaChoice` (`ModelItemViews.tsx`) is a `RadioGroup`: one schema |
+| Several schemas of one lakehouse | **Works** (SM5): `schema="sap+crm"`, tables keyed `sap.KNA1`, one connection, join checks across schemas | **Works** (MLA): `SchemaChoice` (`ModelItemViews.tsx`) is checkboxes; the ticked schemas are one plan |
 | Several lakehouses in one product | Partial: plans each lakehouse alone, or a product lakehouse (rule L2) whose schemas are the sources | **No.** The source picker returns one item (`callDatahubOpen` reads `selectedDatahubItem[0]`) |
 | Schema shortcuts as a build step (G5) | No | No |
 | Match keys across sources (G6) | **Works in part** (SM7, ON1, ON2): M0-M2 counted, one tap to accept, shared gold and ontology | No |
@@ -102,6 +102,28 @@ Every round:
   not built until it passes; the dry run's item names have no `+`; two same-named tables get distinct silver and model
   names; a single-schema request answers exactly as before (golden).
 - The click-through and the editor's ≤ 4 clicks stay green.
+
+### What MLA built (2 December 2026)
+
+As planned, with these differences:
+
+- `schemas` is written only for two or more schemas. An item with one schema is saved exactly as before MLA (`schema`
+  alone), and `schemasOf` reads the list from `schema`; the definition tests check `schemasOf` for `dbo`, `sap` and
+  `sap+crm`. This keeps every single-schema item and test byte for byte as it was.
+- The generators get the combined plan with its tables named `<schema>_<table>` (`multi_schema.flatten`, in
+  `server._source_inputs`) for every table, not only for two tables of the same name: the name then depends only on the
+  schema and the table, so it stays the same when a table or a schema is added. `unflat` reads the source table back
+  (`Dialect.table`, the silver notebook's `SOURCE_NAMES`, the model's and the ontology's `schemaName`); a plan whose names
+  would collide or not read back (schemas `a` and `a_b`) is refused rather than guessed. The dry run's silver steps name
+  the source table `sap.KNA1` beside the silver table `silver.sap_KNA1`.
+- The name rules (R1-R4, R3), R5 and R6 link only inside one schema; before, two schemas with a `Customer` each made
+  `Orders.CustomerId` an open question naming both.
+- A link across schemas a person adds waits in Decide until its count passes (`review.needs_decision`) and is left out of
+  a build until then (`workload_api.apply_review`).
+- The map gives each table its schema and lists them schema by schema; the editor's map has no separate group headings.
+- Not done: the notebooks' headings and the pipeline's description still name the source as `lakehouse.sap+crm` (text
+  only; no item name holds `+`). Nothing was run in Fabric: the generated notebooks over a combined plan are tested as
+  text on the fixtures, not run on Spark.
 
 ### Out of scope
 

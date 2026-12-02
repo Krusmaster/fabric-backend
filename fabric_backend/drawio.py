@@ -36,6 +36,8 @@ import math
 import re
 import xml.etree.ElementTree as ET
 
+from .multi_schema import slug as _slug
+
 MIME = "application/vnd.jgraph.mxfile"
 EXTENSION = ".drawio"
 DIAGRAMS = ("map", "semantic_model", "data_flow")
@@ -754,7 +756,7 @@ def source_flow(plan, info: dict) -> dict:
     on the model and an app on the API. Drafts only: nothing is read beyond the plan and nothing is created."""
     from . import data_flow
     item, schema = info.get("item_name") or "source", info.get("schema") or plan.schema.schema or "dbo"
-    chosen = {"silver_notebook": f"silver_{schema}", "gold_views": f"gold_{schema}", "semantic_model": f"{item}_model"}
+    chosen = {"silver_notebook": f"silver_{_slug(schema)}", "gold_views": f"gold_{_slug(schema)}", "semantic_model": f"{item}_model"}
     reads = f"reads the source tables in {schema} (bronze) directly"
     items = [{"output": o, "label": label, "name": name.format(item=item), "reads": reads} for o, label, name in BUILT_ON_SOURCE]
     items.append({"output": "report", "label": "Report", "name": f"{item}_report", "on_model": "item:semantic_model",

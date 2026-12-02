@@ -11,7 +11,7 @@ import { blockedBy, dependsOn, inSentence, waitingCard } from "./ed2Create";
 import { jobsOf } from "./jobsWords";
 import { cleanRoles, modelOnGold } from "./roleWords";
 import { SUGGESTED_SET } from "./stepWords";
-import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition } from "./ModelItemDefinition";
+import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition, SCHEMA_SEP, schemaParts } from "./ModelItemDefinition";
 import {
   BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, OutputKind, OutputRequest,
 } from "./engineClient";
@@ -384,12 +384,22 @@ export function schemaToUse(
   list: { schemas: { schema: string; tables: number }[]; preselect: string | null },
   saved?: string
 ): string | undefined {
-  if (saved) {
-    const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
-    if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
-    if (exact && exact.schema === saved) return saved;
+  const several = schemaParts(saved);
+  if (several.length > 1) {
+    // MLA: each saved schema as the list spells it; one the list no longer holds is left out. None held: the preselection.
+    const kept = several.map((p) => spelled(list, p)).filter((x): x is string => !!x);
+    const unique = kept.filter((x, i) => kept.indexOf(x) === i);
+    return unique.length ? unique.join(SCHEMA_SEP) : list.preselect ?? undefined;
   }
-  return list.preselect ?? undefined;
+  return (saved ? spelled(list, saved) : undefined) ?? list.preselect ?? undefined;
+}
+
+/** n175: the saved schema as the list spells it ("Shop" saved, "shop" listed), when that is one schema; else undefined. */
+function spelled(list: { schemas: { schema: string; tables: number }[] }, saved: string): string | undefined {
+  const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
+  if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
+  if (exact && exact.schema === saved) return saved;
+  return undefined;
 }
 
 // ------------------------------------------------------------------ n179: Create one output per request ------------

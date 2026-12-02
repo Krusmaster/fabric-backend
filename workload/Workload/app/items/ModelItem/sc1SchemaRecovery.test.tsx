@@ -7,6 +7,7 @@
 // a source without a schema stayed without one while the radio group showed the editor's fallback.
 // Now the recovered draft gets the rule every definition from Fabric gets (a missing schema reads as dbo), the radio group
 // shows the source's schema, and Find keys waits, with a plain reason, while there is none.
+// MLA (1 December 2026): the radio group became checkboxes (several schemas in one plan); the guarantees are the same.
 // Also (same round): the recovery note said "they are being saved now" after the save had finished; it now says when.
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
@@ -101,10 +102,10 @@ async function open(wc: unknown) {
       </MemoryRouter>
     );
   });
-  for (let i = 0; i < 40 && !el.querySelector("input[type=radio]"); i++) await flush(25);
+  for (let i = 0; i < 40 && !el.querySelector("input[type=checkbox]"); i++) await flush(25);   // MLA: checkboxes
   await flush();
 }
-const checked = () => Array.from(el.querySelectorAll<HTMLInputElement>("input[type=radio]")).filter((x) => x.checked).map((x) => x.value);
+const checked = () => Array.from(el.querySelectorAll<HTMLInputElement>("input[type=checkbox]")).filter((x) => x.checked).map((x) => x.value);
 const findKeys = () => Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Find keys and relationships") as HTMLButtonElement;
 const sentSchema = () => (vi.mocked(engine.review).mock.calls.at(-1)?.[1] as engine.SourceRequest | undefined)?.schema;
 
@@ -130,8 +131,11 @@ describe("SC1: Find keys sends the schema the radio group shows", () => {
     localStorage.setItem(DRAFT_PREFIX + ITEM, JSON.stringify(draft("")));
     const h = host(inFabric());
     await open(h.wc);
-    const shop = Array.from(el.querySelectorAll<HTMLInputElement>("input[type=radio]")).find((x) => x.value === "shop")!;
-    await act(async () => { shop.click(); });
+    // MLA: the list is checkboxes: dbo (the recovered draft's) is ticked; untick it and tick shop
+    const box = (v: string) => Array.from(el.querySelectorAll<HTMLInputElement>("input[type=checkbox]")).find((x) => x.value === v)!;
+    await act(async () => { box("dbo").click(); });
+    await flush();
+    await act(async () => { box("shop").click(); });
     await flush();
     expect(checked()).toEqual(["shop"]);
     await act(async () => { findKeys().click(); });

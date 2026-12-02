@@ -13,7 +13,7 @@
  *               the same run, going on where it is.
  */
 import { BuildCard, CreatedRef, OperationState, OutputKind, OutputRequest, PendingItem } from "./engineClient";
-import { OutputChoice } from "./ModelItemDefinition";
+import { OutputChoice, schemaSlug } from "./ModelItemDefinition";
 import { ORDER } from "./buildWords";
 
 export interface CreateRunRecord {
@@ -38,8 +38,8 @@ export function itemsOf(o: OutputRequest, all: OutputRequest[], schema: string):
     report: "Report", graphql: "GraphQLApi", ontology: "Ontology", data_agent: "DataAgent", rayfin_app: "AppBackend",
   };
   if (o.kind !== "pipeline") return [{ type: type[o.kind], name: o.name }];
-  const silver = all.find((x) => x.kind === "silver_notebook")?.name || `silver_${schema}`;
-  const gold = all.find((x) => x.kind === "gold_views")?.name || `gold_${schema}`;
+  const silver = all.find((x) => x.kind === "silver_notebook")?.name || `silver_${schemaSlug(schema)}`;   // MLA: sap_crm, never +
+  const gold = all.find((x) => x.kind === "gold_views")?.name || `gold_${schemaSlug(schema)}`;
   return [
     { type: "DataPipeline", name: o.name },
     { type: "Notebook", name: silver },
