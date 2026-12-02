@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// SC1: seen live in the Model item's Choose a source view, right after "Recovered changes from 20:22 UTC that were not
+// SC1: seen live in the Krusgraph item's Choose a source view, right after "Recovered changes from 20:22 UTC that were not
 // saved in Fabric yet; they are being saved now. Someone else saved this item at 19:41 UTC.": the Schema radio group showed
 // a schema selected, yet Find keys and relationships answered "'schema' is required: a non-empty text of at most 128
 // characters" (workload_api.py). The editor kept the schema twice: its own state (the radio group) and the source's

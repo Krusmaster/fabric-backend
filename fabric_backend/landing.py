@@ -185,8 +185,8 @@ def _metadata(shape: dict, csn: dict | None, mirrored: bool) -> dict | None:
     if s in ("sap", "content_package"):
         if csn:
             return {"kind": "CSN", "state": "in use", "words": "A CSN file was read; its keys and links come first in the plan."}
-        where = ("choose the CSN file in the Krusgraph Model (a mirrored database has no Files area of its own)" if mirrored
-                 else "put it in the lakehouse's Files/krusgraph/csn/, or choose it in the Krusgraph Model")
+        where = ("choose the CSN file in the Krusgraph item (a mirrored database has no Files area of its own)" if mirrored
+                 else "put it in the lakehouse's Files/krusgraph/csn/, or choose it in the Krusgraph item")
         why = ("SAP Datasphere can export the replicated objects' definitions as a CSN file" if shape.get("datasphere")
                else "a CSN file from SAP Datasphere, SAP Business Data Cloud or a CAP project describes SAP's keys and links")
         return {"kind": "CSN", "state": "optional", "words": f"Optional: {why}; {where}. Without it the SAP pack's keys are used."}
@@ -289,7 +289,7 @@ def detect(schema, item_type: str | None = None, pack: dict | None = None, csn: 
 
 
 def for_plan(p, item_type: str | None = None) -> dict | None:
-    """detect() on a plan, for the answers it is shown in (plan_backend, the Model item's review). Never breaks the
+    """detect() on a plan, for the answers it is shown in (plan_backend, the Krusgraph item's review). Never breaks the
     answer: a failure here leaves the hint out."""
     try:
         return detect(p.schema, item_type, getattr(p, "pack", None), getattr(p, "csn", None))

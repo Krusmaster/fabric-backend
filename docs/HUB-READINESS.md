@@ -119,11 +119,11 @@ How "required" is meant for 6.2–6.5: the template pre-ticks "Not Supported" fo
 labels [H1], so the requirement is the honest answer in the attestation, not the feature. Microsoft's reviewers decide;
 lineage is the one most likely to be asked about (`docs/WORKLOAD-FEASIBILITY.md`).
 
-### 1c. Item requirements [H3], Krusgraph Model
+### 1c. Item requirements [H3], the Krusgraph item
 
 | # | Requirement | Preview | Status | Evidence / what is missing |
 | --- | --- | --- | --- | --- |
-| 1.1 | Clear item name | required | met | "Krusgraph Model" (`translations.json`) |
+| 1.1 | Clear item name | required | met | "Krusgraph" (`translations.json`) |
 | 1.2 | Clear icon | required | met (file) | `ModelItem_Icon.png` 48×48; Fabric's container/interior style manual |
 | 1.2.1 | Distinct active icon | required | met (n175) | `activeIcon` is `ModelItem_Icon_Active.png`, the mark on the cream tile (F4) |
 | 1.3 / 1.4 | Title and subtitle in the create menu | required | met | Card title equals the display name |
@@ -205,7 +205,7 @@ node --no-deprecation validator/index.js --workload-name "Krusgraph.Modeler" --w
 1. Chrome opens; **sign in to Fabric with the test tenant's account** (the profile is kept in `browser-data/`, so
    later runs reuse it). Check that the Workload Hub shows Krusgraph.
 2. Answer the manual tests in the terminal (value to customers, publisher name, Entra app, `Fabric.Extend`, redirect,
-   multitasking, both domains, workspace actions, the UX tests on an open Krusgraph Model). Have a Model with a review
+   multitasking, both domains, workspace actions, the UX tests on an open Krusgraph item). Have a Model with a review
    open in a workspace.
 3. Read `Results/Krusgraph.Modeler/Preview/<id>/Reports/ValidationReport.md`; fix, then run again (passed tests are
    skipped by default).

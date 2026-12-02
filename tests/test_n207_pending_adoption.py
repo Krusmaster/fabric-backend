@@ -3,13 +3,13 @@
 The audit of main (11 November 2026): the editor records each step's own item names as pending in outputs.json before
 it sends the step (createRun.withPending), and the engine adopted any existing item of a pending name as its own
 (workload_api._pending, n197). So with a colleague's notebook or semantic model of the same name, the dry run said
-"already exists in this workspace and was not built by this Krusgraph Model; nothing was written", and Create then
-answered "Fabric finished it after the wait" and kept it as built by this Model; the pipeline step called
+"already exists in this workspace and was not built by this Krusgraph item; nothing was written", and Create then
+answered "Fabric finished it after the wait" and kept it as built by this Krusgraph item; the pipeline step called
 updateDefinition on the colleague's notebook, and with skip_built false a semantic model was overwritten directly.
 
 Now a pending entry adopts an existing item only when Krusgraph made it (its description, workload_api._krusgraph_made)
 or when Fabric's listing gives a creation time later than the entry's `at`; with no creation time it is not adopted,
-and Create says what the dry run says. n197's purpose stands: an item this Model's own Create started and Fabric
+and Create says what the dry run says. n197's purpose stands: an item this Krusgraph item's own Create started and Fabric
 finished after the wait is still adopted (tests/test_n197_background.py), so a retry does not orphan it. The editor
 sends no step its dry run refused (createEach in buildWords.ts, workload/Workload/app/items/ModelItem/createEach.test.ts).
 """
@@ -70,7 +70,7 @@ def test_a_foreign_item_of_the_same_name_is_refused_even_when_the_editor_lists_i
     rv = _review(client, priv)
     dry = _post(client, "/build", {**SRC, "review": rv, "outputs": [output], "dry_run": True, "created": []}, priv).json()
     said = dry["outputs"][0]["refusal"]
-    assert said["kind"] == "already_exists" and "was not built by this Krusgraph Model" in said["error"], dry["outputs"][0]
+    assert said["kind"] == "already_exists" and "was not built by this Krusgraph item" in said["error"], dry["outputs"][0]
     fake.calls.clear()
     r = _one(client, priv, rv, output, skip_built=skip_built, pending=_pending_of(there, output), only=[output["kind"]])
     assert r.status_code == 200, r.text
@@ -84,7 +84,7 @@ def test_a_foreign_item_of_the_same_name_is_refused_even_when_the_editor_lists_i
 
 
 def test_a_foreign_item_created_before_the_step_was_sent_is_not_adopted(make):
-    """Where Fabric's listing carries a creation time, an item made before the pending entry's `at` is not this Model's."""
+    """Where Fabric's listing carries a creation time, an item made before the pending entry's `at` is not this Krusgraph item's."""
     output = {"kind": "semantic_model", "name": "their_model"}
     before = (datetime(2026, 11, 11, 8, 0, tzinfo=timezone.utc) - timedelta(days=3)).isoformat().replace("+00:00", "Z")
     there = _theirs(output, createdDate=before)
@@ -96,7 +96,7 @@ def test_a_foreign_item_created_before_the_step_was_sent_is_not_adopted(make):
 
 
 def test_an_item_created_after_the_step_was_sent_is_adopted(make):
-    """An item this Model's Create sent, finished by Fabric after the wait: its creation time is later than `at`, so it
+    """An item this Krusgraph item's Create sent, finished by Fabric after the wait: its creation time is later than `at`, so it
     is adopted even without Krusgraph's description (a description Fabric did not keep)."""
     output = {"kind": "semantic_model", "name": "demo_lh_model4"}
     later = "2026-11-11T08:04:31.250Z"

@@ -1,5 +1,5 @@
 /**
- * The Krusgraph Model item editor (renamed and rewritten from the starter kit's HelloWorldItemEditor.tsx,
+ * The Krusgraph item editor (renamed and rewritten from the starter kit's HelloWorldItemEditor.tsx,
  * microsoft/fabric-extensibility-toolkit commit dacab1b, MIT, Copyright (c) Microsoft Corporation).
  *
  * Inside Fabric's frame: one ribbon whose first tab is Home, Fluent UI, and the item is only ever created through
@@ -1288,7 +1288,7 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   async function loadProduct() {
-    // n210: the Model item's own workspace, where its definition is read (the source's workspace can be another one)
+    // n210: the Krusgraph item's own workspace, where its definition is read (the source's workspace can be another one)
     // n225: the health of this data product's plan (sent, so an older plan's result is never read for it)
     const plan = planOf(defRef.current.outputs, defRef.current.review?.plan_id);
     const h = engine.health(workloadClient, { workspace: metaRef.current?.workspaceId ?? defRef.current.source?.workspaceId,
@@ -1706,7 +1706,7 @@ export function ModelItemEditor(props: PageProps) {
       itemNames: catalogItems ? catalogItems.split("\n") : [],
       run: ({ dryRun, confirm, owner, include }) => {
         const d = defRef.current;
-        // W3: item_id, so the Krusgraph Model item's own description is in the dry run (and written the same way)
+        // W3: item_id, so the Krusgraph item's own description is in the dry run (and written the same way)
         return engine.catalog<CatalogAnswer>(workloadClient, { ...sourceRequest(d), review: d.review, outputs: { created: d.outputs.created },
           owner: owner ?? null, dry_run: dryRun, confirm: confirm ?? null, include: include ?? [],
           ...(metaRef.current?.id ? { item_id: metaRef.current.id } : {}) });
@@ -1818,7 +1818,7 @@ export function ModelItemEditor(props: PageProps) {
       loadingMessage="Opening the model…"
       loadingContent={<div className="krusgraph-view"><OntoWait wait={opening} mascotsOn={mascotsOn} /></div>}
       ribbon={(context) => <Ribbon homeToolbarActions={homeActions()} viewContext={context}
-        logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph Model" width={24} height={24} />} />}
+        logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph" width={24} height={24} />} />}
       views={views}
       viewSetter={(setter) => {
         if (!setView) setSetView(() => setter);

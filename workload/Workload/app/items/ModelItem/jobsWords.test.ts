@@ -165,7 +165,7 @@ describe("the Next list and Keep it up to date", () => {
     const k = keepUpToDate(finish(undefined, false, true));
     expect(k[0]).toContain("runs on its schedule, daily at 06:00 Europe/Stockholm");
     expect(keepUpToDate(finish())[0]).toContain("the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric)");
-    expect(k[1]).toContain("open this Krusgraph Model item again and choose “Check against the rows again”");
+    expect(k[1]).toContain("open this Krusgraph item again and choose “Check against the rows again”");
     expect(k[1]).toContain("Update or a new name");
   });
 });

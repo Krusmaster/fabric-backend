@@ -12,7 +12,7 @@ what would be built (the Fabric workload's build, each item through its MCP tool
 that lists each item by name and the dry run's token, and verify_build's check of what was built. The step endpoint
 takes the read steps and Decide; the dry run, Create and the check after it have their own endpoint, /app/api/build.
 
-AP3 (guided_care.py) adds the caretaker: when the person has built data products (Krusgraph Model items' outputs.json
+AP3 (guided_care.py) adds the caretaker: when the person has built data products (Krusgraph items' outputs.json
 in the workspaces they can see, or this session's own builds), Onto greets with a "Since last time" report per product
 from the engine's read-only readers (the pipeline's runs, the health check, verify_build, drift since the plan) and at
 most three fixes as buttons, chosen by fixed rules; a fix that writes has a preview, a confirm dialog and a one-use

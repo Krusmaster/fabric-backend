@@ -244,16 +244,16 @@ export function DataProductView(props: DataProductProps) {
 
       <section aria-labelledby="kg-dp-left">
         <h3 id="kg-dp-left">Clean up leftovers</h3>
-        <p>Items in this workspace that carry Krusgraph's plan marker but that no Krusgraph Model lists, such as one Fabric finished after a Create stopped waiting.</p>
+        <p>Items in this workspace that carry Krusgraph's plan marker but that no Krusgraph item lists, such as one Fabric finished after a Create stopped waiting.</p>
         <div className="kg-dp-actions">
           <button type="button" onClick={() => props.onFindLeftovers?.()} disabled={busy}>Look for leftovers</button>
         </div>
         {props.leftovers && (
           <>
             {props.leftovers.unread_models.length > 0 && (
-              <p className="kg-dp-note">Another Krusgraph Model ({props.leftovers.unread_models.join(", ")}) could not be read, so nothing below can be deleted from here.</p>
+              <p className="kg-dp-note">Another Krusgraph item ({props.leftovers.unread_models.join(", ")}) could not be read, so nothing below can be deleted from here.</p>
             )}
-            <p aria-live="polite">{props.leftovers.leftovers.length ? `${props.leftovers.leftovers.length} leftover(s) found.` : "No leftovers: every item with Krusgraph's marker belongs to a Krusgraph Model."}</p>
+            <p aria-live="polite">{props.leftovers.leftovers.length ? `${props.leftovers.leftovers.length} leftover(s) found.` : "No leftovers: every item with Krusgraph's marker belongs to a Krusgraph item."}</p>
             <ul>
               {props.leftovers.leftovers.map((x) => (
                 <li key={x.id} className="kg-dp-row" data-leftover={x.id}>

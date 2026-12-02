@@ -200,7 +200,7 @@ Every place the name lives, and what it needs. Nothing has been registered or up
   `workload/scripts/build-package --name Krusgraph.Modeler --frontend-app-id 853a0cf0-7d35-42b7-b384-26178755a72a`,
   upload it under Govern → Workloads, read the name in **Confirm workload Name** letter by letter (`Krusgraph.Modeler`,
   17 characters), Confirm. From here the name is reserved in the tenant for good.
-- N4. Activate the version; in the company tenant create a Krusgraph Model under **+ New item** and run Review on the
+- N4. Activate the version; in the company tenant create a Krusgraph item under **+ New item** and run Review on the
   synthetic shop schema.
 - N5. Publish to selected tenants (stage 1).
 
@@ -244,7 +244,7 @@ Then:
 3. N1 and N2 above: the `Krusgraph.Modeler` addresses on the Entra app and the server; redeploy.
 4. N3 and N4 above: build, upload, confirm `Krusgraph.Modeler` letter by letter, activate. Keep `Org.Krusgraph` (N6).
 5. Publish to selected tenants: a second test tenant and Microsoft's test tenant; allow them on the server.
-6. In the test tenant: turn on the "not validated" setting, admin consent, create a Krusgraph Model; check multitasking,
+6. In the test tenant: turn on the "not validated" setting, admin consent, create a Krusgraph item; check multitasking,
    powerbi.com, rename/delete/share, Conditional Access.
 7. Run Microsoft's validator from the test tenant (`--workload-stage Preview`); keep the report.
 8. Partner Center: create the production SaaS offer (D2, D3), listing texts, 300×300 logo, 1–5 screenshots at 1280×720,

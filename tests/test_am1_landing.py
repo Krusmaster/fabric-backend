@@ -3,7 +3,7 @@
 Each shape in tests/fixtures/landing/shapes.json is a synthetic schema (names only, from the packs' public names and the
 change and system columns the repository cites). Detection reads the item type and the names, says the shape in plain
 words, names the pack and the metadata file that fit it, reports ambiguous shapes as ambiguous, and changes nothing in
-the plan. Also: plan_backend's answer and the Model item's review carry it (on the fake mirrored database of n201).
+the plan. Also: plan_backend's answer and the Krusgraph item's review carry it (on the fake mirrored database of n201).
 Not run against a real mirrored database, Datasphere replication, content package, Business Central or Dataverse landing.
 """
 import json

@@ -58,7 +58,7 @@ def test_the_four_ways_in_the_founders_order_with_every_question_answered():
 def test_the_fabric_item_says_plainly_it_uses_no_ai_and_where_data_passes():
     f = offering.way("fabric")
     assert "no AI" in f["data_short"] and "uses no AI model" in f["data"] and "No AI." in f["how"]
-    assert offering.NO_AI.startswith("Krusgraph for Fabric (the Krusgraph Model item) uses no AI model")
+    assert offering.NO_AI.startswith("Krusgraph for Fabric (the Krusgraph item) uses no AI model")
     assert "Anthropic" in offering.way("claude")["data"] and "AI provider" in offering.way("lovable")["data"]
     assert offering.way("self")["data"].startswith("Only your environment")
     # the workload's own code calls no AI model
@@ -77,7 +77,7 @@ def test_status_lines_say_no_more_than_tool_status_and_live_test():
     fabric = offering.val(offering.way("fabric"), "status")
     assert "pilot (preview)" in fabric and "planned, not available" in fabric
     live = (ROOT / "docs" / "LIVE-TEST.md").read_text(encoding="utf-8")
-    assert "Krusgraph Model" not in live and "workload" not in live.lower()      # if a run is recorded, say it here too
+    assert "Krusgraph item" not in live and "workload" not in live.lower()      # if a run is recorded, say it here too
     me = offering.val(offering.way("self"), "status")
     assert me.startswith("Local server: experimental.")
     claude_status = offering.val(offering.way("claude"), "status")
@@ -95,7 +95,7 @@ def test_prices_say_only_what_pricing_says(client):
     pricing = _plain(client.get("/pricing").text)
     assert "Free, open source (MIT)" in pricing                                    # the connector in Claude
     assert offering.way("claude")["price"].startswith("Free; open source (MIT)")
-    assert "workload" not in pricing.lower() and "Krusgraph Model" not in pricing
+    assert "workload" not in pricing.lower() and "Krusgraph item" not in pricing
     assert offering.way("fabric")["price"] == "Not on /pricing yet: the pilot is on request."
     assert "Team offer on /pricing" in offering.way("self")["price"] and "Team" in pricing
 

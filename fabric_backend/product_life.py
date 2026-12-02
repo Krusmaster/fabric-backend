@@ -1,4 +1,4 @@
-"""The data product page's engine (round n198): see, retire and clean up what a Krusgraph Model built.
+"""The data product page's engine (round n198): see, retire and clean up what a Krusgraph item built.
 
 docs/LIFECYCLE-DESIGN.md section 6 (the Lifecycle view) and docs/FABRIC-IQ-AT-SCALE.md section 8 are the design; this
 is its first slice. The founder asked on 10 November 2026 how to remove items, update ontologies and data products and
@@ -7,18 +7,18 @@ and items of earlier Creates listed in a later data product.
 
 Four actions, each as the signed-in user (POST /workload/v1/product, workload_api.run_product):
 
-  status     every item in this Model's outputs.json, as Fabric lists it now: built, missing (not in the workspace any
+  status     every item in this Krusgraph item's outputs.json, as Fabric lists it now: built, missing (not in the workspace any
              more), changed outside (renamed in Fabric, another type, or its description names another plan), pending
              (sent, not confirmed). Only reads (List Items).
   retire     scope "soft": remove the schedules Krusgraph made on the pipeline (the ids outputs.json and the pipeline's
              description recorded; any other schedule stays), and say how to take a published data agent out of use
              (no documented API, below). scope "delete": Delete Item for each chosen item. Both are a dry run first,
              which lists exactly what goes and gives a confirmation; the real call needs that confirmation back and, for
-             delete, the data product's name typed by the person. Only items in this Model's outputs.json, and only the
+             delete, the data product's name typed by the person. Only items in this Krusgraph item's outputs.json, and only the
              item types Krusgraph makes (DELETABLE): never a lakehouse, a warehouse, a table, a view's data or anything
              outside outputs.json. With `leftovers` the items are leftovers (below) instead, under the same rules.
   leftovers  the workspace's items whose description carries Krusgraph's plan marker (workload_api.MARK) and that no
-             Krusgraph Model's outputs.json lists (this one, or another Model in the workspace, read with Get Item
+             Krusgraph item's outputs.json lists (this one, or another Model in the workspace, read with Get Item
              Definition). If another Model cannot be read, nothing is offered for deletion: its items cannot be told
              apart from leftovers.
   adopt      a leftover whose marker names this data product's plan, added to outputs.json (the editor saves it).
@@ -43,7 +43,7 @@ What it rests on (read 11 November 2026):
   data agent. Taking a published agent out of use is a portal step here (Unverified: the portal's exact words), or the
   agent is deleted with Delete from Fabric.
 - Learn, Get Item Definition (core/items/get-item-definition) and the Extensibility Toolkit's key concepts (ms.date
-  2025-12-15: an item's definition is stored "using the same format applied by public APIs"): a Krusgraph Model's
+  2025-12-15: an item's definition is stored "using the same format applied by public APIs"): a Krusgraph item's
   outputs.json is read with POST /v1/workspaces/{ws}/items/{id}/getDefinition. Unverified against a live workspace.
 Not verified against Fabric: none of these calls has run against a live workspace yet; unit-tested with a fake Fabric.
 """
@@ -177,10 +177,10 @@ def people(http, workspace: str) -> list[dict] | None:
     return out
 
 
-# ------------------------------------------------------------------ the other Krusgraph Models --------------------------
+# ------------------------------------------------------------------ the other Krusgraph items --------------------------
 
 def outputs_of_definition(parts: list[dict]) -> dict | None:
-    """outputs.json of a Krusgraph Model's definition parts (base64 payloads), or None."""
+    """outputs.json of a Krusgraph item's definition parts (base64 payloads), or None."""
     for p in parts or []:
         if p.get("path") == "outputs.json":
             try:
@@ -191,7 +191,7 @@ def outputs_of_definition(parts: list[dict]) -> dict | None:
 
 
 def leftovers(http, workspace: str, outputs: dict, item_id: str | None, plan_id: str | None, read_definition) -> dict:
-    """Items carrying Krusgraph's plan marker that no Krusgraph Model's outputs.json lists. read_definition(ws, id) gives
+    """Items carrying Krusgraph's plan marker that no Krusgraph item's outputs.json lists. read_definition(ws, id) gives
     an item's definition parts (raises when it cannot be read)."""
     listed = list_items(http, workspace)
     claimed = {c.get("id") for c in outputs.get("created") or [] if isinstance(c, dict)}
@@ -217,7 +217,7 @@ def leftovers(http, workspace: str, outputs: dict, item_id: str | None, plan_id:
         if typ in NEVER or typ not in DELETABLE:
             delete_ok, why = False, f"Krusgraph never deletes a {typ or 'item of this type'}."
         elif unread:
-            delete_ok, why = False, (f"Another Krusgraph Model ({', '.join(unread)}) could not be read, so this item may be one of "
+            delete_ok, why = False, (f"Another Krusgraph item ({', '.join(unread)}) could not be read, so this item may be one of "
                                      "its outputs. Open that Model's Data product page first.")
         found.append({"id": it["id"], "type": typ, "name": it.get("displayName"), "workspace": workspace, "plan": m,
                       "plan_id": m["plan_id"], "same_plan": same, "adopt_ok": same and typ in DELETABLE,
@@ -253,7 +253,7 @@ def _targets(outputs: dict, ids: list[str] | None, listings: dict[str, dict], le
         for i in ids or []:
             x = pool.get(i)
             if not x:
-                refused.append({"id": i, "why": "Not a leftover: it is in a Krusgraph Model's outputs.json, carries no Krusgraph plan "
+                refused.append({"id": i, "why": "Not a leftover: it is in a Krusgraph item's outputs.json, carries no Krusgraph plan "
                                                  "marker, or is not in this workspace. Nothing outside the list is deleted."})
             elif not x["delete_ok"]:
                 refused.append({**x, "why": x["why"]})
@@ -264,7 +264,7 @@ def _targets(outputs: dict, ids: list[str] | None, listings: dict[str, dict], le
     for i in (list(mine) if ids is None else ids):
         c = mine.get(i)
         if not c:
-            refused.append({"id": i, "why": "Not in this data product's outputs.json; Krusgraph deletes only what this Model built."})
+            refused.append({"id": i, "why": "Not in this data product's outputs.json; Krusgraph deletes only what this Krusgraph item built."})
             continue
         typ = c.get("type") or ""
         it = (listings.get(c.get("workspace") or "") or {}).get(i)

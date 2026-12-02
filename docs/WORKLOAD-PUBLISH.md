@@ -134,7 +134,7 @@ If verification fails, the error names the missing requirement; Learn's troubles
    the dialog shows anything else, **Cancel**. "The Workload Name is permanently reserved in your tenant after
    confirmation and can't be changed" [P1]. **This is the one step that cannot be undone.**
 3. Select the uploaded version → **Add**; Status shows **Active in tenant** [P6].
-4. Try it in the company tenant: a workspace on a capacity → **+ New item** → **Krusgraph Model**. Both workloads are
+4. Try it in the company tenant: a workspace on a capacity → **+ New item** → **Krusgraph**. Both workloads are
    listed side by side; the workload name under Govern → Workloads tells them apart.
 
 Each later upload needs a version never uploaded before [P6]; the build numbers it `1.0.<commits on main>`.
@@ -408,12 +408,12 @@ here **and** on Fabric's Publish tab (A4); the two lists are separate, and a pil
    cannot be undone.**
 4. Activate the uploaded version (the same way as for `Org.Krusgraph`). **Check on first run:** whether Fabric asks
    for activation separately for a `Krusgraph.*` name or only when publishing.
-5. Try it in the company tenant first: a workspace on a Fabric capacity → **+ New item** → **Krusgraph Model**. The
+5. Try it in the company tenant first: a workspace on a Fabric capacity → **+ New item** → **Krusgraph**. The
    editor opens from `https://workload.krusgraph.com`; choose a lakehouse with the synthetic shop schema
    (`fabric_backend/seed.py`) and run Review. Both workloads can be
    listed at the same time, with the same display name and publisher (Kruse Consulting AB, in `Product.json`); the
    workload name under **Govern → Workloads** tells them apart. **Check on first run** how **+ New item** shows two
-   Krusgraph Model entries.
+   Krusgraph item entries.
 
 Each later upload needs a higher version; the build takes `1.0.<commits on main>` by default, so a new build after a
 new commit is enough.
@@ -444,7 +444,7 @@ list, and what the tab shows once published (state, version, tenant count). Note
 
 **What the pilot sees in Fabric** (from the admin page [L8]; **check on first run** with the first pilot): nothing until
 their administrator turns on "Users can see and work with additional workloads not validated by Microsoft". Then the
-workload appears under Workloads, with the publisher Kruse Consulting AB, and the item **Krusgraph Model** appears under
+workload appears under Workloads, with the publisher Kruse Consulting AB, and the item **Krusgraph** appears under
 **+ New item** in workspaces on a capacity where workloads may be added. The admin page warns that "their data and access
 tokens, including name and email, are sent to the publisher" [L8]; `/it` says what Krusgraph keeps.
 
@@ -460,7 +460,7 @@ The package is not rebuilt for a new pilot.
 
 - **One pilot**: remove their id from the Publish tab and publish again, and remove it from `workload_allowed_tenants`
   (`--update`). Removing it from the server's list stops the engine for them at once; the Fabric list hides the workload.
-  **Check on first run** whether Fabric removes the pilot's existing Krusgraph Model items or only hides them. Their
+  **Check on first run** whether Fabric removes the pilot's existing Krusgraph items or only hides them. Their
   administrator can also remove the app's consent under **Enterprise applications**.
 - **Everyone**: unpublish on the Publish tab (**check on first run** for the exact action), and empty the server's list
   except for the company tenant. The name `Krusgraph.Modeler` stays reserved in the tenant; it is not given back.

@@ -1,4 +1,4 @@
-// Unit tests for the Krusgraph Model's item definition (n166): save to parts and load back, the version field, the
+// Unit tests for the Krusgraph item's definition (n166): save to parts and load back, the version field, the
 // review list order and the rule pills. The review file below has the shape fabric_backend/review.py writes for the
 // synthetic shop schema (fabric_backend/seed.py); only names, types, rules and decisions, no row values.
 import { describe as group, expect, it } from "vitest";

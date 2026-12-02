@@ -141,7 +141,7 @@ export function rowsOf(outputs: OutputsDefinition, status?: StatusAnswer, plan?:
   return rows;
 }
 
-/** n225: items this Model built from another plan (or with no plan recorded): listed apart, never mixed in. */
+/** n225: items this Krusgraph item built from another plan (or with no plan recorded): listed apart, never mixed in. */
 export function otherPlanRows(outputs: OutputsDefinition, status: StatusAnswer | undefined, plan: string | undefined): ProductRow[] {
   if (plan === undefined) return [];
   const gone = new Set((outputs.removed ?? []).map((r) => r.id));
@@ -383,5 +383,5 @@ export interface LeftoversAnswer {
 
 export function leftoverWords(x: Leftover): string {
   const plan = x.same_plan ? "built from this data product's plan" : `built from another plan (${x.plan_id})`;
-  return `${itemTypeLabel(x.type)} ${x.name}: carries Krusgraph's plan marker, ${plan}, and no Krusgraph Model lists it.`;
+  return `${itemTypeLabel(x.type)} ${x.name}: carries Krusgraph's plan marker, ${plan}, and no Krusgraph item lists it.`;
 }

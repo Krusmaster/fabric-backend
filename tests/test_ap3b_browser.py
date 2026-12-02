@@ -1,6 +1,6 @@
 """Round AP3b: the caretaker's report in Chromium (tests/ap3b_app_browser.js) at a desktop width and at 390 px, light and
 dark, in AP3's browser-test pattern (tests/test_ap3_care_browser.py: the hosted app on localhost, a test Entra app, the
-synthetic SAP demo and an in-memory Fabric that holds a data product a Krusgraph Model built).
+synthetic SAP demo and an in-memory Fabric that holds a data product a Krusgraph item built).
 
 The founder's live run of 25 November 2026: in the red "What was built, read back" the list ran over the next section.
 Here the verify section is made long (its real lines and ten long ones more, with an unbroken run of characters), and the
