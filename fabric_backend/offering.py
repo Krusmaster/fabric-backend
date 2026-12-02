@@ -113,9 +113,9 @@ def _status_self() -> str:
 
 
 def _status_fabric() -> str:
-    return ("Public preview. " + CTA + " Not yet listed in Fabric's Workload Hub, so we turn it on for each "
-            "organisation's tenant (Fabric allows up to 20 until a workload is listed). Workload Hub listing: planned, "
-            "not available.")
+    return ("Public preview. " + CTA + " Until Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse "
+            "Consulting AB's own tenant. After registration we publish it to each organisation's tenant on request (up "
+            "to 20 tenants while it is not listed in the Workload Hub). Workload Hub listing: planned, not available.")
 
 
 # The four products, in the founder's order. `colour` is a site token (n183: the colour of the product's mascot, mustard
@@ -125,8 +125,8 @@ WAYS = (
      "docs": FABRIC_DOCS,
      "who": "Teams that work in Microsoft Fabric and do not want an AI chat.",
      "needs": ["A Fabric workspace on a capacity (Power BI Pro alone is not enough)",
-               "Your organisation's tenant turned on for the workload (it is not yet in the Workload Hub), and the tenant "
-               "setting for workloads not validated by Microsoft",
+               "Once the name is registered, the workload published to your organisation's tenant (it is not yet in the "
+               "Workload Hub), and the tenant setting for workloads not validated by Microsoft",
                "Your Entra admin's consent for the workload app, once"],
      "how": "The Krusgraph item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
             "and links, check them against the rows, choose outputs, see the dry run, then Create. No AI.",
@@ -138,7 +138,8 @@ WAYS = (
      "price": "Not on /pricing yet. " + CTA,
      "status": lambda: _status_fabric(),
      "lacks": ["No questions in your own words: there is no chat",
-               "Public preview; not yet listed in Fabric's Workload Hub, so each organisation is turned on by us",
+               "Public preview; runs only in Kruse Consulting AB's own tenant until the name is registered, and is not yet "
+               "listed in Fabric's Workload Hub",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
                "DataPipeline.Execute.All (n185)"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,

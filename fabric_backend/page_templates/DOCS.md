@@ -1190,9 +1190,10 @@ engine as Krusgraph for Claude, without a chat: you click through the review and
 the keys and links come from the engine's named rules, the checks count your rows, and nothing goes to an AI provider.
 A data agent it creates is Fabric's own item, and Fabric's AI answers there when someone asks it.
 
-Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. It is not yet
-listed in Fabric's Workload Hub, so we publish it to each organisation's tenant on request (Fabric allows up to 20
-tenants for a workload that is not listed yet); a listing in the Workload Hub is planned and not available. Which of the four ways to use
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. Until
+Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse Consulting AB's own tenant. After registration we
+publish it to each organisation's tenant on request (up to 20 tenants while it is not listed in the Workload Hub); a
+listing in the Workload Hub is planned and not available. Which of the four ways to use
 {{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
@@ -1266,15 +1267,17 @@ What the item already built is not suggested again.
 
 ### Add it to your Fabric
 
-Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. Because it is
-not yet listed in the Workload Hub, we publish it to your organisation's tenant: your administrator sends us your tenant
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. Until
+Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse Consulting AB's own tenant, where you can try it as
+a guest ([Krusgraph in Microsoft Fabric](/pilot/fabric#guest-trial)). After registration, because it is not yet listed
+in the Workload Hub, we publish it to your organisation's tenant on request: your administrator sends us your tenant
 id, turns on the tenant setting for workloads not validated by Microsoft, grants admin consent for the workload app once
 and allows two addresses through the network. The steps, in order, are on
 [Krusgraph in Microsoft Fabric](/pilot/fabric). After that anyone the tenant setting covers creates a **Krusgraph**
 item with **+ New item**.
 
-- **Workload Hub listing:** planned, not available. Until then the item shows only in organisations whose tenant we
-  have published it to.
+- **Workload Hub listing:** planned, not available. Until then the item shows only in tenants it has been published
+  to; before the name is registered, that is only Kruse Consulting AB's own tenant.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
   Private Link is on.
 - **Cost:** not on [Pricing](/pricing) yet. Ask at krusgraph.com, or your Microsoft sales representative.
@@ -1516,8 +1519,8 @@ promised response time), or report a bug or a plan that came out wrong on
 | You see | What to do |
 | --- | --- |
 | Krusgraph keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
-| Krusgraph is not under + New item | The workload is not turned on for your organisation's tenant yet, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Krusgraph in Microsoft Fabric](/pilot/fabric) has the steps. |
-| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not yet on the list of organisations the workload is turned on for. Nothing was read or changed. Write to us with the tenant id it shows. |
+| Krusgraph is not under + New item | The workload has not been published to your organisation's tenant (until the name is registered it runs only in Kruse Consulting AB's own tenant), the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Krusgraph in Microsoft Fabric](/pilot/fabric) has the steps. |
+| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the list of organisations the workload has been published to; until the name is registered, that is only Kruse Consulting AB's own tenant. Nothing was read or changed. Write to us with the tenant id it shows. |
 | A card says `consent` | Your sign-in lacks the permission the card names. Your administrator adds it to the workload's Entra app and consents; the card lists the steps. Then reload the Fabric tab. |
 | The schema list is empty, or a schema shows "no tables" | The lakehouse has no tables in that schema, or you cannot read its SQL endpoint. Choose a schema with tables; when the list cannot be read, the editor says why and lets you type the name. |
 | `schema_ambiguous` | Two schemas differ only by case (`Shop` and `shop`). Type the one you mean exactly as listed. |
