@@ -493,7 +493,7 @@
      old anchors keep working: #step-3 is Claude, #step-1 opens the box for the IT admin. */
   var startPage = document.querySelector('[data-page=start]');
   var guide = document.querySelector('[data-guide]');
-  if (startPage) document.documentElement.classList.add('js');
+  if (startPage || guide) document.documentElement.classList.add('js');     // CG1: /mcp/connect's guide too
   if (guide) {
     var tabs = Array.prototype.slice.call(guide.querySelectorAll('[role=tab]'));
     var tabPanels = guide.querySelectorAll('[role=tabpanel]');
@@ -524,7 +524,10 @@
         history.replaceState(null, '', '#' + t.getAttribute('data-client'));
       });
       t.addEventListener('keydown', function (e) {
-        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        // CG1: /mcp/connect's list is vertical (aria-orientation), so the up and down arrows move along it too
+        var vert = t.parentNode.getAttribute('aria-orientation') === 'vertical';
+        var next = e.key === 'ArrowRight' || (vert && e.key === 'ArrowDown'), prev = e.key === 'ArrowLeft' || (vert && e.key === 'ArrowUp');
+        var j = next ? i + 1 : prev ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
         if (j === null) return;
         e.preventDefault();
         j = (j + tabs.length) % tabs.length;
