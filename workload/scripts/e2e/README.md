@@ -1,6 +1,6 @@
 # The Model editor, end to end (W13)
 
-The real Krusgraph Model editor (`ModelItemEditor`) runs in Chromium with a stand-in Fabric host (`harness.tsx`). It
+The real Krusgraph editor (`ModelItemEditor`) runs in Chromium with a stand-in Fabric host (`harness.tsx`). It
 calls the real `/workload/v1` routes, which `engine.py` serves on `tests/golden_support.py`'s Fabric and SQL doubles
 (the golden workspace, lakehouse `demo_lh`, and `seed.py`'s synthetic shop rows). No tenant, no secret, no network.
 `run.js` walks every flow and writes a screenshot per step and `results.json` (pass or fail, with evidence).

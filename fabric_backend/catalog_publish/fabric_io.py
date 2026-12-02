@@ -31,7 +31,7 @@ def tenant_tags(http) -> tuple[list[dict], bool]:
 
 
 def pick(listed: list[dict], source_id: str | None, created_ids: set[str], schema: str, names: list[str] | None = None) -> list[dict]:
-    """The items the products live in: the source item, the items this Model or tool built (created ids, or Krusgraph's
+    """The items the products live in: the source item, the items this Krusgraph item or tool built (created ids, or Krusgraph's
     plan marker for this schema in the description) and any item named in `names`; in the listing's order."""
     from ..workload_api import mark_of_description
     names_l = {n.lower() for n in names or []}

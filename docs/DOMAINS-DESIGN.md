@@ -9,7 +9,7 @@ data quality up over time, connected to the OneLake catalog or Microsoft Purview
 
 It builds on, and does not repeat:
 
-- `docs/FABRIC-IQ-AT-SCALE.md` sections 6 and 8 (n186): what one data product is, one Krusgraph Model item per data
+- `docs/FABRIC-IQ-AT-SCALE.md` sections 6 and 8 (n186): what one data product is, one Krusgraph item per data
   product, shared entities as bound copies, "align, do not duplicate".
 - `docs/LIFECYCLE-DESIGN.md` (n191): detect, diagnose, propose, autonomy levels, approvals, the audit log.
 - `docs/PROMOTE-DESIGN.md` (n198): dev, test and prod with Fabric's own Git integration and deployment pipelines.
@@ -81,7 +81,7 @@ each healthy, which version, who uses it, and at which of the eight steps (part 
 | Column | From | Today | New |
 |---|---|---|---|
 | Fabric domain | The workspace's `domainId` (F5), the name from List Domains (F3) | `_product()` proposes groupings and says a domain "needs a Fabric administrator" | Read the real domain. One new delegated scope, `Domain.Read.All`; without it the page groups by workspace and says why |
-| Data product | Each Krusgraph Model item the user can open (one item per product, `FABRIC-IQ-AT-SCALE.md` 8.1) | `outputs.json` per item | A read across workspaces, inside n226's time budget, with "12 of 30 workspaces read" when time runs out |
+| Data product | Each Krusgraph item the user can open (one item per product, `FABRIC-IQ-AT-SCALE.md` 8.1) | `outputs.json` per item | A read across workspaces, inside n226's time budget, with "12 of 30 workspaces read" when time runs out |
 | Owner | `outputs.json` | `owner: null` | P1 of 8.1 |
 | Step | Part 2, derived | none | Part 2, first round |
 | Health | `krusgraph.health` through the SQL endpoint (`POST /workload/v1/health`, n200) | One word per product | The contract line of part 3: "31 of 34 clauses kept" with the run's date; "no run for 6 days" is its own state, never green |
@@ -97,7 +97,7 @@ Three honest limits, shown on the page:
    first, and Krusgraph's apps do not ask for that scope.
 2. **A product in a workspace without a domain** is listed under "No Fabric domain", with the step an admin or
    contributor takes. Krusgraph does not assign workspaces.
-3. **Krusgraph Model items do not appear in the Govern tab's charts** (C5). The portfolio is therefore not a duplicate
+3. **Krusgraph items do not appear in the Govern tab's charts** (C5). The portfolio is therefore not a duplicate
    of Govern; and descriptions and tags (part 9) go on the lakehouse, model and report, which Govern does count.
 
 **Needs a Fabric admin:** creating domains and subdomains, naming domain admins, creating tags, switching on
@@ -207,7 +207,7 @@ checked" with the reason (the evidence state from n226's `coverage.py`). "Contra
 failed, 2 not checked" is the product's line in the portfolio. No new check type is needed for the first version; the
 clause-to-check mapping is the table above.
 
-**Where it is kept.** A `contract.yaml` part in the Krusgraph Model item's definition (as 8.1 proposed), status
+**Where it is kept.** A `contract.yaml` part in the Krusgraph item's definition (as 8.1 proposed), status
 `draft` until the owner approves at step 3, then `active`; each approved change keeps the previous file as a version.
 The definition travels with Git integration only if a workload item does (Unverified, `PROMOTE-DESIGN.md`); until
 then each stage's item holds its own copy and the Data product page says when they differ.
@@ -246,8 +246,8 @@ definition and says when they differ. In the semantic model the same idea is the
 model reads the owner's gold view of the customer, it does not build its own. If Microsoft documents cross-item
 references, the bound copy becomes a reference and nothing else changes.
 
-**The register.** The list of shared entities is not a new item to keep in step. It is read: every Krusgraph Model
-item the user can open has its contract, and an entity with `shared: true` in its owner's contract is in the register.
+**The register.** The list of shared entities is not a new item to keep in step. It is read: every Krusgraph item
+that the user can open has its contract, and an entity with `shared: true` in its owner's contract is in the register.
 The portfolio (part 1) shows it: entity, owning product and domain, key, the products that reference it, the products
 that extend it, and "copy differs" where it does.
 
@@ -299,7 +299,7 @@ Rules of the rules:
 
 | Question | Answer |
 |---|---|
-| Where | In the customer's tenant only. For Krusgraph for Fabric: a `rules.json` part in one Krusgraph Model item the platform team names as the organisation's rule book (its id is a workload setting), read by every other item at plan time. For the chat: the same file, read from the rule book item or passed as a `rules` argument beside `previous` (`review_plan`); for Krusgraph Open Source, a file in the user's repository |
+| Where | In the customer's tenant only. For Krusgraph for Fabric: a `rules.json` part in one Krusgraph item the platform team names as the organisation's rule book (its id is a workload setting), read by every other item at plan time. For the chat: the same file, read from the rule book item or passed as a `rules` argument beside `previous` (`review_plan`); for Krusgraph Open Source, a file in the user's repository |
 | Not where | Not on Krusgraph's hosted service, which keeps no customer content (the trial row holds a tenant id and salted hashes only, `docs/BILLING-MODEL.md`). Not shared between organisations. Kruse Consulting does not see a customer's rules unless the customer hands the file over |
 | Who can change it | Whoever Fabric lets write the rule book item: the stewards. Everyone who can read it sees every rule and its history. Each change is an audit row (who, when, before, after, reason) |
 | What it holds | Table and column names and name patterns, rule shapes, decision ids, product names, dates, reasons typed by people, counts. Never a row value, a sample, a token |

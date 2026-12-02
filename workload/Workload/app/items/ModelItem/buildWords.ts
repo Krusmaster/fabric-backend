@@ -1,5 +1,5 @@
 /**
- * n174: what the Krusgraph Model builds, in words and as data the views read. Pure functions, no React, no Fabric client,
+ * n174: what the Krusgraph item builds, in words and as data the views read. Pure functions, no React, no Fabric client,
  * so they run in unit tests (buildWords.test.ts).
  *
  * Every output the MCP tools build: the silver notebook, the gold views and the pipeline (the data flow), the semantic
@@ -147,7 +147,7 @@ export interface NameAction {
   reason?: string;
 }
 
-/** Re-opening the item: an output this Model already built is offered as Update where its tool updates in place, else
+/** Re-opening the item: an output this Krusgraph item already built is offered as Update where its tool updates in place, else
  * with a new name (a report is never updated in place). */
 export function nameAction(kind: OutputKind, name: string, created: CreatedItem[]): NameAction {
   const built = created.find((c) => outputOf(c) === kind && c.name.toLowerCase() === name.toLowerCase());
@@ -486,7 +486,7 @@ export async function createEach(
     const o = requestFor(order[i], order, made);
     const refused = dryRunRefused(before(o.kind), o);
     if (refused) {
-      // n207: the dry run refused this output (an item of its name that this Model did not build): it is never sent, so
+      // n207: the dry run refused this output (an item of its name that this Krusgraph item did not build): it is never sent, so
       // its names are never recorded as pending and nothing of someone else's is adopted or overwritten
       set(i, refused);
       return;
@@ -581,7 +581,7 @@ export function choicesFor(
   previous?: { displayName?: string; created?: CreatedItem[] }
 ): OutputChoice[] {
   // n184: every default is "<lakehouse>_<suffix>" (demo_lh_silver ... demo_lh_api ... demo_lh_app). A name still at the
-  // default of the name used before (the Model item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
+  // default of the name used before (the Krusgraph item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
   // chosen before) follows the new lakehouse, unless an item of that name was already built. A name typed by hand stays.
   const built = new Set((previous?.created ?? []).map((c) => c.name.toLowerCase()));
   const old = previous?.displayName;

@@ -55,7 +55,7 @@ PAGES = {
     "/partners/workspace": ("workspace.html", "A sample pilot — {{PRODUCT}}",
                             "A sample {{PRODUCT}} pilot on a synthetic shop schema: Connect, Explore, Review, Build. No customer workspace is connected.", "partners"),
     "/pilot/fabric": ("pilot_fabric.html", "Pilot in Microsoft Fabric — {{PRODUCT}}",
-                      "What a pilot organisation's administrator does to use the Krusgraph Model item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
+                      "What a pilot organisation's administrator does to use the Krusgraph item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
     "/choose": ("choose.html", "Which Krusgraph should I use? — {{PRODUCT}}",
                 "Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source: who each is for, what it needs, where your data passes, its status and what it lacks today.", "product"),
     "/sap": ("sap.html", "SAP tables: keys and order-to-cash links — {{PRODUCT}}",
@@ -727,7 +727,7 @@ DOCS_FILMS = (
      "seconds": 42, "heading": "", "line": "In 42 seconds: three invoices, their lines, and the total that doubles.",
      "label": "Why is my Power BI total doubled?"},
     {"slug": "krusgraph-for-fabric", "page": "/docs/krusgraph-for-fabric", "seconds": 43, "heading": "",
-     "line": "In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model.",
+     "line": "In 43 seconds: the same engine as an item in Fabric, the Krusgraph item.",
      "label": "Krusgraph for Fabric"},
     {"slug": "data-products", "page": "/docs/concepts/data-products", "seconds": 42, "heading": "",
      "line": "In 42 seconds: what a data product is, and the domains and contracts drafted from your plan.",
@@ -1967,7 +1967,10 @@ DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/d
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
-                   "krusgraph-in-brief": "/docs/facts"}            # AI1: the facts page (answer_pages.py) has a short address
+                   "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address
+                   # IR1: the item is called "Krusgraph" now; its page keeps the address it had as "Krusgraph Model"
+                   # (the workload package's Product.json links to it)
+                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -1976,7 +1979,8 @@ DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST]}
 # DS1: old /docs#anchors whose heading was renamed or became a part of another page (the rest follow the headings)
 DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs/explore-and-check",
                        "build-from-a-plan": "/docs/build-from-a-plan", "where-krusgraph-is-heading": "/docs/why/vision",
-                       "how-it-works": "/docs/concepts/the-short-version"}   # the page "How it works" is "The short version"
+                       "how-it-works": "/docs/concepts/the-short-version",   # the page "How it works" is "The short version"
+                       "what-the-krusgraph-model-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}   # IR1
 # DS1: a group page that lists no "Pages in this part" under its text (the menu has them)
 DOCS_NO_CHILD_LIST = {"/docs/why"}
 

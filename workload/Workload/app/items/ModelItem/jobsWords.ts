@@ -114,7 +114,7 @@ export function recordSchedule(rec: PipelineJobsRecord | undefined, pipe: Create
   return { ...base, schedules: [...base.schedules.filter((x) => x.id !== r.id), entry] };
 }
 
-/** The schedule ids this Model made: sent with every Create, so the engine updates them and never adds a second. */
+/** The schedule ids this Krusgraph item made: sent with every Create, so the engine updates them and never adds a second. */
 export function scheduleIds(rec: PipelineJobsRecord | undefined): string[] {
   return (rec?.schedules ?? []).map((s) => s.id);
 }

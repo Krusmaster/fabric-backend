@@ -38,7 +38,7 @@ def test_the_model_item_is_described_first_with_the_counts_and_what_was_built(sh
                             "after": w["after"], "action": "write", "model_item": True}
     assert not [x for x in a["writes"] if x["item"] == "shop_product" and x["field"] == "tags"]     # a description only
     assert a["undo"][0]["body"] == {"description": ""}
-    assert a["confirm"] != _answer(shop)["confirm"]                       # the confirm covers the Model item's write too
+    assert a["confirm"] != _answer(shop)["confirm"]                       # the confirm covers the Krusgraph item's write too
 
 
 def test_a_persons_own_sentence_is_kept_and_a_second_run_does_not_repeat_ours(shop):

@@ -569,7 +569,7 @@ def drift_cell(d: dict, label: str) -> str:
             "                ALERT_ON, _get_secret))\n"
             "    raise DriftBreaks('The source no longer matches the plan this pipeline was built from, so the run stops before '\n"
             "                      'anything is written: ' + '; '.join(f['why'] for f in breaks) + '. Review the plan again in the '\n"
-            "                      'Krusgraph Model item and Update the pipeline.')")
+            "                      'Krusgraph item and Update the pipeline.')")
 
 
 def _live_by_path(d: dict) -> str:

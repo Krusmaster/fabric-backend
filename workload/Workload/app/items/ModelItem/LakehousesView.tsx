@@ -29,7 +29,7 @@ type ListState = { loading: boolean; list?: SchemasAnswer; error?: EngineError; 
 export function LakehousesView(props: {
   workloadClient: WorkloadClientAPI;
   source: SourceDefinition;
-  /** the Model's name (a new product lakehouse is `<name>_product`) and workspace (where a new one is made) */
+  /** the Krusgraph item's name (a new product lakehouse is `<name>_product`) and workspace (where a new one is made) */
   itemName?: string;
   itemWorkspaceId?: string;
   onSource: (change: (s: SourceDefinition) => SourceDefinition) => void;

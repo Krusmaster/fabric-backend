@@ -50,7 +50,7 @@ def test_the_three_points_and_the_sap_line_left_the_home_page_for_the_docs(clien
 
 
 def test_the_third_point_says_creates_only_for_what_the_model_item_creates():
-    """'Creates' is said for the Krusgraph Model item's outputs (workload_api.KINDS); the silver and gold tables fill when
+    """'Creates' is said for the Krusgraph item's outputs (workload_api.KINDS); the silver and gold tables fill when
     the pipeline runs, and /check stays a draft."""
     p3 = discovery.USP_POINTS[2]
     labels = {v["label"] for v in workload_api.KINDS.values()}

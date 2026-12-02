@@ -2,7 +2,7 @@
 visually: bronze to gold, which silvers are joined"; 23:50: "click the boxes and you see the code unfolded, otherwise
 not".
 
-The Krusgraph Model editor (workload/) draws this left to right: the source tables (bronze) -> the silver tables the
+The Krusgraph editor (workload/) draws this left to right: the source tables (bronze) -> the silver tables the
 silver notebook writes (what each one cleans: one row per key, the references it checks, as the dry run lists them) ->
 the gold views (which silver tables each joins, on which columns, with the rule) -> the items built on the source
 (semantic model, API for GraphQL, report, ontology, data agent). The pipeline's three steps sit under the columns they

@@ -1,6 +1,6 @@
 """Round n198: the data product page's engine (fabric_backend/product_life.py, POST /workload/v1/product).
 
-A fake Fabric workspace holds what a Krusgraph Model built, a lakehouse, a colleague's notebook, another Krusgraph Model
+A fake Fabric workspace holds what a Krusgraph item built, a lakehouse, a colleague's notebook, another Krusgraph item
 and a leftover (demo_lh_model4, made by Fabric after a timeout and never adopted). Checked: the state of every item;
 Retire refuses anything outside outputs.json and never touches a lakehouse or a table; Delete needs the dry run's
 confirmation and the data product's name typed; the schedule Krusgraph made is removed and no other; leftovers are found
@@ -20,8 +20,8 @@ from fabric_backend.entra import Validator  # noqa: E402
 
 FABRIC_ORIGIN = "https://app.fabric.microsoft.com"
 WS = "0f0f0f0f-0000-4000-8000-000000000001"
-ME = "1a1a1a1a-0000-4000-8000-00000000000a"            # this Krusgraph Model
-OTHER = "2b2b2b2b-0000-4000-8000-00000000000b"         # another Krusgraph Model in the workspace
+ME = "1a1a1a1a-0000-4000-8000-00000000000a"            # this Krusgraph item
+OTHER = "2b2b2b2b-0000-4000-8000-00000000000b"         # another Krusgraph item in the workspace
 PLAN = "plan-0123abcd"
 MARK = f"[Krusgraph plan {PLAN}, schema shop (sha256:abcd), 7 links]"
 OLD_MARK = "[Krusgraph plan plan-99999999, schema shop (sha256:ffff), 6 links]"

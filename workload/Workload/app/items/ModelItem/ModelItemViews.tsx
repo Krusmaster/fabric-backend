@@ -1,5 +1,5 @@
 /**
- * The five views of the Krusgraph Model editor: empty state, review, choose outputs, preview (dry run), result.
+ * The five views of the Krusgraph editor: empty state, review, choose outputs, preview (dry run), result.
  * n174: every output the MCP tools build (KINDS in buildWords.ts), one dry-run card each, the data product, the data flow
  * (FlowView.tsx), and the result with Open in Fabric and the portal steps left per item.
  * Copy follows the site: plain words, numbers only from the engine's answers, no claims about speed or compliance.

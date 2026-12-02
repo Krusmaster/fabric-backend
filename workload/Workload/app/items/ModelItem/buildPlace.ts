@@ -1,5 +1,5 @@
 /**
- * n221: where a Krusgraph Model builds. The founder's live test of 11 November 2026: a new Model item in a new workspace
+ * n221: where a Krusgraph item builds. The founder's live test of 11 November 2026: a new Model item in a new workspace
  * (demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run linked to demo_lh_silver ...
  * demo_lh_api in demo, "already built from this plan": the outputs went to the source's workspace. Now the Model builds in
  * its own workspace by default, so a new workspace gets its own data product, and the person can choose the source's
@@ -24,7 +24,7 @@ export function buildIn(source?: Pick<SourceDefinition, "buildIn">): BuildIn {
   return source?.buildIn === "source" ? "source" : "item";
 }
 
-/** The workspace the outputs go to: the Model item's own unless the person chose the source's. Without the item's
+/** The workspace the outputs go to: the Krusgraph item's own unless the person chose the source's. Without the item's
  * workspace (not read yet) the source's, as before n221. */
 export function buildWorkspace(source: Pick<SourceDefinition, "workspaceId" | "buildIn">, itemWorkspaceId?: string): string {
   return buildIn(source) === "item" && itemWorkspaceId ? itemWorkspaceId : source.workspaceId;

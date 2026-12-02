@@ -1,5 +1,5 @@
 /**
- * Krusgraph Model editor screenshots for the website docs.
+ * Krusgraph editor screenshots for the website docs.
  *
  * Bundles harness.tsx (the editor's own views, fixtures from build_fixtures.py) with esbuild from
  * workload/Workload/node_modules, compiling the editor's .scss with the `sass` package, serves the bundle on 127.0.0.1

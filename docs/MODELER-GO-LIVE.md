@@ -147,7 +147,7 @@ to Microsoft.
 ## 7. Activate and try it in the company tenant
 
 1. Under **Govern → Configurations → Workloads**, open **Krusgraph.Modeler**, select version `1.0.<N>` → **Add** (or **Activate**).
-2. Open a workspace on a Fabric capacity → **+ New item** → **Krusgraph Model** (pick the one under Krusgraph.Modeler).
+2. Open a workspace on a Fabric capacity → **+ New item** → **Krusgraph** (pick the one under Krusgraph.Modeler).
 3. Choose a lakehouse with the synthetic shop data and run **Review**.
 
 **Success:** status **Active in tenant**; the editor opens from `workload.krusgraph.com`, signs in without an error and

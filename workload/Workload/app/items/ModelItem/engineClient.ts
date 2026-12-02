@@ -533,7 +533,7 @@ export function lostAnswer(route: string, seconds: number, aborted: boolean): En
     hint:
       route === "build"
         ? "It may still be running in Fabric. Reopen the item in a minute and choose Create again: what is already built is shown as built and skipped, and only the rest is tried."
-        : "Check the connection and try again. If Krusgraph Model keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
+        : "Check the connection and try again. If Krusgraph keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
   };
 }
 
@@ -1016,7 +1016,7 @@ export function finish(
 }
 
 /** n174: several outputs in one call, each through its MCP tool (workload_api.run_build_many). `created` is
- * outputs.json's list: the items this Model built and may update in place; anything else of the same name is refused. */
+ * outputs.json's list: the items this Krusgraph item built and may update in place; anything else of the same name is refused. */
 export function buildMany(
   workloadClient: WorkloadClientAPI,
   source: SourceRequest,
@@ -1062,7 +1062,7 @@ export function drawio<T>(workloadClient: WorkloadClientAPI, body: object, fetch
   return callOnce<T>(workloadClient, "drawio", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
-/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Model built are
+/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Krusgraph item built are
  * read back and compared with their dry run by rules, the report's cards are counted again from the rows, and the next
  * steps of the data product come with it. Read-only; it may read for a while, so it goes through the background path. */
 export function verify<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {

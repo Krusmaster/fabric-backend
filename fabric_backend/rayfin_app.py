@@ -1,6 +1,6 @@
 """n181: an App (Rayfin, preview) output of the plan: simple choices, a read-only connector, a package, a preflight.
 
-The Krusgraph Model editor offers "App (Rayfin, preview)" beside the model, report, ontology and API. From the plan (and
+The Krusgraph editor offers "App (Rayfin, preview)" beside the model, report, ontology and API. From the plan (and
 the semantic model draft's measures) the person ticks which key figures, list pages and charts the app shows (no AI:
 every option is a rule over the plan, `options`). The package is `rayfin.rayfin_files` (the connector `rayfin_connector`
 writes: one entity per table, every link the review kept as @one/@many, `operations: ['read']`) plus the pages, laid out
@@ -740,7 +740,7 @@ def list_tsx(plan: Plan, t, personal: dict) -> str:
 
 def config_ts(title: str, chosen: dict, pages: list[dict]) -> str:
     return "\n".join([HEADER.format(path="src/lib/app-config.ts").rstrip("\n"), EDIT_NOTE.rstrip("\n"),
-                      "// The choices made in the Krusgraph Model item's App card. Change them here, or in the card and download again.",
+                      "// The choices made in the Krusgraph item's App card. Change them here, or in the card and download again.",
                       f"export const APP_TITLE = {_ts(title)};",
                       f"/** One of {', '.join(ACCENTS)} (src/krusgraph-app.css). */",
                       f"export const ACCENT = {_ts(chosen['accent'])};",

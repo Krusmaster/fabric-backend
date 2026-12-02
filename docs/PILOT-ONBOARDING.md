@@ -21,7 +21,7 @@ Fabric's Workload Hub. Nothing in this guide is a claim about speed, certificati
 | Path | What the customer uses | Status today |
 | --- | --- | --- |
 | **A** | The MCP server (Krusgraph for Claude, or another MCP client) and the website, against the customer's own Fabric | **Available now** |
-| **B** | The Krusgraph Model item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **After Microsoft registers the name** `Krusgraph.Modeler` (`docs/WORKLOAD-PUBLISH.md`, step 1) |
+| **B** | The Krusgraph item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **After Microsoft registers the name** `Krusgraph.Modeler` (`docs/WORKLOAD-PUBLISH.md`, step 1) |
 | **C** | The customer's admin uploads an `Org.*` package in their own tenant | **Unverified. Do not ask a customer to do this** until confirmed with Microsoft |
 
 ## Prerequisites (all paths)
@@ -91,7 +91,7 @@ this path cannot start.
    why each is needed: `docs/TRUST-PACK.md` section 5 ("Krusgraph for Fabric"). `DataPipeline.Execute.All` (Run once,
    Schedule) and `Dataset.ReadWrite.All` (one refresh) are optional; without them Create still works and the editor
    says what to do by hand.
-5. **User** creates the first item: in the test workspace, **+ New item → Krusgraph Model**, gives it a name. The editor
+5. **User** creates the first item: in the test workspace, **+ New item → Krusgraph**, gives it a name. The editor
    opens.
 6. **User** runs the first Create, with Krusgraph, in the first session below.
 7. **If something fails:** write to hello@krusgraph.com with the error text, and the kind and hint the editor shows. Do
@@ -126,12 +126,12 @@ User and Krusgraph together, on a call, on test or sample data. On Path A the sa
 
 | Time | Step | What the user does | What to look at |
 | --- | --- | --- | --- |
-| 0 to 5 | Open | Open the Krusgraph Model item; choose the lakehouse and the schema | The schemas listed are the ones the user can see |
+| 0 to 5 | Open | Open the Krusgraph item; choose the lakehouse and the schema | The schemas listed are the ones the user can see |
 | 5 to 12 | Check | Run the check against the rows | Counts only: rows, empty values, duplicates, orphans. No row value is shown |
 | 12 to 18 | Review | Accept or reject each proposed key and relationship | Each proposal names the rule that found it |
 | 18 to 23 | Dry run | Choose the outputs; read the dry run | "Nothing was created or changed in Fabric." Names and what each item will hold |
 | 23 to 27 | Create | Choose Create | Each card shows what was created, and the steps left to do in Fabric |
-| 27 to 30 | Results | Open the new items in the workspace; reopen the Krusgraph Model item | The summary is kept in `outputs.json` and shown again |
+| 27 to 30 | Results | Open the new items in the workspace; reopen the Krusgraph item | The summary is kept in `outputs.json` and shown again |
 
 Write down what was unclear. Krusgraph keeps the notes without table contents. Krusgraph's own checklist for the day, with the self-check on the item's first screen, is `docs/PILOT-DAY.md`.
 
@@ -155,7 +155,7 @@ Write down what was unclear. Krusgraph keeps the notes without table contents. K
 | Remove the tenant id from the Publish tab (and publish again) and from `workload_allowed_tenants` | Krusgraph |
 | Remove admin consent: Entra admin centre → Enterprise applications → the Krusgraph app or the Krusgraph workload app → Permissions, or Properties → Delete | Entra admin |
 | Turn off "Users can see and work with additional workloads not validated by Microsoft", if nothing else needs it | Fabric admin |
-| Delete the Krusgraph Model items, and the items they built if not wanted (Krusgraph deletes nothing on its own; the data product page's Delete from Fabric needs a dry run and the data product's name typed) | User or workspace admin |
+| Delete the Krusgraph items, and the items they built if not wanted (Krusgraph deletes nothing on its own; the data product page's Delete from Fabric needs a dry run and the data product's name typed) | User or workspace admin |
 | Delete what Krusgraph holds: any schema export and session notes; the tenant id from the deploy file. Logs age out at the retention on `/it` | Krusgraph |
 | Confirm in writing what was deleted, with the date | Krusgraph |
 
@@ -184,7 +184,7 @@ Write down what was unclear. Krusgraph keeps the notes without table contents. K
 - [ ] "Users can see and work with additional workloads not validated by Microsoft" turned on
 - [ ] Capacity allows the workload
 - [ ] Admin consent granted for app `853a0cf0-7d35-42b7-b384-26178755a72a`
-- [ ] **+ New item → Krusgraph Model** works
+- [ ] **+ New item → Krusgraph** works
 
 **First session**
 

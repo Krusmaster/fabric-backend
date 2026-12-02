@@ -1,4 +1,4 @@
-"""n210: the Data product page asks /health with the Model item's own workspace (n200's contract: 'workspace' and
+"""n210: the Data product page asks /health with the Krusgraph item's own workspace (n200's contract: 'workspace' and
 'item_id' are the Model's). The Model's definition is read there; the lakehouse is then found in source.json's
 workspace, which may be another one. Before n210 the page sent the source's workspace, so a Model kept in another
 workspace than its source got a 404 instead of a health word."""

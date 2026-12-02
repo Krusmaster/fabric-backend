@@ -1042,7 +1042,7 @@ def cells(s: dict) -> list[tuple[str, str]]:
     intro = (f"# Silver tables for {(rf or {}).get('item_name') or src['item'] or 'the lakehouse'}.{src['schema']}\n\n"
              + ((f"The source is the lakehouse {rf.get('item_name')} in another workspace: its tables are read through OneLake "
                  f"(its abfss path) and the silver tables are written to this notebook's default lakehouse {src['item']}, in the "
-                 "workspace the Krusgraph Model builds in. Whoever runs this notebook needs read access to the source.\n\n"
+                 "workspace the Krusgraph item builds in. Whoever runs this notebook needs read access to the source.\n\n"
                  if rf.get("item_kind") == "Lakehouse" and rf.get("workspace_id") else                  # n221
                  f"The source is the lakehouse {rf.get('item_name')} of this workspace: its tables are read through OneLake "
                  f"(its abfss path) and never changed, and the silver tables are written to this notebook's default lakehouse "
@@ -1087,7 +1087,7 @@ def cells(s: dict) -> list[tuple[str, str]]:
             "# lakehouse. Nothing is copied outside Fabric.",
             f"# The source is the lakehouse {rf.get('item_name') or ''} in another workspace: its tables are read by their OneLake path\n"
             "# (How do I connect to OneLake?, Microsoft Learn) and the silver tables are written to this notebook's default lakehouse,\n"
-            "# in the workspace the Krusgraph Model builds in (Spark SQL writes in the default lakehouse's workspace). Nothing is\n"
+            "# in the workspace the Krusgraph item builds in (Spark SQL writes in the default lakehouse's workspace). Nothing is\n"
             "# copied outside Fabric.")
     from . import multi_schema
     if multi_schema.is_multi(src["schema"]):                             # MLA: several schemas, each table read in its own

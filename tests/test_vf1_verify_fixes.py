@@ -55,11 +55,11 @@ def test_every_tool_has_its_own_plain_words():
 
 
 def test_other_sentences_the_swap_broke():
-    keys = ("key validation unknown: the notebook in Fabric enforces keys the plan only guessed, and no Krusgraph Model "
-            "recorded the key checks Create used (x); run verify_build from the Krusgraph Model that built it, or give "
+    keys = ("key validation unknown: the notebook in Fabric enforces keys the plan only guessed, and no Krusgraph item "
+            "recorded the key checks Create used (x); run verify_build from the Krusgraph item that built it, or give "
             "the keys (keys=)")
     out = words.plain(keys)
-    assert out.endswith("check it again from the Krusgraph Model that built it, or give the keys")
+    assert out.endswith("check it again from the Krusgraph item that built it, or give the keys")
     assert "run Krusgraph" not in out and "keys=" not in out
     assert words.plain("describe_backend lists the types") == "The API's description lists the types"
     assert words.plain("the API has no type for x; describe_backend lists what it exposes") == \

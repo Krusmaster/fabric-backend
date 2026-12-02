@@ -1,5 +1,5 @@
 /**
- * W13: the Krusgraph Model editor end to end, in Chromium, on the Fabric and SQL doubles.
+ * W13: the Krusgraph editor end to end, in Chromium, on the Fabric and SQL doubles.
  *
  * Bundles harness.tsx (the real ModelItemEditor with a stand-in Fabric host), serves it with engine.py (the real
  * /workload/v1 routes on tests/golden_support.py's doubles), walks every flow a person takes, and writes what it saw:
@@ -390,12 +390,12 @@ async function main() {
           const why = document.getElementById("kg-catalog-why");
           return { gate: !!gate, write: !!write, before: !!(prepare && write && list && at(prepare) < at(write) && at(write) < at(list)),
             link: gate && gate.querySelector("a.kg-catalog-see") ? gate.querySelector("a.kg-catalog-see").textContent : "",
-            why: why ? why.textContent : "", model: document.body.innerText.includes("This Krusgraph Model item") };
+            why: why ? why.textContent : "", model: document.body.innerText.includes("This Krusgraph item") };
         });
         expectTrue(order.gate && order.write, "no box and Write beside Prepare again");
         expectTrue(order.before, "Write is not between Prepare again and the list of changes");
         catalog = `; catalog: Write beside Prepare again, link "${order.link || "none (nothing to write)"}", beside Write: "${order.why}"` +
-          (order.model ? ", the Model item's own description listed" : "");
+          (order.model ? ", the Krusgraph item's own description listed" : "");
       }
       await shot(r, "11c-catalog", true);
     }

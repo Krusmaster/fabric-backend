@@ -6,7 +6,7 @@ Off unless KRUSGRAPH_TRIAL=1. With the switch off nothing here runs, no row is w
 The organisation is the Microsoft Entra tenant id (`tid`) of the signed-in user's token, on both products:
 
   the hosted MCP server   server._instrumented: every tool call with a valid token
-  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph Model
+  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph
                           item calls /workload/v1/access, so opening the item is enough)
 
 The first authenticated call from a tenant starts its trial: one row in the same table the Marketplace subscriptions
