@@ -61,7 +61,7 @@ import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
-import { Busy, ChangeDrawer, EmptyView, ErrorBar, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
+import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
 import { notCheckedLine } from "./ed1Words";
@@ -105,7 +105,7 @@ import { SAVE_WAITS_MS, SaveStatus, saveWithRetry } from "./saveState";
 // W14: autosave (autosave.ts, SaveIndicator.tsx)
 import {
   AUTOSAVE_DELAY_MS, AUTOSAVE_WAITS_MS, AutosaveState, Decisions, Recovery, browserStore, clearDraft, conflictWords, decisionsOf, newSession,
-  readDraft, recover, recoveredWords, resolve, revisionOf, stamp, writeDraft,
+  readDraft, recover, recoveryNote, resolve, revisionOf, stamp, writeDraft,
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
 import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
@@ -272,6 +272,11 @@ export function ModelItemEditor(props: PageProps) {
   /** SM3: `check` (Find keys and relationships, Read the lakehouse again): the check against the rows runs on its own
    * right after, as the chat's Check step does; it only reads. */
   async function plan(d: ModelDefinition, corrections: engine.Corrections = {}, check = false) {
+    // SC1: never a request without the schema (the engine answers "'schema' is required"); the button says the same
+    if (d.source && !d.source.schema?.trim()) {
+      setError({ error: NO_SCHEMA_LINE, kind: "schema_missing" });
+      return;
+    }
     const a = await runEngine(reviewLabel(d.source?.schema), (o) =>
       engine.review(workloadClient, sourceRequest(d), d.review, corrections, o), { doing: "reading", cancellable: true }
     );
@@ -372,7 +377,7 @@ export function ModelItemEditor(props: PageProps) {
         recovered.current = rec;
         if (rec) {
           base.current = { ...base.current, rev: rec.baseRev };
-          setNote(rec.conflict ? `${recoveredWords(rec)} ${conflictWords(rec.conflict)}` : recoveredWords(rec));
+          setNote(recoveryNote(rec));
         }
         const loaded = rec ? rec.def : inFabric;
         setItemMeta({ id: got.item.id, workspaceId: got.item.workspaceId, displayName: got.item.displayName });
@@ -573,6 +578,10 @@ export function ModelItemEditor(props: PageProps) {
 
   async function checkRows(from?: ModelDefinition) {
     const d0 = from ?? def;
+    if (d0.source && !d0.source.schema?.trim()) {
+      setError({ error: NO_SCHEMA_LINE, kind: "schema_missing" });   // SC1: as in plan
+      return;
+    }
     const a = await runEngine(checkLabel(d0.source?.schema), (o) =>
       engine.check(workloadClient, sourceRequest(d0), d0.review, o), { doing: "counting", cancellable: true }
     );
@@ -712,6 +721,12 @@ export function ModelItemEditor(props: PageProps) {
           if (defRef.current === next) clearDraft(browserStore(), meta.id);   // nothing changed since: the draft is in Fabric
         }
         if (got.outcome === "saved" && newest()) setSaveStatus({ state: "saved", at: new Date().toISOString() });
+        if (got.outcome === "saved" && recovered.current) {
+          // SC1: the recovered changes are in Fabric now: the note says so in the past tense (it said "being saved now")
+          const rec = recovered.current;
+          recovered.current = undefined;
+          setNote((n) => (n === recoveryNote(rec) ? recoveryNote(rec, new Date().toISOString()) : n));
+        }
         if (got.outcome === "failed") setSaveStatus({ state: "failed", at: new Date().toISOString(), tries: got.tries });
         return got.outcome;
       })
@@ -1487,6 +1502,7 @@ export function ModelItemEditor(props: PageProps) {
       onOpen={openItem}
       onPreview={() => void previewBuild()}
       jobsBlocked={jobsBlocked(preview?.outputs)}
+      flow={preview?.flow}
       source={def.source}
       itemWorkspaceId={itemMeta?.workspaceId}
       onBuildIn={chooseBuildIn}
@@ -1514,19 +1530,21 @@ export function ModelItemEditor(props: PageProps) {
       drawer={<ChangeDrawer open={changing} onClose={() => go("preview")}>{outputsView(true)}</ChangeDrawer>} />
   );
 
+  // SC1: the schema shown is the one the requests send (the source's); the editor's own only until a source is chosen
+  const shownSchema = def.source ? def.source.schema ?? "" : schema;
   const views = [
     {
       name: "empty",
       component: wrap(
         <EmptyView
           source={def.source}
-          schema={schema}
+          schema={shownSchema}
           schemas={schemaList}
           onSchemaChange={pickSchema}
           onChooseLakehouse={() => void chooseLakehouse()}
           onChooseMirror={() => void chooseLakehouse(true)}
           onChooseTarget={chooseTarget}
-          onReview={() => plan(def, {}, true)}
+          onReview={() => plan(defRef.current, {}, true)}
           emptyShown={!!error && error.kind === "schema_not_found" && everySchemaEmpty(schemaList.list)}
           onSelfCheck={itemMeta?.workspaceId ? () => engine.selfcheck<SelfCheckAnswer>(workloadClient, { workspace: itemMeta.workspaceId }) : undefined}
           mascotsOn={mascotsOn}

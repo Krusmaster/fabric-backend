@@ -4,6 +4,7 @@
  * before), the data agent on its layer, the ontology on the silver tables. Pure functions, no React (ed1Words.test.ts).
  */
 import type { CreatedItem, OutputChoice } from "./ModelItemDefinition";
+import type { DataFlow } from "./engineClient";
 import { agentOf } from "./jobsWords";
 import { ownerLine, planLine } from "./ed2Create";
 
@@ -21,8 +22,27 @@ export interface BuiltOn {
   missing?: boolean;
 }
 
-/** What an output is built on, or undefined for one that is not built on another output. */
-export function builtOn(kind: string, choices: OutputChoice[], created: CreatedItem[], sourceName = "the source"): BuiltOn | undefined {
+/** SC1: whether the semantic model of this build reads the gold views. The dry run's diagram is the answer when there is
+ * one (its semantic model box has a line from each gold view it reads: workload_api.data_flow, DPM1), so Change and the
+ * diagram say the same; before a dry run, the engine's own rule (workload_api.model_on_gold): the build has the semantic
+ * model and the gold views or the pipeline, which runs them. */
+export function modelOnGold(choices: OutputChoice[], flow?: DataFlow | null): boolean {
+  // without gold views or the pipeline in the build the engine never reads gold (a dry run from before that change is old)
+  if (!on(choices, "semantic_model") || !(on(choices, "gold_views") || on(choices, "pipeline"))) return false;
+  // the diagram knows more (a lakehouse without schemas has no gold views, and the model reads silver there)
+  if (flow?.nodes?.some((n) => n.id === "item:semantic_model")) return modelGoldEdges(flow).length > 0;
+  return true;
+}
+
+/** SC1: the diagram's lines from gold views into the semantic model's box (none: it does not read gold). */
+export function modelGoldEdges(flow: DataFlow): string[] {
+  return (flow.edges ?? []).filter((e) => e.to === "item:semantic_model" && e.from.startsWith("gold:")).map((e) => e.from);
+}
+
+/** What an output is built on, or undefined for one that is not built on another output. SC1: `flow` is the last dry
+ * run's diagram, so the semantic model's line says what the diagram says. */
+export function builtOn(kind: string, choices: OutputChoice[], created: CreatedItem[], sourceName = "the source",
+  flow?: DataFlow | null): BuiltOn | undefined {
   const silver = !!on(choices, "silver_notebook") || !!on(choices, "pipeline");
   if (kind === "report") {
     const report = choices.find((c) => c.type === "report");
@@ -39,6 +59,10 @@ export function builtOn(kind: string, choices: OutputChoice[], created: CreatedI
     if (layer === "gold") return { text: `Built on: the gold views${gold ? ` (${gold})` : ""}` };
     if (layer === "source") return { text: `Built on: the source tables of ${sourceName}` };
     return { text: silver ? "Built on: the silver tables this build writes" : `Built on: the silver tables of ${sourceName}` };
+  }
+  if (kind === "semantic_model" && modelOnGold(choices, flow)) {
+    const gold = on(choices, "gold_views")?.name;
+    return { text: `Built on: the gold views this build writes${gold ? ` (${gold})` : ""}` };
   }
   if (kind === "ontology" || kind === "semantic_model")
     return { text: silver ? "Built on: the silver tables this build writes" : `Built on: the tables of ${sourceName}` };

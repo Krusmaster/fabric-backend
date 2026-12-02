@@ -47,7 +47,7 @@ import {
 import { CheckmarkCircle20Filled, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
 import { ItemEditorEmptyView } from "../../components/ItemEditor";
 import { SelfCheck, SelfCheckAnswer } from "./SelfCheck";
-import { AppChoices, BuildCard, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
+import { AppChoices, BuildCard, DataFlow, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
 import {
   AppApi, AppDesign, AppPackageRecord, AppPreflight, APP_BEFORE_CREATE, BUILT_APP_NOTE, BUILT_APP_UNKNOWN, CHART_TYPE_WORDS, EDIT_NOTE, EDIT_TITLE, GROUPS, PREVIEW_NOTE, apiLines, builtChoices,
   builtWithoutPackage, chartTypes, choiceLines, designLines, editHref, featureOff, isApp, movePage, optionsOf, packageHref,
@@ -135,6 +135,9 @@ import {
 } from "./modelWords";
 
 /** F1: the empty view's sentence ("SAP via SAP Datasphere among it" read as a slip). */
+/** SC1: why Find keys and relationships waits: no schema chosen yet (the request would have none to send). */
+export const NO_SCHEMA_LINE = "Choose a schema above first; Krusgraph reads the tables of the schema you choose.";
+
 export const CHOOSE_SOURCE_WORDS =
   "Krusgraph reads the table and column names of a lakehouse, a warehouse, a SQL database or a mirrored database " +
   "(data mirrored into Fabric, for example SAP through SAP Datasphere) and proposes keys and relationships, each with the " +
@@ -329,6 +332,9 @@ export function EmptyView(props: {
             (!!props.schemas.error && !schemaProblem(props.schemas.error, source.displayName).typeIt)} onClick={props.onReview}>
             Find keys and relationships
           </Button>
+          {source && !props.schema.trim() && !props.schemas.loading && !props.schemas.error && (
+            <Caption1 as="p" role="status" data-sc1="no-schema">{NO_SCHEMA_LINE}</Caption1>
+          )}
           <SelfCheck send={props.onSelfCheck} />
         </div>
       }
@@ -716,6 +722,8 @@ export function OutputsView(props: {
   onPickModel?: () => void;
   /** ED1: Change open from the start (tests) */
   changeOpen?: boolean;
+  /** SC1: the last dry run's diagram: the semantic model's "Built on" says what its box there says */
+  flow?: DataFlow | null;
   /** ED2: the data product's owner: the one chosen, else the signed-in person (the same line as the dry run's) */
   owner?: string | null;
   /** U1: shown inside the dry run's Change drawer: no heading of its own (the drawer has it), the button says Dry run
@@ -775,7 +783,7 @@ export function OutputsView(props: {
                   )}
                   {/* ED1: what it is built on, as a visible default (the report on the model above) */}
                   {(() => {
-                    const b = builtOn(k.kind, props.choices, props.created, props.source?.displayName);
+                    const b = builtOn(k.kind, props.choices, props.created, props.source?.displayName, props.flow);
                     return b ? <Caption1 as="p" data-ed1="built-on" className={b.missing ? "kg-missing" : undefined}>{b.text}</Caption1> : null;
                   })()}
                   {!changing && defaultsLine(k.kind, c) && <Caption1 as="p" data-ed1="defaults">{defaultsLine(k.kind, c)}</Caption1>}
