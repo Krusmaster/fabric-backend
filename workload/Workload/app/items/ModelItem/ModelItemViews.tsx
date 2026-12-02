@@ -12,7 +12,7 @@ import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
-import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine } from "./sourceWords";
+import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaChoiceLines, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine, tickedSchemas } from "./sourceWords";
 import React, { useState } from "react";
 import {
   Badge,
@@ -60,8 +60,11 @@ import {
   ProductDefinition,
   ReviewFile,
   ReviewItem,
+  MAX_SCHEMAS,
   ReviewStatus,
+  SCHEMA_SEP,
   SourceDefinition,
+  schemaWords,
   sortForReview,
 } from "./ModelItemDefinition";
 import {
@@ -136,7 +139,7 @@ import {
 
 /** F1: the empty view's sentence ("SAP via SAP Datasphere among it" read as a slip). */
 /** SC1: why Find keys and relationships waits: no schema chosen yet (the request would have none to send). */
-export const NO_SCHEMA_LINE = "Choose a schema above first; Krusgraph reads the tables of the schema you choose.";
+export const NO_SCHEMA_LINE = "Tick a schema above first; Krusgraph reads the tables of the schemas you tick.";
 
 export const CHOOSE_SOURCE_WORDS =
   "Krusgraph reads the table and column names of a lakehouse, a warehouse, a SQL database or a mirrored database " +
@@ -243,13 +246,24 @@ export function SchemaChoice(props: {
     );
   }
   if (!options.length) return <Caption1>{list.note}</Caption1>;
+  // MLA: checkboxes; the ticked schemas are planned together (the request sends them joined by "+", schemaChoiceLines)
+  const chosen = tickedSchemas(props.schema, options);
+  const full = chosen.length >= MAX_SCHEMAS;
+  const flip = (name: string, on: boolean) => {
+    const next = options.map((o) => o.schema).filter((n) => (n === name ? on : chosen.includes(n)));
+    props.onSchemaChange(next.join(SCHEMA_SEP));
+  };
+  const lines = schemaChoiceLines(chosen, options);
   return (
-    <Field label="Schema" hint={list.preselect ? "The only schema with tables is selected." : "Choose the schema to plan."}>
-      <RadioGroup value={props.schema} onChange={(_, d) => props.onSchemaChange(d.value)} aria-label="Schema">
+    <Field label="Schemas" hint={list.preselect ? "The only schema with tables is selected." : "Tick the schemas to plan."}>
+      <div role="group" aria-label="Schemas" className="kg-schema-list">
         {options.map((x) => (
-          <Radio key={x.schema} value={x.schema} disabled={x.tables === 0} data-own={x.own} label={x.label} />
+          <Checkbox key={x.schema} value={x.schema} checked={chosen.includes(x.schema)} data-own={x.own} label={x.label}
+            disabled={x.tables === 0 || (full && !chosen.includes(x.schema))}
+            onChange={(_, d) => flip(x.schema, !!d.checked)} />
         ))}
-      </RadioGroup>
+      </div>
+      {lines.map((l) => <Caption1 as="p" key={l.kind} role="status" data-mla={l.kind}>{l.text}</Caption1>)}
     </Field>
   );
 }
@@ -526,7 +540,7 @@ export function ReviewView(props: {
   return (
     <div className="krusgraph-view" data-part={part}>
       <Title3 as="h1" className="kg-step-title">{title}</Title3>
-      <Caption1 as="p" className="kg-step-source">{props.source.displayName} / {props.source.schema}</Caption1>
+      <Caption1 as="p" className="kg-step-source">{props.source.displayName} / {schemaWords(props.source.schema)}</Caption1>
       {part === "map" ? (
         <Mascots on={props.mascotsOn} onToggle={props.onToggleMascots} plain={[...summaryLines(props.review), ...checkLines(props.review)]}>
           <MascotSays kind="onto" text={say.onto} pose={say.glad ? "celebrate" : "explain"} glad={say.glad} />

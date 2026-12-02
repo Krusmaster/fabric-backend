@@ -26,6 +26,7 @@ import json
 import re
 import uuid
 
+from .multi_schema import source_object as _so
 from .infer import Plan
 
 SCHEMA_URL = "https://developer.microsoft.com/json-schemas/fabric/item/graphqlApi/definition/1.0.0/schema.json"
@@ -72,7 +73,7 @@ def definition(plan: Plan, display_name: str, workspace_id: str, source_item_id:
                    "Delete": "Disabled"}
         objects[t.name] = {
             "graphqlType": graphql_name(t.name),
-            "sourceObject": f"{t.schema}.{t.name}",
+            "sourceObject": _so(t.schema, t.name),   # MLA: sap.KNA1 for a combined plan
             "sourceObjectType": "Table",
             "actions": actions,
             "fieldMappings": {c.name: graphql_name(c.name.lstrip("_")) for c in t.columns},

@@ -43,9 +43,12 @@ import {
   ModelView,
   OutputChoice,
   ReviewStatus,
+  chooseSchemas,
   decide,
   emptyDefinition,
   fromParts,
+  schemaParts,
+  schemaSlug,
   toParts,
 } from "./ModelItemDefinition";
 import {
@@ -261,7 +264,7 @@ export function ModelItemEditor(props: PageProps) {
 
   /** n175: the source with the schema as the lakehouse spells it, and a notification that says which name was used. */
   const exactSchema = (d: ModelDefinition, used?: engine.SchemaUsed): ModelDefinition =>
-    !used || !d.source || d.source.schema === used.used ? d : { ...d, source: { ...d.source, schema: used.used } };
+    !used || !d.source || d.source.schema === used.used ? d : { ...d, source: chooseSchemas(d.source, schemaParts(used.used)) };   // MLA: each schema
 
   function announceSchema(used?: engine.SchemaUsed) {
     if (!used) return;
@@ -460,7 +463,7 @@ export function ModelItemEditor(props: PageProps) {
       itemId: picked.id,
       itemType: restType(picked.type) ?? "Lakehouse",
       displayName: picked.displayName,
-      schema,
+      ...chooseSchemas({}, schemaParts(schema)),   // MLA: the list and the text it is sent as
     };
     setSourceInfo({});
     setDef((d) => ({ ...d, source, review: d.source?.itemId === picked.id ? d.review : undefined }));
@@ -530,9 +533,10 @@ export function ModelItemEditor(props: PageProps) {
     }
   }
 
+  /** MLA: `s` is the ticked schemas joined by "+" (one schema as before); the source keeps the list and the text. */
   function pickSchema(s: string) {
     setSchema(s);
-    setDef((d) => (d.source ? { ...d, source: { ...d.source, schema: s } } : d));
+    setDef((d) => (d.source ? { ...d, source: chooseSchemas(d.source, schemaParts(s)) } : d));
     setDirty(true);
   }
 
@@ -1661,7 +1665,7 @@ export function ModelItemEditor(props: PageProps) {
 
 
   // n228: "Download as draw.io" under the map and the data flow (drawioDownload.tsx); the engine makes the file from what is shown
-  const drawioName = [def.source?.displayName, def.source?.schema].filter(Boolean).join(".");
+  const drawioName = [def.source?.displayName, schemaSlug(def.source?.schema)].filter(Boolean).join(".");   // MLA: no "+"
   const drawioSource = useMemo<DrawioSource>(
     () => ({ get: (body) => engine.drawio<DrawioFile>(workloadClient, body), name: drawioName || undefined }),
     [workloadClient, drawioName]

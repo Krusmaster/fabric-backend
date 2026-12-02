@@ -122,8 +122,10 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
     # materialized lake view names "are case-insensitive and stored in lowercase" (create-materialized-lake-view.md): one
     # spelling everywhere, so the notebook's guard checks exactly the name its CREATE statement writes
     gold_schema, silver_schema = gold_schema.lower(), silver_schema.lower()
-    if gold_schema.lower() in (schema.lower(), silver_schema.lower()):
-        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() == schema.lower() else 'silver'} schema; "
+    from . import multi_schema
+    own = {x.lower() for x in [schema, *multi_schema.parts(schema)]}          # MLA: each schema of a combined plan
+    if gold_schema.lower() in own | {silver_schema.lower()}:
+        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() in own else 'silver'} schema; "
                              "the gold views need a schema of their own")
     roles = graphs.analyze(plan)["roles"]
     facts = [t.name for t in plan.schema if roles[t.name]["role"] == "fact"]
@@ -144,7 +146,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         inside = {names[t.lower()] for t in within if t.lower() in names}
         facts = [f for f in facts if f in inside]
     flagged = _privacy.personal_columns(plan.schema)
-    sources = {f"{schema}.{t.name}".lower() for t in plan.schema}
+    sources = {multi_schema.source_object(schema, t.name).lower() for t in plan.schema}
     silver = {f"{silver_schema}.{t.name}".lower() for t in plan.schema}
     views, omitted, kept, levels = [], [], [], []
     from . import amounts as _amounts, combined_keys as _combined

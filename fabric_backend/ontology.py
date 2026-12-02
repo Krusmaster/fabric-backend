@@ -26,6 +26,7 @@ import json
 import re
 import uuid
 
+from . import multi_schema as _multi
 from .infer import Plan, check_tables
 
 _BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -241,8 +242,10 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         for c in t.columns:
             lines += [f"\tcolumn {_tmdl(c.name)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
                       f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {c.name}", ""]
-        lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {prefix}{t.name}",
-                  *schema_line, f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
+        # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
+        in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")
+        lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {entity}",
+                  *([f"\t\t\tschemaName: {in_schema}"] if schema_line else []), f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind), ("ONT_ItemName", item_name),
                      ("ONT_SqlEndpoint", sql_endpoint), ("ONT_SqlDatabase", item_name)):
             if v:

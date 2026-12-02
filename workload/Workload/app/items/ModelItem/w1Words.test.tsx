@@ -107,7 +107,7 @@ describe("W1 1: the schema list of Choose a source", () => {
     expect(html).toContain("sap_silver (18 tables, looks like Krusgraph output)");
     expect(html).toContain("krusgraph (2 tables, written by Krusgraph)");
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const radios = Array.from(doc.querySelectorAll("input[type=radio]")) as HTMLInputElement[];
+    const radios = Array.from(doc.querySelectorAll("input[type=checkbox]")) as HTMLInputElement[];   // MLA: checkboxes
     expect(radios.map((r) => r.value)).toEqual(["dbo", "sap", "shop", "gold", "krusgraph", "sap_gold", "sap_silver", "silver", "krusgraph_quarantine"]);
     expect(radios.filter((r) => r.disabled).map((r) => r.value)).toEqual(["dbo"]);   // empty ones only
   });

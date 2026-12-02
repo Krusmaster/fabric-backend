@@ -8,6 +8,7 @@
  * The SAP pack: when the tables are SAP's, the engine marks the pack's keys and links "from the SAP pack" with the pack's
  * public sources (answer.sap); each is accepted or rejected as any other item. Nothing here invents a key or a link.
  */
+import { MAX_SCHEMAS, schemaParts } from "./ModelItemDefinition";
 
 /** The item types the Model reads, as Fabric's REST API names them; the engine's mirroring.SOURCE_TYPES. */
 export const SOURCE_TYPES = ["Lakehouse", "Warehouse", "SQLDatabase", "MirroredDatabase"];
@@ -258,4 +259,36 @@ export function editorError<E extends { error: string; kind: string; hint?: stri
     hint: "Choose a schema with tables in the list. If you just loaded data, open the SQL analytics endpoint and choose " +
       "Refresh." + more,
   };
+}
+
+// ------------------------------------------------------------------ MLA: several schemas of one lakehouse ----------
+// Gustav, 1 December 2026: several schemas in one Model item (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA). The list
+// is checkboxes; the ticked schemas are one plan, sent as `sap+crm`.
+
+/** The ticked schemas: the parts of the source's `schema` that the list holds, each as the list spells it, in the order
+ * of `schema`. A part the list does not hold is not shown ticked (the source's schema is what is sent: SC1). */
+export function tickedSchemas(schema: string, options: { schema: string }[]): string[] {
+  const out: string[] = [];
+  for (const p of schemaParts(schema)) {
+    const hit = options.find((o) => o.schema === p) ?? options.find((o) => o.schema.toLowerCase() === p.toLowerCase());
+    if (hit && !out.includes(hit.schema)) out.push(hit.schema);
+  }
+  return out;
+}
+
+/** The lines under the list, each at most 25 words: how many schemas and tables make the one plan (two or more ticked),
+ * a Krusgraph output schema ticked together with a source schema, and the cap. */
+export function schemaChoiceLines(ticked: string[], options: SchemaOption[]): { kind: string; text: string }[] {
+  const out: { kind: string; text: string }[] = [];
+  const chosen = options.filter((o) => ticked.includes(o.schema));
+  if (chosen.length > 1) {
+    const tables = chosen.reduce((n, o) => n + o.tables, 0);
+    out.push({ kind: "count", text: `${chosen.length} schemas, ${tablesWord(tables)}, one plan.` });
+  }
+  const own = chosen.filter((o) => o.own);
+  if (own.length && own.length < chosen.length) {
+    out.push({ kind: "own", text: `${own.map((o) => o.schema).join(", ")} ${own.length === 1 ? "is" : "are"} Krusgraph output; plan it with its source?` });
+  }
+  if (chosen.length >= MAX_SCHEMAS) out.push({ kind: "cap", text: `At most ${MAX_SCHEMAS} schemas in one plan.` });
+  return out;
 }

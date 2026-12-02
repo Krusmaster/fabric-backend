@@ -42,6 +42,7 @@ from __future__ import annotations
 import re
 import uuid
 
+from . import multi_schema as _multi
 from .infer import Plan, Relationship, _words
 
 COMPATIBILITY_LEVEL = 1604          # Direct Lake needs 1604 or higher (direct-lake-develop.md)
@@ -790,7 +791,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     for t in chosen:
         key = plan.keys.get(t.name, ([], ""))[0]
         lines = [f"table {tmdl_name(t.name)}", f"\tlineageTag: {_tag(name, 'table', t.name)}",
-                 f"\tsourceLineageTag: [{schema}].[{prefix}{t.name}]", ""]
+                 f"\tsourceLineageTag: {_multi.qt(schema, t.name) if _multi.is_multi(schema) else f'[{schema}].[{prefix}{t.name}]'}", ""]
         for m in by_table.get(t.name, []):
             lines += [f"\t/// {m['said']}." if m.get("said") else f"\t/// Suggested by Krusgraph: {m['why']}.",
                       f"\tmeasure {tmdl_name(m['name'])} = {m['expression']}",
@@ -825,9 +826,11 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             lines += [f"\t\tlineageTag: {_tag(name, 'column', t.name, c.name)}", f"\t\tsourceLineageTag: {c.name}",
                       f"\t\tsummarizeBy: {summarize}", f"\t\tsourceColumn: {c.name}", "",
                       "\t\tannotation SummarizationSetBy = Automatic", ""]
-        lines += [f"\tpartition {tmdl_name(t.name)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {prefix}{t.name}"]
+        # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
+        in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")
+        lines += [f"\tpartition {tmdl_name(t.name)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {entity}"]
         if with_schema:
-            lines.append(f"\t\t\tschemaName: {schema}")
+            lines.append(f"\t\t\tschemaName: {in_schema}")
         lines += [f"\t\t\texpressionSource: {EXPRESSION}", "", "\tannotation PBI_ResultType = Table", "",
                   f"\tannotation Krusgraph_Role = {role_of.get(t.name, 'other')}", ""]
         if on_gold and t.name in on_gold["product_of"]:          # DPM1

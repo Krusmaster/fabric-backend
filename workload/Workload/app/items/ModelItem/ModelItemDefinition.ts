@@ -63,7 +63,13 @@ export interface SourceDefinition {
   itemId: string;
   itemType: string;
   displayName: string;
+  /** The schema every request sends; MLA: several schemas of one lakehouse joined by "+" (`sap+crm`), which an editor
+   * from before MLA sends unchanged and the engine plans as one */
   schema: string;
+  /** MLA: the ticked schemas in the order shown, kept when there are two or more; `schema` is them joined by "+". Absent
+   * with one schema (an item saved before MLA, or one schema ticked): schemasOf reads it from `schema`. The item's
+   * DEFINITION_VERSION stays 1: the field is optional and `schema` keeps its meaning. */
+  schemas?: string[];
   /** n201: for a read-only source, the lakehouse the build writes to; absent means the workspace's first (the default).
    * n221: also the lakehouse of the build's workspace when the source is in another one; workspaceId says which
    * workspace it is in (absent: the source's) */
@@ -352,8 +358,71 @@ export function isJobsRecord(x: unknown): x is PipelineJobsRecord {
 /** Version 1 is the first format, so migrating means filling defaults. Later versions add a step here per version. */
 /** SC1: the source with a schema: a missing or empty one reads as dbo, the rule of every definition read from Fabric.
  * A draft recovered from this browser is not read through migrate, so it gets the same rule here (autosave.recover). */
-export function withSchema<T extends { schema?: string }>(source: T): T {
-  return typeof source.schema === "string" && source.schema.trim() ? source : { ...source, schema: "dbo" };
+export function withSchema<T extends { schema?: string; schemas?: string[] }>(source: T): T & { schema: string } {
+  // MLA: `schemas` is the list, `schema` the same list joined by "+". An item saved before MLA has only `schema`; when the
+  // two differ, `schemas` wins and `schema` is written again. Empty or broken names are dropped; nothing left reads as dbo.
+  // One schema is kept exactly as before MLA: `schema` alone, no list.
+  const listed = cleanSchemas(source.schemas);
+  const text = typeof source.schema === "string" && source.schema.trim() ? source.schema : "";
+  if (!listed.length && schemaParts(text).length <= 1) {
+    if (text && source.schemas === undefined) return source as T & { schema: string };
+    return oneSchema(source, text || "dbo");
+  }
+  const list = listed.length ? listed : schemaParts(text);
+  return list.length > 1 ? { ...source, schema: list.join(SCHEMA_SEP), schemas: list } : oneSchema(source, list[0]);
+}
+
+function oneSchema<T extends { schemas?: string[] }>(source: T, schema: string): T & { schema: string } {
+  const { schemas: _list, ...rest } = source;
+  return { ...(rest as T), schema };
+}
+
+/** MLA: the separator of several schemas in `schema`, as the engine reads it (multi_schema.SEP). */
+export const SCHEMA_SEP = "+";
+/** MLA: at most this many schemas in one plan (the same cap as round MLB's shortcuts per OneLake path). */
+export const MAX_SCHEMAS = 10;
+
+/** MLA: the schema names in a `schema` text: ["sap", "crm"] for "sap+crm" (or "sap, crm"), [schema] for one name; repeats
+ * (case aside) and empty parts go. The engine's multi_schema.parts. */
+export function schemaParts(schema: string | undefined | null): string[] {
+  return cleanSchemas(String(schema ?? "").replace(/,/g, SCHEMA_SEP).split(SCHEMA_SEP));
+}
+
+/** MLA: a saved list of schemas, its empty, repeated or broken entries dropped (a name holds no "+" or ","). */
+export function cleanSchemas(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const out: string[] = [];
+  for (const x of list) {
+    const n = typeof x === "string" ? x.trim() : "";
+    if (n && !/[+,]/.test(n) && !out.some((o) => o.toLowerCase() === n.toLowerCase())) out.push(n);
+  }
+  return out;
+}
+
+/** MLA: the source with these schemas chosen (the order given): `schemas` the list, `schema` the text every request sends.
+ * None chosen: both empty, and Find keys waits (SC1). */
+export function chooseSchemas<T extends { schema?: string; schemas?: string[] }>(source: T, schemas: string[]): T & { schema: string } {
+  const list = cleanSchemas(schemas);
+  return list.length > 1 ? { ...source, schema: list.join(SCHEMA_SEP), schemas: list } : oneSchema(source, list[0] ?? "");
+}
+
+/** MLA: the source's schemas as a list: `schemas` when kept, else the parts of `schema` (one schema: [schema]). */
+export function schemasOf(source: { schema?: string; schemas?: string[] } | undefined): string[] {
+  if (!source) return [];
+  const listed = cleanSchemas(source.schemas);
+  return listed.length ? listed : schemaParts(source.schema);
+}
+
+/** MLA: a default name part for the schemas, "sap_crm" for "sap+crm" (an item name never holds "+"; multi_schema.slug). */
+export function schemaSlug(schema: string | undefined | null): string {
+  const p = schemaParts(schema);
+  return p.length > 1 ? p.join("_") : String(schema ?? "");
+}
+
+/** MLA: the schemas in words for a sentence: "sap", or "sap and crm" (never "sap+crm"). */
+export function schemaWords(schema: string | undefined | null): string {
+  const p = schemaParts(schema);
+  return p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p[p.length - 1]}` : String(schema ?? "");
 }
 
 export function migrate(def: ModelDefinition): ModelDefinition {

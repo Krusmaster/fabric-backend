@@ -32,7 +32,9 @@ from __future__ import annotations
 
 import re
 
+from .multi_schema import source_object as _so, schema_words as _sw
 from .evidence import qi
+from .multi_schema import qt as _qt
 from .infer import Plan
 
 TOPIC_PREFIX = "krusgraph-"                 # Krusgraph writes and replaces only topic files with this prefix
@@ -134,7 +136,7 @@ def evidence_line(v: dict | None, target: str) -> str:
 def _table_lines(plan: Plan, t, schema: str, refs: dict, names: dict, entries: dict, personal: dict) -> list[str]:
     key, rule = plan.keys.get(t.name, ([], "K3"))
     entry = entries.get(names.get(t.name, ""), {})
-    head = f"- `{schema}.{t.name}`"
+    head = f"- `{_so(schema, t.name)}`"
     if entry.get("en"):
         head += f" ({names[t.name]}: {entry['en']})"
     head += (f": one row per {' + '.join(key)} (key rule {plan.label(rule)})." if key else
@@ -300,8 +302,8 @@ def templates(plan: Plan, schema: str, safe: list[dict], validation: dict | None
         sql = "\n".join([f"-- Template from the checked join {e['on']} (rule {plan.label(r.rule)}; {evidence_line(v, r.target)}).",
                          *_filter_comments(plan, r.source, "t", r.target, list(r.target_cols), safe, list(delta)),
                          f"SELECT TOP ({TOP}) {group}, COUNT_BIG(*) AS {count}",
-                         f"FROM {qi(schema)}.{qi(r.source)} AS s",
-                         f"JOIN {qi(schema)}.{qi(r.target)} AS t ON {on}",
+                         f"FROM {_qt(schema, r.source, qi)} AS s",
+                         f"JOIN {_qt(schema, r.target, qi)} AS t ON {on}",
                          f"GROUP BY {group}",
                          f"ORDER BY {count} DESC"])
         out.append({"question": q, "query": sql, "from": f"checked join {r.source} -> {r.target}",

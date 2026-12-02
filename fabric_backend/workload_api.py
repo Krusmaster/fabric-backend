@@ -95,6 +95,7 @@ from datetime import datetime, timezone
 import sys
 import time
 
+from .multi_schema import slug as _slug
 from .deploy import list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 
 PREFIX = "/workload/v1"
@@ -204,11 +205,31 @@ def _text(body: dict, key: str, default: str | None = None, limit: int = 200) ->
     return v.strip()
 
 
+def _schema_text(body: dict) -> str:
+    """The schema, as before (at most 128 characters), or MLA's several schemas of one lakehouse, `sap+crm`: at most
+    MAX_PARTS, each a lakehouse schema name (letters, digits and _; Learn, "What are lakehouse schemas?"), repeats
+    dropped, joined by "+" in the order sent."""
+    from . import multi_schema as M
+    raw = body.get("schema", "dbo")
+    if not (isinstance(raw, str) and M.is_multi(raw)):
+        return _text(body, "schema", "dbo", 128)
+    if len(raw) > 1024:
+        raise BadRequest("'schema' is at most 1024 characters: the schemas joined by '+'")
+    names = M.parts(raw)
+    if len(names) > M.MAX_PARTS:
+        raise BadRequest(f"'schema': at most {M.MAX_PARTS} schemas in one plan; got {len(names)}")
+    bad = [n for n in names if not M.NAME.match(n)]
+    if bad:
+        raise BadRequest("'schema': a lakehouse schema name holds letters, digits and underscores only; not "
+                         + ", ".join(repr(b) for b in bad))
+    return M.SEP.join(names)
+
+
 def _source(body: dict) -> dict:
     """workspace and source as ids (what the editor's lakehouse picker gives), source_name for the review file. CSN2:
     csn_path, a CSN file or folder under the lakehouse's Files (default Files/krusgraph/csn/ when it is there)."""
     out = {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
-           "source_name": _text(body, "source_name", body.get("source")), "schema": _text(body, "schema", "dbo", 128)}
+           "source_name": _text(body, "source_name", body.get("source")), "schema": _schema_text(body)}
     if body.get("csn_path") not in (None, ""):
         from .csn_onelake import clean_path
         try:
@@ -763,8 +784,10 @@ def apply_review(plan, review: dict):
     """The plan with what the person rejected left out: a rejected relationship, and a rejected key (its table then has
     no key, so nothing can point at it). Returns (plan, left_out) where left_out lists what was taken out and why."""
     from dataclasses import replace
+    from . import multi_schema
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
+    checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
     no_key = {t for t in plan.keys if key_id(t) in rejected}
     left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
     keep = []
@@ -772,6 +795,11 @@ def apply_review(plan, review: dict):
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+        elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
+            # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
+                         "because": "a link across two schemas is built only after Check against the rows passed"
+                                    + (" (it failed)" if checks.get(rid) == "failed" else "")})
         elif r.target in no_key:
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
                          "because": f"the key of {r.target} was rejected"})
@@ -830,9 +858,16 @@ def map_of(rv: dict) -> dict | None:
     if not m:
         return None
     checks = {it["table"]: (it.get("check") or {}).get("status") or "not_checked" for it in rv["items"] if it["type"] == "key"}
+    from . import multi_schema
+    schema = str((rv.get("source") or {}).get("schema") or "")
     for t in m["tables"]:
         if t["name"] in checks:
             t["key_check"] = checks[t["name"]]
+        if multi_schema.is_multi(schema):                          # MLA: the map groups a combined plan's tables by schema
+            t["schema"] = multi_schema.part_of(schema, t["name"]) or ""
+    if multi_schema.is_multi(schema):
+        order = {p.lower(): i for i, p in enumerate(multi_schema.parts(schema))}
+        m["tables"].sort(key=lambda t: (order.get(t["schema"].lower(), len(order)), t["name"].lower()))
     return m
 
 
@@ -2021,7 +2056,7 @@ def _names(o: dict, chosen: dict, schema: str) -> list[tuple[str, str]]:
     """(item type, name) of every item an output writes; the pipeline writes its three notebooks too."""
     if o["kind"] != "pipeline":
         return [(KINDS[o["kind"]]["type"], o["name"])]
-    silver, gold = chosen.get("silver_notebook") or f"silver_{schema}", chosen.get("gold_views") or f"gold_{schema}"
+    silver, gold = chosen.get("silver_notebook") or f"silver_{_slug(schema)}", chosen.get("gold_views") or f"gold_{_slug(schema)}"
     return [("DataPipeline", o["name"]), ("Notebook", silver), ("Notebook", gold), ("Notebook", f"{o['name']}_check")]
 
 
@@ -2997,6 +3032,9 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
     from . import data_flow, server as S
     if not set(chosen) & set(data_flow.FLOW_KINDS):
         return None
+    from . import multi_schema
+    p = multi_schema.flatten(p)                                    # MLA: drawn with the names the build gives the tables
+    words = multi_schema.schema_words(req["schema"]).split(" ", 1)[1]
     _, info = S._source_inputs(req["workspace"], req["source"], req["schema"], keys, confirmed, None)   # the build's own read
     info, refusal = S._write_info(info, "The data flow")           # n201: a read-only source flows into the target lakehouse
     if refusal:
@@ -3012,12 +3050,12 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
     for c in cards:
         if c["output"] not in data_flow.ON_SOURCE + ("report",) or c.get("refusal"):
             continue
-        reads = f"reads the source tables in {req['schema']} (bronze) directly"
+        reads = f"reads the source tables in {words} (bronze) directly"
         if "gold_views" in chosen:                                 # n179: said plainly when gold views are built in the same run
             reads += ", not the gold views built in this run"
         lay = agent_layer(c, req) if c["output"] == "data_agent" else None
         if lay:                                                    # W1/W4: what the agent reads, from the recorded build
-            reads = agent_layer_line(lay, req["schema"])
+            reads = agent_layer_line(lay, words)
         it = {"output": c["output"], "label": c["label"], "name": c["name"], "reads": reads}
         if lay:
             it.update(layer_first=lay["layer"], fallback=bool(lay.get("fallback")))
@@ -3034,7 +3072,7 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
         items.append(it)
     names = None
     if "pipeline" in chosen:
-        names = (chosen.get("silver_notebook") or f"silver_{req['schema']}", chosen.get("gold_views") or f"gold_{req['schema']}",
+        names = (chosen.get("silver_notebook") or f"silver_{_slug(req['schema'])}", chosen.get("gold_views") or f"gold_{_slug(req['schema'])}",
                  f"{chosen['pipeline']}_check")
     out = data_flow.flow(p, info, chosen, pipeline_names=names, items=items, gold_schema=(gold_at or {}).get("gold_schema", "gold"),
                          silver_schema=(gold_at or {}).get("silver_schema", "silver"), dimensions=gold_at is not None)

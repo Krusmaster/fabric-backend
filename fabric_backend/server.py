@@ -2184,6 +2184,7 @@ def _source_inputs(workspace, source, schema, keys, confirmed, ctx):
     database name the endpoint opens, and whether the lakehouse was created with schemas."""
     p, item, headers = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
+    p = _multi_schema.flatten(p)                               # MLA: "sap.Customer" is built as sap_Customer
     workspace_id = _workspace_id(workspace, headers)
     return p, dict(workspace_id=workspace_id, item_id=item.get("id", ""), item_name=item.get("displayName") or source,
                    item_kind=item.get("type", "Lakehouse"), schema=p.schema.schema, sql_endpoint=item.get("sql_host") or "",
@@ -4033,7 +4034,7 @@ def _layer_words(spec: dict, layer: str) -> str:
             f"({'gold views: one wide view per fact table' if first['layer'] == 'gold' else 'cleaned, keys and links held'}), ")
     if not any(x.get("layer") == "source" for x in spec["layers"]):   # W4: a layer in another lakehouse has no fallback
         return head + "once they are in the lakehouse; the source tables are not in that lakehouse, so it never reads them. Never two layers at once."
-    return head + f"when they are in the lakehouse; otherwise the source tables in {spec['schema']}. Never two layers at once."
+    return head + f"when they are in the lakehouse; otherwise the source tables in {_multi_schema.schema_words(spec['schema']).split(' ', 1)[1]}. Never two layers at once."
 
 
 # DA2: what a person reads in the dry run and after Create (docs/DATA-AGENT-TOPICS-TEMPLATES.md)
@@ -4468,7 +4469,7 @@ def silver_notebook_draft(workspace: _p.Workspace, source: _p.Source, schema: _p
     p, info, spec, refusal = _silver(workspace, source, schema, silver_schema, order_by, keys, confirmed, tables, ctx, show_personal_data, fixes)
     if refusal:
         return refusal
-    return json.dumps(_silver_answer(p, info, spec, f"silver_{schema}"), indent=2)
+    return json.dumps(_silver_answer(p, info, spec, f"silver_{_multi_schema.slug(schema)}"), indent=2)
 
 
 @mcp.tool(title="Create or update the silver-tables notebook in Fabric (dry run by default)", annotations=WRITE)
@@ -4636,7 +4637,7 @@ def gold_views_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Sche
     p, info, spec, refusal = _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed, tables, show_personal_data, ctx)
     if refusal:
         return refusal
-    return _bounded(_gold_answer(p, info, spec, f"gold_{schema}"), MAX_RESULT_CHARS)
+    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE)
@@ -4738,7 +4739,7 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name or f"drift_monitor_{schema}", at, time_zone, library_ref)
+    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref)
     return _bounded(out, MAX_RESULT_CHARS)
 
 
@@ -4844,7 +4845,7 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
     from . import silver as _silver_mod, gold as _gold_mod, pipeline as _pipeline
     from .infer import PlanInputError
     label = f"{(info.get('read_from') or {}).get('item_name') or info['item_name']}.{schema}"   # n201: the source, not the target
-    silver_name, gold_name, check = silver_name or f"silver_{schema}", gold_name or f"gold_{schema}", f"{name}_check"
+    silver_name, gold_name, check = silver_name or f"silver_{_multi_schema.slug(schema)}", gold_name or f"gold_{_multi_schema.slug(schema)}", f"{name}_check"
     if len({silver_name, gold_name, check}) < 3:
         raise PlanInputError("silver_name, gold_name and <name>_check must be three different notebook names")
     gi = gold_info or info                                     # SM6: the gold views and the check in the gold lakehouse
@@ -5154,8 +5155,8 @@ def export_item_definitions(workspace: _p.Workspace, source: _p.Source, schema: 
         finally:
             getattr(execute, "close", lambda: None)()
     names = {**{"create_backend": f"{info['item_name']}_api", "create_semantic_model": f"{info['item_name']}_model",
-                "create_silver_notebook": f"silver_{schema}", "create_drift_monitor": f"drift_monitor_{schema}",
-                "create_gold_views": f"gold_{schema}", "pipeline": f"pipeline_{schema}"}, **(names or {})}
+                "create_silver_notebook": f"silver_{_multi_schema.slug(schema)}", "create_drift_monitor": f"drift_monitor_{_multi_schema.slug(schema)}",
+                "create_gold_views": f"gold_{_multi_schema.slug(schema)}", "pipeline": f"pipeline_{_multi_schema.slug(schema)}"}, **(names or {})}
     lakehouse = info["item_kind"] == "Lakehouse"
     files: dict[str, str] = {}
     entries, notes, skipped, made = [], [], [], []
@@ -5880,7 +5881,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     else:
                         from . import pipeline as _pipeline_mod
                         label = f"{info['item_name']}.{schema}"
-                        step_names = (ran[0] if known else f"silver_{schema}", ran[1] if known else f"gold_{schema}", f"{shown}_check")
+                        step_names = (ran[0] if known else f"silver_{_multi_schema.slug(schema)}", ran[1] if known else f"gold_{_multi_schema.slug(schema)}", f"{shown}_check")
                         expected = _pipeline_mod.pipeline_content(*step_names, label, ids={n: n for n in step_names}, workspace_id=ws)
                         build = None
                     cmp = _verify.compare_pipeline(expected, content, None, names, notebooks_known=known)
