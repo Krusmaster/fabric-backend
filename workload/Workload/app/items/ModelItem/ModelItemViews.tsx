@@ -761,7 +761,23 @@ export function OutputsView(props: {
   // U1: not for the suggested set itself, so its ticks under the fold are counted on the summary, not all shown
   const pipeOn = !!props.choices.find((x) => x.type === "pipeline")?.enabled;
   const suggested = isSuggestedSet(props.choices.filter((c) => c.enabled).map((c) => c.type));
-  const openMore = !suggested && more.some((k) => props.choices.find((x) => x.type === k.kind)?.enabled && !(pipeOn && (PIPELINE_PARTS as readonly string[]).includes(k.kind)));
+  // AG2: which outputs under the fold are ticked on their own (not as the pipeline's notebooks), as one key
+  const extraTicked = more.filter((k) => props.choices.find((x) => x.type === k.kind)?.enabled
+    && !(pipeOn && (PIPELINE_PARTS as readonly string[]).includes(k.kind))).map((k) => k.kind);
+  const openMore = !suggested && extraTicked.length > 0;
+  // AG2 (seen live in the Change drawer): the fold followed `openMore` on every render, so unticking the data agent (the
+  // set no longer the suggested one) opened it with six more cards, and ticking it again closed it, which made the drawer
+  // jump. Now the fold is the person's: it opens as before when the view opens, and afterwards only when an output under
+  // it is ticked from outside (a next step); a tick or untick here never opens or closes it.
+  const [moreOpen, setMoreOpen] = React.useState(openMore);
+  const extraKey = extraTicked.join(",");
+  const lastExtra = React.useRef(extraTicked);
+  React.useEffect(() => {
+    const before = lastExtra.current;
+    lastExtra.current = extraTicked;
+    if (openMore && extraTicked.some((k) => !before.includes(k))) setMoreOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extraKey]);
   const card = (k: KindInfo) => {
           const c = props.choices.find((x) => x.type === k.kind);
           if (!c) return null;
@@ -841,7 +857,8 @@ export function OutputsView(props: {
         {main.map(card)}
       </div>
       {/* SM3: the other six outputs, the data product and the suggested products under one fold */}
-      <details className="kg-more-outputs" open={openMore || undefined}>
+      <details className="kg-more-outputs" open={moreOpen}
+        onToggle={(e) => { const open = (e.currentTarget as HTMLDetailsElement).open; if (open !== moreOpen) setMoreOpen(open); }}>
         <summary>More outputs{moreTicked ? ` (${moreTicked} ticked)` : ""}</summary>
       <div className="krusgraph-outputs">
         {more.map(card)}
