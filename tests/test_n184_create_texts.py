@@ -65,7 +65,7 @@ def test_a_pipeline_that_did_not_exist_says_created_though_its_notebooks_do(make
 
 @pytest.mark.parametrize("existing,would", [
     ({"Notebook:demo_lh_silver": "s1", "Notebook:demo_lh_gold": "g1"}, "create"),             # the founder's fresh workspace
-    ({"DataPipeline:demo_lh_pipeline": "p1", "Notebook:demo_lh_silver": "s1"}, "update"),       # this Model built it before
+    ({"DataPipeline:demo_lh_pipeline": "p1", "Notebook:demo_lh_silver": "s1"}, "update"),       # this Krusgraph item built it before
 ])
 def test_only_the_pipeline_item_itself_decides_updated(monkeypatch, existing, would):
     monkeypatch.setattr(server, "_find_item", lambda ws, name, headers, typ: existing.get(f"{typ}:{name}"))

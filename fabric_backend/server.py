@@ -159,7 +159,7 @@ _PLAN_SCOPE = contextvars.ContextVar("krusgraph_plan_scope", default=None)
 # n185: the Model editor's create_pipeline call: no wait for the run (the editor reads it on its own, so no other card
 # waits) and the schedule ids outputs.json records as Krusgraph's. None for an MCP call: wait up to two minutes.
 PIPELINE_JOBS = contextvars.ContextVar("krusgraph_pipeline_jobs", default=None)
-# DPM1: set by the Krusgraph Model's build when it has gold views and a semantic model ({silver_schema, gold_schema,
+# DPM1: set by the Krusgraph item's build when it has gold views and a semantic model ({silver_schema, gold_schema,
 # target_lakehouse, gold_lakehouse}): the gold notebook adds the dimension views, and the model reads the gold views,
 # grouped by data product (semantic_model.draft_on_gold). Not a tool argument: the tools' signatures stay as they are.
 MODEL_ON_GOLD = contextvars.ContextVar("krusgraph_model_on_gold", default=None)
@@ -4164,10 +4164,10 @@ NOTEBOOK_SPEC = ("microsoft/fabric-rest-api-specs notebook/swagger.json: Items_C
 
 
 # n201: the lakehouse a build writes to when its source is read-only (a mirrored database, a warehouse, a SQL database).
-# The Krusgraph Model sets it for its build (workload_api.run_build_many): {"lakehouse": id or name, or None for the
+# The Krusgraph item sets it for its build (workload_api.run_build_many): {"lakehouse": id or name, or None for the
 # default, the first lakehouse of the workspace}. The MCP tools leave it unset and refuse a read-only source as before.
 WRITE_TARGET = contextvars.ContextVar("krusgraph_write_target", default=None)
-# n221: the workspace the Krusgraph Model builds in (its own by default) when that is not the source's: every item is
+# n221: the workspace the Krusgraph item builds in (its own by default) when that is not the source's: every item is
 # created there, silver and gold go to a lakehouse there and the source is read across workspaces (_write_info). The
 # Model sets it for its build (workload_api.run_build_many) with WRITE_TARGET {"lakehouse", "create", "workspace_name"};
 # the MCP tools leave it unset and build in the source's workspace as before.
@@ -4882,7 +4882,7 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
 # pipeline card and in the finish: the editor lists the pipeline answer's steps.
 PIPELINE_HEALTH_STEPS = (
     "Health: every run adds one row per check to krusgraph.health (names, rules, statuses and counts, never a row value); "
-    "the Krusgraph Model item reads it and shows one health word per data product.",
+    "the Krusgraph item reads it and shows one health word per data product.",
     "Drift: the silver notebook first compares the source with the plan it was built from; a source table or a used column "
     "gone stops the run before anything is written, anything else is recorded and the run goes on.",
     "Alert in Teams (optional): put the address of a Teams workflow or Power Automate HTTP trigger in an Azure Key Vault "
@@ -5458,7 +5458,7 @@ def _verify_model_basis(p, info: dict, workspace, source, schema, keys, confirme
             f"Compared with the dry run on the plan's tables in {info.get('item_name')} ({schema}).", "")
 
 
-# W5 (Gustav's tenant test, 24 November 2026, after W4): the Krusgraph Model's Create builds silver and the check on the
+# W5 (Gustav's tenant test, 24 November 2026, after W4): the Krusgraph item's Create builds silver and the check on the
 # keys its row check passed (workload_api.checked_keys: silver removes duplicates on them, the check enforces them), and
 # verify_build rebuilt the dry run without that result, so those keys came out as guessed (not_enforced) and the silver
 # and check notebooks read as "differs" with nothing changed in Fabric. The dry run is now rebuilt on the same key checks:
@@ -5474,15 +5474,15 @@ def _guessed_keys(p) -> dict:
 
 
 def _recorded_key_checks(listings: list[tuple[str, list[dict]]], built_ids: set[str], headers: dict, reading) -> dict | None:
-    """W5: the key checks of the Krusgraph Model whose outputs.json lists one of the built items: {"model", "keys"} with
+    """W5: the key checks of the Krusgraph item whose outputs.json lists one of the built items: {"model", "keys"} with
     keys as workload_api.checked_keys gives them from its review.json; None when no Model records these items. Reads
-    only (getDefinition of each Krusgraph Model in the build's and the source's workspace)."""
+    only (getDefinition of each Krusgraph item in the build's and the source's workspace)."""
     from . import product_life as _life, review as _review, workload_api as _wl
     for ws, listed in listings:
         for it in listed:
             if not _life.MODEL_TYPES.match(str(it.get("type") or "")):
                 continue
-            reading(f"reading the Krusgraph Model {it.get('displayName')}")
+            reading(f"reading the Krusgraph item {it.get('displayName')}")
             try:
                 parts = _item_definition_parts(ws, "items", it["id"], headers)
                 outputs = json.loads(parts.get("outputs.json") or "{}")
@@ -5559,7 +5559,7 @@ def _verify_built(workspace, source, items, schema, keys, confirmed, tables, ctx
 
 
 def _verify_ref(v) -> dict | None:
-    """AP3b: one item verify_build is given: a name, an id, or {id, name} as a Krusgraph Model recorded it at Create.
+    """AP3b: one item verify_build is given: a name, an id, or {id, name} as a Krusgraph item recorded it at Create.
     {id, name} (either may be empty), or None when it is none of these."""
     from .workload_api import _GUID
     if isinstance(v, str) and v.strip():
@@ -5582,7 +5582,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     unknown = [k for k in items if k not in VERIFY_ORDER]
     if unknown or not all(_verify_ref(v) for v in items.values()):
         raise PlanInputError("items: {kind: name} with kinds " + ", ".join(VERIFY_ORDER) + (f"; not known: {', '.join(map(str, unknown))}" if unknown else ""))
-    # AP3b (the founder's live run of 25 November 2026): a Krusgraph Model hands in what it recorded at Create, {id, name};
+    # AP3b (the founder's live run of 25 November 2026): a Krusgraph item hands in what it recorded at Create, {id, name};
     # a name given to the tool may be an id too. An item is looked up by its id when there is one, and every line names
     # it by its display name in Fabric, else by the name recorded at Create, never by its id alone.
     refs = {k: _verify_ref(items[k]) for k in VERIFY_ORDER if k in items}
@@ -5680,7 +5680,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     # these items recorded; "unknown" leaves the recount to the pipeline's notebooks below
     keys_basis = {"how": "plan", "said": "the plan's own keys (no key check recorded)"}
     if key_checks is not None:
-        keys_basis = {"how": "recorded", "said": "the key checks of this Model's review"}
+        keys_basis = {"how": "recorded", "said": "the key checks of this Krusgraph item's review"}
     elif {"pipeline", "semantic_model"} & set(items) and _guessed_keys(p):
         built_ids = {str(i["id"]).lower() for i in found_items.values() if i}
         listings = [(ws, listing)]
@@ -5695,9 +5695,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
             got = None
         if got is not None:
             key_checks = got["keys"]
-            keys_basis = {"how": "recorded", "said": f"the key checks the Krusgraph Model {got['model']} recorded at Create"}
+            keys_basis = {"how": "recorded", "said": f"the key checks the Krusgraph item {got['model']} recorded at Create"}
         else:
-            keys_basis = {"how": "unknown", "said": "the plan's own keys: no Krusgraph Model recorded the key checks Create used"}
+            keys_basis = {"how": "unknown", "said": "the plan's own keys: no Krusgraph item recorded the key checks Create used"}
     if key_checks:
         from dataclasses import replace as _replace
         p = _replace(p, checked_keys={**(getattr(p, "checked_keys", None) or {}), **key_checks})
@@ -5869,14 +5869,14 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                                 if not any(_verify.compare_notebook(n["content"], src)["differences"] for n, src in keyed(b2, plain)):
                                     build, notes, compare_src = b2, list(said2), plain
                                     key_note = (f"Keys counted again against the rows now ({len(counted)} unique and never NULL), "
-                                                "as no Krusgraph Model recorded the key checks Create used; the dates of the checks "
+                                                "as no Krusgraph item recorded the key checks Create used; the dates of the checks "
                                                 "are not compared.")
                                 else:
                                     why = "the dry run on the keys counted again against the rows now does not match it either"
                             if not key_note:
                                 keys_unknown = (f"{KEYS_UNKNOWN}: the notebook in Fabric enforces keys the plan only guessed, "
-                                                f"and no Krusgraph Model recorded the key checks Create used ({why}); run verify_build "
-                                                "from the Krusgraph Model that built it, or give the keys (keys=)")
+                                                f"and no Krusgraph item recorded the key checks Create used ({why}); run verify_build "
+                                                "from the Krusgraph item that built it, or give the keys (keys=)")
                         expected = _pipeline_content(build, {n["name"]: n["name"] for n in build["notebooks"]}, ws)
                     else:
                         from . import pipeline as _pipeline_mod

@@ -46,7 +46,7 @@ def ours(item: dict, created_ids: set[str]) -> bool:
 
 
 _ours = ours
-OURS_START = ("Data product ", "Data products ", "Krusgraph data product ", "Krusgraph data products ")   # W3: the Model item's own sentence
+OURS_START = ("Data product ", "Data products ", "Krusgraph data product ", "Krusgraph data products ")   # W3: the Krusgraph item's own sentence
 NOT_OURS_WHY = ("Krusgraph did not build {name}: its description and tags are its owner's, so nothing is written to it "
                 "unless you tick it")
 
@@ -153,8 +153,8 @@ def item_writes(workspace_id: str, item: dict, text, tag_names: list[str], tenan
 
 
 def model_writes(workspace_id: str, item: dict, texts) -> list[dict]:
-    """W3 (Gustav's run of 23 November 2026: the Krusgraph Model item kept Fabric's "Make this item more discoverable by
-    adding a description"): the Model item's own description, the data product it holds, with the same call as every
+    """W3 (Gustav's run of 23 November 2026: the Krusgraph item kept Fabric's "Make this item more discoverable by
+    adding a description"): the Krusgraph item's own description, the data product it holds, with the same call as every
     other description (Items - Update Item, PATCH .../items/{id}, which Item.ReadWrite.All covers for any item type the
     workspace lists, the workload's own included). A description only: no tags. A person's own first sentence is kept;
     Krusgraph's earlier sentence is replaced. Shown in the diff, written only with the dry run's confirm."""

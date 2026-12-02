@@ -86,7 +86,7 @@ customers can be covered, and then they ask Krusgraph the questions in this pack
 
 | Way of using it | What the customer depends on | Who runs it |
 | --- | --- | --- |
-| **Krusgraph for Fabric** (the workload, the item *Krusgraph Model* inside Microsoft Fabric), `https://workload.krusgraph.com` | A hosted engine called while a person has the item open; it reads metadata and counts and creates Fabric items the person chooses after a dry run | Kruse Consulting AB, on Microsoft Azure (Sweden Central) |
+| **Krusgraph for Fabric** (the workload, the item *Krusgraph* inside Microsoft Fabric), `https://workload.krusgraph.com` | A hosted engine called while a person has the item open; it reads metadata and counts and creates Fabric items the person chooses after a dry run | Kruse Consulting AB, on Microsoft Azure (Sweden Central) |
 | **Krusgraph for Claude** (the hosted MCP server), `https://krusgraph.com/mcp` | A hosted service the person's own AI client calls with the person's delegated sign-in | Kruse Consulting AB, on Microsoft Azure (Sweden Central) |
 | **Self-hosted** (the open-source code, MIT) | Software the customer deploys in its own Azure subscription with `deploy/krusgraph.sh` | The customer. Kruse Consulting AB runs nothing; it is the author of open-source software |
 

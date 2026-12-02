@@ -1,9 +1,9 @@
 """Round AP3: the caretaker in /app (fabric_backend/guided_care.py, the CARE route of guided_app.py). The read side and
 the build are AP1's and AP2's doubles (tests/ap1_support.py, tests/ap2_support.py: Entra, the synthetic SAP demo, the
 in-memory workspaces `demo` and `build`); tests/ap3_support.py adds Fabric's job list, Power BI's refresh history, the
-health table and a Krusgraph Model item.
+health table and a Krusgraph item.
 
-Checked: the data products are found from a Krusgraph Model's outputs.json and from this session's own Create; the
+Checked: the data products are found from a Krusgraph item's outputs.json and from this session's own Create; the
 report says each source's result with the source named (the last pipeline run, the health check, verify_build, the source
 against the plan) and a source that cannot be read says so without hiding the others; a failing pipeline, a red health
 check, drift and an unrefreshed model each lead to the right proposal, at most three, and a healthy product to none; a
@@ -144,7 +144,7 @@ def test_a_krusgraph_models_outputs_json_is_a_data_product(app, monkeypatch):
     fabric.add_model(s2.BUILD_WS, "empty_model", {"created": []}, {"displayName": "demo_lh", "schema": "dbo"}, run["run"]["rv"])
     ps = care(c, {"action": "products"}).json()["products"]
     assert [p["name"] for p in ps] == ["Sales orders"]                            # the session's build is the Model's: listed once
-    assert ps[0]["origin"] == "model" and "the Krusgraph Model sales_model in build" == ps[0]["from"]
+    assert ps[0]["origin"] == "model" and "the Krusgraph item sales_model in build" == ps[0]["from"]
     s3.health_rows(monkeypatch, [])                                               # no health table yet
     r = care(c, {"action": "report", "product": ps[0]["id"]}).json()
     assert {x["key"] for x in r["sections"]} == {"pipeline", "health", "verify", "drift"}

@@ -20,7 +20,7 @@ describe("F1: words a first user reads", () => {
 
   it("names the page after the item, not after the starter kit's sample", () => {
     const html = fs.readFileSync(path.resolve(__dirname, "../../index.html"), "utf-8");
-    expect(html).toContain("<title>Krusgraph Model</title>");
+    expect(html).toContain("<title>Krusgraph</title>");
     expect(html).not.toContain("Sample Workload");
   });
 

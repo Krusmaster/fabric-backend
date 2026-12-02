@@ -69,7 +69,7 @@ describe("the dry run's blocker", () => {
 
   it("a name taken: Create off, one line, Use free names", () => {
     const b = createBlocker(dry([card("graphql", { label: "API for GraphQL",
-      refusal: { error: "GraphQLApi 'shop_api' already exists in this workspace and was not built by this Krusgraph Model; nothing was written.", kind: "already_exists" } })]));
+      refusal: { error: "GraphQLApi 'shop_api' already exists in this workspace and was not built by this Krusgraph item; nothing was written.", kind: "already_exists" } })]));
     expect(b?.fix).toBe("free_names");
     expect(b?.button).toBe("Use free names");
     expect(b?.line.startsWith("Create is off: GraphQLApi 'shop_api' already exists")).toBe(true);

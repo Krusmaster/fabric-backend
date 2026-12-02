@@ -393,11 +393,11 @@ what to do. Every such answer carries a link to this section in its `hint`.
 Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself. Their answers use
 the same three fields.
 
-Two more that a first-time user of the Krusgraph Model item in Fabric can meet:
+Two more that a first-time user of the Krusgraph item in Fabric can meet:
 
 | You see | What happened | What to do |
 | --- | --- | --- |
-| Krusgraph Model keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
+| Krusgraph keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
 | `schema_ambiguous` | Two schemas in the lakehouse differ only by case (`Shop` and `shop`) | Type the schema exactly as one of the names the answer lists. A schema typed in another case than the only one that exists is read under the lakehouse's spelling, and the answer says which name was used (`schema_used`). |
 
 ## How it works
@@ -1093,10 +1093,10 @@ Fabric has no API for these yet, and the connector tells you when they are neede
 ## Krusgraph for Fabric
 
 <!-- figure:docs-film-krusgraph-for-fabric -->
-In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model. [Film](/static/media/krusgraph-docs-krusgraph-for-fabric.mp4). Made with AI. Synthetic data.
+In 43 seconds: the same engine as an item in Fabric, the Krusgraph item. [Film](/static/media/krusgraph-docs-krusgraph-for-fabric.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
-**Krusgraph for Fabric** is {{PRODUCT}} as an item inside Microsoft Fabric, the **Krusgraph Model**. It is the same
+**Krusgraph for Fabric** is {{PRODUCT}} as an item inside Microsoft Fabric, named **Krusgraph**. It is the same
 engine as Krusgraph for Claude, without a chat: you click through the review and the build in Fabric's own editor. It uses **no AI model**:
 the keys and links come from the engine's named rules, the checks count your rows, and nothing goes to an AI provider.
 A data agent it creates is Fabric's own item, and Fabric's AI answers there when someone asks it.
@@ -1106,9 +1106,9 @@ on request. A listing in Fabric's Workload Hub is planned and not available. Whi
 {{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
-### What the Krusgraph Model item does
+### What the Krusgraph item does
 
-You create it with **+ New item → Krusgraph Model** in a workspace on a Fabric capacity. Then, in order:
+You create it with **+ New item → Krusgraph** in a workspace on a Fabric capacity. Then, in order:
 
 1. **Choose a lakehouse and a schema.** The schema is picked from a list of the lakehouse's schemas, each with its
    number of tables.
@@ -1124,7 +1124,7 @@ You create it with **+ New item → Krusgraph Model** in a workspace on a Fabric
    product** over them. The App needs the tenant setting *Enable Fabric App Items (preview)*; Create makes the App item,
    and its pages and read-only connector come as a package you publish.
 6. **Dry run.** One card per output, made by that output's own tool, saying what it would create or update. Nothing is
-   written yet. An item of the same name that this Model did not build is never written over.
+   written yet. An item of the same name that this Krusgraph item did not build is never written over.
 7. **Create.** One output at a time, each card with its own result and **Open in Fabric**. The **data flow** is drawn:
    source tables, silver, gold and what is built on them; a box opens to show its code (the notebook cell, the SQL of
    a view, the pipeline step, the model's relationships and measures), exactly what was sent.
@@ -1171,7 +1171,7 @@ What the item already built is not suggested again.
 Today: ask for the pilot. Your administrator sends us your tenant id, turns on the tenant setting for workloads not
 validated by Microsoft, grants admin consent for the workload app once and allows two addresses through the network.
 The steps, in order, are on [Pilot in Microsoft Fabric](/pilot/fabric). After that anyone in the pilot creates a
-**Krusgraph Model** with **+ New item**.
+**Krusgraph** item with **+ New item**.
 
 - **Workload Hub listing:** planned, not available. Until then the item shows only in organisations in the pilot.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
@@ -1202,7 +1202,7 @@ TLS 1.2 or later) to:
 
 | Host | What it is for |
 | --- | --- |
-| `workload.krusgraph.com` | The Krusgraph Model editor in Fabric's frame, and the engine it calls, as the signed-in person |
+| `workload.krusgraph.com` | The Krusgraph editor in Fabric's frame, and the engine it calls, as the signed-in person |
 | `krusgraph.com` | The docs, help, privacy and terms pages the item links to |
 
 Both are hosted in Azure, Sweden Central. Fabric (`app.fabric.microsoft.com`) and Microsoft sign-in
@@ -1287,7 +1287,7 @@ tool or item without a word below is available; otherwise one of these plain wor
   monitor's schedule (`DataPipeline.Execute.All`), which is why `create_drift_monitor` has `schedule=false` by default.
 - **planned**: not available yet, such as the Claude plugin (see *For agents*).
 
-Krusgraph for Fabric, the Krusgraph Model item, is a pilot (preview): it creates a semantic model, a report, an
+Krusgraph for Fabric, the Krusgraph item, is a pilot (preview): it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
 covered by unit tests against test doubles of Fabric. {{PRODUCT}} is published in the official
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as
@@ -1414,14 +1414,14 @@ promised response time), or report a bug or a plan that came out wrong on
 
 | You see | What to do |
 | --- | --- |
-| Krusgraph Model keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
-| Krusgraph Model is not under + New item | Your organisation is not in the pilot yet, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Pilot in Microsoft Fabric](/pilot/fabric) has the steps. |
+| Krusgraph keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
+| Krusgraph is not under + New item | Your organisation is not in the pilot yet, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Pilot in Microsoft Fabric](/pilot/fabric) has the steps. |
 | "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the pilot's list yet. Nothing was read or changed. Write to us with the tenant id it shows. |
 | A card says `consent` | Your sign-in lacks the permission the card names. Your administrator adds it to the workload's Entra app and consents; the card lists the steps. Then reload the Fabric tab. |
 | The schema list is empty, or a schema shows "no tables" | The lakehouse has no tables in that schema, or you cannot read its SQL endpoint. Choose a schema with tables; when the list cannot be read, the editor says why and lets you type the name. |
 | `schema_ambiguous` | Two schemas differ only by case (`Shop` and `shop`). Type the one you mean exactly as listed. |
 | A card says "no answer yet" after Create | Fabric may still be creating it. Reopen the item in a minute and choose Create again: what was built is skipped. |
-| `already_exists` on a card | An item of that name exists and this Model did not build it. Choose another name. |
+| `already_exists` on a card | An item of that name exists and this Krusgraph item did not build it. Choose another name. |
 
 ## Answers
 

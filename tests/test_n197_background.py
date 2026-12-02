@@ -2,7 +2,7 @@
 
 The founder's live Create of 10 November 2026 built 7 of 9: the semantic model hit Fabric's long-running-operation wait,
 the report got "No answer from the Krusgraph engine after 230 s", on a phone five steps failed with "Failed to fetch",
-and an item Fabric finished after the wait (demo_lh_model4) was refused as "not built by this Krusgraph Model". Checked
+and an item Fabric finished after the wait (demo_lh_model4) was refused as "not built by this Krusgraph item". Checked
 here, with the Fabric doubles of tests/test_workload_create.py:
 
 - the operation store: start, progress, the answer kept in chunks, owner only, lost when the heartbeat stops, an item's
@@ -265,7 +265,7 @@ def test_an_item_recorded_as_pending_is_adopted_not_refused(make):
     s, _ = _step(client, priv, rv, {"kind": "semantic_model", "name": "demo_lh_model4"}, pending=pending)
     card = s["answer"]["outputs"][0]
     assert not card.get("refusal") and card["already_built"] and card["created"][0]["id"] == NEW_SM, card
-    # without the pending entry, an item of that name nobody recorded is still not taken for this Model's
+    # without the pending entry, an item of that name nobody recorded is still not taken for this Krusgraph item's
     plain = [{"id": "someone", "displayName": "theirs_model", "type": "SemanticModel", "description": "made by hand"}]
     client, fake, priv = make(Workspace(items=plain))
     rv = _review(client, priv)

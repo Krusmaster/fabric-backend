@@ -11,7 +11,7 @@ refreshed. It sends nothing. **Create does not use it yet** (see "What wiring Cr
 
 ```python
 from fabric_backend import schedules
-d = schedules.draft(outputs, timezone="UTC", time="02:00")   # outputs: a Krusgraph Model's outputs.json
+d = schedules.draft(outputs, timezone="UTC", time="02:00")   # outputs: a Krusgraph item's outputs.json
 schedules.preview(d)
 # ["Pipeline shop_pipeline runs daily at 02:00 UTC.",
 #  "Model shop_model refreshes after it, once the check has passed."]

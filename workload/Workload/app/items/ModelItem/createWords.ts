@@ -334,7 +334,7 @@ export const KEEP_UP_TO_DATE: string[] = [
   "When the data changes: the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric), " +
     "or run it yourself. The semantic model is Direct Lake, so it reads the new rows of the gold and silver tables " +
     "without being built again.",
-  "When tables or columns change, open this Krusgraph Model item again and choose “Check against the rows again”. " +
+  "When tables or columns change, open this Krusgraph item again and choose “Check against the rows again”. " +
     "Create then shows what is out of date, with Update or a new name on each card.",
 ];
 

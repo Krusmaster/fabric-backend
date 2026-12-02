@@ -16,7 +16,7 @@ state is marked **Unverified**.
    server, `/start`) or the workload's app (Fabric). Nothing about billing happens at consent.
 2. **First use starts the trial.** The first authenticated call from that organisation's Entra tenant id (`tid`) on
    either product starts one 30-day trial for the organisation, for both products: a tool call on the hosted MCP server,
-   or opening the Krusgraph Model item in Fabric (the editor calls `POST /workload/v1/access` when it opens). The trial
+   or opening the Krusgraph item in Fabric (the editor calls `POST /workload/v1/access` when it opens). The trial
    is one row in the table that already holds the Marketplace subscriptions (PartitionKey `trial`, RowKey the tenant
    id): `first_seen`, `trial_ends`, which product was first, the users' salted hashes (point 5) and the dates the
    founder's notices were sent. No names, no e-mail addresses, no object ids.
@@ -147,7 +147,7 @@ The closest honest options, best first:
 
 > **DRAFT.** Trial, subscription and notice.
 >
-> 1. Trial. The first use of the hosted service or of the Krusgraph Model item in Microsoft Fabric by a user of an
+> 1. Trial. The first use of the hosted service or of the Krusgraph item in Microsoft Fabric by a user of an
 >    organisation (identified by its Microsoft Entra tenant) starts one trial of 30 days for that organisation, on both.
 >    No payment is taken for the trial.
 > 2. After the trial. Without an active subscription the service keeps reading, checking and showing dry runs, and does

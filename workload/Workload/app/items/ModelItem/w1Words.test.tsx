@@ -170,7 +170,7 @@ describe("W1 3: Suggested data products on the Decide step", () => {
     products: [P("customers", ["addresses", "customers", "order_items", "orders"]), P("products", ["categories", "products"])],
     unassigned: [{ table: "audit_log", reason: "no key: nothing to group it by" }], checked: false,
     from: "domain_draft's proposal (domains.propose_plan)",
-    note: "Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Model's outputs; a Fabric domain itself needs a Fabric administrator.",
+    note: "Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; a Fabric domain itself needs a Fabric administrator.",
   };
 
   it("plain words: no method names, every sentence closed", () => {

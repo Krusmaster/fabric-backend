@@ -17,7 +17,7 @@ export class EditorErrorBoundary extends React.Component<{ children: React.React
   }
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
-    console.error("Krusgraph Model editor:", error, info?.componentStack);
+    console.error("Krusgraph editor:", error, info?.componentStack);
   }
 
   render() {

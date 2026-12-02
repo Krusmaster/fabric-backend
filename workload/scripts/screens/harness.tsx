@@ -1,5 +1,5 @@
 /**
- * Screenshot harness: the Krusgraph Model editor's own view components (workload/Workload/app/items/ModelItem/) with the
+ * Screenshot harness: the Krusgraph editor's own view components (workload/Workload/app/items/ModelItem/) with the
  * engine's answers on seed.py's synthetic shop schema (fixtures/, written by build_fixtures.py). One view per URL hash:
  * #review, #outputs, #preview, #flow. FluentProvider with the app's theme as index.ui.tsx wraps the editor; mascots on;
  * every callback is a no-op. The fixed label above each view says the data is synthetic.
@@ -18,7 +18,7 @@ import outputs from "./fixtures/outputs.json";
 import preview from "./fixtures/preview.json";
 import flow from "./fixtures/flow.json";
 
-const LABEL = "Synthetic data (shop schema) — rendered from the Krusgraph Model editor's components";
+const LABEL = "Synthetic data (shop schema) — rendered from the Krusgraph editor's components";
 const none = () => undefined;
 
 function View({ name }: { name: string }) {

@@ -51,7 +51,7 @@
   }
 
   /* dbt-flow:start (n177; the dbt_schema card inlines this block, mcp_apps_build.dbt_flow_js) */
-  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph Model
+  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph item
   // draws its data flow (n174). Every box is folded; a click (or Enter/Space: it is a button) opens its SQL or YAML,
   // one box at a time, with what it reads; the model is dashed: dbt does not make it. Side by side where there is room,
   // one column under the other in a narrow chat.

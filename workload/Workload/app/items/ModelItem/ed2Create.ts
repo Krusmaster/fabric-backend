@@ -193,7 +193,7 @@ export function retryState(c: BuildCard): { can: boolean; why?: string } {
   if (c.status === "waiting" || c.status === "running" || !notBuilt(c)) return { can: false };
   if (isWaiting(c)) return { can: false, why: `Built by Fix and finish once ${SHORT[(c.refusal as { waiting_for?: OutputKind }).waiting_for ?? "silver_notebook"]} is built.` };
   const kind = c.refusal?.kind ?? c.answer?.kind;
-  if (kind === "already_exists") return { can: false, why: "Its name is taken by an item this Model did not build: choose another name on the Choose step." };
+  if (kind === "already_exists") return { can: false, why: "Its name is taken by an item this Krusgraph item did not build: choose another name on the Choose step." };
   if (kind === "consent") return { can: false, why: "It needs a permission first (the steps are on this card); Try again after that." };
   if (kind === "bad_request") return { can: false, why: "Change the choice this card names on the Choose step; then Fix and finish." };
   if (c.built_from && c.choices?.length) return { can: false };

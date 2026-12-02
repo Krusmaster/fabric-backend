@@ -1,4 +1,4 @@
-"""Round n201: the Krusgraph Model reads mirrored databases (SAP mirrored through SAP Datasphere among them), warehouses and
+"""Round n201: the Krusgraph item reads mirrored databases (SAP mirrored through SAP Datasphere among them), warehouses and
 SQL databases, and writes what it builds with Spark to a lakehouse the person picks.
 
 What Microsoft Learn says, read on 11 November 2026 from learn.microsoft.com (each page's ms.date):
@@ -126,7 +126,7 @@ def no_target_words(source_name: str, source_type: str, how: str, chosen: str | 
 
 
 # ------------------------------------------------------------------ n221: a build in another workspace ------------------
-# The Krusgraph Model builds in its own workspace by default, and its source may be a lakehouse of another workspace. Its
+# The Krusgraph item builds in its own workspace by default, and its source may be a lakehouse of another workspace. Its
 # silver notebook is attached to a lakehouse of the build's workspace (its default lakehouse: "if multiple lakehouse are
 # added into the notebook, make sure when Spark SQL is used, the target lakehouse and the current default lakehouse are
 # from the same workspace", Explore the lakehouse data with a notebook, learn.microsoft.com/fabric/data-engineering/
@@ -143,7 +143,7 @@ PLANNED_LAKEHOUSE = "<the lakehouse Create makes first>"
 
 
 def cross_target_words(target: dict, how: str, source_name: str, source_kind: str, workspace_name: str) -> str:
-    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph Model builds in"
+    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph item builds in"
     head = (f"The silver tables, the gold views and the pipeline's check are written to the lakehouse {target.get('displayName')} "
             f"in {where}")
     tail = {"chosen": " (your choice).",
@@ -158,7 +158,7 @@ def cross_target_words(target: dict, how: str, source_name: str, source_kind: st
 
 
 def no_cross_target_words(how: str, chosen: str | None, workspace_name: str) -> str:
-    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph Model builds in"
+    where = f"the workspace {workspace_name}" if workspace_name else "the workspace this Krusgraph item builds in"
     if how == "not_found":
         return (f"The lakehouse {chosen!r} is not a lakehouse of {where}; nothing was written. Choose a lakehouse of that "
                 "workspace under Lakehouse for silver and gold.")

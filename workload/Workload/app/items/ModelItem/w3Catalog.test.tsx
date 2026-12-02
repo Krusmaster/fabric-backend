@@ -6,7 +6,7 @@
 //   words beside it say exactly what is missing.
 // - After a write: Onto's cheer once (or the same words plain with the mascots off), the receipt compactly, and a button to
 //   the workspace with "find it in OneLake catalog" (no documented address opens the catalog at an item).
-// - The Krusgraph Model item's own description is one of the changes, named as this item.
+// - The Krusgraph item's own description is one of the changes, named as this item.
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -53,7 +53,7 @@ describe("the words", () => {
 
   it("summarise the writes in one short line and link to the list", () => {
     expect(seeChangesLabel(ANSWER)).toBe("See the 4 changes");
-    expect(gateSummary(ANSWER)).toBe("As you: 3 descriptions and tags on 1 item, this Krusgraph Model item's own description included, "
+    expect(gateSummary(ANSWER)).toBe("As you: 3 descriptions and tags on 1 item, this Krusgraph item's own description included, "
       + "each shown below with what is there now and what would be there.");
     expect(gateSummary({ ...ANSWER, diff: [] })).toBe("");                   // the words beside Write say it, once
   });
@@ -115,7 +115,7 @@ describe("the layout", () => {
     expect(order(write) < order(list) && order(list) < order(host.querySelector(".kg-catalog-files"))).toBe(true);
     expect(write.hasAttribute("disabled")).toBe(true);
     expect(host.querySelector("#kg-catalog-why")!.textContent).toBe("Tick that you checked the changes.");
-    expect(host.textContent).toContain("This Krusgraph Model item");       // the Model item's own row says what it is
+    expect(host.textContent).toContain("This Krusgraph item");       // the Krusgraph item's own row says what it is
     expect(host.textContent).toContain(MODEL_TEXT);
   });
 

@@ -8,7 +8,7 @@ and nothing calls this module yet (docs/SCHEDULES.md says what wiring Create nee
                                                   with the reason for the choice and the delegated scopes per call.
   preview(drafted)                                one sentence per schedule, at most 25 words, for the chain to show.
 
-`outputs` is a Krusgraph Model's outputs.json ({"created": [{type, id, name, workspace}], "removed": [...]}); an item
+`outputs` is a Krusgraph item's outputs.json ({"created": [{type, id, name, workspace}], "removed": [...]}); an item
 without an id gets a placeholder, so the draft can be shown before anything is created.
 
 What it rests on (Microsoft Learn, read 21 November 2026 for this round):

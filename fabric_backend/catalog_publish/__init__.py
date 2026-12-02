@@ -35,7 +35,7 @@ def _plural(n: int, one: str) -> str:
 
 
 def model_texts(products: list[dict], label: str, validation: dict | None, checked_on: str | None, built: list[str]) -> list[str]:
-    """W3: the Krusgraph Model item's description, longest first: "Krusgraph data product <name> over <source>: 6 of 6
+    """W3: the Krusgraph item's description, longest first: "Krusgraph data product <name> over <source>: 6 of 6
     keys unique, 5 of 5 links holding, checked <date>. Built: <items>." A link holds when the check found no orphan
     row. The same recorded counts as the Thinker line and the other descriptions; the list of built items is shortened
     to fit 256 characters, never the counts."""
@@ -69,11 +69,11 @@ def prepare(p, schema: str, workspace_id: str, items: list[dict], *, source: str
             tags_readable: bool = True, workspace_tags: list[dict] | None = None, include: set[str] | None = None,
             source_id: str | None = None, model_item: dict | None = None) -> dict:
     """The whole answer for one plan. `items`: the Fabric items the products live in, as read now
-    ({id, displayName, type, description, tags}); `created_ids`: the ones this Model (or tool) built; `tenant_tags`:
+    ({id, displayName, type, description, tags}); `created_ids`: the ones this Krusgraph item (or tool) built; `tenant_tags`:
     GET /v1/tags as read now; with tags_readable=False (List Tags needs Tag.Read.All, which the apps do not hold) the
     ids come from `workspace_tags`, the tags already on the workspace's items, and the rest go to the handover.
     WB10: `include`, ids of items Krusgraph did not build that the person ticked: only those are written to; the others
-    are offered, unticked, in `optional`. W3: `model_item`, the Krusgraph Model item as listed now ({id, displayName,
+    are offered, unticked, in `optional`. W3: `model_item`, the Krusgraph item as listed now ({id, displayName,
     type, description}): its description says which data product it holds and what it built (writes.model_writes)."""
     created_ids = set(created_ids or ())
     got = _cards.cards(p, schema, source, validation, checked_on, owners, names)

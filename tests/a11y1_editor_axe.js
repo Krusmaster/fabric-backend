@@ -1,4 +1,4 @@
-// A11Y1 (30 November 2026, backlog X-12): axe-core on the Krusgraph Model editor, in Chromium. Run by
+// A11Y1 (30 November 2026, backlog X-12): axe-core on the Krusgraph editor, in Chromium. Run by
 // tests/test_a11y1_axe.py.
 //
 //   node tests/a11y1_editor_axe.js <out dir> <python with the test extras> <axe.min.js> [chromium executable]
