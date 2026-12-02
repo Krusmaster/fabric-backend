@@ -44,7 +44,7 @@ OLD = {
     "/docs/build-from-a-plan/use-with-lovable": "Use with Lovable",
     "/docs/build-from-a-plan/databricks-draft-only": "Databricks (Draft only)",
     "/docs/krusgraph-for-fabric": "Krusgraph for Fabric",
-    "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does": "What the Krusgraph Model item does",
+    "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does": "What the Krusgraph item does",
     "/docs/krusgraph-for-fabric/next-steps-with-other-workloads": "Next steps with other workloads",
     "/docs/krusgraph-for-fabric/add-it-to-your-fabric": "Add it to your Fabric",
     "/docs/krusgraph-for-fabric/permissions-in-plain-words": "Permissions in plain words",

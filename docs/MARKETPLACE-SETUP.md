@@ -273,7 +273,7 @@ founder decides otherwise; switching back is the same keys set to `false` and `-
 
 | # | What the founder clicks | What success looks like |
 | --- | --- | --- |
-| 1 | In a test tenant without a subscription, open a Krusgraph Model item, pick a source, review, choose **Create** | A warning bar: "… needs a Krusgraph subscription …", the dry run still offered, and the link *Subscribe in Microsoft Marketplace* to the DEV offer. Nothing appears in the workspace |
+| 1 | In a test tenant without a subscription, open a Krusgraph item, pick a source, review, choose **Create** | A warning bar: "… needs a Krusgraph subscription …", the dry run still offered, and the link *Subscribe in Microsoft Marketplace* to the DEV offer. Nothing appears in the workspace |
 | 2 | **Dry run** in the same item | The dry run answers as usual: "Nothing was created or changed in Fabric." |
 | 3 | Open the DEV offer's preview link, **Get it now**, buy the plan in the test tenant | Marketplace sends the buyer to `/marketplace/landing`: the plan and the test tenant's id are shown |
 | 4 | **Activate** on the landing page | The log line `krusgraph.marketplace` shows `Subscribe` (or `activate`) with outcome ok; the table row for the tenant is `Subscribed` |

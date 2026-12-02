@@ -1,5 +1,5 @@
 """The dbt project's flow, drawn (round n177). The founder, 9 November 2026: the dbt step in the chat demo and the
-dbt_schema card draw the same flow as the Krusgraph Model's data flow (n174, data_flow.py): sources -> staging ->
+dbt_schema card draw the same flow as the Krusgraph item's data flow (n174, data_flow.py): sources -> staging ->
 marts -> model, the boxes folded, a click shows the box's SQL or YAML.
 
 Built from the files dbt_schema(project=true) writes and nothing else: a source table is a `source('…', '…')` a staging

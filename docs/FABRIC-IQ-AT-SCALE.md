@@ -316,7 +316,7 @@ Krusgraph's view, based on the public pages cited below.
 
 ### Krusgraph builds the data product on top
 
-The Krusgraph Model item is the data product's manifest: its sources, the checked keys and links, the outputs with
+The Krusgraph item is the data product's manifest: its sources, the checked keys and links, the outputs with
 their ids, and (to add, section 3.2 piece 2) owner, version and contract. From one checked plan it builds the semantic
 model, ontology, data agent, API and app. Fabric's catalog, domains, labels and Purview then govern those items as
 they govern any other.
@@ -356,7 +356,7 @@ Round n186. A design text, docs only, nothing implemented here. Written 10 Novem
 (the pieces) and section 6 (where Krusgraph fits). Every statement about Microsoft products rests on the public Learn
 pages already cited in section 6, or is marked Unverified.
 
-**Where we are.** From one checked plan the Krusgraph Model item creates silver and gold, a pipeline, a semantic model
+**Where we are.** From one checked plan the Krusgraph item creates silver and gold, a pipeline, a semantic model
 (refreshed once), a report, an API for GraphQL, an ontology, a data agent and an App (Rayfin, preview). For each output
 it keeps the plan id and the schema fingerprint in `outputs.json` (`workload_api.py`, `plan_mark()` and `created[].plan`).
 Its dry run already proposes domains: on the shop, `customers` (addresses, customers, order_items, orders) and
@@ -424,7 +424,7 @@ interfaces and which interfaces become inner links.
 
 #### The Fabric shape: one item per data product
 
-Recommendation: **one Krusgraph Model item per data product.** Reasons:
+Recommendation: **one Krusgraph item per data product.** Reasons:
 
 1. `outputs.json` already means "the items this Model built and may update". One product per item keeps that promise
    simple: Create and a later cleanup (section 3.2 piece 7) never touch another product's items.
@@ -438,7 +438,7 @@ Recommendation: **one Krusgraph Model item per data product.** Reasons:
 The cost: shared entities and the overview need to read more than one item. The overview (8.2) reads every Krusgraph
 Model item the user can open in the chosen workspaces, through their item definitions. No new item type is needed.
 
-How the split happens in the item: after the user accepts the domains, the item offers **Make one Krusgraph Model per
+How the split happens in the item: after the user accepts the domains, the item offers **Make one Krusgraph item per
 data product**. The current item keeps the first product. For each other product a new item is created in a workspace
 the user picks, with the same source, its own tables and the same plan id. The dry run lists these items before
 anything is made.
@@ -460,7 +460,7 @@ anything is made.
 | P2 | Accept, split and merge domains in the item | `domains.propose()` | M |
 | P3 | One namespace per product in the ontology | `ontology.py` (namespace parameter exists) | S |
 | P4 | Health line per product | `evidence.py`, `monitor.py` | M |
-| P5 | One item per product (Make one Krusgraph Model per data product) | none | M |
+| P5 | One item per product (Make one Krusgraph item per data product) | none | M |
 | P6 | Shared entities as bound copies, checked equal | none | M |
 
 ### 8.2 Visualisation in layers
@@ -615,7 +615,7 @@ rules, and Krusgraph for Claude.
 4. **Health per data product.** One line from the row check and the drift monitor: green, amber, red, in words and
    colour. Add the drift monitor as an optional output of the item. Engine and Workload, effort M.
 
-5. **One item per data product.** Add "Make one Krusgraph Model per data product": a dry run lists the new items and
+5. **One item per data product.** Add "Make one Krusgraph item per data product": a dry run lists the new items and
    their workspaces; Create makes them with the same source and plan id. Workload, effort M.
 
 6. **The overview and the breadcrumb.** Draw layer (a) from the products' `outputs.json`, with interface lines and

@@ -209,7 +209,7 @@ def test_the_editor_shows_the_item_icon_top_left():
     logo = app / "assets" / "krusgraph-item-icon.png"
     assert logo.read_bytes() == (IMAGES / "ModelItem_Icon.png").read_bytes()
     editor = (app / "items" / "ModelItem" / "ModelItemEditor.tsx").read_text(encoding="utf-8")
-    assert 'logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph Model"' in editor
+    assert 'logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph"' in editor
     ribbon = (app / "components" / "ItemEditor" / "Ribbon.tsx").read_text(encoding="utf-8")
     left = ribbon.index('<div className="ribbon-header__left">')
     assert ribbon.index('<div className="ribbon-logo">', left) < ribbon.index("isDetailView ?", left)

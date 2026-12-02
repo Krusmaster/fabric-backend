@@ -1,4 +1,4 @@
-// n221, item 1: where the Krusgraph Model builds. The founder's live test of 11 November 2026: a new Model item in the
+// n221, item 1: where the Krusgraph item builds. The founder's live test of 11 November 2026: a new Model item in the
 // workspace demo_Sandvik read demo_lh of the workspace demo and the dry run linked to demo_lh_silver ... in demo.
 import { describe, expect, it } from "vitest";
 import {
@@ -15,7 +15,7 @@ import { previewLine } from "./buildWords";
 import type { SourceDefinition } from "./ModelItemDefinition";
 
 const DEMO = "11111111-1111-1111-1111-111111111111";      // the source's workspace (demo)
-const SANDVIK = "22222222-2222-2222-2222-222222222222";   // the Model item's own, new workspace (demo_Sandvik)
+const SANDVIK = "22222222-2222-2222-2222-222222222222";   // the Krusgraph item's own, new workspace (demo_Sandvik)
 const LH = "33333333-3333-3333-3333-333333333333";
 
 const source = (patch: Partial<SourceDefinition> = {}): SourceDefinition => ({

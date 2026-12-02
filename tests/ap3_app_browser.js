@@ -1,5 +1,5 @@
 // AP3: the caretaker at /app in Chromium (tests/test_ap3_care_browser.py runs the hosted app on localhost with the
-// synthetic SAP demo, an in-memory Fabric that already holds a data product a Krusgraph Model built, and the doubles of
+// synthetic SAP demo, an in-memory Fabric that already holds a data product a Krusgraph item built, and the doubles of
 // tests/ap3_support.py). Signed in the way AP1's test does it, then: the "Since last time" report, Re-check the links,
 // Run the pipeline once (its preview, the confirm dialog, Yes) and Update the build in place (AP2's dry run).
 //

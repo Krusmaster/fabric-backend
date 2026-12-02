@@ -117,7 +117,7 @@ export const LEFTOVERS: LeftoversAnswer = {
 
 export const LEFTOVERS_UNREAD: LeftoversAnswer = {
   unread_models: ["their_model"],
-  leftovers: LEFTOVERS.leftovers.map((x) => ({ ...x, delete_ok: false, why: "Another Krusgraph Model (their_model) could not be read, so this item may be one of its outputs." })),
+  leftovers: LEFTOVERS.leftovers.map((x) => ({ ...x, delete_ok: false, why: "Another Krusgraph item (their_model) could not be read, so this item may be one of its outputs." })),
 };
 
 export const FRESH: OutputsDefinition = { version: 1, outputs: [], created: [made(IDS.silver, "Notebook", "silver_shop", "silver_notebook")] };

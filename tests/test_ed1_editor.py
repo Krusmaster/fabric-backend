@@ -1,4 +1,4 @@
-"""Round ED1: Gustav's test of the Krusgraph Model item in the Fabric editor, 21 November 2026 (shop_lh / shop).
+"""Round ED1: Gustav's test of the Krusgraph item in the Fabric editor, 21 November 2026 (shop_lh / shop).
 
 1. Every output card on the Choose step showed a broken image beside its title. The icons are Microsoft's files from the
    pinned npm package (fabricIcons.json); since ED1 the production build carries each one, byte for byte, as a data: URL,

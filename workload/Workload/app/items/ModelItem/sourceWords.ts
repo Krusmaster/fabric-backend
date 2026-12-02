@@ -1,5 +1,5 @@
 /**
- * n201: the sources the Krusgraph Model reads and the words around them. A lakehouse, a warehouse, a SQL database or a
+ * n201: the sources the Krusgraph item reads and the words around them. A lakehouse, a warehouse, a SQL database or a
  * mirrored database (Azure SQL, SQL Server, Snowflake, SAP via SAP Datasphere, open mirroring...): the review and the
  * check read its SQL analytics endpoint, read-only, as before. Everything but a lakehouse is read-only, so the silver
  * notebook, the gold views and the pipeline's check are written to a lakehouse the person picks (Target lakehouse),

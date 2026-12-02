@@ -409,7 +409,7 @@ Searching for items in Fabric is supported through the top search bar.
 
 [X] Not supported
 
-> As the template marks it [H1]; not tested for Krusgraph Model items.
+> As the template marks it [H1]; not tested for Krusgraph items.
 
 ### Security / Compliance Requirements
 
@@ -534,7 +534,7 @@ and ongoing feature enhancements.
 
 > **Not tested; founder to confirm.** The item definition is designed for Git: four small JSON parts, each with a
 > version field so an older definition restored from Git can be read and migrated, and no token or row value in them
-> (`ModelItemDefinition.ts`). Whether Fabric Git integration and deployment pipelines carry a Krusgraph Model item has
+> (`ModelItemDefinition.ts`). Whether Fabric Git integration and deployment pipelines carry a Krusgraph item has
 > not been tried.
 
 #### CI/CD (Continuous Integration / Continuous Deployment)
@@ -580,7 +580,7 @@ Data Item, show up in the Data Hub as well.
 
 [X] Not Supported
 
-> The Krusgraph Model is not a data item; the items it builds (semantic model, API for GraphQL and others) are Fabric's own
+> The Krusgraph item is not a data item; the items it builds (semantic model, API for GraphQL and others) are Fabric's own
 > and appear in the OneLake catalog as usual. **Founder to confirm**: the item manifest sets `supportedInDatahubL1: true`
 > (the starter kit's value); whether that should stay is for a Workload round (finding F10).
 
@@ -616,7 +616,7 @@ For partners that are using Export functionality within their Item they need to 
 [X] Not Supported
 
 > The item exports no data (its **Copy** button copies generated code, never row values). Sensitivity Labels on the
-> Krusgraph Model item and on the items it builds: not tested.
+> Krusgraph item and on the items it builds: not tested.
 
 ### Extra Notes
 

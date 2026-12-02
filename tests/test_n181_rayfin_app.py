@@ -1,4 +1,4 @@
-"""Round n181: an App (Rayfin, preview) output in the Krusgraph Model item.
+"""Round n181: an App (Rayfin, preview) output in the Krusgraph item.
 
 The founder published shop-desk by hand (5-7 November 2026): `rayfin up` answered 403 "The feature is not available"
 until "Enable Fabric App Items (preview)" was on, the data-app project lacked rayfin/tsconfig.json, and the GraphQL API

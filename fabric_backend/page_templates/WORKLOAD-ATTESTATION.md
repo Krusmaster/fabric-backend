@@ -2,7 +2,7 @@
 
 **Draft.** Not yet signed, sent to Microsoft or accepted by anyone. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Kruse Consulting AB removes this paragraph when the document is final.
 
-This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph Model**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 10 November 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
+This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 10 November 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
 
 ## Publish Workload Requirements Attestation Checklist
 
@@ -16,7 +16,7 @@ We, the vendor, Kruse Consulting AB, have reviewed the Publish Workload Requirem
 | Workload Name | Krusgraph.Modeler |
 | Release Date | Not yet released. To confirm at the publishing request. |
 | Publisher | Kruse Consulting AB, Sweden |
-| Item | Krusgraph Model (item type `Krusgraph.Modeler.Model`) |
+| Item | Krusgraph item (item type `Krusgraph.Modeler.Model`) |
 
 ## Business Requirements
 
@@ -141,7 +141,7 @@ Fabric's own create dialog (`createItemDialogConfig`), offered on Home, in the C
 - [ ] Yes
 - [x] No
 
-The Krusgraph Model item does not report to the Monitoring hub (`supportedInMonitoringHub: false`). Builds run during the call. A pipeline the person chooses to run once or schedule is a Fabric pipeline, and its runs show in the Monitoring hub as that pipeline's runs.
+The Krusgraph item does not report to the Monitoring hub (`supportedInMonitoringHub: false`). Builds run during the call. A pipeline the person chooses to run once or schedule is a Fabric pipeline, and its runs show in the Monitoring hub as that pipeline's runs.
 
 ### Trial Experience
 
@@ -282,7 +282,7 @@ The editor and the engine are on the public internet at workload.krusgraph.com.
 - [ ] Supported
 - [x] Not Supported
 
-The Krusgraph Model is not a data item. The items it builds are Fabric's own and appear in the OneLake catalog as usual.
+The Krusgraph item is not a data item. The items it builds are Fabric's own and appear in the OneLake catalog as usual.
 
 ### Data Lineage
 
@@ -296,7 +296,7 @@ Not in Fabric's lineage view. The item draws its own data flow from bronze to go
 - [ ] Supported
 - [x] Not Supported
 
-The item exports no data; its Copy button copies generated code, never row values. Not yet tested: Sensitivity Labels on the Krusgraph Model item.
+The item exports no data; its Copy button copies generated code, never row values. Not yet tested: Sensitivity Labels on the Krusgraph item.
 
 ## Extra Notes
 

@@ -1,4 +1,4 @@
-# App (Rayfin, preview): what Microsoft documents, and what the Krusgraph Model does with it
+# App (Rayfin, preview): what Microsoft documents, and what the Krusgraph item does with it
 
 Round n181, 9 November 2026. Fabric Apps (the App item) and Rayfin are in **preview**. Every source below was read on
 9 November 2026; the dates in brackets are each Learn page's own "updated" date. Nothing here ran against Fabric in

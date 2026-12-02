@@ -91,7 +91,7 @@ function page(title: string, el: React.ReactElement): string {
   );
   const styles = renderToStaticMarkup(<>{renderToStyleElements(renderer)}</>);
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>Krusgraph Model on a phone: ${title}</title><style>${TOKENS}</style>${styles}<style>${SCSS}</style>` +
+    `<title>Krusgraph on a phone: ${title}</title><style>${TOKENS}</style>${styles}<style>${SCSS}</style>` +
     `<style>body{margin:0;background:#fff;font-family:"Segoe UI",system-ui,sans-serif}</style></head><body>${body}</body></html>\n`;
 }
 

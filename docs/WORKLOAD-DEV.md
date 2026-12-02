@@ -1,7 +1,7 @@
 # Running the Krusgraph workload in Fabric (development, phase 1)
 
 Round n166, 8 November 2026. These are the founder's steps for the first run of the workload in `workload/`: in a
-Fabric workspace, **+ New item** offers **Krusgraph Model**; creating one opens our editor inside Fabric, where you
+Fabric workspace, **+ New item** offers **Krusgraph**; creating one opens our editor inside Fabric, where you
 choose a lakehouse, review keys and relationships, see a dry run and create an API for GraphQL.
 
 Nothing in this round was created, registered or changed in Entra, Azure or Fabric. Every step below is yours, on
@@ -165,9 +165,9 @@ pwsh ./scripts/Run/StartDevGateway.ps1              # terminal 3: registers Org.
 `StartDevGateway.ps1` first builds the manifest package with `nuget` (on macOS and Linux the kit runs it with `mono`). Keep the three terminals (our server, dev
 server, DevGateway) open while you work.
 
-## 6. In Fabric: + New item → Krusgraph Model
+## 6. In Fabric: + New item → Krusgraph
 
-Open the workspace from step 2 in `app.fabric.microsoft.com`, choose **+ New item**, and look for **Krusgraph Model**.
+Open the workspace from step 2 in `app.fabric.microsoft.com`, choose **+ New item**, and look for **Krusgraph**.
 Fabric's own create dialog asks for a name (e.g. `shop_model`); that is the only way the item is created.
 
 What you should see, view by view:
@@ -183,14 +183,14 @@ What you should see, view by view:
 Close the item and open it again: the editor re-plans with the saved `review.json` as the previous review, so your
 Accept and Reject decisions are still there.
 
-**Check on the first run:** how the Krusgraph Model appears in Fabric's **lineage** view. No page the study read says how
+**Check on the first run:** how the Krusgraph item appears in Fabric's **lineage** view. No page the study read says how
 a workload declares lineage; the created API's id is saved in the item's `outputs.json` and the API names the lakehouse in
 its own definition. Note what lineage shows.
 
 ## 7. Removing it again
 
-1. In the workspace, delete the Krusgraph Model item(s) and the API for GraphQL item you created.
-2. Stop DevGateway (Ctrl+C in its terminal): Fabric no longer shows Org.Krusgraph or **Krusgraph Model** under
+1. In the workspace, delete the Krusgraph item(s) and the API for GraphQL item you created.
+2. Stop DevGateway (Ctrl+C in its terminal): Fabric no longer shows Org.Krusgraph or **Krusgraph** under
    **+ New item**. Stop the dev server and our server.
 3. Turn off Fabric Developer Mode, and the three tenant settings if nothing else needs them.
 4. In the Entra admin centre, delete the app **Krusgraph workload (dev)** (App registrations → the app → Delete), and
@@ -376,7 +376,7 @@ Model**. The editor now loads from `https://workload.krusgraph.com`; the views a
 **Check on the first run:** where the activation control sits and whether the upload asks for capacities or workspaces
 to enable the workload for; note the screens.
 
-*Undo:* in the same place, deactivate the version and remove the workload; delete the Krusgraph Model items first
+*Undo:* in the same place, deactivate the version and remove the workload; delete the Krusgraph items first
 (section 7, step 1). An `Org.` name reserves nothing.
 
 ### 6. After each deploy: a new package version
@@ -781,7 +781,7 @@ the model refreshed by Create). Checked by `app/items/ModelItem/createWords.test
 - **The App card** says "Empty App item created; its pages and connector come from the package and commands below", and
   the commands are under "Still to do (in a terminal with Node, e.g. Azure Cloud Shell)".
 - **A clear finish.** When every chosen output has its answer: a banner, "Done: 9 of 9 created in demo" (green; the name
-  is the Krusgraph Model item's, as the editor does not know the workspace's name) or "Done with problems: 7 of 9
+  is the Krusgraph item's, as the editor does not know the workspace's name) or "Done with problems: 7 of 9
   created, 2 failed" (red, amber when outputs only wait for a choice), with each reason; Onto and Builder celebrate when
   the mascots are on and every output is done (they hop only under `prefers-reduced-motion: no-preference`; with the
   mascots off no figure is drawn). Each card's title has a mark: green created, amber created with a step still to do
@@ -798,7 +798,7 @@ the model refreshed by Create). Checked by `app/items/ModelItem/createWords.test
    --dry-run`, then `bash deploy/krusgraph.sh --update` (the editor at workload.krusgraph.com).
 2. **Upload a new package version**: `bash workload/scripts/build-package --name Org.Krusgraph --frontend-app-id
    853a0cf0-7d35-42b7-b384-26178755a72a`, then Govern → Workloads → Upload → Activate (step 6.2 to 6.4).
-3. **Check**: open a Krusgraph Model, *Choose what to build* shows an icon left of each output; Preview and Create
+3. **Check**: open a Krusgraph item, *Choose what to build* shows an icon left of each output; Preview and Create
    cards show the same; *About and notices* opens with the trademark line; a new Model on `demo_lh` proposes
    `demo_lh_api`. Create counts "n of 9 created" while it runs, ends with the banner, marks, *Next* and *Keep it up to
    date*, and shows them again when the item is reopened.
@@ -840,7 +840,7 @@ lägga in fler Microsoft-loggor för de items man kan välja att skapa?" Checked
 - **Size.** The editor's JavaScript grows by about 1.2 KB gzipped (measured on the e2e bundle); the five new SVGs are
   15 KB together, fetched only where shown and cached.
 - **For the founder.** No package upload: the manifest is unchanged, and the editor is part of the image that the
-  Deploy workflow builds. In Fabric, open a Krusgraph Model after the deploy and look at *Next, with other Fabric
+  Deploy workflow builds. In Fabric, open a Krusgraph item after the deploy and look at *Next, with other Fabric
   workloads*, the Data product page and *Choose source*.
 
 ### 14. Round n185: Run once and Schedule on the pipeline, the data agent's layer and publishing
@@ -888,7 +888,7 @@ round ran against Fabric. It is checked by `tests/test_n185_pipeline_jobs.py`, `
 **Keep it up to date** now reads:
 - **Data changes:** the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric). When
   Create set the schedule, the line names it ("runs on its schedule, daily at 06:00 Europe/Stockholm").
-- **Tables or columns change:** open this Krusgraph Model item again, choose *Check against the rows again*, and Create
+- **Tables or columns change:** open this Krusgraph item again, choose *Check against the rows again*, and Create
   shows what is out of date with Update or a new name.
 
 **For the founder.**
@@ -921,7 +921,7 @@ round ran against Fabric. It is checked by `tests/test_n185_pipeline_jobs.py`, `
 The founder's live Create of 10 November 2026 (Demo5, desktop) built 7 of 9: the semantic model hit Fabric's
 long-running-operation wait, the report got "No answer from the Krusgraph engine after 230 s", on a phone five steps
 failed with "Failed to fetch", and an item Fabric finished after the wait (demo_lh_model4) was refused as "not built by
-this Krusgraph Model". The 230 s was the editor's own wait (`BUILD_WAIT_MS`), set just under the 240-second request
+this Krusgraph item". The 230 s was the editor's own wait (`BUILD_WAIT_MS`), set just under the 240-second request
 timeout of Azure Container Apps' ingress, where `deploy/krusgraph.sh` (`deploy/azure_containerapp.py`) runs the engine;
 it is not an App Service timeout. Since n197:
 
@@ -1099,7 +1099,7 @@ publisher's tenant (`docs/GUEST-TRIAL.md`). Nothing here was run against a live 
 
 - **The dry run predicts Create.** One decision for both (`workload_api.existing_decision`), and every card carries
   `decision` {action, words} (`decision_of`): *skip* "already built from this plan, will be skipped" (also for items
-  another Krusgraph Model item built from the same plan), *choose* (built from another plan or plan unknown: Create
+  another Krusgraph item built from the same plan), *choose* (built from another plan or plan unknown: Create
   writes nothing and asks Update or a new name), *refuse* (an item someone else made, n207's rule; red only here),
   *update* and *create* only where Create writes. The editor's dry run sends outputs.json's `pending` too, so it adopts
   what Create adopts. Most of this was already right since n197 (4033655); what was left was the dry run's title and
@@ -1126,7 +1126,7 @@ The editor changed (it is served by the container app, so a redeploy brings it);
 
 ### 19. Round n221: where the outputs are built, and the row check in silver
 
-The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph Model item in a new workspace
+The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph item in a new workspace
 (demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
 built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Every output went to the source's workspace.
 
@@ -1231,7 +1231,7 @@ yet run against Fabric.
 
 | You see | Likely cause |
 | --- | --- |
-| **Krusgraph Model** is not under + New item | DevGateway not running, Developer Mode off, a tenant setting off, or the wrong workspace id in `SetupDevEnvironment.ps1`. |
+| **Krusgraph** is not under + New item | DevGateway not running, Developer Mode off, a tenant setting off, or the wrong workspace id in `SetupDevEnvironment.ps1`. |
 | The editor stays blank | The dev server is not running on port 60006, or the browser blocks `http://localhost` inside the iframe. |
 | "sign-in required" or "invalid token" | The scope in `.env.dev` does not match the exposed scope, the token is version 1 (step 3.2), or the audience in `KRUSGRAPH_WORKLOAD_APP_ID_URI` differs from the app's. |
 | "on-behalf-of failed" | The secret is wrong or expired, or the permissions of step 3.3 lack admin consent. |
@@ -1239,7 +1239,7 @@ yet run against Fabric.
 | `kind: would_remove` on Create | An API of that name exists and the update would drop relationships it has. Choose another name in phase 1. |
 | `kind: consent` on a card (n174) | The workload app lacks the delegated permission the card names: Hosted, step 7.1, then reload the Fabric tab. |
 | `kind: already_exists` on a card (n174) | An item of that name exists and this Model did not build it, or it is a report. Choose another name. |
-| **Krusgraph Model keeps loading** in Fabric (n175), or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A corporate web filter blocks a domain it does not know yet (seen live on 9 November 2026; the server supports TLS 1.2 and 1.3). Ask IT to allow `workload.krusgraph.com` and `krusgraph.com` on port 443, TLS 1.2 or later: the site's [/it#network](https://krusgraph.com/it#network) says what each is for. |
+| **Krusgraph keeps loading** in Fabric (n175), or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A corporate web filter blocks a domain it does not know yet (seen live on 9 November 2026; the server supports TLS 1.2 and 1.3). Ask IT to allow `workload.krusgraph.com` and `krusgraph.com` on port 443, TLS 1.2 or later: the site's [/it#network](https://krusgraph.com/it#network) says what each is for. |
 | `Invalid object name 'Shop.addresses'` (42S02) on Check against the rows, or one link fewer than expected | Before n175: the schema was typed in another case than the lakehouse's (`Shop` for `shop`). Since n175 the engine uses the metadata's spelling everywhere and says so (`schema_used`, a notification in the editor). |
 | "Failed to fetch" at the top after Create (before n179) | One request carried every output and the browser lost its answer while the server went on (Hosted, step 9). Since n179 each output is its own request; a lost one says "no answer yet" on its card. Reopen in a minute and choose Create again: what was built is skipped. |
 | A card says "built from a different plan" or "plan unknown" (n180) | The item of that name was built from another plan (schema spelling, links) or before plans were recorded. Nothing was written. Choose Update (a dry run first) or a new name on the card. |
@@ -1254,7 +1254,7 @@ yet run against Fabric.
 | --- | --- |
 | `workload/` | Fork of `microsoft/fabric-extensibility-toolkit` at commit `dacab1b` (MIT; `workload/LICENSE`) with the HelloWorld item renamed to the Model item |
 | `workload/Workload/app/items/ModelItem/` | The editor, the item definition (`review.json`, `source.json`, `outputs.json`, `item.json`, all version 1) and its unit tests |
-| `workload/Workload/Manifest/items/ModelItem/` | The item manifest: type `{{WORKLOAD_NAME}}.Model`, display name "Krusgraph Model" |
+| `workload/Workload/Manifest/items/ModelItem/` | The item manifest: type `{{WORKLOAD_NAME}}.Model`, display name "Krusgraph" |
 | `fabric_backend/workload_api.py` | The engine API: `POST /workload/v1/review`, `/check` (n173) and `/build` (n174: every output, dry run by default) |
 | `fabric_backend/entra.py` (`WorkloadConfig`) | The workload app's separate audience |
 | `tests/test_workload_api.py` | Audience, routes on and off, CORS and frame-ancestors, the review and build answers on the shop schema |

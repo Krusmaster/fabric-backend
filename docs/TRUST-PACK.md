@@ -20,7 +20,7 @@ review), `docs/SCOPES.md` (permissions per tool), `docs/DPA-DRAFT.md`, `docs/ISO
 
 | | Krusgraph for Fabric (the workload) | Krusgraph for Claude (the MCP server) |
 | --- | --- | --- |
-| What it is | The item **Krusgraph Model** inside Microsoft Fabric | An MCP server the person adds to Claude or another MCP client |
+| What it is | The item **Krusgraph** inside Microsoft Fabric | An MCP server the person adds to Claude or another MCP client |
 | Code | `workload/` (editor), `fabric_backend/workload_api.py`, `fabric_backend/workload_host.py` (engine routes) | `fabric_backend/server.py`, `fabric_backend/mcp_server.py` |
 | Address | `https://workload.krusgraph.com` | `https://krusgraph.com/mcp` |
 | Entra app | `Krusgraph workload (dev)`, client id `853a0cf0-7d35-42b7-b384-26178755a72a` (`docs/WORKLOAD-PUBLISH.md`) | the Krusgraph app; its client id is set at deploy time and shown on `https://krusgraph.com/it` (`deploy/azure_containerapp.py`) |
@@ -50,7 +50,7 @@ data by name are masked unless the person asks (`fabric_backend/privacy.py`).
 
 | What | Where | Holds | Kept | Source |
 | --- | --- | --- | --- | --- |
-| `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph Model item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
+| `review.json`, `source.json`, `outputs.json`, `item.json` | The Krusgraph item's own definition, in the customer's Fabric workspace | The accepted keys and relationships, the chosen lakehouse and schema, the choices and ids of items built, the last Create's summary. No token, no row value | Until the customer deletes the item | `WORKLOAD-ATTESTATION.md` ("OneLake", "Item Definition Portability"), `workload/Workload/app/items/ModelItem/` |
 | The items Krusgraph builds (notebooks, views, pipeline, semantic model, report, API for GraphQL, ontology, data agent, App) | The customer's workspace | Ordinary Fabric items | Until the customer deletes them | `docs/LIFECYCLE-DESIGN.md` §0 |
 | Tokens | Server memory only, keyed by a hash | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs | `fabric_backend/entra.py`, `docs/SECURITY.md` |
 | Workload console log | Azure Log Analytics, Sweden Central, when switched on | One JSON line per route: route, output, kind, duration. "No token, no body, no table contents, no item names" | `log_retention_days`, 30 to 730 days; 0 means not stored | `workload_api.py` (`log`), `deploy/azure_containerapp.py`, `deploy/krusgraph.example.json` |
@@ -175,7 +175,7 @@ list Anthropic at all for the Claude paths is a question for the lawyers (sectio
 | Step | Who | Where | Effect |
 | --- | --- | --- | --- |
 | Remove admin consent, or delete the app | The customer's Entra admin | Entra admin centre → **Enterprise applications** → the Krusgraph app (or Krusgraph workload app) → **Permissions** or **Properties → Delete** | No new tokens. A token already issued stays valid until it expires (60 to 90 minutes; `docs/SECURITY.md`, open question 1) |
-| Delete the Krusgraph Model items | A user or workspace admin | The Fabric workspace | Removes `review.json`, `outputs.json` and the rest |
+| Delete the Krusgraph items | A user or workspace admin | The Fabric workspace | Removes `review.json`, `outputs.json` and the rest |
 | Delete the items Krusgraph built, if not wanted | A user or workspace admin | The Fabric workspace, or Delete from Fabric on the data product page (a dry run, then the data product's name typed) | Krusgraph deletes nothing on its own (`fabric_backend/product_life.py`) |
 | Turn off the tenant setting | The customer's Fabric admin | Admin portal → Tenant settings → Additional workloads | The workload is hidden |
 | Remove the tenant from Krusgraph's lists | Krusgraph | `workload_allowed_tenants`, Fabric's Publish tab (`docs/WORKLOAD-PUBLISH.md`, "Withdrawing a pilot") | The engine stops answering at once |

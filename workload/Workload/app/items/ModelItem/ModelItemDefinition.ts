@@ -1,5 +1,5 @@
 /**
- * The Krusgraph Model's item definition: what Fabric stores for the item (docs/WORKLOAD-FEASIBILITY.md section 3).
+ * The Krusgraph item's item definition: what Fabric stores for the item (docs/WORKLOAD-FEASIBILITY.md section 3).
  *
  * Four text parts, each JSON with its own version so an older definition restored from Git can be read and migrated:
  *   review.json   the review file the engine wrote (fabric_backend/review.py): plan, each key and relationship with its

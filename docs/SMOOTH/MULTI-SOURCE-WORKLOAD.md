@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Rounds MLB2 and MLC are design only. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC). Round MLB2 and the Create of MLC's shared gold (MLC2) are design only. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -362,6 +362,43 @@ or after MLB's shortcuts.
   one, the dry run equals ON2's; ambiguous rows stay apart.
 - Editor: `mlcMatch.test.tsx`: the Check line within 25 words, Accept / Keep them apart, the decision saved and
   reloaded.
+
+### What MLC built (2 December 2026)
+
+Gustav asked on 2 December for an example with Microsoft Dynamics, Salesforce and Infor M3 or an Oracle ERP. Built,
+with these differences from the plan above; the dataset, the rules and the measured result are in
+[../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md):
+
+- **Any number of systems, not combine.py's two.** A new module, `fabric_backend/cross_match.py`, finds one customer
+  master per schema by its table and key column names (`MASTERS`: Dataverse `account`, Salesforce `Account`, M3
+  `OCUSMA`, E-Business Suite `HZ_CUST_ACCOUNTS` with `HZ_PARTIES`, SAP `KNA1`, Business Central `Customer`), since M3
+  and E-Business Suite have no pack. combine.py and the chat's two-source path (SM7, ON1, ON2) are unchanged.
+- **The rules** are M0, M1 and M2 as in COMBINE-SOURCES.md, plus two review rules Gustav asked for as a weaker class:
+  M5 (the same name after removing case, punctuation and the legal form) and M6 (the same web or e-mail domain). They
+  are never offered for Accept; COMBINE-SOURCES.md's M4 (a name alone as a key) still never makes a match.
+- **The counts.** One statement per candidate on the one connection: rows, filled and found on each side (the overlap
+  both ways), and the pairs by kind (one-to-one, many-to-one, one-to-many, many-to-many). At most 30 statements, within
+  what is left of `max_items`, instead of 4 per concept: four systems give up to 25 candidates. Two M0/M2 candidates over
+  the same two columns one each way keep the one found more.
+- **Accept** as planned (95 %), and the API refuses any other. What Accept joins: M0 and M2 every row that finds exactly
+  one row (two CRM accounts on one ERP customer become one customer); M1 one-to-one pairs only (a VAT id can be shared by
+  two legal units). `M2_DISTINCT` (at least 50 distinct values for a strong M2) is not used: the certainty is not shown.
+- **The review file** keeps the matches as `matches` beside `items` (not as items of type `match`), so the key and link
+  counts, the attention list and the decisions on keys and links stay as they were; a tap `match:...` is applied by
+  `cross_match.decide`. `shared` (the Customer across the systems) is written only once a match is accepted.
+- **The dry run** (`shared_customer` on `/build`) shows the conformed gold built from the accepted links only:
+  `gold.xref_customer` (one row per master row, `source_system`, `customer_key`, transitive through the accepted links
+  by label propagation), `gold.dim_customer` (one row per customer with `source_system`, the name and a row count per
+  system) and each system's order headers re-keyed; the model's tables and the ontology's entity type `Customer`.
+  **Create still builds each system apart**: creating the shared gold notebook, pipeline, model and ontology for N
+  systems is the next round (MLC2).
+- **The editor**: Check shows one line and the wording; Decide shows a card per match with Accept the link (only where
+  it holds), Keep them apart and Undo (`MatchesView.tsx`, `matchWords.ts`). With several schemas ticked and no link
+  counted, the map offers Load the multi-system demo (`POST /workload/v1/multi-demo`): a notebook created, never run.
+- **Tests**: `tests/test_mlc_cross_match.py` (recall 71 of 71 key-linked true pairs, 0 false pairs offered for Accept,
+  the traps, the gold on SQLite), `tests/test_mlc_workload_match.py` (on the four-system fixture
+  `tests/fixtures/multi_system.py`, not on `sales_product_lh` or the SAP + Dynamics pair), `mlcMatch.test.tsx`.
+- Not run in Fabric.
 
 ### Out of scope
 

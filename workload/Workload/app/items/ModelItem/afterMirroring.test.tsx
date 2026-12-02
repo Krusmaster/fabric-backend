@@ -18,7 +18,7 @@ const MIRROR: Landing = {
   applied: false,
   note: "A hint from the item type and the table and column names only; it was shown, not applied: the plan's keys and links are the same without it. Check against the rows decides.",
   pack: { suggested: "sap", engine: "sap", words: "The sap pack fits these tables, and it is the one the plan reads." },
-  metadata: { kind: "CSN", state: "optional", words: "Optional: a CSN file from SAP Datasphere ...; choose the CSN file in the Krusgraph Model (a mirrored database has no Files area of its own). Without it the SAP pack's keys are used." },
+  metadata: { kind: "CSN", state: "optional", words: "Optional: a CSN file from SAP Datasphere ...; choose the CSN file in the Krusgraph item (a mirrored database has no Files area of its own). Without it the SAP pack's keys are used." },
   unverified: ["How a mirrored database lays out its Tables folder per schema is not documented by Microsoft and has not been read on a real mirror (Unverified)."],
 };
 

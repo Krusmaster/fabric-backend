@@ -533,7 +533,7 @@ export function lostAnswer(route: string, seconds: number, aborted: boolean): En
     hint:
       route === "build"
         ? "It may still be running in Fabric. Reopen the item in a minute and choose Create again: what is already built is shown as built and skipped, and only the rest is tried."
-        : "Check the connection and try again. If Krusgraph Model keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
+        : "Check the connection and try again. If Krusgraph keeps loading, ask IT to allow workload.krusgraph.com and krusgraph.com (krusgraph.com/it#network).",
   };
 }
 
@@ -654,7 +654,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1016,7 +1016,7 @@ export function finish(
 }
 
 /** n174: several outputs in one call, each through its MCP tool (workload_api.run_build_many). `created` is
- * outputs.json's list: the items this Model built and may update in place; anything else of the same name is refused. */
+ * outputs.json's list: the items this Krusgraph item built and may update in place; anything else of the same name is refused. */
 export function buildMany(
   workloadClient: WorkloadClientAPI,
   source: SourceRequest,
@@ -1062,7 +1062,7 @@ export function drawio<T>(workloadClient: WorkloadClientAPI, body: object, fetch
   return callOnce<T>(workloadClient, "drawio", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
-/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Model built are
+/** n229: "Verify what was built" (POST /workload/v1/verify, fabric_backend/verify_build.py): the items this Krusgraph item built are
  * read back and compared with their dry run by rules, the report's cards are counted again from the rows, and the next
  * steps of the data product come with it. Read-only; it may read for a while, so it goes through the background path. */
 export function verify<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
@@ -1095,6 +1095,12 @@ export function file<T>(workloadClient: WorkloadClientAPI, body: object, fetchIm
  * generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
 export function sapDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
   return callOnce<T>(workloadClient, "sap-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** MLC: Load the multi-system demo (POST /workload/v1/multi-demo, fabric_backend/workload_api.run_multi_demo): the
+ * multi_system_demo generator notebook, a dry run first, then Create with the dry run's confirm. Never run by Krusgraph. */
+export function multiDemo<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch): Promise<T> {
+  return callOnce<T>(workloadClient, "multi-demo", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
 /** WB9: the pilot's self-check (POST /workload/v1/selfcheck, fabric_backend/workload_api.run_selfcheck): consent,

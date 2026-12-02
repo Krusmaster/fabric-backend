@@ -8,7 +8,7 @@ hemsidan kan vi lägga upp dem i docs och lägga till en dokumentation till det"
   elsewhere).
 - The relevant film also on its subject's page: the first tutorial on "Connect", the doubled-total tutorial on "Why is my
   Power BI total doubled?" (the tutorials only where client registration is on, as at krusgraph.com: they paste
-  krusgraph.com/mcp/connect), the two Fabric films on "What the Krusgraph Model item does".
+  krusgraph.com/mcp/connect), the two Fabric films on "What the Krusgraph item does".
 - Every player: native controls, playsinline, no autoplay, preload="none", a poster, the English track (offered, not on
   by default: the captions are burned in), a download fallback, an aria-label and the note as a figcaption.
 - The files are served from static/media, small, faststart, with no third party's name in a file name.

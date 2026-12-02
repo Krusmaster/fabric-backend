@@ -163,11 +163,11 @@ describe("schemaToUse", () => {
   });
 });
 
-// n207: the audit of 11 November 2026. The dry run refused an output (an item of its name that this Model did not build),
+// n207: the audit of 11 November 2026. The dry run refused an output (an item of its name that this Krusgraph item did not build),
 // Create sent it anyway with its names recorded as pending, and the engine adopted the colleague's item. Create now never
 // sends a step its dry run refused: its card is the dry run's refusal, and the other outputs go on.
 describe("createEach after a dry run that refused an output", () => {
-  const refusal = { error: "SemanticModel 'demo_lh_model' already exists in this workspace and was not built by this Krusgraph Model; nothing was written.",
+  const refusal = { error: "SemanticModel 'demo_lh_model' already exists in this workspace and was not built by this Krusgraph item; nothing was written.",
     kind: "already_exists", hint: "Choose another name." };
   const preview = (outputs: OutputRequest[], refused: OutputRequest["kind"][]): ManyAnswer => ({
     dry_run: true, order: outputs.map((o) => o.kind), left_out_by_review: [], refused: refused.length, note: "", created: [],
