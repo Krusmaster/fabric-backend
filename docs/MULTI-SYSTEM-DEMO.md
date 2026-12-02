@@ -166,19 +166,64 @@ Against the ground truth:
   *Undo*. `POST /workload/v1/review` with a decision `match:...` refuses an Accept below 95 % or on a review item.
 - **The dry run** (`POST /workload/v1/build`) answers `shared_customer`: without an accepted link, "Each system is built
   apart"; with one, the shared Customer, the gold it builds (`gold.xref_customer`, `gold.dim_customer` with
-  `source_system`, each system's order headers re-keyed to `customer_key`), the model's tables (each fact related to
+  `source_system`, each system's order headers and, since MLC2, order lines re-keyed to `customer_key`), the model's tables (each fact related to
   `dim_customer` only) and the ontology's entity type `Customer` bound to `gold.dim_customer`, all from the accepted
   links only. Rows joined by accepted links share a key transitively (label propagation over the accepted pairs, eight
   steps, checked by one more: `settled`).
 
+## Create builds the shared customer (MLC2, 2 December 2026)
+
+Round MLC2 makes Create build what the dry run shows, from the accepted links only, through the same generators as
+every build (gold notebook, pipeline, semantic model, ontology, `verify_build`). It applies when the build has a gold
+step (Gold views or the Pipeline); without one, the dry run says "Create builds each system apart" and why.
+
+- **The gold notebook** (the Gold views output and the pipeline's gold step are the same notebook) builds, after the
+  gold views and as Delta tables in the gold schema: `xref_customer`, `dim_customer` (one row per customer,
+  `customer_key`, `source_system`, the name, `systems` and a row count per system) and each system's order headers and
+  order lines with `customer_key` (`fact_<schema>_<table>`). A header takes its customer's key; a line takes its
+  header's. Both joins go through one row per key (`COUNT(DISTINCT customer_key) = 1`), so an order row is never
+  repeated, and a reference that finds several keys gets none. The setup cell's guard checks every one of these names
+  before anything is created, and each is marked as the notebook's (`krusgraph.gold`). The last cell counts four rules
+  and fails the run on any count above 0: a source customer with two keys, a key that is two rows of `dim_customer`, a
+  key that did not settle, an order table with another number of rows than its source.
+- **The semantic model** on gold leaves out the systems' customer masters, order headers and order lines and reads the
+  conformed tables instead: `dim_customer` (a dimension keyed on `customer_key`) and each re-keyed order table (a fact),
+  each related to `dim_customer` only, never to another order table, in one data product "Customers across systems".
+- **The ontology** has the entity type Customer bound to `gold.dim_customer` (key `customer_key`), and each order
+  header and line entity type bound to its re-keyed gold table and related to Customer. Each system's own customer
+  table stays an entity type of its own.
+- **Survivorship** stays "first system in schema order", now named in the dry run (`survivorship`) and the notebook.
+- **A row that matches several rows is never joined**, and the dry run (`never_joined`) and the notebook say it from the
+  counts the person accepted: "1 Salesforce customer matches more than one Oracle E-Business Suite customer: never
+  joined."
+- **`verify_build`** compares the gold notebook in Fabric with the dry run, as for every notebook, and reads the built
+  gold back on the SQL endpoint (counts only): every table there, each master's rows in `xref_customer` once, and the
+  four rules at 0 (`cross_match.readback`). Not built yet is said as not checked.
+- **The editor** says each recognised system by its name (the name cross_match.py recognised the customer master by;
+  an unknown schema keeps its own name): "Customer across Dynamics 365, Salesforce, Infor M3 and Oracle E-Business
+  Suite". The Check and Decide lines are at outcome level ("34 of 35 Dynamics 365 customers found in Infor M3 (97 %),
+  by customer number. Accept is offered."); the columns and the engine's counted evidence are under "The counts".
+
+Measured on the four-system fixture with the 4 links accepted, the gold built on SQLite (`tests/test_mlc2_shared_customer.py`):
+
+| Measure | Result |
+|---|---|
+| Customer keys | 99, exactly one per group of rows the accepted links join (union-find over the joined pairs, in Python) |
+| Keys that hold two companies | 0 |
+| Crosswalk rows | 167, every customer row of the four systems once |
+| Order headers / lines with their source's row count | 40 / 87 (Dynamics 365), 43 / 85 (Salesforce), 68 / 146 (Infor M3), 50 / 95 (E-Business Suite): none lost, none doubled |
+| Orders without a key | 2 Salesforce opportunities and 3 M3 orders whose customer reference finds no customer row (the planted orphans) |
+| Totals per customer | equal to the sum of the source orders and lines of that customer's rows, per system; the grand totals equal the source tables' |
+| Rows never joined | the one Salesforce account whose VAT id finds two E-Business Suite accounts (one party, two accounts) |
+| Accepting nothing | every output's dry-run answer identical to a review with no links counted |
+
 ## Not done in this round
 
-- **Create of the shared gold.** The dry run shows the gold SQL, the model's tables and the ontology's entity type;
-  Create still builds each system apart. Creating the shared gold notebook and pipeline in Fabric, and the shared model
-  and ontology over it, for any number of systems, is the next round (MLC2). The two-source path of the chat (ON2) is
-  unchanged.
 - **Run in Fabric.** Nothing was run on Spark or on the SQL analytics endpoint: the SQL was run on SQLite, the
-  notebook's cells are compiled, not run.
+  notebook's cells are compiled, not run. Create was tested with Fabric's item writes recorded by a double.
 - **The chat's start card** still uses combine.py (two sources, packs); cross_match.py is the editor's.
 - **The names marked unverified** above: to check on public pages or a real export before they are claimed.
 - **Survivorship** beyond "the first system in the schema order with a row names the customer".
+- **The re-keyed order tables in the model** relate to `dim_customer` only; their links to other tables (products,
+  contacts) are not in the model, and the systems' contacts lose their link to a customer master the model leaves out.
+- **Products and other shared entities** (only the customer is shared).

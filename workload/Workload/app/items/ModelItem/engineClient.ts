@@ -22,6 +22,7 @@ import { CheckTotals } from "./modelWords";
 import { getWorkloadName } from "../../controller/ConfigurationController";
 import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
+import type { SharedCustomerAnswer } from "./matchWords";
 
 export interface EngineError {
   error: string;
@@ -492,6 +493,8 @@ export interface ManyAnswer {
   products?: ChosenProductAnswer[];
   flow?: DataFlow | null;
   refused: number;
+  /** MLC / MLC2: the Customer shared across the systems, from the accepted links only, and what Create builds of it */
+  shared_customer?: SharedCustomerAnswer;
   /** n180: outputs whose existing items wait for Update or a new name */
   to_decide?: number;
   note: string;

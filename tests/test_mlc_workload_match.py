@@ -95,10 +95,12 @@ def test_the_dry_run_has_a_shared_customer_only_after_accept(monkeypatch):
     after = W.run_build_many(W.build_request({**BASE, "review": rv["review"], "outputs": outs, "dry_run": True}))
     sc = after["shared_customer"]
     assert sc["shared"]["systems"] == ["d365", "m3"]
-    assert sc["builds"] == ["gold.xref_customer", "gold.dim_customer", "gold.fact_d365_salesorder", "gold.fact_m3_oohead"]
+    assert sc["builds"] == ["gold.xref_customer", "gold.dim_customer", "gold.fact_d365_salesorder", "gold.fact_d365_salesorderdetail",
+                            "gold.fact_m3_oohead", "gold.fact_m3_ooline"]               # MLC2: the order lines too
     assert "'sfdc'" not in sc["gold_sql"]["xref_customer"] and "'ebs'" not in sc["gold_sql"]["xref_customer"]
     assert "source_system" in sc["gold_sql"]["dim_customer"] and sc["ontology"]["binding"] == "gold.dim_customer"
-    assert "MLC2" in sc["create"]
+    assert sc["create"].startswith("Create builds the shared customer") and sc["builds_shared"] is True   # MLC2
+    assert sc["survivorship"]["rule"] == "first system in schema order"
 
 
 def test_one_schema_has_no_matches(monkeypatch):

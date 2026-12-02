@@ -429,7 +429,8 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     products = products if products is not None else _domains.data_products(plan)
     product_of = {t: d["name"] for d in products["domains"] for t in d["tables"]}
     gschema = gspec["gold_schema"]
-    views = {v["fact"]: v for v in _gold.all_views(gspec) if v["fact"] in product_of}
+    shared = gspec.get("shared_customer") or {}                 # MLC2: the conformed customer replaces these views
+    views = {v["fact"]: v for v in _gold.all_views(gspec) if v["fact"] in product_of and v["fact"] not in shared.get("replaces", {})}
     kinds = {t: ("dimension" if v.get("kind") == "dimension" else "fact") for t, v in views.items()}
     checked = {k["table"]: k for k in (validation or {}).get("keys", [])}
     from . import graphs
@@ -506,6 +507,9 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
         col = ref_column(r) if kinds.get(r.source) == "dimension" and kinds.get(r.target) == "dimension" else None
         if col and (r.source, col.lower()) in outname[r.source]:
             add(r.source, outname[r.source][(r.source, col.lower())], r.target, r)
+    conformed = _shared_tables(shared, plan, tables, kinds, keys, rels, gschema) if shared else None   # MLC2
+    if conformed:
+        product_of = {**product_of, **{t: conformed["product"] for t in conformed["tables"]}}
     advanced = _prediction_tables(predictions, tables, kinds, keys, rels, gschema)    # AA1
     gp = Plan(Schema(tables, schema=gschema), keys=keys, relationships=rels, pack=getattr(plan, "pack", None))
     interfaces, iface_list = {}, []
@@ -520,18 +524,24 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     for d in products["domains"]:
         mine = [t for t in d["tables"] if t in views]
         reaches = sorted({i["target"] for i in iface_list if i["source"] in mine and i["target"] not in mine})
-        groups.append({"name": d["name"], "tables": mine, "reaches": reaches})
+        if mine or not conformed:                                 # MLC2: a data product the shared customer emptied goes
+            groups.append({"name": d["name"], "tables": mine, "reaches": reaches})
+    if conformed:                                                 # MLC2: one data product, the customer across the systems
+        groups.append({"name": conformed["product"], "tables": list(conformed["tables"]), "reaches": []})
     left_out = [{"table": u["table"], "why": "it is in no data product (" + u.get("reason", "") + "), so the model leaves it out; "
                  "place it in a data product to have it in the model"} for u in products.get("unassigned", [])]
     carried_in = {}                                               # a table of a data product with no gold view of its own
     for v in views.values():
         for t in v["tables"][1:]:
             carried_in.setdefault(t, []).append(v["fact"])
+    if conformed:
+        for t in conformed["tables"]:
+            views.setdefault(t, {"fact": t, "tables": [t]})
     not_in_gold = [{"table": t, "data_product": product_of[t],
                     "why": (f"its role is {role0.get(t, 'other')}: gold has a view per fact table and per dimension table with a key, "
                             + (f"and its columns are in the view(s) of {', '.join(sorted(set(carried_in[t])))}, which join it" if t in carried_in
                                else "and no view joins it"))}
-                   for d in products["domains"] for t in d["tables"] if t not in views]
+                   for d in products["domains"] for t in d["tables"] if t not in views and t not in shared.get("replaces", {})]
     n_f = sum(1 for k in kinds.values() if k == "fact")
     said = (f"Built on gold: reads the gold views in schema {gschema} ({n_f} fact view(s), {len(kinds) - n_f} dimension view(s), "
             f"a star schema), grouped into {len(groups)} data product(s): " + ", ".join(g["name"] for g in groups) + ".")
@@ -542,7 +552,44 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
             "not_in_gold": not_in_gold,
             "header_amounts_left_out": [{"view": x["view"], "table": x["table"], "column": x["column"]} for x in gspec.get("header_amounts_left_out", [])],
             "keys_checked": validation is not None,
-            "advanced_analytics": advanced, "source_plan": plan, "made_from": made_from}
+            "advanced_analytics": advanced, "source_plan": plan, "made_from": made_from,
+            **({"shared_customer": {"tables": list(conformed["tables"]), "replaces": dict(shared["replaces"]),
+                                    "said": conformed["said"]}} if conformed else {})}
+
+
+SHARED_PRODUCT = "Customers across systems"
+
+
+def _shared_tables(shared: dict, plan: Plan, tables: dict, kinds: dict, keys: dict, rels: list, gschema: str) -> dict | None:
+    """MLC2: the conformed customer in the model on gold: dim_customer (a dimension keyed on customer_key) and each
+    re-keyed order table (headers and lines, facts), each related to dim_customer on customer_key only, never to another
+    order table, so an order total is summed once. The systems' customer masters and order tables they replace are out
+    of the model (gold_model left their views out)."""
+    from . import cross_match as _X
+    from .schema import Column, Table
+    s = _X.dotted(plan.schema)
+    acc = [{"from": {"schema": x}, "to": {"schema": x}} for x in shared.get("systems", [])]
+    try:
+        made = _X.conformed_tables(acc, s)
+    except KeyError:
+        return None
+    names = []
+    for t, (cols, key) in made.items():
+        if t in tables:
+            continue
+        tables[t] = Table(t, [Column(c, ty) for c, ty in cols], schema=gschema)
+        kinds[t] = "dimension" if key else "fact"
+        if key:
+            keys[t] = (list(key), "MLC2")
+        names.append(t)
+    for t in names:
+        if kinds[t] == "fact":
+            rels.append(Relationship(t, ["customer_key"], "dim_customer", ["customer_key"], "MLC2",
+                                     note="the shared customer key, from the links the person accepted"))
+    names_of = shared.get("names") or {}
+    return {"tables": names, "product": SHARED_PRODUCT,
+            "said": (f"The customer is shared across {_X.and_list([names_of.get(x, x) for x in shared.get('systems', [])])}: "
+                     f"dim_customer and {len(names) - 1} re-keyed order tables, each related to dim_customer only.")}
 
 
 def _prediction_tables(predictions, tables, kinds, keys, rels, gschema) -> dict:

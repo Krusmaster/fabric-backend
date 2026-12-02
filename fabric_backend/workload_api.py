@@ -1086,8 +1086,9 @@ def with_matches(rv: dict, previous: list | None, taps: list[dict], fresh: dict 
     except X.MatchDecisionError as e:
         raise BadRequest(str(e)) from None
     if items:
+        from .multi_schema import parts
         rv["matches"] = items
-        shared = X.shared_entity(items)
+        shared = X.shared_entity(items, parts((rv.get("source") or {}).get("schema") or ""))   # MLC2: in the schema order
         if shared:
             rv["shared"] = shared
     return rv
@@ -1112,17 +1113,42 @@ def _snapshot_schema(rv: dict):
     return s
 
 
-def shared_dry_run(rv: dict) -> dict | None:
+GOLD_STEPS = ("gold_views", "pipeline")
+
+
+def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold") -> dict | None:
     """MLC: the build's word on the shared customer, from the review file's accepted matches only; None for a review
-    without matches."""
+    without matches. MLC2: what Create builds of it with the outputs chosen: the gold notebook (gold views or the
+    pipeline) builds the shared gold; the model and the ontology read it. Without a gold step it is not built."""
     from . import cross_match as X
     if not rv.get("matches"):
         return None
-    out = X.dry_run(rv["matches"], _snapshot_schema(rv))
+    out = X.dry_run(rv["matches"], _snapshot_schema(rv), gold)
     if out.get("shared"):
-        out["create"] = ("Create builds each system apart in this version: the shared gold above is a dry run. Run its SQL "
-                         "in a notebook of the lakehouse, or wait for the round that creates it (MLC2).")
+        kinds = set(chosen or {})
+        if kinds & set(GOLD_STEPS):
+            made = ["the gold notebook builds the tables above after the gold views, then checks them (a count above 0 fails the run)"]
+            if "semantic_model" in kinds:
+                made.append("the semantic model relates each re-keyed order table to dim_customer")
+            if "ontology" in kinds:
+                made.append("the ontology binds Customer to dim_customer and each order table to its re-keyed table")
+            out["create"] = "Create builds the shared customer: " + "; ".join(made) + "."
+            out["builds_shared"] = True
+        else:
+            out["create"] = ("Create builds each system apart: the shared customer is built by the gold notebook, so tick "
+                             "Gold views or the Pipeline to build it.")
+            out["builds_shared"] = False
     return out
+
+
+def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
+    """MLC2: what server.SHARED_CUSTOMER carries for this build: the review's accepted matches and the gold schema, when
+    the build has a gold step; None otherwise (each system is built apart, exactly as before)."""
+    from . import cross_match as X
+    acc = X.accepted(rv.get("matches"))
+    if not acc or not (set(chosen or {}) & set(GOLD_STEPS)):
+        return None
+    return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold"}
 
 
 def run_check(req: dict) -> dict:
@@ -3475,12 +3501,13 @@ def run_build_many(req: dict) -> dict:
     write_target = S.WRITE_TARGET.set({"lakehouse": tgt.get("lakehouse"), "create": create_name,
                                        "workspace_name": place["name"]})   # n201: a read-only source; n221: another workspace
     build_in = S.BUILD_IN.set(place["workspace_id"] if place["cross"] else None)
+    shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, chosen, req))   # MLC2: Create builds what the dry run shows
     try:
         with _one_listing():                                # n222: the workspace's items listed once, not per name
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
                               place)
         out["build_in"] = place
-        shared = shared_dry_run(rv)                                # MLC: the shared customer, from accepted matches only
+        shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # MLC: the shared customer, from accepted matches only
         if shared is not None:
             out["shared_customer"] = shared
         if lh_plan:
@@ -3489,6 +3516,7 @@ def run_build_many(req: dict) -> dict:
             out["lakehouse_made"] = made
         return out
     finally:
+        S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
         S.WRITE_TARGET.reset(write_target)
 
@@ -4367,6 +4395,8 @@ def run_verify(req: dict) -> dict:
     def adjust(plan):
         return apply_review(plan, rv)[0]
     build_in = S.BUILD_IN.set(ws if cross else None)               # n221: where the build went
+    made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
+    shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -4376,6 +4406,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
     out.pop("review_by_ai", None)                                  # the editor has no AI client beside it
     out.pop("checks", None)

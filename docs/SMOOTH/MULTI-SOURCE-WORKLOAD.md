@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC). Round MLB2 and the Create of MLC's shared gold (MLC2) are design only. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is design only. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -390,14 +390,34 @@ with these differences from the plan above; the dataset, the rules and the measu
   `gold.xref_customer` (one row per master row, `source_system`, `customer_key`, transitive through the accepted links
   by label propagation), `gold.dim_customer` (one row per customer with `source_system`, the name and a row count per
   system) and each system's order headers re-keyed; the model's tables and the ontology's entity type `Customer`.
-  **Create still builds each system apart**: creating the shared gold notebook, pipeline, model and ontology for N
-  systems is the next round (MLC2).
+  Create still built each system apart in MLC; round MLC2 builds it (below).
 - **The editor**: Check shows one line and the wording; Decide shows a card per match with Accept the link (only where
   it holds), Keep them apart and Undo (`MatchesView.tsx`, `matchWords.ts`). With several schemas ticked and no link
   counted, the map offers Load the multi-system demo (`POST /workload/v1/multi-demo`): a notebook created, never run.
 - **Tests**: `tests/test_mlc_cross_match.py` (recall 71 of 71 key-linked true pairs, 0 false pairs offered for Accept,
   the traps, the gold on SQLite), `tests/test_mlc_workload_match.py` (on the four-system fixture
   `tests/fixtures/multi_system.py`, not on `sales_product_lh` or the SAP + Dynamics pair), `mlcMatch.test.tsx`.
+- Not run in Fabric.
+
+### What MLC2 built (2 December 2026)
+
+Gustav approved MLC2 on 2 December 2026. Create builds what the dry run
+shows, from the accepted links only; details and the measured result are in
+[../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md#create-builds-the-shared-customer-mlc2-2-december-2026).
+
+- **How it reaches the generators.** `workload_api.run_build_many` (and `run_verify`) set `server.SHARED_CUSTOMER` to the
+  review's accepted matches when the build has a gold step, the way MODEL_ON_GOLD carries DPM1's gold. `server._gold`
+  and `_pipeline_build` add `cross_match.build_spec` to the gold spec; `gold.cells` builds it after the views (one notebook
+  for Gold views and the pipeline); `semantic_model.gold_model` swaps the masters, headers and lines for the conformed
+  tables; `ontology.ontology_parts(shared=...)` adds Customer and binds the order tables to gold; `_verify_built_in` adds
+  one line read back with `cross_match.readback`. No tool signature changed; without an accepted link nothing differs.
+- **Order lines** are re-keyed too (`MASTERS[...]["lines"]`: Dataverse `salesorderdetail`, Salesforce
+  `OpportunityLineItem`, M3 `OOLINE`, E-Business Suite `OE_ORDER_LINES_ALL`, SAP `VBAP`), through their header.
+- **Survivorship** stays the first system in schema order, named in the dry run; the shared Customer's systems are in
+  the schema order.
+- **System names**: `MASTERS[...]["name"]` ("Dynamics 365"), carried on every match side as `system_name`
+  and on the shared entity as `names`; the editor falls back to `system` without its bracket, then the schema name.
+- **The card's line** is at outcome level: no column name; the columns stay in the evidence.
 - Not run in Fabric.
 
 ### Out of scope

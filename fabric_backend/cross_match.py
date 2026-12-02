@@ -39,12 +39,18 @@ two CRM accounts that carry one ERP customer's number become that one customer).
 VAT id can be shared by two legal units. A row that finds more than one row on the other side is never joined (a
 many-to-many or one-to-many warning, counted).
 
-**The shared entity** ("Customer across d365, sfdc, m3, ebs") exists only once the person has accepted a link; its
-gold (`gold_sql`) is built from the accepted links only: `gold.xref_customer` (one row per source row of each system
-taking part, its `source_system`, and the conformed `customer_key`: rows joined by accepted links, transitively, share
-one key), `gold.dim_customer` (one row per conformed customer, with `source_system`, the system its name comes from,
-and one row count per system), and each system's order headers re-keyed to `customer_key`. No row value in any answer:
-the SQL is for the notebook, the answers carry counts.
+**The shared entity** ("Customer across Dynamics 365, Salesforce, Infor M3 and Oracle E-Business Suite") exists only
+once the person has accepted a link; its gold (`gold_sql`) is built from the accepted links only: `gold.xref_customer`
+(one row per source row of each system taking part, its `source_system`, and the conformed `customer_key`: rows joined
+by accepted links, transitively, share one key), `gold.dim_customer` (one row per conformed customer, with
+`source_system`, the system its name comes from by the first system in schema order, and one row count per system),
+and each system's order headers and lines re-keyed to `customer_key` (a header through its customer, a line through
+its header, each through one row per key, so no order row is repeated). No row value in any answer: the SQL is for the
+notebook, the answers carry counts.
+
+**MLC2: Create builds it.** `build_spec` is what the gold notebook builds (gold.shared_cells) with the checks that fail
+its run; `conformed_tables` what the model on gold and the ontology read; `readback` what verify_build compares with
+the dry run on the built tables.
 """
 from __future__ import annotations
 
@@ -69,26 +75,34 @@ LEGAL_FORMS = ("ab", "publ", "ltd", "limited", "plc", "oy", "oyj", "as", "asa", 
 WORDING = ("If a link is in the rows, by a shared key or identifier, the check finds it and counts it; weaker matches "
            "go to you for review.")
 
-# The customer masters by system: table, key, customer number, name, web/e-mail columns, a parent read through a link,
-# and the order headers that point at the master (re-keyed in the gold). Names case-insensitive; a table is taken only
-# when its key and number columns are all there (Dataverse `account` and Salesforce `Account` differ by them).
+# The customer masters by system: table, key, customer number, name column, web/e-mail columns, a parent read through a
+# link, the order headers that point at the master and the order lines that point at a header (both re-keyed in the
+# gold). `name` is the system's name as the editor and the answers say it ("Customer across Dynamics 365 and Infor M3");
+# a schema with no recognised master is said by its own name. Names case-insensitive; a table is taken only when its key
+# and number columns are all there (Dataverse `account` and Salesforce `Account` differ by them).
 MASTERS = (
-    {"system": "Dynamics 365 (Dataverse)", "words": ("d365", "dynamics", "dataverse"), "table": "account",
-     "key": ("accountid",), "number": "accountnumber", "name": "name", "domain": ("websiteurl", "emailaddress1"),
-     "facts": (("salesorder", ("customerid",)),)},
-    {"system": "Salesforce", "words": ("sfdc", "salesforce"), "table": "Account", "key": ("Id",), "number": "AccountNumber",
-     "name": "Name", "domain": ("Website",), "facts": (("Opportunity", ("AccountId",)),)},
-    {"system": "Infor M3", "words": ("m3",), "table": "OCUSMA", "key": ("CONO", "CUNO"), "number": "CUNO", "name": "CUNM",
-     "domain": (), "facts": (("OOHEAD", ("CONO", "CUNO")),)},
-    {"system": "Oracle E-Business Suite", "words": ("ebs", "oracle"), "table": "HZ_CUST_ACCOUNTS",
-     "key": ("CUST_ACCOUNT_ID",), "number": "ACCOUNT_NUMBER", "name": "HZ_PARTIES.PARTY_NAME",
+    {"system": "Dynamics 365 (Dataverse)", "name": "Dynamics 365", "words": ("d365", "dynamics", "dataverse"), "table": "account",
+     "key": ("accountid",), "number": "accountnumber", "name_column": "name", "domain": ("websiteurl", "emailaddress1"),
+     "facts": (("salesorder", ("customerid",)),),
+     "lines": (("salesorderdetail", ("salesorderid",), "salesorder", ("salesorderid",)),)},
+    {"system": "Salesforce", "name": "Salesforce", "words": ("sfdc", "salesforce"), "table": "Account", "key": ("Id",),
+     "number": "AccountNumber", "name_column": "Name", "domain": ("Website",), "facts": (("Opportunity", ("AccountId",)),),
+     "lines": (("OpportunityLineItem", ("OpportunityId",), "Opportunity", ("Id",)),)},
+    {"system": "Infor M3", "name": "Infor M3", "words": ("m3",), "table": "OCUSMA", "key": ("CONO", "CUNO"), "number": "CUNO",
+     "name_column": "CUNM", "domain": (), "facts": (("OOHEAD", ("CONO", "CUNO")),),
+     "lines": (("OOLINE", ("CONO", "ORNO"), "OOHEAD", ("CONO", "ORNO")),)},
+    {"system": "Oracle E-Business Suite", "name": "Oracle E-Business Suite", "words": ("ebs", "oracle"),
+     "table": "HZ_CUST_ACCOUNTS", "key": ("CUST_ACCOUNT_ID",), "number": "ACCOUNT_NUMBER", "name_column": "HZ_PARTIES.PARTY_NAME",
      "parent": {"table": "HZ_PARTIES", "on": (("PARTY_ID", "PARTY_ID"),)}, "domain": ("HZ_PARTIES.URL",),
-     "facts": (("OE_ORDER_HEADERS_ALL", ("SOLD_TO_ORG_ID",)),)},
-    {"system": "SAP", "words": ("sap",), "table": "KNA1", "key": ("MANDT", "KUNNR"), "number": "KUNNR", "name": "NAME1",
-     "domain": (), "facts": (("VBAK", ("MANDT", "KUNNR")),)},
-    {"system": "Business Central", "words": ("bc", "businesscentral"), "table": "Customer", "key": ("No",), "number": "No",
-     "name": "Name", "domain": ("E_Mail", "Home_Page"), "facts": ()},
+     "facts": (("OE_ORDER_HEADERS_ALL", ("SOLD_TO_ORG_ID",)),),
+     "lines": (("OE_ORDER_LINES_ALL", ("HEADER_ID",), "OE_ORDER_HEADERS_ALL", ("HEADER_ID",)),)},
+    {"system": "SAP", "name": "SAP", "words": ("sap",), "table": "KNA1", "key": ("MANDT", "KUNNR"), "number": "KUNNR",
+     "name_column": "NAME1", "domain": (), "facts": (("VBAK", ("MANDT", "KUNNR")),),
+     "lines": (("VBAP", ("MANDT", "VBELN"), "VBAK", ("MANDT", "VBELN")),)},
+    {"system": "Business Central", "name": "Business Central", "words": ("bc", "businesscentral"), "table": "Customer",
+     "key": ("No",), "number": "No", "name_column": "Name", "domain": ("E_Mail", "Home_Page"), "facts": (), "lines": ()},
 )
+
 IDENTIFIERS = {                     # combine.IDENTIFIERS plus the systems' own names for the VAT id (joined words)
     "vat id": ("vat", "vatid", "vatno", "vatnumber", "stceg", "ustid", "vatregistrationnumber", "taxid", "vrno",
                "taxreference"),
@@ -156,8 +170,15 @@ def sides(s: Schema) -> dict[str, dict]:
                 f = tables.get(ft.lower())
                 if f is not None and all(x.lower() in _cols(f) for x in fc):
                     facts.append({"table": f.name, "cols": [_cols(f)[x.lower()] for x in fc]})
-            out[part] = {"schema": part, "system": m["system"], "table": t.name, "key": [cols[k.lower()] for k in m["key"]],
-                         "number": cols[m["number"].lower()], "name": ref(m["name"]), "parent": parent,
+            lines = []
+            for lt, lc, ht, hc in m.get("lines", ()):
+                lf, hf = tables.get(lt.lower()), tables.get(ht.lower())
+                if (lf is not None and hf is not None and any(f["table"] == hf.name for f in facts)
+                        and all(x.lower() in _cols(lf) for x in lc) and all(x.lower() in _cols(hf) for x in hc)):
+                    lines.append({"table": lf.name, "cols": [_cols(lf)[x.lower()] for x in lc], "header": hf.name,
+                                  "header_cols": [_cols(hf)[x.lower()] for x in hc]})
+            out[part] = {"schema": part, "system": m["system"], "system_name": m["name"], "table": t.name, "lines": lines,
+                         "key": [cols[k.lower()] for k in m["key"]], "number": cols[m["number"].lower()], "name": ref(m["name_column"]), "parent": parent,
                          "domain": [r for d in m["domain"] if (r := ref(d))], "identifiers": idents, "facts": facts,
                          "words": sorted({w for w in (_words(part) + list(m["words"])) if len(w) >= 2}),
                          "columns": [c.name for c in t.columns], "types": {c.name: c.data_type for c in t.columns}}
@@ -169,8 +190,8 @@ def sides(s: Schema) -> dict[str, dict]:
 
 # ------------------------------------------------------------------------------------------------ the candidates
 def _ref(side: dict, alias: str, col: str, table: str) -> dict:
-    return {"schema": side["schema"], "system": side["system"], "master": side["table"], "table": table, "alias": alias,
-            "column": col}
+    return {"schema": side["schema"], "system": side["system"], "system_name": side["system_name"], "master": side["table"],
+            "table": table, "alias": alias, "column": col}
 
 
 def _cand(rule: str, a: dict, ra: tuple, b: dict, rb: tuple, why: str, **extra) -> dict:
@@ -418,7 +439,7 @@ def _one_way(out: list[dict]) -> list[dict]:
 
 
 def _public_side(v: dict) -> dict:
-    return {k: v[k] for k in ("schema", "system", "table", "key", "number", "parent", "facts")}
+    return {k: v[k] for k in ("schema", "system", "system_name", "table", "key", "number", "parent", "facts", "lines")}
 
 
 # ------------------------------------------------------------------------------------------------ the words
@@ -437,18 +458,49 @@ def _sys(r: dict) -> str:
     return r["schema"]
 
 
+def system_name(r: dict) -> str:
+    """MLC2: the system's name for a side or a ref ("Dynamics 365"), from the master it was recognised by
+    (MASTERS); a ref written before MLC2 has only `system` ("Dynamics 365 (Dataverse)"), said without the bracket; a
+    schema with no recognised master is said by its own name."""
+    if r.get("system_name"):
+        return str(r["system_name"])
+    sysname = str(r.get("system") or "")
+    if sysname and sysname != r.get("schema"):
+        return sysname.split(" (", 1)[0]
+    return str(r.get("schema") or "")
+
+
+def names_of(matches: list[dict]) -> dict[str, str]:
+    """{schema: system name} of every schema the matches name, in their order."""
+    out: dict[str, str] = {}
+    for m in matches or []:
+        for r in (m.get("from") or {}, m.get("to") or {}):
+            if r.get("schema") and r["schema"] not in out:
+                out[r["schema"]] = system_name(r)
+    return out
+
+
+def and_list(words: list[str]) -> str:
+    """'A', 'A and B', 'A, B and C'."""
+    words = [w for w in words if w]
+    return words[0] if len(words) == 1 else (", ".join(words[:-1]) + " and " + words[-1]) if words else ""
+
+
 def line(c: dict) -> str:
-    """The card's line, at most 25 words: '41 sfdc accounts, 33 ebs. 25 of 26 filled match on AccountNumber (96 %). 0
-    pairs many-to-many.'"""
+    """The card's line, at most 25 words and at outcome level (no column name; the columns are in `evidence`):
+    '34 of 35 Dynamics 365 customers found in Infor M3 (97 %). Accept is offered.'"""
     k = c["counts"]
     fr, to = c["from"], c["to"]
     pct = round(100 * k["share"])
-    head = (f"{k['a_found']} of {k['a_filled']} {_sys(fr)} values found in {_sys(to)} on {fr['column']}"
+    head = (f"{k['a_found']} of {k['a_filled']} {system_name(fr)} customers found in {system_name(to)}"
             if c["rule"] != "M1" or k["share_ab"] >= k["share_ba"] else
-            f"{k['b_found']} of {k['b_filled']} {_sys(to)} values found in {_sys(fr)} on {to['column']}")
-    tail = {"accept": "Accept is offered.", "finding": "Below 95 %: a finding, not a link.",
-            "review": "For your review; never joined by itself."}[k["offer"]]
-    return f"{c['rule']} {c['rule_name']}: {head} ({pct} %). {tail}"
+            f"{k['b_found']} of {k['b_filled']} {system_name(to)} customers found in {system_name(fr)}")
+    tail = {"accept": "Accept is offered.", "finding": "A finding, not a link.", "review": "For your review."}[k["offer"]]
+    return f"{head} ({pct} %), {OUTCOME[c['rule']]}. {tail}"
+
+
+OUTCOME = {"M0": "by a stored customer number", "M1": "by an official identifier", "M2": "by customer number",
+           "M5": "by name", "M6": "by web domain"}
 
 
 def evidence(c: dict) -> list[str]:
@@ -541,8 +593,9 @@ def accepted(matches: list[dict]) -> list[dict]:
     return [m for m in matches or [] if m.get("review") == "accepted" and m.get("offer") == "accept"]
 
 
-def shared_entity(matches: list[dict]) -> dict | None:
-    """The shared Customer, only once a link is accepted: which systems it spans (joined through accepted links)."""
+def shared_entity(matches: list[dict], order: list[str] | None = None) -> dict | None:
+    """The shared Customer, only once a link is accepted: which systems it spans (joined through accepted links). MLC2:
+    `order` (the plan's schemas) puts the systems in the schema order, the order survivorship follows."""
     acc = accepted(matches)
     if not acc:
         return None
@@ -551,8 +604,14 @@ def shared_entity(matches: list[dict]) -> dict | None:
         for s in (m["from"]["schema"], m["to"]["schema"]):
             if s not in systems:
                 systems.append(s)
-    return {"entity": "Customer", "systems": systems, "links": [m["id"] for m in acc],
-            "line": f"Customer across {', '.join(systems)}: {len(acc)} accepted {_pl('link', len(acc))}.",
+    if order:
+        rank = {x.lower(): i for i, x in enumerate(order)}
+        seen = list(systems)
+        systems.sort(key=lambda x: (rank.get(x.lower(), len(rank)), seen.index(x)))
+    names = names_of(acc)
+    return {"entity": "Customer", "systems": systems, "names": {x: names.get(x, x) for x in systems},
+            "links": [m["id"] for m in acc],
+            "line": f"Customer across {and_list([names.get(x, x) for x in systems])}: {len(acc)} accepted {_pl('link', len(acc))}.",
             "dimension": "gold.dim_customer", "crosswalk": "gold.xref_customer"}
 
 
@@ -618,22 +677,133 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
            f"{d.count}(DISTINCT source_system) AS systems, {per}\n"
            f"FROM {g('xref_customer')} GROUP BY customer_key")
     out = {"xref_customer": xref, "dim_customer": dim}
-    for x in order:
-        side = sd[x]
-        for f in side["facts"]:
-            fname = f"fact_{x}_{f['table'].split('.', 1)[1].lower()}"
+    for name, f in facts_of(acc, s, sd).items():
+        if f["kind"] == "header":
             fk = _keytext("f", f["cols"], d)
-            out[fname] = (f"CREATE OR REPLACE TABLE {g(fname)} AS\n"
-                          f"SELECT x.customer_key, f.* FROM {d.table('+', f['table'])} AS f\n"
-                          f"LEFT JOIN {g('xref_customer')} AS x ON x.source_system = '{x}' AND x.source_key = {fk}")
+            one = (f"SELECT source_key, CASE WHEN {d.count}(DISTINCT customer_key) = 1 THEN MIN(customer_key) END AS customer_key "
+                   f"FROM {g('xref_customer')} WHERE source_system = '{f['schema']}' GROUP BY source_key")
+            out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
+                         f"SELECT x.customer_key, f.* FROM {d.table('+', f['table'])} AS f\n"
+                         f"LEFT JOIN ({one}) AS x ON x.source_key = {fk}")
+        else:
+            hk = ", ".join(q(c) for c in f["header_cols"])
+            one = (f"SELECT {hk}, CASE WHEN {d.count}(DISTINCT customer_key) = 1 THEN MIN(customer_key) END AS customer_key "
+                   f"FROM {g(f['header_fact'])} GROUP BY {hk}")
+            on = " AND ".join(f"h.{q(b)} = l.{q(a)}" for a, b in zip(f["cols"], f["header_cols"]))
+            out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
+                         f"SELECT h.customer_key, l.* FROM {d.table('+', f['table'])} AS l\n"
+                         f"LEFT JOIN ({one}) AS h ON {on}")
+    return out
+
+
+def facts_of(acc: list[dict], s: Schema, sd: dict[str, dict] | None = None) -> dict[str, dict]:
+    """MLC2: {gold table: what it re-keys} for the systems the accepted links join, in the schema order: each order
+    header (`fact_<schema>_<header>`, kind header: its customer columns point at the master) and each order line
+    (`fact_<schema>_<line>`, kind line: its columns point at a header, and it takes that header's customer_key)."""
+    sd = sd if sd is not None else sides(s)
+    joined = {x for m in acc for x in (m["from"]["schema"], m["to"]["schema"])}
+    out: dict[str, dict] = {}
+    for x, side in sd.items():
+        if x not in joined:
+            continue
+        heads = {}
+        for f in side["facts"]:
+            name = f"fact_{x}_{f['table'].split('.', 1)[1].lower()}"
+            heads[f["table"]] = name
+            out[name] = {"kind": "header", "schema": x, "table": f["table"], "cols": list(f["cols"])}
+            for ln in side.get("lines") or []:
+                if ln["header"] == f["table"]:
+                    out[f"fact_{x}_{ln['table'].split('.', 1)[1].lower()}"] = {
+                        "kind": "line", "schema": x, "table": ln["table"], "cols": list(ln["cols"]), "header": ln["header"],
+                        "header_cols": list(ln["header_cols"]), "header_fact": name}
+    return out
+
+
+SURVIVORSHIP = "first system in schema order"
+
+
+def survivorship(acc: list[dict], s: Schema) -> dict:
+    """MLC2: the rule that picks the shared customer's name and source_system, named, with the order it follows."""
+    sd = sides(s)
+    order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
+    names = [sd[x]["system_name"] for x in order]
+    return {"rule": SURVIVORSHIP, "order": order,
+            "line": (f"Survivorship: {SURVIVORSHIP}. The name and source_system come from the first of "
+                     f"{and_list(names)} that has a row for the customer.")}
+
+
+def never_joined(acc: list[dict]) -> list[str]:
+    """MLC2: per accepted link, the rows that match several rows and so are never joined, from the counts the person
+    accepted ('1 Dynamics 365 customer matches more than one Infor M3 customer: never joined.')."""
+    out = []
+    for m in acc:
+        k = m.get("counts") or {}
+        a, b = system_name(m["from"]), system_name(m["to"])
+        if k.get("a_multi"):
+            out.append(f"{k['a_multi']} {a} {_pl('customer', k['a_multi'])} {'matches' if k['a_multi'] == 1 else 'match'} more than one "
+                       f"{b} customer: never joined.")
+        if m.get("rule") == "M1" and k.get("b_multi"):
+            out.append(f"{k['b_multi']} {b} {_pl('customer', k['b_multi'])} {'matches' if k['b_multi'] == 1 else 'match'} more than one "
+                       f"{a} customer: never joined.")
+    return out
+
+
+def checks(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRICKS) -> list[list[str]]:
+    """MLC2: [label, SQL that counts what breaks it] for the shared customer, run by the gold notebook after the build
+    (any count above 0 fails the run) and by verify_build on what was built: no source row with two keys, no key that is
+    two rows of the dimension, the keys settled, and no re-keyed order table with more rows than its source."""
+    q = d.quote
+    g = lambda n: f"{q(gold)}.{q(n)}"
+    n = d.count
+    out = [["a source customer has more than one customer_key",
+            f"SELECT {n}(*) AS broken FROM (SELECT source_system, source_key FROM {g('xref_customer')} "
+            f"GROUP BY source_system, source_key HAVING {n}(DISTINCT customer_key) > 1) AS z"],
+           ["a customer_key is more than one row of dim_customer",
+            f"SELECT {n}(*) - {n}(DISTINCT customer_key) AS broken FROM {g('dim_customer')}"],
+           ["a customer_key did not settle", f"SELECT {n}(*) AS broken FROM {g('xref_customer')} WHERE "
+                                             + ("NOT settled" if d.name == "databricks" else "settled = 0")]]
+    for name, f in facts_of(acc, s).items():
+        out.append([f"{name} has another number of rows than {f['table']}",
+                    f"SELECT ABS((SELECT {n}(*) FROM {g(name)}) - (SELECT {n}(*) FROM {d.table('+', f['table'])})) AS broken"])
+    return out
+
+
+def build_spec(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
+    """MLC2: what the gold notebook builds for the shared customer, as data: the statements in order (xref, dimension,
+    each order header, then its lines), the checks that fail the run, and the source tables whose model and ontology
+    tables the conformed ones replace (flat names, `d365_salesorder`)."""
+    from .multi_schema import flat
+    sql = gold_sql(acc, s, gold)
+    f = facts_of(acc, s)
+    sd = sides(s)
+    masters = [sd[x]["table"] for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
+    return {"statements": [[k, v] for k, v in sql.items()], "checks": checks(acc, s, gold), "gold_schema": gold,
+            "tables": list(sql), "facts": {k: {kk: vv for kk, vv in v.items()} for k, v in f.items()},
+            "replaces": {**{flat(v["table"]): k for k, v in f.items()}, **{flat(t): "dim_customer" for t in masters}},
+            "links": [m["id"] for m in acc], "systems": (shared_entity(acc, list(sd)) or {}).get("systems", []),
+            "names": (shared_entity(acc, list(sd)) or {}).get("names", {}), "survivorship": survivorship(acc, s),
+            "never_joined": never_joined(acc)}
+
+
+DIM_COLUMNS = (("customer_key", "bigint"), ("source_system", "nvarchar"), ("customer_name", "nvarchar"), ("systems", "bigint"))
+
+
+def conformed_tables(acc: list[dict], s: Schema) -> dict[str, tuple[list[tuple[str, str]], list[str]]]:
+    """MLC2: {gold table: ([(column, type)], key)} of the conformed tables a model or an ontology reads: dim_customer
+    (key customer_key; one row count per system) and each re-keyed order table (customer_key, then its source columns)."""
+    sd = sides(s)
+    order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
+    out = {"dim_customer": ([*DIM_COLUMNS, *((f"{x}_rows", "bigint") for x in order)], ["customer_key"])}
+    for name, f in facts_of(acc, s, sd).items():
+        t = s[f["table"]]
+        out[name] = ([("customer_key", "bigint"), *((c.name, c.data_type) for c in t.columns if c.name.lower() != "customer_key")], [])
     return out
 
 
 def model_tables(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
     """The model over the conformed gold, as names: dim_customer (key customer_key, with source_system) and each
-    re-keyed fact related to it only, never to another fact."""
-    sql = gold_sql(acc, s, gold)
-    facts = [n for n in sql if n.startswith("fact_")]
+    re-keyed order table (headers and lines) related to it only, never to another order table."""
+    facts = [n for n in facts_of(acc, s)]
     return {"dimension": {"table": f"{gold}.dim_customer", "key": "customer_key",
                           "columns": ["customer_key", "source_system", "customer_name", "systems"]},
             "facts": [{"table": f"{gold}.{n}", "relationship": f"{n}.customer_key -> dim_customer.customer_key"}
@@ -643,27 +813,76 @@ def model_tables(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
 
 def ontology_entity(acc: list[dict], s: Schema, gold: str = "gold") -> dict:
     """The shared entity type for the ontology: Customer bound to gold.dim_customer, keyed on customer_key, with the
-    systems and the accepted links it rests on."""
-    se = shared_entity(acc) or {}
+    systems and the accepted links it rests on, and each order table bound to its re-keyed gold table."""
+    se = shared_entity(acc, list(sides(s))) or {}
     return {"name": "Customer", "binding": f"{gold}.dim_customer", "key": "customer_key",
             "properties": ["customer_key", "source_system", "customer_name", "systems"],
-            "sources": se.get("systems", []), "links": se.get("links", [])}
+            "sources": se.get("systems", []), "names": se.get("names", {}), "links": se.get("links", []),
+            "orders": [f"{gold}.{n}" for n, f in facts_of(acc, s).items() if f["kind"] == "header"]}
 
 
 def dry_run(matches: list[dict], s: Schema, gold: str = "gold") -> dict:
     """What the build's dry run says about the shared customer: nothing without an accepted link; with one, the gold it
-    would build (names and SQL), the model's tables and the ontology's entity type, all from the accepted links only."""
+    would build (names and SQL), the model's tables and the ontology's entity type, all from the accepted links only,
+    the survivorship rule by name and the rows that match several rows and so are never joined."""
     acc = accepted(matches)
     if not acc:
         found = sum(1 for m in matches or [] if m.get("offer") == "accept")
         return {"shared": None, "line": ("Each system is built apart: no link between them is accepted"
                                          + (f" ({found} can be accepted in Decide)." if found else "."))}
-    se = shared_entity(acc)
+    se = shared_entity(acc, list(sides(s)))
     sql = gold_sql(acc, s, gold)
-    facts = [n for n in sql if n.startswith("fact_")]
+    facts = facts_of(acc, s)
+    heads = sum(1 for f in facts.values() if f["kind"] == "header")
+    lines = len(facts) - heads
+    names = [se["names"].get(x, x) for x in se["systems"]]
     return {"shared": se, "builds": [f"{gold}.{n}" for n in sql], "gold_sql": sql,
             "model": model_tables(acc, s, gold), "ontology": ontology_entity(acc, s, gold),
-            "line": (f"1 shared Customer from {len(se['systems'])} systems ({', '.join(se['systems'])}), "
-                     f"{len(acc)} accepted {_pl('link', len(acc))}; {len(facts)} order {_pl('table', len(facts))} "
-                     "re-keyed to it, not joined to each other.")}
+            "survivorship": survivorship(acc, s), "never_joined": never_joined(acc), "checks": [c[0] for c in checks(acc, s, gold)],
+            "line": (f"1 shared Customer across {and_list(names)}, {len(acc)} accepted {_pl('link', len(acc))}; "
+                     f"{heads} order {_pl('table', heads)} and {lines} line {_pl('table', lines)} re-keyed to it.")}
 
+
+# ------------------------------------------------------------------------------------------------ MLC2: read back
+def dotted(s: Schema) -> Schema:
+    """A creating tool's plan names a combined plan's tables flat (`d365_account`, multi_schema.flatten); the matches
+    name them `d365.account`. The same tables keyed as the matches name them; a dotted schema is returned as it is."""
+    from .multi_schema import is_multi, unflat
+    from .schema import Table
+    if not is_multi(s.schema) or all("." in t.name for t in s):
+        return s
+    out = Schema(schema=s.schema)
+    for t in s:
+        part, name = unflat(s.schema, t.name)
+        key = f"{part}.{name}" if part != s.schema else t.name
+        out.tables[key] = Table(key, list(t.columns), list(t.keys), [], schema=t.schema)
+    return out
+
+
+def readback(acc: list[dict], s: Schema, execute, gold: str = "gold", d: Dialect = TSQL) -> dict:
+    """MLC2, for verify_build: the built shared customer read back on the SQL endpoint (counts only, never a row value)
+    and compared with the dry run: every table the dry run builds is there, each master's rows are in the crosswalk
+    once, and every check of the notebook counts 0. {state: verified | differs | not_checked, differences, counts}."""
+    sd = sides(s)
+    q = d.quote
+    g = lambda n: f"{q(gold)}.{q(n)}"
+    diffs, counts = [], {}
+    try:
+        for name in gold_sql(acc, s, gold):
+            row = next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g(name)}")), {})
+            counts[name] = int(row.get("n") or 0)
+    except Exception as e:                                              # noqa: BLE001 - said, nothing else compared
+        return {"state": "not_checked", "differences": [], "counts": counts,
+                "why": f"the shared customer's gold tables could not be read ({(str(e) or type(e).__name__).splitlines()[0][:160]}); run the pipeline once"}
+    order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
+    for x in order:
+        want = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {d.table('+', sd[x]['table'])}")), {}).get("n") or 0)
+        got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g('xref_customer')} WHERE source_system = '{x}'")), {}).get("n") or 0)
+        counts[f"xref_customer.{x}"] = got
+        if got != want:
+            diffs.append(f"xref_customer has {got} {sd[x]['system_name']} rows; {sd[x]['table']} has {want}")
+    for label, sql in checks(acc, s, gold, d):
+        n = int(next(iter(execute(sql)), {}).get("broken") or 0)
+        if n:
+            diffs.append(f"{label} ({n})")
+    return {"state": "differs" if diffs else "verified", "differences": diffs, "counts": counts}
