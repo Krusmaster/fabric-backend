@@ -47,10 +47,12 @@ import {
   decide,
   emptyDefinition,
   fromParts,
+  addedLakehouses,
   schemaParts,
   schemaSlug,
   toParts,
 } from "./ModelItemDefinition";
+import { LakehousesView } from "./LakehousesView";
 import {
   OpenLink, afterCreate, choicesFor, createEach, createLabel, failedCard, mergeCreated, pendingCard, requestFor, runUpdate, schemaToUse,
   toRequests,
@@ -1552,6 +1554,13 @@ export function ModelItemEditor(props: PageProps) {
           emptyShown={!!error && error.kind === "schema_not_found" && everySchemaEmpty(schemaList.list)}
           onSelfCheck={itemMeta?.workspaceId ? () => engine.selfcheck<SelfCheckAnswer>(workloadClient, { workspace: itemMeta.workspaceId }) : undefined}
           mascotsOn={mascotsOn}
+          several={addedLakehouses(def.source).length > 0}
+          more={def.source && restType(def.source.itemType) === "Lakehouse" ? (
+            // MLB1: several lakehouses, gathered by schema shortcuts; the dry run only
+            <LakehousesView workloadClient={workloadClient} source={def.source} itemName={itemMeta?.displayName}
+              itemWorkspaceId={itemMeta?.workspaceId}
+              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }} />
+          ) : undefined}
         />
       ),
     },

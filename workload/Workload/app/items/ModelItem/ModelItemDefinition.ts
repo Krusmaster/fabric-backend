@@ -80,7 +80,26 @@ export interface SourceDefinition {
   createLakehouse?: string;
   /** WB5: a CSN file chosen in the editor (csnUpload.ts), sent with review and check; kept only here */
   csn?: { name: string; csn: Record<string, unknown> };
+  /** MLB1: several lakehouses, every one in the order added, the first being this source's own (kept in step with
+   * itemId and schemas on save, syncLakehouses). Absent with one lakehouse, so such an item is saved exactly as before.
+   * Until the shortcuts are created (round MLB2) the fields above still describe the first lakehouse. */
+  sources?: LakehouseRef[];
+  /** MLB1: where the lakehouses meet: a schema-enabled lakehouse the person chose, or a new one (`create`); absent: the
+   * one the dry run suggests (rule L2), else a new one */
+  product?: { workspaceId: string; itemId?: string; displayName: string; create?: true };
 }
+
+/** MLB1: one lakehouse of several: where it is and its ticked schemas. */
+export interface LakehouseRef {
+  workspaceId: string;
+  itemId: string;
+  displayName: string;
+  schemas: string[];
+}
+
+/** MLB1: at most this many lakehouses, and this many schemas in all: one shortcut each, and Learn's "A single OneLake
+ * path supports up to 10 shortcuts". */
+export const MAX_LAKEHOUSES = 10;
 
 export interface CreatedItem {
   type: string;
@@ -327,7 +346,7 @@ export function decodeJson<T = unknown>(payload: string): T {
 export function toParts(def: ModelDefinition): DefinitionPart[] {
   const part = (path: string, value: unknown): DefinitionPart => ({ path, payload: encodeJson(value), payloadType: "InlineBase64" });
   const parts = [part(PARTS.item, { ...def.item, version: DEFINITION_VERSION, format: ITEM_FORMAT })];
-  if (def.source) parts.push(part(PARTS.source, { ...def.source, version: DEFINITION_VERSION }));
+  if (def.source) parts.push(part(PARTS.source, { ...syncLakehouses(def.source), version: DEFINITION_VERSION }));   // MLB1
   parts.push(part(PARTS.outputs, { ...def.outputs, version: DEFINITION_VERSION }));
   if (def.review) parts.push(part(PARTS.review, def.review));
   return parts;
@@ -425,6 +444,63 @@ export function schemaWords(schema: string | undefined | null): string {
   return p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p[p.length - 1]}` : String(schema ?? "");
 }
 
+// ------------------------------------------------------------------ MLB1: several lakehouses ---------------------------
+
+function cleanRef(x: unknown): LakehouseRef | undefined {
+  const r = x as LakehouseRef;
+  return r && typeof r === "object" && typeof r.workspaceId === "string" && typeof r.itemId === "string" && r.itemId
+    ? { workspaceId: r.workspaceId, itemId: r.itemId, displayName: typeof r.displayName === "string" ? r.displayName : "",
+        schemas: cleanSchemas(r.schemas) }
+    : undefined;
+}
+
+/** MLB1: the source's lakehouses, the first its own: [] with one lakehouse (an item saved before MLB1, or all removed). */
+export function lakehousesOf(source: SourceDefinition | undefined): LakehouseRef[] {
+  if (!source || !Array.isArray(source.sources)) return [];
+  const first: LakehouseRef = { workspaceId: source.workspaceId, itemId: source.itemId, displayName: source.displayName, schemas: schemasOf(source) };
+  const rest: LakehouseRef[] = [];
+  for (const x of source.sources) {
+    const r = cleanRef(x);
+    if (r && r.itemId.toLowerCase() !== first.itemId.toLowerCase() && !rest.some((o) => o.itemId.toLowerCase() === r.itemId.toLowerCase())) rest.push(r);
+  }
+  return rest.length ? [first, ...rest].slice(0, MAX_LAKEHOUSES) : [];
+}
+
+/** MLB1: the lakehouses added to the source's own. */
+export function addedLakehouses(source: SourceDefinition | undefined): LakehouseRef[] {
+  return lakehousesOf(source).slice(1);
+}
+
+/** MLB1: the source with these lakehouses added; none left: `sources` and `product` go, and the item is one lakehouse
+ * exactly as before. */
+export function withLakehouses(source: SourceDefinition, added: LakehouseRef[]): SourceDefinition {
+  const { sources: _s, product, ...one } = source;
+  const next = lakehousesOf({ ...one, sources: added } as SourceDefinition);
+  return next.length ? { ...one, sources: next, ...(product ? { product } : {}) } : (one as SourceDefinition);
+}
+
+/** MLB1: the first entry of `sources` written again from the source's own fields (its schemas may have changed); a
+ * source without `sources` comes back as it is. */
+export function syncLakehouses<T extends SourceDefinition | undefined>(source: T): T {
+  if (!source || source.sources === undefined) return source;
+  const list = lakehousesOf(source);
+  const { sources: _s, product, ...one } = source;
+  const p = cleanProduct(product);
+  return (list.length ? { ...one, sources: list, ...(p ? { product: p } : {}) } : one) as T;
+}
+
+function cleanProduct(x: unknown): SourceDefinition["product"] {
+  const p = x as SourceDefinition["product"];
+  if (!p || typeof p !== "object" || typeof p.workspaceId !== "string" || typeof p.displayName !== "string") return undefined;
+  return p.create === true ? { workspaceId: p.workspaceId, displayName: p.displayName, create: true }
+    : typeof p.itemId === "string" && p.itemId ? { workspaceId: p.workspaceId, itemId: p.itemId, displayName: p.displayName } : undefined;
+}
+
+/** MLB1: the ticked schemas of every lakehouse in all. */
+export function lakehouseSchemaCount(source: SourceDefinition | undefined): number {
+  return lakehousesOf(source).reduce((n, l) => n + l.schemas.length, 0);
+}
+
 export function migrate(def: ModelDefinition): ModelDefinition {
   return {
     item: {
@@ -435,7 +511,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(cleanCache(def.item?.cache) ? { cache: cleanCache(def.item?.cache) } : {}),   // n223
       ...(cleanSaved(def.item?.saved) ? { saved: cleanSaved(def.item?.saved) } : {}),   // W14
     },
-    source: def.source ? { ...withSchema(def.source), version: DEFINITION_VERSION } : undefined,
+    source: def.source ? { ...syncLakehouses(withSchema(def.source)), version: DEFINITION_VERSION } : undefined,
     outputs: {
       version: DEFINITION_VERSION,
       outputs: (def.outputs?.outputs ?? []).filter((c) => c && typeof c === "object").map(cleanChoice),   // n209

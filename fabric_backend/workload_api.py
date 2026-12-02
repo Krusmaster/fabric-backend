@@ -277,8 +277,11 @@ def schemas_request(body) -> dict:
     """n179: workspace and source (ids, from the lakehouse picker); the schema is what this call lists."""
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
-    return {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
-            "source_name": _text(body, "source_name", body.get("source"))}
+    out = {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
+           "source_name": _text(body, "source_name", body.get("source"))}
+    if body.get("with_kind") is True:          # MLB1: a lakehouse added to several says whether it has schemas
+        out["with_kind"] = True
+    return out
 
 
 def review_request(body) -> dict:
@@ -1874,9 +1877,153 @@ def run_schemas(req: dict) -> dict:
             out.append({"schema": str(r["TABLE_SCHEMA"]), "tables": int(r.get("TABLE_COUNT") or 0)})
     chosen = preselect(out)
     with_tables = sum(1 for x in out if x["tables"])
-    return {"schemas": out, "preselect": chosen,
-            "note": (f"{with_tables} of {len(out)} schema(s) hold tables." if out else "The source lists no schema.")
-                    + ("" if chosen else " Choose the schema to plan.") + " " + NOTHING_CHANGED}
+    answer = {"schemas": out, "preselect": chosen,
+              "note": (f"{with_tables} of {len(out)} schema(s) hold tables." if out else "The source lists no schema.")
+                      + ("" if chosen else " Choose the schema to plan.") + " " + NOTHING_CHANGED}
+    if req.get("with_kind"):                   # MLB1: only asked for a lakehouse added to several; one source as before
+        answer["item_type"] = item.get("type")
+        answer["schemas_enabled"] = item.get("schemas_enabled") is True
+    return answer
+
+
+# ------------------------------------------------------------------ MLB1: several lakehouses, the shortcuts' dry run --
+# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB. POST /shortcuts/plan reads each lakehouse (GET only) and answers the
+# schema shortcuts that would gather them into one schema-enabled product lakehouse (shortcut_plan.plan). Nothing is
+# created: round MLB2 creates them. Every Fabric call here is a GET.
+
+def _lakehouse_ref(v, what: str) -> dict:
+    if not isinstance(v, dict):
+        raise BadRequest(f"{what} is {{workspace, source, source_name}}: the lakehouse as the picker gave it")
+    return {"workspace": _text(v, "workspace"), "source": _text(v, "source"),
+            "source_name": _text(v, "source_name", v.get("source"))}
+
+
+def shortcuts_plan_request(body) -> dict:
+    """The lakehouses (each {workspace, source, source_name, schemas: [ticked schema, ...]}, 2 to MAX_PARTS, any
+    workspace the person can read), the product lakehouse ({workspace, source, source_name}; null: the suggestion, or a
+    new one when there is none; "new": a new one) and item_name (the Model's name, for a new product's name). workspace, source and source_name are the
+    item's workspace and the first lakehouse, as every route has them."""
+    from . import multi_schema as M
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    raw = body.get("sources")
+    if not isinstance(raw, list) or not 2 <= len(raw) <= M.MAX_PARTS:
+        raise BadRequest(f"'sources': from 2 to {M.MAX_PARTS} lakehouses, each {{workspace, source, source_name, schemas}}")
+    sources, seen = [], set()
+    for i, x in enumerate(raw):
+        ref = _lakehouse_ref(x, f"'sources[{i}]'")
+        names = x.get("schemas", [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise BadRequest(f"'sources[{i}].schemas' is the list of ticked schema names")
+        bad = [n for n in names if n.strip() and not M.NAME.match(n.strip())]
+        if bad:
+            raise BadRequest("a lakehouse schema name holds letters, digits and underscores only; not "
+                             + ", ".join(repr(b) for b in bad))
+        names = M.parts(M.SEP.join(n.strip() for n in names if n.strip()))          # repeats (case aside) dropped
+        key = (ref["workspace"].lower(), ref["source"].lower())
+        if key not in seen:
+            seen.add(key)
+            sources.append({**ref, "schemas": names})
+    if sum(len(s["schemas"]) for s in sources) > M.MAX_PARTS:
+        raise BadRequest(f"at most {M.MAX_PARTS} schemas in all: one shortcut each, and one lakehouse's Tables holds "
+                         f"at most {M.MAX_PARTS}")
+    product = body.get("product")
+    first = sources[0]
+    item_name = body.get("item_name")
+    if item_name is not None and (not isinstance(item_name, str) or len(item_name) > 200):
+        raise BadRequest("'item_name' is the Model's name, at most 200 characters")
+    return {"workspace": _text(body, "workspace", first["workspace"]), "source": first["source"],
+            "source_name": first["source_name"], "sources": sources,
+            "product": product if product in (None, "new") else _lakehouse_ref(product, "'product'"), "item_name": item_name}
+
+
+def _fabric_list(url: str, headers: dict) -> list[dict]:
+    """A paged Fabric list, GET only."""
+    import requests
+    from . import server as S
+    out: list[dict] = []
+    while url:
+        r = requests.get(url if url.startswith("http") else f"{S.FABRIC}{url}", headers=headers, timeout=30)
+        r.raise_for_status()
+        body = r.json() or {}
+        out += [x for x in body.get("value") or [] if isinstance(x, dict)]
+        url = body.get("continuationUri")
+    return out
+
+
+def _read_lakehouse(ref: dict, headers: dict, names: dict, schemas: bool = True) -> dict:
+    """One lakehouse as shortcut_plan.plan reads it: ids, name, type, schemas_enabled and its schemas with tables, or
+    `error` in plain words. GETs and one metadata query only."""
+    from . import server as S
+    from .errors import explain
+    try:
+        ws = S._workspace_id(ref["workspace"], headers)
+        item = S._resolve_source(ws, ref["source"], headers)
+        out = {"workspace_id": ws, "workspace_name": names.get(ws), "item_id": item.get("id") or ref["source"],
+               "name": item.get("displayName") or ref["source_name"], "type": item.get("type"),
+               "schemas_enabled": item.get("schemas_enabled") is True}
+        if schemas and out["type"] == "Lakehouse" and out["schemas_enabled"]:
+            out["schemas"] = [x for x in S._source_schemas(ws, out["item_id"], None) if not system_schema(x.get("schema"))]
+        return out
+    except Exception as exc:  # noqa: BLE001 — explained in plain words, never leaked
+        a = explain(exc, f"lakehouse {ref['source_name']!r}")
+        return {"workspace_id": ref["workspace"], "item_id": ref["source"], "name": ref["source_name"],
+                "error": f"could not be read: {a.get('error')}"}
+
+
+def _suggest_product(workspace_id: str, headers: dict, source_ids: set[str]) -> dict | None:
+    """Rule L2 (start_flow.suggest_source): the one lakehouse of the item's workspace whose name says data product, not
+    one of the sources."""
+    from .start_flow import PRODUCT_WORDS, _words, layer_of
+    try:
+        items = [x for x in _fabric_list(f"/v1/workspaces/{workspace_id}/items", headers)
+                 if x.get("type") == "Lakehouse" and str(x.get("id", "")).lower() not in source_ids]
+    except Exception:  # noqa: BLE001 — no list: no suggestion, a new lakehouse is proposed
+        return None
+    hits = [x for x in items if _words(str(x.get("displayName") or "")) & set(PRODUCT_WORDS)
+            and layer_of(str(x.get("displayName") or "")) is None]
+    if len(hits) != 1:
+        return None
+    return {"workspace": workspace_id, "source": hits[0]["id"], "source_name": hits[0]["displayName"]}
+
+
+def run_shortcuts_plan(req: dict) -> dict:
+    """MLB1: the dry run of the schema shortcuts (shortcut_plan.plan). Read-only: GETs and metadata queries."""
+    from . import server as S, shortcut_plan
+    from .errors import explain
+    headers = S._headers(None)
+    try:
+        names = {w["id"]: w.get("name") for w in S._workspaces(headers)}
+    except Exception:  # noqa: BLE001 — the workspace's id stands in for its name
+        names = {}
+    sources = []
+    for ref in req["sources"]:
+        got = _read_lakehouse(ref, headers, names)
+        sources.append({**got, "chosen": ref["schemas"]})
+    ref = req.get("product")
+    suggested = False
+    if ref == "new":                           # the person chose a new lakehouse: no suggestion
+        ref = None
+    elif ref is None:
+        ws = S._workspace_id(req["workspace"], headers)
+        ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
+        suggested = ref is not None
+    product = None
+    if ref is not None:
+        product = _read_lakehouse(ref, headers, names)
+        if suggested and product.get("schemas_enabled") is not True:
+            product = None                     # a suggestion without schemas is not offered: a new one instead
+        elif product is not None and not product.get("error"):
+            try:
+                product["shortcuts"] = _fabric_list(
+                    f"/v1/workspaces/{product['workspace_id']}/items/{product['item_id']}/shortcuts", headers)
+            except Exception as exc:  # noqa: BLE001 — the dry run says it could not read them; Create stays off anyway
+                product["error"] = "its shortcuts could not be read: " + str(explain(exc, "shortcuts").get("error"))
+            product["schemas"] = [x["schema"] for x in product.get("schemas") or []]
+            product["suggested"] = suggested
+    out = shortcut_plan.plan(sources, product, req.get("item_name"), token_scopes())
+    out["note"] = NOTHING_CHANGED
+    return out
 
 
 def run_build_background(req: dict) -> dict:
@@ -3951,6 +4098,8 @@ def routes(cfg, validator=None, obo=None) -> list:
         return handler
 
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
+            Route(f"{PREFIX}/shortcuts/plan", endpoint(shortcuts_plan_request, run_shortcuts_plan, "shortcuts-plan"),
+                  methods=["POST", "OPTIONS"]),   # MLB1: read-only
             Route(f"{PREFIX}/review", endpoint(review_request, run_review, "review"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/check", endpoint(check_request, run_check, "check"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/build", endpoint(build_request, run_build, "build", gate=licence), methods=["POST", "OPTIONS"]),

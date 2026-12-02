@@ -654,7 +654,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "selfcheck" | "agent-publish";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -861,14 +861,58 @@ export interface SchemasAnswer {
   schemas: { schema: string; tables: number }[];
   preselect: string | null;
   note: string;
+  /** MLB1: only when asked (with_kind), for a lakehouse added to several: its type and whether it has schemas */
+  item_type?: string;
+  schemas_enabled?: boolean;
 }
 
 export function schemas(
   workloadClient: WorkloadClientAPI,
-  source: { workspace: string; source: string; source_name: string },
+  source: { workspace: string; source: string; source_name: string; with_kind?: boolean },
   opts: CallOptions = {}
 ): Promise<SchemasAnswer> {
   return call<SchemasAnswer>(workloadClient, "schemas", source, REQUEST_WAIT_MS, undefined, opts);
+}
+
+/** MLB1: one proposed schema shortcut (fabric_backend/shortcut_plan.plan). */
+export interface ShortcutEntry {
+  name: string;
+  path: string;
+  state: "create" | "reused" | "in_place";
+  source: { workspace_id: string; workspace: string; lakehouse: string; item_id: string; schema: string; tables?: number | null };
+  target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+  clash?: string;
+}
+
+/** MLB1: the shortcuts' dry run (POST /workload/v1/shortcuts/plan). Read-only: nothing is created. */
+export interface ShortcutPlanAnswer {
+  shortcuts: ShortcutEntry[];
+  refused: { workspace_id?: string; item_id?: string; lakehouse?: string; reason: string }[];
+  clashes: { name: string; why: string }[];
+  product: { workspace_id?: string; item_id?: string; name: string; create?: boolean; suggested?: boolean; refused?: string; error?: string };
+  schema: string;
+  scope: { needs: string; granted: boolean };
+  conflict_policy: "Abort";
+  deletes: 0;
+  create: { ready: boolean; why: string[] };
+  plan: { possible: boolean; why: string };
+  lines: { kind: string; text: string }[];
+  dry_run: true;
+  note: string;
+}
+
+export interface ShortcutPlanRequest {
+  workspace: string;
+  source: string;
+  source_name: string;
+  sources: { workspace: string; source: string; source_name: string; schemas: string[] }[];
+  /** null: the lakehouse rule L2 suggests, or a new one; "new": a new one */
+  product: { workspace: string; source: string; source_name: string } | "new" | null;
+  item_name?: string;
+}
+
+export function shortcutsPlan(workloadClient: WorkloadClientAPI, body: ShortcutPlanRequest, fetchImpl?: Fetch): Promise<ShortcutPlanAnswer> {
+  return callOnce<ShortcutPlanAnswer>(workloadClient, "shortcuts/plan", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
 }
 
 /** n179: Create of one output (only: [its kind]; skip_built: already built is shown as built, not written again). */
