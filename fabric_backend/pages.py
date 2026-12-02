@@ -811,6 +811,101 @@ def docs_film_figures() -> dict:
     return {f"docs-film-{s}": (lambda _rendered, s=s: docs_film_html(s)) for s in DOCS_FILM}
 
 
+# DV1 (2 December 2026, the founder: "videos that suit the website go into the docs, with a documentation page"): the six
+# tutorials on Krusgraph in Claude and the first two films on Krusgraph for Fabric, served from static/media like the
+# docs films (no third-party embed: the pages' CSP is default-src 'self' and the privacy page says they load nothing from
+# elsewhere). Each player follows DW1's pattern under its own class (dv-film), so DW1's count of docs films stays its own:
+# native controls, playsinline, no autoplay, preload="none" (only the poster loads before a play), a poster, the English
+# WebVTT track offered but not on by default (the captions are burned in), a download fallback and the note as a
+# figcaption. All of them are on the docs page "Videos" with a transcript read from the track; some also on the docs
+# page of their subject ("page"). The files carry no third party's name (tests/test_n183_site.py). The Fabric films are
+# the WT5 renders that say and show "Krusgraph"; films 3 to 6 wait for the workload's registration (decision WT1-3).
+TUTORIAL_NOTE = ("Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or "
+                 "Anthropic.")
+WORKLOAD_NOTE = ("Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and "
+                 "not affiliated with Microsoft.")
+_GF = "/static/media/krusgraph-"
+GUIDE_FILMS = (
+    {"slug": "tutorial-keys-and-joins", "kind": "claude", "seconds": 43, "page": "/docs/get-started/connect",
+     "title": "See how your lakehouse tables connect",
+     "line": "Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows."},
+    {"slug": "tutorial-doubled-totals", "kind": "claude", "seconds": 43,
+     "page": "/docs/answers/why-is-my-power-bi-total-doubled", "title": "Catch a doubled Power BI total",
+     "line": "Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does."},
+    {"slug": "tutorial-model-and-report", "kind": "claude", "seconds": 43, "page": "",
+     "title": "A semantic model and a Power BI report",
+     "line": "From a checked plan to a semantic model and a report in one conversation: a dry run first, then your yes."},
+    {"slug": "tutorial-graphql-api", "kind": "claude", "seconds": 41, "page": "",
+     "title": "An API for GraphQL on your lakehouse",
+     "line": "Ask for the API, read the dry run, and say yes: the API for GraphQL is created in Fabric."},
+    {"slug": "tutorial-ontology", "kind": "claude", "seconds": 42, "page": "",
+     "title": "A Fabric IQ ontology from your lakehouse",
+     "line": "Ask for the ontology, read the dry run, and say yes; your admin turns on ontology items first."},
+    {"slug": "tutorial-data-agent", "kind": "claude", "seconds": 40, "page": "",
+     "title": "A Fabric data agent that knows your tables",
+     "line": "A data agent with your checked plan as its instructions, created in Fabric after the dry run and your yes."},
+    {"slug": "workload-keys-and-links", "kind": "fabric", "seconds": 43,
+     "page": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does", "title": "Find the keys and links in Fabric",
+     "line": "In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads."},
+    {"slug": "workload-decide", "kind": "fabric", "seconds": 43,
+     "page": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does", "title": "You decide, then the dry run",
+     "line": "Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet."},
+)
+for _f in GUIDE_FILMS:
+    _f.update(mp4=f'{_GF}{_f["slug"]}.mp4', poster=f'{_GF}{_f["slug"]}-poster.webp', vtt=f'{_GF}{_f["slug"]}.en.vtt',
+              note=TUTORIAL_NOTE if _f["kind"] == "claude" else WORKLOAD_NOTE,
+              aria=(f'{_f["title"]}: a ' + ("tutorial on Krusgraph in Claude" if _f["kind"] == "claude" else
+                                            "film on Krusgraph for Fabric") + ", synthetic data, AI-generated voice and music"))
+GUIDE_FILM = {f["slug"]: f for f in GUIDE_FILMS}
+VIDEOS_PAGE = "/docs/get-started/videos"
+
+
+def vtt_text(url: str) -> list[str]:
+    """The spoken lines of a WebVTT track in static/media, one per cue, without the timings."""
+    raw = (HERE / url.removeprefix("/")).read_text(encoding="utf-8")
+    cues = [b for b in raw.replace("\r", "").split("\n\n")[1:] if "-->" in b]
+    return [" ".join(x.strip() for x in b.split("\n") if x.strip() and "-->" not in x) for b in cues]
+
+
+def film_transcript(url: str) -> str:
+    """The track's lines as running text: a cue that ends without a stop gets one (the captions leave it out)."""
+    return " ".join(x if x[-1] in ".?!,:;" else x + "." for x in vtt_text(url))
+
+
+def guide_film_html(slug: str, transcript: bool = False) -> str:
+    """DV1: one tutorial or Krusgraph for Fabric film: its title (h3, no id) and line, the player and the note; on the
+    Videos page also its length, the captions file and the transcript in a closed <details>."""
+    f = GUIDE_FILM[slug]
+    esc = lambda s: html.escape(s, quote=False)
+    more = ""
+    if transcript:
+        words = film_transcript(f["vtt"])
+        more = (f'  <p class="dv-film-meta muted tiny">{f["seconds"]} seconds. <a href="{f["vtt"]}">Captions (WebVTT)</a> · '
+                f'<a href="{f["mp4"]}">MP4</a></p>\n'
+                f'  <details class="dv-film-tr"><summary>Transcript: {esc(f["title"])}</summary><p>{esc(words)}</p></details>\n')
+    return (f'<div class="dv-film" id="film-{slug}">\n'
+            f'  <h3 class="dv-film-h">{esc(f["title"])}</h3>\n'
+            f'  <p class="dv-film-line">{esc(f["line"])}</p>\n'
+            '  <figure class="so-film dv-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{html.escape(f["aria"])}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}">\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{esc(f["note"])}</figcaption>\n'
+            '  </figure>\n' + more +
+            '</div>')
+
+
+def guide_film_figures() -> dict:
+    """The figures `guide-film-<slug>` (on a subject's page) and `videos-<slug>` (on the Videos page, with the transcript)."""
+    figs = {f"guide-film-{s}": (lambda _rendered, s=s: guide_film_html(s)) for s in GUIDE_FILM}
+    figs.update({f"videos-{s}": (lambda _rendered, s=s: guide_film_html(s, transcript=True)) for s in GUIDE_FILM})
+    return figs
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -2093,6 +2188,7 @@ def docs_page_html(path: str) -> str:
     figs["golden-record-film"] = lambda _rendered: golden_film_html()         # GR2: on "Match records across systems"
     figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
     figs.update(docs_film_figures())                                         # DW1: the 17 docs explainer films
+    figs.update(guide_film_figures())                                        # DV1: the tutorials and the Fabric films
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page

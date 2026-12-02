@@ -86,7 +86,10 @@ def test_the_files_exist_and_are_small_enough():
     # DW1: the 17 docs explainer films, each on its docs page (tests/test_dw1_docs_films.py)
     from tests.test_dw1_docs_films import SLUGS
     docs = {f"krusgraph-docs-{s}{x}" for s in SLUGS for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs])   # only the web versions; the masters stay out
+    # DV1: the six tutorials and the two Krusgraph for Fabric films (tests/test_dv1_docs_videos.py)
+    from tests.test_dv1_docs_videos import SLUGS as DV1
+    guide = {f"krusgraph-{s}{x}" for s in DV1 for x in (".mp4", "-poster.webp", ".en.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -145,4 +148,7 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
     # VS1: /docs/why/vision has the four vision films (tests/test_vs1_vision_films.py), never the overview film
     assert "krusgraph-overview" not in client.get("/docs/why/vision").text
     sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why", "/docs/why/vision")]
-    assert sub and all("<video" not in client.get(p).text for p in sub[:6])
+    # DV1: a tutorial or a Krusgraph for Fabric film on some docs pages (tests/test_dv1_docs_videos.py), never this film
+    guide = {f["page"] for f in pages.GUIDE_FILMS} | {pages.VIDEOS_PAGE}
+    assert sub and all("<video" not in client.get(p).text for p in sub[:6] if p not in guide)
+    assert all("krusgraph-overview" not in client.get(p).text for p in sub[:6])
