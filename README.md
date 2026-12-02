@@ -107,7 +107,9 @@ other MCP clients that register themselves use the same `https://krusgraph.com/m
 the client, then the Microsoft sign-in (https://krusgraph.com/docs#other-mcp-clients; tested on 27 October 2026 with
 VS Code, Cursor and Glama; [docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md)). The first message after
 connecting: `start Krusgraph`, a guided path one step at a time that only reads until you confirm the names after a dry
-run ([docs/START-KRUSGRAPH.md](docs/START-KRUSGRAPH.md)). To run your own:
+run ([docs/START-KRUSGRAPH.md](docs/START-KRUSGRAPH.md)). Every client on one page: open
+https://krusgraph.com/mcp/connect in a browser; for coding agents, [INSTALL.md](INSTALL.md) has a section per agent.
+To run your own:
 
 ```
 docker build -t fabric-backend-server . && docker run -p 8000:8000 \

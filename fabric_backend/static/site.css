@@ -634,6 +634,26 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .cg-trouble p{margin:0 0 4px}
 @media (max-width:600px){.cg-it>summary,.cg-troubles{padding-left:16px;padding-right:16px}.cg-it-body{padding:0 16px 16px}}
 
+/* ---------- CG1: /mcp/connect, "Connect an app or agent" (connect_guide.py): the clients on the left, three steps on the right ---------- */
+.cc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+@media (min-width:900px){.cc-layout{grid-template-columns:250px minmax(0,1fr);align-items:start}}
+.cc-picker{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+@media (min-width:900px){.cc-picker{flex-direction:column;flex-wrap:nowrap;position:sticky;top:90px}}
+.cc-tab{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:var(--radius-s);border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-width:0;flex:1 1 150px}
+@media (min-width:900px){.cc-tab{flex:none}}
+.cc-tab:hover{border-color:var(--line-strong)}
+.cc-tab[aria-selected=true]{border-color:var(--coral);background:var(--coral-soft)}
+.cc-tab:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-tab-name{font-family:var(--font-head);font-weight:600;font-size:16px}
+.cc-tab-how{font-size:13.5px;color:var(--muted)}
+.cc-panels{min-width:0}
+.cc-panel:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-panel .copy-row pre{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.cc-panel .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cc-chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0}
+.cc-panel .chip{vertical-align:middle;margin-left:6px}
+.cc-foot{text-align:center;margin-top:8px}
+
 /* ---------- the local demo page (fabric-backend demo) ---------- */
 .page-demo-local .site-header .brand{cursor:default}
 .demo-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 20px 0}
