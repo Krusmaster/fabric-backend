@@ -1923,3 +1923,12 @@ a.chip:hover{text-decoration:underline}
 .dv-film .dv-film-tr{margin:8px 0 0}
 .dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .dv-film .dv-film-tr p{margin:4px 0 0}
+
+/* DOC-BPS5: the offer box on "Business Process Solutions and Krusgraph" */
+.bps-offer{margin:18px 0 26px;padding:20px 22px;background:var(--mustard-soft);border:2px solid var(--mustard);border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.bps-offer p{margin:0 0 10px}.bps-offer p:last-child{margin:0;color:var(--muted);font-size:.95em}
+.bps-offer-label{display:inline-block;font-family:var(--font-head);font-size:.8em;letter-spacing:.06em;text-transform:uppercase;color:var(--mustard-ink);background:var(--card);border:1px solid var(--mustard);border-radius:999px;padding:2px 12px}
+.bps-offer .bps-offer-head{font-family:var(--font-head);font-size:1.3em;line-height:1.3;color:var(--ink);margin-top:10px}
+.bps-offer-head strong{font-weight:600}
+.bps-offer a.bps-offer-cta{display:inline-block;background:var(--ink);color:var(--card);text-decoration:none;font-weight:700;border-radius:999px;padding:8px 18px;margin-right:6px}
+.bps-offer a.bps-offer-cta:hover,.bps-offer a.bps-offer-cta:focus-visible{background:var(--mustard-ink);color:var(--card)}
