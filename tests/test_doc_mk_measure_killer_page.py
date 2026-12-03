@@ -6,6 +6,7 @@ two fit together (build and check first, then clean up and audit), that they are
 ideas only, the status and the disclosure. Outcome level: no column names, no prices, no claim of a relationship with
 Brunner BI or Microsoft."""
 import re
+from pathlib import Path
 from html import unescape
 
 import pytest
@@ -52,7 +53,7 @@ def test_the_page_is_served_listed_and_has_a_markdown_twin(site):
 
 def test_the_sections_in_order(site):
     text = _body(site)
-    heads = ["What Measure Killer is", "What Krusgraph does", "How they fit together", "Where they overlap",
+    heads = ["What Measure Killer is", "What Krusgraph does", "The gap Krusgraph fills", "How they fit together", "Where they overlap",
              "Not integrated today", "Ideas we would like to explore", "Status"]
     at = [text.index(h) for h in heads]
     assert at == sorted(at)
@@ -105,3 +106,43 @@ def test_no_customer_or_person_is_named():
             assert not re.search(r"Brunner (?!BI)", page), name
             continue
         assert name not in page, name
+
+
+# DOC-MK3 (3 December 2026): the flow sketch and the gap Krusgraph fills, on this page and on the BPS and Monitor pages.
+MK_FLOW = ("build-audit-flow.svg", "build-audit-flow-portrait.svg")
+
+
+def test_the_flow_sketch_sits_under_how_they_fit_together(site):
+    art = _main(site.get(PATH).text)
+    at = art.index('<figure class="hs-figure" id="build-audit-flow">')
+    assert art.index('id="the-gap-krusgraph-fills"') < art.index('id="how-they-fit-together"') < at
+    fig = art[at:art.index("</figure>", at) + 9]
+    assert f'<img src="/static/{MK_FLOW[0]}"' in fig and f'srcset="/static/{MK_FLOW[1]}"' in fig
+    assert pages.MK_FLOW_CAPTION in _plain(fig)
+    steps = [_plain(x) for x in re.findall(r"<li>(.*?)</li>", fig, re.S)]
+    assert len(steps) == 5 and "Created live in Fabric on synthetic data" in steps[2]
+    assert "Not yet run on a model Krusgraph created" in steps[4]
+    static = Path(pages.__file__).parent / "static"
+    for name in MK_FLOW:
+        svg = (static / name).read_text(encoding="utf-8")
+        assert svg.lstrip().startswith("<svg") and svg.count("<svg") == 1, name
+        assert "<script" not in svg and "href" not in svg and "<image" not in svg, name
+        words = (_plain(svg) + " " + re.search(r'aria-label="([^"]*)"', svg).group(1)).lower()
+        for phrase in ("partner", "certified", "endorsed", "price", "cost", "never reads rows", "nothing leaves fabric",
+                       "together with", "safer", "integrated with", "maker"):
+            assert phrase not in words, (name, phrase)
+        for phrase in ("the gap krusgraph fills", "not yet run on a model krusgraph created", "do not exchange anything",
+                       "not affiliated with brunner bi", "an illustration, not a product diagram", "only an idea"):
+            assert phrase in words, (name, phrase)
+        r = site.get(f"/static/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
+
+
+@pytest.mark.parametrize("path", [PATH, "/docs/concepts/business-process-solutions-and-krusgraph",
+                                  "/docs/concepts/monitor-erp-and-krusgraph"])
+def test_each_page_says_the_gap_krusgraph_fills_and_what_both_give(site, path):
+    text = _plain(_main(site.get(path).text))
+    assert "The gap Krusgraph fills" in text
+    gap = text[text.index("The gap Krusgraph fills"):]
+    assert "That is the step Krusgraph does" in gap or "Krusgraph does that step" in gap
+    assert "from using both" in gap or "from both" in gap

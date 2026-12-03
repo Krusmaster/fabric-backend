@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1170" width="1600" height="1170" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Before the model and after it, left to right. 1: your Fabric tables, the source. 2: Krusgraph, before the model: it proposes keys and links by rule, counts them on your rows, flags totals that would count twice and shows a dry run; its lineage runs from source table to Fabric item. 3: the semantic model and a first Power BI report, built after your yes; created live in Fabric on synthetic data. 4: your reports grow; your team adds reports and measures over time and some stop being used. 5: Measure Killer by Brunner BI, after the model: it scans semantic models and their reports and marks which measures and columns are used; its lineage runs from column to report visual; not yet run on a model Krusgraph created. The gap Krusgraph fills is the step from tables to a model, with each key and link counted on your rows before a report is built on it. Together: a model that starts from checked keys and links and stays lean as reports grow. The two tools do not exchange anything today. An idea, not a feature: Measure Killer's list of unused items read by Krusgraph's next build.">
+<title>Before the model and after it</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="1170" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">Before the model and after it</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or Brunner BI</text>
+<rect x="48" y="150" width="256" height="440" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="150" width="8" height="440" rx="3" fill="#616161"/>
+<circle cx="86" cy="186" r="14" fill="#616161"/><text x="86" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="72" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Your Fabric tables</text>
+<text x="72" y="264" font-size="15" font-weight="700" fill="#616161" text-anchor="start">The source</text>
+<text x="72" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Tables in a lakehouse,</text>
+<text x="72" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">warehouse or SQL database</text>
+<text x="72" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">in your tenant.</text>
+<rect x="364" y="150" width="256" height="440" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="364" y="150" width="8" height="440" rx="3" fill="#117865"/>
+<circle cx="402" cy="186" r="14" fill="#117865"/><text x="402" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<line x1="446.0" y1="174.7" x2="433.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="446.0" y1="174.7" x2="459.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="433.0" y1="196.4" x2="459.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="446.0" cy="174.7" r="8" fill="#F2735C"/>
+<circle cx="433.0" cy="196.4" r="8" fill="#9DB8A0"/>
+<circle cx="459.0" cy="196.4" r="8" fill="#A99AD8"/>
+<text x="388" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="388" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Before the model</text>
+<text x="388" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Proposes keys and links</text>
+<text x="388" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">by rule, counts them on</text>
+<text x="388" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">your rows, flags totals</text>
+<text x="388" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">that would count twice,</text>
+<text x="388" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">shows a dry run.</text>
+<rect x="382" y="423" width="222" height="54" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="392" y="447" font-size="14" font-weight="400" fill="#117865" text-anchor="start">Lineage: from source table</text>
+<text x="392" y="467" font-size="14" font-weight="400" fill="#117865" text-anchor="start">to Fabric item</text>
+<rect x="680" y="150" width="256" height="440" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="680" y="150" width="8" height="440" rx="3" fill="#117865"/>
+<circle cx="718" cy="186" r="14" fill="#117865"/><text x="718" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="704" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Semantic model and</text>
+<text x="704" y="262" font-size="20" font-weight="700" fill="#242424" text-anchor="start">report</text>
+<text x="704" y="290" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Built after your yes</text>
+<text x="704" y="324" font-size="16" font-weight="400" fill="#424242" text-anchor="start">From the plan you</text>
+<text x="704" y="347" font-size="16" font-weight="400" fill="#424242" text-anchor="start">approved: a semantic</text>
+<text x="704" y="370" font-size="16" font-weight="400" fill="#424242" text-anchor="start">model and a first Power</text>
+<text x="704" y="393" font-size="16" font-weight="400" fill="#424242" text-anchor="start">BI report.</text>
+<rect x="698" y="426" width="222" height="54" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="708" y="450" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Created live in Fabric on</text>
+<text x="708" y="470" font-size="14" font-weight="700" fill="#242424" text-anchor="start">synthetic data</text>
+<rect x="996" y="150" width="256" height="440" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="996" y="150" width="8" height="440" rx="3" fill="#616161"/>
+<circle cx="1034" cy="186" r="14" fill="#616161"/><text x="1034" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1020" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Your reports grow</text>
+<text x="1020" y="264" font-size="15" font-weight="700" fill="#616161" text-anchor="start">Your team, in Power BI</text>
+<text x="1020" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Reports and measures are</text>
+<text x="1020" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">added over time. Some</text>
+<text x="1020" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">stop being used.</text>
+<rect x="1312" y="150" width="256" height="440" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="1312" y="150" width="8" height="440" rx="3" fill="#424242"/>
+<circle cx="1350" cy="186" r="14" fill="#424242"/><text x="1350" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1336" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Measure Killer</text>
+<text x="1336" y="264" font-size="15" font-weight="700" fill="#424242" text-anchor="start">After the model, by</text>
+<text x="1336" y="284" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Brunner BI</text>
+<text x="1336" y="318" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Scans semantic models and</text>
+<text x="1336" y="341" font-size="16" font-weight="400" fill="#424242" text-anchor="start">their reports and marks</text>
+<text x="1336" y="364" font-size="16" font-weight="400" fill="#424242" text-anchor="start">which measures and</text>
+<text x="1336" y="387" font-size="16" font-weight="400" fill="#424242" text-anchor="start">columns are used.</text>
+<rect x="1330" y="420" width="222" height="54" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="1340" y="444" font-size="14" font-weight="400" fill="#242424" text-anchor="start">Lineage: from column to</text>
+<text x="1340" y="464" font-size="14" font-weight="400" fill="#242424" text-anchor="start">report visual</text>
+<rect x="1330" y="484" width="222" height="54" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="1340" y="508" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Not yet run on a model</text>
+<text x="1340" y="528" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Krusgraph created</text>
+<path d="M312,370 L354,370" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<path d="M628,370 L670,370" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<path d="M944,370 L986,370" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<path d="M1260,370 L1302,370" fill="none" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<rect x="48" y="620" width="888" height="86" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="68" y="654" font-size="17" font-weight="400" fill="#242424" text-anchor="start">The gap Krusgraph fills: from tables to a model. Each key and</text>
+<text x="68" y="678" font-size="17" font-weight="400" fill="#242424" text-anchor="start">link is counted on your rows before a report is built on it.</text>
+<rect x="996" y="620" width="572" height="86" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="1016" y="654" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Measure Killer starts from a model that exists and shows what</text>
+<text x="1016" y="678" font-size="17" font-weight="400" fill="#242424" text-anchor="start">in it is used.</text>
+<rect x="48" y="726" width="1520" height="62" rx="8" fill="#FFFFFF" stroke="#117865" stroke-width="2"/>
+<text x="68" y="752" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Together: a model that starts from checked keys and links, and stays lean as reports grow. The two tools do not exchange anything today; a</text>
+<text x="68" y="774" font-size="17" font-weight="400" fill="#242424" text-anchor="start">person runs one, then the other.</text>
+<rect x="48" y="808" width="1520" height="62" rx="8" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="68" y="834" font-size="16" font-weight="400" fill="#242424" text-anchor="start">An idea, not a feature of either tool: Measure Killer's list of unused measures and columns, read by Krusgraph's next build, so a dry run</text>
+<text x="68" y="856" font-size="16" font-weight="400" fill="#242424" text-anchor="start">names each one it would leave out.</text>
+<text x="48" y="976" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Whose part is each step, and what is tried?</text>
+<line x1="48" y1="1006" x2="112" y2="1006" stroke="#616161" stroke-width="2.5" stroke-linecap="round"/>
+<text x="126" y="1012" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Yours: your tables and your own work in Power BI</text>
+<line x1="48" y1="1038" x2="112" y2="1038" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="126" y="1044" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's part</text>
+<line x1="48" y1="1070" x2="112" y2="1070" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="126" y="1076" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Measure Killer's part, as Brunner BI's public pages describe it</text>
+<line x1="48" y1="1102" x2="112" y2="1102" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="126" y="1108" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Not integrated, not yet tried, or only an idea</text>
+<text x="1552" y="1154" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Brunner BI or Microsoft. No logos are used.</text>
+</svg>

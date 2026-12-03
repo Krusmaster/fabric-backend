@@ -77,7 +77,7 @@ def test_the_opening_says_what_krusgraph_does_and_names_both_forms(site):
 def test_the_sections_in_order(site):
     heads = [_plain(h) for h in re.findall(r'<h2 id="[^"]+">(.*?)</h2>', _main(site.get(PATH).text))]
     assert heads == ["What Monitor ERP is", "How Monitor data could reach Fabric",
-                     "What Krusgraph does once the tables have landed", "Where the rows stay", "What would help", "Status"]
+                     "What Krusgraph does once the tables have landed", "The gap Krusgraph fills", "Where the rows stay", "What would help", "Status"]
     assert _body(site).rstrip().endswith("Monitor and Monitor ERP are trademarks of their owner.")
 
 

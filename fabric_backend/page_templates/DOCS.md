@@ -998,6 +998,24 @@ rules. For SAP tables it uses its SAP pack: a list of known SAP keys and links, 
 - **It builds the items you approve:** a semantic model, a Power BI report, a Fabric IQ ontology, views, and more,
   each after a dry run ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
 
+#### The gap Krusgraph fills
+
+Business Process Solutions covers its standard areas, finance, sales and procurement, with data models, semantic models
+and reports ready to use. Then there is everything else: the custom table someone added to SAP years ago, the CRM, the
+Excel list of agreed delivery dates that one person keeps up to date.
+
+That is where the gap is. Before anything is built on those tables, someone has to work out how they connect to the SAP
+data and check that the links actually hold in the rows. That is the step Krusgraph does.
+
+What you get from using both:
+
+- **The standard content where it exists.** For finance, sales and procurement, start with what Business Process
+  Solutions ships.
+- **A checked plan for everything you add.** Keys and links proposed by rule and counted on your rows, each decision
+  shown and yours to accept or reject.
+- **One plan, several Fabric items.** A semantic model, a report, an ontology, views and more, built from the plan you
+  approved, each after a dry run.
+
 #### How they could fit together
 
 Business Process Solutions brings SAP data into Fabric and ships standard data models, semantic models and Power BI
@@ -1110,6 +1128,25 @@ Monitor's own documentation, as far as it is public or shared with permission; a
 column names, types and declared keys, no rows), given with written permission; and checks on that customer's own rows,
 run in the customer's Fabric. Nothing in it would be guessed, and a key or link would be marked verified only after a
 check on real rows.
+
+#### The gap Krusgraph fills
+
+Getting Monitor ERP data into Fabric is half the job. The other half starts once the tables have landed, and nobody has
+told Fabric that the order lines belong to the orders, or that the part number in one table is the same part as in
+another.
+
+Someone has to work out which columns are keys, which columns link the tables, and whether those links hold in the
+rows, preferably before a report shows the wrong delivery figure to the whole management team. That is the step
+Krusgraph does.
+
+What a Monitor ERP customer could get from both:
+
+- **Their Monitor ERP data in their own Fabric**, next to data from their other systems.
+- **Keys and links proposed by rule and counted on their own rows**, each decision shown and theirs to accept or reject.
+- **Fabric items built from the plan they approved:** a semantic model, a report, a data agent or an ontology, each
+  after a dry run.
+
+Krusgraph has not yet been run on data from Monitor ERP; [the status below](#status) says what is built.
 
 #### Where the rows stay
 
@@ -1607,7 +1644,44 @@ link it proposes ([How relationships are inferred](/docs/concepts/how-relationsh
   after a dry run, and nothing is created until you say yes
   ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
 
+#### The gap Krusgraph fills
+
+Measure Killer starts from a model that already exists. The step before it is working out how the tables relate, and
+that step is easy to get quietly wrong.
+
+A real example: an order table and its order lines. Freight is stored on the order. Join the two, and an order with
+three lines shows its freight three times. Nothing breaks. The report just says freight has tripled, and someone
+finds out in the Monday meeting.
+
+Krusgraph does that step before the model exists. It proposes the keys and links, counts them on your rows, and tells
+you that the freight total would count three times, before a report is built on it. Then you decide.
+
+What you get from using both:
+
+- **A model built on keys and links that were counted, not guessed.**
+- **A model you can still explain six months later.** Each key and link keeps the rule behind it, its count, and
+  whether you accepted it.
+- **A model that does not fill up with measures nobody remembers.** As reports pile up, Measure Killer shows which
+  measures and columns are still used.
+
+They barely overlap. Krusgraph has no idea which measures your reports use, and Measure Killer does not propose keys or
+count links against the rows.
+
 #### How they fit together
+
+<!-- figure:build-audit-flow -->
+1. Your Fabric tables, the source: tables in a lakehouse, warehouse or SQL database in your tenant.
+2. Krusgraph, before the model: it proposes keys and links by rule, counts them on your rows, flags totals that would
+   count twice and shows a dry run. Its lineage runs from source table to Fabric item.
+3. The semantic model and a first Power BI report, built from the plan you approved after your yes. Created live in
+   Fabric on synthetic data.
+4. Your reports grow: your team adds reports and measures in Power BI over time, and some stop being used.
+5. Measure Killer by Brunner BI, after the model: it scans semantic models and their reports and marks which measures
+   and columns are used. Its lineage runs from column to report visual. Not yet run on a model Krusgraph created.
+
+The gap Krusgraph fills is the step from tables to a model. Together: a model that starts from checked keys and links
+and stays lean as reports grow. The two tools do not exchange anything today.
+<!-- /figure -->
 
 - **Before the model: Krusgraph.** It helps build the model from the tables: keys and links proposed by rule, counted
   against the rows, then the semantic model and a first report from the plan you approved.
