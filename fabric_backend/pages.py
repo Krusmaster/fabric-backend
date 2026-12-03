@@ -2412,6 +2412,27 @@ def erp_flow_html(inner: str) -> str:
                       ERP_FLOW_PORTRAIT, (620, 1901), ERP_FLOW_ALT, inner, ERP_FLOW_CAPTION)
 
 
+# DOC-MK3 (the founder, 3 December 2026): "Before the model and after it" on "Measure Killer and Krusgraph", the gap
+# Krusgraph fills and what the two tools give together, every statement from that page's text. Drawn by scratchpad
+# make_mk_flow.py in erp-flow.svg's look; no product name in the file names (tests/test_n183_site.py).
+MK_FLOW = "build-audit-flow.svg"
+MK_FLOW_PORTRAIT = "build-audit-flow-portrait.svg"
+MK_FLOW_CAPTION = ("Before the model and after it: the gap Krusgraph fills, what Measure Killer adds, and what the two "
+                   "give together.")
+MK_FLOW_ALT = ("Before the model and after it, left to right. 1: your Fabric tables, the source. 2: Krusgraph, before the "
+               "model: it proposes keys and links by rule, counts them on your rows, flags totals that would count twice "
+               "and shows a dry run. 3: the semantic model and a first Power BI report, built after your yes; created live "
+               "in Fabric on synthetic data. 4: your reports grow. 5: Measure Killer by Brunner BI, after the model: it "
+               "marks which measures and columns are used; not yet run on a model Krusgraph created. The gap Krusgraph "
+               "fills is the step from tables to a model. Together: a model that starts from checked keys and links and "
+               "stays lean as reports grow. The two tools do not exchange anything today.")
+
+
+def mk_flow_html(inner: str) -> str:
+    return _cj_figure("build-audit-flow", "Before the model and after it, as a sketch", MK_FLOW, (1600, 1170),
+                      MK_FLOW_PORTRAIT, (620, 2112), MK_FLOW_ALT, inner, MK_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2426,6 +2447,7 @@ def docs_page_html(path: str) -> str:
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
+    figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
     figs["erp-flow"] = erp_flow_html                                         # DOC-MON: Monitor ERP to Fabric items
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure

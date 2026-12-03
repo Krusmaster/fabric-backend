@@ -69,7 +69,7 @@ def test_the_page_opens_with_go_further_and_names_both_forms(site):
 def test_the_sections_in_order(site):
     text = _body(site)
     heads = ["What Business Process Solutions is", "What Krusgraph does on SAP tables in Fabric",
-             "How they could fit together", "Status"]
+             "The gap Krusgraph fills", "How they could fit together", "Status"]
     at = [text.index(h) for h in heads]
     assert at == sorted(at)
     assert text.rstrip().endswith("Salesforce, Inc.")
