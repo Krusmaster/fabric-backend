@@ -642,6 +642,28 @@ def mk_film_html() -> str:
             '</figure>')
 
 
+MON_FILM_MP4 = "/static/media/krusgraph-monitor-erp.mp4"
+MON_FILM_POSTER = "/static/media/krusgraph-monitor-erp-poster.webp"
+MON_FILM_VTT = "/static/media/krusgraph-monitor-erp.en.vtt"
+MON_FILM_LABEL = "Monitor ERP and Krusgraph: a film with drawn screens, AI-generated voice"
+MON_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. No data from Monitor ERP or from any "
+                 "customer is shown. Krusgraph is independent and not affiliated with Monitor ERP System AB or Microsoft.")
+
+
+def mon_film_html() -> str:
+    """DOC-MON2: the Monitor ERP film: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="mon-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{MON_FILM_POSTER}"\n'
+            f'      aria-label="{MON_FILM_LABEL}">\n'
+            f'      <source src="{MON_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{MON_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{MON_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{MON_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
 def bps_offer_html(rendered: str) -> str:
     """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
     stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
@@ -2418,6 +2440,7 @@ def docs_page_html(path: str) -> str:
     where = docs_anchors(pages)
     from . import concepts
     figs = concepts.figures()
+    figs["mon-film"] = lambda _rendered: mon_film_html()                     # DOC-MON2: the Monitor ERP film
     figs["mk-film"] = lambda _rendered: mk_film_html()                       # DOC-MK2: the Measure Killer film
     figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
