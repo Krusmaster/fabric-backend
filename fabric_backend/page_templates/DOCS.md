@@ -771,8 +771,20 @@ Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI
 workload you use inside your Fabric workspace. Both work alongside what you already have.
 [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
-**Using Business Process Solutions? Your first three months of Krusgraph are free.** Email {{CONTACT}} and say you
-use Business Process Solutions. What applies after the three months is agreed with you before they end.
+**Limited-time offer: already using Business Process Solutions? Use Krusgraph for Fabric, the workload, free for
+your first three months.** Email {{CONTACT}} and say you use Business Process Solutions. The three months start when
+the workload runs in your tenant ([Status](#status) says where that stands). What applies after the three months is
+agreed with you before they end.
+
+The workload in two short films:
+
+<!-- figure:videos-workload-keys-and-links -->
+Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+<!-- figure:videos-workload-decide -->
+You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
 
 Microsoft's Business Process Solutions and Krusgraph both work with SAP data in Fabric, and they do different jobs.
 Below: what each does, how they could fit together, where they overlap, and what is tested.
