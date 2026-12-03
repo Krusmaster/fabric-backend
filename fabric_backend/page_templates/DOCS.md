@@ -1045,6 +1045,109 @@ Fabric, Fabric IQ, Power BI and Dynamics 365 are trademarks of the Microsoft gro
 SAP ECC are trademarks or registered trademarks of SAP SE in Germany and other countries. Salesforce is a trademark of
 Salesforce, Inc.*
 
+### Monitor ERP and Krusgraph
+
+**Running Monitor ERP and want your data in Microsoft Fabric?** Krusgraph maps the tables once they are in Fabric,
+proposes keys and links by rule, counts them on your rows and builds the items you approve.
+
+Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+workload you use inside your Fabric workspace. Both read the tables after they have landed in Fabric; neither connects
+to Monitor ERP. [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
+
+Below: what Monitor ERP is, how its data could reach Fabric, what Krusgraph does once it is there, where the rows stay,
+what would help, and what is built today.
+
+<!-- figure:erp-flow -->
+1. Monitor ERP, the source: an ERP system for manufacturing companies, by Monitor ERP System AB.
+2. A route into your Fabric, with Fabric's own tools in your tenant: the API through a notebook (designed, not built),
+   the database through a Copy job and a gateway (designed, not built), or file exports loaded by a notebook (built,
+   not run in Fabric).
+3. The landed tables, in a lakehouse in your Fabric, on your capacity.
+4. Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run and creates
+   only after your yes. There is no Monitor pack, and Krusgraph has not yet been run on data from Monitor ERP.
+5. The Fabric items you approve: a semantic model, a report, a data agent, an ontology, an API for GraphQL, notebooks
+   and a pipeline.
+<!-- /figure -->
+
+#### What Monitor ERP is
+
+Monitor ERP is a Swedish ERP system for manufacturing companies, made by Monitor ERP System AB. This page describes it
+only that far; [Monitor ERP System AB's own site](https://www.monitorerp.com/) is the reference for the product. We
+found no public field reference for Monitor ERP, and we have not verified its integrations page.
+
+#### How Monitor data could reach Fabric
+
+Krusgraph does not move rows. The data reaches Fabric with Fabric's own tools, in your tenant, on your capacity. Three
+routes are designed. Which one fits depends on your Monitor licence and on Monitor ERP System AB, not on Krusgraph:
+
+| Route | What it needs | State today |
+| --- | --- | --- |
+| The API, through a notebook in your Fabric | API access under your Monitor licence. The notebook would read the API key at run time from your own Azure Key Vault, so the key is never in code and never reaches Krusgraph | Designed, not built |
+| The database, through a Copy job and a gateway | Read access to the database, if you host it and your licence and support agreement allow direct reads, with a login that can only read | Designed, not built |
+| File exports | Files you export from Monitor ERP and upload to your lakehouse | The load notebook is built and tested on a local Spark. It has not been run in Fabric, and no screen offers it yet |
+
+Nothing in these routes is built for Monitor ERP specifically.
+
+#### What Krusgraph does once the tables have landed
+
+The same steps as for any source ([The short version](/docs/concepts/the-short-version)):
+
+- **General rules.** Krusgraph proposes keys and links by fixed rules, and shows the rule behind each one
+  ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A column whose meaning is unclear
+  is reported, not guessed.
+- **Swedish business words.** When a name finds nothing literally, Krusgraph also tries common Swedish business words,
+  such as kund, artikel, faktura and leverantör. They have been measured on synthetic schemas written for the purpose,
+  not on any product's schema.
+- **Checks on your rows.** Every key and link is counted against the rows: keys that are not unique, and links with rows
+  that match nothing ([Review, check, then create](/docs/explore-and-check/review-check-then-create)). If you know
+  keys the names do not show, you can give them to Krusgraph.
+- **A dry run, then your yes.** Each item is shown as a dry run first and created only after you say yes. Nothing is
+  deleted.
+
+**There is no Monitor pack.** A pack is Krusgraph's list of known keys and links for one system, each with its source,
+as for SAP ([SAP on Fabric](/docs/concepts/sap-on-fabric)). A Monitor pack would be built only from three sources:
+Monitor's own documentation, as far as it is public or shared with permission; a customer's schema export (table and
+column names, types and declared keys, no rows), given with written permission; and checks on that customer's own rows,
+run in the customer's Fabric. Nothing in it would be guessed, and a key or link would be marked verified only after a
+check on real rows.
+
+#### Where the rows stay
+
+Whatever the route, the rows stay in your tenant and the loads run on your capacity. The steps that map, check and build
+return names, types, rules and counts, not row values. One optional tool shows a few rows when a column's meaning is
+unclear, and it masks columns that look like personal data unless you ask for them. In the designed routes, passwords
+and API keys stay in your Key Vault or a Fabric connection. What Krusgraph's server keeps is on [Trust](/trust).
+
+#### What would help
+
+These are questions we would like to ask Monitor ERP System AB. The answers decide which route fits and whether a Monitor
+pack can be built:
+
+- **Partner API key.** Monitor's integrations page is understood to mention a partner API key; we have not verified
+  that page. Is such a key per integrator or per customer, and is one needed when the code runs in the customer's own
+  Fabric under the customer's own key?
+- **API licence.** What does an API licence allow, and is it the customer's licence or the integrator's?
+- **Rate limits.** How many calls, how fast, and is there a "changed since" filter, so that a load reads only what has
+  changed?
+- **Direct database reads.** May a customer who hosts the database read it directly, and on which database engine and
+  version?
+- **Field documentation.** Is a field reference available to licensed customers, and may it be shared for building a
+  pack?
+
+#### Status
+
+- Nothing is built for Monitor ERP specifically, and there is no Monitor pack.
+- We have not run Krusgraph on data from Monitor ERP.
+- Of the three routes into Fabric, only the loading of file exports is built. It has been tested on a local Spark, not
+  run in Fabric.
+- The general rules, the Swedish business words and the checks on the rows run on whatever tables land in Fabric.
+- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
+  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Monitor ERP System AB or Microsoft.
+Monitor ERP is a product of Monitor ERP System AB. Microsoft, Microsoft Fabric, Fabric IQ, Power BI and Azure are
+trademarks of the Microsoft group of companies. Monitor and Monitor ERP are trademarks of their owner.*
+
 ## Check
 
 How a plan is made, how to read it, how to check it against the rows before anything is built, how to keep the review, and the fixes proposed for what the check finds.
