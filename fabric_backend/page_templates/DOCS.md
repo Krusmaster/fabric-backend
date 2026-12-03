@@ -1460,6 +1460,11 @@ model from a checked plan. Measure Killer helps afterwards: it shows what in you
 
 Below: what each tool does, how they fit together, where they overlap, and what is not there today.
 
+<!-- figure:mk-film -->
+Film: [Measure Killer and Krusgraph](/static/media/krusgraph-measure-killer.mp4), about two and a half minutes, with drawn
+screens. Made with AI. Synthetic data.
+<!-- /figure -->
+
 #### What Measure Killer is
 
 Measure Killer is a tool for Power BI made by Brunner BI. It scans semantic models and their reports and marks which

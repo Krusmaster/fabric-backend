@@ -618,6 +618,30 @@ def bps_film_html() -> str:
             '</figure>')
 
 
+# DOC-MK2 (the founder, 3 December 2026): the film "Measure Killer and Krusgraph" on its docs page, under the
+# opening. The pattern of film A: preload="none", only the poster loads before play; captions offered, not on by default.
+MK_FILM_MP4 = "/static/media/krusgraph-measure-killer.mp4"
+MK_FILM_POSTER = "/static/media/krusgraph-measure-killer-poster.webp"
+MK_FILM_VTT = "/static/media/krusgraph-measure-killer.en.vtt"
+MK_FILM_LABEL = "Measure Killer and Krusgraph: a film with drawn screens, AI-generated voice"
+MK_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. Synthetic data. Krusgraph is "
+                "independent and not affiliated with Brunner BI or Microsoft.")
+
+
+def mk_film_html() -> str:
+    """The Measure Killer film: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="mk-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{MK_FILM_POSTER}"\n'
+            f'      aria-label="{MK_FILM_LABEL}">\n'
+            f'      <source src="{MK_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{MK_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{MK_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{MK_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
 def bps_offer_html(rendered: str) -> str:
     """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
     stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
@@ -2329,6 +2353,7 @@ def docs_page_html(path: str) -> str:
     where = docs_anchors(pages)
     from . import concepts
     figs = concepts.figures()
+    figs["mk-film"] = lambda _rendered: mk_film_html()                       # DOC-MK2: the Measure Killer film
     figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
