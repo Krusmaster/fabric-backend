@@ -2,12 +2,12 @@
 <article class="wrap prose pilot-fabric-page">
   <p class="eyebrow">Krusgraph for Fabric · public preview</p>
   <h1>{{PRODUCT}} in Fabric: what your administrator does</h1>
-  <p class="lede">Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. {{PRODUCT}} adds one item type to Microsoft Fabric, <strong>Krusgraph</strong>. Until Microsoft registers the name <code>Krusgraph.Modeler</code>, it runs only in Kruse Consulting AB’s own tenant; you can try it there as a guest (<a href="#guest-trial">below</a>). After registration we publish it to each organisation’s tenant on request (up to 20 tenants while it is not listed in Fabric’s Workload Hub). It is not yet listed in the Workload Hub and has not been validated by Microsoft, which is why steps 1 and 2 are needed. Kruse Consulting AB is not affiliated with Microsoft.</p>
-  <p>After registration, do the steps in this order. Each one is done once for your organisation.</p>
+  <p class="lede">Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. {{PRODUCT}} adds one item type to Microsoft Fabric, <strong>Krusgraph</strong>. The workload’s name, <code>Krusgraph.Modeler</code>, is registered with Microsoft. We publish it to each organisation’s tenant on request, up to 20 tenants while it is not listed in Fabric’s Workload Hub. It is not yet listed in the Workload Hub for everyone and has not been validated by Microsoft, which is why your administrator turns on a tenant setting (step 2). Until it reaches your tenant you can try it as a guest in Kruse Consulting AB’s own tenant (<a href="#guest-trial">below</a>). Kruse Consulting AB is not affiliated with Microsoft.</p>
+  <p>Your administrator does these steps in this order. Each one is done once for your organisation.</p>
 
   <ol class="pilot-steps">
     <li id="tenant-id"><h2 class="h3">Send us your tenant id</h2>
-      <p>It is shown in the Microsoft Entra admin centre under <strong>Overview → Tenant ID</strong>. Send it to <a href="mailto:{{CONTACT}}?subject=Krusgraph%20for%20Fabric">{{CONTACT}}</a>. We add it to Fabric’s list of selected tenants for the workload and to the list of organisations our server answers, and reply when both are done. Fabric says it can take up to 10 minutes after that before the workload shows.</p>
+      <p>It is shown in the Microsoft Entra admin centre under <strong>Overview → Tenant ID</strong>. Send it to <a href="mailto:{{CONTACT}}?subject=Krusgraph%20for%20Fabric">{{CONTACT}}</a>. We publish the workload to your tenant (Fabric’s list of selected tenants) and add your tenant to the list of organisations our server answers, and reply when both are done. Fabric says it can take up to 10 minutes after that before the workload shows.</p>
       <p class="muted">Until then, people in your organisation either do not see {{PRODUCT}}, or the editor says “{{PRODUCT}} is not turned on for your organisation yet.” with your tenant id. Nothing is read or changed in that case.</p></li>
     <li id="tenant-setting"><h2 class="h3">Turn on the tenant setting for workloads not validated by Microsoft</h2>
       <p>In the Fabric admin portal, <strong>Tenant settings → Additional workloads</strong>:</p>
@@ -15,11 +15,13 @@
         <li><strong>Users can see and work with additional workloads not validated by Microsoft</strong>: on, for the organisation or for a security group of the people who will use it.</li>
         <li><strong>Capacity admins and contributors can add and remove additional workloads</strong> (or the preview setting for workspace admins, where your tenant has it): on, for the people who will add {{PRODUCT}} to a capacity or workspace.</li>
       </ul>
-      <p>The capacity’s administrator then allows the workload in the capacity settings. Microsoft notes that with these settings on, data and access tokens, including name and email, are sent to the workload’s publisher; <a href="/it">For your IT department</a> says what {{PRODUCT}} keeps and for how long. The workload needs a workspace on a Fabric capacity: it does not run on Power BI Pro alone, and it is blocked where Private Link is on.</p></li>
+      <p>Microsoft notes that with these settings on, data and access tokens, including name and email, are sent to the workload’s publisher; <a href="/it">For your IT department</a> says what {{PRODUCT}} keeps and for how long. The workload needs a workspace on a Fabric capacity: it does not run on Power BI Pro alone, and it is blocked where Private Link is on.</p></li>
     <li id="consent"><h2 class="h3">Grant admin consent for the {{PRODUCT}} workload app</h2>
       <p>The editor calls our engine with your users’ own permissions (delegated). A Global Administrator or Privileged Role Administrator grants consent once, at this address with your tenant id in place of <code>&lt;your tenant id&gt;</code>:</p>
       <p><code class="pilot-consent">https://login.microsoftonline.com/&lt;your tenant id&gt;/adminconsent?client_id=853a0cf0-7d35-42b7-b384-26178755a72a</code></p>
       <p>Every call runs as the person using the editor, with that person’s Fabric rights. The permissions and why each is needed are on <a href="/it#permissions">For your IT department</a>. To withdraw consent later: Entra admin centre → <strong>Enterprise applications</strong> → the {{PRODUCT}} app → delete it or remove its permissions.</p></li>
+    <li id="add-workload"><h2 class="h3">Add the workload</h2>
+      <p>Once we have replied that the workload is published to your tenant, it shows in Fabric as <strong>Krusgraph (preview)</strong>, publisher Kruse Consulting AB. A person allowed by the second setting in step 2 adds it to the Fabric capacity (or workspace) where your team will use it, as the capacity settings ask. The exact wording on Fabric’s screens can differ from ours; tell us what yours shows if it does not match.</p></li>
     <li id="network"><h2 class="h3">Allow the two addresses through your network</h2>
       <p>If outbound web traffic is filtered, allow HTTPS (port 443) to <code>krusgraph.com</code> and <code>workload.krusgraph.com</code> (the editor inside Fabric and its engine). Both are hosted in Azure, Sweden Central. <a href="/it#network">For your IT department</a> has the details and what it looks like when they are blocked.</p></li>
     <li id="new-item"><h2 class="h3">Create a Krusgraph item</h2>
@@ -27,8 +29,8 @@
   </ol>
 
   <section id="guest-trial" aria-labelledby="guest-trial-h">
-    <h2 id="guest-trial-h" class="h3">Try it as a guest before the name is registered</h2>
-    <p>Until Microsoft registers the name <code>Krusgraph.Modeler</code>, the item runs only in Kruse Consulting AB’s own tenant, as the development workload <code>Org.Krusgraph</code>. Outside Fabric users can try it there as Microsoft Entra B2B guests, in one dedicated workspace with synthetic data only (the shop sample from the open source code). Kruse Consulting’s administrator:</p>
+    <h2 id="guest-trial-h" class="h3">Try it as a guest before it reaches your tenant</h2>
+    <p>Before the workload is published to your tenant, people outside Kruse Consulting AB can try it in Kruse Consulting AB’s own tenant (where both <code>Krusgraph.Modeler</code> and the development workload <code>Org.Krusgraph</code> are active) as Microsoft Entra B2B guests, in one dedicated workspace with synthetic data only (the shop sample from the open source code). Kruse Consulting’s administrator:</p>
     <ul>
       <li>creates the trial workspace on a Fabric capacity and loads the synthetic shop sample;</li>
       <li>invites the guests in Microsoft Entra and puts them in one security group;</li>
