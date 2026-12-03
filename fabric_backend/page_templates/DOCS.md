@@ -1271,11 +1271,11 @@ Measure Killer is a tool for Power BI made by Brunner BI. It scans semantic mode
 measures and columns are used and which are not, so that what nobody uses can be found and, if you choose, removed. It
 also follows lineage from a column through to the report visuals that use it.
 
-Described from the maker's public pages as of 30 November 2026:
+Described from Brunner BI's public pages as of 30 November 2026:
 [measurekiller.com](https://measurekiller.com/),
 [Features](https://measurekiller.com/features),
 [Find unused measures and columns](https://measurekiller.com/docs/how-tos/find-unused-measures-and-columns) and
-[Data lineage](https://measurekiller.com/docs/how-tos/data-lineage). What each edition includes is on the maker's site.
+[Data lineage](https://measurekiller.com/docs/how-tos/data-lineage). What each edition includes is on Brunner BI's site.
 
 #### What Krusgraph does
 
@@ -1317,8 +1317,8 @@ visual, to show which report pages a change to a source table would reach.
   Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 - Krusgraph's semantic models and reports have been created live in Fabric on synthetic data.
 - We have not run Measure Killer on a model that Krusgraph created.
-- The Measure Killer facts on this page were checked against the maker's public pages as of 30 November 2026. Its
-  features and editions change; the maker's site is the reference.
+- The Measure Killer facts on this page were checked against Brunner BI's public pages as of 30 November 2026. Its
+  features and editions change; Brunner BI's site is the reference.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Brunner BI or Microsoft. Measure Killer
 is a product of Brunner BI. Microsoft, Microsoft Fabric, Fabric IQ and Power BI are trademarks of the Microsoft group of
