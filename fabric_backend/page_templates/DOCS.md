@@ -772,8 +772,8 @@ workload you use inside your Fabric workspace. Both work alongside what you alre
 [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
 **Limited-time offer: already using Business Process Solutions? Use Krusgraph for Fabric, the workload, free for
-your first three months.** Email {{CONTACT}} and say you use Business Process Solutions. The three months start when
-the workload runs in your tenant ([the status below](#status) says where that stands). What applies after the three months is
+your first 90 days.** Email {{CONTACT}} and say you use Business Process Solutions. The 90 days start when
+the workload runs in your tenant ([the status below](#status) says where that stands). What applies after the 90 days is
 agreed with you before they end.
 
 <!-- figure:bps-explained-film -->

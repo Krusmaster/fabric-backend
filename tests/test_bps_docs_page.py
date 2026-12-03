@@ -104,17 +104,17 @@ def test_the_overlap_and_the_status_are_stated_plainly(site):
     assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text and "SAP SE" in text
 
 
-def test_the_offer_is_three_free_months_with_nothing_promised_after(site):
+def test_the_offer_is_90_free_days_with_nothing_promised_after(site):
     """The founder, 3 December 2026: for a limited time, organisations that already use Business Process Solutions get
-    their first three months of Krusgraph for Fabric, the workload, free. No price or discount is stated, and what applies afterwards is agreed with each customer."""
+    their first 90 days of Krusgraph for Fabric, the workload, free. No price or discount is stated, and what applies afterwards is agreed with each customer."""
     text = _body(site)
     page = site.get(PATH).text
     assert ("Limited-time offer: already using Business Process Solutions? Use Krusgraph for Fabric, the workload, "
-            "free for your first three months.") in text
-    assert "The three months start when the workload runs in your tenant" in text and 'href="#status"' in page
+            "free for your first 90 days.") in text
+    assert "The 90 days start when the workload runs in your tenant" in text and 'href="#status"' in page
     assert 'id="status"' in page
-    assert "What applies after the three months is agreed with you before they end." in text
-    assert text.index("first three months") < text.index("What Business Process Solutions is")
+    assert "What applies after the 90 days is agreed with you before they end." in text
+    assert text.index("first 90 days") < text.index("What Business Process Solutions is")
     # film A, about Business Process Solutions, plays under the offer (tests/test_bps_film_a.py)
     assert page.index('id="bps-explained-film"') < page.index("What Business Process Solutions is")
     assert "%" not in text and "discount" not in text.lower()
