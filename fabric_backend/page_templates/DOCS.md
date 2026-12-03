@@ -791,6 +791,11 @@ Below: what each does, how they could fit together, where they overlap, and what
 
 #### What Business Process Solutions is
 
+<!-- figure:bps-explained-film -->
+Film: [Business Process Solutions explained](/static/media/krusgraph-business-process-solutions-explained.mp4), about three
+minutes, described from Microsoft Learn with drawn screens. Made with AI.
+<!-- /figure -->
+
 Business Process Solutions (BPS) is Microsoft's product, delivered as a Microsoft Fabric workload. It provides prebuilt
 data models, extraction and transformation processes, and business templates (dashboards, reports and AI agents) for
 finance, sales and procurement. It brings data from SAP S/4HANA, SAP ECC and Salesforce into Fabric, moves it through
