@@ -104,6 +104,16 @@ def test_the_overlap_and_the_status_are_stated_plainly(site):
     assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text and "SAP SE" in text
 
 
+def test_the_offer_is_three_free_months_with_nothing_promised_after(site):
+    """The founder, 3 December 2026: users of Business Process Solutions get their first three months of Krusgraph
+    free. No price or discount is stated, and what applies afterwards is agreed with each customer."""
+    text = _body(site)
+    assert "Using Business Process Solutions? Your first three months of Krusgraph are free." in text
+    assert "What applies after the three months is agreed with you before they end." in text
+    assert text.index("first three months") < text.index("What Business Process Solutions is")
+    assert "%" not in text and "discount" not in text.lower()
+
+
 def test_the_wording_rules(site):
     text = _body(site)
     low = text.lower()

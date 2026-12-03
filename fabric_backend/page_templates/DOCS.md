@@ -771,6 +771,9 @@ Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI
 workload you use inside your Fabric workspace. Both work alongside what you already have.
 [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
+**Using Business Process Solutions? Your first three months of Krusgraph are free.** Email {{CONTACT}} and say you
+use Business Process Solutions. What applies after the three months is agreed with you before they end.
+
 Microsoft's Business Process Solutions and Krusgraph both work with SAP data in Fabric, and they do different jobs.
 Below: what each does, how they could fit together, where they overlap, and what is tested.
 
