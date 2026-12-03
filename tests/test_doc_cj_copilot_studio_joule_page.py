@@ -127,6 +127,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
             assert phrase not in words, (name, phrase)
         assert "joule reads sap semantics" in words and "per sap · not verified by us" in words, name
         assert "not yet tried with krusgraph" in words, name
+        assert "planned setup" not in words, name                                # no badge (the founder, 3 December)
         r = site.get(f"/static/{name}")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
     md = site.get(PATH + ".md").text
