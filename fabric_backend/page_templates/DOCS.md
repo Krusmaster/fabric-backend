@@ -364,6 +364,11 @@ Copilot Studio, step by step, with the status of each step.
 Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
 route from Joule to Krusgraph. To connect a client that is tested today, see [Connect](/docs/get-started/connect).
 
+<!-- figure:cj-film -->
+Film: [Copilot Studio, Joule and Krusgraph](/static/media/krusgraph-cj-route.mp4), about 105 seconds, with drawn screens.
+Made with AI.
+<!-- /figure -->
+
 #### The route, step by step
 
 <!-- figure:cj-architecture -->
@@ -485,6 +490,35 @@ Krusgraph is the bridge: an MCP server for Microsoft Fabric. An assistant connec
   built and compares it with the dry run.
 
 Every call runs with your own Microsoft sign-in and your own Fabric permissions.
+
+#### Sign-in and permissions
+
+Several layers decide what an agent can do through Krusgraph. Your organisation, the agent's author and the user
+control most of them; Krusgraph's code and its operator control the rest.
+
+<!-- figure:cj-layers -->
+1. Your Microsoft Entra sign-in: your Entra admin decides who can sign in.
+2. Copilot Studio's MCP connection: the agent's author chooses OAuth 2.0, so each user signs in.
+3. Power Platform data policies: your Power Platform admin decides whether agents may use the connector.
+4. Krusgraph acts as the user, with delegated permissions only.
+5. Fabric workspace roles and item permissions: the workspace owner decides what the user can read and change.
+6. Consent for creating: your Entra admin grants the permissions a create needs.
+7. Dry run, then the user's yes: nothing is created before it; the MCP tools never delete.
+8. Columns that look like personal data are masked in sample rows unless the user asks for them.
+9. What the Krusgraph server keeps: it runs in Azure, Sweden Central, and stores no table contents.
+<!-- /figure -->
+
+| Layer | Who controls it | What it decides | Source |
+| --- | --- | --- | --- |
+| Your Microsoft Entra sign-in | Your Entra admin | Who can sign in. Conditional Access policies apply to sign-ins: "if a user wants to access a resource, then they must complete an action". With Krusgraph, Conditional Access is not tested yet. Removing the admin consent for the Krusgraph app stops new tokens. | [Conditional Access overview](https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview) (Learn); [Trust](/trust) |
+| Copilot Studio's MCP connection | The agent's author | None, API key or OAuth 2.0. Choose OAuth 2.0: "OAuth 2.0 lets individual users authenticate with the server", so Krusgraph works with each user's own permissions. | [Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) (Learn) |
+| Power Platform data policies | Your Power Platform admin | Access to MCP servers goes through Power Platform connectors, so a data policy over those connectors also covers the MCP server and its tools. | [The same Learn page](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) |
+| Krusgraph acts as the user | Krusgraph's code | Delegated permissions only: every call runs on behalf of the signed-in user, with no application permissions. Each token is checked for signature, expiry, audience, issuer and tenant. | [Trust](/trust); [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
+| Fabric workspace roles and item permissions | The workspace owner | What the user, and so Krusgraph, can read and change. Viewer is enough to read and plan; Contributor is needed to create. | [First-time errors](/docs/get-started/first-time-errors) |
+| Consent for creating | Your Entra admin | A create that needs a permission not yet granted answers "consent" and names the scope. The dry run still works. | [First-time errors](/docs/get-started/first-time-errors) |
+| Dry run, then the user's yes | The user | Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete; an item of the same name is updated in place. | [Review, check, then create](/docs/explore-and-check/review-check-then-create) |
+| Columns that look like personal data | Krusgraph's rules | Masked in sample rows unless the user asks for them. | [Tools](/docs/reference/tools) |
+| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude, Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} No table contents are stored. | [Trust](/trust) |
 
 #### Status
 

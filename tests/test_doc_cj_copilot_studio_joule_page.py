@@ -92,7 +92,7 @@ def test_the_sections_in_order(site):
     heads = [_plain(h) for h in re.findall(r"<h2 id=\"[^\"]+\">(.*?)</h2>", _main(site.get(PATH).text))]
     assert heads == ["The route, step by step", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
                      "Agent2Agent between Joule and Copilot Studio agents", "Copilot Studio and the Krusgraph MCP server",
-                     "Krusgraph and Microsoft Fabric", "Status"]
+                     "Krusgraph and Microsoft Fabric", "Sign-in and permissions", "Status"]
     assert text.rstrip().endswith("in Germany and other countries.")
 
 
@@ -115,7 +115,8 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     the same content in words is under it and in the .md twin. The sketch keeps the page's rules: no "Joule 2.0", no
     dataflow, no relationship claimed, and "Joule reads SAP semantics" only as SAP's description, not verified."""
     art = _main(site.get(PATH).text)
-    fig = art[art.index('<figure class="hs-figure" id="cj-architecture">'):art.index("</figure>") + 9]
+    at = art.index('<figure class="hs-figure" id="cj-architecture">')
+    fig = art[at:art.index("</figure>", at) + 9]
     assert f'<img src="/static/{SKETCHES[0]}"' in fig and f'srcset="/static/{SKETCHES[1]}"' in fig
     assert 'alt="The route, not yet tried end to end' in fig and "not verified by us" in fig
     assert "The sketch in words" in fig and "the gap" in _plain(fig)
@@ -169,6 +170,58 @@ def test_the_second_sketch_one_request_end_to_end(site):
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
     md = site.get(PATH + ".md").text
     assert "1. A user asks in SAP Joule or Microsoft 365 Copilot." in md and "6. The answer goes back the same way." in md
+
+
+LAYERS = ("cj-layers.svg", "cj-layers-portrait.svg")
+LAYER_ROWS = ("Your Microsoft Entra sign-in", "Copilot Studio's MCP connection", "Power Platform data policies",
+              "Krusgraph acts as the user", "Fabric workspace roles and item permissions", "Consent for creating",
+              "Dry run, then the user's yes", "Columns that look like personal data", "What the Krusgraph server keeps")
+
+
+def test_sign_in_and_permissions_sketch_and_table(site):
+    """The founder, 3 December 2026: "Who signs in and what each layer controls", its own section before Status, as a
+    sketch in the route's look (landscape and portrait) with a table under it: layer, who controls it, what it decides,
+    source. Every line comes from Learn, the trust pack or these docs; no security or certification claim."""
+    art = _main(site.get(PATH).text)
+    at = art.index('<figure class="hs-figure" id="cj-layers">')
+    assert art.index('id="sign-in-and-permissions"') < at < art.index('id="status"')
+    fig = art[at:art.index("</figure>", at) + 9]
+    assert f'<img src="/static/{LAYERS[0]}"' in fig and f'srcset="/static/{LAYERS[1]}"' in fig
+    assert 'alt="Who signs in, and what each layer controls, in nine layers' in fig
+    assert pages.CJ_LAYERS_CAPTION in _plain(fig)
+    assert len(re.findall(r"<li>", fig)) == 9
+    table = art[art.index("<table", at):art.index("</table>", at)]
+    assert art.index("</figure>", at) < art.index("<table", at) < art.index('id="status"')
+    heads = [_plain(h) for h in re.findall(r"<th[^>]*>(.*?)</th>", table, re.S)]
+    assert heads == ["Layer", "Who controls it", "What it decides", "Source"]
+    rows = re.findall(r"<tr>(.*?)</tr>", table, re.S)[1:]
+    assert [_plain(re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)[0]) for r in rows] == list(LAYER_ROWS)
+    for r in rows:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
+        assert len(cells) == 4 and "href=" in cells[3], _plain(r)            # every line has a source
+    text = _plain(table)
+    assert "Conditional Access is not tested yet" in text                   # as the trust pack says
+    assert "if a user wants to access a resource, then they must complete an action" in text
+    assert "Delegated permissions only" in text and "no application permissions" in text
+    assert "No table contents are stored." in text and "Sweden Central" in text
+    assert f'href="{LEARN}entra/identity/conditional-access/overview"' in table
+    low = (_plain(fig) + " " + text).lower()
+    for phrase in ("secure by design", "nothing leaves fabric", "never reads rows", "certif", "compliant", "iso 27001",
+                   "soc 2", "guarantee", "fully secure"):
+        assert phrase not in low, phrase
+    assert not re.search(r"\bsafer\b", low)
+    for name in LAYERS:
+        svg = (STATIC / name).read_text(encoding="utf-8")
+        assert svg.lstrip().startswith("<svg") and svg.count("<svg") == 1, name
+        assert "<script" not in svg and "href" not in svg and "<image" not in svg, name
+        words = _plain(svg).lower()
+        for phrase in ("planned setup", "partner", "certified", "endorsed", "maker", "nothing leaves fabric",
+                       "never reads rows", "safer", "secure by design", "hallucinat"):
+            assert phrase not in words, (name, phrase)
+        r = site.get(f"/static/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
+    md = site.get(PATH + ".md").text
+    assert "1. Your Microsoft Entra sign-in" in md and "| Layer | Who controls it | What it decides | Source |" in md
 
 
 def test_microsoft_is_the_source_and_every_link_is_microsoft_s_or_our_own(site):
