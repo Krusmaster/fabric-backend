@@ -95,7 +95,9 @@ def test_the_files_exist_and_are_small_enough():
     cj = {f"krusgraph-cj-route{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
     # DOC-MK2: the Measure Killer film on its docs page (tests/test_mk_film.py)
     mk = {f"krusgraph-measure-killer{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj])   # only the web versions; the masters stay out
+    # DOC-MON2: the Monitor ERP film on its docs page (tests/test_mon_film.py)
+    mon = {f"krusgraph-monitor-erp{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):

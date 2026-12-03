@@ -1057,6 +1057,11 @@ to Monitor ERP. [Get started with the MCP server](/docs/get-started/connect) · 
 Below: what Monitor ERP is, how its data could reach Fabric, what Krusgraph does once it is there, where the rows stay,
 what would help, and what is built today.
 
+<!-- figure:mon-film -->
+Film: [Monitor ERP and Krusgraph](/static/media/krusgraph-monitor-erp.mp4), a little over a minute, with drawn screens.
+Made with AI. No data from Monitor ERP or from any customer is shown.
+<!-- /figure -->
+
 <!-- figure:erp-flow -->
 1. Monitor ERP, the source: an ERP system for manufacturing companies, by Monitor ERP System AB.
 2. A route into your Fabric, with Fabric's own tools in your tenant: the API through a notebook (designed, not built),
