@@ -1003,6 +1003,19 @@ rules. For SAP tables it uses its SAP pack: a list of known SAP keys and links, 
 Business Process Solutions brings SAP data into Fabric and ships standard data models, semantic models and Power BI
 reports. For its standard areas, start with what it ships.
 
+<!-- figure:bps-flow -->
+1. SAP systems, the source: SAP S/4HANA and SAP ECC.
+2. Business Process Solutions in Fabric, Microsoft's product as Microsoft Learn describes it: extraction and
+   transformation into bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic
+   models and Power BI reports.
+3. The tables it lands in Fabric: in the gold layer, business-ready models, star schemas of facts and dimensions.
+4. Krusgraph reads those tables with the user's own permissions, proposes keys and links by rule (the SAP pack), counts
+   them on the rows, shows a dry run and creates only after a yes. Not yet run on Business Process Solutions output; the
+   SAP pack is tested on synthetic SAP-shaped data.
+5. What Krusgraph builds, for what you add beyond the standard areas: a semantic model, a report, a data agent, an
+   ontology, an API for GraphQL, notebooks and a pipeline. For its standard areas, start with what it ships.
+<!-- /figure -->
+
 On the tables that have landed in Fabric, Krusgraph can add:
 
 - **Checks against the rows:** keys and links counted, and totals that would count twice, before something new is built
