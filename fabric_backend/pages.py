@@ -2190,6 +2190,23 @@ def _docs_tree(pages: list[dict], current: str) -> str:
     return f'<ul class="docs-tree">{"".join(out)}</ul><ul class="docs-tree docs-more">{more}</ul>'
 
 
+# DOC-CJ (3 December 2026): the sketch of the planned route on "Copilot Studio, Joule and Krusgraph" (Joule and Microsoft
+# 365 Copilot, the gap, a Copilot Studio agent, the Krusgraph MCP server, Fabric). A checked-in SVG served from /static;
+# the same content in words is the Markdown between the figure markers, which the page's .md twin keeps.
+CJ_SKETCH = "copilot-joule-krusgraph.svg"
+CJ_SKETCH_ALT = ("The planned route: Joule and Microsoft 365 Copilot talk to each other; agents built in Copilot Studio "
+                 "aren't routed through that integration (the gap); an agent built in Copilot Studio connects to the "
+                 "Krusgraph MCP server, the bridge, which works in Microsoft Fabric. A planned setup, not a tested one.")
+
+
+def cj_architecture_html(inner: str) -> str:
+    return (f'<figure class="hs-figure" id="cj-architecture">\n<div class="hs-scroll" tabindex="0" role="group" '
+            f'aria-label="The planned route, as a sketch">\n<img src="/static/{CJ_SKETCH}" width="960" height="440" '
+            f'alt="{html.escape(CJ_SKETCH_ALT, quote=True)}" loading="lazy" decoding="async" style="display:block;'
+            f'width:100%;min-width:640px;height:auto"></div>\n<figcaption class="hs-cap"><details><summary>The sketch in words'
+            f'</summary>\n{inner}\n</details></figcaption>\n</figure>')
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2213,6 +2230,7 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the planned route, as a sketch
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path

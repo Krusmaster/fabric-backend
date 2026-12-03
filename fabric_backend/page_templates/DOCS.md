@@ -322,6 +322,8 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026).
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
+Planning to use Krusgraph from Microsoft Copilot Studio or SAP Joule? [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
+says what Microsoft documents, what is planned and what is tested.
 
 {{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-keys-and-joins -->
 See how your lakehouse tables connect, 43 seconds: Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows. [Film](/static/media/krusgraph-tutorial-keys-and-joins.mp4) · [Captions](/static/media/krusgraph-tutorial-keys-and-joins.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
@@ -354,6 +356,135 @@ The approval page and Microsoft's sign-in open in your own browser. A web filter
 The browser then says the site "uses an unsupported protocol". Sign in from another network, or ask IT to allow
 {{DOMAIN}}.
 {{/IF}}
+### Copilot Studio, Joule and Krusgraph
+
+**Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?** Here is the planned route through an agent built
+in Copilot Studio, and the status of each step.
+
+This is a planned setup. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
+route from Joule to Krusgraph. To connect a client that is tested today, see [Connect](/docs/get-started/connect).
+
+#### The planned route
+
+<!-- figure:cj-architecture -->
+Joule, on the SAP side, and Microsoft 365 Copilot talk to each other. An agent built in Copilot Studio connects to the
+Krusgraph MCP server, the bridge, and Krusgraph works in Microsoft Fabric with each user's own sign-in. The step from
+the Joule and Copilot integration to an agent built in Copilot Studio is the gap: Microsoft Learn says such agents are
+not routed through that integration.
+<!-- /figure -->
+
+| Step | Status |
+| --- | --- |
+| Joule and Microsoft 365 Copilot talk to each other | Available: a managed integration of SAP and Microsoft, described on Microsoft Learn |
+| From that integration to an agent built in Copilot Studio | **The gap.** Microsoft Learn says agents built in Copilot Studio aren't routed through that integration |
+| Joule and Copilot Studio agents over Agent2Agent (A2A) | Not confirmed. A Microsoft page in German says an A2A integration on the SAP side is being tested with selected customers |
+| Copilot Studio agent to the Krusgraph MCP server | Supported by Copilot Studio, on Microsoft Learn. Not yet tried with Krusgraph |
+| Krusgraph to Microsoft Fabric | What Krusgraph does: tested end to end with other MCP clients |
+| What Joule reads on the SAP side | SAP's description, not verified by us |
+
+#### Joule and Microsoft 365 Copilot
+
+Microsoft Learn: "SAP Joule and Microsoft Copilot provide a bidirectional integration." Users can ask Joule from within
+Microsoft Copilot and Microsoft Teams, and Joule can use Microsoft 365 context. Learn calls it "a managed SAP and
+Microsoft feature"
+([SAP Joule and Microsoft Copilot integration](https://learn.microsoft.com/en-us/azure/sap/microsoft-ai/joule/joule-copilot-overview)).
+
+How Joule reads SAP data is SAP's to describe. We have not verified it, and this page does not describe what SAP
+documents for Joule.
+
+#### The gap: agents built in Copilot Studio
+
+The same Learn page says the integration "doesn't extend to custom-built agents (for example, agents built in Copilot
+Studio)", and: "Custom skills or agents built in Copilot Studio aren't routed through this integration."
+
+So the managed integration does not carry a request between Joule and an agent built in Copilot Studio, and so not
+on to Krusgraph. That is the gap in the route.
+
+#### Agent2Agent between Joule and Copilot Studio agents
+
+On the Copilot Studio side, Microsoft Learn says: "You can connect your custom agent to another agent that supports the
+A2A protocol."
+([Connect to an agent over the Agent2Agent (A2A) protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-agent-agent-to-agent)).
+
+On the SAP side we have only one source, a Microsoft page in German (Microsoft TechWiese, 29 October 2026). It lists an
+SAP Agent Gateway integration based on the Agent2Agent protocol as "derzeit mit ausgewählten Kunden getestet", that is,
+being tested with selected customers
+([SAP on Azure: Neuerungen zur SAP TechEd 2026](https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neuerungen-zur-sap-teched-2026-fuer-ki-integration-sicherheit-und-betrieb.aspx)).
+We have not seen it confirmed as released, and we have not verified that it links Joule to Copilot Studio agents.
+
+#### Copilot Studio and the Krusgraph MCP server
+
+Microsoft Learn, read on 3 December 2026, describes how an agent built in Copilot Studio connects to an MCP server that
+already runs somewhere else:
+
+- **Connecting a server.** "If you already set up a Model Context Protocol (MCP) server, you can connect the MCP server
+  to your agent." The recommended way is the MCP onboarding wizard on the agent's Tools page, with the server's name,
+  a description and its URL.
+- **Transport.** "Copilot Studio supports the Streamable transport type." Learn adds that SSE is no longer supported
+  for MCP.
+- **Sign-in per user.** The choices are none, an API key or OAuth 2.0. "OAuth 2.0 lets individual users authenticate
+  with the server and grant permissions to your application (agent) without sharing their credentials."
+- **Tools, not prompts.** "Copilot Studio currently supports MCP tools and resources." MCP prompts are not among them.
+  Krusgraph's guided start is also a tool, so an agent could still use it.
+- **Generative orchestration.** "You must turn on generative orchestration to use MCP."
+- **Data policies.** Access to MCP servers goes through Power Platform connectors, so a data policy that regulates
+  those connectors also regulates the MCP server and its tools.
+
+Sources on Microsoft Learn:
+[Connect your agent to an existing Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent),
+[Extend your agent with Model Context Protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp)
+and [Troubleshooting Model Context Protocol (MCP) integration](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting).
+
+**A planned setup.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
+what Learn describes: an agent with generative orchestration on, Krusgraph added as an MCP server with the connect
+address from [Connect](/docs/get-started/connect), and OAuth 2.0 so that each user signs in with their own Microsoft
+account. Krusgraph lets a client register itself and shows its own approval page before Microsoft's sign-in; how
+Copilot Studio's registration goes through that is part of the test.
+
+Learn lists known issues that could affect Krusgraph's tools. The test will check each of them:
+
+- **Reference-type inputs.** "Tools with reference type inputs in the schema are filtered from the list of available
+  tools for MCP server." The test checks that every Krusgraph tool appears in the agent.
+- **Fields with several types.** The input schema "is truncated when a type in a tool definition is an array of
+  multiple types instead of a single type." The test checks that each tool's inputs arrive whole.
+- **Enums.** "Tools with enum type inputs in the schema are interpreted as string instead of enum." The test checks that
+  a choice from a fixed list still reaches Krusgraph as one of its values.
+- **Long results.** "A large MCP tool result is shortened or causes a token-limit error because it exceeds the model's
+  context window." The test checks that a long answer, such as a plan over many tables, comes back whole.
+
+#### Krusgraph and Microsoft Fabric
+
+Krusgraph is the bridge: an MCP server for Microsoft Fabric. An assistant connected to it can ask it to:
+
+- **Propose keys and links by rule.** Krusgraph reads the tables in a lakehouse, warehouse or mirrored database and
+  proposes how they relate. Each key and link carries the rule that produced it. For SAP tables the rule comes from its
+  SAP pack, a list of known SAP keys and links ([SAP on Fabric](/docs/concepts/sap-on-fabric)). A column whose meaning
+  is unclear is reported, not guessed.
+- **Count them on the rows.** Every key and link is counted against your rows. A key that is not unique, or a link with
+  rows that match nothing, shows with its count
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Build what you approve.** After a dry run and your yes, it creates silver and gold notebooks, a check notebook and a
+  data pipeline that runs them in that order and stops on a failed check. It does not run or schedule the pipeline.
+  From the same plan it can also create a semantic model, a Power BI report, a Fabric IQ ontology, an API for GraphQL
+  and a data agent, each after a dry run
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)). A last step reads back what was
+  built and compares it with the dry run.
+
+Every call runs with your own Microsoft sign-in and your own Fabric permissions.
+
+#### Status
+
+- Tested: the Krusgraph MCP server, end to end with {{MCP_CLIENTS}}
+  ([the clients and their status](/docs/reference/overview-tools-functions-and-clients)).
+- We have not yet tried Copilot Studio as a client of Krusgraph.
+- A test with Copilot Studio is planned. When it has run, this page will say what it showed.
+- We have not verified a route from Joule to Krusgraph.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Microsoft 365 Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power Platform, Power BI and Fabric
+IQ are trademarks of the Microsoft group of companies. SAP and Joule are trademarks or registered trademarks of SAP SE
+in Germany and other countries.*
+
 ### What you can ask
 
 Here is one example per tool. They are in the order a first session usually goes (list, plan, look at rows if needed, check, create, describe, query).

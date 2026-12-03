@@ -1,0 +1,206 @@
+"""DOC-CJ (3 December 2026): the docs page "Copilot Studio, Joule and Krusgraph"
+(/docs/get-started/copilot-studio-joule-and-krusgraph), asked for by the founder on 3 December 2026 after a film on the
+same subject.
+
+The page follows the planned route the founder set out: Joule and Microsoft 365 Copilot talk to each other, an agent
+built in Copilot Studio connects to the Krusgraph MCP server (the bridge), and Krusgraph works in Microsoft Fabric. Each
+step carries its status as Microsoft Learn states it, the gap (agents built in Copilot Studio aren't routed through the
+Joule and Copilot integration) is said plainly, and the Copilot Studio setup is "a planned setup": Krusgraph has not
+been tried with Copilot Studio (fabric_backend/concepts.py says the same) and no route from Joule is verified. No SAP
+page was read, so the page states nothing SAP documents. Outcome level: no code, no prices, no claim of a relationship
+with Microsoft or SAP, no speed claims, and nothing that says Krusgraph builds a dataflow (it builds notebooks and a
+pipeline)."""
+import re
+from html import unescape
+from pathlib import Path
+
+import pytest
+from starlette.testclient import TestClient
+
+from fabric_backend import concepts, discovery, pages, server
+
+PATH = "/docs/get-started/copilot-studio-joule-and-krusgraph"
+LEARN = "https://learn.microsoft.com/en-us/"
+TECHWIESE = ("https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neuerungen-zur-sap-teched-2026-fuer-ki-"
+             "integration-sicherheit-und-betrieb.aspx")
+SKETCH = Path(pages.__file__).parent / "static" / "copilot-joule-krusgraph.svg"
+DISCLOSURE = "Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP."
+NOT_TRIED = "We have not yet tried Copilot Studio as a client of Krusgraph."
+NO_JOULE_ROUTE = "We have not verified a route from Joule to Krusgraph."
+
+
+@pytest.fixture
+def site(monkeypatch):
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    with TestClient(server.build_app()) as c:
+        yield c
+
+
+def _main(page: str) -> str:
+    return page[page.index('<article class="prose docs">'):page.index("</article>")]
+
+
+def _plain(html: str) -> str:
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html))).strip()
+
+
+def _body(site) -> str:
+    """The page's own text: the article without the breadcrumb, the child list and the pager."""
+    art = _main(site.get(PATH).text)
+    art = re.sub(r'<nav class="(crumbs|docs-pager|docs-children)".*?</nav>', "", art, flags=re.S)
+    return _plain(art)
+
+
+def _md_section() -> str:
+    md = pages.docs_md()
+    start = md.index("### Copilot Studio, Joule and Krusgraph")
+    return md[start:md.index("\n### ", start + 1)]
+
+
+def test_the_page_is_served_listed_under_get_started_and_has_a_markdown_twin(site):
+    r = site.get(PATH)
+    assert r.status_code == 200
+    assert "<title>Copilot Studio, Joule and Krusgraph — Krusgraph docs</title>" in r.text
+    assert PATH in discovery.sitemap_paths()
+    assert f'href="{PATH}"' in r.text.split('<article')[0]                         # in the docs menu
+    assert f'href="{PATH}"' in site.get("/docs/get-started/connect").text           # linked from Connect
+    md = site.get(PATH + ".md")
+    assert md.status_code == 200 and "# Copilot Studio, Joule and Krusgraph" in md.text
+    # in Get started, after Connect and before What you can ask
+    gs = [x["title"] for x in pages.docs_pages() if x["group"] == "Get started" and x["depth"] == 2]
+    at = gs.index("Copilot Studio, Joule and Krusgraph")
+    assert gs.index("Connect") < at < gs.index("What you can ask")
+
+
+def test_the_page_opens_with_the_question_and_says_planned(site):
+    text = _body(site)
+    page = site.get(PATH).text
+    assert text.startswith("Copilot Studio, Joule and Krusgraph Want to reach Krusgraph from SAP Joule or Microsoft 365 "
+                           "Copilot?")
+    assert re.search(r'<meta name="description" content="Want to reach Krusgraph from SAP Joule or Microsoft 365 '
+                     r'Copilot\?', page)
+    head = text[:text.index("The planned route")]
+    assert ("This is a planned setup. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not "
+            "verified a route from Joule to Krusgraph.") in head
+    assert '<a href="/docs/get-started/connect">Connect</a>' in _main(page).split('id="the-planned-route"')[0]
+
+
+def test_the_sections_in_order(site):
+    text = _body(site)
+    heads = [_plain(h) for h in re.findall(r"<h2 id=\"[^\"]+\">(.*?)</h2>", _main(site.get(PATH).text))]
+    assert heads == ["The planned route", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
+                     "Agent2Agent between Joule and Copilot Studio agents", "Copilot Studio and the Krusgraph MCP server",
+                     "Krusgraph and Microsoft Fabric", "Status"]
+    assert text.rstrip().endswith("in Germany and other countries.")
+
+
+def test_each_step_of_the_route_has_its_status(site):
+    page = site.get(PATH).text
+    rows = {_plain(a): _plain(b) for a, b in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", _main(page))}
+    assert rows["Joule and Microsoft 365 Copilot talk to each other"].startswith("Available: a managed integration")
+    assert rows["From that integration to an agent built in Copilot Studio"].startswith("The gap.")
+    assert "aren't routed through that integration" in rows["From that integration to an agent built in Copilot Studio"]
+    a2a = rows["Joule and Copilot Studio agents over Agent2Agent (A2A)"]
+    assert a2a.startswith("Not confirmed.") and "being tested with selected customers" in a2a and "German" in a2a
+    assert rows["Copilot Studio agent to the Krusgraph MCP server"] == ("Supported by Copilot Studio, on Microsoft Learn. "
+                                                                        "Not yet tried with Krusgraph")
+    assert rows["What Joule reads on the SAP side"] == "SAP's description, not verified by us"
+    assert "Krusgraph to Microsoft Fabric" in rows
+
+
+def test_the_sketch_slot_is_filled_and_the_words_stay_in_the_markdown(site):
+    """The sketch of the route is a checked-in SVG served from /static; the same content in words is under it and in
+    the .md twin."""
+    assert SKETCH.exists() and SKETCH.read_text(encoding="utf-8").lstrip().startswith("<svg")
+    art = _main(site.get(PATH).text)
+    fig = art[art.index('<figure class="hs-figure" id="cj-architecture">'):art.index("</figure>") + 9]
+    assert '<img src="/static/copilot-joule-krusgraph.svg"' in fig and 'alt="The planned route' in fig
+    assert "The sketch in words" in fig and "the gap" in _plain(fig)
+    r = site.get("/static/copilot-joule-krusgraph.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    md = site.get(PATH + ".md").text
+    assert "figure:" not in md and "Krusgraph MCP server, the bridge" in md
+
+
+def test_microsoft_is_the_source_and_every_link_is_microsoft_s_or_our_own(site):
+    art = _main(site.get(PATH).text)
+    links = re.findall(r'href="([^"#]+)', art)
+    learn = {x.removeprefix(LEARN) for x in links if x.startswith(LEARN)}
+    assert learn >= {"microsoft-copilot-studio/mcp-add-existing-server-to-agent",
+                     "microsoft-copilot-studio/agent-extend-action-mcp",
+                     "microsoft-copilot-studio/mcp-troubleshooting",
+                     "microsoft-copilot-studio/add-agent-agent-to-agent",
+                     "azure/sap/microsoft-ai/joule/joule-copilot-overview"}
+    others = [x for x in links if x.startswith("http") and not x.startswith(LEARN) and x != TECHWIESE]
+    assert others == [], others                                                    # no SAP page: none was read
+    assert TECHWIESE in links
+    for x in links:
+        if x.startswith("/"):
+            assert site.get(x).status_code == 200, x
+
+
+def test_the_learn_quotes_are_the_ones_read(site):
+    text = _body(site)
+    for quote in ("SAP Joule and Microsoft Copilot provide a bidirectional integration.",
+                  "doesn't extend to custom-built agents (for example, agents built in Copilot Studio)",
+                  "Custom skills or agents built in Copilot Studio aren't routed through this integration.",
+                  "You can connect your custom agent to another agent that supports the A2A protocol.",
+                  "If you already set up a Model Context Protocol (MCP) server, you can connect the MCP server to your agent.",
+                  "Copilot Studio supports the Streamable transport type.",
+                  "OAuth 2.0 lets individual users authenticate with the server and grant permissions to your application "
+                  "(agent) without sharing their credentials.",
+                  "Copilot Studio currently supports MCP tools and resources.",
+                  "You must turn on generative orchestration to use MCP.",
+                  "Tools with reference type inputs in the schema are filtered from the list of available tools for MCP server.",
+                  "is truncated when a type in a tool definition is an array of multiple types instead of a single type.",
+                  "Tools with enum type inputs in the schema are interpreted as string instead of enum.",
+                  "A large MCP tool result is shortened or causes a token-limit error because it exceeds the model's "
+                  "context window.",
+                  "derzeit mit ausgewählten Kunden getestet"):
+        assert f"{quote}" in text, quote
+
+
+def test_the_status_lines(site):
+    text = _body(site)
+    status = text[text.rindex("Status"):text.index(DISCLOSURE)]
+    assert status.startswith("Status Tested: the Krusgraph MCP server, end to end with Claude")
+    for line in (NOT_TRIED, "A test with Copilot Studio is planned. When it has run, this page will say what it showed.",
+                 NO_JOULE_ROUTE):
+        assert line in status, line
+    # no date promised for the test
+    assert not re.search(r"\b(19|20)\d\d\b|january|february|march|april|may|june|july|august|september|october|"
+                         r"november|december|\bq[1-4]\b|next week|next month|soon", status.lower())
+    # the known issues are things the test will check, not results
+    assert "Learn lists known issues that could affect Krusgraph's tools. The test will check each of them:" in text
+    assert text.count("The test checks that") == 4
+    # the page and the code say the same thing about Copilot Studio
+    assert "Copilot Studio" in concepts.WHERE_NOT_IN_CODE["clients_not_tried"]
+
+
+def test_the_disclosure_and_the_trademarks(site):
+    text = _body(site)
+    assert DISCLOSURE in text
+    assert "trademarks of the Microsoft group of companies" in text
+    assert "SAP and Joule are trademarks or registered trademarks of SAP SE in Germany and other countries." in text
+
+
+def test_the_wording_rules(site):
+    text = _body(site)
+    low = text.lower()
+    assert "endorsed" not in low.replace(DISCLOSURE.lower(), "")
+    for phrase in ("joule 2.0", "dataflow", "data flow", "nothing leaves fabric", "never reads rows", "hallucinat",
+                   "partner", "certified", "price", "pricing", "cost", "free", "better than", "unlike",
+                   "generally available", "faster", "speed", "in minutes", "quick", "accelerat", "seamless", "maker",
+                   "recommended by", "official"):
+        assert phrase not in low, phrase
+    assert not re.search(r"\bsafer\b", low)
+    assert not re.search(r"\b(chf|eur|usd|sek)\b|[€$£]", low)
+    # outcome level: no code, so no tool, table or column names
+    assert "<code>" not in _main(site.get(PATH).text).split('<nav class="docs-pager"')[0]
+
+
+def test_no_customer_or_person_is_named():
+    page = _md_section()
+    for name in ("Nords", "Galenica", "Gustav", "Kruse", "Erik", "Niels", "Josef", "K-10", "contact", "customer asked",
+                 "asked for"):
+        assert name not in page, name

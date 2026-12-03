@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="cjk-t cjk-d">
+<title id="cjk-t">The planned route from Joule and Microsoft 365 Copilot to Krusgraph and Microsoft Fabric</title>
+<desc id="cjk-d">Joule and Microsoft 365 Copilot talk to each other through a managed integration. That integration does not reach agents built in Copilot Studio: the gap. An agent built in Copilot Studio connects to the Krusgraph MCP server, the bridge, which works in Microsoft Fabric. A planned setup, not a tested one.</desc>
+<style>
+.b{fill:#fff;stroke:#3b4252;stroke-width:2}
+.k{fill:#f3f4f6;stroke:#111827;stroke-width:3}
+.t{font:600 17px system-ui,-apple-system,Segoe UI,sans-serif;fill:#111827}
+.s{font:14px system-ui,-apple-system,Segoe UI,sans-serif;fill:#374151}
+.n{font:italic 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
+.l{stroke:#3b4252;stroke-width:2;fill:none}
+.g{stroke:#b91c1c;stroke-width:2.5;fill:none;stroke-dasharray:8 6}
+.a{stroke:#6b7280;stroke-width:2;fill:none;stroke-dasharray:3 5}
+.gt{font:600 14px system-ui,-apple-system,Segoe UI,sans-serif;fill:#b91c1c}
+</style>
+<defs><marker id="cjk-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3b4252"/></marker></defs>
+<rect width="960" height="440" fill="#ffffff"/>
+<text x="24" y="34" class="t">A planned setup, not a tested one</text>
+<rect x="24" y="64" width="220" height="70" rx="10" class="b"/>
+<text x="134" y="94" text-anchor="middle" class="t">SAP Joule</text>
+<text x="134" y="116" text-anchor="middle" class="s">on the SAP side</text>
+<text x="24" y="156" class="n">What Joule reads in SAP:</text>
+<text x="24" y="174" class="n">SAP's description, not verified by us</text>
+<rect x="420" y="64" width="240" height="70" rx="10" class="b"/>
+<text x="540" y="94" text-anchor="middle" class="t">Microsoft 365 Copilot</text>
+<text x="540" y="116" text-anchor="middle" class="s">and Microsoft Teams</text>
+<line x1="248" y1="99" x2="416" y2="99" class="l" marker-start="url(#cjk-ar)" marker-end="url(#cjk-ar)"/>
+<text x="332" y="88" text-anchor="middle" class="s">managed integration</text>
+<text x="332" y="122" text-anchor="middle" class="n">available (Learn)</text>
+<line x1="540" y1="138" x2="540" y2="236" class="g"/>
+<text x="556" y="172" class="gt">The gap: agents built in Copilot Studio</text>
+<text x="556" y="190" class="gt">aren't routed through that integration (Learn)</text>
+<path d="M134 178 C134 260 250 270 416 270" class="a"/>
+<text x="180" y="206" class="n">A2A: being tested with selected</text>
+<text x="180" y="223" class="n">customers, not confirmed</text>
+<rect x="420" y="240" width="240" height="70" rx="10" class="b"/>
+<text x="540" y="270" text-anchor="middle" class="t">Agent built in</text>
+<text x="540" y="292" text-anchor="middle" class="t">Copilot Studio</text>
+<line x1="540" y1="314" x2="540" y2="352" class="l" marker-end="url(#cjk-ar)"/>
+<text x="524" y="330" text-anchor="end" class="s">MCP, Streamable HTTP, OAuth 2.0 per user</text>
+<text x="524" y="346" text-anchor="end" class="n">supported by Copilot Studio (Learn)</text>
+<text x="556" y="338" class="n">not yet tried with Krusgraph</text>
+<rect x="420" y="356" width="240" height="70" rx="10" class="k"/>
+<text x="540" y="386" text-anchor="middle" class="t">Krusgraph MCP server</text>
+<text x="540" y="408" text-anchor="middle" class="s">the bridge</text>
+<line x1="664" y1="391" x2="736" y2="391" class="l" marker-end="url(#cjk-ar)"/>
+<rect x="740" y="356" width="196" height="70" rx="10" class="b"/>
+<text x="838" y="386" text-anchor="middle" class="t">Microsoft Fabric</text>
+<text x="838" y="408" text-anchor="middle" class="s">each user's own sign-in</text>
+</svg>
