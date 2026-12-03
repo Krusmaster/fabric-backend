@@ -2205,13 +2205,39 @@ CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 3
                  "in SAP is SAP's description, not verified by us.")
 
 
-def cj_architecture_html(inner: str) -> str:
-    return (f'<figure class="hs-figure" id="cj-architecture">\n<div class="hs-scroll" tabindex="0" role="group" '
-            f'aria-label="The route, as a sketch">\n<picture><source media="(max-width: 640px)" '
-            f'srcset="/static/{CJ_SKETCH_PORTRAIT}" width="900" height="1500"><img src="/static/{CJ_SKETCH}" width="1600" '
-            f'height="960" alt="{html.escape(CJ_SKETCH_ALT, quote=True)}" loading="lazy" decoding="async" '
-            f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap"><details>'
+def _cj_figure(fid: str, label: str, src: str, size: tuple, portrait: str, psize: tuple, alt: str, inner: str,
+               caption: str = "") -> str:
+    cap = f'<p class="muted" style="margin:0 0 6px">{html.escape(caption)}</p>\n' if caption else ""
+    return (f'<figure class="hs-figure" id="{fid}">\n<div class="hs-scroll" tabindex="0" role="group" '
+            f'aria-label="{html.escape(label, quote=True)}">\n<picture><source media="(max-width: 640px)" '
+            f'srcset="/static/{portrait}" width="{psize[0]}" height="{psize[1]}"><img src="/static/{src}" width="{size[0]}" '
+            f'height="{size[1]}" alt="{html.escape(alt, quote=True)}" loading="lazy" decoding="async" '
+            f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap">{cap}<details>'
             f'<summary>The sketch in words</summary>\n{inner}\n</details></figcaption>\n</figure>')
+
+
+def cj_architecture_html(inner: str) -> str:
+    return _cj_figure("cj-architecture", "The route, as a sketch", CJ_SKETCH, (1600, 960), CJ_SKETCH_PORTRAIT, (900, 1500),
+                      CJ_SKETCH_ALT, inner)
+
+
+# DOC-CJ, the second sketch (3 December 2026): one request, end to end, at the level the facts support. Drawn by
+# scratchpad make_request.py in cj-route.svg's look; the six steps in words are the Markdown between the markers.
+CJ_REQUEST = "cj-request.svg"
+CJ_REQUEST_PORTRAIT = "cj-request-portrait.svg"
+CJ_REQUEST_CAPTION = ("One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each "
+                      "step is.")
+CJ_REQUEST_ALT = ("One request, end to end. 1: the user asks in SAP Joule or Microsoft 365 Copilot. 2: the request reaches "
+                  "an agent built in Copilot Studio; not confirmed for this route. 3: the agent calls the Krusgraph MCP "
+                  "server over Streamable transport, with OAuth 2.0 and the user's own sign-in; supported by Copilot "
+                  "Studio, not yet tried with Krusgraph. 4: Krusgraph reads the tables in Microsoft Fabric with that "
+                  "user's own permissions: plan, check against the rows, dry run. 5: only after the user says yes, it "
+                  "creates the items approved; nothing is deleted. 6: the answer goes back the same way.")
+
+
+def cj_request_html(inner: str) -> str:
+    return _cj_figure("cj-request", "One request, end to end, as a sketch", CJ_REQUEST, (1600, 1080), CJ_REQUEST_PORTRAIT,
+                      (620, 1418), CJ_REQUEST_ALT, inner, CJ_REQUEST_CAPTION)
 
 
 def docs_page_html(path: str) -> str:
@@ -2238,6 +2264,7 @@ def docs_page_html(path: str) -> str:
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
+    figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path

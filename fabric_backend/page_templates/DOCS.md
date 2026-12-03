@@ -435,6 +435,20 @@ Sources on Microsoft Learn:
 [Extend your agent with Model Context Protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp)
 and [Troubleshooting Model Context Protocol (MCP) integration](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting).
 
+<!-- figure:cj-request -->
+1. A user asks in SAP Joule or Microsoft 365 Copilot.
+2. The request reaches an agent built in Copilot Studio. Not confirmed for this route: Microsoft Learn says agents
+   built in Copilot Studio aren't routed through the Joule integration, and A2A is not confirmed.
+3. The agent calls the Krusgraph MCP server over MCP, with Streamable transport and OAuth 2.0: the user signs in with
+   their own Microsoft account. Supported by Copilot Studio, not yet tried with Krusgraph.
+4. Krusgraph reads the tables in Microsoft Fabric with that user's own permissions: it plans the keys and links by
+   rule, counts them on the rows and shows a dry run.
+5. Only after the user has seen the dry run and said yes, Krusgraph creates the items approved in the user's Fabric
+   workspace: notebooks and a pipeline, a semantic model, a report, a data agent and the others. Nothing is deleted;
+   an item of the same name is updated in place.
+6. The answer goes back the same way.
+<!-- /figure -->
+
 **Not yet tried end to end.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
 what Learn describes: an agent with generative orchestration on, Krusgraph added as an MCP server with the connect
 address from [Connect](/docs/get-started/connect), and OAuth 2.0 so that each user signs in with their own Microsoft

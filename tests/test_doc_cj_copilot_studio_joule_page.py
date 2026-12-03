@@ -135,6 +135,42 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     assert "figure:" not in md and "Krusgraph MCP server, the bridge" in md
 
 
+REQUEST = ("cj-request.svg", "cj-request-portrait.svg")
+
+
+def test_the_second_sketch_one_request_end_to_end(site):
+    """The founder, 3 December 2026: a second sketch, what happens inside one request, end to end, under "Copilot Studio
+    and the Krusgraph MCP server", with a caption, alt text and the six steps in words; same look as the route, no
+    logo, no "planned setup", nothing the page does not say."""
+    art = _main(site.get(PATH).text)
+    at = art.index('<figure class="hs-figure" id="cj-request">')
+    assert art.index('id="copilot-studio-and-the-krusgraph-mcp-server"') < at < art.index('id="krusgraph-and-microsoft-fabric"')
+    fig = art[at:art.index("</figure>", at) + 9]
+    assert f'<img src="/static/{REQUEST[0]}"' in fig and f'srcset="/static/{REQUEST[1]}"' in fig
+    assert 'alt="One request, end to end.' in fig
+    assert "One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each step is." in _plain(fig)
+    steps = re.findall(r"<li>(.*?)</li>", fig, re.S)
+    assert len(steps) == 6 and steps[0].startswith("A user asks in SAP Joule or Microsoft 365 Copilot.")
+    assert "Not confirmed for this route" in steps[1] and "not yet tried with Krusgraph" in steps[2]
+    assert "own permissions" in steps[3] and "Only after the user has seen the dry run and said yes" in steps[4]
+    assert "Nothing is deleted" in steps[4] and steps[5] == "The answer goes back the same way."
+    for name in REQUEST:
+        svg = (STATIC / name).read_text(encoding="utf-8")
+        assert svg.lstrip().startswith("<svg") and svg.count("<svg") == 1, name
+        assert "<script" not in svg and "href" not in svg and "<image" not in svg, name
+        words = _plain(svg).lower()
+        for phrase in ("planned setup", "joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker",
+                       "nothing leaves fabric", "never reads rows", "safer", "hallucinat"):
+            assert phrase not in words, (name, phrase)
+        for phrase in ("not confirmed for this route", "not yet tried with krusgraph", "the user's own sign-in",
+                       "nothing is deleted", "the answer goes back the same way", "not affiliated with microsoft or sap"):
+            assert phrase in words, (name, phrase)
+        r = site.get(f"/static/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
+    md = site.get(PATH + ".md").text
+    assert "1. A user asks in SAP Joule or Microsoft 365 Copilot." in md and "6. The answer goes back the same way." in md
+
+
 def test_microsoft_is_the_source_and_every_link_is_microsoft_s_or_our_own(site):
     art = _main(site.get(PATH).text)
     links = re.findall(r'href="([^"#]+)', art)
