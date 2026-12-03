@@ -6,6 +6,7 @@ Fabric, how the two could fit together with the overlap stated, the status in pl
 stays at outcome level: no table or column names, no prices, no claim of a relationship with Microsoft or SAP."""
 import re
 from html import unescape
+from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
@@ -147,3 +148,47 @@ def test_no_customer_or_contact_is_named():
     page = md[start:md.index("\n## ", start)]
     for name in ("Nords", "Galenica", "Gustav", "K-10", "product owner"):
         assert name not in page, name
+
+
+FLOW = ("bps-flow.svg", "bps-flow-portrait.svg")
+BANNED = ("planned setup", "partner", "certified", "endorsed", "together with", "works with business process solutions",
+          "price", "pricing", "cost", "nothing leaves fabric", "never reads rows", "hallucinat", "dataflow", "better than",
+          "unlike", "generally available")
+
+
+def test_the_flow_sketch_sits_in_how_they_could_fit_together(site):
+    """DOC-BPS6 (the founder, 3 December 2026): a left-to-right sketch of how Business Process Solutions and Krusgraph
+    fit, under "How they could fit together", with a caption and the five steps in words. Microsoft's part only as Learn
+    states it; the status as the page states it; no logo, no table or column names, none of the page's banned phrases."""
+    art = _main(site.get(PATH).text)
+    at = art.index('<figure class="hs-figure" id="bps-flow">')
+    assert art.index('id="how-they-could-fit-together"') < at < art.index("On the tables that have landed in Fabric")
+    fig = art[at:art.index("</figure>", at) + 9]
+    assert f'<img src="/static/{FLOW[0]}"' in fig and f'srcset="/static/{FLOW[1]}"' in fig
+    assert 'alt="From SAP to what Krusgraph builds, left to right.' in fig
+    assert pages.BPS_FLOW_CAPTION in _plain(fig)
+    steps = [_plain(x) for x in re.findall(r"<li>(.*?)</li>", fig, re.S)]
+    assert len(steps) == 5 and steps[0].startswith("SAP systems, the source")
+    assert "as Microsoft Learn describes it" in steps[1] and "Not yet run on Business Process Solutions output" in steps[3]
+    assert "tested on synthetic SAP-shaped data" in steps[3] and "only after a yes" in steps[3]
+    assert steps[4].endswith("For its standard areas, start with what it ships.")
+    assert "beyond the standard areas" in steps[4]
+    static = Path(pages.__file__).parent / "static"
+    for name in FLOW:
+        svg = (static / name).read_text(encoding="utf-8")
+        assert svg.lstrip().startswith("<svg") and svg.count("<svg") == 1, name
+        assert "<script" not in svg and "href" not in svg and "<image" not in svg, name
+        words = (_plain(svg) + " " + re.search(r'aria-label="([^"]*)"', svg).group(1)).lower()
+        for phrase in BANNED:
+            assert phrase not in words, (name, phrase)
+        assert "%" not in _plain(svg)
+        for phrase in ("an illustration, not a product diagram", "not affiliated with microsoft or sap",
+                       "not yet run on business process solutions output", "tested on synthetic sap-shaped data",
+                       "start with what it ships"):
+            assert phrase in words, (name, phrase)
+        for table in ("MANDT", "VBELN", "VBAK", "VBAP", "KNA1", "ACDOCA", "BSEG", "CDS"):
+            assert not re.search(rf"\b{table}\b", _plain(svg)), (name, table)
+        r = site.get(f"/static/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
+    md = site.get(PATH + ".md").text
+    assert "1. SAP systems, the source" in md and "5. What Krusgraph builds" in md

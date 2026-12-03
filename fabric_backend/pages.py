@@ -2346,6 +2346,28 @@ def cj_film_html() -> str:
             '</figure>')
 
 
+# DOC-BPS6 (the founder, 3 December 2026): how Business Process Solutions and Krusgraph fit, left to right, on "Business
+# Process Solutions and Krusgraph" under "How they could fit together". Microsoft's part only as Learn states it, the
+# status in cj-request.svg's line styles. Drawn by scratchpad make_bps_flow.py; the names carry no product name (n183).
+BPS_FLOW = "bps-flow.svg"
+BPS_FLOW_PORTRAIT = "bps-flow-portrait.svg"
+BPS_FLOW_CAPTION = ("From SAP to what Krusgraph builds: Microsoft's part as Microsoft Learn describes it, Krusgraph's part, "
+                    "and what is not yet tried.")
+BPS_FLOW_ALT = ("From SAP to what Krusgraph builds, left to right. 1: SAP systems, the source. 2: Business Process "
+                "Solutions in Fabric, Microsoft's, as Microsoft Learn describes it: extraction and transformation into "
+                "bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic models and "
+                "Power BI reports. 3: the tables it lands in Fabric. 4: Krusgraph reads those tables with the user's own "
+                "permissions, proposes keys and links by rule, counts them on the rows, shows a dry run and creates only "
+                "after a yes; not yet run on Business Process Solutions output, the SAP pack tested on synthetic "
+                "SAP-shaped data. 5: what Krusgraph builds, for what you add beyond the standard areas. For its standard "
+                "areas, start with what it ships.")
+
+
+def bps_flow_html(inner: str) -> str:
+    return _cj_figure("bps-flow", "From SAP to what Krusgraph builds, as a sketch", BPS_FLOW, (1600, 954),
+                      BPS_FLOW_PORTRAIT, (620, 1832), BPS_FLOW_ALT, inner, BPS_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2358,6 +2380,7 @@ def docs_page_html(path: str) -> str:
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
+    figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
