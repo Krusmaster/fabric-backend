@@ -109,15 +109,17 @@ def test_the_offer_is_90_free_days_with_nothing_promised_after(site):
     their first 90 days of Krusgraph for Fabric, the workload, free. No price or discount is stated, and what applies afterwards is agreed with each customer."""
     text = _body(site)
     page = site.get(PATH).text
-    assert ("Limited-time offer: already using Business Process Solutions? Use Krusgraph for Fabric, the workload, "
-            "free for your first 90 days.") in text
+    assert "Already using Business Process Solutions? Use Krusgraph for Fabric free for your first 90 days." in text
+    # DOC-BPS5: the offer stands in its own box, near the top of the page, with the mail link as a button
+    box = re.search(r'<aside class="bps-offer" id="bps-offer"[^>]*>.*?</aside>', page, re.S).group(0)
+    assert "Limited-time offer" in box and "first 90 days" in box and 'class="bps-offer-cta" href="mailto:' in box
+    assert page.index('id="bps-offer"') < page.index("Krusgraph comes in two forms")
     assert "The 90 days start when the workload runs in your tenant" in text and 'href="#status"' in page
     assert 'id="status"' in page
     assert "What applies after the 90 days is agreed with you before they end." in text
     assert text.index("first 90 days") < text.index("What Business Process Solutions is")
-    # the two workload films play under the offer
-    for film in ("krusgraph-workload-keys-and-links.mp4", "krusgraph-workload-decide.mp4"):
-        assert page.index(film) < page.index("What Business Process Solutions is")
+    # film A, about Business Process Solutions, plays under the offer (tests/test_bps_film_a.py)
+    assert page.index('id="bps-explained-film"') < page.index("What Business Process Solutions is")
     assert "%" not in text and "discount" not in text.lower()
 
 

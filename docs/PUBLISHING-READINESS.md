@@ -56,7 +56,20 @@ billing outside Marketplace while 1.3.1 requires a published Marketplace offer a
 
 The Marketplace offer (1.3.1) is required already at Preview, so Partner Center runs in parallel from step 1.
 
-## Where we are (15 November 2026)
+## Where we are (3 December 2026)
+
+Round PV2. Only the version, the date and status words; the blocker table and the stage tables below are updated to
+match.
+
+- `Krusgraph.Modeler` **1.0.1987**, uploaded 3 December 2026: the name is **registered**; status **Active in tenant** in
+  the publishing tenant, shown in the Workload Hub there as **Krusgraph (preview)**, publisher Kruse Consulting AB.
+- `Org.Krusgraph` **1.0.1395**: still **active** next to it.
+- Selected tenants: **published** to Microsoft's test tenant (3 December 2026); pilots **next**. Validator: **not
+  run**. Marketplace offer: **gap**. Publisher verification of the workload app: **gap**. Attestation: **draft**, with
+  Trial, monetization, 4.1 and 4.2 answered (free during Preview; the 4.1 and 4.2 variances stated); 2.3 and 2.4
+  open. Preview request: **not started**.
+
+### Before that (15 November 2026)
 
 - `Org.Krusgraph` runs in the company tenant; the last package uploaded was **1.0.1074** (the founder's test of 12
   November 2026, `CHANGELOG.md`, round n225), Entra app `853a0cf0-7d35-42b7-b384-26178755a72a`.
@@ -70,10 +83,10 @@ The Marketplace offer (1.3.1) is required already at Preview, so Partner Center 
 
 | # | Blocker | Stage | Who |
 | --- | --- | --- | --- |
-| 1 | The permanent name is not registered: `Krusgraph.Modeler`'s upload is refused, and an `Org.*` name can never be listed | 0 | founder with Microsoft |
+| 1 | ~~The permanent name is not registered~~ **Solved 3 December 2026:** `Krusgraph.Modeler` 1.0.1987 uploaded, name registered, Active in tenant | 0 | done |
 | 2 | No published production Marketplace offer, so no license link (1.3.1, 1.3.2) | 2, 4 | founder (Partner Center) |
 | 3 | The workload's Entra app has no publisher verification and is named "Krusgraph workload (dev)" (2.1.1, 4.1.4) | 0, 2 | founder (Entra) |
-| 4 | Attestation still a draft with open points (2.3 Conditional Access, 2.4 activity id, 4.1 security assessment, 4.2 privacy review), unsigned | 2 | founder; 2.4 also a round |
+| 4 | Attestation still a draft with open points (2.3 Conditional Access, 2.4 retention confirmed live and whether our correlation id counts as the activity id, 4.1 security assessment, 4.2 privacy review), unsigned | 2 | founder |
 | 5 | Validator not run against a published `Krusgraph.Modeler` | 2 | founder |
 | 6 | 99.9% uptime SLA stated as a general requirement; one container app, no SLA | 0, 3 | founder (decision) |
 
@@ -81,7 +94,7 @@ The Marketplace offer (1.3.1) is required already at Preview, so Partner Center 
 
 | Microsoft requires | Status | Evidence | Smallest fix | Who |
 | --- | --- | --- | --- | --- |
-| `[Publisher].[Workload]` name, workload part ≤ 32 characters, reserved for good at first upload | **gap** | `workload/scripts/build_package.py:42` (`Krusgraph.Modeler`, 7 characters after the dot); upload refused 10 Nov (`docs/WORKLOAD-PUBLISH.md:34`) | Microsoft enables the tenant to register the name; then upload and confirm letter by letter | founder with Microsoft |
+| `[Publisher].[Workload]` name, workload part ≤ 32 characters, reserved for good at first upload | met | `Krusgraph.Modeler` 1.0.1987 uploaded and confirmed 3 Dec 2026, Active in tenant (`docs/WORKLOAD-PUBLISH.md` step 1, ticket log) | none | — |
 | Publishing tenant defined | met | company tenant (`docs/WORKLOAD-PUBLISH.md:14`) | none | — |
 | Verified custom domain, no `*.onmicrosoft`; frontend a subdomain with at most one extra segment; HTTPS | met | `build_package.py` `check_frontend_url`; `workload.krusgraph.com` | none | — |
 | Entra app multitenant, redirect `{frontend}/close`, Application ID URI on the verified domain | met (Org.Krusgraph); unknown (Krusgraph.Modeler URIs added?) | `docs/WORKLOAD-PUBLISH.md` A1 | run A1 once, then check | founder |
@@ -99,10 +112,10 @@ The Marketplace offer (1.3.1) is required already at Preview, so Partner Center 
 
 | Microsoft requires | Status | Evidence | Smallest fix | Who |
 | --- | --- | --- | --- | --- |
-| A registered name to publish beyond the own tenant | **gap** | as stage 0 | as stage 0 | founder with Microsoft |
+| A registered name to publish beyond the own tenant | met | as stage 0 (3 Dec 2026) | none | — |
 | Up to 20 tenant ids on the Publish tab; target admin turns on the "not validated" setting and consents | ready on paper | `docs/WORKLOAD-PUBLISH.md` steps 4–5; `docs/PILOT-ONBOARDING.md` | follow the runbook | founder, target admins |
 | Our server answers the target tenant | ready on paper | `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md` A2) | add each tenant id, redeploy | founder |
-| Microsoft's test tenant in the audience for a Preview request | unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md:133`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
+| Microsoft's test tenant in the audience for a Preview request | met (published 3 Dec 2026); whether the form needs more is unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md:133`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
 | Validator run, ideally from another tenant | **gap** | not run (`docs/WORKLOAD-PUBLISH.md` step 7); CI pre-check `.github/workflows/hub-readiness.yml` | run it after the first selected-tenant publish | founder |
 
 ## Stage 2. Preview listing in the Workload Hub [R4][R5][R6]
@@ -122,12 +135,12 @@ Only the points with something to do or to know are listed; the full row-by-row 
 | 2.1.1 / 4.1.4 | Verified Entra app; name and publisher aligned with the workload | **gap** | app named "Krusgraph workload (dev)" | rename to "Krusgraph", publisher verification (stage 0) | founder |
 | 2.1.2 | Static dependency on `Fabric.Extend`, user consent | met (own tenant); other tenants unknown | `docs/HUB-READINESS.md` 1b | confirm on the first selected tenant | founder |
 | 2.3 | Conditional Access | unknown | not tested | test once with a CA policy in a test tenant | founder |
-| 2.4 | Customer-facing monitoring, ≥ 30 days, activity id | **gap** | no Fabric activity id in the logs (`docs/HUB-READINESS.md` 1b) | a round adds the activity id to the workload routes' log lines | round (Workload/engine owner) |
+| 2.4 | Customer-facing monitoring, ≥ 30 days, activity id | **gap** | a correlation id per request on every log line and in every error since WB8 (`tests/test_wb8_correlation.py`), not yet seen live; 30-day retention not confirmed live; whether an own correlation id counts as the activity id is unknown | confirm retention on /it and follow one Reference for support to a log line; ask Microsoft about the id | founder |
 | 2.10 | English default | met | only `assets/locales/en-US` | none | — |
 | 3.1.2.1 | Product icon "(240x240)"; the check takes 16–64 px | unknown | `Workload_Icon.png` 64×64, passes the check | ask Microsoft which applies | founder asks |
 | 3.1.2.2–3.1.2.7 | Favicon, create, small, tab and active icons | met (files) | 32×32 favicon, 48×48 item, 24×24 small, 48×48 active; `tests/test_workload_manifest.py` | none | — |
 | 3.1.5 | Banner 1920×240 | met | `Workload_Hub_Banner.png` 1920×240 | none | — |
-| 4.1 / 4.2 | Security assessment, privacy review (attested) | **gap** | attestation says Not yet | decide who reviews and when; the attestation stays honest meanwhile | founder |
+| 4.1 / 4.2 | Security assessment, privacy review (attested) | **gap** (variance stated) | since 3 Dec 2026 the attestation states each variance: the publisher's own review and assessment; a penetration test and a review by a lawyer planned, no date fixed yet | whether Microsoft accepts the variance at Preview is unknown; ask | founder |
 | 4.4 | Compliance attestation | met (draft) | states none; claims no certification | none | — |
 | 5.2.1 / 5.2.2 | Help URL; support contact on the product page | met / unknown | `Product.json:83` → /support (mail link in `page_templates/support.html`) | check in the Hub page after upload | founder |
 | 6.1–6.5 | ALM, Private Links, Data Hub, lineage, labels (attested) | draft answers | `docs/HUB-READINESS.md` 1b | Microsoft decides; lineage the likeliest question | founder asks |
@@ -175,7 +188,8 @@ Only the points with something to do or to know are listed; the full row-by-row 
 
 ## The switch to Krusgraph.Modeler (decided 15 November 2026)
 
-Every place the name lives, and what it needs. Nothing has been registered or uploaded.
+Every place the name lives, and what it needs. Written 15 November 2026; since 3 December 2026 the name is registered
+(1.0.1987 uploaded, Active in tenant), so N3 is done.
 
 | Place | Today | Change | When | Who |
 | --- | --- | --- | --- | --- |
@@ -188,7 +202,7 @@ Every place the name lives, and what it needs. Nothing has been registered or up
 | Server `KRUSGRAPH_WORKLOAD_APP_ID_URI` (`fabric_backend/entra.py:224`) | a comma list; accepts tokens for either URI | add `https://krusgraph.com/workload/workload/Krusgraph.Modeler` (runbook A2); drop the `Org.Krusgraph` URI at N7 | N2, N7 | founder (`deploy/krusgraph.json`) |
 | Entra app `853a0cf0-…` | `Org.Krusgraph` redirect and Application ID URIs | add the four `workloadSignIn/…/Krusgraph.Modeler` redirects and the `Krusgraph.Modeler` URI (runbook A1); rename the app "Krusgraph"; publisher verification | N1, N2 | founder |
 | Hosted attestation `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md` | already names `Krusgraph.Modeler`; the Section III contact row and the security contact say `hello@krusgraph.com` (G1, 15 November 2026) | done | G1 | round (Website) |
-| Pilot page `page_templates/pilot_fabric.html:31` | says the item runs as `Org.Krusgraph` until Microsoft registers the name | reword once registered | after N3 | round (Website) |
+| Pilot page `page_templates/pilot_fabric.html` | said the item runs as `Org.Krusgraph` until Microsoft registers the name | reworded in PV2 (3 December 2026): the name is registered, the administrator's four steps | done | round (Website) |
 | Docs `docs/WORKLOAD-DEV.md`, `docs/WORKLOAD-PUBLISH.md`, this page | `Krusgraph.Modeler` is the listed name throughout | `docs/WORKLOAD-DEV.md` keeps `Org.Krusgraph` as the development path until N7 | after N7 | round (Docs) |
 | Tests | pin both names and the refusal of other `Krusgraph.*` names (`tests/test_workload_publish.py`, `tests/test_deploy_workload.py`); W12: the default and the validator (`tests/test_w12_modeler.py`) | done | W12 | round (Tests) |
 

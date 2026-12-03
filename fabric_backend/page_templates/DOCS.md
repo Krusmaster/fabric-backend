@@ -912,23 +912,24 @@ fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/bu
 **Using Business Process Solutions in Microsoft Fabric and want to go further?** Krusgraph works out how your tables
 and systems connect, counts every key and link against your rows, and builds the Fabric items you approve.
 
+<!-- figure:bps-offer -->
+Limited-time offer
+
+**Already using Business Process Solutions? Use Krusgraph for Fabric free for your first 90 days.**
+
+[Email {{CONTACT}}](mailto:{{CONTACT}}) and say you use Business Process Solutions.
+
+The 90 days start when the workload runs in your tenant ([the status below](#status) says where that stands). What
+applies after the 90 days is agreed with you before they end.
+<!-- /figure -->
+
 Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
 workload you use inside your Fabric workspace. Both work alongside what you already have.
 [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
 
-**Limited-time offer: already using Business Process Solutions? Use Krusgraph for Fabric, the workload, free for
-your first 90 days.** Email {{CONTACT}} and say you use Business Process Solutions. The 90 days start when
-the workload runs in your tenant ([the status below](#status) says where that stands). What applies after the 90 days is
-agreed with you before they end.
-
-The workload in two short films:
-
-<!-- figure:guide-film-workload-keys-and-links -->
-Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
-<!-- /figure -->
-
-<!-- figure:guide-film-workload-decide -->
-You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- figure:bps-explained-film -->
+Film: [Business Process Solutions explained](/static/media/krusgraph-business-process-solutions-explained.mp4), about three
+minutes, described from Microsoft Learn with drawn screens. Made with AI.
 <!-- /figure -->
 
 Microsoft's Business Process Solutions and Krusgraph both work with SAP data in Fabric, and they do different jobs.

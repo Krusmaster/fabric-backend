@@ -1,0 +1,179 @@
+WEBVTT
+
+00:00:02.980 --> 00:00:05.600
+Your company runs on SAP,
+
+00:00:05.620 --> 00:00:08.880
+and the reporting team
+wants that data in Fabric.
+
+00:00:08.900 --> 00:00:14.240
+Microsoft has a Fabric workload built
+for that: Business Process Solutions.
+
+00:00:14.260 --> 00:00:18.270
+Here's what it is, where the data
+comes from, and what you get.
+
+00:00:18.652 --> 00:00:22.632
+Business Process Solutions
+provides prebuilt resources.
+
+00:00:22.652 --> 00:00:25.032
+Microsoft lists three kinds:
+
+00:00:25.052 --> 00:00:28.992
+data models, transformations,
+and business templates.
+
+00:00:29.012 --> 00:00:32.232
+It's delivered as a
+Microsoft Fabric workload.
+
+00:00:32.252 --> 00:00:37.702
+And it runs entirely within the region
+of the Fabric capacity you select.
+
+00:00:38.119 --> 00:00:40.059
+Where does the data come from?
+
+00:00:40.079 --> 00:00:48.139
+Three source systems are supported:
+SAP S/4HANA, SAP ECC, and Salesforce.
+
+00:00:48.159 --> 00:00:53.689
+For S/4HANA,
+that means release 1909 and newer.
+
+00:00:54.095 --> 00:00:57.275
+SAP data can come in by three routes.
+
+00:00:57.295 --> 00:00:57.995
+One:
+
+00:00:58.015 --> 00:01:03.275
+Azure Data Factory, with an integration
+runtime in the SAP system's network.
+
+00:01:03.295 --> 00:01:08.235
+Two: open mirroring, where a partner
+tool handles the data ingestion.
+
+00:01:08.255 --> 00:01:10.715
+Three: SAP Datasphere.
+
+00:01:10.735 --> 00:01:14.905
+SAP ECC is supported
+through open mirroring.
+
+00:01:15.207 --> 00:01:17.187
+What happens to the data then?
+
+00:01:17.207 --> 00:01:20.587
+It moves through a medallion
+architecture in OneLake.
+
+00:01:20.607 --> 00:01:22.814
+The bronze layer is optional.
+
+00:01:22.834 --> 00:01:25.147
+The silver layer brings information from
+
+00:01:25.167 --> 00:01:27.907
+multiple systems into a single lakehouse.
+
+00:01:27.927 --> 00:01:29.640
+From bronze to silver,
+
+00:01:29.660 --> 00:01:33.240
+data types are aligned and
+the schema is made consistent.
+
+00:01:33.260 --> 00:01:37.534
+In the gold layer, information
+is organized into star schemas.
+
+00:01:37.554 --> 00:01:39.827
+Surrogate keys are created for dimensions,
+
+00:01:39.847 --> 00:01:42.710
+and referenced in the fact tables.
+
+00:01:43.087 --> 00:01:44.960
+What do you get on top?
+
+00:01:44.980 --> 00:01:50.267
+Six featured data models, each with a
+semantic model and a Power BI report.
+
+00:01:50.287 --> 00:01:56.640
+They cover finance, sales, spend,
+payables, receivables and opportunities.
+
+00:01:56.660 --> 00:01:59.653
+More data models come with
+a semantic model only,
+
+00:01:59.673 --> 00:02:01.867
+like sales orders and deliveries.
+
+00:02:01.887 --> 00:02:05.280
+There are hierarchies,
+like cost center and profit center,
+
+00:02:05.300 --> 00:02:07.253
+and currency conversion.
+
+00:02:07.273 --> 00:02:10.933
+Business templates cover finance,
+sales and procurement.
+
+00:02:10.953 --> 00:02:14.453
+They are dashboards,
+reports, and AI agents.
+
+00:02:14.473 --> 00:02:17.333
+The architecture is open,
+so you can tailor it,
+
+00:02:17.353 --> 00:02:20.630
+for example with your own CDS views.
+
+00:02:20.973 --> 00:02:22.233
+What do you need?
+
+00:02:22.253 --> 00:02:27.940
+A Fabric capacity. For production,
+Microsoft recommends F32 or higher.
+
+00:02:27.960 --> 00:02:31.700
+The Global administrator role is
+needed to enable the workload.
+
+00:02:31.720 --> 00:02:35.593
+The workspace uses the large
+semantic model storage format.
+
+00:02:35.613 --> 00:02:38.783
+And you need a source system to connect.
+
+00:02:39.172 --> 00:02:40.512
+How to try it.
+
+00:02:40.532 --> 00:02:42.619
+Enable the workload for a workspace,
+
+00:02:42.639 --> 00:02:45.605
+and create a Business
+Process Solutions item.
+
+00:02:45.625 --> 00:02:49.072
+Connect a source system,
+and import a dataset template.
+
+00:02:49.092 --> 00:02:52.942
+Run the extraction and the data
+processing, then open the report.
+
+00:02:54.314 --> 00:02:58.042
+Made by Krusgraph. Not affiliated with Microsoft.

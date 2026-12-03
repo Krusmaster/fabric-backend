@@ -76,7 +76,7 @@ Publish Workload Requirements.
 | Description | Value | Required or Optional |
 | --- | --- | --- |
 | Workload Version: | **founder to confirm** at submission: the package version uploaded (`workload/scripts/build-package` numbers it `1.0.<commits>`; `Org.Krusgraph` 1.0.877 was uploaded on 8 November 2026, `docs/WORKLOAD-DEV.md`) | (Required) |
-| Workload Name: | Krusgraph.Modeler (**proposed, not registered**: the name is reserved for good at its first upload [H6]; **founder to confirm** before any upload. Today the workload runs only as `Org.Krusgraph` in the founder's tenant) | (Required) |
+| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it) | (Required) |
 | Release Date: | **founder to confirm** | (Required / Email Alias OK) |
 
 ### Business Requirements
@@ -102,11 +102,12 @@ We provide an easy and fast trial experience. The trial is available to the cust
 seconds), and provides a free and easy way to explore the offered workload for a limited time in accordance with
 Microsoft guidelines for Trials
 
-[ ] Yes
+[x] Yes
 
 [ ] No
 
-> **Founder to confirm.** What the code does: reading, the review, the check against the rows and every dry run are
+> **Decided 3 December 2026 (PV2):** Krusgraph for Fabric is free to use while it is in Preview; the hosted page says so.
+> Nothing is said about prices after Preview. What the code does: reading, the review, the check against the rows and every dry run are
 > free; only a creating call (`/workload/v1/build` with `dry_run=false`) is refused for a tenant without an active
 > Marketplace subscription, and only when `KRUSGRAPH_ENTITLEMENTS=1` (`docs/MARKETPLACE-SETUP.md`, section 1, step 6;
 > `fabric_backend/entitlements.py`). That is a free tier, not a time-limited trial. Whether it counts as Microsoft's
@@ -212,8 +213,12 @@ purposes, including Trials.
 
 > **Founder to confirm.** Retention is a deployment setting, `log_retention_days`, 30 to 730 days, 30 proposed; it is 0
 > while console logs go nowhere (`deploy/azure_containerapp.py`, `docs/TRUST.md`). The /it page shows the live value.
-> **Not met yet:** the logs carry no Fabric activity id; a support case cannot be matched to a log line by the id the
-> customer sees (`docs/HUB-READINESS.md`, finding F9). Diagnostic for the customer: each error in the editor names its
+> **Activity id (updated 3 December 2026, PV2):** since round WB8 (23 November 2026) every editor-to-engine request
+> carries one correlation id (`x-krusgraph-correlation-id`); the engine writes it as `cid` on every log line, returns it
+> in every error, and logs Fabric's `ActivityId`/`RequestId` beside it when Fabric sends them. The editor shows it as
+> *Reference for support* (`fabric_backend/workload_api.py`, `tests/test_wb8_correlation.py`; `docs/HUB-READINESS.md`,
+> finding F9). Unit-tested; **not yet seen live** in a published version. **Unverified:** whether Microsoft counts an
+> own correlation id as the activity id, since the toolkit's editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
 > kind (`sign_in`, `consent`, `no_access`, `already_exists` and others) and the step that fixes it.
 
 #### B2B
@@ -317,11 +322,11 @@ The item creation experience is in accordance with the Fabric UX System.
 
 The workload provides a Trial Experience for users as outlined in the design guidelines
 
-[ ] Trial Supported
+[x] Trial Supported
 
 [ ] Trial Not Supported
 
-> **Founder to confirm**: see Trial above.
+> Free to use while in Preview (decided 3 December 2026); see Trial above.
 
 #### Monetization Experience
 
@@ -331,11 +336,11 @@ The monetization experience is in line with the design guidelines provided
 
 [ ] Bring Your Own License (BYOL)
 
-[ ] Free / Freemium
+[x] Free / Freemium
 
 [ ] Other
 
-> **Founder to confirm.** Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
+> **Free during Preview** (decided 3 December 2026). Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
 > bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms ("Preview
 > terms" today).
 
@@ -427,6 +432,11 @@ should be addressed promptly and customers notified where applicable.
 > https://*.powerbi.com`, CORS only for those origins, HSTS, no cookie; `fabric_backend/workload_host.py`,
 > `tests/test_workload_host.py`); token validation tests (`tests/test_workload_api.py`). **Founder to confirm** who performs
 > the assessment and when.
+>
+> **Decided 3 December 2026 (PV2):** the hosted page states the variance openly (the publisher's own review; no
+> independent review or penetration test yet; a penetration test planned, no date fixed yet; customers told without a
+> fixed time limit). See `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, Security general. The audit runs
+> weekly and the SBOM on every push to `main` (corrected from "every push" in PV2).
 
 #### Privacy
 
@@ -452,7 +462,10 @@ Workload Client SDK
 > `workload/Workload/app/`.
 >
 > Privacy policy: https://krusgraph.com/privacy (`fabric_backend/page_templates/PRIVACY.md`); a draft data processing
-> agreement: `docs/DPA-DRAFT.md`. **Not met yet: no independent privacy review has been done; founder to confirm.**
+> agreement: `docs/DPA-DRAFT.md`. **Not met yet: no independent privacy review has been done.**
+> **Decided 3 December 2026 (PV2):** the hosted page states the variance openly (the publisher's own assessment; a review
+> by a lawyer planned, no date fixed yet). The sentence about logs is scoped to the workload's route logs and the usage
+> records (`fabric_backend/workload_api.py` `log`, `fabric_backend/usage.py`).
 
 #### Data Residency
 

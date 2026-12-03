@@ -10,6 +10,12 @@ registered: the first upload of a `[Publisher].[Workload]` name reserves it in t
 the workload exists only as `Org.Krusgraph` 1.0.877 in the founder's own tenant (uploaded 8 November 2026,
 `docs/WORKLOAD-DEV.md`, Hosted).
 
+**Update, 3 December 2026 (round PV2).** The name is now registered: `Krusgraph.Modeler` 1.0.1987 was uploaded on
+3 December 2026 and is **Active in tenant** in the publishing tenant, shown in the Workload Hub as "Krusgraph (preview)",
+publisher Kruse Consulting AB. `Org.Krusgraph` 1.0.1395 is still active next to it. Finding F9 (an id per request in
+the logs) is in the code since round WB8; see row 2.4. The rest of this page is the n178 snapshot of 9 November; the
+current status per requirement is `docs/PUBLISHING-READINESS.md`.
+
 ## How this was researched
 
 - Microsoft's pages were read on learn.microsoft.com on **9 November 2026** (reachable from this environment, as for
@@ -78,7 +84,7 @@ for the terms in its specification (pre-check below).
 | 2.1.4 | Scopes kept to a limit | optional | met | `Item.ReadWrite.All` or per-type `*.ReadWrite.All`; no Execute (`docs/WORKLOAD-DEV.md`, Hosted step 7) |
 | 2.2 | OneLake | required | met (draft) | Attestation: item state in Fabric, outputs are Fabric items, logs outside |
 | 2.3 | Entra Conditional Access | required | **unknown** | Not tested; SDK says CA handling not yet available [S5] (F6) |
-| 2.4 | Monitoring and diagnostic, 30 days, activity id | required | **not met** | Retention is a setting (30–730); no activity id in logs (F9) |
+| 2.4 | Monitoring and diagnostic, 30 days, activity id | required | **not met** | Retention is a setting (30–730), 30 days live still to confirm; an own correlation id per request is logged and shown in the editor since WB8 (F9), not yet seen live, and whether it counts as the activity id is **Unverified** |
 | 2.5 | B2B | optional | unknown | Not tested |
 | 2.6 | BCDR | optional | not met | No written plan |
 | 2.7 | Performance | required | met (draft) | Internal monitoring only; load time not measured |
@@ -247,7 +253,7 @@ claim table's.
 | F6 | Workload | Conditional Access: when the on-behalf-of exchange returns `interaction_required` or a claims challenge, show it in the editor with the next step, and test with a CA policy in the founder's tenant. |
 | F7 | Workload | Hub texts (`translations.json`): the description still says semantic models, reports and pipelines "come later"; say what n174 builds, and keep the card and the create subtitle in step. |
 | F8 | Workload, Engine | Lineage: ask Microsoft how a workload item appears in Fabric's lineage view; until then show the source lakehouse and the built items' ids in the item, and say "not supported" in the attestation. |
-| F9 | Workload, Engine | Activity id: log Fabric's request/activity id (or our own per-call id shown in the editor's error bar) with every engine call, so a support case maps to a log line within the 30-day retention. |
+| F9 | Workload, Engine | Activity id: log Fabric's request/activity id (or our own per-call id shown in the editor's error bar) with every engine call, so a support case maps to a log line within the 30-day retention. *In code since WB8 (23 November 2026): a correlation id per request, shown as Reference for support; not yet seen live.* |
 | F10 | Workload | Decide `supportedInDatahubL1` for a non-data item (starter kit value `true`) and `itemJobTypes` (`storeData`, `others`, unused). |
 | F11 | Workload, Tests | Measure the editor's load in the Fabric frame (under 3 s [H7]): a Playwright timing of the built editor from `workload.krusgraph.com` in CI, and the bundle size. |
 | F12 | Docs and submission | A security and privacy review by someone other than the author (scope, date, findings, fixes) to cite in the attestation's Security general and Privacy sections. |

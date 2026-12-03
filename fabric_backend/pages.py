@@ -592,6 +592,44 @@ def shared_film_html() -> str:
             '</figure>')
 
 
+# DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", under the offer on the docs
+# page "Business Process Solutions and Krusgraph". Drawn screens from Microsoft Learn,
+# each tagged as an illustration; Lucy's voice, AI-generated. The ON3 pattern with preload="none" (MF2): only the poster
+# loads before play. The captions are burned in, so the WebVTT track is offered but not on by default.
+BPS_FILM_MP4 = "/static/media/krusgraph-business-process-solutions-explained.mp4"
+BPS_FILM_POSTER = "/static/media/krusgraph-business-process-solutions-explained-poster.webp"
+BPS_FILM_VTT = "/static/media/krusgraph-business-process-solutions-explained.en.vtt"
+BPS_FILM_LABEL = "Business Process Solutions explained: a film from Microsoft Learn with drawn screens, AI-generated voice"
+BPS_FILM_NOTE = ("Described from Microsoft Learn. The screens are drawn illustrations, not screenshots. Made with AI. "
+                 "Krusgraph is independent and not affiliated with Microsoft.")
+
+
+def bps_film_html() -> str:
+    """Film A on the Business Process Solutions page: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="bps-explained-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{BPS_FILM_POSTER}"\n'
+            f'      aria-label="{BPS_FILM_LABEL}">\n'
+            f'      <source src="{BPS_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{BPS_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{BPS_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{BPS_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
+def bps_offer_html(rendered: str) -> str:
+    """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
+    stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
+    label, the second the headline and the mail link a button; the rest is kept as written."""
+    paras = re.findall(r"<p>(.*?)</p>", rendered, re.S)
+    label, head, rest = paras[0], paras[1], paras[2:]
+    rest = [re.sub(r'^<a href="(mailto:[^"]+)">', r'<a class="bps-offer-cta" href="\1">', p, count=1) for p in rest]
+    return ('<aside class="bps-offer" id="bps-offer" aria-labelledby="bps-offer-head">'
+            f'<p class="bps-offer-label">{label}</p>'
+            f'<p class="bps-offer-head" id="bps-offer-head">{head}</p>'
+            + "".join(f"<p>{p}</p>" for p in rest) + "</aside>")
+
 # MF1: "Why Krusgraph" (/docs/why), the founder's manifesto. Its film is made separately (MF2 added it); without the
 # web file in static/media the place at the top renders nothing. Then it is the ON3 pattern: native controls,
 # playsinline, a poster, English captions (offered, not on by default, when the film has them burned in) and the note
@@ -2247,8 +2285,10 @@ def docs_page_html(path: str) -> str:
     where = docs_anchors(pages)
     from . import concepts
     figs = concepts.figures()
+    figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
+    figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
