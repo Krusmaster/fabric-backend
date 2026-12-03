@@ -76,7 +76,7 @@ Publish Workload Requirements.
 | Description | Value | Required or Optional |
 | --- | --- | --- |
 | Workload Version: | **founder to confirm** at submission: the package version uploaded (`workload/scripts/build-package` numbers it `1.0.<commits>`; `Org.Krusgraph` 1.0.877 was uploaded on 8 November 2026, `docs/WORKLOAD-DEV.md`) | (Required) |
-| Workload Name: | Krusgraph.Modeler (**proposed, not registered**: the name is reserved for good at its first upload [H6]; **founder to confirm** before any upload. Today the workload runs only as `Org.Krusgraph` in the founder's tenant) | (Required) |
+| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it) | (Required) |
 | Release Date: | **founder to confirm** | (Required / Email Alias OK) |
 
 ### Business Requirements
@@ -212,8 +212,12 @@ purposes, including Trials.
 
 > **Founder to confirm.** Retention is a deployment setting, `log_retention_days`, 30 to 730 days, 30 proposed; it is 0
 > while console logs go nowhere (`deploy/azure_containerapp.py`, `docs/TRUST.md`). The /it page shows the live value.
-> **Not met yet:** the logs carry no Fabric activity id; a support case cannot be matched to a log line by the id the
-> customer sees (`docs/HUB-READINESS.md`, finding F9). Diagnostic for the customer: each error in the editor names its
+> **Activity id (updated 3 December 2026, PV2):** since round WB8 (23 November 2026) every editor-to-engine request
+> carries one correlation id (`x-krusgraph-correlation-id`); the engine writes it as `cid` on every log line, returns it
+> in every error, and logs Fabric's `ActivityId`/`RequestId` beside it when Fabric sends them. The editor shows it as
+> *Reference for support* (`fabric_backend/workload_api.py`, `tests/test_wb8_correlation.py`; `docs/HUB-READINESS.md`,
+> finding F9). Unit-tested; **not yet seen live** in a published version. **Unverified:** whether Microsoft counts an
+> own correlation id as the activity id, since the toolkit's editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
 > kind (`sign_in`, `consent`, `no_access`, `already_exists` and others) and the step that fixes it.
 
 #### B2B

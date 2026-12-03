@@ -12,7 +12,18 @@ Nothing here was run by a build round. No round uploads a package, creates or ch
 Center or calls Fabric. Every step marked **founder only** needs the founder's own sign-in. Anything the sources below do
 not show is marked **Unverified**; write down what the screen actually shows and correct this page.
 
-Where things stand on 10 November 2026:
+Where things stand on 3 December 2026 (round PV2):
+
+- `Krusgraph.Modeler` **1.0.1987** was uploaded on 3 December 2026 and the name confirmed: the name is registered
+  (step 1 solved, step 3 done). Status **Active in tenant** in the publishing tenant; the Workload Hub there shows it as
+  **Krusgraph (preview)**, publisher Kruse Consulting AB.
+- `Org.Krusgraph` **1.0.1395** is still active next to it.
+- Next, in order: try 1.0.1987 in the company tenant (step 3, point 4); **Publish → Selected tenants** with Microsoft's
+  test tenant `afd60f91-ebf2-4e00-b221-bd2ebfd15095` and the pilots' tenants (step 4); then the validator (step 7) and
+  the Preview request (step 8). Not done yet: publisher verification (step 2), the Marketplace offer, the attestation's
+  open points (step 6).
+
+Where things stood on 10 November 2026:
 
 - `Org.Krusgraph` 1.0.937 runs in the company tenant (krusgraph.com, `d2fcf72a-9b80-451d-868b-8d47af30d8ae`, home
   region Sweden Central), with the Entra app `853a0cf0-7d35-42b7-b384-26178755a72a`.
@@ -74,8 +85,9 @@ Write the ticket number and Microsoft's answer here when it comes.
 | 23 Nov 2026 | Support restated the issue (validation fails before the "Confirm workload Name" dialog) and asked for: (1) the full **Show details** text of the upload error, preferably a screenshot; (2) whether this is internal or cross-tenant publishing; (3) confirmation of the prerequisites in Learn's [Publishing overview](https://learn.microsoft.com/en-us/fabric/extensibility-toolkit/publishing-overview); (4) two or three slots for a remote session to reproduce the upload and collect traces. Support's hours are 13:00-22:00 IST (08:30-17:30 CET). |
 | 23 Nov 2026 | Founder's answer sent: cross-tenant publishing (selected pilot tenants first, then a Marketplace offer); the failing step is the first upload in the publishing tenant; the prerequisites as in this step and step 2; time slots. The screenshot and the publisher-verification status of the Entra app (step 2) went as placeholders and still have to be sent. |
 | 23 Nov 2026, 11:00 CET | Remote session (Teams) with support. Support reproduced the failing upload and collected logs and screenshots. Support reviews them internally with its team and writes when it has an update or needs more. No change on our side was asked for. |
+| 3 Dec 2026 | The upload of `Krusgraph.Modeler` 1.0.1987 went through and the name was confirmed; status **Active in tenant**. The blocker in this step is solved. |
 
-Next: send support the error's **Show details** screenshot and the publisher-verification status, if not done; then wait for support's update and write here what it found and what changed.
+Next: nothing to do in this step. If support says what changed on Microsoft's side, write it here.
 
 ## Step 2. Publisher verification of the Entra app (founder only)
 
@@ -242,22 +254,22 @@ founder's reading. Other pages: **Unverified**; note their questions here on fir
    offer. There is none; today it points at the MIT licence on GitHub. Waits for the production SaaS offer
    (`docs/MARKETPLACE-SETUP.md`); then change that one URL in `Product.json` and rebuild.
 2. **Verified Entra app, name aligned (2.1.1, 4.1.4)**: step 2.
-3. **The attestation's open points (2.3, 2.4, 4.1, 4.2)**: Conditional Access not tested; logs without the Fabric
-   activity id; no independent security assessment or penetration test; no privacy review. Required at Preview as an
+3. **The attestation's open points (2.3, 2.4, 4.1, 4.2)**: Conditional Access not tested; 30-day retention not confirmed live, and a
+   correlation id per request in place of the Fabric activity id (WB8; not yet seen live); no independent security assessment or penetration test; no privacy review. Required at Preview as an
    attestation; the hosted page says "Not yet" for each.
 
 ## The founder's TODO list (from the attestation and the form)
 
 | # | What | Why | Blocks |
 | --- | --- | --- | --- |
-| 1 | Support ticket for the name registration (step 1) | upload refused | everything below that needs an upload |
+| 1 | Support ticket for the name registration (step 1) | upload refused. **Done 3 Dec 2026:** 1.0.1987 uploaded, name registered | nothing now |
 | 2 | Publisher verification and rename of the Entra app (step 2) | 2.1.1, 4.1.4 | the request |
 | 3 | Production Marketplace SaaS offer, then its URL as the license link | 1.3.1, 1.3.2 | the request |
 | 4 | Trial and monetization model: decide and state (free, freemium, Marketplace) | attestation: Trial, Monetization | final attestation |
 | 5 | Independent security assessment / penetration test: who and when | 4.1 | final attestation |
 | 6 | Privacy review | 4.2 | final attestation |
 | 7 | Test with a Conditional Access policy in a tenant | 2.3 | final attestation |
-| 8 | Fabric activity id in the logs; log retention at 30 days or more, confirmed live on /it | 2.4 | final attestation (also a code round) |
+| 8 | Log retention at 30 days or more, confirmed live on /it; one request found by its Reference for support. (The per-request correlation id is in the code since WB8, 23 Nov 2026; whether Microsoft counts it as the activity id is **Unverified**) | 2.4 | final attestation |
 | 9 | SLA and support terms; a support alias if wanted | 5.1, 5.2 (required at GA) | GA |
 | 10 | Service health page | 5.3 (optional) | none |
 | 11 | Business continuity and disaster recovery plan | 2.6 (optional at Preview) | GA |

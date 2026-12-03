@@ -2,7 +2,7 @@
 
 **Draft.** Not yet signed, sent to Microsoft or accepted by anyone. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Kruse Consulting AB removes this paragraph when the document is final.
 
-This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 10 November 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
+This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 3 December 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
 
 ## Publish Workload Requirements Attestation Checklist
 
@@ -12,8 +12,8 @@ We, the vendor, Kruse Consulting AB, have reviewed the Publish Workload Requirem
 
 | Description | Value |
 | --- | --- |
-| Workload Version | 1.0.937 (the package built for the first upload; the version in the publishing request is the one uploaded) |
-| Workload Name | Krusgraph.Modeler |
+| Workload Version | 1.0.1987 (uploaded on 3 December 2026 and active in the publisher's tenant; the version in the publishing request is the one published then) |
+| Workload Name | Krusgraph.Modeler (registered on 3 December 2026, with the upload of version 1.0.1987) |
 | Release Date | Not yet released. To confirm at the publishing request. |
 | Publisher | Kruse Consulting AB, Sweden |
 | Item | Krusgraph item (item type `Krusgraph.Modeler.Model`) |
@@ -84,7 +84,7 @@ One read-only call, and only as a preflight: List Tenant Settings (`GET /v1/admi
 - [ ] Minimum 30 days requirement is adhered to
 - [ ] Vendor stores the data for __ days beyond the minimum requirement
 
-Not yet. Log retention is a deployment setting (`log_retention_days`, 30 to 730 days); https://krusgraph.com/it shows the live value. The logs do not yet carry the Fabric activity ID, so a support case cannot yet be matched to a log line by that ID. Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
+Not yet confirmed. Log retention is a deployment setting (`log_retention_days`, 30 to 730 days); https://krusgraph.com/it shows the live value, and 30 days or more in the running service is still to confirm by Kruse Consulting AB. Activity ID: since 23 November 2026 every request from the editor to the Krusgraph engine carries one correlation ID. The engine writes it on every log line of that request and returns it in every error, and the editor's error bar shows it as "Reference for support". In the Fabric Extensibility Toolkit the editor calls the engine directly, so those calls carry no Fabric activity ID; when Fabric sends its ActivityId and RequestId, they are logged beside the correlation ID. This is covered by automated tests and has not yet been observed in a published version of the workload. To confirm with Microsoft: whether this correlation ID meets the activity ID requirement. Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
 
 ### B2B
 
