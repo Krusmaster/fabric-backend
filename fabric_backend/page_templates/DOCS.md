@@ -358,13 +358,13 @@ The browser then says the site "uses an unsupported protocol". Sign in from anot
 {{/IF}}
 ### Copilot Studio, Joule and Krusgraph
 
-**Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?** Here is the planned route through an agent built
-in Copilot Studio, and the status of each step.
+**Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?** Here is the route through an agent built in
+Copilot Studio, step by step, with the status of each step.
 
-This is a planned setup. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
+Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
 route from Joule to Krusgraph. To connect a client that is tested today, see [Connect](/docs/get-started/connect).
 
-#### The planned route
+#### The route, step by step
 
 <!-- figure:cj-architecture -->
 Joule, on the SAP side, and Microsoft 365 Copilot talk to each other. An agent built in Copilot Studio connects to the
@@ -435,7 +435,7 @@ Sources on Microsoft Learn:
 [Extend your agent with Model Context Protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp)
 and [Troubleshooting Model Context Protocol (MCP) integration](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting).
 
-**A planned setup.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
+**Not yet tried end to end.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
 what Learn describes: an agent with generative orchestration on, Krusgraph added as an MCP server with the connect
 address from [Connect](/docs/get-started/connect), and OAuth 2.0 so that each user signs in with their own Microsoft
 account. Krusgraph lets a client register itself and shows its own approval page before Microsoft's sign-in; how

@@ -2190,13 +2190,13 @@ def _docs_tree(pages: list[dict], current: str) -> str:
     return f'<ul class="docs-tree">{"".join(out)}</ul><ul class="docs-tree docs-more">{more}</ul>'
 
 
-# DOC-CJ (3 December 2026): the sketch of the planned route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
+# DOC-CJ (3 December 2026): the sketch of the route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
 # and Microsoft 365 Copilot, A2A, a Copilot Studio agent, the Krusgraph MCP server, Fabric; each hop with its status). Two
 # checked-in SVGs served from /static, landscape and, on a narrow screen, portrait; the same content in words is the
 # Markdown between the figure markers, which the page's .md twin keeps.
 CJ_SKETCH = "copilot-joule-krusgraph-architecture.svg"
 CJ_SKETCH_PORTRAIT = "copilot-joule-krusgraph-architecture-portrait.svg"
-CJ_SKETCH_ALT = ("The planned route, a planned setup: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
+CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
                  "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
                  "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
                  "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio, not yet "
@@ -2206,7 +2206,7 @@ CJ_SKETCH_ALT = ("The planned route, a planned setup: SAP Joule and Microsoft 36
 
 def cj_architecture_html(inner: str) -> str:
     return (f'<figure class="hs-figure" id="cj-architecture">\n<div class="hs-scroll" tabindex="0" role="group" '
-            f'aria-label="The planned route, as a sketch">\n<picture><source media="(max-width: 640px)" '
+            f'aria-label="The route, as a sketch">\n<picture><source media="(max-width: 640px)" '
             f'srcset="/static/{CJ_SKETCH_PORTRAIT}" width="900" height="1500"><img src="/static/{CJ_SKETCH}" width="1600" '
             f'height="960" alt="{html.escape(CJ_SKETCH_ALT, quote=True)}" loading="lazy" decoding="async" '
             f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap"><details>'
@@ -2236,7 +2236,7 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
-    figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the planned route, as a sketch
+    figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path

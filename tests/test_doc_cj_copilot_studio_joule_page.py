@@ -2,10 +2,11 @@
 (/docs/get-started/copilot-studio-joule-and-krusgraph), asked for by the founder on 3 December 2026 after a film on the
 same subject.
 
-The page follows the planned route the founder set out: Joule and Microsoft 365 Copilot talk to each other, an agent
+The page follows the route the founder set out: Joule and Microsoft 365 Copilot talk to each other, an agent
 built in Copilot Studio connects to the Krusgraph MCP server (the bridge), and Krusgraph works in Microsoft Fabric. Each
 step carries its status as Microsoft Learn states it, the gap (agents built in Copilot Studio aren't routed through the
-Joule and Copilot integration) is said plainly, and the Copilot Studio setup is "a planned setup": Krusgraph has not
+Joule and Copilot integration) is said plainly, and the page says plainly that the route is "Not yet tried end to end" (the founder dropped "planned
+setup" as a label on 3 December 2026): Krusgraph has not
 been tried with Copilot Studio (fabric_backend/concepts.py says the same) and no route from Joule is verified. No SAP
 page was read, so the page states nothing SAP documents. Outcome level: no code, no prices, no claim of a relationship
 with Microsoft or SAP, no speed claims, and nothing that says Krusgraph builds a dataflow (it builds notebooks and a
@@ -80,8 +81,8 @@ def test_the_page_opens_with_the_question_and_says_planned(site):
                            "Copilot?")
     assert re.search(r'<meta name="description" content="Want to reach Krusgraph from SAP Joule or Microsoft 365 '
                      r'Copilot\?', page)
-    head = text[:text.index("The planned route")]
-    assert ("This is a planned setup. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not "
+    head = text[:text.index("The route, step by step")]
+    assert ("Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not "
             "verified a route from Joule to Krusgraph.") in head
     assert '<a href="/docs/get-started/connect">Connect</a>' in _main(page).split('id="the-planned-route"')[0]
 
@@ -89,7 +90,7 @@ def test_the_page_opens_with_the_question_and_says_planned(site):
 def test_the_sections_in_order(site):
     text = _body(site)
     heads = [_plain(h) for h in re.findall(r"<h2 id=\"[^\"]+\">(.*?)</h2>", _main(site.get(PATH).text))]
-    assert heads == ["The planned route", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
+    assert heads == ["The route, step by step", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
                      "Agent2Agent between Joule and Copilot Studio agents", "Copilot Studio and the Krusgraph MCP server",
                      "Krusgraph and Microsoft Fabric", "Status"]
     assert text.rstrip().endswith("in Germany and other countries.")
@@ -116,7 +117,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     art = _main(site.get(PATH).text)
     fig = art[art.index('<figure class="hs-figure" id="cj-architecture">'):art.index("</figure>") + 9]
     assert f'<img src="/static/{SKETCHES[0]}"' in fig and f'srcset="/static/{SKETCHES[1]}"' in fig
-    assert 'alt="The planned route' in fig and "not verified by us" in fig
+    assert 'alt="The route, not yet tried end to end' in fig and "not verified by us" in fig
     assert "The sketch in words" in fig and "the gap" in _plain(fig)
     for name in SKETCHES:
         svg = (STATIC / name).read_text(encoding="utf-8")
@@ -125,7 +126,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
         for phrase in ("joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker"):
             assert phrase not in words, (name, phrase)
         assert "joule reads sap semantics" in words and "per sap · not verified by us" in words, name
-        assert "not yet tried with krusgraph" in words and "planned setup" in words, name
+        assert "not yet tried with krusgraph" in words, name
         r = site.get(f"/static/{name}")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
     md = site.get(PATH + ".md").text
@@ -168,6 +169,14 @@ def test_the_learn_quotes_are_the_ones_read(site):
                   "context window.",
                   "derzeit mit ausgewählten Kunden getestet"):
         assert f"{quote}" in text, quote
+
+
+def test_planned_setup_is_not_a_label(site):
+    """The founder, 3 December 2026: no "planned setup" heading, label or badge; the status says "Not yet tried end to
+    end" in plain words instead."""
+    page = site.get(PATH).text
+    assert "planned setup" not in _main(page).lower() and "planned setup" not in _md_section().lower()
+    assert _body(site).count("Not yet tried end to end.") == 2
 
 
 def test_the_status_lines(site):
