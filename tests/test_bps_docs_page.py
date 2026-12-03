@@ -1,0 +1,130 @@
+"""DOC-BPS (3 December 2026): the docs page "Business Process Solutions and Krusgraph"
+(/docs/concepts/business-process-solutions-and-krusgraph), asked for by the founder on 3 December 2026.
+
+What Microsoft's Business Process Solutions is (from Microsoft Learn, with links), what Krusgraph does on SAP tables in
+Fabric, how the two could fit together with the overlap stated, the status in plain words and the disclosure. The page
+stays at outcome level: no table or column names, no prices, no claim of a relationship with Microsoft or SAP."""
+import re
+from html import unescape
+
+import pytest
+from starlette.testclient import TestClient
+
+from fabric_backend import discovery, pages, server
+
+PATH = "/docs/concepts/business-process-solutions-and-krusgraph"
+LEARN = "https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/"
+DISCLOSURE = ("Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP.")
+
+
+@pytest.fixture
+def site(monkeypatch):
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    with TestClient(server.build_app()) as c:
+        yield c
+
+
+def _main(page: str) -> str:
+    return page[page.index('<article class="prose docs">'):page.index("</article>")]
+
+
+def _plain(html: str) -> str:
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html))).strip()
+
+
+def _body(site) -> str:
+    """The page's own text: the article without the breadcrumb, the child list and the pager."""
+    art = _main(site.get(PATH).text)
+    art = re.sub(r'<nav class="(crumbs|docs-pager|docs-children)".*?</nav>', "", art, flags=re.S)
+    return _plain(art)
+
+
+def test_the_page_is_served_listed_and_has_a_markdown_twin(site):
+    r = site.get(PATH)
+    assert r.status_code == 200
+    assert "<title>Business Process Solutions and Krusgraph — Krusgraph docs</title>" in r.text
+    assert PATH in discovery.sitemap_paths()
+    assert f'href="{PATH}"' in r.text.split('<article')[0]                       # in the docs menu
+    assert f'href="{PATH}"' in site.get("/docs/concepts/sap-on-fabric").text      # linked from SAP on Fabric
+    assert site.get(PATH + ".md").status_code == 200
+
+
+def test_the_page_opens_with_go_further_and_names_both_forms(site):
+    """The founder, 3 December 2026: the page opens by asking whoever uses Business Process Solutions whether they want
+    more, with the MCP server to get started. No speed claim (nothing is measured): "go further", not "accelerate"."""
+    page = site.get(PATH).text
+    text = _body(site)
+    assert text.startswith("Business Process Solutions and Krusgraph Using Business Process Solutions in Microsoft "
+                           "Fabric and want to go further?")
+    assert "the Krusgraph MCP server, which works with your AI assistant" in text and "Krusgraph for Fabric" in text
+    assert '<a href="/docs/get-started/connect">Get started with the MCP server</a>' in page
+    assert re.search(r'<meta name="description" content="Using Business Process Solutions in Microsoft Fabric and want '
+                     r'to go further\?', page)
+    low = text.lower()
+    for word in ("accelerat", "faster", "speed", "in minutes", "quick"):
+        assert word not in low, word
+
+
+def test_the_sections_in_order(site):
+    text = _body(site)
+    heads = ["What Business Process Solutions is", "What Krusgraph does on SAP tables in Fabric",
+             "How they could fit together", "Status"]
+    at = [text.index(h) for h in heads]
+    assert at == sorted(at)
+    assert text.rstrip().endswith("Salesforce, Inc.")
+
+
+def test_business_process_solutions_is_written_out_before_the_abbreviation(site):
+    text = _body(site)
+    assert text.index("Business Process Solutions") < text.index("BPS")
+    assert "Business Process Solutions (BPS)" in text
+
+
+def test_microsoft_learn_is_the_source_and_every_link_is_a_learn_page_or_our_own(site):
+    art = _main(site.get(PATH).text)
+    links = re.findall(r'href="([^"#]+)', art)
+    learn = [x for x in links if x.startswith(LEARN)]
+    assert {x.removeprefix(LEARN) for x in learn} >= {"about-business-process-solutions",
+                                                     "data-models-business-process-solutions", "faq"}
+    others = [x for x in links if x.startswith("http") and not x.startswith(LEARN)]
+    assert others == [], others
+    for x in links:
+        if x.startswith("/"):
+            assert site.get(x).status_code == 200, x
+
+
+def test_the_overlap_and_the_status_are_stated_plainly(site):
+    text = _body(site)
+    assert "For its standard areas, start with what it ships." in text
+    assert "Krusgraph can also create a semantic model, a Power BI report and a data agent." in text
+    assert "We have not yet run Krusgraph on output from Business Process Solutions." in text
+    assert "tested on synthetic SAP-shaped data" in text
+    assert "is planned" in text
+    assert "Krusgraph for Fabric is in public preview." in text
+    assert DISCLOSURE in text and "trademarks of the Microsoft group of companies" in text and "SAP SE" in text
+
+
+def test_the_wording_rules(site):
+    text = _body(site)
+    low = text.lower()
+    for phrase in ("nothing leaves fabric", "never reads rows", "hallucinat", "partner", "certified", "endorsed by microsoft",
+                   "price", "pricing", "cost", "together with", "works with business process solutions", "better than",
+                   "unlike", "generally available"):
+        assert phrase not in low, phrase
+    assert not re.search(r"\bsafer\b", low)
+    # no date promised for the test
+    status = text[text.index("Status"):]
+    assert not re.search(r"\b(19|20)\d\d\b|january|february|march|april|may|june|july|august|september|october|"
+                         r"november|december|\bq[1-4]\b|next week|next month|soon", status.split("Krusgraph is independent")[0].lower())
+    # outcome level: no SAP table or column names
+    for name in ("MANDT", "VBELN", "VBAK", "VBAP", "KNA1", "ACDOCA", "BSEG", "DD03ND", "I_SALESDOCUMENT", "CDS"):
+        assert not re.search(rf"\b{name}\b", text), name
+    assert "<code>" not in _main(site.get(PATH).text).split('<nav class="docs-pager"')[0]
+
+
+def test_no_customer_or_contact_is_named():
+    md = pages.docs_md()
+    start = md.index("### Business Process Solutions and Krusgraph")
+    page = md[start:md.index("\n## ", start)]
+    for name in ("Nords", "Galenica", "Gustav", "K-10", "product owner"):
+        assert name not in page, name
