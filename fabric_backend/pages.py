@@ -2252,6 +2252,100 @@ def _docs_tree(pages: list[dict], current: str) -> str:
     return f'<ul class="docs-tree">{"".join(out)}</ul><ul class="docs-tree docs-more">{more}</ul>'
 
 
+# DOC-CJ (3 December 2026): the sketch of the route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
+# and Microsoft 365 Copilot, A2A, a Copilot Studio agent, the Krusgraph MCP server, Fabric; each hop with its status). Two
+# checked-in SVGs served from /static, landscape and, on a narrow screen, portrait (no product logo in them, and no
+# product name in the file name: tests/test_n183_site.py); the same content in words is the
+# Markdown between the figure markers, which the page's .md twin keeps.
+CJ_SKETCH = "cj-route.svg"
+CJ_SKETCH_PORTRAIT = "cj-route-portrait.svg"
+CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
+                 "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
+                 "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
+                 "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio, not yet "
+                 "tried with Krusgraph), which works in Microsoft Fabric with the user's own permissions. What Joule reads "
+                 "in SAP is SAP's description, not verified by us.")
+
+
+def _cj_figure(fid: str, label: str, src: str, size: tuple, portrait: str, psize: tuple, alt: str, inner: str,
+               caption: str = "") -> str:
+    cap = f'<p class="muted" style="margin:0 0 6px">{html.escape(caption)}</p>\n' if caption else ""
+    return (f'<figure class="hs-figure" id="{fid}">\n<div class="hs-scroll" tabindex="0" role="group" '
+            f'aria-label="{html.escape(label, quote=True)}">\n<picture><source media="(max-width: 640px)" '
+            f'srcset="/static/{portrait}" width="{psize[0]}" height="{psize[1]}"><img src="/static/{src}" width="{size[0]}" '
+            f'height="{size[1]}" alt="{html.escape(alt, quote=True)}" loading="lazy" decoding="async" '
+            f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap">{cap}<details>'
+            f'<summary>The sketch in words</summary>\n{inner}\n</details></figcaption>\n</figure>')
+
+
+def cj_architecture_html(inner: str) -> str:
+    return _cj_figure("cj-architecture", "The route, as a sketch", CJ_SKETCH, (1600, 960), CJ_SKETCH_PORTRAIT, (900, 1500),
+                      CJ_SKETCH_ALT, inner)
+
+
+# DOC-CJ, the second sketch (3 December 2026): one request, end to end, at the level the facts support. Drawn by
+# scratchpad make_request.py in cj-route.svg's look; the six steps in words are the Markdown between the markers.
+CJ_REQUEST = "cj-request.svg"
+CJ_REQUEST_PORTRAIT = "cj-request-portrait.svg"
+CJ_REQUEST_CAPTION = ("One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each "
+                      "step is.")
+CJ_REQUEST_ALT = ("One request, end to end. 1: the user asks in SAP Joule or Microsoft 365 Copilot. 2: the request reaches "
+                  "an agent built in Copilot Studio; not confirmed for this route. 3: the agent calls the Krusgraph MCP "
+                  "server over Streamable transport, with OAuth 2.0 and the user's own sign-in; supported by Copilot "
+                  "Studio, not yet tried with Krusgraph. 4: Krusgraph reads the tables in Microsoft Fabric with that "
+                  "user's own permissions: plan, check against the rows, dry run. 5: only after the user says yes, it "
+                  "creates the items approved; nothing is deleted. 6: the answer goes back the same way.")
+
+
+def cj_request_html(inner: str) -> str:
+    return _cj_figure("cj-request", "One request, end to end, as a sketch", CJ_REQUEST, (1600, 1080), CJ_REQUEST_PORTRAIT,
+                      (620, 1418), CJ_REQUEST_ALT, inner, CJ_REQUEST_CAPTION)
+
+
+# DOC-CJ, the third sketch (3 December 2026): who signs in and what each layer controls, every line sourced (Learn, the
+# trust pack, these docs). Drawn by scratchpad make_security.py in cj-route.svg's look.
+CJ_LAYERS = "cj-layers.svg"
+CJ_LAYERS_PORTRAIT = "cj-layers-portrait.svg"
+CJ_LAYERS_CAPTION = "Who signs in, and what each layer controls. The table under the sketch gives the source of each line."
+CJ_LAYERS_ALT = ("Who signs in, and what each layer controls, in nine layers: your Microsoft Entra sign-in (your Entra "
+                 "admin); Copilot Studio's MCP connection, OAuth 2.0 so each user signs in (the agent's author); Power "
+                 "Platform data policies (your Power Platform admin); Krusgraph acts as the user with delegated "
+                 "permissions only (Krusgraph's code); Fabric workspace roles and item permissions (the workspace "
+                 "owner); consent for creating (your Entra admin); dry run, then the user's yes, and the MCP tools never "
+                 "delete (the user); columns that look like personal data masked in sample rows (Krusgraph's rules); "
+                 "what the Krusgraph server keeps: Azure Sweden Central, tokens, no table contents (the Krusgraph operator).")
+
+
+def cj_layers_html(inner: str) -> str:
+    return _cj_figure("cj-layers", "Who signs in, and what each layer controls, as a sketch", CJ_LAYERS, (1600, 1018),
+                      CJ_LAYERS_PORTRAIT, (620, 1888), CJ_LAYERS_ALT, inner, CJ_LAYERS_CAPTION)
+
+
+# DOC-CJ (the founder, 3 December 2026): the film "Copilot Studio, Joule and Krusgraph" under the page's opening, made
+# by round JC2/JC3 and approved by the founder. The BPS film pattern: preload="none", poster, captions offered. The file
+# names carry no product name (tests/test_n183_site.py).
+CJ_FILM_MP4 = "/static/media/krusgraph-cj-route.mp4"
+CJ_FILM_POSTER = "/static/media/krusgraph-cj-route-poster.webp"
+CJ_FILM_VTT = "/static/media/krusgraph-cj-route.en.vtt"
+CJ_FILM_LABEL = "Copilot Studio, Joule and Krusgraph: a film with drawn screens, AI-generated voice"
+CJ_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. Synthetic data. Krusgraph is "
+                "independent and not affiliated with Microsoft or SAP.")
+
+
+def cj_film_html() -> str:
+    """The film on "Copilot Studio, Joule and Krusgraph": native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="cj-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{CJ_FILM_POSTER}"\n'
+            f'      aria-label="{CJ_FILM_LABEL}">\n'
+            f'      <source src="{CJ_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{CJ_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{CJ_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{CJ_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2278,6 +2372,10 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
+    figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
+    figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer
+    figs["cj-film"] = lambda _rendered: cj_film_html()                       # DOC-CJ: the film under the opening
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path

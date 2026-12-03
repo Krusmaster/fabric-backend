@@ -91,9 +91,11 @@ def test_the_files_exist_and_are_small_enough():
     guide = {f"krusgraph-{s}{x}" for s in DV1 for x in (".mp4", "-poster.webp", ".en.vtt")}
     # DOC-BPS3: film A, "Business Process Solutions explained", on its docs page (tests/test_bps_film_a.py)
     bps = {f"krusgraph-business-process-solutions-explained{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-CJ: the film "Copilot Studio, Joule and Krusgraph" on its docs page (tests/test_doc_cj_film.py)
+    cj = {f"krusgraph-cj-route{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
     # DOC-MK2: the Measure Killer film on its docs page (tests/test_mk_film.py)
     mk = {f"krusgraph-measure-killer{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk])   # only the web versions; the masters stay out
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -154,5 +156,7 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
     sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why", "/docs/why/vision")]
     # DV1: a tutorial or a Krusgraph for Fabric film on some docs pages (tests/test_dv1_docs_videos.py), never this film
     guide = {f["page"] for f in pages.GUIDE_FILMS} | {pages.VIDEOS_PAGE}
+    # DOC-CJ: the page "Copilot Studio, Joule and Krusgraph" has its own film (tests/test_doc_cj_film.py)
+    guide |= {"/docs/get-started/copilot-studio-joule-and-krusgraph"}
     assert sub and all("<video" not in client.get(p).text for p in sub[:6] if p not in guide)
     assert all("krusgraph-overview" not in client.get(p).text for p in sub[:6])
