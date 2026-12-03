@@ -2368,6 +2368,28 @@ def bps_flow_html(inner: str) -> str:
                       BPS_FLOW_PORTRAIT, (620, 1832), BPS_FLOW_ALT, inner, BPS_FLOW_CAPTION)
 
 
+# DOC-MON (the founder, 3 December 2026): the docs page "Monitor ERP and Krusgraph", a left-to-right flow from Monitor ERP
+# through a route into the customer's Fabric to the items Krusgraph builds, each step's state as docs/NORDIC-PACK.md and
+# docs/CONNECT-DESIGN.md give it. Drawn by scratchpad make_erp_flow.py in bps-flow.svg's look; no product name in the
+# file names (tests/test_n183_site.py).
+ERP_FLOW = "erp-flow.svg"
+ERP_FLOW_PORTRAIT = "erp-flow-portrait.svg"
+ERP_FLOW_CAPTION = ("From Monitor ERP to Fabric items: which route into Fabric is designed and which is built, what "
+                    "Krusgraph does on the landed tables, and what is not yet tried.")
+ERP_FLOW_ALT = ("From Monitor ERP to Fabric items, left to right. 1: Monitor ERP, the source, by Monitor ERP System AB. 2: a "
+                "route into your Fabric with Fabric's own tools: the API through a notebook, designed, not built; the "
+                "database through a Copy job and a gateway, designed, not built; or file exports loaded by a notebook, "
+                "built, not run in Fabric. 3: the landed tables, in a lakehouse in your tenant, on your capacity. 4: "
+                "Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run "
+                "and creates only after your yes; there is no Monitor pack and it has not yet been run on Monitor ERP "
+                "data. 5: the Fabric items you approve.")
+
+
+def erp_flow_html(inner: str) -> str:
+    return _cj_figure("erp-flow", "From Monitor ERP to Fabric items, as a sketch", ERP_FLOW, (1600, 1008),
+                      ERP_FLOW_PORTRAIT, (620, 1901), ERP_FLOW_ALT, inner, ERP_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2381,6 +2403,7 @@ def docs_page_html(path: str) -> str:
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
+    figs["erp-flow"] = erp_flow_html                                         # DOC-MON: Monitor ERP to Fabric items
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
