@@ -592,8 +592,8 @@ def shared_film_html() -> str:
             '</figure>')
 
 
-# DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", at the top of "What Business
-# Process Solutions is" on the docs page "Business Process Solutions and Krusgraph". Drawn screens from Microsoft Learn,
+# DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", under the offer on the docs
+# page "Business Process Solutions and Krusgraph". Drawn screens from Microsoft Learn,
 # each tagged as an illustration; Lucy's voice, AI-generated. The ON3 pattern with preload="none" (MF2): only the poster
 # loads before play. The captions are burned in, so the WebVTT track is offered but not on by default.
 BPS_FILM_MP4 = "/static/media/krusgraph-business-process-solutions-explained.mp4"

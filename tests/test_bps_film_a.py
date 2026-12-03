@@ -1,6 +1,5 @@
-"""DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", plays at the top of "What
-Business Process Solutions is" on the docs page "Business Process Solutions and Krusgraph". Native controls, preload
-"none", playsinline, a poster, English captions offered, an MP4 link as the fallback and the note under it."""
+"""DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", plays under the offer on the docs
+page "Business Process Solutions and Krusgraph". Native controls, preload "none", playsinline, a poster, English captions offered, an MP4 link as the fallback and the note under it."""
 import re
 from pathlib import Path
 
@@ -21,11 +20,14 @@ def site(monkeypatch):
         yield c
 
 
-def test_the_film_plays_at_the_top_of_what_business_process_solutions_is(site):
+def test_the_film_plays_under_the_offer(site):
+    """The founder, 3 December 2026: the film about Business Process Solutions, not the workload films, plays under
+    the offer, before "What Business Process Solutions is"."""
     page = site.get(PATH).text
     assert page.count('id="bps-explained-film"') == 1
-    assert page.index('id="what-business-process-solutions-is"') < page.index('id="bps-explained-film"') \
-        < page.index("Business Process Solutions (BPS) is Microsoft")
+    assert page.index("Limited-time offer") < page.index('id="bps-explained-film"') \
+        < page.index('id="what-business-process-solutions-is"')
+    assert "krusgraph-workload-keys-and-links.mp4" not in page and "krusgraph-workload-decide.mp4" not in page
     film = re.search(r'<figure class="so-film" id="bps-explained-film">.*?</figure>', page, re.S).group(0)
     video = re.search(r"<video\b[^>]*>", film).group(0)
     for attr in ("controls", 'preload="none"', "playsinline", 'width="1920"', 'height="1080"',
