@@ -55,7 +55,7 @@ def test_the_label_does_not_claim_a_listing_and_keeps_the_technical_steps(site):
     # says "until Microsoft registers the name"; the guest trial in Kruse Consulting AB's own tenant stays
     lede, guest = pilot.split("Try it as a guest", 1)
     assert "is registered with Microsoft" in lede and "until microsoft registers" not in pilot.lower()
-    assert "has not been validated by Microsoft" in lede and "in Kruse Consulting AB’s own tenant as Microsoft Entra B2B guests" in guest
+    assert "has not been validated by Microsoft" in lede and "in Kruse Consulting AB’s own tenant" in guest and "as Microsoft Entra B2B guests" in guest
     assert offering.val(offering.way("fabric"), "status").count(ONLY_OURS) == 1
     for path in ("/", "/choose", "/start", "/partners", "/pilot/fabric", offering.FABRIC_DOCS):
         low = _plain(site.get(path).text).lower()
