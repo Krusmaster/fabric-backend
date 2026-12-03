@@ -51,9 +51,11 @@ def test_the_label_does_not_claim_a_listing_and_keeps_the_technical_steps(site):
     assert status.startswith("Public preview. " + CTA) and "planned, not available" in status
     pilot = _plain(site.get("/pilot/fabric").text)
     assert PREVIEW in pilot and CTA in pilot and "not yet listed in the Workload Hub" in pilot
-    assert ONLY_OURS.replace("'", "’") in pilot                       # the lede agrees with the guest-trial section
+    # PV2, 3 Dec 2026: Krusgraph.Modeler 1.0.1987 was uploaded and the name is registered, so the pilot page no longer
+    # says "until Microsoft registers the name"; the guest trial in Kruse Consulting AB's own tenant stays
     lede, guest = pilot.split("Try it as a guest", 1)
-    assert ONLY_OURS.replace("'", "’") in lede and "the item runs only in Kruse Consulting AB’s own tenant" in guest
+    assert "is registered with Microsoft" in lede and "until microsoft registers" not in pilot.lower()
+    assert "has not been validated by Microsoft" in lede and "in Kruse Consulting AB’s own tenant as Microsoft Entra B2B guests" in guest
     assert offering.val(offering.way("fabric"), "status").count(ONLY_OURS) == 1
     for path in ("/", "/choose", "/start", "/partners", "/pilot/fabric", offering.FABRIC_DOCS):
         low = _plain(site.get(path).text).lower()

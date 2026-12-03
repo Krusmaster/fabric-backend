@@ -145,7 +145,7 @@ def site(monkeypatch):
         yield c
 
 
-STEPS = ["tenant-id", "tenant-setting", "consent", "network", "new-item"]
+STEPS = ["tenant-id", "tenant-setting", "consent", "add-workload", "network", "new-item"]   # PV2: add-workload
 
 
 def test_the_pilot_page_lists_the_steps_in_order(site):
