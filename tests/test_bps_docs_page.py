@@ -118,9 +118,8 @@ def test_the_offer_is_90_free_days_with_nothing_promised_after(site):
     assert 'id="status"' in page
     assert "What applies after the 90 days is agreed with you before they end." in text
     assert text.index("first 90 days") < text.index("What Business Process Solutions is")
-    # the two workload films play under the offer
-    for film in ("krusgraph-workload-keys-and-links.mp4", "krusgraph-workload-decide.mp4"):
-        assert page.index(film) < page.index("What Business Process Solutions is")
+    # film A, about Business Process Solutions, plays under the offer (tests/test_bps_film_a.py)
+    assert page.index('id="bps-explained-film"') < page.index("What Business Process Solutions is")
     assert "%" not in text and "discount" not in text.lower()
 
 

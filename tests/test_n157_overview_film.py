@@ -89,7 +89,9 @@ def test_the_files_exist_and_are_small_enough():
     # DV1: the six tutorials and the two Krusgraph for Fabric films (tests/test_dv1_docs_videos.py)
     from tests.test_dv1_docs_videos import SLUGS as DV1
     guide = {f"krusgraph-{s}{x}" for s in DV1 for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide])   # only the web versions; the masters stay out
+    # DOC-BPS3: film A, "Business Process Solutions explained", on its docs page (tests/test_bps_film_a.py)
+    bps = {f"krusgraph-business-process-solutions-explained{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
