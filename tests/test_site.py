@@ -1215,6 +1215,8 @@ def test_who_stands_behind_it_uses_only_the_agreed_words(client, path):
     low = client.get(path).text.lower()
     assert "microsoft partner" not in low.replace(BEHIND_TEXT.lower(), ""), path
     low = re.sub(r"\s+", " ", low).replace(NOT_ENDORSED, "")
+    # the independence line ("not affiliated with, endorsed by or sponsored by ...") denies an endorsement
+    low = low.replace("not affiliated with, endorsed by or sponsored by", "")
     for word in ("certified", "endorsed", "offices", "solutions partner"):
         assert word not in low, (path, word)
     assert "microsoft-logo" not in low and "partner-badge" not in low

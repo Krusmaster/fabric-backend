@@ -1260,6 +1260,73 @@ Fabric has no API for these yet, and the connector tells you when they are neede
 1. **Introspection** on the GraphQL item (item → Settings → Introspection) — needed by tools such as Lovable that read the schema.
 2. **Permissions** on the item for other apps or service principals that should query it.
 
+### Measure Killer and Krusgraph
+
+**Building a Power BI model on your Fabric tables, and keeping it lean as reports pile up?** Two separate tools help at
+two different moments. Krusgraph helps before the model exists: it works out how your tables relate and builds the
+model from a checked plan. Measure Killer helps afterwards: it shows what in your models and reports is used.
+
+Below: what each tool does, how they fit together, where they overlap, and what is not there today.
+
+#### What Measure Killer is
+
+Measure Killer is a tool for Power BI made by Brunner BI. It scans semantic models and their reports and marks which
+measures and columns are used and which are not, so that what nobody uses can be found and, if you choose, removed. It
+also follows lineage from a column through to the report visuals that use it.
+
+Described from Brunner BI's public pages as of 30 November 2026:
+[measurekiller.com](https://measurekiller.com/),
+[Features](https://measurekiller.com/features),
+[Find unused measures and columns](https://measurekiller.com/docs/how-tos/find-unused-measures-and-columns) and
+[Data lineage](https://measurekiller.com/docs/how-tos/data-lineage). What each edition includes is on Brunner BI's site.
+
+#### What Krusgraph does
+
+Krusgraph works out how the tables in Microsoft Fabric relate, using fixed rules, and shows the rule behind every key and
+link it proposes ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). Then:
+
+- **It counts every key and link against the rows.** A key that is not unique, or a link with rows that match nothing,
+  shows with its count before a report is built on it
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **It flags totals that would count twice** when a header is joined to its lines
+  ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **It builds the items you approve:** a semantic model, a Power BI report, views, a Fabric IQ ontology and more, each
+  after a dry run, and nothing is created until you say yes
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+
+#### How they fit together
+
+- **Before the model: Krusgraph.** It helps build the model from the tables: keys and links proposed by rule, counted
+  against the rows, then the semantic model and a first report from the plan you approved.
+- **After the model: Measure Killer.** As reports and measures multiply, it helps keep models and reports lean and
+  shows what is used and what is not.
+
+The natural order is to build and check with Krusgraph, then clean up and audit with Measure Killer.
+
+**Where they overlap.** Both tools show lineage, and they meet at the semantic model. Krusgraph shows which Fabric items
+build on a source table; it does not follow a column down to report visuals. Measure Killer follows a column through to
+the visuals that use it.
+
+**Not integrated today.** The two tools do not exchange anything. A person runs one, then the other.
+
+**Ideas we would like to explore.** These are ideas, not features of either tool: reading Measure Killer's own export of
+unused measures and columns, so that the next build from Krusgraph's plan leaves them out after a dry run that names
+each one; and joining Krusgraph's lineage from source table to Fabric item with Measure Killer's lineage from column to
+visual, to show which report pages a change to a source table would reach.
+
+#### Status
+
+- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
+  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph's semantic models and reports have been created live in Fabric on synthetic data.
+- We have not run Measure Killer on a model that Krusgraph created.
+- The Measure Killer facts on this page were checked against Brunner BI's public pages as of 30 November 2026. Its
+  features and editions change; Brunner BI's site is the reference.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Brunner BI or Microsoft. Measure Killer
+is a product of Brunner BI. Microsoft, Microsoft Fabric, Fabric IQ and Power BI are trademarks of the Microsoft group of
+companies. Measure Killer is a trademark of its owner.*
+
 ## Krusgraph for Fabric
 
 <!-- figure:docs-film-krusgraph-for-fabric -->
