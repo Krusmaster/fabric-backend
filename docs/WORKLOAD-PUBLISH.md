@@ -18,10 +18,12 @@ Where things stand on 3 December 2026 (round PV2):
   (step 1 solved, step 3 done). Status **Active in tenant** in the publishing tenant; the Workload Hub there shows it as
   **Krusgraph (preview)**, publisher Kruse Consulting AB.
 - `Org.Krusgraph` **1.0.1395** is still active next to it.
-- Next, in order: try 1.0.1987 in the company tenant (step 3, point 4); **Publish → Selected tenants** with Microsoft's
-  test tenant `afd60f91-ebf2-4e00-b221-bd2ebfd15095` and the pilots' tenants (step 4); then the validator (step 7) and
-  the Preview request (step 8). Not done yet: publisher verification (step 2), the Marketplace offer, the attestation's
-  open points (step 6).
+- Later on 3 December 2026: 1.0.1987 **published to selected tenants** with Microsoft's test tenant
+  `afd60f91-ebf2-4e00-b221-bd2ebfd15095` (step 4), and the server answers that tenant too (A2).
+- Next, in order: try 1.0.1987 in the company tenant (step 3, point 4); the pilots' tenants (step 4); then the
+  validator (step 7) and the Preview request (step 8). Not done yet: publisher verification (step 2), the Marketplace
+  offer, the attestation's open points 2.3 and 2.4 (step 6). Trial, monetization, 4.1 and 4.2 are answered on the
+  hosted page since 3 December 2026; it still says **Draft** and is not signed.
 
 Where things stood on 10 November 2026:
 
@@ -265,9 +267,9 @@ founder's reading. Other pages: **Unverified**; note their questions here on fir
 | 1 | Support ticket for the name registration (step 1) | upload refused. **Done 3 Dec 2026:** 1.0.1987 uploaded, name registered | nothing now |
 | 2 | Publisher verification and rename of the Entra app (step 2) | 2.1.1, 4.1.4 | the request |
 | 3 | Production Marketplace SaaS offer, then its URL as the license link | 1.3.1, 1.3.2 | the request |
-| 4 | Trial and monetization model: decide and state (free, freemium, Marketplace) | attestation: Trial, Monetization | final attestation |
-| 5 | Independent security assessment / penetration test: who and when | 4.1 | final attestation |
-| 6 | Privacy review | 4.2 | final attestation |
+| 4 | Trial and monetization model. **Decided 3 Dec 2026:** free to use while in Preview; stated in the attestation | attestation: Trial, Monetization | done |
+| 5 | Independent security assessment / penetration test: who and when. **3 Dec 2026:** the attestation states the variance; a penetration test is planned, no date fixed yet | 4.1 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
+| 6 | Privacy review. **3 Dec 2026:** the attestation states the variance; a review by a lawyer is planned, no date fixed yet | 4.2 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
 | 7 | Test with a Conditional Access policy in a tenant | 2.3 | final attestation |
 | 8 | Log retention at 30 days or more, confirmed live on /it; one request found by its Reference for support. (The per-request correlation id is in the code since WB8, 23 Nov 2026; whether Microsoft counts it as the activity id is **Unverified**) | 2.4 | final attestation |
 | 9 | SLA and support terms; a support alias if wanted | 5.1, 5.2 (required at GA) | GA |

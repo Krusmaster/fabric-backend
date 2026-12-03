@@ -64,9 +64,10 @@ match.
 - `Krusgraph.Modeler` **1.0.1987**, uploaded 3 December 2026: the name is **registered**; status **Active in tenant** in
   the publishing tenant, shown in the Workload Hub there as **Krusgraph (preview)**, publisher Kruse Consulting AB.
 - `Org.Krusgraph` **1.0.1395**: still **active** next to it.
-- Selected tenants (Microsoft's test tenant, then pilots): **next**, not done. Validator: **not run**. Marketplace
-  offer: **gap**. Publisher verification of the workload app: **gap**. Attestation: **draft**. Preview request: **not
-  started**.
+- Selected tenants: **published** to Microsoft's test tenant (3 December 2026); pilots **next**. Validator: **not
+  run**. Marketplace offer: **gap**. Publisher verification of the workload app: **gap**. Attestation: **draft**, with
+  Trial, monetization, 4.1 and 4.2 answered (free during Preview; the 4.1 and 4.2 variances stated); 2.3 and 2.4
+  open. Preview request: **not started**.
 
 ### Before that (15 November 2026)
 
@@ -114,7 +115,7 @@ match.
 | A registered name to publish beyond the own tenant | met | as stage 0 (3 Dec 2026) | none | — |
 | Up to 20 tenant ids on the Publish tab; target admin turns on the "not validated" setting and consents | ready on paper | `docs/WORKLOAD-PUBLISH.md` steps 4–5; `docs/PILOT-ONBOARDING.md` | follow the runbook | founder, target admins |
 | Our server answers the target tenant | ready on paper | `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md` A2) | add each tenant id, redeploy | founder |
-| Microsoft's test tenant in the audience for a Preview request | unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md:133`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
+| Microsoft's test tenant in the audience for a Preview request | met (published 3 Dec 2026); whether the form needs more is unknown | the form, as read by the founder (`docs/WORKLOAD-PUBLISH.md:133`); not on Learn | add it on the Publish tab and to `workload_allowed_tenants`; confirm with Microsoft | founder |
 | Validator run, ideally from another tenant | **gap** | not run (`docs/WORKLOAD-PUBLISH.md` step 7); CI pre-check `.github/workflows/hub-readiness.yml` | run it after the first selected-tenant publish | founder |
 
 ## Stage 2. Preview listing in the Workload Hub [R4][R5][R6]
@@ -139,7 +140,7 @@ Only the points with something to do or to know are listed; the full row-by-row 
 | 3.1.2.1 | Product icon "(240x240)"; the check takes 16–64 px | unknown | `Workload_Icon.png` 64×64, passes the check | ask Microsoft which applies | founder asks |
 | 3.1.2.2–3.1.2.7 | Favicon, create, small, tab and active icons | met (files) | 32×32 favicon, 48×48 item, 24×24 small, 48×48 active; `tests/test_workload_manifest.py` | none | — |
 | 3.1.5 | Banner 1920×240 | met | `Workload_Hub_Banner.png` 1920×240 | none | — |
-| 4.1 / 4.2 | Security assessment, privacy review (attested) | **gap** | attestation says Not yet | decide who reviews and when; the attestation stays honest meanwhile | founder |
+| 4.1 / 4.2 | Security assessment, privacy review (attested) | **gap** (variance stated) | since 3 Dec 2026 the attestation states each variance: the publisher's own review and assessment; a penetration test and a review by a lawyer planned, no date fixed yet | whether Microsoft accepts the variance at Preview is unknown; ask | founder |
 | 4.4 | Compliance attestation | met (draft) | states none; claims no certification | none | — |
 | 5.2.1 / 5.2.2 | Help URL; support contact on the product page | met / unknown | `Product.json:83` → /support (mail link in `page_templates/support.html`) | check in the Hub page after upload | founder |
 | 6.1–6.5 | ALM, Private Links, Data Hub, lineage, labels (attested) | draft answers | `docs/HUB-READINESS.md` 1b | Microsoft decides; lineage the likeliest question | founder asks |

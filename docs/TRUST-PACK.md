@@ -191,8 +191,8 @@ list Anthropic at all for the Claude paths is a question for the lawyers (sectio
 | Fabric workload name `Krusgraph.Modeler` | **Registered** on 3 December 2026 by the upload of version 1.0.1987, active in the publisher's tenant. Not yet published to other tenants, not listed in the Workload Hub for everyone, not validated by Microsoft | `docs/WORKLOAD-PUBLISH.md`, steps 1 and 3 |
 | ISO/IEC 27001 | **Not held.** A self-assessment against the 93 Annex A controls exists; it is not a certification | `docs/ISO27001-SELF-ASSESSMENT.md`, `SECURITY.md` |
 | SOC 2 | **Not held** | `SECURITY.md` |
-| Penetration test, independent security assessment | **Not done.** Who and when: **To confirm by the founder** | `WORKLOAD-ATTESTATION.md`, "Security general"; `docs/WORKLOAD-PUBLISH.md`, TODO 5 |
-| Privacy review | **Not done** | `docs/WORKLOAD-PUBLISH.md`, TODO 6 |
+| Penetration test, independent security assessment | **Not done.** A penetration test is planned; no date fixed yet | `WORKLOAD-ATTESTATION.md`, "Security general"; `docs/WORKLOAD-PUBLISH.md`, TODO 5 |
+| Privacy review | **Not done.** A review by a lawyer is planned; no date fixed yet | `docs/WORKLOAD-PUBLISH.md`, TODO 6 |
 | Conditional Access | **Not tested** | `WORKLOAD-ATTESTATION.md` |
 | GDPR roles | Working position: the customer is the **controller**; Kruse Consulting AB is the **processor** for the hosted service. `docs/DPA-DRAFT.md` notes this should be confirmed by each side's lawyer, since Krusgraph holds no table contents | `docs/DPA-DRAFT.md` |
 | Data processing agreement | **Template to be drafted with a lawyer.** `docs/DPA-DRAFT.md` is a project draft, not legal text and not reviewed | `docs/DPA-DRAFT.md` |
@@ -282,7 +282,7 @@ apply to how Krusgraph works. **To confirm by the founder** = the repository can
 | 18 | Incident response? | Today, partly | A reporting address, a disclosure policy (`/security`), `security.txt` and a written process for a one-person supplier (detect, assess, contain, notify, review). The time to notify customers is a proposal: **To confirm by the founder**. Alerts not yet switched on | `SECURITY.md`, `docs/INCIDENT-RESPONSE.md`, `docs/ISO27001-SELF-ASSESSMENT.md` 5.24 to 5.28 |
 | 19 | Breach notification to customers? | To confirm by the founder | To be set in the DPA (channel and time limit) | `docs/DPA-DRAFT.md` §5 |
 | 20 | Vulnerability management? | Today | Pinned Python dependencies, weekly `pip-audit`, Dependabot for Python and GitHub Actions, an SBOM on every push. The editor's npm dependencies are not watched by Dependabot: **To confirm by the founder** | `deploy/constraints.txt`, `.github/workflows/audit.yml`, `.github/dependabot.yml`, `.github/workflows/sbom.yml` |
-| 21 | Penetration testing? | Planned | Not done. Who and when: **To confirm by the founder** | `docs/WORKLOAD-PUBLISH.md` TODO 5 |
+| 21 | Penetration testing? | Planned | Not done. Planned; no date fixed yet (the attestation states this variance, 3 December 2026) | `WORKLOAD-ATTESTATION.md` "Security general"; `docs/WORKLOAD-PUBLISH.md` TODO 5 |
 | 22 | Secure development? | Today | Open source; automated tests on every push, including token validation; security review of sign-in with each case tied to a test; error text scrubbed of tokens | `.github/workflows/ci.yml`, `docs/SECURITY.md`, `fabric_backend/errors.py` |
 | 23 | Who has access to production? Staff access? | To confirm by the founder | One person maintains the service. The roles needed are named; who holds them is outside the repository. Azure and Entra admin sign-in use Microsoft's mandatory MFA | `SECURITY.md`, `docs/ISO27001-SELF-ASSESSMENT.md` 5.17, 8.2 |
 | 24 | Background checks, security training? | Not applicable / To confirm by the founder | One-person company | `SECURITY.md` |

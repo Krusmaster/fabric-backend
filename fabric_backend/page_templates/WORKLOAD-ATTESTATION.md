@@ -31,17 +31,17 @@ The workload provides the following value to customers:
 
 ### Trial
 
-- [ ] Yes
+- [x] Yes
 - [ ] No
 
-Not yet decided. Today reading, the review, the check against the rows and every dry run cost nothing. A paid gate on creating items is built but switched off; it is not a time-limited trial. To confirm by Kruse Consulting AB.
+Krusgraph for Fabric is free to use while it is in Preview. Every feature of the workload, including creating items, can be tried without a charge during Preview; it is not a time-limited trial. A paid gate on creating items is built but switched off.
 
 ### Monetization
 
 - [ ] Yes
 - [x] No
 
-Not yet. There is no live Microsoft Marketplace offer for Krusgraph. The workload charges nothing today. The Marketplace link goes here once an offer is live.
+Not during Preview: Krusgraph for Fabric is free to use while it is in Preview. There is no live Microsoft Marketplace offer for Krusgraph yet. The Marketplace link goes here once an offer is live.
 
 ## Technical Requirements
 
@@ -70,7 +70,7 @@ The item's state is its own Fabric item definition (`review.json`, `source.json`
 - [ ] The service works with limitations if customers enable this functionality
 - [ ] The service doesn't work with Microsoft Entra Conditional Access
 
-Not yet tested. Tokens come only from the Fabric host and the on-behalf-of exchange is Microsoft Entra's own, so a Conditional Access policy applies when the person signs in. What the editor shows when the on-behalf-of exchange returns a claims challenge has not been tried. To confirm after a test with a Conditional Access policy.
+Not yet tested, in the publisher's tenant or any other. The editor obtains every token from the Fabric host, and the engine exchanges it with Microsoft Entra's on-behalf-of flow, so a Conditional Access policy is evaluated by Microsoft Entra at sign-in and at the exchange. When Microsoft Entra refuses the exchange because of a multifactor or Conditional Access policy, the engine answers with an error of the kind "mfa" that names the policy as the cause; it does not retry and does not work around the policy. This behaviour is covered by automated tests only. What a user sees in the editor in that case has not been tried in a tenant with a policy. Planned test: in a second tenant with a Conditional Access policy; no date fixed yet. This point will be updated with the result.
 
 ### Admin REST API
 
@@ -84,7 +84,11 @@ One read-only call, and only as a preflight: List Tenant Settings (`GET /v1/admi
 - [ ] Minimum 30 days requirement is adhered to
 - [ ] Vendor stores the data for __ days beyond the minimum requirement
 
-Not yet confirmed. Log retention is a deployment setting (`log_retention_days`, 30 to 730 days); https://krusgraph.com/it shows the live value, and 30 days or more in the running service is still to confirm by Kruse Consulting AB. Activity ID: since 23 November 2026 every request from the editor to the Krusgraph engine carries one correlation ID. The engine writes it on every log line of that request and returns it in every error, and the editor's error bar shows it as "Reference for support". In the Fabric Extensibility Toolkit the editor calls the engine directly, so those calls carry no Fabric activity ID; when Fabric sends its ActivityId and RequestId, they are logged beside the correlation ID. This is covered by automated tests and has not yet been observed in a published version of the workload. To confirm with Microsoft: whether this correlation ID meets the activity ID requirement. Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
+Not yet: log retention in the running service is not yet confirmed at 30 days or more. Health and telemetry logs are kept for the deployment's `log_retention_days` (30 to 730 days); https://krusgraph.com/it shows the live value. The logs hold no table names, column names, rows, queries or results.
+
+Activity ID: every request from the editor to the Krusgraph engine carries one correlation ID. The engine writes it on every log line of that request and returns it in every error; the editor's error bar shows it as "Reference for support". With that reference, support finds the request within the retention period. In the Fabric Extensibility Toolkit the editor calls the engine directly, so those calls carry no Fabric activity ID; when Fabric itself calls the engine and sends its ActivityId and RequestId, they are logged beside the correlation ID. This is covered by automated tests and has not yet been observed in a published version of the workload, in the publisher's tenant or any other.
+
+Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
 
 ### B2B
 
@@ -145,19 +149,19 @@ The Krusgraph item does not report to the Monitoring hub (`supportedInMonitoring
 
 ### Trial Experience
 
-- [ ] Trial Supported
+- [x] Trial Supported
 - [ ] Trial Not Supported
 
-Not yet decided; see Trial.
+Krusgraph for Fabric is free to use while it is in Preview; see Trial.
 
 ### Monetization Experience
 
 - [ ] The monetization experience is integrated with the market place
 - [ ] Bring Your Own License (BYOL)
-- [ ] Free / Freemium
+- [x] Free / Freemium
 - [ ] Other
 
-Not yet decided. The workload charges nothing today. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
+Free: Krusgraph for Fabric is free to use while it is in Preview. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
 
 ### Accessibility
 
@@ -202,7 +206,11 @@ A synthetic sample dataset can be loaded with a notebook described in the docume
 
 ### Security general
 
-Not yet: no independent security assessment and no penetration test has been done. To confirm by Kruse Consulting AB who performs one, and when. What exists, all in the public repository: a security policy with how to report a vulnerability (`SECURITY.md`); a self-assessment against ISO 27001 controls that is not a certification and claims none; a dependency audit and a software bill of materials on every change; the editor's host sends a Content-Security-Policy whose `frame-ancestors` allows only `*.fabric.microsoft.com` and `*.powerbi.com`, CORS only for those origins, HSTS, and sets no cookie; automated tests of token validation.
+Variance: the security review completed so far is the publisher's own, not an independent one. No external security assessment and no penetration test has been done.
+
+What has been done: a review by the publisher of the sign-in and token handling, with each case tied to an automated test (`docs/SECURITY.md`); a code review by the publisher dated 8 November 2026, whose stated gaps are listed in the public repository; a weekly dependency audit, and a software bill of materials on every change to the main branch; the editor's host sends a Content-Security-Policy whose `frame-ancestors` allows only `*.fabric.microsoft.com` and `*.powerbi.com`, CORS only for those origins, HSTS, and sets no cookie; the engine accepts only Microsoft Entra version 2 access tokens for its own audience and calls Fabric with the signed-in user's own permissions. A self-assessment against ISO 27001 controls exists; it is not a certification and claims none. The source is public at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report.
+
+What is planned: an external penetration test of the engine, the sign-in layer and the MCP endpoint; planned, no date fixed yet. The publisher's own review is repeated before each release that changes sign-in, token handling or what is stored. Vulnerabilities can be reported as described at https://krusgraph.com/security; customers affected by a security issue are told without a fixed time limit.
 
 Security contact: hello@krusgraph.com (also in https://krusgraph.com/.well-known/security.txt).
 
@@ -212,7 +220,13 @@ Security contact: hello@krusgraph.com (also in https://krusgraph.com/.well-known
 - [x] Publisher attests that it's not using or relying on third-party cookies as part of their solution.
 - [x] Publisher attests that it's obtaining any Microsoft Entra token using the JavaScript APIs provided by the Fabric Workload Client SDK.
 
-Privacy policy: https://krusgraph.com/privacy. Not yet: no independent privacy review has been done. To confirm by Kruse Consulting AB.
+Variance: the privacy assessment completed so far is the publisher's own. No review by a person independent of the author, and no review by a lawyer or a data protection specialist, has been done.
+
+What has been done: the publisher has written down what the workload receives, what passes through memory and what is stored, and checked it against the code (https://krusgraph.com/privacy and https://krusgraph.com/it). Table rows, query results and metadata are not stored by the workload; the item's state stays in the customer's own Fabric workspace. The workload's route logs and the usage records hold no user ID, IP address, table, column or item names, queries or results. A draft data processing agreement exists and is not yet legal text.
+
+What is planned: a review of the privacy page, the record of processing and the data processing agreement by a lawyer; planned, no date fixed yet. The publisher's own assessment is repeated before each release that changes what is received or stored.
+
+Privacy policy: https://krusgraph.com/privacy.
 
 ### Data Residency
 
