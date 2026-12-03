@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1500" width="900" height="1500" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Copilot, Joule and Krusgraph, a planned setup: SAP to Joule (per SAP, not verified), Joule and Microsoft 365 Copilot (available), Joule and Copilot Studio agents over A2A (being tested), Copilot Studio agent to the Krusgraph MCP server (supported, not yet tried with Krusgraph), Krusgraph to Microsoft Fabric (what Krusgraph does)">
+<title>Copilot, Joule and Krusgraph: a planned setup</title>
+<defs><marker id="m-sap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#707070"/></marker><marker id="m-avail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-test" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="900" height="1500" fill="#F5F5F5"/>
+<text x="40" y="64" font-size="32" font-weight="700" fill="#242424" text-anchor="start">Copilot, Joule and Krusgraph</text>
+<g><rect x="40" y="84" width="152" height="32" rx="4" fill="#C19C00"/><text x="116" y="106" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">Planned setup</text></g>
+<text x="40" y="146" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or SAP</text>
+<g class="box-sap">
+<rect x="40" y="200" width="300" height="96" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="64" y="243.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">SAP system</text>
+<text x="64" y="271.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">business data and its meaning</text>
+</g>
+<g class="box-joule">
+<rect x="40" y="400" width="300" height="96" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="64" y="443.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">SAP Joule</text>
+<text x="64" y="471.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">SAP's assistant</text>
+</g>
+<g class="box-m365">
+<rect x="480" y="400" width="380" height="96" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="504" y="443.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Microsoft 365 Copilot</text>
+<text x="504" y="471.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">Microsoft's assistant</text>
+</g>
+<g class="box-agent">
+<rect x="480" y="700" width="380" height="96" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="504" y="743.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Copilot Studio agent</text>
+<text x="504" y="771.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">an agent built in Copilot Studio</text>
+</g>
+<g class="box-kg">
+<rect x="480" y="960" width="380" height="100" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="480" y="960" width="7" height="100" rx="3" fill="#117865"/>
+<line x1="524" y1="998.716" x2="510.98" y2="1020.416" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="524" y1="998.716" x2="537.02" y2="1020.416" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="510.98" y1="1020.416" x2="537.02" y2="1020.416" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="524" cy="998.716" r="8" fill="#F2735C"/>
+<circle cx="510.98" cy="1020.416" r="8" fill="#9DB8A0"/>
+<circle cx="537.02" cy="1020.416" r="8" fill="#A99AD8"/>
+<text x="556" y="992.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="556" y="1020.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">MCP server · the bridge</text>
+<text x="556" y="1044.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">into Fabric</text>
+</g>
+<g class="box-fab">
+<rect x="480" y="1160" width="380" height="96" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<svg x="498" y="1186.0" width="44" height="44" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"  fill="currentColor"><path fill="url(#i7fa1c1-a)" fill-rule="evenodd" d="m5.64 31.6-.586 2.144c-.218.685-.524 1.693-.689 2.59a5.63 5.63 0 0 0 4.638 7.588c.792.114 1.688.108 2.692-.04l4.613-.636a2.92 2.92 0 0 0 2.421-2.127l3.175-11.662L5.64 31.599Z" clip-rule="evenodd"/><path fill="url(#i7fa1c1-b)" d="M10.14 32.152c-4.863.753-5.861 4.423-5.861 4.423l4.656-17.11 24.333-3.292-3.318 12.052a1.71 1.71 0 0 1-1.388 1.244l-.136.022-18.423 2.684z"/><path fill="url(#i7fa1c1-c)" fill-opacity=".8" d="M10.14 32.152c-4.863.753-5.861 4.423-5.861 4.423l4.656-17.11 24.333-3.292-3.318 12.052a1.71 1.71 0 0 1-1.388 1.244l-.136.022-18.423 2.684z"/><path fill="url(#i7fa1c1-d)" d="m12.899 21.235 26.938-3.98a1.6 1.6 0 0 0 1.323-1.17l2.78-10.06a1.595 1.595 0 0 0-1.74-2.012L16.498 7.81a7.19 7.19 0 0 0-5.777 5.193L7.013 26.438c.744-2.717 1.202-4.355 5.886-5.203"/><path fill="url(#i7fa1c1-e)" d="m12.899 21.235 26.938-3.98a1.6 1.6 0 0 0 1.323-1.17l2.78-10.06a1.595 1.595 0 0 0-1.74-2.012L16.498 7.81a7.19 7.19 0 0 0-5.777 5.193L7.013 26.438c.744-2.717 1.202-4.355 5.886-5.203"/><path fill="url(#i7fa1c1-f)" fill-opacity=".4" d="m12.899 21.235 26.938-3.98a1.6 1.6 0 0 0 1.323-1.17l2.78-10.06a1.595 1.595 0 0 0-1.74-2.012L16.498 7.81a7.19 7.19 0 0 0-5.777 5.193L7.013 26.438c.744-2.717 1.202-4.355 5.886-5.203"/><path fill="url(#i7fa1c1-g)" d="M12.899 21.236c-3.901.706-4.87 1.962-5.514 3.932L4.279 36.577s.992-3.633 5.796-4.41l18.352-2.673.136-.022a1.71 1.71 0 0 0 1.388-1.244l2.73-9.915z"/><path fill="url(#i7fa1c1-h)" fill-opacity=".2" d="M12.899 21.236c-3.901.706-4.87 1.962-5.514 3.932L4.279 36.577s.992-3.633 5.796-4.41l18.352-2.673.136-.022a1.71 1.71 0 0 0 1.388-1.244l2.73-9.915z"/><path fill="url(#i7fa1c1-i)" fill-rule="evenodd" d="M10.075 32.167c-4.06.657-5.392 3.345-5.71 4.164a5.63 5.63 0 0 0 4.638 7.59c.792.114 1.688.108 2.692-.039l4.613-.637a2.92 2.92 0 0 0 2.421-2.127l2.894-10.633-11.547 1.683z" clip-rule="evenodd"/><defs><linearGradient id="i7fa1c1-a" x1="12.953" x2="12.953" y1="44.001" y2="29.457" gradientUnits="userSpaceOnUse"><stop offset=".056" stop-color="#2AAC94"/><stop offset=".155" stop-color="#239C87"/><stop offset=".372" stop-color="#177E71"/><stop offset=".588" stop-color="#0E6961"/><stop offset=".799" stop-color="#095D57"/><stop offset="1" stop-color="#085954"/></linearGradient><linearGradient id="i7fa1c1-b" x1="31.331" x2="17.286" y1="33.448" y2="18.173" gradientUnits="userSpaceOnUse"><stop offset=".042" stop-color="#ABE88E"/><stop offset=".549" stop-color="#2AAA92"/><stop offset=".906" stop-color="#117865"/></linearGradient><linearGradient id="i7fa1c1-c" x1="-3.182" x2="10.183" y1="32.706" y2="28.148" gradientUnits="userSpaceOnUse"><stop stop-color="#6AD6F9"/><stop offset="1" stop-color="#6AD6F9" stop-opacity="0"/></linearGradient><linearGradient id="i7fa1c1-d" x1="7.013" x2="42.589" y1="15.219" y2="15.219" gradientUnits="userSpaceOnUse"><stop offset=".043" stop-color="#25FFD4"/><stop offset=".874" stop-color="#55DDB9"/></linearGradient><linearGradient id="i7fa1c1-e" x1="7.013" x2="39.06" y1="10.247" y2="25.128" gradientUnits="userSpaceOnUse"><stop stop-color="#6AD6F9"/><stop offset=".23" stop-color="#60E9D0"/><stop offset=".651" stop-color="#6DE9BB"/><stop offset=".994" stop-color="#ABE88E"/></linearGradient><linearGradient id="i7fa1c1-f" x1="9.978" x2="27.404" y1="13.031" y2="16.885" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".459" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="i7fa1c1-g" x1="15.756" x2="16.168" y1="27.96" y2="15.74" gradientUnits="userSpaceOnUse"><stop offset=".205" stop-color="#063D3B" stop-opacity="0"/><stop offset=".586" stop-color="#063D3B" stop-opacity=".237"/><stop offset=".872" stop-color="#063D3B" stop-opacity=".75"/></linearGradient><linearGradient id="i7fa1c1-h" x1="2.81" x2="17.701" y1="26.744" y2="29.545" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".459" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="i7fa1c1-i" x1="13.567" x2="10.662" y1="39.97" y2="25.764" gradientUnits="userSpaceOnUse"><stop offset=".064" stop-color="#063D3B" stop-opacity="0"/><stop offset=".17" stop-color="#063D3B" stop-opacity=".135"/><stop offset=".562" stop-color="#063D3B" stop-opacity=".599"/><stop offset=".85" stop-color="#063D3B" stop-opacity=".9"/><stop offset="1" stop-color="#063D3B"/></linearGradient></defs></svg>
+<text x="554" y="1203.0" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Microsoft Fabric</text>
+<text x="554" y="1231.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">with the user's own permissions</text>
+</g>
+<g class="hop-sap"><path d="M190,296 L190,392" fill="none" stroke="#707070" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 6 3 6" marker-end="url(#m-sap)"/>
+<rect x="200" y="321" width="250" height="54" rx="5" fill="#F5F5F5" fill-opacity=".96"/>
+<text x="210" y="340" font-size="16" font-weight="700" fill="#707070" text-anchor="start">Per SAP · not verified by us</text>
+<text x="210" y="362" font-size="16" font-weight="400" fill="#616161" text-anchor="start">Joule reads SAP semantics</text>
+</g>
+<g class="hop-m365"><path d="M340,448 L472,448" fill="none" stroke="#424242" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-avail)" marker-start="url(#m-avail)"/>
+<rect x="342.0" y="463" width="128" height="54" rx="5" fill="#F5F5F5" fill-opacity=".96"/>
+<text x="406" y="482" font-size="16" font-weight="700" fill="#424242" text-anchor="middle">Available</text>
+<text x="406" y="504" font-size="16" font-weight="400" fill="#616161" text-anchor="middle">Microsoft Learn</text>
+</g>
+<g class="hop-m365"><text x="670" y="530" font-size="16" font-weight="400" fill="#616161" text-anchor="middle" font-style="italic">Agents built in Copilot Studio are not routed</text><text x="670" y="552" font-size="16" font-weight="400" fill="#616161" text-anchor="middle" font-style="italic">through this integration (Microsoft Learn).</text></g>
+<g class="hop-a2a"><path d="M190,496 L190,748 L472,748" fill="none" stroke="#8A6A00" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m-test)" marker-start="url(#m-test)"/>
+<rect x="50" y="571" width="200" height="76" rx="5" fill="#F5F5F5" fill-opacity=".96"/>
+<text x="60" y="590" font-size="16" font-weight="700" fill="#8A6A00" text-anchor="start">Being tested with</text>
+<text x="60" y="612" font-size="16" font-weight="400" fill="#616161" text-anchor="start">selected customers</text>
+<text x="60" y="634" font-size="16" font-weight="400" fill="#616161" text-anchor="start">A2A · not confirmed</text>
+</g>
+<g class="hop-mcp"><path d="M670,796 L670,952" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+</g>
+<g class="hop-mcp"><text x="650" y="862" font-size="16" font-weight="700" fill="#424242" text-anchor="end">Supported by Copilot Studio</text><text x="650" y="884" font-size="16" font-weight="400" fill="#616161" text-anchor="end">not yet tried with Krusgraph</text></g>
+<g class="hop-fab"><path d="M670,1060 L670,1152" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-kg)"/>
+</g>
+<g class="hop-fab"><text x="650" y="1112" font-size="16" font-weight="700" fill="#117865" text-anchor="end">What Krusgraph does</text></g>
+<g class="legend">
+<text x="40" y="1310" font-size="19" font-weight="700" fill="#242424" text-anchor="start">How sure is each hop?</text>
+<line x1="40" y1="1340" x2="104" y2="1340" stroke="#424242" stroke-width="3.5" stroke-linecap="round"/>
+<text x="118" y="1346" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Available (Microsoft Learn)</text>
+<line x1="40" y1="1370" x2="104" y2="1370" stroke="#8A6A00" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="11 7"/>
+<text x="118" y="1376" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Being tested with selected customers · not confirmed available</text>
+<line x1="40" y1="1400" x2="104" y2="1400" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="118" y="1406" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Supported by Copilot Studio · not yet tried with Krusgraph</text>
+<line x1="40" y1="1430" x2="104" y2="1430" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="118" y="1436" font-size="17" font-weight="400" fill="#424242" text-anchor="start">What Krusgraph does</text>
+<line x1="40" y1="1460" x2="104" y2="1460" stroke="#707070" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 6 3 6"/>
+<text x="118" y="1466" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Per SAP · not verified by us</text>
+</g>
+</svg>

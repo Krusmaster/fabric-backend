@@ -23,7 +23,8 @@ PATH = "/docs/get-started/copilot-studio-joule-and-krusgraph"
 LEARN = "https://learn.microsoft.com/en-us/"
 TECHWIESE = ("https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neuerungen-zur-sap-teched-2026-fuer-ki-"
              "integration-sicherheit-und-betrieb.aspx")
-SKETCH = Path(pages.__file__).parent / "static" / "copilot-joule-krusgraph.svg"
+STATIC = Path(pages.__file__).parent / "static"
+SKETCHES = ("copilot-joule-krusgraph-architecture.svg", "copilot-joule-krusgraph-architecture-portrait.svg")
 DISCLOSURE = "Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP."
 NOT_TRIED = "We have not yet tried Copilot Studio as a client of Krusgraph."
 NO_JOULE_ROUTE = "We have not verified a route from Joule to Krusgraph."
@@ -108,16 +109,25 @@ def test_each_step_of_the_route_has_its_status(site):
     assert "Krusgraph to Microsoft Fabric" in rows
 
 
-def test_the_sketch_slot_is_filled_and_the_words_stay_in_the_markdown(site):
-    """The sketch of the route is a checked-in SVG served from /static; the same content in words is under it and in
-    the .md twin."""
-    assert SKETCH.exists() and SKETCH.read_text(encoding="utf-8").lstrip().startswith("<svg")
+def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
+    """The sketch of the route is two checked-in SVGs (landscape, and portrait on a narrow screen) served from /static;
+    the same content in words is under it and in the .md twin. The sketch keeps the page's rules: no "Joule 2.0", no
+    dataflow, no relationship claimed, and "Joule reads SAP semantics" only as SAP's description, not verified."""
     art = _main(site.get(PATH).text)
     fig = art[art.index('<figure class="hs-figure" id="cj-architecture">'):art.index("</figure>") + 9]
-    assert '<img src="/static/copilot-joule-krusgraph.svg"' in fig and 'alt="The planned route' in fig
+    assert f'<img src="/static/{SKETCHES[0]}"' in fig and f'srcset="/static/{SKETCHES[1]}"' in fig
+    assert 'alt="The planned route' in fig and "not verified by us" in fig
     assert "The sketch in words" in fig and "the gap" in _plain(fig)
-    r = site.get("/static/copilot-joule-krusgraph.svg")
-    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    for name in SKETCHES:
+        svg = (STATIC / name).read_text(encoding="utf-8")
+        assert svg.lstrip().startswith("<svg") and "<script" not in svg and "href" not in svg, name
+        words = _plain(svg).lower()
+        for phrase in ("joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker"):
+            assert phrase not in words, (name, phrase)
+        assert "joule reads sap semantics" in words and "per sap · not verified by us" in words, name
+        assert "not yet tried with krusgraph" in words and "planned setup" in words, name
+        r = site.get(f"/static/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml"), name
     md = site.get(PATH + ".md").text
     assert "figure:" not in md and "Krusgraph MCP server, the bridge" in md
 

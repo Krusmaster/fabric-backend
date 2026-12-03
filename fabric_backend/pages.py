@@ -2190,21 +2190,27 @@ def _docs_tree(pages: list[dict], current: str) -> str:
     return f'<ul class="docs-tree">{"".join(out)}</ul><ul class="docs-tree docs-more">{more}</ul>'
 
 
-# DOC-CJ (3 December 2026): the sketch of the planned route on "Copilot Studio, Joule and Krusgraph" (Joule and Microsoft
-# 365 Copilot, the gap, a Copilot Studio agent, the Krusgraph MCP server, Fabric). A checked-in SVG served from /static;
-# the same content in words is the Markdown between the figure markers, which the page's .md twin keeps.
-CJ_SKETCH = "copilot-joule-krusgraph.svg"
-CJ_SKETCH_ALT = ("The planned route: Joule and Microsoft 365 Copilot talk to each other; agents built in Copilot Studio "
-                 "aren't routed through that integration (the gap); an agent built in Copilot Studio connects to the "
-                 "Krusgraph MCP server, the bridge, which works in Microsoft Fabric. A planned setup, not a tested one.")
+# DOC-CJ (3 December 2026): the sketch of the planned route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
+# and Microsoft 365 Copilot, A2A, a Copilot Studio agent, the Krusgraph MCP server, Fabric; each hop with its status). Two
+# checked-in SVGs served from /static, landscape and, on a narrow screen, portrait; the same content in words is the
+# Markdown between the figure markers, which the page's .md twin keeps.
+CJ_SKETCH = "copilot-joule-krusgraph-architecture.svg"
+CJ_SKETCH_PORTRAIT = "copilot-joule-krusgraph-architecture-portrait.svg"
+CJ_SKETCH_ALT = ("The planned route, a planned setup: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
+                 "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
+                 "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
+                 "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio, not yet "
+                 "tried with Krusgraph), which works in Microsoft Fabric with the user's own permissions. What Joule reads "
+                 "in SAP is SAP's description, not verified by us.")
 
 
 def cj_architecture_html(inner: str) -> str:
     return (f'<figure class="hs-figure" id="cj-architecture">\n<div class="hs-scroll" tabindex="0" role="group" '
-            f'aria-label="The planned route, as a sketch">\n<img src="/static/{CJ_SKETCH}" width="960" height="440" '
-            f'alt="{html.escape(CJ_SKETCH_ALT, quote=True)}" loading="lazy" decoding="async" style="display:block;'
-            f'width:100%;min-width:640px;height:auto"></div>\n<figcaption class="hs-cap"><details><summary>The sketch in words'
-            f'</summary>\n{inner}\n</details></figcaption>\n</figure>')
+            f'aria-label="The planned route, as a sketch">\n<picture><source media="(max-width: 640px)" '
+            f'srcset="/static/{CJ_SKETCH_PORTRAIT}" width="900" height="1500"><img src="/static/{CJ_SKETCH}" width="1600" '
+            f'height="960" alt="{html.escape(CJ_SKETCH_ALT, quote=True)}" loading="lazy" decoding="async" '
+            f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap"><details>'
+            f'<summary>The sketch in words</summary>\n{inner}\n</details></figcaption>\n</figure>')
 
 
 def docs_page_html(path: str) -> str:
