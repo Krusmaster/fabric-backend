@@ -33,6 +33,8 @@ SUBJECT = {
     "/docs/get-started/connect": ["tutorial-keys-and-joins"],
     "/docs/answers/why-is-my-power-bi-total-doubled": ["tutorial-doubled-totals"],
     "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does": ["workload-keys-and-links", "workload-decide"],
+    # DOC-BPS2: the same two films under the limited-time workload offer for Business Process Solutions users
+    "/docs/concepts/business-process-solutions-and-krusgraph": ["workload-keys-and-links", "workload-decide"],
 }
 YOUTUBE = ["vz2VJRxnCCg", "5NfU7x3XKtU", "orAPF_QlJ4I", "W0DC5wNHtds"]     # Fabric explained, parts 1-4, published
 MB = 1024 * 1024
