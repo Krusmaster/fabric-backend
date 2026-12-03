@@ -1,0 +1,299 @@
+{
+ "_note": "2026-12-01, round TT1 (Opus). The six short tutorial films. Lines: [key, what Lucy says (Cruisegraph), caption chunks (Krusgraph), hold before]. Shared lines s1-s4 and e live in common/; each film adds h (hook) and r1.. (result). Facts: Krusgraph/fabric-backend main 47a0087f (start_guide.py CLAUDE_PATH, start_flow.py, tool_status.py) and the start tool's synthetic shop sample.",
+ "common": [
+  [
+   "s1",
+   "Open Claude. Click plus, Plugins, Add, Add custom connector.",
+   [
+    "Open Claude. Click +, Plugins, Add, Add custom connector."
+   ],
+   0.3
+  ],
+  [
+   "s2",
+   "Name it Cruisegraph, and paste Cruisegraph dot com slash m c p slash connect.",
+   [
+    "Name it Krusgraph, and paste krusgraph.com/mcp/connect"
+   ],
+   0.25
+  ],
+  [
+   "s3",
+   "Allow, and sign in with Microsoft.",
+   [
+    "Allow, and sign in with Microsoft."
+   ],
+   0.25
+  ],
+  [
+   "s4",
+   "Then type: Start Cruisegraph.",
+   [
+    "Then type: Start Krusgraph"
+   ],
+   0.25
+  ],
+  [
+   "e",
+   "Try it at Cruisegraph dot com.",
+   [
+    "Try it at krusgraph.com"
+   ],
+   0.35
+  ]
+ ],
+ "films": [
+  {
+   "n": 1,
+   "slug": "keys-and-joins",
+   "title": "See how your lakehouse tables connect",
+   "hook": [
+    "See how your",
+    "lakehouse tables connect?"
+   ],
+   "glyph": "key",
+   "col": "sage",
+   "lines": [
+    [
+     "h",
+     "Want to see how the tables in your lakehouse connect? Here's how.",
+     [
+      "Want to see how the tables in your lakehouse connect? Here's how."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse. Cruisegraph proposes each key and link, with its rule.",
+     [
+      "Pick your lakehouse.",
+      "Krusgraph proposes each key and link, with its rule."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "Then it counts them on your rows: all six links hold.",
+     [
+      "Then it counts them on your rows: all 6 links hold."
+     ],
+     0.25
+    ],
+    [
+     "r3",
+     "One needs you, so you decide. It only reads; nothing is created.",
+     [
+      "One needs you, so you decide.",
+      "It only reads; nothing is created."
+     ],
+     0.25
+    ]
+   ]
+  },
+  {
+   "n": 2,
+   "slug": "doubled-totals",
+   "title": "Why is my Power BI total doubled?",
+   "hook": [
+    "Is your Power BI",
+    "total doubled?"
+   ],
+   "glyph": "chart",
+   "col": "mus",
+   "lines": [
+    [
+     "h",
+     "Is your Power BI total doubled? Here's how to catch it.",
+     [
+      "Is your Power BI total doubled? Here's how to catch it."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse. The check finds where a join repeats an amount.",
+     [
+      "Pick your lakehouse.",
+      "The check finds where a join repeats an amount."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "List price over order lines: about thirteen times too high. Sum per product first.",
+     [
+      "List price over order lines: about 13 times too high.",
+      "Sum per product first."
+     ],
+     0.25
+    ],
+    [
+     "r3",
+     "It only reads; nothing is created.",
+     [
+      "It only reads; nothing is created."
+     ],
+     0.25
+    ]
+   ]
+  },
+  {
+   "n": 3,
+   "slug": "model-and-report",
+   "title": "A semantic model and a Power BI report",
+   "hook": [
+    "A semantic model and",
+    "a Power BI report?"
+   ],
+   "glyph": "chart",
+   "col": "lav",
+   "lines": [
+    [
+     "h",
+     "Want a semantic model and a Power BI report, in one conversation? Here's how.",
+     [
+      "Want a semantic model and a Power BI report, in one conversation? Here's how."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse. After the check, a dry run. Nothing is created yet.",
+     [
+      "Pick your lakehouse. After the check, a dry run.",
+      "Nothing is created yet."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "Say yes, and the model is created in Fabric. Then the report's dry run, and one more yes.",
+     [
+      "Say yes, and the model is created in Fabric.",
+      "Then the report's dry run, and one more yes."
+     ],
+     0.25
+    ]
+   ],
+   "e_hold": 1.5
+  },
+  {
+   "n": 4,
+   "slug": "graphql-api",
+   "title": "An API for GraphQL on your lakehouse",
+   "hook": [
+    "An API for GraphQL",
+    "on your lakehouse?"
+   ],
+   "glyph": "api",
+   "col": "coral",
+   "lines": [
+    [
+     "h",
+     "Want an API for GraphQL on your lakehouse? Here's how.",
+     [
+      "Want an API for GraphQL on your lakehouse? Here's how."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse, and ask for the API. Dry run: seven types, fourteen relationship fields.",
+     [
+      "Pick your lakehouse, and ask for the API.",
+      "Dry run: 7 types, 14 relationship fields."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "Say yes, and the API for GraphQL is created in Fabric.",
+     [
+      "Say yes, and the API for GraphQL is created in Fabric."
+     ],
+     0.25
+    ]
+   ],
+   "e_hold": 1.5
+  },
+  {
+   "n": 5,
+   "slug": "ontology",
+   "title": "A Fabric IQ ontology from your lakehouse",
+   "hook": [
+    "A Fabric IQ ontology",
+    "from your lakehouse?"
+   ],
+   "glyph": "onto",
+   "col": "lav",
+   "lines": [
+    [
+     "h",
+     "Want a Fabric I Q ontology from your lakehouse? Here's how.",
+     [
+      "Want a Fabric IQ ontology from your lakehouse? Here's how."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse, and ask for the ontology. Dry run: seven entity types, seven relationship types.",
+     [
+      "Pick your lakehouse, and ask for the ontology.",
+      "Dry run: 7 entity types, 7 relationship types."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "Say yes, and it's created in Fabric. Your admin turns on ontology items first.",
+     [
+      "Say yes, and it's created in Fabric.",
+      "Your admin turns on ontology items first."
+     ],
+     0.25
+    ]
+   ],
+   "e_hold": 1.5
+  },
+  {
+   "n": 6,
+   "slug": "data-agent",
+   "title": "A Fabric data agent that knows your tables",
+   "hook": [
+    "A Fabric data agent",
+    "that knows your tables?"
+   ],
+   "glyph": "agent",
+   "col": "sage",
+   "lines": [
+    [
+     "h",
+     "Want a Fabric data agent that knows how your tables connect? Here's how.",
+     [
+      "Want a Fabric data agent that knows how your tables connect? Here's how."
+     ],
+     0
+    ],
+    [
+     "r1",
+     "Pick your lakehouse. After the check, the dry run: a data agent with your checked plan as its instructions.",
+     [
+      "Pick your lakehouse. After the check, the dry run:",
+      "a data agent with your checked plan as its instructions."
+     ],
+     0.35
+    ],
+    [
+     "r2",
+     "Say yes, and the data agent is created in Fabric.",
+     [
+      "Say yes, and the data agent is created in Fabric."
+     ],
+     0.25
+    ]
+   ],
+   "e_hold": 1.5
+  }
+ ]
+}
