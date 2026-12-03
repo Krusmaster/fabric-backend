@@ -474,8 +474,8 @@ Every call runs with your own Microsoft sign-in and your own Fabric permissions.
 
 #### Status
 
-- Tested: the Krusgraph MCP server, end to end with {{MCP_CLIENTS}}
-  ([the clients and their status](/docs/reference/overview-tools-functions-and-clients)).
+- Tested: the Krusgraph MCP server, end to end with Claude and with the other clients that
+  [the clients and their status](/docs/reference/overview-tools-functions-and-clients) marks as tested.
 - We have not yet tried Copilot Studio as a client of Krusgraph.
 - A test with Copilot Studio is planned. When it has run, this page will say what it showed.
 - We have not verified a route from Joule to Krusgraph.

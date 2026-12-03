@@ -25,7 +25,7 @@ LEARN = "https://learn.microsoft.com/en-us/"
 TECHWIESE = ("https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neuerungen-zur-sap-teched-2026-fuer-ki-"
              "integration-sicherheit-und-betrieb.aspx")
 STATIC = Path(pages.__file__).parent / "static"
-SKETCHES = ("copilot-joule-krusgraph-architecture.svg", "copilot-joule-krusgraph-architecture-portrait.svg")
+SKETCHES = ("cj-route.svg", "cj-route-portrait.svg")
 DISCLOSURE = "Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP."
 NOT_TRIED = "We have not yet tried Copilot Studio as a client of Krusgraph."
 NO_JOULE_ROUTE = "We have not verified a route from Joule to Krusgraph."
@@ -122,6 +122,7 @@ def test_the_sketch_is_in_the_slot_and_the_words_stay_in_the_markdown(site):
     for name in SKETCHES:
         svg = (STATIC / name).read_text(encoding="utf-8")
         assert svg.lstrip().startswith("<svg") and "<script" not in svg and "href" not in svg, name
+        assert svg.count("<svg") == 1 and "<image" not in svg, name                 # no embedded icon or logo
         words = _plain(svg).lower()
         for phrase in ("joule 2.0", "dataflow", "data flow", "partner", "certified", "endorsed", "maker"):
             assert phrase not in words, (name, phrase)

@@ -2192,10 +2192,11 @@ def _docs_tree(pages: list[dict], current: str) -> str:
 
 # DOC-CJ (3 December 2026): the sketch of the route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
 # and Microsoft 365 Copilot, A2A, a Copilot Studio agent, the Krusgraph MCP server, Fabric; each hop with its status). Two
-# checked-in SVGs served from /static, landscape and, on a narrow screen, portrait; the same content in words is the
+# checked-in SVGs served from /static, landscape and, on a narrow screen, portrait (no product logo in them, and no
+# product name in the file name: tests/test_n183_site.py); the same content in words is the
 # Markdown between the figure markers, which the page's .md twin keeps.
-CJ_SKETCH = "copilot-joule-krusgraph-architecture.svg"
-CJ_SKETCH_PORTRAIT = "copilot-joule-krusgraph-architecture-portrait.svg"
+CJ_SKETCH = "cj-route.svg"
+CJ_SKETCH_PORTRAIT = "cj-route-portrait.svg"
 CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
                  "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
                  "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
