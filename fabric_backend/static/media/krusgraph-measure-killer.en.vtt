@@ -1,0 +1,129 @@
+WEBVTT
+
+00:00:03.060 --> 00:00:05.980
+You have sales tables in Microsoft Fabric.
+
+00:00:06.000 --> 00:00:08.780
+You want reports that people can trust.
+
+00:00:08.800 --> 00:00:12.280
+Two tools can help,
+at two different moments.
+
+00:00:12.300 --> 00:00:16.070
+One before the model exists. One after.
+
+00:00:16.250 --> 00:00:21.570
+Your tables sit in OneLake. Reports
+read them through a semantic model.
+
+00:00:21.590 --> 00:00:25.490
+Krusgraph builds that model,
+and then steps aside.
+
+00:00:25.510 --> 00:00:29.630
+Measure Killer reads the metadata
+of the model and its reports.
+
+00:00:29.650 --> 00:00:32.720
+The two tools meet at the semantic model.
+
+00:00:33.170 --> 00:00:35.170
+First, before.
+
+00:00:35.190 --> 00:00:40.050
+Krusgraph reads your tables and
+proposes keys and relationships.
+
+00:00:40.070 --> 00:00:44.380
+Each proposal comes from a fixed rule,
+and it shows you which one.
+
+00:00:44.580 --> 00:00:47.080
+Then it counts them against your rows.
+
+00:00:47.100 --> 00:00:49.020
+Is every key unique?
+
+00:00:49.040 --> 00:00:52.180
+Does every sale point at a real product?
+
+00:00:52.200 --> 00:00:56.210
+A key that repeats is how
+a total gets counted twice.
+
+00:00:56.370 --> 00:01:01.930
+From the checked plan, Krusgraph creates
+a semantic model and a first report.
+
+00:01:01.950 --> 00:01:07.040
+It shows a dry run first,
+and creates nothing until you say yes.
+
+00:01:07.200 --> 00:01:11.620
+It can also read the build back
+and compare it with the dry run.
+
+00:01:11.640 --> 00:01:14.090
+That check is still experimental.
+
+00:01:14.540 --> 00:01:16.540
+Now, after.
+
+00:01:16.560 --> 00:01:23.150
+Reports multiply. Measures pile up.
+Some columns are used by no one.
+
+00:01:23.350 --> 00:01:25.830
+This is where Measure Killer comes in.
+
+00:01:25.850 --> 00:01:28.780
+It is a separate tool,
+from another company.
+
+00:01:28.940 --> 00:01:31.600
+It scans a model and its reports.
+
+00:01:31.620 --> 00:01:35.620
+It marks each measure and
+column used or unused.
+
+00:01:35.640 --> 00:01:40.370
+It reads metadata only,
+and removing anything is your choice.
+
+00:01:40.570 --> 00:01:44.630
+Both tools show lineage,
+so there is some overlap.
+
+00:01:44.650 --> 00:01:48.870
+Krusgraph shows which Fabric
+items build on a source table.
+
+00:01:48.890 --> 00:01:52.660
+Measure Killer follows a
+column all the way to a visual.
+
+00:01:52.900 --> 00:01:55.000
+Source tables change too.
+
+00:01:55.020 --> 00:01:58.140
+Krusgraph can set up
+a nightly drift check.
+
+00:01:58.160 --> 00:02:02.050
+It reports what changed,
+and which models it reaches.
+
+00:02:02.500 --> 00:02:05.580
+So: count first, then build.
+
+00:02:05.600 --> 00:02:08.750
+And later, remove what nobody uses.
+
+00:02:10.300 --> 00:02:13.380
+Made by Krusgraph. Independent.
+
+00:02:13.400 --> 00:02:17.710
+Not affiliated with Microsoft or
+with the maker of Measure Killer.
