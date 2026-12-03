@@ -1205,12 +1205,16 @@ def test_one_name_for_each_way_in_across_the_site(client):
 # what is checkable. No "Microsoft partner", "certified", "endorsed" or "offices" anywhere else on the site.
 ROOT = Path(__file__).resolve().parents[1]
 BEHIND_TEXT = "Member of the Microsoft AI Cloud Partner Program"
+# DOC-BPS (3 December 2026): the one sentence that may say "endorsed", as a denial, on "Business Process Solutions and
+# Krusgraph" (the founder asked for this disclosure on that page)
+NOT_ENDORSED = "is independent and not affiliated with, endorsed by or sponsored by microsoft or sap."
 
 
 @pytest.mark.parametrize("path", CLAIM_PAGES + ["/it"])
 def test_who_stands_behind_it_uses_only_the_agreed_words(client, path):
     low = client.get(path).text.lower()
     assert "microsoft partner" not in low.replace(BEHIND_TEXT.lower(), ""), path
+    low = re.sub(r"\s+", " ", low).replace(NOT_ENDORSED, "")
     # the independence line ("not affiliated with, endorsed by or sponsored by ...") denies an endorsement
     low = low.replace("not affiliated with, endorsed by or sponsored by", "")
     for word in ("certified", "endorsed", "offices", "solutions partner"):

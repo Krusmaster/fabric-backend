@@ -759,6 +759,84 @@ with `MANDT` and the row checks look at single-column keys: you add it in the re
 only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 ([the sample and what was measured](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAMPLE-SAP.md)).
 
+SAP data brought into Fabric by Microsoft's Business Process Solutions: what each product does, and where they could
+fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/business-process-solutions-and-krusgraph).
+
+### Business Process Solutions and Krusgraph
+
+**Using Business Process Solutions in Microsoft Fabric and want to go further?** Krusgraph works out how your tables
+and systems connect, counts every key and link against your rows, and builds the Fabric items you approve.
+
+Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+workload you use inside your Fabric workspace. Both work alongside what you already have.
+[Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
+
+Microsoft's Business Process Solutions and Krusgraph both work with SAP data in Fabric, and they do different jobs.
+Below: what each does, how they could fit together, where they overlap, and what is tested.
+
+#### What Business Process Solutions is
+
+Business Process Solutions (BPS) is Microsoft's product, delivered as a Microsoft Fabric workload. It provides prebuilt
+data models, extraction and transformation processes, and business templates (dashboards, reports and AI agents) for
+finance, sales and procurement. It brings data from SAP S/4HANA, SAP ECC and Salesforce into Fabric, moves it through
+bronze, silver and gold layers in OneLake, and ships data models with semantic models and Power BI reports, including
+hierarchies and currency conversion.
+
+Described from Microsoft Learn, read on 3 December 2026, which is the reference for the product:
+[Introduction to Business Process Solutions](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/about-business-process-solutions),
+[Data models in Business Process Solutions](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/data-models-business-process-solutions),
+[Deploy the workload item](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/deploy-workload-item)
+and the [Business Process Solutions FAQ](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/faq).
+
+#### What Krusgraph does on SAP tables in Fabric
+
+Krusgraph reads the tables in a lakehouse, warehouse or mirrored database and works out how they relate, using fixed
+rules. For SAP tables it uses its SAP pack: a list of known SAP keys and links, each citing a public SAP source
+([SAP on Fabric](/docs/concepts/sap-on-fabric)). Then:
+
+- **It counts every key and link against the rows.** A key that is not unique, or a link with rows that match nothing,
+  shows with its count ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **It flags what would go wrong in a report:** links that do not hold, and totals that would count twice when a header
+  is joined to its lines ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **It shows each decision.** Every proposed key and link carries the rule that produced it and its count, and you
+  accept or reject it. A column whose meaning is unclear is reported, not guessed.
+- **It builds the items you approve:** a semantic model, a Power BI report, a Fabric IQ ontology, views, and more,
+  each after a dry run ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+
+#### How they could fit together
+
+Business Process Solutions brings SAP data into Fabric and ships standard data models, semantic models and Power BI
+reports. For its standard areas, start with what it ships.
+
+On the tables that have landed in Fabric, Krusgraph can add:
+
+- **Checks against the rows:** keys and links counted, and totals that would count twice, before something new is built
+  on those tables.
+- **An ontology:** a Fabric IQ ontology built from the plan you approved
+  ([Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)).
+- **Customer-specific tables:** your own tables and views next to the standard content, with keys and links proposed
+  by rule and counted.
+- **Links to other systems:** tables from your other systems, such as Dynamics 365 or Salesforce, linked by rules and
+  counted ([Match records across systems](/docs/explore-and-check/match-records-across-systems)).
+
+**Where they overlap.** Krusgraph can also create a semantic model, a Power BI report and a data agent. Business Process
+Solutions ships its own for its standard areas, with hierarchies and currency conversion. For those areas, use the ones
+BPS ships.
+
+#### Status
+
+- We have not yet run Krusgraph on output from Business Process Solutions.
+- The SAP pack has been tested on synthetic SAP-shaped data, not on an SAP system or on a customer's data.
+- A test of Krusgraph on output from Business Process Solutions is planned. When it has run, this page will say what it
+  showed.
+- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
+  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Fabric IQ, Power BI and Dynamics 365 are trademarks of the Microsoft group of companies. SAP, SAP S/4HANA and
+SAP ECC are trademarks or registered trademarks of SAP SE in Germany and other countries. Salesforce is a trademark of
+Salesforce, Inc.*
+
 ## Check
 
 How a plan is made, how to read it, how to check it against the rows before anything is built, how to keep the review, and the fixes proposed for what the check finds.
