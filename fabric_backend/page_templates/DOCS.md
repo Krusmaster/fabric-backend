@@ -328,6 +328,171 @@ speed.
 Fabric, Power BI, Microsoft 365 Copilot and Copilot Studio are trademarks of the Microsoft group of companies. SAP and
 Joule are trademarks or registered trademarks of SAP SE in Germany and other countries.*
 
+### Business first
+
+**Start from what the business needs, and let the Fabric work happen under the hood.** A finance controller, a sales
+manager or a plant manager should not have to learn lakehouses, keys, joins and semantic models to get a number they
+can stand behind. They know the question, what the answer means and what they will do with it. The rest is
+mechanics, and mechanics can be done by rules and shown as counts.
+
+<!-- figure:business-first-helpers -->
+Onto finds and maps the tables. Thinker counts every key and link on your rows. Builder builds, always after your yes.
+<!-- /figure -->
+
+#### The business need, in short
+
+- **One number everyone trusts.** The margin in the board report, in the sales team's report and in an assistant's
+  answer should agree, because they stand on the same checked links.
+- **Ask in your own words.** The question comes first, not the table names.
+- **See why a number is what it is.** Each figure with the way back to its tables, the rule behind each join and the
+  count that checked it.
+- **Stay in control.** Nothing is built or changed without a yes from the person who owns the answer.
+- **Keep it right as the business changes.** A new region, a new system or a changed field shows up as a difference,
+  not as a quietly wrong report.
+
+**What we are working toward:** people who are not technical owning and looking after their own data, and making
+decisions on numbers that have been checked. Krusgraph's part is to take the complexity under the Fabric hood off
+their hands and to show what it did in plain words. Today a platform owner is still needed for parts of it; this page
+says which ([What it takes today](#what-it-takes-today)).
+
+#### In three pictures
+
+The short version, for anyone who is not technical. The detailed sketches follow further down.
+
+<!-- figure:business-first-simple-hood -->
+**You ask, say yes and decide. The rest is done for you.** What you do: 1. ask, in your own words ("Which customers
+are we losing money on?"); 2. say yes, after reading what will be built and what it stands on, because nothing is
+built before your yes; 3. decide, with every number traceable to where it comes from. Done for you under the Fabric
+hood, before your yes: find the tables, check every link on your rows, catch the traps that would make a number
+wrong. After your yes: build the report, model and data agent, then read them back and compare them with the dry run.
+<!-- /figure -->
+
+<!-- figure:business-first-simple-owners -->
+**Who does what: you own the answer.** You, the business owner: the question, what each KPI means, yes or no to what
+is built, the decision, and asking again when the business changes. Your IT, once: consent to Krusgraph's sign-in, a
+workspace on a Fabric capacity, and the data brought into OneLake (Krusgraph bringing it in is planned). Krusgraph:
+finds and maps the tables, counts keys and links on the rows, builds after your yes, and re-counts each night when you
+turn it on, showing each step in plain words with its rule and its count.
+<!-- /figure -->
+
+<!-- figure:business-first-simple-trace -->
+**Every number can be followed back.** From the decision to your data, in seven steps: the decision, the number in
+the report, the meaning of the KPI, the model, the checked links with their rule and count, the yes kept as a file,
+and the rows in your Fabric where the counts were taken.
+<!-- /figure -->
+
+#### Above and under the Fabric hood
+
+What the business person sees is three things: a question, a yes and an answer. Under the hood are the table and
+column names, the keys, the joins and their traps, the semantic model, the ontology, the notebooks and the calls to
+Fabric that build them. Krusgraph does that part by fixed rules, counts it on the rows, and shows the result as a dry
+run before anything is built.
+
+<!-- figure:business-first-hood -->
+Three lanes: above the hood (the business), under the Fabric hood (Krusgraph) and Microsoft Fabric. Seven steps:
+
+1. **Ask.** Say what you need to know, in your own words: "Which customers are we losing money on?" You have a need
+   in plain words.
+2. **Find the tables.** Krusgraph reads the table and column names in your lakehouse, with your own sign-in: orders,
+   order lines, customers, invoices. Matching a question in plain words to tables is a draft for SAP order-to-cash;
+   finding the tables of a source and planning on them is built.
+3. **Link and count.** Keys and links proposed by fixed rules and counted on the rows: 0 order lines without an order.
+   Built.
+4. **Catch the traps.** What would make a number wrong is named before anything is built: freight that repeats on
+   every order line, a field that is not loaded, a link that points at nothing. Built for doubled totals and links;
+   naming a missing field is a draft.
+5. **Say yes.** The owner reads what will be built and what it stands on. Nothing is created before the yes. You have
+   a decision on record.
+6. **Build and check.** Semantic model, report and data agent built from the checked plan in your workspace, then read
+   back and compared with the dry run. Created live on synthetic data; the data agent is experimental.
+7. **Decide.** In Power BI, each number comes with the way back to its tables, rules and counts. You have a decision
+   on checked numbers.
+<!-- /figure -->
+
+#### Who owns what
+
+The business owns the need, the meaning of each KPI and every decision about what is built. The platform owner sets
+things up once. Krusgraph does the mechanics in between and shows them.
+
+<!-- figure:business-first-owners -->
+Four lanes: the business owner, the platform owner, Krusgraph and Microsoft Fabric. Seven steps:
+
+1. **Set up once.** The platform owner consents to Krusgraph's sign-in for the tenant and gives a workspace on a
+   Fabric capacity.
+2. **Land the data.** The platform owner brings the source systems into a lakehouse in OneLake with mirroring, a Copy
+   job or Business Process Solutions. Krusgraph doing this is planned.
+3. **Own the meaning.** The business owner writes what each KPI means, who owns it and which number it must match:
+   margin per customer and month, matching the ledger.
+4. **Do the mechanics.** Krusgraph plans, counts, drafts and builds, and shows each step in plain words with its rule
+   and its count: 6 of 6 keys unique, one link that would double revenue.
+5. **Decide what is built.** The business owner says yes or no to each name, each gap and each item, after the dry
+   run. Control stays with the business.
+6. **Keep it in Fabric.** The semantic model, the ontology and a drift monitor notebook are ordinary items in your
+   workspace. The drift monitor re-counts the keys and links once you turn its schedule on; it is created live on
+   synthetic data, with the schedule off.
+7. **Look after it.** The business owner asks again when the business changes, and the next round begins from the
+   same checked plan. The business owns and manages its data.
+<!-- /figure -->
+
+#### A decision you can trace
+
+A validated decision is one you can follow back. Read this sketch from the decision down: each step keeps what the
+one before it stands on.
+
+<!-- figure:business-first-trace -->
+Three lanes: the business, Krusgraph's record and Microsoft Fabric. Seven steps, from the decision to the rows:
+
+1. **The decision.** What the business chose to do, and the number it rested on: review terms with the four customers
+   below zero margin.
+2. **The number.** The figure in the Power BI report: customer 1042, margin −3.1 %.
+3. **The meaning.** The KPI as its owner wrote it, with the number it must match.
+4. **The model.** The semantic model measure and the relationships it uses, built from the checked plan.
+5. **The links.** Each link with the rule that found it and the count that checked it: rule R1, 0 of 48,210 invoice
+   lines without an invoice.
+6. **The yes.** Each link and gap accepted or rejected, with its reason, kept as a review file in your own repository
+   ([Keep your review](/docs/explore-and-check/keep-your-review)).
+7. **The rows.** Your lakehouse tables in OneLake, where the counts were taken. The rows stay in your Fabric; the
+   checks return counts.
+
+Following a number back is done today by reading these records; there is no single button for it yet. The examples
+use synthetic data.
+<!-- /figure -->
+
+#### What it takes today
+
+- **The data in Fabric.** Krusgraph reads tables that have landed in a lakehouse, warehouse or SQL database. Landing
+  them is done with Fabric's own tools ([Intent-driven design](/docs/concepts/intent-driven-design#on-the-roadmap)).
+- **A one-time setup.** An administrator consents to Krusgraph's sign-in for the tenant. Viewer on the workspace is
+  enough to read and plan; Contributor is needed to build
+  ([Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words)).
+- **A place to ask.** The Krusgraph item in Fabric, or an AI assistant that connects to the Krusgraph MCP server, such
+  as Claude ([Connect](/docs/get-started/connect)). In an assistant, typing "start" opens a guided path: one step at a
+  time, each explained in plain words. Krusgraph for Fabric is in public preview and, until Microsoft registers
+  its name, runs only in Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- **Someone who owns the answer.** Krusgraph does not decide what a KPI means; the business does.
+
+We have no measurements yet of how people without a technical background get on with it, so this page claims no
+saving and no speed.
+
+#### Automated today, and what is still to come
+
+| The work under the hood | State |
+| --- | --- |
+| Reading table and column names with your sign-in | Works today |
+| Proposing keys and links by rule, and counting them on the rows | Works today |
+| Naming doubled totals and links that point at nothing | Works today |
+| Matching a KPI in plain words to tables, and naming a missing field | Draft, SAP order-to-cash |
+| A dry run, then building after your yes | Works today, created live on synthetic data; the data agent is experimental |
+| Reading back what was built and comparing it with the dry run | Works today |
+| Re-counting keys and links each night | Drift monitor created live on synthetic data, schedule off by default |
+| Bringing data in from the source systems | Planned, designed, no date |
+| SAP Joule naming the process and the schemas behind a KPI | Planned, not tried, no date |
+| Fixing safe changes on its own | Direction ([Vision](/docs/why/vision)) |
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, OneLake and Power BI are trademarks of the Microsoft group of companies. SAP and Joule are trademarks or
+registered trademarks of SAP SE in Germany and other countries.*
+
 ### Vision
 
 <!-- figure:vision-films -->

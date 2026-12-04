@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 575" width="1600" height="575" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Every number can be followed back, in seven steps from the decision to your data: the decision, the number in the report, the meaning of the KPI, the model, the checked links with rule and count, the yes kept as a file, and the rows in your Fabric.">
+<title>Every number can be followed back</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#0F6CBD"/></marker></defs>
+<rect width="1600" height="575" fill="#FFFFFF"/>
+<text x="48.0" y="66.0" font-size="32" font-weight="700" fill="#242424" text-anchor="start">Every number can be followed back</text>
+<text x="48.0" y="102.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">A validated decision is one you can trace: start at the decision and follow it, step by step, to the rows it stands on.</text>
+<rect x="48.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="146.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(112.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="6"/><circle cx="16" cy="16" r="1.5"/></g>
+<text x="146.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The decision</text>
+<text x="146.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">What you chose to do.</text>
+<text x="146.0" y="313.1" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">Review terms with four</text>
+<text x="146.0" y="331.9" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">customers.</text>
+<path d="M182.0,194.0 L328.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="266.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="364.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(330.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v24h24"/><rect x="9" y="16" width="4" height="8"/><rect x="16" y="10" width="4" height="14"/><rect x="23" y="13" width="4" height="11"/></g>
+<text x="364.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The number</text>
+<text x="364.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">The figure in the report.</text>
+<text x="364.0" y="313.1" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">Margin −3.1 % for one</text>
+<text x="364.0" y="331.9" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">customer.</text>
+<path d="M400.0,194.0 L546.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="484.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="582.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(548.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8c-3-2-7-3-12-3v20c5 0 9 1 12 3 3-2 7-3 12-3V5c-5 0-9 1-12 3z"/><path d="M16 8v20"/></g>
+<text x="582.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The meaning</text>
+<text x="582.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">The KPI as its owner wrote</text>
+<text x="582.0" y="307.1" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">it.</text>
+<text x="582.0" y="333.3" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">Margin per customer and</text>
+<text x="582.0" y="352.2" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">month.</text>
+<path d="M618.0,194.0 L764.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="702.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="800.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(766.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="24" r="4"/><circle cx="24" cy="24" r="4"/><circle cx="16" cy="8" r="4"/><path d="M10 21l4-9M22 21l-4-9M12 24h8"/></g>
+<text x="800.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The model</text>
+<text x="800.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">The measure and the joins</text>
+<text x="800.0" y="307.1" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">under it.</text>
+<text x="800.0" y="333.3" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">Invoice lines to invoices to</text>
+<text x="800.0" y="352.2" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">customers.</text>
+<path d="M836.0,194.0 L982.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="920.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="1018.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(984.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M13 19l6-6"/><path d="M11 15l-3 3a4.2 4.2 0 0 0 6 6l3-3"/><path d="M21 17l3-3a4.2 4.2 0 0 0-6-6l-3 3"/></g>
+<text x="1018.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The checked links</text>
+<text x="1018.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">The rule and the count for</text>
+<text x="1018.0" y="307.1" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">each link.</text>
+<text x="1018.0" y="333.3" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">0 of 48,210 lines without an</text>
+<text x="1018.0" y="352.2" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">invoice.</text>
+<path d="M1054.0,194.0 L1200.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="1138.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#F5F5F5"/>
+<circle cx="1236.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(1202.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h12l6 6v20H7z"/><path d="M19 3v6h6"/><path d="M11 15l2 2 4-4M11 23h10"/></g>
+<text x="1236.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">The yes</text>
+<text x="1236.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">What was accepted, and</text>
+<text x="1236.0" y="307.1" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">why, kept as a file.</text>
+<text x="1236.0" y="333.3" font-size="14" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">One gap noted: credit notes.</text>
+<path d="M1272.0,194.0 L1418.0,194.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<rect x="1356.0" y="140" width="196.0" height="251.09999999999997" rx="12" fill="#EAF5EE"/>
+<circle cx="1454.0" cy="194" r="34" fill="#FFFFFF"/><g transform="translate(1420.0,160.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="24" height="22" rx="2"/><path d="M4 12h24M4 19h24M13 5v22"/></g>
+<text x="1454.0" y="260.0" font-size="19" font-weight="700" fill="#242424" text-anchor="middle">Your data</text>
+<text x="1454.0" y="286.8" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">The rows in your Fabric,</text>
+<text x="1454.0" y="307.1" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">where the counts were</text>
+<text x="1454.0" y="327.3" font-size="15" font-weight="400" fill="#424242" text-anchor="middle">taken.</text>
+<text x="800.0" y="441.1" font-size="22" font-weight="700" fill="#242424" text-anchor="middle">Start at any decision and you reach the rows it stands on.</text>
+<text x="48.0" y="491.1" font-size="16" font-weight="400" fill="#424242" text-anchor="start">The rule and count of each link, the dry run and the review file work today and are run on synthetic data. The rows stay in your Fabric; the checks</text>
+<text x="48.0" y="514.1" font-size="16" font-weight="400" fill="#424242" text-anchor="start">return counts. Following a number back is done by reading these records; there is no single button for it yet.</text>
+<text x="1552.0" y="551.1" font-size="12.5" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent and not affiliated with Microsoft. The icons are our own. Examples use synthetic data.</text>
+</svg>
