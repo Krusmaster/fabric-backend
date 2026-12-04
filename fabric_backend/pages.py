@@ -1133,7 +1133,7 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
         s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         s = re.sub(r"\[([^\]]+)\]\(((?:https?://|/|mailto:|#)[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}"{NEW_TAB if m.group(2).startswith(DEMO_APP_URL) else ""}>{m.group(1)}</a>', s)
-        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,)])", r'<a href="\1">\1</a>', s)
+        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', s)   # DOCS4: not a closing ; : ! ?
         return s
 
     out, para, i = [], [], 0
