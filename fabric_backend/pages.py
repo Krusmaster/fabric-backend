@@ -2733,10 +2733,12 @@ def docs_page_html(path: str) -> str:
     first = re.search(r"<p>(.*?)</p>", re.sub(r"<video\b.*?</video>", "", body, flags=re.S), flags=re.S)   # W7: not a film's fallback
     desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
     desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
+    from . import answer_pages
+    if pg["group"] == answer_pages.GROUP and pg["depth"] == 2 and answer_pages.description(pg["md"]):
+        desc = answer_pages.description(pg["md"])                          # DISC: the question page's short answer
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""
     if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
-    from . import answer_pages
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 
