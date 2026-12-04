@@ -2467,8 +2467,8 @@ NEEDS_ALT = ("Start from what the business needs, as an hourglass: ten business 
 
 
 def needs_html(inner: str) -> str:
-    return _cj_figure("needs-hourglass", "Start from what the business needs, as a sketch", NEEDS, (1600, 1024),
-                      NEEDS_PORTRAIT, (620, 1983), NEEDS_ALT, inner, NEEDS_CAPTION)
+    return _cj_figure("needs-hourglass", "Start from what the business needs, as a sketch", NEEDS, (1600, 960),
+                      NEEDS_PORTRAIT, (620, 1803), NEEDS_ALT, inner, NEEDS_CAPTION)
 
 
 def value_flow_html(inner: str) -> str:
