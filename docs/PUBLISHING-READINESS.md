@@ -159,7 +159,7 @@ Only the points with something to do or to know are listed; the full row-by-row 
 | 5.2 Supportability: SLA and contact methods, linked from the workload page, aligned with the Marketplace listing | **gap** | no SLA; /support has a mail link only | write the support terms; link them from /support and the listing | founder (decision), then a Website round |
 | 99.9% uptime SLA (general requirement) | **gap** | as stage 0 | as stage 0 | founder |
 | 5.3 Service health page (optional) | gap | `/health` only | optional | — |
-| 2.6 BCDR (optional at Preview) | gap | no written plan | a plan in `docs/` | round |
+| 2.6 BCDR (optional at Preview) | plan written, untested | `docs/BCDR.md` (WL-C2, 4 Dec 2026): what runs where, the state and where it lives, what a container-app or region failure loses, the redeploy commands, backups and their gaps, recovery targets not yet rehearsed | the founder confirms the targets; one rehearsal (`--doctor`, `--backup`, a restore) | founder |
 
 ## Stage 4. Marketplace offer in Partner Center (needed at Preview for 1.3.1) [P1]–[P4]
 
@@ -173,7 +173,7 @@ Only the points with something to do or to know are listed; the full row-by-row 
 | Listing text: name ≤ 200, summary ≤ 100, description ≤ 5,000, getting started ≤ 3,000, privacy URL | gap (not drafted for Partner Center) | the Hub texts in `translations.json` are a start | draft the listing texts in the private repository | round (Opus/Fable) then founder |
 | Support and engineering contacts, public support URL | partly | https://krusgraph.com/support | founder names the contacts | founder |
 | Logo PNG 216×216 to 350×350, square | **gap** | `fabric_backend/static/icon-512.png` is 512×512 | export a 300×300 PNG of the mark | round |
-| 1–5 screenshots PNG 1280×720 with captions | **gap** | `docs/screenshots/` has site captures, none of the editor in Fabric at 1280×720 | capture the editor in Fabric at 1280×720 on synthetic data | founder (needs Fabric sign-in) |
+| 1–5 screenshots PNG 1280×720 with captions | **gap** (guide written) | `docs/screenshots/` has site captures, none of the editor in Fabric at 1280×720; `docs/WORKLOAD-SCREENSHOTS.md` (WL-D, 4 Dec 2026) gives the five shots on the synthetic shop sample, what must not show, the captions and how to get exactly 1280×720 | capture them as the guide says | founder (needs Fabric sign-in) |
 | 1–3 PDF documents | gap | none | a one-page PDF of /docs or /it | round |
 | Certification policies (general and 1000 SaaS) | unknown | `docs/MARKETPLACE-CERTIFICATION-NOTES.md` | Microsoft's offer certification decides | Microsoft |
 | Trial / entitlement in the product | met in code, off by default | `fabric_backend/entitlements.py:50` (`KRUSGRAPH_ENTITLEMENTS`), `:69` (upgrade link from `KRUSGRAPH_MARKETPLACE_OFFER_URL`); `docs/BILLING-MODEL.md` | set the offer URL in the server settings when the offer is live | founder |
