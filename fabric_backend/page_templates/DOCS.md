@@ -2880,7 +2880,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 - `plan_backend`: built, tested end to end on synthetic data.
 - `validate_plan`: built, tested end to end on synthetic data.
 - `review_plan`: built, tested end to end; reading a file back is unit-tested only.
-- `verify_build`: tried live.
+- `verify_build`: experimental.
 - Proposed fixes (`fixes=true`): unit-tested, not run against a live workspace.
 
 **More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Fix data issues](/docs/explore-and-check/fix-data-issues) and [Keep your review](/docs/explore-and-check/keep-your-review).
@@ -2901,7 +2901,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 
 **Status:**
 
-- `create_data_agent`: tested end to end as a dry run.
+- `create_data_agent`: experimental.
 - `requirements_draft`: experimental.
 - In Fabric, the Krusgraph item can build the data agent too, unpublished unless you tick Publish; Krusgraph for Fabric is in public preview.
 
@@ -2923,7 +2923,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 **Status:**
 
 - The dry run: built, the default of every creating tool. How far each creating tool has been tested is in the [tool table](/docs/reference/tools).
-- `verify_build`: tried live.
+- `verify_build`: experimental.
 
 **More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces) and [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
 
@@ -2948,7 +2948,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 - `validate_plan`: built, tested end to end on synthetic data.
 - `requirements_draft`: experimental.
 - `publish_catalog`: experimental.
-- `verify_build`: tried live.
+- `verify_build`: experimental.
 
 **More:** [Business first](/docs/why/business-first), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [Keep your review](/docs/explore-and-check/keep-your-review).
 
@@ -2998,7 +2998,7 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 
 - `lineage`: built, tested end to end on synthetic data.
 - `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
-- `verify_build`: tried live.
+- `verify_build`: experimental.
 - `compare_semantic_model`: experimental.
 - `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
 
