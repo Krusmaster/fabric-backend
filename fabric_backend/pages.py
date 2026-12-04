@@ -2471,6 +2471,34 @@ def needs_html(inner: str) -> str:
                       NEEDS_PORTRAIT, (620, 1803), NEEDS_ALT, inner, NEEDS_CAPTION)
 
 
+BUSINESS_FLOW = "business-flow.svg"
+BUSINESS_FLOW_PORTRAIT = "business-flow-portrait.svg"
+BUSINESS_FLOW_CAPTION = ("The business flow: need, requirement, check, decision, build, answers and watch, in three lanes: "
+                         "the business, Krusgraph on OneLake and Microsoft Fabric.")
+BUSINESS_FLOW_ALT = ("From a business need to an answer you can defend, as a swimlane: the business asks and decides, Krusgraph "
+                     "checks the data on OneLake, Microsoft Fabric holds what is built. The seven steps are listed in words "
+                     "under the sketch.")
+
+
+def business_flow_html(inner: str) -> str:
+    return _cj_figure("business-flow", "The business flow, as a sketch", BUSINESS_FLOW, (1600, 1409),
+                      BUSINESS_FLOW_PORTRAIT, (620, 1994), BUSINESS_FLOW_ALT, inner, BUSINESS_FLOW_CAPTION)
+
+
+ASSISTANT_FLOW = "assistant-business-flow.svg"
+ASSISTANT_FLOW_PORTRAIT = "assistant-business-flow-portrait.svg"
+ASSISTANT_FLOW_CAPTION = ("The business flow through an assistant: asked in Joule or Copilot, answered from checked data, "
+                          "with the gap from Microsoft Learn drawn as a dashed line.")
+ASSISTANT_FLOW_ALT = ("Asked in Joule or Copilot, answered from checked data, as a swimlane with four lanes: the business, "
+                      "the assistant, Krusgraph on OneLake and Microsoft Fabric. The step from Joule and Copilot to an agent "
+                      "built in Copilot Studio is marked as the gap. The steps are listed in words under the sketch.")
+
+
+def assistant_flow_html(inner: str) -> str:
+    return _cj_figure("assistant-business-flow", "The business flow through an assistant, as a sketch", ASSISTANT_FLOW,
+                      (1600, 1566), ASSISTANT_FLOW_PORTRAIT, (620, 2064), ASSISTANT_FLOW_ALT, inner, ASSISTANT_FLOW_CAPTION)
+
+
 def value_flow_html(inner: str) -> str:
     return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
                       (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
@@ -2516,6 +2544,7 @@ def docs_page_html(path: str) -> str:
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
+    figs["business-flow"] = business_flow_html                               # DOC-BIZ: need to answer, in swimlanes
     figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
     figs["value-flow"] = value_flow_html                                     # DOC-UC: business value
     figs["fabric-items"] = fabric_items_html                                 # DOC-UC: what Krusgraph builds
@@ -2535,6 +2564,7 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
     figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer

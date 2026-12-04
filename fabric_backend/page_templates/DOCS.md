@@ -201,6 +201,34 @@ files, other ERP systems and REST APIs, landed with Fabric's own tools; Krusgrap
 layer is the point: the needs above and the systems below keep changing, and the checked plan is what they share.
 <!-- /figure -->
 
+#### The business flow
+
+Who does what, from a need to an answer. The business owns the need, the requirement and the decision; Krusgraph does
+the checking in between.
+
+<!-- figure:business-flow -->
+Three lanes: the business, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+
+1. **Need.** A question that matters to the business, asked by the person who owns the answer: "Why did margin per
+   customer fall in Q3?" You have a question worth answering.
+2. **Requirement.** The KPI in plain words: what it means, who owns it and which number it must match, for example
+   margin per customer and month, owned by the CFO, matching the ledger. You have a KPI with an owner.
+3. **Check against the data.** Krusgraph matches each KPI to tables, as answerable, a trap or missing, and counts the
+   keys and links on your rows: the actual delivery date is not loaded yet, and one link would double revenue. You
+   have a list of what holds and what is missing. Matching KPI requests to tables is a draft today; counting keys and
+   links is built.
+4. **Decision.** The owner reads the dry run and says yes to names, gaps and what gets built. You have a decision on
+   record.
+5. **Build.** The semantic model, report, ontology and data agent are created from the checked plan in your
+   workspace. The semantic model, report and ontology are created live on synthetic data; the data agent is
+   experimental.
+6. **Answers.** In Power BI, Copilot or Teams, each number traced back to its tables and the check behind it. You have
+   a number you can defend. Asking through Copilot or Teams has not yet been tried with Krusgraph.
+7. **Watch.** A drift monitor notebook re-counts keys and links, so a change shows up before the board meeting does.
+   It is created live on synthetic data, with its schedule off until you turn it on. New questions start the next
+   round.
+<!-- /figure -->
+
 #### Architecture
 
 <!-- figure:value-flow -->
@@ -498,6 +526,32 @@ route from Joule to Krusgraph. To connect a client that is tested today, see [Co
 <!-- figure:cj-film -->
 Film: [Copilot Studio, Joule and Krusgraph](/static/media/krusgraph-cj-route.mp4), about 105 seconds, with drawn screens.
 Made with AI.
+<!-- /figure -->
+
+#### The business flow through an assistant
+
+What the route means for the person who asks, step by step, with the margin example from
+[Business value](/docs/why/business-value).
+
+<!-- figure:assistant-business-flow -->
+Four lanes: the business, the assistant, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+
+1. **Ask.** A question in Teams, Microsoft 365 Copilot or SAP Joule, in the user's own words: "Why did margin per
+   customer fall in Q3?"
+2. **Route.** Joule and Microsoft 365 Copilot talk to each other: a managed SAP and Microsoft integration, described on
+   Microsoft Learn.
+3. **The gap.** Microsoft Learn says agents built in Copilot Studio aren't routed through that integration, and
+   Agent2Agent between Joule and Copilot Studio agents is not confirmed. The sketch draws this step as a dashed line.
+4. **Agent.** An agent built in Copilot Studio calls the Krusgraph MCP server with the user's own sign-in. Supported by
+   Copilot Studio; not yet tried with Krusgraph.
+5. **Check against the data.** Krusgraph counts keys and links on the rows the user may read and names what is
+   missing: one link would double revenue, and the delivery date is not loaded.
+6. **Decision and build.** The user reads the dry run in the chat and says yes, or no. The semantic model, report and
+   data agent are then created in the user's workspace.
+7. **Answer.** The answer goes back the same way, each number traced to its tables.
+
+The check, the yes and the build are tested end to end with other MCP clients on synthetic data. The steps before them
+are Microsoft's and SAP's.
 <!-- /figure -->
 
 #### The route, step by step
