@@ -173,9 +173,17 @@ def _vars() -> dict[str, str]:
         **{f"STATUS_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         **{f"SHORT_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         # the sources with their status, as the hub and the docs' "Why" section give it (tool_status.SOURCES)
+        # DOCS2: the tools the hosted server's tools/list holds by default (tool_listing.DEFAULT, SM4), for the tool table
+        "DEFAULT_TOOL_COUNT": str(len(_default_tools())), "DEFAULT_TOOLS": ", ".join(f"`{n}`" for n in _default_tools()),
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _default_tools() -> tuple[str, ...]:
+    """DOCS2: the default tools/list of the hosted server (SM4); the others answer when called by name."""
+    from .tool_listing import default_names
+    return default_names()
 
 
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
@@ -2725,10 +2733,12 @@ def docs_page_html(path: str) -> str:
     first = re.search(r"<p>(.*?)</p>", re.sub(r"<video\b.*?</video>", "", body, flags=re.S), flags=re.S)   # W7: not a film's fallback
     desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
     desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
+    from . import answer_pages
+    if pg["group"] == answer_pages.GROUP and pg["depth"] == 2 and answer_pages.description(pg["md"]):
+        desc = answer_pages.description(pg["md"])                          # DISC: the question page's short answer
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""
     if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
-    from . import answer_pages
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 
