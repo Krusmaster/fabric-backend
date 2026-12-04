@@ -8,5 +8,6 @@ build/
 .entra-secret
 deploy/krusgraph.json
 deploy/registration-backup-*.json
+deploy/table-backup-*/
 azure-result.json
 node_modules/

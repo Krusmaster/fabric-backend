@@ -98,7 +98,7 @@ The permissions the Krusgraph app asks for, and why each one, are listed on
 | Privacy review | Not done |
 | Conditional Access | Not tested |
 | Data processing agreement | A project draft exists; the legal text is to be written with a lawyer |
-| Business continuity and disaster recovery plan | Not written; no RTO or RPO |
+| Business continuity and disaster recovery plan | Written ([BCDR plan]({{GITHUB}}/blob/main/docs/BCDR.md)); recovery times are proposed targets, not measurements. A rehearsal is described in [BCDR-REHEARSAL.md]({{GITHUB}}/blob/main/docs/BCDR-REHEARSAL.md), not yet run |
 | Service level agreement | None. Support by email, best effort, one person |
 
 ## Standards
@@ -148,7 +148,7 @@ writing.
 | 14 | Logging and monitoring? | Today, partly | Content-free usage and route logs and a health endpoint; alerting is written down but not yet switched on |
 | 15 | Log retention? | Open | A setting from 30 to 730 days; the live value is on [For your IT department](/it#stored) |
 | 16 | Backups? | Today, partly | Your state lives in your Fabric, not with us. The service is rebuilt from the public repository with one script |
-| 17 | Business continuity and disaster recovery? | Planned | No written plan, RTO or RPO yet |
+| 17 | Business continuity and disaster recovery? | Today, partly | A written [plan]({{GITHUB}}/blob/main/docs/BCDR.md) with proposed RTO and RPO targets, not measurements; a rehearsal in a second region is described and not yet run |
 | 18 | Incident response? | Today, partly | A reporting address, a [disclosure policy](/security), security.txt and a written [incident process]({{GITHUB}}/blob/main/docs/INCIDENT-RESPONSE.md); the time to notify customers is a proposal, not yet confirmed |
 | 19 | Breach notification to customers? | Open | To be set in the data processing agreement (channel and time limit) |
 | 20 | Vulnerability management? | Today | Pinned dependencies, a weekly audit of them, Dependabot, an SBOM on every push |
