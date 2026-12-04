@@ -1,5 +1,22 @@
 # Krusgraph finds the keys and relationships of your Microsoft Fabric tables and checks them against the rows; this repository is the Krusgraph source
 
+**At a glance** (for people and agents arriving from a search)
+
+- **What it is**: an MCP server for Microsoft Fabric. It reads the tables of a lakehouse, warehouse or SQL database,
+  proposes keys and relationships by fixed rules (each with the rule behind it), checks them against the rows, and from
+  that checked plan builds Fabric items: an API for GraphQL, a Power BI semantic model and report, a Fabric IQ ontology,
+  silver and gold notebooks with a pipeline, and a data agent. Creating tools answer with a dry run first and change
+  Fabric only with `dry_run=false`. Independent; not affiliated with Microsoft.
+- **Who it is for**: data engineers, BI developers and analysts whose data is in Microsoft Fabric (SAP tables
+  included), and the AI assistants they work with.
+- **How to connect**: add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
+  Code, Cursor or another MCP client, then sign in with your Microsoft work account; every call runs with your own
+  Fabric permissions. Start with the `start` tool, or say "start Krusgraph". No Fabric at hand:
+  [krusgraph.com/check](https://krusgraph.com/check) runs in the browser.
+<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->
+- **Status of the default tools**: Tested end to end: `plan_backend`, `validate_plan`, `review_plan`, `lineage`, `describe_backend`, `query_graphql`; Tested end to end as a dry run: `create_data_agent`; Tested end to end as an update in place: `create_backend`; Tried live: `start`, `create_pipeline`, `create_semantic_model`, `create_report`, `create_ontology`, `verify_build`; Experimental: `requirements_draft`, `publish_catalog`.
+<!-- glance-status:end -->
+
 The package is called `fabric-backend`: the engine, the MCP server, the website and the deployment of [Krusgraph](https://krusgraph.com), open source under the MIT licence.
 
 **See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.**

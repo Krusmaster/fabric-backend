@@ -10,6 +10,36 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
+**Start here: pick your role**
+
+Three short ways into these docs. Read each list in order; each line says what the page gives you.
+
+**Business owner**
+
+1. [Business first](/docs/why/business-first): the business need, and who does what above and under the Fabric hood.
+2. [Business value](/docs/why/business-value): the flow from a business question to a number you can check.
+3. [The guided demo](/check?example=sample&guide=1): the path on a synthetic shop in your browser, with no account.
+4. [What you can ask](/docs/get-started/what-you-can-ask): one example question per tool, in the order a first session goes.
+5. [From question to decision](/docs/get-started/from-question-to-decision): one question followed from Claude to Power BI, with the status of each step.
+
+**IT or platform owner**
+
+1. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric): how Krusgraph for Fabric (public preview) reaches your tenant, and what your administrator does once.
+2. [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words): every call runs as the signed-in person, with that person's own Fabric rights.
+3. [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission the Entra app asks for, and what uses it.
+4. [Network hosts](/docs/krusgraph-for-fabric/network-hosts): the hosts to allow on port 443 when outbound traffic is filtered.
+5. [Security and data](/trust): what passes through, what is stored and where, and the gaps named as gaps.
+6. [Business continuity and disaster recovery]({{GITHUB}}/blob/main/docs/BCDR.md): the plan for the hosted service, written and not yet rehearsed.
+
+**Data engineer**
+
+1. [The short version](/docs/concepts/the-short-version): from your tables to a checked plan, a dry run, your yes and what was built.
+2. [How relationships are inferred](/docs/concepts/how-relationships-are-inferred): the named rules behind every key and link, and what is never guessed.
+3. [Review, check, then create](/docs/explore-and-check/review-check-then-create): read the plan, count it against the rows, then create after a dry run.
+4. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces): the API, views, semantic model, ontology and data agent from one plan.
+5. [Keep your review](/docs/explore-and-check/keep-your-review): the plan, your decisions and the checks as one file for your repository.
+6. [Tool reference](/docs/reference): each tool, what it reads, returns or changes, and its test status.
+
 {{WHICH_KRUSGRAPH}}
 
 <!-- figure:overview-film -->
@@ -912,6 +942,103 @@ Here is one example per tool. They are in the order a first session usually goes
 3. *"Check that plan against the data: are the keys unique and do the references hold?"* (`validate_plan`)
 4. *"Which columns look like they should point at another table but are in no relationship?"* (`suggest_relationships`)
 5. *"Write the data dictionary for schema shop."* (`data_dictionary`; `dbt_schema` when the team tests with dbt)
+
+### From question to decision
+
+**One business question, followed from Claude to a number in Power BI and back to the rows.** The question is
+*"Which customers are we losing money on?"*, the one on [Business value](/docs/why/business-value). The data is the
+synthetic shop sample: seven tables (customers, categories, products, addresses, orders, order_items and audit_log)
+and no real names. Each step gives its status in the words of the [tool table](/docs/reference/tools).
+
+The honest end first. The shop records what it sells (a quantity on each order line and a list price on each product),
+not what it pays for what it sells. So {{PRODUCT}} can make "how much did each customer buy?" a number you can check,
+but "losing money" needs a purchase price the shop does not have, and {{PRODUCT}} does not guess one.
+
+#### 1. Ask in Claude
+
+[Connect](/docs/get-started/connect) {{PRODUCT}} and type `start Krusgraph`. With no Fabric data of your own, type
+*Show me on the synthetic shop sample* (`start` with `sample=true`). {{PRODUCT}} does not answer the question in one
+call: it first makes sure the tables behind it join the way the answer assumes. On the sample, no Fabric is read and
+nothing is created.
+
+*Status:* `start` is experimental; its five steps ran live on 26 November 2026.
+
+#### 2. Your data: the workspace, the source and the schema
+
+On your own data, `start` lists the workspaces you can see, then the lakehouses, warehouses and mirrored databases,
+then the schemas with their table counts. On the sample this step is skipped.
+
+*Status:* reads only. `list_workspaces` and `list_sources` are available.
+
+#### 3. Check: the map, the rows and the totals that double
+
+- **The map.** 7 tables, 6 with a key, 6 relationships. Each relationship comes from rule R1 (the column is named
+  after the table it points at). `audit_log` has no key and is reported, not given one.
+- **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
+- **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
+  joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
+  bought is quantity × list price on each line, summed per customer, not a sum of `list_price` after the join.
+
+*Status:* `plan_backend` and `validate_plan` are available. More: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred),
+[Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
+
+#### 4. Decide: what needs a person
+
+`orders.ship_to_id` is named after no table, so no naming rule linked it. The check counted it: 60 of 60 values are
+found in `addresses.address_id`, and the next candidate, `customers`, has 35 of 60. You accept or reject the link;
+{{PRODUCT}} does not decide it. For this question the customer is `orders.customer_id`; `ship_to_id` is where an order
+went.
+
+*Status:* `review_plan` is available and keeps each decision with its reason as a file; reading the file back is
+unit-tested only. More: [Keep your review](/docs/explore-and-check/keep-your-review).
+
+#### 5. Dry run: what would be built
+
+The dry run names what it would build and creates nothing: `shop_pipeline` (silver and gold notebooks and a pipeline
+that runs them, then the check), `shop_model` (a Power BI semantic model in Direct Lake mode, 7 tables, 6
+relationships), `shop_report`, and, if you choose them, `shop_api`, `shop_ontology` and `shop_agent`.
+
+*Status:* reads only; the dry runs create nothing.
+
+#### 6. Create, only on your confirmation
+
+On the sample nothing can be created: the step says so and offers to start on your own data. On your own data,
+{{PRODUCT}} creates only after the dry run and a second confirmation that names each item, with your own Fabric
+permissions, and it deletes nothing.
+
+*Status:* `create_pipeline`, `create_semantic_model` and `create_report` are available, each created live on
+synthetic data; `create_data_agent` is experimental. More: [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces),
+[Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words).
+
+#### 7. The number in Power BI
+
+`create_report` draws one page from the model's own measures and columns: row counts, a chart by month, a bar chart
+by the most-referenced dimension, and a table sorted by a measure with a total row. A plain sum of a header amount
+copied onto lines is never drawn, and `left_out` says why. On the shop, the numbers say what each customer bought.
+None of them is a margin.
+
+*Status:* available. The page with visuals was created in Fabric on 7 November 2026; its current look is checked
+against Microsoft's published report schemas and has not run live.
+
+#### 8. Trace it back
+
+- **`verify_build`** reads each item back and compares it with its dry run, by rules, not by AI. It counts each card
+  of the report again from the rows with one SQL statement and puts that count beside the model's own number. What it
+  could not read it marks as not checked, never as verified.
+- **`lineage`** lists what builds on a table: APIs, semantic models and views, and data agents marked as not certain.
+- **The review file** from step 4 says which decisions the number rests on, each with its reason.
+
+*Status:* `verify_build` is experimental; `lineage` is available. More: [Review, check, then create](/docs/explore-and-check/review-check-then-create).
+
+#### 9. The decision
+
+A person decides. With the shop as it is, you can decide on what each customer bought, on numbers whose keys and links
+were counted. You cannot yet decide which customers you lose money on, because the data holds no purchase price. Add a
+table with the purchase price per product to the lakehouse and run `start` again: the plan links it by the same rules, or you
+confirm the link, and the check counts it like the others. That run is not shown on the sample.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or Anthropic. Microsoft,
+Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies. Claude is a trademark of Anthropic.*
 
 ### First-time errors
 
@@ -2525,6 +2652,10 @@ below and the server's instructions.
 
 ### Tools
 
+Your MCP client may list fewer tools than this table: by default the hosted server lists only the
+{{DEFAULT_TOOL_COUNT}} tools of the guided path ({{DEFAULT_TOOLS}}), and every other tool here is still registered,
+answers when it is called by name, and is listed when the operator sets `KRUSGRAPH_ADVANCED_TOOLS=1`.
+
 All tools take the workspace by id or display name. `schema` defaults to `dbo`; `keys` overrides a table's key
 (`{"order_items": ["order_id", "line_no"]}`), `confirmed` adds relationships the rules did not make
 (`[{"source": "orders", "source_cols": ["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}]`),
@@ -2863,7 +2994,9 @@ first ones a new user meets.
 
 ## Answers
 
-Short answers to questions people ask about tables in Microsoft Fabric. Each page answers one question, shows it on a small synthetic example with the SQL, and says what {{PRODUCT}} does about it. The numbers on these pages come from running that SQL on the synthetic rows shown (in SQLite, in the repository's tests), not from a Fabric workspace.
+Short answers to questions people ask about tables, Power BI and Microsoft Fabric, one question per page, with the steps and how far each part has been tested.
+
+Each page answers its question in a short answer first, then shows it on a small synthetic example with the SQL or lists the steps, says what {{PRODUCT}} does about it and how far each part has been tested, and links to the longer pages. The numbers on these pages come from running that SQL on the synthetic rows shown (in SQLite, in the repository's tests), not from a Fabric workspace.
 
 ### {{PRODUCT}} in brief
 
@@ -3002,3 +3135,171 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 <!-- figure:docs-film-under-the-hood -->
 **Under the hood: a call from Claude.** In 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step. [Film](/static/media/krusgraph-docs-under-the-hood.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
+
+### How do I build a Power BI semantic model from SAP tables in Fabric?
+
+**Short answer:** get the keys and relationships right before the model. Every SAP key starts with the client `MANDT`, and column names such as `VBELN` do not say which document they hold, so name rules alone do not link SAP tables. Plan the links from a list of known SAP keys, count them against the rows, keep header amounts such as `VBAK.NETWR` on the header table, then build the Direct Lake model from that plan.
+
+**Steps:**
+
+1. Land the SAP tables in a lakehouse, mirrored or extracted, with their raw names (`VBAK`, `vbak` or `sap_vbak`).
+2. Plan the keys and relationships. For the order-to-cash tables (`VBAK`, `VBAP`, `LIKP`, `LIPS`, `VBRK`, `VBRP`, `KNA1` and others) the keys include `MANDT` and the links come from the SAP pack, each with the rule `SAP pack` and a public SAP source. `VBFA` is listed, not applied, because the document flow is many-to-many.
+3. Count the plan against the rows: unique keys, no NULL keys, no references without a match, and the header amounts a join to the items would repeat (`VBAK.NETWR` on every `VBAP` row).
+4. Decide. A customised Z table gets no key from the pack; you give it in the review.
+5. Build the semantic model from the checked plan, after its dry run, and a report on it.
+
+**With {{PRODUCT}}:** `plan_backend` makes the plan, `validate_plan` counts it and lists the repeated header amounts, and `create_semantic_model` answers with a dry run of the Direct Lake model before it creates anything; the sum of a header amount sits on the header table. `create_report` then draws one page from the model's own measures. Start Krusgraph walks the same path step by step.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
+- `create_report`: built, created live on synthetic data.
+- The SAP pack: draft rules, tested on synthetic SAP-shaped data only; it has not been run on an SAP extract or against an SAP system, and other naming than the raw table names is not recognised yet.
+
+**More:** [SAP on Fabric](/docs/concepts/sap-on-fabric), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), the article [From SAP tables to a Power BI report in Fabric](/blog/sap-tables-to-power-bi-report) and [the SAP page](/sap).
+
+### How do I check my lakehouse relationships before building a report?
+
+**Short answer:** count them against the rows. Each key must be unique and never NULL, each reference must find its row, and no header amount may repeat on its line rows. A check that passes shows the data agrees with the relationships today; a person still decides whether each one means the right thing.
+
+**Steps:**
+
+1. Propose the keys and relationships from the table and column names, each with the rule that made it. Columns that could point at two tables are reported, not guessed.
+2. Correct what is wrong: a key with `keys`, a missing relationship with `confirmed`.
+3. Count: duplicate and NULL key values, references with no matching row (orphans), and header amounts a join would repeat. The answer is counts, never row values.
+4. For each finding, decide what to do. `fixes=true` proposes one fix per finding and applies nothing.
+5. Keep the review, your decisions and the counts as one file, so the next report starts from them.
+6. Build the report only then, and read back what was built.
+
+**With {{PRODUCT}}:** `plan_backend` proposes, `validate_plan` counts (up to 60 keys and relationships per call by default), `review_plan` keeps the file and `verify_build` reads the built items back. In Fabric, the Krusgraph item (public preview) does the same review and check by clicks.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `review_plan`: built, tested end to end; reading a file back is unit-tested only.
+- `verify_build`: experimental.
+- Proposed fixes (`fixes=true`): unit-tested, not run against a live workspace.
+
+**More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Fix data issues](/docs/explore-and-check/fix-data-issues) and [Keep your review](/docs/explore-and-check/keep-your-review).
+
+### How do I create a Fabric data agent from my tables?
+
+**Short answer:** a Fabric data agent answers questions from its instructions, its data source and example queries. Give it joins that were checked: plan the keys and relationships, count them against the rows, then write the plan into the agent's instructions and examples, and create it after a dry run.
+
+**Steps:**
+
+1. Plan the keys and relationships of the tables the agent should answer from.
+2. Count the plan against the rows, so the agent is told which joins are safe and which header amounts must not be summed over lines.
+3. For SAP order-to-cash data, paste the business questions you have and see which the checked data answers. Each answerable one gets a T-SQL query that can go into the agent as an example.
+4. Ask for the data agent. The dry run shows the instructions, the example questions with T-SQL, their sizes against the documented limits and the REST calls. Nothing is created yet.
+5. Say yes, and the agent is created or updated in your workspace.
+
+**With {{PRODUCT}}:** `create_data_agent` writes the instructions (business names, safe and unsafe joins, amounts not to sum over lines) and the examples from the plan; only joins `validate=true` counted are called safe. Columns that look like personal data are left out unless you ask for them. `requirements_draft` matches the pasted questions. It needs the delegated permission `Item.ReadWrite.All`; without it the answer names the missing permission, and the dry run still works. The agent is Fabric's own item, and Fabric's AI answers there.
+
+**Status:**
+
+- `create_data_agent`: experimental.
+- `requirements_draft`: experimental.
+- In Fabric, the Krusgraph item can build the data agent too, unpublished unless you tick Publish; Krusgraph for Fabric is in public preview.
+
+**More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Next steps with other workloads](/docs/krusgraph-for-fabric/next-steps-with-other-workloads) and the [tool table](/docs/reference/tools).
+
+### What is a dry run in Krusgraph?
+
+**Short answer:** a dry run is the answer a creating tool gives before it changes anything: what it would create or update in Fabric, with the names, the definitions and the REST calls. Fabric changes only when you say yes and the same tool is called again with `dry_run=false`. No tool deletes an item.
+
+**Steps:**
+
+1. Ask for something to be built, such as a semantic model, a report or an API for GraphQL. The tool answers with its dry run, because `dry_run=true` is the default.
+2. Read it: whether an item of that name exists and would be updated, or would be created, and what changes in it.
+3. Say yes. The tool is called again with `dry_run=false` and writes. Start Krusgraph asks once more for the names before it creates.
+4. Afterwards, read back what was built and compare it with the dry run.
+
+**With {{PRODUCT}}:** every creating tool works this way (`create_backend`, `create_semantic_model`, `create_report`, `create_ontology`, `create_pipeline`, `create_data_agent`, `publish_catalog` and the others in the tool table). An update that would drop relationships an API has writes nothing and lists them; a report of the same name is left as it is. A dry run can also state that the build would be of little use yet and which step comes first. `verify_build` compares the built items with their dry runs, by rules, not by AI. In Fabric, the Krusgraph item shows one dry-run card per output before Create.
+
+**Status:**
+
+- The dry run: built, the default of every creating tool. How far each creating tool has been tested is in the [tool table](/docs/reference/tools).
+- `verify_build`: experimental.
+
+**More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces) and [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
+
+### How do I give business users trustworthy numbers in Fabric?
+
+**Short answer:** build every number on links that were counted against the rows, sum each amount at its own level, and keep who decided what. Then build the semantic model, the report and the data agent from that one checked plan, so their numbers agree and each can be traced back to its tables.
+
+**Steps:**
+
+1. Start from the business question, in the business's words, and see which tables and fields answer it.
+2. Plan the keys and relationships, each with the rule behind it.
+3. Count the plan against the rows, including the header amounts a join would repeat (the total that doubles).
+4. Let the person who owns the answer accept or reject each key and relationship, and keep those decisions with the counts.
+5. Build the model, the report and the data agent from the same plan, each after a dry run and a yes.
+6. Read back what was built, and run the check again when the source changes.
+
+**With {{PRODUCT}}:** `requirements_draft` (SAP order-to-cash), `plan_backend`, `validate_plan`, `review_plan`, the creating tools and `verify_build`, in that order; Start Krusgraph guides through them. `publish_catalog` can write each data product's OneLake catalog entry with the row-check evidence, in a workspace the operator allows. The [Business first](/docs/why/business-first) page describes the goal and what still needs a platform owner today. No customer measurements exist yet; the examples run on synthetic data.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `requirements_draft`: experimental.
+- `publish_catalog`: experimental.
+- `verify_build`: experimental.
+
+**More:** [Business first](/docs/why/business-first), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [Keep your review](/docs/explore-and-check/keep-your-review).
+
+### How do I find tables that should join but have no foreign keys?
+
+**Short answer:** propose candidates from the column names, then count the values: how many distinct values of a column are found in another table's key. A high share makes a candidate, not a proof; a person confirms the relationship before anything is built on it.
+
+**Steps:**
+
+1. Let the name rules propose what they can (`customer_id` in `orders` points at `customers`); declared foreign keys, where a warehouse has them, win.
+2. For the columns the names left unlinked, count values against the candidate key.
+3. Add the relationship you accept as a `confirmed` entry, and count it with the rest.
+
+A synthetic example, with the `customers` and `orders` tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse): of the 3 distinct `customer_id` values in `orders`, 2 are found in `customers`.
+
+```sql
+SELECT COUNT(DISTINCT o.customer_id) AS distinct_values, COUNT(DISTINCT c.customer_id) AS found
+FROM orders AS o
+LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
+```
+
+**With {{PRODUCT}}:** `plan_backend` applies the name rules and, with rule R5, counts code and role columns the names left unlinked against the rows. `suggest_relationships` ranks the columns that could point at another table's key and counts the top ones against the data, each with a ready `confirmed` entry; it suggests only. `join_path` shows how two tables connect, with the T-SQL. On the hosted server, `suggest_relationships` and `join_path` are not in the default tool list; the local server has them.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `suggest_relationships`: built, tested end to end on synthetic data.
+- `join_path`: built, tested end to end on synthetic data.
+
+**More:** [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and [Review, check, then create](/docs/explore-and-check/review-check-then-create).
+
+### How do I keep a semantic model correct when the source changes?
+
+**Short answer:** rebuild it from the plan rather than editing it by hand, and compare it with today's tables whenever they change. Find what a change reaches, count the plan against the rows again, and update the model only after a dry run shows what would change.
+
+**Steps:**
+
+1. Before a change, see which semantic models, APIs, views and data agents build on the table.
+2. After the change, plan again and count the plan against the rows. A kept review file marks the checks on changed tables stale.
+3. Read the model back and compare it with a dry run built from today's tables.
+4. Update the model in place after its dry run. An update replaces the model's definition, so tables, relationships and measures added outside the plan leave it.
+5. To catch changes you did not hear about, compare the plan every night.
+
+**With {{PRODUCT}}:** `lineage` shows what a change reaches, `validate_plan` and `review_plan` (with `previous`) count and compare, `verify_build` reads the model back, and `create_semantic_model` updates it after a dry run. `compare_semantic_model` checks a model you already have against the plan, and `create_drift_monitor` makes a nightly notebook and pipeline that compare the plan with the last one; both are not in the hosted server's default tool list.
+
+**Status:**
+
+- `lineage`: built, tested end to end on synthetic data.
+- `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
+- `verify_build`: experimental.
+- `compare_semantic_model`: experimental.
+- `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
+
+**More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Keep your review](/docs/explore-and-check/keep-your-review) and the [tool table](/docs/reference/tools).

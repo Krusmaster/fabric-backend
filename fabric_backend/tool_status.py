@@ -432,6 +432,23 @@ def readme_status_md() -> str:
     return "\n".join([README_BEGIN, *rows, README_END])
 
 
+GLANCE_BEGIN = "<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->"
+GLANCE_END = "<!-- glance-status:end -->"
+
+
+def readme_glance_md() -> str:
+    """AGT2: the status line on the README's first screen: the tools of the default listing (tool_listing.DEFAULT), grouped
+    by their status word in the order of WORDS. tests/test_agt2_machine_discovery.py checks that README.md carries
+    exactly this block."""
+    from .tool_listing import DEFAULT
+    groups: dict[str, list[str]] = {}
+    for name in DEFAULT:
+        groups.setdefault(word(name), []).append(f"`{name}`")
+    rank = lambda w: (next((i for i, x in enumerate(WORDS) if w.startswith(x)), len(WORDS)), w)
+    line = "; ".join(f"{w}: {', '.join(groups[w])}" for w in sorted(groups, key=rank))
+    return "\n".join([GLANCE_BEGIN, f"- **Status of the default tools**: {line}.", GLANCE_END])
+
+
 def _listed(names) -> str:
     names = list(names)
     return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
