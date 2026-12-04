@@ -258,8 +258,9 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
 
 # DOC-UC and DOC-ID (4 December 2026): the Business value and Intent-driven design pages and their sketches.
 @pytest.mark.parametrize("path,figs", [
-    ("/docs/why/business-value", ("needs-hourglass", "value-flow", "fabric-items")),
+    ("/docs/why/business-value", ("needs-hourglass", "business-flow", "value-flow", "fabric-items")),
     ("/docs/concepts/intent-driven-design", ("intent-flow",)),
+    ("/docs/get-started/copilot-studio-joule-and-krusgraph", ("assistant-business-flow",)),
 ])
 def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch):
     from starlette.testclient import TestClient
@@ -277,4 +278,9 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
                 for phrase in ("partner", "certified", "endorsed", "price", "cost", "proven", "nothing leaves fabric",
                                "never reads rows", "safer", "maker"):
                     assert phrase not in low, (name, phrase)
-        assert ("claims no saving" in r.text) if "business-value" in path else ('id="on-the-roadmap"' in r.text)
+        if "business-value" in path:
+            assert "claims no saving" in r.text
+        elif "joule" in path:
+            assert "not yet tried with Krusgraph" in r.text and "The gap" in c.get("/static/assistant-business-flow.svg").text
+        else:
+            assert 'id="on-the-roadmap"' in r.text
