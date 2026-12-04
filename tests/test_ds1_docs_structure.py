@@ -261,6 +261,8 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
     ("/docs/why/business-value", ("needs-hourglass", "business-flow", "value-flow", "fabric-items")),
     ("/docs/concepts/intent-driven-design", ("intent-flow",)),
     ("/docs/get-started/copilot-studio-joule-and-krusgraph", ("assistant-business-flow",)),
+    ("/docs/concepts/business-process-solutions-and-krusgraph", ("bps-business-flow",)),
+    ("/docs/build-from-a-plan/measure-killer-and-krusgraph", ("mk-business-flow",)),
 ])
 def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch):
     from starlette.testclient import TestClient
@@ -282,5 +284,5 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
             assert "claims no saving" in r.text
         elif "joule" in path:
             assert "not yet tried with Krusgraph" in r.text and "The gap" in c.get("/static/assistant-business-flow.svg").text
-        else:
+        elif "intent-driven" in path:
             assert 'id="on-the-roadmap"' in r.text

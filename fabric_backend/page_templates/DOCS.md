@@ -1201,6 +1201,28 @@ What you get from using both:
 - **One plan, several Fabric items.** A semantic model, a report, an ontology, views and more, built from the plan you
   approved, each after a dry run.
 
+#### The business flow
+
+Who does what when a question spans the standard content and everything around it.
+
+<!-- figure:bps-business-flow -->
+Four lanes: the business, Business Process Solutions, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+
+1. **Need.** Margin per customer, including what the standard content does not hold, such as the delivery dates that
+   were agreed with each customer.
+2. **Standard content.** Business Process Solutions lands SAP finance, sales and procurement in Fabric, with data
+   models, semantic models and reports. For its standard areas, start with what it ships.
+3. **What is outside it.** The business names the rest: a custom SAP table, the CRM, an Excel list someone keeps.
+4. **Check against the data.** Krusgraph proposes the keys and links between the standard tables and the rest by rule
+   and counts them on the rows, for example three CRM accounts that match no SAP customer.
+5. **Decision.** The owner reads the dry run and says yes to each link, or no.
+6. **Build.** A semantic model, a report and an ontology for what was added, next to the standard content.
+7. **Answers.** The standard reports and the added view side by side, each number traced to its tables.
+
+Business Process Solutions is Microsoft's product, as Microsoft Learn describes it. Krusgraph has not yet been run on
+its output; the check and the build are tested on synthetic SAP data.
+<!-- /figure -->
+
 #### How they could fit together
 
 Business Process Solutions brings SAP data into Fabric and ships standard data models, semantic models and Power BI
@@ -1948,6 +1970,26 @@ What you get from using both:
 
 They barely overlap. Krusgraph has no idea which measures your reports use, and Measure Killer does not propose keys or
 count links against the rows.
+
+#### The business flow
+
+Who does what, from a KPI to a model that still adds up and stays lean months later.
+
+<!-- figure:mk-business-flow -->
+Four lanes: the business, Krusgraph on OneLake, Microsoft Fabric and Measure Killer. Seven steps:
+
+1. **Need.** A KPI for the Monday meeting: freight per order and month.
+2. **Check before the model.** Krusgraph counts the keys and links on the rows and flags that freight, stored on the
+   order, would count three times if joined to the order lines.
+3. **Decision.** The owner reads the dry run and says yes: freight at order level.
+4. **Build.** A semantic model and a first report, built from the plan. Created live in Fabric on synthetic data.
+5. **Use.** Reports pile up, and a measure gets added for every new question.
+6. **Clean up.** Measure Killer shows which measures and columns are still used, as its own documentation describes.
+7. **Explain later.** Each key and link keeps its rule, its count and who said yes, so the model can still be
+   explained. The next KPI starts the next round.
+
+Krusgraph does not connect to Measure Killer: one works before the model, the other after it.
+<!-- /figure -->
 
 #### How they fit together
 
