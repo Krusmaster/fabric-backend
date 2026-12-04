@@ -167,7 +167,8 @@ def test_the_groups_hold_the_pages_asked_for():
     assert by("Why") == ["Why choose Krusgraph", "Business value", "Business first", "Vision"]   # DOC-UC, DOC-BF
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
     assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
-                                                           "What you can ask", "First-time errors", "Videos"]
+                                                           "What you can ask", "From question to decision",   # DOCS2
+                                                           "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
     assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources", "SAP on Fabric",
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
