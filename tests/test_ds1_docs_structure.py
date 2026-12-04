@@ -164,7 +164,7 @@ def test_the_menu_has_six_groups_in_order(client):
 def test_the_groups_hold_the_pages_asked_for():
     ps = pages.docs_pages()
     by = lambda g: [x["title"] for x in ps if x["group"] == g and x["depth"] == 2]
-    assert by("Why") == ["Why choose Krusgraph", "Vision"]
+    assert by("Why") == ["Why choose Krusgraph", "Business value", "Vision"]   # DOC-UC
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
     assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
                                                            "What you can ask", "First-time errors", "Videos"]
