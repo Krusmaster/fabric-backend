@@ -49,6 +49,12 @@ are one click away:
   a few planted problems to find ([docs/SAMPLE-MILL.md](docs/SAMPLE-MILL.md), `fabric_backend/mill.py`). To try it in
   Fabric: `seed(spark, mill=True)` writes it to a schema `mill` next to `shop`.
 
+**Tutorial on public data (draft, not yet run in Fabric):** [docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md](docs/TUTORIAL-AID-AND-CHILD-MORTALITY.md)
+loads ten tables of Gapminder's Systema Globalis (CC BY 4.0) into a lakehouse with one notebook cell
+([examples/gapminder/](examples/gapminder/)), plans and checks their keys and links from the rows, and builds an API for
+GraphQL, a semantic model and a report to ask which countries had the highest under-five mortality in 2021 and how much
+aid per person they received.
+
 ![The Krusgraph start page: the headline, the row of what Krusgraph connects and the way in to the guided demo](docs/screenshots/home-1280-light.png)
 
 **The problem.** You have a lakehouse or warehouse in Fabric and you want an app on top of it —
