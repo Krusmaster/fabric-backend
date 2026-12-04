@@ -72,6 +72,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -1304,11 +1305,25 @@ def config_from_azure(az, app=None, resource_group=None):
     }
 
 
+MASKED = "(satt, visas inte)"
+_GUID_IN = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def shown_config(config) -> dict:
+    """REV (S1): the configuration as it is printed. --from-azure --update runs in the public deploy workflow, so a
+    tenant, subscription or client id, a tenant list and any value holding an id are shown as set, never as the value;
+    the file deploy/krusgraph.json keeps the values."""
+    def hidden(key, value) -> bool:
+        return isinstance(value, str) and bool(value.strip()) and (
+            key.endswith(("_id", "_tenants")) or bool(_GUID_IN.search(value)))
+    return {k: (MASKED if hidden(k, v) else v) for k, v in config.items()}
+
+
 def save_config(path, config, overwrite=False):
     """deploy/krusgraph.json from --from-azure: written when it is missing, or with --overwrite-config. An existing file
     is left byte for byte as it is, and the fields where it differs from the app are named."""
     print(f"\nKonfiguration läst ur container-appen {config['app']} ({config['resource_group']}):")
-    print(json.dumps(config, indent=2, ensure_ascii=False), flush=True)
+    print(json.dumps(shown_config(config), indent=2, ensure_ascii=False), flush=True)
     if path.exists() and not overwrite:
         try:
             old = json.loads(path.read_text(encoding="utf-8"))
