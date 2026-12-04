@@ -53,7 +53,7 @@ def test_the_page_is_served_listed_and_has_a_markdown_twin(site):
 
 def test_the_sections_in_order(site):
     text = _body(site)
-    heads = ["What Measure Killer is", "What Krusgraph does", "The gap Krusgraph fills", "How they fit together", "Where they overlap",
+    heads = ["What Measure Killer is", "What Krusgraph does", "The gap Krusgraph fills", "The business flow", "How they fit together", "Where they overlap",
              "Not integrated today", "Ideas we would like to explore", "Status"]
     at = [text.index(h) for h in heads]
     assert at == sorted(at)
