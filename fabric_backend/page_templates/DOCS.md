@@ -1298,6 +1298,98 @@ pack can be built:
 Monitor ERP is a product of Monitor ERP System AB. Microsoft, Microsoft Fabric, Fabric IQ, Power BI and Azure are
 trademarks of the Microsoft group of companies. Monitor and Monitor ERP are trademarks of their owner.*
 
+### Intent-driven design
+
+**Most data projects start with the tables and hope the KPIs follow. Intent-driven design starts with the question.**
+Someone in the business writes down what they want to know, "revenue per customer and month", and the work runs
+backwards from there: which tables and fields answer it, which joins it needs, what is missing, and finally what the
+end user gets.
+
+This page follows the order Microsoft uses for its reference architectures: the picture, the steps, then what is built
+and what is not.
+
+#### Architecture
+
+<!-- figure:intent-flow -->
+1. The intent: a KPI in plain words, such as revenue per customer and month, or late deliveries per customer, collected
+   wherever the business works.
+2. Krusgraph matches each request to the data by rules, with no AI model: answerable now, answerable with a trap (the
+   rule it must follow, with its counts), missing data (the table or field named), or unclear (one question to answer
+   first). Built for SAP order-to-cash and tested on synthetic data.
+3. What is missing is brought in with Fabric's own tools: mirroring, a Copy job through a gateway, a notebook for a
+   REST API, or file exports. Naming the missing table and field is built; setting up the route is planned, on the
+   roadmap.
+4. Krusgraph plans, checks and builds after your yes: keys and links counted on the rows, then gold views, a semantic
+   model, a report and a data agent, each tagged with the id of the request it answers. Created live on synthetic data;
+   the data agent is experimental.
+5. The answer: the business asks the data agent in Microsoft 365 Copilot, published as Microsoft Learn documents. Not
+   yet tested end to end.
+
+Krusgraph does not connect to source systems today. It reads tables once they have landed in Fabric; connecting is on
+the roadmap ([below](#on-the-roadmap)).
+<!-- /figure -->
+
+#### Dataflow, with an example
+
+Take three requests on the synthetic SAP order-to-cash demo:
+
+| Request | What Krusgraph says | Why |
+| --- | --- | --- |
+| Revenue per customer and month | Answerable now | The billing header is counted once per billing document, by sold-to party and billing month. Its key was counted unique. |
+| Order value per material and month | Answerable, with a trap | The order header's value repeats on every order line, so the query sums the lines instead. One line points at no order and is left out. |
+| Late deliveries per customer | Missing data | The actual goods issue date (`LIKP.WADAT_IST`) is not in the plan. The date the delivery was created is not the date it left. |
+
+The first two become queries, and the tables they use go to the gold views and the semantic model. The third tells you
+exactly which field to bring in before anyone builds a chart that answers the wrong question. The data agent gets one
+example query per answerable request, with the request's id at the top, so a year later you can still see why a view
+exists.
+
+#### Components
+
+- **`requirements_draft`** matches a pasted list of requests to the checked plan
+  ([From business requirements to checked items](https://github.com/Krusmaster/fabric-backend/blob/main/docs/REQUIREMENTS-TO-FABRIC.md)).
+- **`plan_backend` and `validate_plan`** propose the keys and links and count them on the rows
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **The creating tools** build the gold views, semantic model, report and data agent, each after a dry run
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **Fabric's own tools** land what is missing: mirroring, Copy jobs, notebooks and file loads. Krusgraph's part in
+  that step is planned: [Krusgraph Connect](https://github.com/Krusmaster/fabric-backend/blob/main/docs/CONNECT-DESIGN.md),
+  on the roadmap below.
+
+#### On the roadmap
+
+**Krusgraph Connect: planned.** The step where Krusgraph would connect to your systems and fetch the tables and views a
+request needs. The plan is that Krusgraph names what is missing, proposes the route for each source and sets it up in
+your own Fabric with Fabric's own tools:
+
+- **Databases:** mirroring where Fabric supports it, otherwise a Copy job through a gateway.
+- **Systems with only a REST API:** a notebook in your Fabric that calls the API under your own key.
+- **File exports:** a notebook that loads the files you upload.
+
+Every setup would be a dry run first and your yes, as with everything Krusgraph creates. The design is written down;
+nothing of it is built, and no date is set. Until then, the tables land with Fabric's own tools, set up by you or your
+partner, and Krusgraph takes over from there.
+
+#### Considerations
+
+- **Rules, not guesses.** The same list and the same plan give the same answer every time. A word the rules do not
+  understand becomes a question, not a guess.
+- **Only SAP order-to-cash today.** The word lists and the field names cover SAP order-to-cash in English and Swedish.
+  Other areas and other ERP systems need their own pack.
+- **No row values.** The matching reads names, rules and counts. Personal-data columns are never used.
+- **You decide.** Nothing is created before a dry run and your yes.
+
+#### Status
+
+- `requirements_draft`: unit tests and golden files on the synthetic SAP demo; not run against a live workspace.
+- Planning, checking and building: created live in Fabric on synthetic data; the data agent is experimental.
+- Bringing in a source: planned, on the roadmap; designed, not built.
+- Asking the data agent in Microsoft 365 Copilot: Microsoft's, as Learn documents it; not yet tested with Krusgraph.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
+trademark of SAP SE in Germany and other countries.*
+
 ## Check
 
 How a plan is made, how to read it, how to check it against the rows before anything is built, how to keep the review, and the fixes proposed for what the check finds.

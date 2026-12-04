@@ -2467,6 +2467,26 @@ def fabric_items_html(inner: str) -> str:
                       FABRIC_ITEMS_PORTRAIT, (620, 2026), FABRIC_ITEMS_ALT, inner, FABRIC_ITEMS_CAPTION)
 
 
+# DOC-ID (the founder, 4 December 2026): the docs page "Intent-driven design", from a KPI request to what the end
+# user needs, each step's state from docs/REQUIREMENTS-TO-FABRIC.md and docs/CONNECT-DESIGN.md. Drawn by scratchpad
+# make_intent_flow.py in value-flow.svg's look.
+INTENT_FLOW = "intent-flow.svg"
+INTENT_FLOW_PORTRAIT = "intent-flow-portrait.svg"
+INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words to what the end user needs, each step's "
+                       "state, and what is not built.")
+INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
+                   "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
+                   "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
+                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "Microsoft 365 Copilot, not yet tested end to end.")
+
+
+def intent_flow_html(inner: str) -> str:
+    return _cj_figure("intent-flow", "Intent-driven design, as a sketch", INTENT_FLOW, (1600, 1230),
+                      INTENT_FLOW_PORTRAIT, (620, 2244), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2484,6 +2504,7 @@ def docs_page_html(path: str) -> str:
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
     figs["value-flow"] = value_flow_html                                     # DOC-UC: business value
     figs["fabric-items"] = fabric_items_html                                 # DOC-UC: what Krusgraph builds
+    figs["intent-flow"] = intent_flow_html                                   # DOC-ID: intent-driven design
     figs["erp-flow"] = erp_flow_html                                         # DOC-MON: Monitor ERP to Fabric items
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
