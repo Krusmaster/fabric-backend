@@ -18,7 +18,8 @@ HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/con
                 "/docs/concepts/how-krusgraph-uses-graph-theory", "/docs/concepts/ontologies", "/docs/concepts/data-products",
                 "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/concepts/sources",
                 "/docs/concepts/sap-on-fabric", "/docs/concepts/business-process-solutions-and-krusgraph",
-                "/docs/concepts/monitor-erp-and-krusgraph"]   # DOC-BPS, DOC-MON
+                "/docs/concepts/monitor-erp-and-krusgraph",
+               "/docs/concepts/intent-driven-design"]   # DOC-BPS, DOC-MON, DOC-ID
 VISION = ["One place for your Fabric data. Proof at every step.", "Where Krusgraph is today, and where it is going.",
           "Available today", "Check and create", "Map how your tables connect", "Count keys and links against the rows (up to 200 per call)",
           "Create Fabric items when you ask", "Next", "Check what comes in", "See if incoming data matches its source",

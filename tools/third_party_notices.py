@@ -199,6 +199,17 @@ offers the package "for use in Microsoft Fabric platform extension development";
 Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies.
 
 
+### Microsoft Fabric icons in a docs sketch
+
+The docs sketch `fabric_backend/static/needs-hourglass.svg` (and its portrait version), on the docs page "Business
+value", embeds eight of Microsoft's Fabric icons from the same package, `@fabric-msft/svg-icons@12.0.0`: data agent,
+report, data science, notebook, ontology, OneLake, mirrored database and Copy job. Their paths are copied unchanged and
+only scaled evenly, each with the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
+experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
+icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
+Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft
+group of companies.
+
 ## The container image
 
 | Component | Source | Licence |

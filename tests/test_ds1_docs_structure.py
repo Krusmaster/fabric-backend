@@ -164,14 +164,15 @@ def test_the_menu_has_six_groups_in_order(client):
 def test_the_groups_hold_the_pages_asked_for():
     ps = pages.docs_pages()
     by = lambda g: [x["title"] for x in ps if x["group"] == g and x["depth"] == 2]
-    assert by("Why") == ["Why choose Krusgraph", "Vision"]
+    assert by("Why") == ["Why choose Krusgraph", "Business value", "Vision"]   # DOC-UC
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
     assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
                                                            "What you can ask", "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
     assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources", "SAP on Fabric",
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
-                                         "Monitor ERP and Krusgraph"]                  # DOC-MON
+                                         "Monitor ERP and Krusgraph",                  # DOC-MON
+                                         "Intent-driven design"]                       # DOC-ID
     assert by("Check") == ["Review, check, then create", "Keep your review", "Fix data issues",
                             "Match records across systems"]
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",
@@ -253,3 +254,27 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
     css = (pages.STATIC_DIR / "site.css").read_text()
     assert ".mf-sig .mf-sig-svg{display:block;width:200px" in css and "{.mf-sig .mf-sig-svg{width:160px}}" in css
     assert "signature-gustav.svg" in (pages.HERE.parent / "THIRD_PARTY_NOTICES.md").read_text()
+
+
+# DOC-UC and DOC-ID (4 December 2026): the Business value and Intent-driven design pages and their sketches.
+@pytest.mark.parametrize("path,figs", [
+    ("/docs/why/business-value", ("needs-hourglass", "value-flow", "fabric-items")),
+    ("/docs/concepts/intent-driven-design", ("intent-flow",)),
+])
+def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch):
+    from starlette.testclient import TestClient
+    from fabric_backend import server
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    with TestClient(server.build_app()) as c:
+        r = c.get(path)
+        assert r.status_code == 200 and c.get(path + ".md").status_code == 200
+        for f in figs:
+            assert f'<figure class="hs-figure" id="{f}">' in r.text, f
+            for name in (f"{f}.svg", f"{f}-portrait.svg"):
+                svg = c.get(f"/static/{name}")
+                assert svg.status_code == 200 and "<script" not in svg.text and "<image" not in svg.text, name
+                low = svg.text.lower()
+                for phrase in ("partner", "certified", "endorsed", "price", "cost", "proven", "nothing leaves fabric",
+                               "never reads rows", "safer", "maker"):
+                    assert phrase not in low, (name, phrase)
+        assert ("claims no saving" in r.text) if "business-value" in path else ('id="on-the-roadmap"' in r.text)

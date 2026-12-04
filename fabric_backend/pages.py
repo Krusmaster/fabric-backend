@@ -2433,6 +2433,74 @@ def mk_flow_html(inner: str) -> str:
                       MK_FLOW_PORTRAIT, (620, 2112), MK_FLOW_ALT, inner, MK_FLOW_CAPTION)
 
 
+# DOC-UC (the founder, 4 December 2026): the docs page "Business value", laid out as Microsoft's Architecture Center
+# lays out a reference architecture. Two sketches drawn by scratchpad make_value_flow.py and make_flora.py in
+# erp-flow.svg's look; each item's status from tool_status.py on 4 December 2026; no product name in the file names.
+VALUE_FLOW = "value-flow.svg"
+VALUE_FLOW_PORTRAIT = "value-flow-portrait.svg"
+VALUE_FLOW_CAPTION = ("From a business question to a number you can defend: the gap Krusgraph fills, whose part each "
+                      "step is, and what is not yet tried.")
+VALUE_FLOW_ALT = ("From a business question to a number you can defend, left to right. 1: your tables, landed in Fabric. "
+                  "2: Krusgraph's checked plan, keys and links counted on your rows and accepted by a person. 3: one "
+                  "model of the business from that plan: a semantic model and an ontology, created live on synthetic "
+                  "data, and a data agent, experimental. 4: where people ask: Power BI, Microsoft 365 Copilot, Copilot "
+                  "Studio agents and Joule through them, not yet tried with Krusgraph. 5: the question from the CFO, CIO "
+                  "or CEO. Krusgraph does not decide what a KPI means.")
+FABRIC_ITEMS = "fabric-items.svg"
+FABRIC_ITEMS_PORTRAIT = "fabric-items-portrait.svg"
+FABRIC_ITEMS_CAPTION = ("What Krusgraph builds in Fabric from one plan, each item's status, and the three gaps it fills.")
+FABRIC_ITEMS_ALT = ("What Krusgraph builds in Fabric, and the gaps it fills. 1: the tables land through tools that are "
+                    "not Krusgraph. 2: Krusgraph's one checked plan. 3: from the plan, clean data, meaning and use: "
+                    "silver notebook, gold views, pipeline, drift monitor, semantic model, ontology, Power BI report and "
+                    "API for GraphQL created live on synthetic data; T-SQL views, catalog entries and the data agent "
+                    "experimental; the App a preview in Krusgraph for Fabric only. 4: where it is used. Gaps: A, how the "
+                    "tables relate, checked on the rows; B, one plan for every item; C, a record of every decision.")
+
+
+NEEDS = "needs-hourglass.svg"
+NEEDS_PORTRAIT = "needs-hourglass-portrait.svg"
+NEEDS_CAPTION = ("Start from what the business needs: many needs on top, a thin layer of Krusgraph and OneLake, many "
+                 "systems below, each need with its status.")
+NEEDS_ALT = ("Start from what the business needs, as an hourglass: ten business needs on top, each with its status; in the "
+             "middle a thin data layer, Krusgraph working directly on OneLake: it reads your tables where they are and writes back what you approve; below, the source systems, landed with "
+             "Fabric's own tools. The needs and their statuses are listed in words under the sketch.")
+
+
+def needs_html(inner: str) -> str:
+    return _cj_figure("needs-hourglass", "Start from what the business needs, as a sketch", NEEDS, (1600, 960),
+                      NEEDS_PORTRAIT, (620, 1803), NEEDS_ALT, inner, NEEDS_CAPTION)
+
+
+def value_flow_html(inner: str) -> str:
+    return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
+                      (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
+
+
+def fabric_items_html(inner: str) -> str:
+    return _cj_figure("fabric-items", "What Krusgraph builds in Fabric, as a sketch", FABRIC_ITEMS, (1600, 855),
+                      FABRIC_ITEMS_PORTRAIT, (620, 2026), FABRIC_ITEMS_ALT, inner, FABRIC_ITEMS_CAPTION)
+
+
+# DOC-ID (the founder, 4 December 2026): the docs page "Intent-driven design", from a KPI request to what the end
+# user needs, each step's state from docs/REQUIREMENTS-TO-FABRIC.md and docs/CONNECT-DESIGN.md. Drawn by scratchpad
+# make_intent_flow.py in value-flow.svg's look.
+INTENT_FLOW = "intent-flow.svg"
+INTENT_FLOW_PORTRAIT = "intent-flow-portrait.svg"
+INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words to what the end user needs, each step's "
+                       "state, and what is not built.")
+INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
+                   "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
+                   "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
+                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "Microsoft 365 Copilot, not yet tested end to end.")
+
+
+def intent_flow_html(inner: str) -> str:
+    return _cj_figure("intent-flow", "Intent-driven design, as a sketch", INTENT_FLOW, (1600, 1230),
+                      INTENT_FLOW_PORTRAIT, (620, 2267), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2448,6 +2516,10 @@ def docs_page_html(path: str) -> str:
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
+    figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
+    figs["value-flow"] = value_flow_html                                     # DOC-UC: business value
+    figs["fabric-items"] = fabric_items_html                                 # DOC-UC: what Krusgraph builds
+    figs["intent-flow"] = intent_flow_html                                   # DOC-ID: intent-driven design
     figs["erp-flow"] = erp_flow_html                                         # DOC-MON: Monitor ERP to Fabric items
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure

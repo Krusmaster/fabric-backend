@@ -169,6 +169,137 @@ numbers that are measured, keys and relationships found, missed and wrong on sch
 [the scores page](/scores). {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
 data agent it creates answers with Fabric's own model ([Where it runs](/docs/concepts/where-it-runs)).
 
+### Business value
+
+**A CFO wants a margin figure that holds up in the board meeting. A CEO wants to ask "which customers are we losing
+money on?" and get an answer that can be checked.** Neither of those is a technical question. They are business
+questions that happen to depend on whether a few hundred tables join the way everyone assumes.
+
+This page is laid out the way Microsoft documents its reference architectures: the picture, the steps in it, the parts,
+then where it is useful and what to weigh.
+
+<!-- figure:needs-hourglass -->
+Start from what the business needs. On top, ten needs, each with its status:
+
+- Ask in plain words in Microsoft 365 Copilot or a Teams chat, through a Fabric data agent: Microsoft's tool, not yet
+  tried with Krusgraph.
+- KPIs and reports in Power BI, on a semantic model built from the plan: built.
+- Forecasting, a notebook drafted for Fabric Data Science: draft.
+- Analysis, such as customer segments (RFM) and ABC/XYZ, and which analyses the data supports: draft.
+- Alerts by email or Teams with Fabric Activator, when a number crosses a line: Microsoft's tool, not yet tried. Krusgraph
+  itself never sends anything.
+- Data to another system through an API for GraphQL on the checked tables: built.
+- An app for the team on that API, for example with Lovable: draft.
+- Requests to answers, KPI requests matched to the data with what is missing: draft.
+- Meaning for agents, a Fabric IQ ontology of the business: built.
+- Data products people can find, OneLake catalog entries with the checks behind them: experimental.
+
+In the middle, a thin data layer: Krusgraph works directly on OneLake, reading your tables where they are, with your
+own permissions, and writing back into your workspace only what you approve. Below, the
+source systems, such as SAP, Monitor ERP, Business Central, Dynamics 365, Salesforce, your CRM, SQL Server, Excel and
+files, other ERP systems and REST APIs, landed with Fabric's own tools; Krusgraph setting this up is planned. The thin
+layer is the point: the needs above and the systems below keep changing, and the checked plan is what they share.
+<!-- /figure -->
+
+#### Architecture
+
+<!-- figure:value-flow -->
+1. Your tables from SAP, your ERP and your CRM, landed in Fabric by Business Process Solutions, mirroring or your own
+   pipelines.
+2. Krusgraph makes a checked plan: keys and links proposed by rule and counted on your rows. A person accepts or
+   rejects each one, and every link keeps its rule, its count and who said yes.
+3. One model of the business is built from that plan: a semantic model and an ontology, created live on synthetic
+   data, and a data agent, which is experimental.
+4. People ask where they already work: Power BI reports, Microsoft 365 Copilot, agents built in Copilot Studio, and
+   Joule through them. Copilot Studio and Joule have not yet been tried with Krusgraph.
+5. The question from the CFO, CIO or CEO, answered with a number and the way back to where it comes from.
+
+The gap Krusgraph fills is between landed tables and the model everyone asks. Krusgraph does not decide what a KPI
+means; your finance team does.
+<!-- /figure -->
+
+#### Dataflow
+
+The second picture shows everything Krusgraph can build in Fabric from one plan, with each item's status.
+
+<!-- figure:fabric-items -->
+1. The tables land in Fabric through tools that are not Krusgraph: Business Process Solutions for SAP, mirroring, a
+   designed route from Monitor ERP, or your own pipelines.
+2. Krusgraph reads them with your own sign-in and permissions and makes one checked plan: keys and links proposed by
+   rule, counted on your rows, each accepted or rejected by a person.
+3. From the plan, each after a dry run and your yes: clean data (silver notebook, gold views, pipeline and drift
+   monitor, created live on synthetic data; T-SQL views, experimental), meaning (semantic model and ontology, created
+   live on synthetic data; catalog entries, experimental) and use (Power BI report and API for GraphQL, created live on
+   synthetic data; data agent, experimental; App, preview in Krusgraph for Fabric only).
+4. The items are used in Power BI and your own apps. Microsoft 365 Copilot and Copilot Studio agents have not yet been
+   tried with Krusgraph, Joule through Copilot Studio is not verified, and Measure Killer has not yet been run on a
+   model Krusgraph created.
+
+The gaps Krusgraph fills: (A) how the landed tables relate, checked on the rows, before anything is built on them; (B)
+one plan for every item, so the model, the ontology and the agent agree on the keys and links; (C) a record of every
+decision, the rule, the count and the yes, as a file in your own repository.
+<!-- /figure -->
+
+#### Components
+
+- **Microsoft Fabric** holds the tables and the items, in your tenant and on your capacity.
+- **Business Process Solutions, mirroring or your own pipelines** land the data. They are not Krusgraph.
+- **Krusgraph** works out how the tables relate, counts it on the rows and builds the items you approve
+  ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)).
+- **Power BI, Microsoft 365 Copilot, Copilot Studio and Joule** are where people read and ask. They are Microsoft's and
+  SAP's products, each as its own documentation describes it.
+
+#### Scenario details
+
+Most of the effort in a KPI is not the formula. It is the joins under it. An order joined to its order lines repeats
+the freight on every line, so a three-line order shows its freight three times
+([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)). A customer number in the CRM
+that matches nothing in SAP drops quietly out of a sum. Nobody sees either in the report. They see a number that is a
+bit off, and then they stop trusting the next one.
+
+Krusgraph does that part before the report exists: it proposes the keys and links, counts them on your rows, and shows
+what would go wrong as a count. A person decides. Everything built afterwards, the model, the ontology, the data
+agent, stands on the same decisions, so the report and the assistant's answer are meant to agree.
+
+#### Potential use cases
+
+- **A KPI the CFO can defend.** Gross margin per customer, with each join under it counted on the rows and the record
+  of who approved it. For finance and controlling.
+- **One customer across SAP and the CRM.** Customers matched across systems and counted, so sales and finance look at
+  one list instead of two that do not add up ([Match records across systems](/docs/explore-and-check/match-records-across-systems)).
+  For sales and finance.
+- **Questions in Copilot that stand on checked data.** A data agent built from the same plan as the reports, so a
+  question in an assistant and a figure in a report use the same links. The data agent is experimental, and the route
+  from Copilot Studio and Joule is not yet tried ([Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)).
+  For the CIO and the people who ask.
+- **From a lakehouse to a data product.** A semantic model, a report, an ontology and the pipeline under them, built
+  from one approved plan instead of one item at a time by hand ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+  For the data team.
+
+The examples are run on synthetic data. We have no customer measurements yet, so this page claims no saving and no
+speed.
+
+#### Considerations
+
+- **Where the data stays.** Krusgraph reads with your own sign-in and permissions. The rows stay in your Fabric; the
+  checks return counts ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+- **Control.** Nothing is created before a dry run and your yes, and no Krusgraph tool deletes an item.
+- **Traceability.** Each key and link keeps its rule and its count, and the review can be kept as a file in your own
+  repository ([Keep your review](/docs/explore-and-check/keep-your-review)).
+- **Capacity.** The checks and the built items run on your Fabric capacity, as any query or notebook does.
+- **What it does not do.** Krusgraph does not define your KPIs, does not replace the tools that land the data, and does
+  not answer questions itself: Fabric's data agent or your assistant does.
+
+#### Status
+
+- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
+  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- The statuses in the pictures are those in the [tool table](/docs/reference/tools) on 4 December 2026.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Power BI, Microsoft 365 Copilot and Copilot Studio are trademarks of the Microsoft group of companies. SAP and
+Joule are trademarks or registered trademarks of SAP SE in Germany and other countries.*
+
 ### Vision
 
 <!-- figure:vision-films -->
@@ -1189,6 +1320,98 @@ pack can be built:
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Monitor ERP System AB or Microsoft.
 Monitor ERP is a product of Monitor ERP System AB. Microsoft, Microsoft Fabric, Fabric IQ, Power BI and Azure are
 trademarks of the Microsoft group of companies. Monitor and Monitor ERP are trademarks of their owner.*
+
+### Intent-driven design
+
+**Most data projects start with the tables and hope the KPIs follow. Intent-driven design starts with the question.**
+Someone in the business writes down what they want to know, "revenue per customer and month", and the work runs
+backwards from there: which tables and fields answer it, which joins it needs, what is missing, and finally what the
+end user gets.
+
+This page follows the order Microsoft uses for its reference architectures: the picture, the steps, then what is built
+and what is not.
+
+#### Architecture
+
+<!-- figure:intent-flow -->
+1. The intent: a KPI in plain words, such as revenue per customer and month, or late deliveries per customer, collected
+   wherever the business works.
+2. Krusgraph matches each request to the data by rules, with no AI model: answerable now, answerable with a trap (the
+   rule it must follow, with its counts), missing data (the table or field named), or unclear (one question to answer
+   first). Built for SAP order-to-cash and tested on synthetic data.
+3. What is missing is brought in with Fabric's own tools: mirroring, a Copy job through a gateway, a notebook for a
+   REST API, or file exports. Naming the missing table and field is built; setting up the route is planned, on the
+   roadmap.
+4. Krusgraph plans, checks and builds after your yes: keys and links counted on the rows, then gold views, a semantic
+   model, a report and a data agent, each tagged with the id of the request it answers. Created live on synthetic data;
+   the data agent is experimental.
+5. The answer: the business asks the data agent in Microsoft 365 Copilot, published as Microsoft Learn documents. Not
+   yet tested end to end.
+
+Krusgraph does not connect to source systems today. It reads tables once they have landed in Fabric; connecting is on
+the roadmap ([below](#on-the-roadmap)).
+<!-- /figure -->
+
+#### Dataflow, with an example
+
+Take three requests on the synthetic SAP order-to-cash demo:
+
+| Request | What Krusgraph says | Why |
+| --- | --- | --- |
+| Revenue per customer and month | Answerable now | The billing header is counted once per billing document, by sold-to party and billing month. Its key was counted unique. |
+| Order value per material and month | Answerable, with a trap | The order header's value repeats on every order line, so the query sums the lines instead. One line points at no order and is left out. |
+| Late deliveries per customer | Missing data | The actual goods issue date (`LIKP.WADAT_IST`) is not in the plan. The date the delivery was created is not the date it left. |
+
+The first two become queries, and the tables they use go to the gold views and the semantic model. The third tells you
+exactly which field to bring in before anyone builds a chart that answers the wrong question. The data agent gets one
+example query per answerable request, with the request's id at the top, so a year later you can still see why a view
+exists.
+
+#### Components
+
+- **`requirements_draft`** matches a pasted list of requests to the checked plan
+  ([From business requirements to checked items](https://github.com/Krusmaster/fabric-backend/blob/main/docs/REQUIREMENTS-TO-FABRIC.md)).
+- **`plan_backend` and `validate_plan`** propose the keys and links and count them on the rows
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **The creating tools** build the gold views, semantic model, report and data agent, each after a dry run
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **Fabric's own tools** land what is missing: mirroring, Copy jobs, notebooks and file loads. Krusgraph's part in
+  that step is planned: [Krusgraph Connect](https://github.com/Krusmaster/fabric-backend/blob/main/docs/CONNECT-DESIGN.md),
+  on the roadmap below.
+
+#### On the roadmap
+
+**Krusgraph Connect: planned.** The step where Krusgraph would connect to your systems and fetch the tables and views a
+request needs. The plan is that Krusgraph names what is missing, proposes the route for each source and sets it up in
+your own Fabric with Fabric's own tools:
+
+- **Databases:** mirroring where Fabric supports it, otherwise a Copy job through a gateway.
+- **Systems with only a REST API:** a notebook in your Fabric that calls the API under your own key.
+- **File exports:** a notebook that loads the files you upload.
+
+Every setup would be a dry run first and your yes, as with everything Krusgraph creates. The design is written down;
+nothing of it is built, and no date is set. Until then, the tables land with Fabric's own tools, set up by you or your
+partner, and Krusgraph takes over from there.
+
+#### Considerations
+
+- **Rules, not guesses.** The same list and the same plan give the same answer every time. A word the rules do not
+  understand becomes a question, not a guess.
+- **Only SAP order-to-cash today.** The word lists and the field names cover SAP order-to-cash in English and Swedish.
+  Other areas and other ERP systems need their own pack.
+- **No row values.** The matching reads names, rules and counts. Personal-data columns are never used.
+- **You decide.** Nothing is created before a dry run and your yes.
+
+#### Status
+
+- `requirements_draft`: unit tests and golden files on the synthetic SAP demo; not run against a live workspace.
+- Planning, checking and building: created live in Fabric on synthetic data; the data agent is experimental.
+- Bringing in a source: planned, on the roadmap; designed, not built.
+- Asking the data agent in Microsoft 365 Copilot: Microsoft's, as Learn documents it; not yet tested with Krusgraph.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
+trademark of SAP SE in Germany and other countries.*
 
 ## Check
 
