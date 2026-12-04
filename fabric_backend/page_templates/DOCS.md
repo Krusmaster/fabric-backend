@@ -10,6 +10,36 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
+**Start here: pick your role**
+
+Three short ways into these docs. Read each list in order; each line says what the page gives you.
+
+**Business owner**
+
+1. [Business first](/docs/why/business-first): the business need, and who does what above and under the Fabric hood.
+2. [Business value](/docs/why/business-value): the flow from a business question to a number you can check.
+3. [The guided demo](/check?example=sample&guide=1): the path on a synthetic shop in your browser, with no account.
+4. [What you can ask](/docs/get-started/what-you-can-ask): one example question per tool, in the order a first session goes.
+5. [From question to decision](/docs/get-started/from-question-to-decision): one question followed from Claude to Power BI, with the status of each step.
+
+**IT or platform owner**
+
+1. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric): how Krusgraph for Fabric (public preview) reaches your tenant, and what your administrator does once.
+2. [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words): every call runs as the signed-in person, with that person's own Fabric rights.
+3. [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission the Entra app asks for, and what uses it.
+4. [Network hosts](/docs/krusgraph-for-fabric/network-hosts): the hosts to allow on port 443 when outbound traffic is filtered.
+5. [Security and data](/trust): what passes through, what is stored and where, and the gaps named as gaps.
+6. [Business continuity and disaster recovery]({{GITHUB}}/blob/main/docs/BCDR.md): the plan for the hosted service, written and not yet rehearsed.
+
+**Data engineer**
+
+1. [The short version](/docs/concepts/the-short-version): from your tables to a checked plan, a dry run, your yes and what was built.
+2. [How relationships are inferred](/docs/concepts/how-relationships-are-inferred): the named rules behind every key and link, and what is never guessed.
+3. [Review, check, then create](/docs/explore-and-check/review-check-then-create): read the plan, count it against the rows, then create after a dry run.
+4. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces): the API, views, semantic model, ontology and data agent from one plan.
+5. [Keep your review](/docs/explore-and-check/keep-your-review): the plan, your decisions and the checks as one file for your repository.
+6. [Tool reference](/docs/reference): each tool, what it reads, returns or changes, and its test status.
+
 {{WHICH_KRUSGRAPH}}
 
 <!-- figure:overview-film -->
@@ -912,6 +942,103 @@ Here is one example per tool. They are in the order a first session usually goes
 3. *"Check that plan against the data: are the keys unique and do the references hold?"* (`validate_plan`)
 4. *"Which columns look like they should point at another table but are in no relationship?"* (`suggest_relationships`)
 5. *"Write the data dictionary for schema shop."* (`data_dictionary`; `dbt_schema` when the team tests with dbt)
+
+### From question to decision
+
+**One business question, followed from Claude to a number in Power BI and back to the rows.** The question is
+*"Which customers are we losing money on?"*, the one on [Business value](/docs/why/business-value). The data is the
+synthetic shop sample: seven tables (customers, categories, products, addresses, orders, order_items and audit_log)
+and no real names. Each step gives its status in the words of the [tool table](/docs/reference/tools).
+
+The honest end first. The shop records what it sells (a quantity on each order line and a list price on each product),
+not what it pays for what it sells. So {{PRODUCT}} can make "how much did each customer buy?" a number you can check,
+but "losing money" needs a purchase price the shop does not have, and {{PRODUCT}} does not guess one.
+
+#### 1. Ask in Claude
+
+[Connect](/docs/get-started/connect) {{PRODUCT}} and type `start Krusgraph`. With no Fabric data of your own, type
+*Show me on the synthetic shop sample* (`start` with `sample=true`). {{PRODUCT}} does not answer the question in one
+call: it first makes sure the tables behind it join the way the answer assumes. On the sample, no Fabric is read and
+nothing is created.
+
+*Status:* `start` is experimental; its five steps ran live on 26 November 2026.
+
+#### 2. Your data: the workspace, the source and the schema
+
+On your own data, `start` lists the workspaces you can see, then the lakehouses, warehouses and mirrored databases,
+then the schemas with their table counts. On the sample this step is skipped.
+
+*Status:* reads only. `list_workspaces` and `list_sources` are available.
+
+#### 3. Check: the map, the rows and the totals that double
+
+- **The map.** 7 tables, 6 with a key, 6 relationships. Each relationship comes from rule R1 (the column is named
+  after the table it points at). `audit_log` has no key and is reported, not given one.
+- **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
+- **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
+  joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
+  bought is quantity × list price on each line, summed per customer, not a sum of `list_price` after the join.
+
+*Status:* `plan_backend` and `validate_plan` are available. More: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred),
+[Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
+
+#### 4. Decide: what needs a person
+
+`orders.ship_to_id` is named after no table, so no naming rule linked it. The check counted it: 60 of 60 values are
+found in `addresses.address_id`, and the next candidate, `customers`, has 35 of 60. You accept or reject the link;
+{{PRODUCT}} does not decide it. For this question the customer is `orders.customer_id`; `ship_to_id` is where an order
+went.
+
+*Status:* `review_plan` is available and keeps each decision with its reason as a file; reading the file back is
+unit-tested only. More: [Keep your review](/docs/explore-and-check/keep-your-review).
+
+#### 5. Dry run: what would be built
+
+The dry run names what it would build and creates nothing: `shop_pipeline` (silver and gold notebooks and a pipeline
+that runs them, then the check), `shop_model` (a Power BI semantic model in Direct Lake mode, 7 tables, 6
+relationships), `shop_report`, and, if you choose them, `shop_api`, `shop_ontology` and `shop_agent`.
+
+*Status:* reads only; the dry runs create nothing.
+
+#### 6. Create, only on your confirmation
+
+On the sample nothing can be created: the step says so and offers to start on your own data. On your own data,
+{{PRODUCT}} creates only after the dry run and a second confirmation that names each item, with your own Fabric
+permissions, and it deletes nothing.
+
+*Status:* `create_pipeline`, `create_semantic_model` and `create_report` are available, each created live on
+synthetic data; `create_data_agent` is experimental. More: [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces),
+[Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words).
+
+#### 7. The number in Power BI
+
+`create_report` draws one page from the model's own measures and columns: row counts, a chart by month, a bar chart
+by the most-referenced dimension, and a table sorted by a measure with a total row. A plain sum of a header amount
+copied onto lines is never drawn, and `left_out` says why. On the shop, the numbers say what each customer bought.
+None of them is a margin.
+
+*Status:* available. The page with visuals was created in Fabric on 7 November 2026; its current look is checked
+against Microsoft's published report schemas and has not run live.
+
+#### 8. Trace it back
+
+- **`verify_build`** reads each item back and compares it with its dry run, by rules, not by AI. It counts each card
+  of the report again from the rows with one SQL statement and puts that count beside the model's own number. What it
+  could not read it marks as not checked, never as verified.
+- **`lineage`** lists what builds on a table: APIs, semantic models and views, and data agents marked as not certain.
+- **The review file** from step 4 says which decisions the number rests on, each with its reason.
+
+*Status:* `verify_build` is experimental; `lineage` is available. More: [Review, check, then create](/docs/explore-and-check/review-check-then-create).
+
+#### 9. The decision
+
+A person decides. With the shop as it is, you can decide on what each customer bought, on numbers whose keys and links
+were counted. You cannot yet decide which customers you lose money on, because the data holds no purchase price. Add a
+table with the purchase price per product to the lakehouse and run `start` again: the plan links it by the same rules, or you
+confirm the link, and the check counts it like the others. That run is not shown on the sample.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or Anthropic. Microsoft,
+Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies. Claude is a trademark of Anthropic.*
 
 ### First-time errors
 
@@ -2442,6 +2569,10 @@ below and the server's instructions.
 
 ### Tools
 
+Your MCP client may list fewer tools than this table: by default the hosted server lists only the
+{{DEFAULT_TOOL_COUNT}} tools of the guided path ({{DEFAULT_TOOLS}}), and every other tool here is still registered,
+answers when it is called by name, and is listed when the operator sets `KRUSGRAPH_ADVANCED_TOOLS=1`.
+
 All tools take the workspace by id or display name. `schema` defaults to `dbo`; `keys` overrides a table's key
 (`{"order_items": ["order_id", "line_no"]}`), `confirmed` adds relationships the rules did not make
 (`[{"source": "orders", "source_cols": ["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}]`),
@@ -2749,7 +2880,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 - `plan_backend`: built, tested end to end on synthetic data.
 - `validate_plan`: built, tested end to end on synthetic data.
 - `review_plan`: built, tested end to end; reading a file back is unit-tested only.
-- `verify_build`: experimental.
+- `verify_build`: tried live.
 - Proposed fixes (`fixes=true`): unit-tested, not run against a live workspace.
 
 **More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Fix data issues](/docs/explore-and-check/fix-data-issues) and [Keep your review](/docs/explore-and-check/keep-your-review).
@@ -2770,7 +2901,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 
 **Status:**
 
-- `create_data_agent`: experimental.
+- `create_data_agent`: tested end to end as a dry run.
 - `requirements_draft`: experimental.
 - In Fabric, the Krusgraph item can build the data agent too, unpublished unless you tick Publish; Krusgraph for Fabric is in public preview.
 
@@ -2792,7 +2923,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 **Status:**
 
 - The dry run: built, the default of every creating tool. How far each creating tool has been tested is in the [tool table](/docs/reference/tools).
-- `verify_build`: experimental.
+- `verify_build`: tried live.
 
 **More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces) and [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
 
@@ -2817,7 +2948,7 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 - `validate_plan`: built, tested end to end on synthetic data.
 - `requirements_draft`: experimental.
 - `publish_catalog`: experimental.
-- `verify_build`: experimental.
+- `verify_build`: tried live.
 
 **More:** [Business first](/docs/why/business-first), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [Keep your review](/docs/explore-and-check/keep-your-review).
 
@@ -2867,7 +2998,7 @@ LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
 
 - `lineage`: built, tested end to end on synthetic data.
 - `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
-- `verify_build`: experimental.
+- `verify_build`: tried live.
 - `compare_semantic_model`: experimental.
 - `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
 
