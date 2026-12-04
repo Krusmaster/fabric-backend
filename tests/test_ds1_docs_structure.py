@@ -164,7 +164,7 @@ def test_the_menu_has_six_groups_in_order(client):
 def test_the_groups_hold_the_pages_asked_for():
     ps = pages.docs_pages()
     by = lambda g: [x["title"] for x in ps if x["group"] == g and x["depth"] == 2]
-    assert by("Why") == ["Why choose Krusgraph", "Business value", "Vision"]   # DOC-UC
+    assert by("Why") == ["Why choose Krusgraph", "Business value", "Business first", "Vision"]   # DOC-UC, DOC-BF
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
     assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
                                                            "What you can ask", "First-time errors", "Videos"]
@@ -259,6 +259,8 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
 # DOC-UC and DOC-ID (4 December 2026): the Business value and Intent-driven design pages and their sketches.
 @pytest.mark.parametrize("path,figs", [
     ("/docs/why/business-value", ("needs-hourglass", "business-flow", "value-flow", "fabric-items")),
+    ("/docs/why/business-first", ("business-first-simple-hood", "business-first-simple-owners", "business-first-simple-trace",
+                                  "business-first-hood", "business-first-owners", "business-first-trace")),
     ("/docs/concepts/intent-driven-design", ("intent-flow",)),
     ("/docs/get-started/copilot-studio-joule-and-krusgraph", ("assistant-business-flow",)),
     ("/docs/concepts/business-process-solutions-and-krusgraph", ("bps-business-flow",)),
@@ -282,6 +284,12 @@ def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch
                     assert phrase not in low, (name, phrase)
         if "business-value" in path:
             assert "claims no saving" in r.text
+        elif "business-first" in path:
+            assert "claims no" in r.text and "What we are working toward" in r.text and "Planned, designed, no date" in r.text
+            assert "no single button for it yet" in r.text and "Contributor is needed to build" in r.text
+            for k in ("onto", "thinker", "builder"):
+                assert f'data-mascot="{k}"' in r.text, k
+            assert "/static/mascots.js" in r.text and "data-mascot-toggle" in r.text
         elif "joule" in path:
             svg = c.get("/static/assistant-business-flow.svg").text
             assert "Live in SAP" in svg and "Analysis in OneLake" in svg and "Planned: intent-driven design" in svg

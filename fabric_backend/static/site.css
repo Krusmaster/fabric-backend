@@ -1932,3 +1932,10 @@ a.chip:hover{text-decoration:underline}
 .bps-offer-head strong{font-weight:600}
 .bps-offer a.bps-offer-cta{display:inline-block;background:var(--ink);color:var(--card);text-decoration:none;font-weight:700;border-radius:999px;padding:8px 18px;margin-right:6px}
 .bps-offer a.bps-offer-cta:hover,.bps-offer a.bps-offer-cta:focus-visible{background:var(--mustard-ink);color:var(--card)}
+/* DOC-BF: the three helpers at the top of the docs page "Business first" */
+.bf-helpers{margin:18px 0 22px}
+.bf-helpers ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bf-helpers li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.bf-helpers .mascot{width:88px;height:88px}
+.bf-helpers figcaption{text-align:center;margin-top:10px}
+@media (max-width:640px){.bf-helpers ul{grid-template-columns:1fr}.bf-helpers li{flex-direction:row;text-align:left}.bf-helpers .mascot{width:64px;height:64px;flex:none}}

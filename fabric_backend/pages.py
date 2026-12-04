@@ -2524,6 +2524,79 @@ def mk_biz_html(inner: str) -> str:
                       (1600, 1706), MK_BIZ_PORTRAIT, (620, 1999), MK_BIZ_ALT, inner, MK_BIZ_CAPTION)
 
 
+
+# DOC-BF (the founder, 4 December 2026): the docs page "Business first", three swimlane sketches made with the same engine
+# as the business flow: above and under the Fabric hood, who owns what, and a decision traced down to the rows.
+BF_HOOD, BF_HOOD_PORTRAIT = "business-first-hood.svg", "business-first-hood-portrait.svg"
+BF_OWNERS, BF_OWNERS_PORTRAIT = "business-first-owners.svg", "business-first-owners-portrait.svg"
+BF_TRACE, BF_TRACE_PORTRAIT = "business-first-trace.svg", "business-first-trace-portrait.svg"
+
+
+def bf_hood_html(inner: str) -> str:
+    return _cj_figure("business-first-hood", "Above and under the Fabric hood, as a sketch", BF_HOOD, (1600, 1284),
+                      BF_HOOD_PORTRAIT, (620, 1962),
+                      "Above the hood, the business asks, says yes and decides; under the Fabric hood, Krusgraph finds the "
+                      "tables, links and counts them and names the traps; Microsoft Fabric holds what is built. The seven "
+                      "steps are listed in words under the sketch.", inner,
+                      "Above the hood: the business need. Under it: the Fabric work, done by rules and shown as counts.")
+
+
+def bf_owners_html(inner: str) -> str:
+    return _cj_figure("business-first-owners", "Who owns what, as a sketch", BF_OWNERS, (1600, 1652),
+                      BF_OWNERS_PORTRAIT, (620, 1980),
+                      "Who owns what, as a swimlane with four lanes: the business owner, the platform owner, Krusgraph and "
+                      "Microsoft Fabric. The seven steps are listed in words under the sketch.", inner,
+                      "The platform owner sets things up once; the business owner owns the meaning and the decisions, and "
+                      "looks after the data; Krusgraph does the mechanics.")
+
+
+def bf_trace_html(inner: str) -> str:
+    return _cj_figure("business-first-trace", "A decision you can trace, as a sketch", BF_TRACE, (1600, 1281),
+                      BF_TRACE_PORTRAIT, (620, 1942),
+                      "A decision traced from the board table down to the rows: the decision, the number, the meaning, the "
+                      "model, the links with their rules and counts, the yes, and the rows. The seven steps are listed in "
+                      "words under the sketch.", inner,
+                      "A validated decision is one you can follow back: each step keeps what the one before it stands on.")
+
+
+# DOC-BF, at the founder's request: the same three stories as calm infographics for readers who are not technical, with
+# our own line icons and no Microsoft icon. Added next to the detailed sketches, not instead of them.
+def _bf_simple(fid: str, label: str, size: tuple, psize: tuple, alt: str, caption: str):
+    def fig(inner: str) -> str:
+        return _cj_figure(fid, label, f"{fid}.svg", size, f"{fid}-portrait.svg", psize, alt, inner, caption)
+    return fig
+
+
+bf_simple_hood_html = _bf_simple(
+    "business-first-simple-hood", "You ask, say yes and decide, as a sketch", (1600, 814), (620, 1263),
+    "What you do: ask, say yes, decide. Done for you under the Fabric hood: before your yes, find the tables, check every "
+    "link and catch the traps; after your yes, build and check. The steps are listed in words under the sketch.",
+    "You ask, say yes and decide. The rest is done for you, by fixed rules and shown as counts.")
+bf_simple_owners_html = _bf_simple(
+    "business-first-simple-owners", "Who does what, as a sketch", (1600, 706), (620, 1396),
+    "Three columns: you, the business owner; your IT, once; Krusgraph. The lists are in words under the sketch.",
+    "Set up once. Then you ask, decide and look after it. The work in between is done for you.")
+bf_simple_trace_html = _bf_simple(
+    "business-first-simple-trace", "Every number can be followed back, as a sketch", (1600, 575), (620, 1302),
+    "Seven steps from the decision to your data: the decision, the number, the meaning, the model, the checked links, "
+    "the yes and your data. The steps are listed in words under the sketch.",
+    "Start at any decision and you reach the rows it stands on.")
+
+
+# DOC-BF (the founder: "a mascot, if there is room on the page"): the three helpers at the top of "Business first", drawn
+# by mascots.js from data-mascot placeholders, each with the one line that says what it does. Their roles are KINDS's.
+BF_HELPERS = (("onto", "point", "Onto", "finds and maps the tables."),
+              ("thinker", "think", "Thinker", "counts every key and link on your rows."),
+              ("builder", "working", "Builder", "builds, always after your yes."))
+
+
+def bf_helpers_html(inner: str) -> str:
+    items = "".join(f'<li><span data-mascot="{k}" data-pose="{pose}" data-label=""></span><span><strong>{name}</strong> '
+                    f'{html.escape(text)}</span></li>' for k, pose, name, text in BF_HELPERS)
+    return (f'<figure class="bf-helpers" id="business-first-helpers" aria-label="The three helpers">\n<ul>{items}</ul>\n'
+            f'<figcaption class="muted">The work under the hood is theirs. The question, the yes and the decision are yours.'
+            f'</figcaption>\n</figure>')
+
 def value_flow_html(inner: str) -> str:
     return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
                       (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
@@ -2571,6 +2644,13 @@ def docs_page_html(path: str) -> str:
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
     figs["bps-business-flow"] = bps_biz_html                                 # DOC-BIZ2: the business flow with BPS
     figs["mk-business-flow"] = mk_biz_html                                   # DOC-BIZ2: the business flow with Measure Killer
+    figs["business-first-helpers"] = bf_helpers_html                         # DOC-BF: the three mascots at the top
+    figs["business-first-simple-hood"] = bf_simple_hood_html                 # DOC-BF: the same, for readers who are not technical
+    figs["business-first-simple-owners"] = bf_simple_owners_html
+    figs["business-first-simple-trace"] = bf_simple_trace_html
+    figs["business-first-hood"] = bf_hood_html                               # DOC-BF: above and under the Fabric hood
+    figs["business-first-owners"] = bf_owners_html                           # DOC-BF: who owns what
+    figs["business-first-trace"] = bf_trace_html                             # DOC-BF: a decision traced to the rows
     figs["business-flow"] = business_flow_html                               # DOC-BIZ: need to answer, in swimlanes
     figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
     figs["value-flow"] = value_flow_html                                     # DOC-UC: business value

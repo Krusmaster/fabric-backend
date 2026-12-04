@@ -104,9 +104,11 @@ The docs sketches `fabric_backend/static/needs-hourglass.svg` and `fabric_backen
 portrait versions), on the docs page "Business value", and `fabric_backend/static/assistant-business-flow.svg` (and its
 portrait version), on the docs page "Copilot Studio, Joule and Krusgraph", and `bps-business-flow.svg` and
 `mk-business-flow.svg` (and their portrait versions), on the pages about Business Process Solutions and Measure Killer,
+and `business-first-hood.svg`, `business-first-owners.svg` and `business-first-trace.svg` (and their portrait versions),
+on the docs page "Business first",
 embed Microsoft's Fabric icons from the same package,
 `@fabric-msft/svg-icons@12.0.0`: data agent, report, data science, notebook, ontology, OneLake, mirrored database, Copy
-job, semantic model, Power BI, Copilot and Fabric. Their paths are copied unchanged and only scaled evenly, each with
+job, semantic model, Power BI, Copilot, lakehouse and Fabric. Their paths are copied unchanged and only scaled evenly, each with
 the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
 experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
 icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
