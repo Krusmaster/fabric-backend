@@ -607,8 +607,13 @@ def run(site: bool = True) -> tuple[list[Finding], list[tuple[str, str, str, str
     findings = (check_tools(registry, identifiers(code)) + check_kinds(error_kinds()) + check_env(code)
                 + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges())
     if site:
-        with site_client() as client:
-            findings += check_site(client) + check_doc_links(client)
+        saved = dict(os.environ)          # the site's settings must not leak into the caller (CI runs this in pytest)
+        try:
+            with site_client() as client:
+                findings += check_site(client) + check_doc_links(client)
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
     else:
         findings += check_doc_links(None)
     used = [False] * len(ALLOW)
