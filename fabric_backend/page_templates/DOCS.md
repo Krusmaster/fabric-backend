@@ -977,7 +977,7 @@ then the schemas with their table counts. On the sample this step is skipped.
 - **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
 - **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
   joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
-  bought is quantity × list price on each line, summed per customer, not a sum of `list_price` after the join.
+  bought is quantity × list price on each line, summed per customer, not a sum of the list price column after the join.
 
 *Status:* `plan_backend` and `validate_plan` are available. More: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred),
 [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
@@ -2885,8 +2885,8 @@ The source files named are in the [repository]({{GITHUB}}).
 
 - **One Azure region, Sweden Central,** with up to two copies of the service and no second region or standby. The
   recovery plan is written and untested. Source: `docs/BCDR.md`. [Where it runs](/docs/concepts/where-it-runs)
-- **Krusgraph for Fabric is in public preview and runs only in Kruse Consulting AB's own tenant** until Microsoft
-  registers the name Krusgraph.Modeler; after that, on request, in up to 20 tenants while it is not in the Workload
+- **Krusgraph for Fabric is in public preview.** The name Krusgraph.Modeler is registered with Microsoft; it is
+  published to an organisation's tenant on request, in up to 20 tenants while it is not in the Workload
   Hub. It needs a Fabric capacity and is blocked where Private Link is on. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)
 - **Fair-use limits** on the hosted service: 30 tool calls a minute and 600 an hour per person, and 120 a minute and
   3000 an hour per organisation. A call over the limit answers `rate_limited` with `retry_after`. Source:
@@ -2907,8 +2907,8 @@ The source files named are in the [repository]({{GITHUB}}).
 What changed for you in {{PRODUCT}} in the last three months, in plain words. Only what is live on {{DOMAIN}} is listed.
 
 The full technical log, with what is not yet live, is [CHANGELOG.md on GitHub]({{GITHUB}}/blob/main/CHANGELOG.md).
-Krusgraph for Fabric runs only in Kruse Consulting AB's own tenant until the name is registered
-([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+Krusgraph for Fabric is in public preview: the name Krusgraph.Modeler is registered, and it is published to an
+organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 
 #### December 2026
 

@@ -88,7 +88,7 @@ def test_known_limitations_states_the_numbers_of_the_code(client):
     assert limits.DEFAULT_USER == "30/minute,600/hour" and limits.DEFAULT_ORG == "120/minute,3000/hour"
     assert "30 tool calls a minute and 600 an hour per person, and 120 a minute and 3000 an hour per organisation" in text
     assert server.MAX_RESULT_CHARS == 60000 and "under 60 000 characters" in text
-    for phrase in ("Sweden Central", "Kruse Consulting AB's own tenant", "no row-level security", "The data agent is experimental",
+    for phrase in ("Sweden Central", "Krusgraph.Modeler is registered", "no row-level security", "The data agent is experimental",
                    "Nothing is deleted", "SAP order-to-cash only", "Copilot Studio has not been tried", "Warehouses and Fabric SQL databases are experimental"):
         assert phrase in text, phrase
     assert "{{" not in text
