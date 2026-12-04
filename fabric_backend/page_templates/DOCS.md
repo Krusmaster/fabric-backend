@@ -350,8 +350,8 @@ speed.
 
 #### Status
 
-- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
-  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 - The statuses in the pictures are those in the [tool table](/docs/reference/tools) on 4 December 2026.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
@@ -497,8 +497,8 @@ use synthetic data.
   ([Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words)).
 - **A place to ask.** The Krusgraph item in Fabric, or an AI assistant that connects to the Krusgraph MCP server, such
   as Claude ([Connect](/docs/get-started/connect)). In an assistant, typing "start" opens a guided path: one step at a
-  time, each explained in plain words. Krusgraph for Fabric is in public preview and, until Microsoft registers
-  its name, runs only in Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+  time, each explained in plain words. Krusgraph for Fabric is in public preview and is published to an organisation's
+  tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 - **Someone who owns the answer.** Krusgraph does not decide what a KPI means; the business does.
 
 We have no measurements yet of how people without a technical background get on with it, so this page claims no
@@ -977,7 +977,7 @@ then the schemas with their table counts. On the sample this step is skipped.
 - **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
 - **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
   joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
-  bought is quantity × list price on each line, summed per customer, not a sum of `list_price` after the join.
+  bought is quantity × list price on each line, summed per customer, not a sum of the list price column after the join.
 
 *Status:* `plan_backend` and `validate_plan` are available. More: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred),
 [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
@@ -1556,8 +1556,8 @@ BPS ships.
 - The SAP pack has been tested on synthetic SAP-shaped data, not on an SAP system or on a customer's data.
 - A test of Krusgraph on output from Business Process Solutions is planned. When it has run, this page will say what it
   showed.
-- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
-  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
 Fabric, Fabric IQ, Power BI and Dynamics 365 are trademarks of the Microsoft group of companies. SAP, SAP S/4HANA and
@@ -1684,8 +1684,8 @@ pack can be built:
 - Of the three routes into Fabric, only the loading of file exports is built. It has been tested on a local Spark, not
   run in Fabric.
 - The general rules, the Swedish business words and the checks on the rows run on whatever tables land in Fabric.
-- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
-  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Monitor ERP System AB or Microsoft.
 Monitor ERP is a product of Monitor ERP System AB. Microsoft, Microsoft Fabric, Fabric IQ, Power BI and Azure are
@@ -2329,8 +2329,8 @@ visual, to show which report pages a change to a source table would reach.
 
 #### Status
 
-- Krusgraph for Fabric is in public preview. Until Microsoft registers the name Krusgraph.Modeler, it runs only in
-  Kruse Consulting AB's own tenant ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 - Krusgraph's semantic models and reports have been created live in Fabric on synthetic data.
 - We have not run Measure Killer on a model that Krusgraph created.
 - The Measure Killer facts on this page were checked against Brunner BI's public pages as of 30 November 2026. Its
@@ -2351,10 +2351,9 @@ engine as Krusgraph for Claude, without a chat: you click through the review and
 the keys and links come from the engine's named rules, the checks count your rows, and nothing goes to an AI provider.
 A data agent it creates is Fabric's own item, and Fabric's AI answers there when someone asks it.
 
-Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. Until
-Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse Consulting AB's own tenant. After registration we
-publish it to each organisation's tenant on request (up to 20 tenants while it is not listed in the Workload Hub); a
-listing in the Workload Hub is planned and not available. Which of the four ways to use
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
+Krusgraph.Modeler is registered with Microsoft, and we publish it to each organisation's tenant on request (up to 20
+tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four ways to use
 {{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
@@ -2428,9 +2427,9 @@ What the item already built is not suggested again.
 
 ### Add it to your Fabric
 
-Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. Until
-Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse Consulting AB's own tenant, where you can try it as
-a guest ([Krusgraph in Microsoft Fabric](/pilot/fabric#guest-trial)). After registration, because it is not yet listed
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
+Krusgraph.Modeler is registered with Microsoft. Until it reaches your tenant you can try it as a guest in Kruse
+Consulting AB's own tenant ([Krusgraph in Microsoft Fabric](/pilot/fabric#guest-trial)). Because it is not yet listed
 in the Workload Hub, we publish it to your organisation's tenant on request: your administrator sends us your tenant
 id, turns on the tenant setting for workloads not validated by Microsoft, grants admin consent for the workload app once
 and allows two addresses through the network. The steps, in order, are on
@@ -2438,7 +2437,7 @@ and allows two addresses through the network. The steps, in order, are on
 item with **+ New item**.
 
 - **Workload Hub listing:** planned, not available. Until then the item shows only in tenants it has been published
-  to; before the name is registered, that is only Kruse Consulting AB's own tenant.
+  to.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
   Private Link is on.
 - **Cost:** not on [Pricing](/pricing) yet. Ask at krusgraph.com, or your Microsoft sales representative.
@@ -2886,8 +2885,8 @@ The source files named are in the [repository]({{GITHUB}}).
 
 - **One Azure region, Sweden Central,** with up to two copies of the service and no second region or standby. The
   recovery plan is written and untested. Source: `docs/BCDR.md`. [Where it runs](/docs/concepts/where-it-runs)
-- **Krusgraph for Fabric is in public preview and runs only in Kruse Consulting AB's own tenant** until Microsoft
-  registers the name Krusgraph.Modeler; after that, on request, in up to 20 tenants while it is not in the Workload
+- **Krusgraph for Fabric is in public preview.** The name Krusgraph.Modeler is registered with Microsoft; it is
+  published to an organisation's tenant on request, in up to 20 tenants while it is not in the Workload
   Hub. It needs a Fabric capacity and is blocked where Private Link is on. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)
 - **Fair-use limits** on the hosted service: 30 tool calls a minute and 600 an hour per person, and 120 a minute and
   3000 an hour per organisation. A call over the limit answers `rate_limited` with `retry_after`. Source:
@@ -2908,8 +2907,8 @@ The source files named are in the [repository]({{GITHUB}}).
 What changed for you in {{PRODUCT}} in the last three months, in plain words. Only what is live on {{DOMAIN}} is listed.
 
 The full technical log, with what is not yet live, is [CHANGELOG.md on GitHub]({{GITHUB}}/blob/main/CHANGELOG.md).
-Krusgraph for Fabric runs only in Kruse Consulting AB's own tenant until the name is registered
-([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+Krusgraph for Fabric is in public preview: the name Krusgraph.Modeler is registered, and it is published to an
+organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
 
 #### December 2026
 
@@ -2966,8 +2965,8 @@ What to do when something goes wrong, first in the Krusgraph item in Fabric, the
 | You see | What to do |
 | --- | --- |
 | Krusgraph keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
-| Krusgraph is not under + New item | The workload has not been published to your organisation's tenant (until the name is registered it runs only in Kruse Consulting AB's own tenant), the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Krusgraph in Microsoft Fabric](/pilot/fabric) has the steps. |
-| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the list of organisations the workload has been published to; until the name is registered, that is only Kruse Consulting AB's own tenant. Nothing was read or changed. Write to us with the tenant id it shows. |
+| Krusgraph is not under + New item | The workload has not been published to your organisation's tenant, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Krusgraph in Microsoft Fabric](/pilot/fabric) has the steps. |
+| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the list of organisations the workload has been published to. Nothing was read or changed. Write to us with the tenant id it shows. |
 | A card says `consent` | Your sign-in lacks the permission the card names. Your administrator adds it to the workload's Entra app and consents; the card lists the steps. Then reload the Fabric tab. |
 | The schema list is empty, or a schema shows "no tables" | The lakehouse has no tables in that schema, or you cannot read its SQL endpoint. Choose a schema with tables; when the list cannot be read, the editor says why and lets you type the name. |
 | `schema_ambiguous` | Two schemas differ only by case (`Shop` and `shop`). Type the one you mean exactly as listed. |
