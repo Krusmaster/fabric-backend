@@ -2498,7 +2498,7 @@ INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in pla
 
 def intent_flow_html(inner: str) -> str:
     return _cj_figure("intent-flow", "Intent-driven design, as a sketch", INTENT_FLOW, (1600, 1230),
-                      INTENT_FLOW_PORTRAIT, (620, 2244), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
+                      INTENT_FLOW_PORTRAIT, (620, 2267), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
 
 
 def docs_page_html(path: str) -> str:
