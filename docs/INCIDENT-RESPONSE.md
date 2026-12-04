@@ -105,6 +105,10 @@ GDPR: where Kruse Consulting AB is processor and a personal data breach is invol
 (`docs/DPA-DRAFT.md` §5, item 5) applies on top of this; the customer, as controller, decides about notifying the
 supervisory authority.
 
+While the site is up, a short notice for everyone can also go on the home page and `/support` with the setting
+`KRUSGRAPH_SERVICE_NOTICE` (BCDR2, `docs/BCDR-REHEARSAL.md` part D). It does not replace the notice to affected
+customers, and it cannot show when the whole service is down.
+
 ## 5. After the incident
 
 Within two weeks, a short written review (blameless): timeline, cause, what worked, what did not, and the changes

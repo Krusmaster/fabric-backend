@@ -65,6 +65,10 @@ def test_trust_renders_with_every_part_the_brief_names(client):
     assert "holds no certification" in text and "Not held" in text
     assert re.search(r"vendor attestation \(Krusgraph\.Modeler\) Draft", text)
     assert re.search(r"Penetration test or independent security assessment Not done", text)
+    # BCDR2: the plan exists (docs/BCDR.md), its rehearsal is described and not run; never "Not written" again
+    assert re.search(r"Business continuity and disaster recovery plan Written \(\s*BCDR plan\s*\);.*not measurements\. "
+                     r"A rehearsal is described in BCDR-REHEARSAL\.md\s*, not yet run", text)
+    assert "No written plan, RTO or RPO" not in text and "Not written; no RTO or RPO" not in text
     # the thirty questionnaire rows
     rows = re.findall(r"<tr><td>(\d+)</td>", _main(r.text))
     assert rows == [str(i) for i in range(1, 31)]
