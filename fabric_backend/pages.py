@@ -2487,16 +2487,17 @@ def business_flow_html(inner: str) -> str:
 
 ASSISTANT_FLOW = "assistant-business-flow.svg"
 ASSISTANT_FLOW_PORTRAIT = "assistant-business-flow-portrait.svg"
-ASSISTANT_FLOW_CAPTION = ("The business flow through an assistant: asked in Joule or Copilot, answered from checked data, "
-                          "with the gap from Microsoft Learn drawn as a dashed line.")
-ASSISTANT_FLOW_ALT = ("Asked in Joule or Copilot, answered from checked data, as a swimlane with four lanes: the business, "
-                      "the assistant, Krusgraph on OneLake and Microsoft Fabric. The step from Joule and Copilot to an agent "
-                      "built in Copilot Studio is marked as the gap. The steps are listed in words under the sketch.")
+ASSISTANT_FLOW_CAPTION = ("Two routes from one question: live questions go to SAP through Joule; analysis runs on SAP data in "
+                          "OneLake, checked by Krusgraph. A planned piece: Joule names the process and the schemas.")
+ASSISTANT_FLOW_ALT = ("Two routes from one question, asked in Microsoft 365 Copilot, Teams or SAP Joule. Route one, live in SAP: "
+                      "a Joule agent, A2A or SAP's MCP gateway, the live SAP system; SAP's and Microsoft's route. Route two, "
+                      "analysis in OneLake: a data agent or Power BI, a semantic model and ontology, Krusgraph's checked plan, "
+                      "SAP data in OneLake. A dashed planned arrow from SAP to OneLake. The routes are listed in words under the sketch.")
 
 
 def assistant_flow_html(inner: str) -> str:
-    return _cj_figure("assistant-business-flow", "The business flow through an assistant, as a sketch", ASSISTANT_FLOW,
-                      (1600, 1566), ASSISTANT_FLOW_PORTRAIT, (620, 2064), ASSISTANT_FLOW_ALT, inner, ASSISTANT_FLOW_CAPTION)
+    return _cj_figure("assistant-business-flow", "Two routes from one question, as a sketch", ASSISTANT_FLOW,
+                      (1600, 998), ASSISTANT_FLOW_PORTRAIT, (620, 2219), ASSISTANT_FLOW_ALT, inner, ASSISTANT_FLOW_CAPTION)
 
 
 BPS_BIZ = "bps-business-flow.svg"

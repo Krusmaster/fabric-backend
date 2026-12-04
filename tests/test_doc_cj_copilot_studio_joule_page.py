@@ -90,7 +90,7 @@ def test_the_page_opens_with_the_question_and_says_planned(site):
 def test_the_sections_in_order(site):
     text = _body(site)
     heads = [_plain(h) for h in re.findall(r"<h2 id=\"[^\"]+\">(.*?)</h2>", _main(site.get(PATH).text))]
-    assert heads == ["The business flow through an assistant", "The route, step by step", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
+    assert heads == ["Two routes from one question", "The route, step by step", "Joule and Microsoft 365 Copilot", "The gap: agents built in Copilot Studio",
                      "Agent2Agent between Joule and Copilot Studio agents", "Copilot Studio and the Krusgraph MCP server",
                      "Krusgraph and Microsoft Fabric", "Sign-in and permissions", "Status"]
     assert text.rstrip().endswith("in Germany and other countries.")

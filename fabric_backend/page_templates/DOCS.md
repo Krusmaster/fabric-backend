@@ -528,30 +528,32 @@ Film: [Copilot Studio, Joule and Krusgraph](/static/media/krusgraph-cj-route.mp4
 Made with AI.
 <!-- /figure -->
 
-#### The business flow through an assistant
+#### Two routes from one question
 
-What the route means for the person who asks, step by step, with the margin example from
-[Business value](/docs/why/business-value).
+A question asked in Microsoft 365 Copilot, Teams or Joule takes one of two routes. Live questions about what is
+happening in SAP right now go to SAP through Joule. Questions about why, over time and across SAP and other systems
+run on SAP data that is already in OneLake. That second route is where Krusgraph works, so the Joule and Microsoft 365
+Copilot integration is not needed for it.
 
 <!-- figure:assistant-business-flow -->
-Four lanes: the business, the assistant, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+One question, asked in Microsoft 365 Copilot, Teams or SAP Joule, takes one of two routes.
 
-1. **Ask.** A question in Teams, Microsoft 365 Copilot or SAP Joule, in the user's own words: "Why did margin per
-   customer fall in Q3?"
-2. **Route.** Joule and Microsoft 365 Copilot talk to each other: a managed SAP and Microsoft integration, described on
-   Microsoft Learn.
-3. **The gap.** Microsoft Learn says agents built in Copilot Studio aren't routed through that integration, and
-   Agent2Agent between Joule and Copilot Studio agents is not confirmed. The sketch draws this step as a dashed line.
-4. **Agent.** An agent built in Copilot Studio calls the Krusgraph MCP server with the user's own sign-in. Supported by
-   Copilot Studio; not yet tried with Krusgraph.
-5. **Check against the data.** Krusgraph counts keys and links on the rows the user may read and names what is
-   missing: one link would double revenue, and the delivery date is not loaded.
-6. **Decision and build.** The user reads the dry run in the chat and says yes, or no. The semantic model, report and
-   data agent are then created in the user's workspace.
-7. **Answer.** The answer goes back the same way, each number traced to its tables.
+1. **Live in SAP**, for example "Has order 4711 left the warehouse?" A Joule agent answers from the live SAP system.
+   Agents reach each other over Agent2Agent (A2A), and SAP's MCP gateway offers SAP APIs as tools. This is SAP's and
+   Microsoft's route, not Krusgraph's. SAP's own pages differ on how far it is available: its reference architecture
+   says the agent gateway is not yet released for everyone and works in one direction, outbound, only.
+2. **Analysis in OneLake**, for example "Why did margin per customer fall in Q3?" A Fabric data agent or Power BI
+   answers from a semantic model and an ontology. Krusgraph built them from a checked plan: keys and links between SAP
+   and the other systems, counted on the rows. The SAP data was landed in OneLake by Business Process Solutions or
+   mirroring, next to the CRM and other sources. Krusgraph's check and build are tested end to end with other MCP
+   clients on synthetic data.
 
-The check, the yes and the build are tested end to end with other MCP clients on synthetic data. The steps before them
-are Microsoft's and SAP's.
+**Planned: Joule as the first step of intent-driven design.** Between the two routes, the sketch shows a planned piece:
+Joule names the business process behind a request, the integration candidates and their schemas, and Krusgraph plans
+how those tables land in the lakehouse and checks them there. Not built and not tried; see
+[Intent-driven design](/docs/concepts/intent-driven-design#on-the-roadmap).
+
+Asking the analysis route from Joule itself meets the gap described below.
 <!-- /figure -->
 
 #### The route, step by step
@@ -1456,6 +1458,14 @@ exists.
   on the roadmap below.
 
 #### On the roadmap
+
+**Joule as the first step: planned.** For SAP, the request could begin in SAP Joule. Joule would name the business
+process behind the KPI, the integration candidates (the SAP tables, views or APIs that hold the data) and their
+schemas. Krusgraph would take that list as the input to its plan: which tables to land in the lakehouse, how they
+connect, and what to check on the rows once they are there. Together with Krusgraph Connect below, that makes the flow
+from a request to a built item run on its own, with a dry run and your yes at each step that creates something.
+This depends on what SAP offers through Joule, Agent2Agent and SAP's MCP gateway, which we have not tried; nothing of
+it is built, and no date is set ([Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)).
 
 **Krusgraph Connect: planned.** The step where Krusgraph would connect to your systems and fetch the tables and views a
 request needs. The plan is that Krusgraph names what is missing, proposes the route for each source and sets it up in
