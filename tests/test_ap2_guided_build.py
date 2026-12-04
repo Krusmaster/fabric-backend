@@ -370,3 +370,34 @@ def test_no_token_or_tenant_id_in_answers_or_logs(app, capsys):
     ver = build(c, {"action": "verify"}).json()
     text = json.dumps([v, cards, ver]) + capsys.readouterr().out
     assert token not in text and s.TID not in text and "obo|" not in text
+
+
+def test_two_creates_of_the_same_item_at_once_start_it_once(monkeypatch):
+    # REV: the check "the next item, not started yet" and marking it started are one step, so two requests that arrive
+    # together (a double tap, a retried request) never both write the same item
+    import threading
+    from fabric_backend import operations
+    guided_build.BUILDS.clear()
+
+    class Slow(dict):
+        def __contains__(self, k):
+            got = dict.__contains__(self, k)
+            time.sleep(0.05)                                  # widens the gap between the check and the mark
+            return got
+    sid = "rev-sid"
+    st = guided_build._state(sid)
+    st["run"] = {"id": "run-1", "c": CH, "rv": {}, "target": None, "update": [], "confirm": {}, "basis": None,
+                 "todo": ["silver_notebook", "gold_views"], "started": Slow(), "done": {}, "created": []}
+    started = []
+    monkeypatch.setattr(guided_build, "_request", lambda *a, **k: {})
+    monkeypatch.setattr(operations, "start", lambda *a, **k: started.append(k.get("output")) or {"id": f"op-{len(started)}"})
+    answers = []
+    threads = [threading.Thread(target=lambda: answers.append(
+        guided_build.create_item(object(), sid, "run-1", "silver_notebook", "app-x"))) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert started == ["silver_notebook"], started
+    assert sorted(a.get("kind") for a in answers) == ["bad_request", "silver_notebook"], answers
+    guided_build.BUILDS.clear()

@@ -269,8 +269,9 @@ def carried_flags(config, old_env: dict) -> dict:
     for key, variable in OPERATOR_VALUES.items():            # W3: a value set by hand (the catalog's write list)
         if key not in config and (old_env.get(variable) or "").strip():
             carried[variable] = old_env[variable].strip()
-            print(f"Behåller {variable}={carried[variable]} som sattes för hand i appen; lägg till \"{key}\": \"{carried[variable]}\" "
-                  "i deploy/krusgraph.json.", flush=True)
+            # REV: the name only, never the value: the deploy workflow's log is public (tenant ids, capacity id)
+            print(f"Behåller {variable} som sattes för hand i appen (värdet skrivs inte ut); lägg till \"{key}\" med samma "
+                  "värde i deploy/krusgraph.json.", flush=True)
     return carried
 
 
