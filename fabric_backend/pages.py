@@ -2500,6 +2500,30 @@ def assistant_flow_html(inner: str) -> str:
                       (1600, 998), ASSISTANT_FLOW_PORTRAIT, (620, 2219), ASSISTANT_FLOW_ALT, inner, ASSISTANT_FLOW_CAPTION)
 
 
+BPS_BIZ = "bps-business-flow.svg"
+BPS_BIZ_PORTRAIT = "bps-business-flow-portrait.svg"
+BPS_BIZ_CAPTION = ("The business flow with Business Process Solutions: standard SAP content first, then what is outside it, "
+                   "checked by Krusgraph before anything is built next to it.")
+BPS_BIZ_ALT = ("Standard SAP content, and everything around it, as a swimlane with four lanes: the business, Business Process "
+               "Solutions, Krusgraph on OneLake and Microsoft Fabric. The seven steps are listed in words under the sketch.")
+MK_BIZ = "mk-business-flow.svg"
+MK_BIZ_PORTRAIT = "mk-business-flow-portrait.svg"
+MK_BIZ_CAPTION = ("The business flow with Measure Killer: Krusgraph before the model, Measure Killer after it, and the "
+                  "record of each decision kept for later.")
+MK_BIZ_ALT = ("A model that adds up, and stays lean, as a swimlane with four lanes: the business, Krusgraph on OneLake, "
+              "Microsoft Fabric and Measure Killer. The seven steps are listed in words under the sketch.")
+
+
+def bps_biz_html(inner: str) -> str:
+    return _cj_figure("bps-business-flow", "The business flow with Business Process Solutions, as a sketch", BPS_BIZ,
+                      (1600, 1566), BPS_BIZ_PORTRAIT, (620, 1938), BPS_BIZ_ALT, inner, BPS_BIZ_CAPTION)
+
+
+def mk_biz_html(inner: str) -> str:
+    return _cj_figure("mk-business-flow", "The business flow with Measure Killer, as a sketch", MK_BIZ,
+                      (1600, 1706), MK_BIZ_PORTRAIT, (620, 1999), MK_BIZ_ALT, inner, MK_BIZ_CAPTION)
+
+
 def value_flow_html(inner: str) -> str:
     return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
                       (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
@@ -2545,6 +2569,8 @@ def docs_page_html(path: str) -> str:
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
+    figs["bps-business-flow"] = bps_biz_html                                 # DOC-BIZ2: the business flow with BPS
+    figs["mk-business-flow"] = mk_biz_html                                   # DOC-BIZ2: the business flow with Measure Killer
     figs["business-flow"] = business_flow_html                               # DOC-BIZ: need to answer, in swimlanes
     figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
     figs["value-flow"] = value_flow_html                                     # DOC-UC: business value

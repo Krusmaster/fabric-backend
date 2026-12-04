@@ -102,7 +102,9 @@ Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group o
 
 The docs sketches `fabric_backend/static/needs-hourglass.svg` and `fabric_backend/static/business-flow.svg` (and their
 portrait versions), on the docs page "Business value", and `fabric_backend/static/assistant-business-flow.svg` (and its
-portrait version), on the docs page "Copilot Studio, Joule and Krusgraph", embed Microsoft's Fabric icons from the same package,
+portrait version), on the docs page "Copilot Studio, Joule and Krusgraph", and `bps-business-flow.svg` and
+`mk-business-flow.svg` (and their portrait versions), on the pages about Business Process Solutions and Measure Killer,
+embed Microsoft's Fabric icons from the same package,
 `@fabric-msft/svg-icons@12.0.0`: data agent, report, data science, notebook, ontology, OneLake, mirrored database, Copy
 job, semantic model, Power BI, Copilot and Fabric. Their paths are copied unchanged and only scaled evenly, each with
 the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
