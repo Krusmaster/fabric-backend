@@ -258,7 +258,7 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
 
 # DOC-UC and DOC-ID (4 December 2026): the Business value and Intent-driven design pages and their sketches.
 @pytest.mark.parametrize("path,figs", [
-    ("/docs/why/business-value", ("value-flow", "fabric-items")),
+    ("/docs/why/business-value", ("needs-hourglass", "value-flow", "fabric-items")),
     ("/docs/concepts/intent-driven-design", ("intent-flow",)),
 ])
 def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch):

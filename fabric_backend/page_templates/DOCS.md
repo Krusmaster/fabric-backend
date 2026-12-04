@@ -178,6 +178,29 @@ questions that happen to depend on whether a few hundred tables join the way eve
 This page is laid out the way Microsoft documents its reference architectures: the picture, the steps in it, the parts,
 then where it is useful and what to weigh.
 
+<!-- figure:needs-hourglass -->
+Start from what the business needs. On top, ten needs, each with its status:
+
+- Ask in plain words in Microsoft 365 Copilot or a Teams chat, through a Fabric data agent: Microsoft's tool, not yet
+  tried with Krusgraph.
+- KPIs and reports in Power BI, on a semantic model built from the plan: built.
+- Forecasting, a notebook drafted for Fabric Data Science: draft.
+- Analysis, such as customer segments (RFM) and ABC/XYZ, and which analyses the data supports: draft.
+- Alerts by email or Teams with Fabric Activator, when a number crosses a line: Microsoft's tool, not yet tried. Krusgraph
+  itself never sends anything.
+- Data to another system through an API for GraphQL on the checked tables: built.
+- An app for the team on that API, for example with Lovable: draft.
+- Requests to answers, KPI requests matched to the data with what is missing: draft.
+- Meaning for agents, a Fabric IQ ontology of the business: built.
+- Data products people can find, OneLake catalog entries with the checks behind them: experimental.
+
+In the middle, a thin data layer: Krusgraph works directly on OneLake, reading your tables where they are, with your
+own permissions, and writing back into your workspace only what you approve. Below, the
+source systems, such as SAP, Monitor ERP, Business Central, Dynamics 365, Salesforce, your CRM, SQL Server, Excel and
+files, other ERP systems and REST APIs, landed with Fabric's own tools; Krusgraph setting this up is planned. The thin
+layer is the point: the needs above and the systems below keep changing, and the checked plan is what they share.
+<!-- /figure -->
+
 #### Architecture
 
 <!-- figure:value-flow -->

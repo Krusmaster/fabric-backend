@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1004" width="1600" height="1004" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Start from what the business needs, as an hourglass. On top, ten needs: ask in plain words in Microsoft 365 Copilot or a Teams chat through a Fabric data agent, Microsoft's tool, not yet tried with Krusgraph; KPIs and reports in Power BI, built; forecasting, drafted; analysis such as RFM and ABC/XYZ, drafted; alerts by email or Teams with Fabric Activator, Microsoft's tool, not yet tried; data to another system through an API for GraphQL, built; an app for the team on that API, drafted; requests to answers, drafted; meaning for agents in a Fabric IQ ontology, built; data products in the OneLake catalog, experimental. In the middle, a thin data layer: Krusgraph's one checked plan directly on OneLake: it reads your tables where they are and writes back what you approve. Below, the source systems: SAP, Monitor ERP, Business Central, Dynamics 365, Salesforce, your CRM, SQL Server, Excel and files, other ERP systems and REST APIs, landed with Fabric's own tools; Krusgraph setting this up is planned.">
+<title>Start from what the business needs</title>
+<defs><marker id="dn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#0F6CBD"/></marker></defs>
+<rect width="1600" height="1004" fill="#FFFFFF"/>
+<text x="48" y="60" font-size="30" font-weight="600" fill="#242424" text-anchor="start">Start from what the business needs</text>
+<text x="48" y="90" font-size="15" font-weight="400" fill="#616161" text-anchor="start">Reference sketch: an illustration of the direction, not a Microsoft product diagram</text>
+<rect x="32" y="130" width="1536" height="318" rx="4" fill="none" stroke="#616161" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="44" y="119" width="146" height="22" fill="#FFFFFF"/>
+<text x="54" y="135" font-size="15" font-weight="600" fill="#424242" text-anchor="start">Business needs</text>
+<rect x="52" y="154" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(66,168)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v15H14l-6 6v-6H4z"/><path d="M10 12h12M10 16h8"/></g>
+<text x="66" y="218" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Ask in plain words</text>
+<text x="66" y="240" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Microsoft 365 Copilot or a Teams chat,</text>
+<text x="66" y="258" font-size="13" font-weight="400" fill="#616161" text-anchor="start">through a Fabric data agent</text>
+<rect x="144.8" y="168" width="181.2" height="20" rx="10" fill="#F5F5F5" stroke="#616161" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="235.4" y="182" font-size="12" font-weight="600" fill="#616161" text-anchor="middle">Microsoft, not yet tried</text>
+<rect x="350" y="154" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(364,168)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h24"/><rect x="7" y="16" width="4" height="12"/><rect x="14" y="9" width="4" height="19"/><rect x="21" y="4" width="4" height="24"/></g>
+<text x="364" y="218" font-size="16" font-weight="600" fill="#242424" text-anchor="start">KPIs and reports</text>
+<text x="364" y="240" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Power BI, on a semantic model built</text>
+<text x="364" y="258" font-size="13" font-weight="400" fill="#616161" text-anchor="start">from the plan</text>
+<rect x="572.0" y="168" width="52.0" height="20" rx="10" fill="#F1FAF1" stroke="#0E700E" stroke-width="1"/>
+<text x="598.0" y="182" font-size="12" font-weight="600" fill="#0E700E" text-anchor="middle">Built</text>
+<rect x="648" y="154" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(662,168)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h24M4 28V4"/><path d="M7 22l6-6 5 4 9-11"/><path d="M22 9h5v5"/></g>
+<text x="662" y="218" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Forecasting</text>
+<text x="662" y="240" font-size="13" font-weight="400" fill="#616161" text-anchor="start">A notebook drafted for Fabric Data</text>
+<text x="662" y="258" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Science</text>
+<rect x="761.2" y="168" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="841.6" y="182" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<rect x="946" y="154" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(960,168)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="8"/><path d="M19 19l9 9"/><path d="M9 15l3-4 3 3 2-3"/></g>
+<text x="960" y="218" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Analysis</text>
+<text x="960" y="240" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Customer segments (RFM), ABC/XYZ, and</text>
+<text x="960" y="258" font-size="13" font-weight="400" fill="#616161" text-anchor="start">which analyses the data supports</text>
+<rect x="1059.2" y="168" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="1139.6000000000001" y="182" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<rect x="1244" y="154" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1258,168)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="M3 9l13 9 13-9"/></g>
+<text x="1258" y="218" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Alerts by email or Teams</text>
+<text x="1258" y="240" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Fabric Activator, when a number</text>
+<text x="1258" y="258" font-size="13" font-weight="400" fill="#616161" text-anchor="start">crosses a line</text>
+<rect x="1336.8" y="168" width="181.2" height="20" rx="10" fill="#F5F5F5" stroke="#616161" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="1427.3999999999999" y="182" font-size="12" font-weight="600" fill="#616161" text-anchor="middle">Microsoft, not yet tried</text>
+<rect x="52" y="300" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(66,314)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="18" rx="2"/><path d="M14 17h15M24 12l5 5-5 5"/></g>
+<text x="66" y="364" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Data to another system</text>
+<text x="66" y="386" font-size="13" font-weight="400" fill="#616161" text-anchor="start">An API for GraphQL on the checked</text>
+<text x="66" y="404" font-size="13" font-weight="400" fill="#616161" text-anchor="start">tables</text>
+<rect x="274.0" y="314" width="52.0" height="20" rx="10" fill="#F1FAF1" stroke="#0E700E" stroke-width="1"/>
+<text x="300.0" y="328" font-size="12" font-weight="600" fill="#0E700E" text-anchor="middle">Built</text>
+<rect x="350" y="300" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(364,314)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 11h26"/><circle cx="7" cy="8" r=".6"/><path d="M8 17h8M8 21h12"/></g>
+<text x="364" y="364" font-size="16" font-weight="600" fill="#242424" text-anchor="start">An app for the team</text>
+<text x="364" y="386" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Built on that API, for example with</text>
+<text x="364" y="404" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Lovable</text>
+<rect x="463.20000000000005" y="314" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="543.6" y="328" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<rect x="648" y="300" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(662,314)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l2 2 4-4M5 17l2 2 4-4M5 26l2 2 4-4"/><path d="M15 8h13M15 17h13M15 26h9"/></g>
+<text x="662" y="364" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Requests to answers</text>
+<text x="662" y="386" font-size="13" font-weight="400" fill="#616161" text-anchor="start">KPI requests matched to the data, with</text>
+<text x="662" y="404" font-size="13" font-weight="400" fill="#616161" text-anchor="start">what is missing</text>
+<rect x="761.2" y="314" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="841.6" y="328" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<rect x="946" y="300" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(960,314)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="3.5"/><circle cx="6" cy="25" r="3.5"/><circle cx="26" cy="25" r="3.5"/><path d="M14 9L8 22M18 9l6 13M9.5 25h13"/></g>
+<text x="960" y="364" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Meaning for agents</text>
+<text x="960" y="386" font-size="13" font-weight="400" fill="#616161" text-anchor="start">A Fabric IQ ontology of the business</text>
+<rect x="1168.0" y="314" width="52.0" height="20" rx="10" fill="#F1FAF1" stroke="#0E700E" stroke-width="1"/>
+<text x="1194.0" y="328" font-size="12" font-weight="600" fill="#0E700E" text-anchor="middle">Built</text>
+<rect x="1244" y="300" width="284" height="132" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1258,314)" fill="none" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h16l4 4v20H6z"/><path d="M22 4v4h4"/><path d="M10 14h12M10 19h12M10 24h7"/></g>
+<text x="1258" y="364" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Data products people can</text>
+<text x="1258" y="384" font-size="16" font-weight="600" fill="#242424" text-anchor="start">find</text>
+<text x="1258" y="406" font-size="13" font-weight="400" fill="#616161" text-anchor="start">OneLake catalog entries, with the</text>
+<text x="1258" y="424" font-size="13" font-weight="400" fill="#616161" text-anchor="start">checks behind them</text>
+<rect x="1357.2" y="314" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="1437.6000000000001" y="328" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<path d="M32,448 L1568,448 L1220,484 L380,484 Z" fill="#EBF3FC"/>
+<rect x="364" y="496" width="872" height="138" rx="4" fill="none" stroke="#616161" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="376" y="485" width="110" height="22" fill="#FFFFFF"/>
+<text x="386" y="501" font-size="15" font-weight="600" fill="#424242" text-anchor="start">Data layer</text>
+<rect x="380" y="514" width="840" height="52" rx="4" fill="#FFFFFF" stroke="#0F6CBD" stroke-width="1.5"/>
+<line x1="410.0" y1="532.0" x2="398.4" y2="551.2" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="2.5"/>
+<line x1="410.0" y1="532.0" x2="421.6" y2="551.2" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="2.5"/>
+<line x1="398.4" y1="551.2" x2="421.6" y2="551.2" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="2.5"/>
+<circle cx="410.0" cy="532.0" r="7" fill="#F2735C"/>
+<circle cx="398.4" cy="551.2" r="7" fill="#9DB8A0"/>
+<circle cx="421.6" cy="551.2" r="7" fill="#A99AD8"/>
+<text x="442" y="546.0" font-size="17" font-weight="700" fill="#0F6CBD" text-anchor="start">Krusgraph</text>
+<text x="555" y="546.0" font-size="15" font-weight="400" fill="#242424" text-anchor="start">One checked plan: keys and links counted on your rows, each with a yes</text>
+<rect x="380" y="566" width="840" height="52" rx="4" fill="#F5F5F5" stroke="#424242" stroke-width="1.5"/>
+<g transform="translate(394,576.0)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c4-4 8 4 13 0s9 4 13 0M3 19c4-4 8 4 13 0s9 4 13 0M3 26c4-4 8 4 13 0s9 4 13 0"/></g>
+<text x="442" y="598.0" font-size="17" font-weight="700" fill="#424242" text-anchor="start">OneLake</text>
+<text x="533" y="598.0" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Your tables, in your tenant. Krusgraph reads them where they are</text>
+<rect x="380" y="514" width="840" height="104" rx="4" fill="none" stroke="#0F6CBD" stroke-width="2.5"/>
+<path d="M1150,556 L1150,578" stroke="#0F6CBD" stroke-width="2" marker-end="url(#dn)"/>
+<path d="M1172,578 L1172,556" stroke="#0F6CBD" stroke-width="2" marker-end="url(#dn)"/>
+<path d="M380,634 L1220,634 L1568,670 L32,670 Z" fill="#F5F5F5"/>
+<text x="800" y="658" font-size="14" font-weight="400" fill="#424242" text-anchor="middle">Landed with Fabric's own tools: mirroring, Copy jobs, notebooks and file loads. Krusgraph setting this up: planned.</text>
+<rect x="32" y="692" width="1536" height="132" rx="4" fill="none" stroke="#616161" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="44" y="681" width="146" height="22" fill="#FFFFFF"/>
+<text x="54" y="697" font-size="15" font-weight="600" fill="#424242" text-anchor="start">Source systems</text>
+<rect x="52" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(105.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="121.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">SAP</text>
+<rect x="202" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(255.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="271.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Monitor ERP</text>
+<rect x="352" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(405.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="421.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Business</text>
+<text x="421.0" y="796" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Central</text>
+<rect x="502" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(555.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="571.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Dynamics 365</text>
+<rect x="652" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(705.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="5"/><path d="M3 28c0-5 4-9 9-9s9 4 9 9"/><circle cx="23" cy="12" r="4"/><path d="M22 19c4 0 7 3 7 8"/></g>
+<text x="721.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Salesforce</text>
+<rect x="802" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(855.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="5"/><path d="M3 28c0-5 4-9 9-9s9 4 9 9"/><circle cx="23" cy="12" r="4"/><path d="M22 19c4 0 7 3 7 8"/></g>
+<text x="871.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Your CRM</text>
+<rect x="952" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1005.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="1021.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">SQL Server</text>
+<rect x="1102" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1155.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h12l6 6v20H7z"/><path d="M19 3v6h6"/><path d="M11 16h10M11 21h10"/></g>
+<text x="1171.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Excel and</text>
+<text x="1171.0" y="796" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">files</text>
+<rect x="1252" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1305.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 2.2 4.9 4 11 4s11-1.8 11-4V7"/><path d="M5 16c0 2.2 4.9 4 11 4s11-1.8 11-4"/></g>
+<text x="1321.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">Other ERP</text>
+<text x="1321.0" y="796" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">systems</text>
+<rect x="1402" y="714" width="138" height="92" rx="4" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.2"/>
+<g transform="translate(1455.0,728)" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7c-4 0-4 3-4 6s-3 3-3 3 3 0 3 3 0 6 4 6M21 7c4 0 4 3 4 6s3 3 3 3-3 0-3 3 0 6-4 6"/></g>
+<text x="1471.0" y="780" font-size="13" font-weight="600" fill="#242424" text-anchor="middle">REST APIs</text>
+<text x="48" y="864" font-size="16" font-weight="600" fill="#242424" text-anchor="start">Key</text>
+<rect x="48" y="878" width="52.0" height="20" rx="10" fill="#F1FAF1" stroke="#0E700E" stroke-width="1"/>
+<text x="74.0" y="892" font-size="12" font-weight="600" fill="#0E700E" text-anchor="middle">Built</text>
+<text x="244" y="893" font-size="14" font-weight="400" fill="#424242" text-anchor="start">created live in Fabric on synthetic data</text>
+<rect x="48" y="908" width="160.79999999999998" height="20" rx="10" fill="#FFF9F0" stroke="#8A5A00" stroke-width="1"/>
+<text x="128.39999999999998" y="922" font-size="12" font-weight="600" fill="#8A5A00" text-anchor="middle">Draft or experimental</text>
+<text x="244" y="923" font-size="14" font-weight="400" fill="#424242" text-anchor="start">a Krusgraph draft, or unit-tested only</text>
+<rect x="48" y="938" width="181.2" height="20" rx="10" fill="#F5F5F5" stroke="#616161" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="138.6" y="952" font-size="12" font-weight="600" fill="#616161" text-anchor="middle">Microsoft, not yet tried</text>
+<text x="244" y="953" font-size="14" font-weight="400" fill="#424242" text-anchor="start">Microsoft's tool, as Learn describes it; not yet tried with Krusgraph</text>
+<text x="900" y="892" font-size="16" font-weight="400" fill="#242424" text-anchor="start">The thin layer is the point: Krusgraph works directly on OneLake,</text>
+<text x="900" y="914" font-size="16" font-weight="400" fill="#242424" text-anchor="start">reading your tables where they are and writing back what you</text>
+<text x="900" y="936" font-size="16" font-weight="400" fill="#242424" text-anchor="start">approve. The needs above and the systems below keep changing; the</text>
+<text x="900" y="958" font-size="16" font-weight="400" fill="#242424" text-anchor="start">checked plan is what they share.</text>
+<text x="1552" y="990" font-size="12" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Microsoft or with the companies behind the systems named. Icons are our own; no logos are used.</text>
+</svg>

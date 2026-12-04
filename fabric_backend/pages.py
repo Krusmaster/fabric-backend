@@ -2457,6 +2457,20 @@ FABRIC_ITEMS_ALT = ("What Krusgraph builds in Fabric, and the gaps it fills. 1: 
                     "tables relate, checked on the rows; B, one plan for every item; C, a record of every decision.")
 
 
+NEEDS = "needs-hourglass.svg"
+NEEDS_PORTRAIT = "needs-hourglass-portrait.svg"
+NEEDS_CAPTION = ("Start from what the business needs: many needs on top, a thin layer of Krusgraph and OneLake, many "
+                 "systems below, each need with its status.")
+NEEDS_ALT = ("Start from what the business needs, as an hourglass: ten business needs on top, each with its status; in the "
+             "middle a thin data layer, Krusgraph working directly on OneLake: it reads your tables where they are and writes back what you approve; below, the source systems, landed with "
+             "Fabric's own tools. The needs and their statuses are listed in words under the sketch.")
+
+
+def needs_html(inner: str) -> str:
+    return _cj_figure("needs-hourglass", "Start from what the business needs, as a sketch", NEEDS, (1600, 1004),
+                      NEEDS_PORTRAIT, (620, 1966), NEEDS_ALT, inner, NEEDS_CAPTION)
+
+
 def value_flow_html(inner: str) -> str:
     return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
                       (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
@@ -2502,6 +2516,7 @@ def docs_page_html(path: str) -> str:
     figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
     figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
     figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
+    figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
     figs["value-flow"] = value_flow_html                                     # DOC-UC: business value
     figs["fabric-items"] = fabric_items_html                                 # DOC-UC: what Krusgraph builds
     figs["intent-flow"] = intent_flow_html                                   # DOC-ID: intent-driven design
