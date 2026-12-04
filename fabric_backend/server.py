@@ -1458,14 +1458,13 @@ def _with_schemas(text: str, schemas: list[dict] | None) -> str:
 def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSchema = None, keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None, ctx: Context = None) -> str:
-    """Infers primary keys and relationships for a schema's tables and proposes them as a plan. Requires workspace and
-    source. Returns JSON: summary, keys and relationships each with the rule behind it (K0–K5, R0–R5), ambiguous
-    columns, keyless tables, suggested composite keys and a Mermaid ER diagram. Rule R5 counts code and role columns
-    the names left unlinked against the rows (read-only counting queries, at most 20, over the first 200 distinct values
-    of a column); candidates it could not confirm are listed as proposed. Changes nothing in Fabric. validate_plan
-    checks it against the rows; create_backend builds the API. Without schema, a source with several schemas
-    gets {choose_schema, schemas: [{schema, tables}], summary, hint} and nothing is planned.
-    Errors: {error, kind, hint}."""
+    """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
+    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each
+    with its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid
+    ER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);
+    unconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend
+    builds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is
+    planned. Errors: {error, kind, hint}."""
     chosen = None
     if not (schema or "").strip():                                    # n169: the call named no schema
         schemas = _candidate_schemas(_source_schemas(workspace, source, ctx))   # n227: never krusgraph_quarantine
@@ -1656,7 +1655,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   ctx: Context = None) -> str:
-    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans).
+    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
+    and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
     and each item's evidence state, never row values; past the call's time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
@@ -2320,10 +2320,11 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
                     confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                     check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "", pipeline: _p.LayerPipeline = "",
                     target_lakehouse: _p.TargetLakehouse = "", ctx: Context = None) -> str:
-    """Creates a Fabric IQ ontology (preview) item from the plan, or updates the item of that name in place. Requires
-    workspace, source and name; the delegated permission Item.ReadWrite.All, Contributor on the workspace and a
-    Fabric capacity. Returns JSON with the definition parts and the REST call; with dry_run=false also the result,
-    or kind consent when the permission is missing. Changes Fabric only with dry_run=false: an update replaces the
+    """Creates a Fabric IQ ontology (preview) item from the plan (entity types with keys, relationship types and
+    bindings to the tables), or updates the item of that name in place. Requires workspace, source and name; the
+    delegated permission Item.ReadWrite.All, Contributor on the workspace and a Fabric capacity. Returns JSON with
+    the definition parts and the REST call; with dry_run=false also the result, or kind consent when the permission
+    is missing. Changes Fabric only with dry_run=false: an update replaces the
     item's definition, so entity types not in the plan leave it; no item is deleted. Errors: {error, kind, hint}."""
     if (check or "").strip():                                # n227: how a started create went; reads only
         return _create_status("create_ontology", workspace, name, check, ctx)
@@ -2904,8 +2905,8 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
 @safe
 def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo",
                  confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, ctx: Context = None) -> str:
-    """Proposes domains from the plan. Returns JSON with interfaces and an ODCS contract per domain. Changes nothing.
-    Errors: {error, kind, hint}."""
+    """Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and
+    source. Returns JSON. Changes nothing. Errors: {error, kind, hint}."""
     validation = None
     if check_rows:
         s, execute = _connected(workspace, source, schema, ctx)
@@ -3659,9 +3660,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
                           ctx: Context = None) -> str:
-    """Creates a Fabric semantic model item from semantic_model_draft's TMDL (Direct Lake), or updates the item of that
-    name in place. Requires workspace, source and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and
-    Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
+    """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
+    semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
+    and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
     or kind consent. Changes Fabric only with dry_run=false: an update replaces the model's definition, so tables,
     relationships and measures added outside the plan leave it; no item is deleted. refresh=true refreshes the model
     once after a create, and only refreshes a model that exists. The dry run lists row-level security roles the names

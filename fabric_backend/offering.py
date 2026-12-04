@@ -113,9 +113,9 @@ def _status_self() -> str:
 
 
 def _status_fabric() -> str:
-    return ("Public preview. " + CTA + " Until Microsoft registers the name Krusgraph.Modeler, it runs only in Kruse "
-            "Consulting AB's own tenant. After registration we publish it to each organisation's tenant on request (up "
-            "to 20 tenants while it is not listed in the Workload Hub). Workload Hub listing: planned, not available.")
+    return ("Public preview. " + CTA + " The name Krusgraph.Modeler is registered with Microsoft, and "
+            "we publish it to each organisation's tenant on request (up to 20 tenants while it is not listed in the "
+            "Workload Hub). Workload Hub listing: planned, not available.")
 
 
 # The four products, in the founder's order. `colour` is a site token (n183: the colour of the product's mascot, mustard
@@ -138,8 +138,8 @@ WAYS = (
      "price": "Not on /pricing yet. " + CTA,
      "status": lambda: _status_fabric(),
      "lacks": ["No questions in your own words: there is no chat",
-               "Public preview; runs only in Kruse Consulting AB's own tenant until the name is registered, and is not yet "
-               "listed in Fabric's Workload Hub",
+               "Public preview; published to an organisation's tenant on request, and not yet listed in Fabric's "
+               "Workload Hub",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
                "DataPipeline.Execute.All (n185)"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,
