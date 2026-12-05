@@ -41,8 +41,33 @@ are there.
 | 8 | 31.0–35.5 s | Logo, "Krusgraph", "Fragen. Namen prüfen. Ja sagen." (Ask. Check the names. Say yes.), krusgraph.com, fine print, "Gerade genug Klicks." (Just enough clicks.) and last **"Gäbig."** |
 
 Fine print (scene 8): "Demo mit synthetischen Daten; Alpha AG und ihre Kunden sind erfunden. Krusgraph ist unabhängig
-und nicht mit Microsoft verbunden." (Demo on synthetic data; Alpha AG and its customers are invented. Krusgraph is
-independent and not affiliated with Microsoft.)
+und nicht mit Microsoft verbunden. Stimme KI-generiert." (Demo on synthetic data; Alpha AG and its customers are
+invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.) The last line was added in
+round FV5-VO, only in the voiced version.
+
+## Voiceover (round FV5-VO, 2026-12-05)
+
+A second version, `krusgraph-fv5-ch-kafipause-9x16-vo.mp4`, carries a spoken voiceover; the silent version stays as
+it was. **Stimme KI-generiert.** The voice is **"Lea Voss"**, a synthetic voice from the ElevenLabs voice library,
+generated with the model **eleven_v4** in standard German (`source/vo-ch.mp3`, 29.8 s). It is not a recording of a
+person and no real person is imitated. Gustav checks the German and listens to it before anything is posted.
+
+What is said, one sentence per scene (times on the film, from `source/mix_vo.py`):
+
+| # | Scene | Spoken | Voice on the film |
+| --- | --- | --- | --- |
+| 1 | 0.0–3.6 s | "Welchem Kunden wurde welcher Termin zugesagt?" | 0.25–2.95 s |
+| 2 | 3.6–7.0 s | "Kunden und Aufträge liegen schon in Fabric." | 3.85–6.36 s |
+| 3 | 7.0–11.4 s | "Fragen Sie einfach nach einem Power-BI-Bericht." | 7.25–9.87 s |
+| 4 | 11.4–17.2 s | "Krusgraph findet die Tabellen und prüft die Verknüpfung an den Zeilen." | 11.65–15.31 s |
+| 5 | 17.2–22.6 s | "Zuerst ein Probelauf: Noch wird nichts erstellt. Sie prüfen die Namen und sagen Ja." | 17.35–22.54 s (pauses shortened to 0.22 s) |
+| 6 | 22.6–26.0 s | "Dann: Kafipause." | 22.85–24.42 s |
+| 7 | 26.0–31.0 s | "Zurück. Fertig. Pipeline, Modell und Bericht, mit dem Probelauf verglichen." | 26.12–31.15 s (pauses shortened to 0.20 s; ends 0.15 s into scene 8) |
+| 8 | 31.0–35.5 s | "Gerade genug Klicks. Gäbig." | 31.70–34.06 s ("Gäbig." with the word on screen) |
+
+The tempo of the voice is not changed. The voice says "Power-BI-Bericht" and "Fragen Sie einfach", the screen
+"Power BI-Bericht" and "Einfach fragen."; the spoken lines are shorter than the on-screen text and say nothing the
+film does not already show.
 
 Cover (`cover-9x16.jpg`, drawn by `cover()` in `source/film.html`, not a frame of the film): the Krusgraph mark,
 "Krusgraph", "**Kafipause.**", "Ein Power BI-Bericht aus Ihren Fabric-Tabellen." (A Power BI report from your Fabric
@@ -80,5 +105,7 @@ mark and mascots are our own. No real person, customer or employer.
 4. The cover (`cover-9x16.jpg`) and that the film now opens on a finished title card (FV5 faded in from a dark frame).
 5. Watch and listen on a phone (the sound is FV5's, unchanged; nobody has listened to it yet, it was only measured).
 6. Whether a Swiss post should carry the English caption as well, or only the German one.
+
+Voiced file: `krusgraph-fv5-ch-kafipause-9x16-vo.mp4`, sha256 `a65a6cf942ea06535dc65a736ca28374058ef29a47beba2bcd5cfc8080c35b40`.
 
 File: `krusgraph-fv5-ch-kafipause-9x16.mp4`, sha256 `5e593387ceb91ec07f4d27880e920ee3d3405098a7312c20687b6009e227a7ec`.

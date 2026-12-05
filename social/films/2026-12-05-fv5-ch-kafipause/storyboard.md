@@ -5,7 +5,7 @@
 FV5 "Fika" (PR #309) with the on-screen text in Swiss standard German, made with the same tools as FV2–FV5 (PR #158):
 one HTML page drawn frame by frame (`source/film.html`, FV5's page with the German text), `source/render.js` (FV5's
 renderer: Playwright's Chromium, one screenshot per frame, ffmpeg; plus a `--cover` mode), FV5's synthesized sound
-unchanged (`source/sound.py`, numpy) and ffmpeg `loudnorm`. No paid generation, no samples, no voice.
+unchanged (`source/sound.py`, numpy) and ffmpeg `loudnorm`. No paid generation, no samples, no voice in the silent version (the voiced version, below, adds an AI voice).
 
 Changes from FV5 besides the language: scene 1's title is fully visible on the first frame (FV5 faded in from a dark
 frame), and its two boxes pop in at 0.6 and 0.9 s; the step pills of scene 4 sit closer together for the longer German
@@ -15,6 +15,7 @@ the cover is drawn by `cover()` instead of taken from a frame.
 | File | Format | Length | Size | Loudness |
 | --- | --- | --- | --- | --- |
 | krusgraph-fv5-ch-kafipause-9x16.mp4 | 1080x1920, 30 fps, H.264 + AAC 192 kb/s | 35.5 s | 7.0 MB | -12.9 LUFS integrated, peak -0.9 dBFS |
+| krusgraph-fv5-ch-kafipause-9x16-vo.mp4 (round FV5-VO) | 1080x1920, 30 fps, H.264 + AAC 192 kb/s, AI voiceover | 35.5 s | 6.9 MB | -16.0 LUFS integrated, true peak -1.8 dBTP |
 | cover-9x16.jpg | 1080x1920; mark, "Krusgraph", "Kafipause.", subtitle, krusgraph.com and mascots between y 300 and 1500 (inside the middle 3:4 crop, y 240 to 1680) | | | |
 
 ## Scene by scene (total 35.5 s, the same times as FV5)
@@ -31,7 +32,21 @@ the cover is drawn by `cover()` instead of taken from a frame.
 | 8 | 31.0–35.5 s | "Krusgraph" / "Fragen. Namen prüfen. Ja sagen." / krusgraph.com / fine print / "Gerade genug Klicks." / last "**Gäbig.**" (33.4 s) | F to C; chime on "Gäbig."; fade out |
 
 Fine print: "Demo mit synthetischen Daten; Alpha AG und ihre Kunden sind erfunden. Krusgraph ist unabhängig und nicht
-mit Microsoft verbunden."
+mit Microsoft verbunden." In the voiced version a third line follows: "Stimme KI-generiert." (the block moved up 35 px,
+from y 1440 to 1405, so it ends where it did).
+
+## Voiceover version (round FV5-VO, 2026-12-05)
+
+`krusgraph-fv5-ch-kafipause-9x16-vo.mp4` is the same film with an AI voiceover: "Lea Voss", a synthetic voice from the
+ElevenLabs library, model eleven_v4 (`source/vo-ch.mp3`; see manus.md for what is said where). The silent
+`krusgraph-fv5-ch-kafipause-9x16.mp4` is kept unchanged; `source/film.html` now holds the fine print with
+"Stimme KI-generiert.", so rendering the silent version again would show it too.
+
+`source/mix_vo.py` cuts the voice at its pauses (ffmpeg silencedetect, -40 dB, pauses of 0.15 s or more), places one
+sentence per scene shortly after the scene starts, shortens pauses inside a sentence where it needs the room (scenes 5
+and 7) and never changes the tempo. FV5's sound is ducked 11 dB under the voice, and the whole mix is set to -16 LUFS
+integrated, true peak at most -1.5 dBFS (ffmpeg loudnorm, two passes, linear). Nobody has listened to it yet; it was
+measured, and silencedetect found speech in every scene from 1 to 8.
 
 ## Gates
 
@@ -55,6 +70,9 @@ D=social/films/2026-12-05-fv5-ch-kafipause
 node $D/source/render.js silent.mp4
 python3 $D/source/sound.py sound.wav
 ffmpeg -y -i silent.mp4 -i sound.wav -filter_complex "[1]loudnorm=I=-14:TP=-1.5:LRA=11[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest $D/krusgraph-fv5-ch-kafipause-9x16.mp4
+# the voiced version (round FV5-VO)
+python3 $D/source/mix_vo.py sound.wav $D/source/vo-ch.mp3 mix.wav
+ffmpeg -y -i silent.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest $D/krusgraph-fv5-ch-kafipause-9x16-vo.mp4
 node $D/source/render.js cover.png --cover
 ffmpeg -y -i cover.png -q:v 3 $D/cover-9x16.jpg
 ```
