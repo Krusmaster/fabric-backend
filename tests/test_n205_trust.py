@@ -195,8 +195,9 @@ def test_readme_first_line_and_roadmap():
     assert first.startswith("# Krusgraph") and "Microsoft Fabric" in first and "this repository is the Krusgraph source" in first
     roadmap = README.split("\n## Roadmap\n", 1)[1].split("\n## ", 1)[0]
     items = [ln for ln in roadmap.splitlines() if ln.startswith("- ")]
-    assert len(items) == 5 and all("(planned)" in ln for ln in items)
-    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Marketplace"):
+    assert len(items) == 6 and all("(planned)" in ln for ln in items)
+    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Portability",
+                 "Marketplace"):
         assert what in roadmap, what
 
 
