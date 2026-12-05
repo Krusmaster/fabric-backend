@@ -5,7 +5,8 @@
 The Danish version of FV5 "Fika" (PR #309), made with the same page and tools: one HTML page drawn frame by frame
 (`source/film.html`, FV5's page with Danish text, invented ApS names and a small drawn Dannebrog), `source/render.js`
 (FV2's renderer: Playwright's Chromium, one screenshot per frame, ffmpeg), FV5's synthesized sound (`source/sound.py`,
-unchanged cue times) and ffmpeg `loudnorm`. No paid generation, no samples, no voice, no downloaded images.
+unchanged cue times) and ffmpeg `loudnorm`. No paid generation, no samples, no voice (in the silent version;
+the voiced version, below, adds an AI voice), no downloaded images.
 
 Changes to the page besides the words: the two headings of scene 1 are on from the first frame (no fade-in), so frame 0
 is a finished title card; the step pills of scene 4 are centred for the longer Danish words; "Prøvekørsel først." is one
@@ -14,6 +15,7 @@ line at 88 px; "Kaffepause." is 132 px and "Hyggeligt." 150 px so they fit the w
 | File | Format | Length | Size | Loudness |
 | --- | --- | --- | --- | --- |
 | krusgraph-fv5-dk-kaffepause-9x16.mp4 | 1080x1920, 30 fps, H.264 + AAC 192 kb/s | 35.5 s (FV5: 35.5 s) | 6.9 MB | -12.9 LUFS integrated, peak -0.9 dBFS |
+| krusgraph-fv5-dk-kaffepause-9x16-vo.mp4 (round FV5-VO) | 1080x1920, 30 fps, H.264 + AAC 192 kb/s, AI voiceover | 35.5 s | 6.9 MB | -16.5 LUFS integrated, true peak -1.4 dBTP |
 | cover-9x16.jpg | 1080x1920, the frame at 25.0 s: "Kaffepause.", the cup with the flag and the line below, all inside the middle 3:4 area (y 240 to 1680) | | | |
 
 ## Scene by scene (total 35.5 s)
@@ -30,7 +32,22 @@ line at 88 px; "Kaffepause." is 132 px and "Hyggeligt." 150 px so they fit the w
 | 8 | 31.0–35.5 s | "Krusgraph" / "Spørg. Tjek navnene. Sig ja." / krusgraph.com / fine print / "Lige tilpas mange klik." / last: "**Hyggeligt.**" (33.4 s) | 51 x 42 px before krusgraph.com |
 
 Fine print: "Demo på syntetiske data; Alpha ApS og dens kunder er opdigtede. Krusgraph er uafhængig og ikke tilknyttet
-Microsoft."
+Microsoft." In the voiced version a third line follows: "AI-genereret stemme." (the block moved up 35 px, from y 1440 to
+1405, so it ends where it did).
+
+## Voiceover version (round FV5-VO, 2026-12-05)
+
+`krusgraph-fv5-dk-kaffepause-9x16-vo.mp4` is the same film with an AI voiceover: "Isabella", a synthetic Danish
+(Copenhagen) voice from the ElevenLabs library, model eleven_v4 (`source/vo-dk.mp3`; see manus.md for what is said
+where). The silent `krusgraph-fv5-dk-kaffepause-9x16.mp4` is kept unchanged; `source/film.html` now holds the fine print
+with "AI-genereret stemme.", so rendering the silent version again would show it too.
+
+`source/mix_vo.py` (the same method as FV5-CH) cuts the voice at its pauses (ffmpeg silencedetect, -40 dB, pauses of
+0.15 s or more), places one sentence per scene shortly after the scene starts, shortens pauses inside a sentence where
+it needs the room (scene 7) and never changes the tempo. The sound is ducked 11 dB under the voice, and the whole mix
+is set to about -16 LUFS integrated, true peak at most -1.5 dBFS before AAC (ffmpeg loudnorm, two passes, linear;
+measured on the MP4: -16.5 LUFS, -1.4 dBTP). Nobody has listened to it yet; it was measured, and silencedetect found
+speech in every scene from 1 to 8.
 
 ## Gates
 
@@ -54,5 +71,8 @@ D=social/films/2026-12-05-fv5-dk-kaffepause
 node $D/source/render.js silent.mp4
 python3 $D/source/sound.py sound.wav
 ffmpeg -y -i silent.mp4 -i sound.wav -filter_complex "[1]loudnorm=I=-14:TP=-1.5:LRA=11[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest $D/krusgraph-fv5-dk-kaffepause-9x16.mp4
+# the voiced version (round FV5-VO)
+python3 $D/source/mix_vo.py sound.wav $D/source/vo-dk.mp3 mix.wav
+ffmpeg -y -i silent.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest $D/krusgraph-fv5-dk-kaffepause-9x16-vo.mp4
 ffmpeg -y -ss 25.0 -i $D/krusgraph-fv5-dk-kaffepause-9x16.mp4 -frames:v 1 -q:v 3 $D/cover-9x16.jpg
 ```

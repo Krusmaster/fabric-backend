@@ -43,7 +43,30 @@ they are names in a lakehouse, not prose. The created report and model get Danis
 | 8 | 31.0–35.5 s | Krusgraph mark / "Krusgraph" / "Spørg. Tjek navnene. Sig ja." / **a small Dannebrog** before krusgraph.com / fine print / "Lige tilpas mange klik." / last **"Hyggeligt."** (33.4 s) |
 
 Fine print (scene 8): "Demo på syntetiske data; Alpha ApS og dens kunder er opdigtede. Krusgraph er uafhængig og ikke
-tilknyttet Microsoft."
+tilknyttet Microsoft. AI-genereret stemme." The last line was added in round FV5-VO, only in the voiced version.
+
+## Voiceover (round FV5-VO, 2026-12-05)
+
+A second version, `krusgraph-fv5-dk-kaffepause-9x16-vo.mp4`, carries a spoken voiceover; the silent version stays as
+it was. **AI-genereret stemme.** The voice is **"Isabella"**, a synthetic Danish (Copenhagen) voice from the ElevenLabs
+voice library, generated with the model **eleven_v4** (`source/vo-dk.mp3`, 28.8 s). It is not a recording of a person
+and no real person is imitated. A Danish speaker checks the Danish and listens to it before anything is posted.
+
+What is said, one sentence per scene (times on the film, from `source/mix_vo.py`):
+
+| # | Scene | Spoken | Voice on the film |
+| --- | --- | --- | --- |
+| 1 | 0.0–3.6 s | "Hvilken kunde fik lovet hvilken leveringsdato?" | 0.25–2.77 s |
+| 2 | 3.6–7.0 s | "Kunder og ordrer ligger allerede i Fabric." | 3.85–6.29 s |
+| 3 | 7.0–11.4 s | "Bare spørg om en Power BI-rapport." | 7.25–9.02 s |
+| 4 | 11.4–17.2 s | "Krusgraph finder tabellerne og kontrollerer koblingen på rækkerne." | 11.65–14.98 s |
+| 5 | 17.2–22.6 s | "Først en prøvekørsel: Intet er oprettet endnu. Du tjekker navnene og siger ja." | 17.35–22.28 s |
+| 6 | 22.6–26.0 s | "Så: kaffepause." | 22.85–24.24 s |
+| 7 | 26.0–31.0 s | "Tilbage. Færdig. Pipeline, model og rapport, sammenlignet med prøvekørslen." | 26.15–30.79 s (pauses shortened to 0.22 s) |
+| 8 | 31.0–35.5 s | "Lige tilpas mange klik. Hyggeligt." | 31.56–33.97 s ("Hyggeligt." with the word on screen) |
+
+The tempo of the voice is not changed. The spoken lines are shorter than the on-screen text and say nothing the film
+does not already show.
 
 ## The flag
 
@@ -76,5 +99,7 @@ Danish word for them, is used. No logos, no real company or person.
 3. **The flag**: size and the two places (cup and end card).
 4. The open points of FV5 apply unchanged: one lakehouse framing, the illustrative report picture, the coffee break is
    not a time, "kørt én gang", and the sound has only been measured, not listened to.
+
+Voiced file: `krusgraph-fv5-dk-kaffepause-9x16-vo.mp4`, sha256 `8f1141d7f34fbbaf869ac48b4bc0d82897f1e4ab4b5e71528a05198bfdd1e112`.
 
 File: `krusgraph-fv5-dk-kaffepause-9x16.mp4`, sha256 `bc58872d6c8cfd8c94a37f116a1cab9f5729acc3d81b832626bce6e86e4a4620`.

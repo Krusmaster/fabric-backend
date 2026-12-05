@@ -8,7 +8,7 @@ Bed Krusgraph om en Power BI-rapport. Den finder tabellerne, kontrollerer koblin
 
 Lige tilpas mange klik. Hyggeligt.
 
-Vist på syntetiske demodata; Alpha ApS og dens kunder er opdigtede. Krusgraph er uafhængig og ikke tilknyttet Microsoft.
+Vist på syntetiske demodata; Alpha ApS og dens kunder er opdigtede. Krusgraph er uafhængig og ikke tilknyttet Microsoft. AI-genereret stemme.
 
 #MicrosoftFabric #PowerBI #Data #Danmark #Krusgraph
 
@@ -23,7 +23,7 @@ Ask Krusgraph for a Power BI report. It finds the tables, checks the link on the
 
 Just enough clicks. Hyggeligt.
 
-Shown on synthetic demo data; Alpha ApS and its customers are invented. Krusgraph is independent and not affiliated with Microsoft.
+Shown on synthetic demo data; Alpha ApS and its customers are invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.
 
 #MicrosoftFabric #PowerBI #Data #Denmark #Krusgraph
 
