@@ -595,6 +595,39 @@ Onto drew it on the whiteboard: one sign-in, one approval, and a sensible defaul
 
 **What is never a helper.** The compiler, which turns a plan into Fabric items, and the approver are not agents. So the same plan gives the same result every time.
 
+#### Portability: no lock-in to one platform
+
+**Status: direction. Planned, not built yet, no date.**
+
+What you work out with {{PRODUCT}} should not tie you to one platform. The direction: export the ontology and the data
+product in open formats, each carrying the rule behind every key and link and the rows that were counted, as a receipt,
+and make it possible to share the data with others. It is meant for three readers: someone who wants to be able to
+leave Fabric, someone who shares data with another organisation, and someone who wants to avoid lock-in from the start.
+
+**What exists today**
+
+- The plan as Apache Ossie YAML, and Ossie YAML read back as candidates: a library and command line
+  ([Ossie in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/OSSIE.md)).
+- `ontology_draft`: the ontology as an OWL file in Turtle (the library also writes RDF/XML).
+- A data contract in the Open Data Contract Standard (ODCS), from what `validate_plan` counted: a library function
+  ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
+- `dbt_schema` (dbt sources and tests), `export_item_definitions` (Fabric's Git format) and the API for GraphQL that
+  `create_backend` builds.
+- A converter for Fabric semantic views to and from Ossie, prepared in the repository for the Apache converters
+  project (`contrib/ossie-converters`, not submitted).
+
+**What is planned**
+
+- A library with a command line, next to the Ossie export, and no new MCP tools. It writes a data product description
+  in the Open Data Product Standard (ODPS) on top of the ODCS contract, and an Ossie ontology with the rule and the
+  counted rows as annotations. From that file, Apache Ossie's own converters write OWL, SHACL and LinkML. Everything would
+  be a draft and a dry run, the same for the same plan, and tested on the synthetic shop sample.
+- Later, and only after a separate decision: exports or shares that are actually created, with the signed-in user's
+  own permissions. Until then, the plan is a checklist of the steps, and nothing is shared.
+
+A format that changes upstream changes with it: Ossie is an unreleased draft, so the exports would name the version
+they were tested against. {{PRODUCT}} is independent and not affiliated with the Apache Software Foundation.
+
 #### What Krusgraph builds in your Fabric
 
 <!-- figure:heading-sketch-fabric -->

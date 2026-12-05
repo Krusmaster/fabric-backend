@@ -735,6 +735,14 @@ What comes next. Each item is planned: none is built or promised for a date.
 - **Health over time** (planned): the checks run again on a schedule and shown as a history.
 - **Mirrored sources, including SAP via SAP Datasphere** (planned): mirrored databases read end to end, SAP tables
   through SAP Datasphere among them.
+- **Portability: no lock-in to one platform** (planned): a direction, not built yet. A library with a command line,
+  and no new MCP tools, that writes a data product description in the Open Data Product Standard (ODPS) on top of the ODCS
+  data contract, and an Apache Ossie ontology carrying each key's and link's rule and the counted rows; from there,
+  Apache Ossie's converters write OWL, SHACL and LinkML. Later, only after a separate decision: exports or shares created
+  with the signed-in user's own permissions. For someone who wants to be able to leave Fabric, someone who shares data
+  with another organisation, and someone who wants to avoid lock-in. What exists today: the Ossie export and import
+  ([docs/OSSIE.md](docs/OSSIE.md)), `ontology_draft` (OWL in Turtle), the ODCS contract
+  ([docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md)), `dbt_schema`, `export_item_definitions` and the API for GraphQL.
 - **Microsoft Marketplace offer** (planned): a paid team plan through Microsoft Marketplace; no price yet
   ([krusgraph.com/pricing](https://krusgraph.com/pricing)).
 
