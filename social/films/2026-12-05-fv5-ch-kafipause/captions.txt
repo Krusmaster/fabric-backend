@@ -1,0 +1,30 @@
+DRAFT, 2026-12-05, round FV5-CH. Not approved. Do not post before Gustav says yes.
+
+INSTAGRAM REELS / YOUTUBE SHORTS / LINKEDIN (9:16), DEUTSCH (SCHWEIZ)
+
+Welchem Kunden wurde welcher Liefertermin zugesagt? Die Kunden sind im CRM, die Aufträge im ERP, und beides liegt schon in Fabric.
+
+Bitten Sie Krusgraph um einen Power BI-Bericht. Krusgraph findet die Tabellen, prüft die Verknüpfung an den Zeilen und zeigt einen Probelauf mit den Namen. Sagen Sie Ja, machen Sie Kafipause, und danach sind eine Datenpipeline, ein semantisches Modell und ein Power BI-Bericht da, zurückgelesen und mit dem Probelauf verglichen.
+
+Gerade genug Klicks. Gäbig.
+
+Demo mit synthetischen Daten; Alpha AG und ihre Kunden sind erfunden. Krusgraph ist unabhängig und nicht mit Microsoft verbunden.
+
+#MicrosoftFabric #PowerBI #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH CAPTION
+
+Which customer was promised which delivery date? The customers are in the CRM, the orders in the ERP, and both are already in Fabric.
+
+Ask Krusgraph for a Power BI report. It finds the tables, checks the link on the rows and shows a dry run with the names. Say yes, take a Kafipause (Swiss German for a coffee break), and come back to a data pipeline, a semantic model and a Power BI report, read back against the dry run.
+
+Just enough clicks. Gäbig (Swiss German for handy).
+
+Shown on synthetic demo data; Alpha AG and its customers are invented. Krusgraph is independent and not affiliated with Microsoft.
+
+#MicrosoftFabric #PowerBI #Krusgraph
+
+krusgraph.com
