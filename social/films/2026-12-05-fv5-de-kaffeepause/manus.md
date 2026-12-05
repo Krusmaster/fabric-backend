@@ -65,7 +65,32 @@ and no logo is shown.
 | 8 | 32.0–36.5 s | Mark, "Krusgraph", "Fragen. Namen prüfen. Ja sagen.", "Nicht mehr Klicks als nötig.", last **"Passt."**, krusgraph.com, fine print |
 
 Fine print (scene 8): "Demo mit synthetischen Daten; die Alpha GmbH und ihre Kunden sind erfunden. Krusgraph ist
-unabhängig und steht in keiner Verbindung zu Microsoft."
+unabhängig und steht in keiner Verbindung zu Microsoft. Stimme KI-generiert." The last line was added in round FV5-VO,
+only in the voiced version.
+
+## Voiceover (round FV5-VO, 2026-12-05)
+
+A second version, `krusgraph-fv5-de-kaffeepause-9x16-vo.mp4`, carries a spoken voiceover; the silent version stays as
+it was. **Stimme KI-generiert.** The voice is **"Bertil"**, a synthetic Swedish narrator voice from the ElevenLabs voice
+library, generated with the model **eleven_v4** (`source/vo-de.mp3`, 29.0 s). **A Swedish voice reading German, with a
+Swedish accent on purpose** (Krusgraph is Swedish; Gustav chose it). It is not a recording of a person and no real
+person is imitated. Gustav checks the German and listens to it before anything is posted.
+
+What is said, one sentence per scene (times on the film, title card included, from `source/mix_vo.py`):
+
+| # | Scene | Spoken | Voice on the film |
+| --- | --- | --- | --- |
+| 1 | 1.0–4.6 s | "Welchem Kunden wurde welcher Liefertermin zugesagt?" | 1.25–4.18 s (after the title card) |
+| 2 | 4.6–8.0 s | "Kunden und Aufträge liegen schon in Fabric." | 4.85–7.15 s |
+| 3 | 8.0–12.4 s | "Fragen Sie einfach nach einem Power-BI-Bericht." | 8.25–10.66 s |
+| 4 | 12.4–18.2 s | "Krusgraph findet die Tabellen und prüft die Verknüpfung an den Zeilen." | 12.65–16.16 s |
+| 5 | 18.2–23.6 s | "Zuerst ein Probelauf: Noch wird nichts erstellt. Sie prüfen die Namen und sagen Ja." | 18.45–23.40 s (pauses shortened to 0.25 s) |
+| 6 | 23.6–27.0 s | "Dann: Kaffeepause." | 23.85–25.30 s |
+| 7 | 27.0–32.0 s | "Zurück. Fertig. Pipeline, Modell und Bericht, mit dem Probelauf verglichen." | 27.20–31.75 s (pauses shortened to 0.22 s) |
+| 8 | 32.0–36.5 s | "Nicht mehr Klicks als nötig. Passt." | 32.62–34.90 s ("Passt." with the word on screen) |
+
+The tempo of the voice is not changed. The spoken lines are shorter than the on-screen text and say nothing the film
+does not already show.
 
 ## The truth lines, FV5 to German
 
@@ -94,5 +119,7 @@ in the disclaimer and the product names Fabric and Power BI.
 6. FV5's open questions hold here too: one lakehouse rather than two sources, the illustrative report picture, the
    Kaffeepause is not a duration, and "einmal gelaufen" (each tool tried live on its own, the full chain not filmed).
 7. Watch and listen on a phone; the sound is FV5's with a soft pad under the title card, measured but not listened to.
+
+Voiced file: `krusgraph-fv5-de-kaffeepause-9x16-vo.mp4`, sha256 `663d2e4c3d7feb78c0c62bc16c6959abcf6ab965ef3ee3d8bf1b907aec5e1971`.
 
 File: `krusgraph-fv5-de-kaffeepause-9x16.mp4`, sha256 `3354be140391a61e8baff430e73dfedb8141b5fd35bd0f09b68edb7a42bc2ede`.
