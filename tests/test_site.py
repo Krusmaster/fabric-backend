@@ -45,7 +45,7 @@ def test_every_page_renders_with_title_description_and_footer(client, path):
     assert 'href="/static/site.css?v=' in html and "fonts/fredoka-var.woff2" in html
     assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
     for m in re.finditer(r'<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"', html):     # no external resources at runtime
-        if m.group(0).startswith('<link rel="canonical"'):                               # a URL, not something loaded
+        if m.group(0).startswith(('<link rel="canonical"', '<link rel="alternate" hreflang=')):   # a URL, not something loaded (LANG1: hreflang)
             continue
         assert not m.group(1).startswith(("http://", "https://", "//")), m.group(0)
     # the visible off switch, where the page has mascots: test_the_mascot_toggle_is_only_on_pages_with_mascots (n36)
@@ -305,14 +305,16 @@ def test_home_hero_and_trust_row(client):
 
 PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
           "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
-          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report"]                          # D2
+          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report",                          # D2
+          "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
+LANGS = {"/de": "de", "/ch": "de-CH", "/dk": "da", "/sv": "sv"}                                               # LANG1: the pages not in English
 
 
 def test_every_public_page_has_canonical_open_graph_and_twitter_tags(client):
     titles = set()
     for path in PUBLIC:
         html = client.get(path).text
-        assert '<html lang="en">' in html
+        assert f'<html lang="{LANGS.get(path, "en")}">' in html
         canonical = "https://krusgraph.test" + path
         assert f'<link rel="canonical" href="{canonical}">' in html, path
         assert f'<meta property="og:url" content="{canonical}">' in html, path
