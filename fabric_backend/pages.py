@@ -595,6 +595,14 @@ LANG_STYLE = """<style>
 .lang-steps{max-width:720px;padding-left:1.3em}
 .lang-steps li{margin:0 0 10px}
 .lang-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.lang-vis{padding-top:8px;padding-bottom:8px}
+.lang-vis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;margin-top:12px}
+.lang-vis-item{max-width:360px;width:100%;margin:0 auto;min-width:0}
+.lang-vis-item h3{margin:14px 0 6px;font-size:1.05rem}
+.lang-vis-item p{margin:0 0 6px}
+.lang-vis-pill{display:inline-block;margin:12px 0 0;padding:2px 10px;border:1px dashed var(--line);border-radius:999px;font-size:.85rem}
+.lang-vis-note{max-width:720px;margin:16px auto 0;text-align:center}
+@media (max-width:820px){.lang-vis-grid{grid-template-columns:minmax(0,1fr)}}
 </style>"""
 
 
@@ -611,9 +619,46 @@ def lang_film_video(path: str) -> str:
             f'    </video>')
 
 
+# LANG2: the three voiced VIS1 films (social/films/2026-12-05-vis1-*, round VIS1) on /de, /ch and /dk, after the fika
+# film: vision (from the question to the receipt), why (where reports go wrong) and open (not tied to one platform, a
+# direction: planned, not built). Copies in static/media/krusgraph-vis1-<film>-<key>.mp4 (re-encoded with the index at
+# the front), a poster from the film's cover and the film's own captions. There is no Swedish version, so not on /sv.
+# Film: the <video>'s name per page language. The headings and sentences are in the templates, from each film's manus.md.
+LANG_VIS_FILMS = ("vision", "why", "open")
+LANG_VIS_NAMES = {
+    "de": {"vision": "Vision: vom Bericht zum Beleg", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "ch": {"vision": "Vision: vom Bericht zur Quittung", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "dk": {"vision": "Vision: fra rapport til kvittering", "why": "Hvorfor: hvor rapporter går galt",
+           "open": "Åben: ikke bundet til én platform, planlagt, ikke bygget endnu"},
+}
+LANG_VIS_SUFFIX = {"de": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "ch": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "dk": ", en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme"}
+
+
+def lang_vis_video(path: str, film: str) -> str:
+    """A VIS1 film on a language page: the same element as the fika film (controls, playsinline, preload="none", a
+    poster, captions in the page's language on by default, no autoplay)."""
+    lang, key, vtt, label, _skip, _name, cannot, download = LANG_PAGES[path]
+    base = f"/static/media/krusgraph-vis1-{film}-{key}"
+    name = LANG_VIS_NAMES[key][film] + LANG_VIS_SUFFIX[key]
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="{base}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{base}.mp4" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="{base}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{base}.mp4">{download}</a>.</p>\n'
+            f'    </video>')
+
+
 def lang_vars(path: str) -> dict[str, str]:
-    return {"LANG_STYLE": LANG_STYLE, "LANG_FLAG": LANG_FLAGS.get(path, ""),
-            "LANG_FILM": f'<figure class="lang-film-frame">\n    {lang_film_video(path)}\n  </figure>'}
+    lv = {"LANG_STYLE": LANG_STYLE, "LANG_FLAG": LANG_FLAGS.get(path, ""),
+          "LANG_FILM": f'<figure class="lang-film-frame">\n    {lang_film_video(path)}\n  </figure>'}
+    if LANG_PAGES[path][1] in LANG_VIS_NAMES:
+        for name, film in (("LANG_VIS_VISION", "vision"), ("LANG_VIS_WHY", "why"), ("LANG_VIS_OPEN", "open")):
+            lv[name] = f'<figure class="lang-film-frame">\n      {lang_vis_video(path, film)}\n    </figure>'
+    return lv
 
 
 def hreflang_links() -> str:
