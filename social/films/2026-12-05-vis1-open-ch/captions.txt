@@ -1,0 +1,22 @@
+DRAFT, 2026-12-05, round VIS1. Not approved. Do not post before Gustav says yes. The German is to be checked by a native speaker first.
+
+LINKEDIN / INSTAGRAM REELS (9:16), DEUTSCH (SCHWEIZ)
+
+Eine Richtung, noch nicht gebaut: Was Sie über Ihre Daten herausfinden, soll Sie nicht an eine Plattform binden. Geplant ist, Ontologie und Datenprodukt in offenen Formaten zu exportieren, jeweils mit der Regel hinter jedem Schlüssel und jeder Verknüpfung und den gezählten Zeilen.
+
+Heute gibt es schon: den Ossie-Export und -Import, die Ontologie als OWL-Entwurf, einen Datenvertrag nach ODCS und ein dbt-Schema. Der Rest ist geplant.
+
+Illustration mit synthetischen Daten; Alpha AG ist erfunden. Krusgraph ist unabhängig und nicht mit Microsoft oder der Apache Software Foundation verbunden. Stimme KI-generiert.
+
+#MicrosoftFabric #PowerBI #Daten #Schweiz #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+A direction, not built yet: what you find out about your data should not tie you to one platform. The plan is to export the ontology and the data product in open formats, each with the rule behind every key and link and the rows that were counted.
+
+What exists today: the Ossie export and import, the ontology as an OWL draft, a data contract in ODCS and a dbt schema. The rest is planned.
+
+Illustration on synthetic data; Alpha AG is invented. Krusgraph is independent and not affiliated with Microsoft or the Apache Software Foundation. AI-generated voice.

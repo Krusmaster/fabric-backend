@@ -1,0 +1,22 @@
+DRAFT, 2026-12-05, round VIS1. Not approved. Do not post before Gustav says yes. The Danish is to be checked by a native speaker first.
+
+LINKEDIN / INSTAGRAM REELS (9:16), DANSK
+
+Du beder om en rapport. Krusgraph læser dine tabeller i OneLake, foreslår nøgler og koblinger efter faste regler og tæller dem efter på rækkerne.
+
+Så kommer en prøvekørsel: Du ser, hvad der ville blive oprettet, og intet er oprettet endnu. Først når du siger ja, bygges pipeline, semantisk model og rapport og sammenlignes med prøvekørslen. Det er din kvittering.
+
+Illustration med syntetiske data; Alpha ApS er opdigtet. Krusgraph er uafhængig og ikke tilknyttet Microsoft. AI-genereret stemme.
+
+#MicrosoftFabric #PowerBI #Data #Danmark #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+You ask for a report. Krusgraph reads your tables in OneLake, proposes keys and links by fixed rules and counts them on the rows.
+
+Then comes a dry run: you see what would be created, and nothing is created yet. Only when you say yes are the pipeline, the semantic model and the report built and compared with the dry run. That is your receipt.
+
+Illustration on synthetic data; Alpha ApS is invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.

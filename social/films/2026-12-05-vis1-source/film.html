@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- VIS1 (2026-12-05, round VIS1). DRAFT, not approved. One page draws nine short films: three stories (vision, why,
+     open) in three languages (de, ch, dk; the words are in texts.js). White theme; OneLake on the left and the flow
+     going right. render.js calls init(film, lang, T, vo) and then render(t) once per frame; cover() draws the cover.
+     Opened in a browser: film.html?film=why&lang=dk&t=12 shows one frame.
+     The Fabric item icons in icons/ are Microsoft's, from @fabric-msft/svg-icons 12.0.0, shown unchanged with <img>
+     (scaled evenly, never recoloured or cropped), each next to its name. The link, data product and file glyphs are
+     drawn here. Alpha GmbH / AG / ApS is invented; the numbers are synthetic. -->
+<style>
+:root{--bg:#faf9f8;--ink:#242424;--muted:#616161;--line:#e0e0e0;--bl:#0f6cbd;--bl2:#ebf3fc;--gn:#107c10;--gn2:#f1faf1;--rd:#c50f1f;--rd2:#fdf3f4;--am:#bc4b09;--am2:#fff9f5}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(900px 700px at 85% 12%,#e8f1fb 0%,rgba(232,241,251,0) 70%),radial-gradient(800px 700px at 8% 92%,#eef4ee 0%,rgba(238,244,238,0) 70%),var(--bg)}
+b{font-weight:inherit;color:var(--bl)}
+.mono{font-family:"Cascadia Code","DejaVu Sans Mono",ui-monospace,monospace}
+#brand{position:absolute;left:64px;top:300px;display:flex;align-items:center;gap:16px;font-weight:650;font-size:38px;line-height:1;letter-spacing:-.3px}
+#brand img{width:56px;height:56px;border-radius:14px}
+#pill{position:absolute;right:60px;top:304px;height:50px;padding:0 20px;border-radius:25px;background:var(--am2);border:2px dashed var(--am);color:var(--am);font-weight:650;font-size:23px;line-height:46px;display:none}
+.scene{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+.hl{position:absolute;left:60px;top:400px;width:960px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:68px;line-height:1.12;letter-spacing:-1.2px;text-wrap:balance}
+.hl .s{font-weight:500;font-size:38px;color:var(--muted);letter-spacing:-.2px;margin-top:16px}
+.panel{position:absolute;left:60px;top:650px;width:960px;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+.row{display:flex;align-items:center;justify-content:center;gap:26px}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 2px 4px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.08);box-sizing:border-box}
+.dash{background:#fff;border:3px dashed #b3b3b3;border-radius:24px;box-sizing:border-box}
+.ic{flex:none;display:block}
+.chip{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 20px;border-radius:27px;background:var(--bl2);color:var(--bl);font-weight:650;font-size:28px;white-space:nowrap}
+.chip.g{background:var(--gn2);color:var(--gn)}.chip.r{background:var(--rd2);color:var(--rd)}.chip.a{background:var(--am2);color:var(--am);border:2px dashed var(--am);height:50px}
+.chip.n{background:#f5f5f5;color:var(--muted)}
+.tick{width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #c7c7c7;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center}
+.tick svg{opacity:0}.tick.on{background:var(--gn);border-color:var(--gn)}.tick.on svg{opacity:1}
+.lbl{font-weight:650;font-size:26px;color:var(--muted);letter-spacing:.2px}
+.big{font-weight:700;font-size:40px;line-height:1.15}
+.item{display:flex;align-items:center;gap:24px;width:840px;height:124px;padding:0 28px;border-radius:20px;box-sizing:border-box;background:#fff;border:1px solid var(--line)}
+.item.ghost{border:3px dashed #b3b3b3;background:#fcfcfc}
+.item .t{font-weight:600;font-size:26px;color:var(--muted)}.item .n{font-weight:700;font-size:36px;line-height:1.2}
+.item .tick{margin-left:auto}
+.btn{height:104px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:650;font-size:40px;box-sizing:border-box;padding:0 44px;position:relative}
+.btn.p{background:var(--bl);color:#fff;box-shadow:0 8px 20px rgba(15,108,189,.3)}.btn.s{background:#fff;border:2px solid #c7c7c7;color:var(--ink)}
+.rip{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;border-radius:50%;border:6px solid #fff;box-shadow:0 0 0 4px rgba(15,108,189,.5);opacity:0}
+table.t{border-collapse:collapse;font-size:30px;font-weight:600}
+table.t th{font-weight:650;font-size:24px;color:var(--muted);text-align:left;padding:6px 22px 8px}
+table.t td{padding:7px 22px;border-top:1px solid var(--line)}
+table.t td.r,table.t th.r{text-align:right}
+table.t tr.sum td{border-top:3px solid var(--ink);font-weight:750;font-size:36px}
+.file{font-size:27px;line-height:1.7;font-weight:500;padding:30px 34px;width:840px;white-space:nowrap}
+.file i{font-style:normal;color:var(--muted)}
+/* the flow strip: OneLake on the left, the flow goes right */
+#strip{position:absolute;left:36px;top:1320px;width:1008px;height:180px;display:flex}
+#strip .n{position:relative;width:168px;display:flex;flex-direction:column;align-items:center}
+#strip .tile{width:96px;height:96px;border-radius:22px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.07);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+#strip .n.on .tile{outline:4px solid var(--bl);outline-offset:3px}
+#strip .n.pl .tile{border:3px dashed #b3b3b3;box-shadow:none}
+#strip .tx{margin-top:14px;font-weight:600;font-size:23px;line-height:1.15;text-align:center;color:#8a8a8a}
+#strip .n.on .tx{color:var(--bl);font-weight:700}#strip .n.done .tx{color:var(--ink)}
+#strip .ar{position:absolute;left:138px;top:36px}
+#strip .ar path{stroke:#c7c7c7}#strip .n.done .ar path{stroke:var(--bl)}
+#end{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.c{position:absolute;left:60px;width:960px;text-align:center}
+</style></head>
+<body><div id="stage">
+  <div id="brand"><img src="../../../fabric_backend/static/favicon.svg" alt="">Krusgraph</div>
+  <div id="pill"></div>
+  <div id="scenes"></div>
+  <div id="strip"></div>
+</div>
+<script src="texts.js"></script>
+<script>
+const Q=new URLSearchParams(location.search);
+let FILM=Q.get('film')||'vision',LANG=Q.get('lang')||'de',VOX=Q.get('vo')==='1',L=TEXTS[LANG];
+// scene starts in seconds (the last value is the film's length); render.js passes the film's own from timings.json
+let T={vision:[0,3.2,7.2,13.2,18.2,21.2,27.2,31.7],why:[0,3.2,7,13.5,18,24,27.2,31.7],open:[0,4.5,9,14,19.5,23.5,27.7,32.2]}[FILM],DUR=T[T.length-1];
+const img=(f,px,alt)=>`<img class="ic" src="icons/${f}.svg" width="${px}" height="${px}" alt="${alt||''}">`;
+const IC={lake:s=>img('one_lake_48_color',s,'OneLake'),lh:s=>img('lakehouse_64_item',s,'Lakehouse'),pipe:s=>img('pipeline_64_item',s,'Pipeline'),
+  model:s=>img('semantic_model_64_item',s,'Semantic model'),report:s=>img('report_64_item',s,'Report'),onto:s=>img('ontology_64_item',s,'Ontology'),
+  // drawn here, neutral: a link between two tables, a data product box, an open file
+  link:s=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 48 48"><rect x="4" y="9" width="16" height="12" rx="3" fill="none" stroke="#616161" stroke-width="3"/><rect x="28" y="27" width="16" height="12" rx="3" fill="none" stroke="#616161" stroke-width="3"/><path d="M20 15h8a4 4 0 0 1 4 4v8" fill="none" stroke="#0f6cbd" stroke-width="3" stroke-linecap="round"/></svg>`,
+  dp:s=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M24 6l15 8v20l-15 8-15-8V14z" fill="none" stroke="#616161" stroke-width="3" stroke-linejoin="round"/><path d="M9 14l15 8 15-8M24 22v20" fill="none" stroke="#616161" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  file:s=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M12 5h16l10 10v28H12z" fill="none" stroke="#616161" stroke-width="3" stroke-linejoin="round"/><path d="M28 5v10h10M18 26h13M18 33h13" fill="none" stroke="#616161" stroke-width="3" stroke-linecap="round"/></svg>`};
+const tick=a=>`<div class="tick"${a||''}><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+const arrow=(w,a)=>`<svg ${a||''} width="${w}" height="30" viewBox="0 0 ${w} 30"><path d="M2 15h${w-8}M${w-16} 6l10 9-10 9" fill="none" stroke="#0f6cbd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,L.num);
+const tbl=(name,a)=>`<div class="card" ${a||''} style="display:flex;align-items:center;gap:16px;height:96px;padding:0 26px">${IC.lh(52)}<div><div class="lbl" style="font-size:20px">${L.lakehouse}</div><div class="mono" style="font-weight:700;font-size:32px">${name}</div></div></div>`;
+const item=(ic,type,name,cls,a)=>`<div class="item ${cls||''}" ${a||''}>${ic}<div><div class="t">${type}</div><div class="n">${name}</div></div></div>`;
+const hl=(k,s)=>`<div class="hl"><div>${L[k]}</div>${s?`<div class="s" data-in=".5" data-fx="up">${L[s]}</div>`:''}</div>`;
+const end=k=>`<div id="end">
+  <div class="c" style="top:420px" data-in=".1" data-fx="pop"><img src="../../../fabric_backend/static/favicon.svg" width="200" height="200" style="border-radius:44px" alt=""></div>
+  <div class="c" style="top:660px;font-weight:700;font-size:104px;letter-spacing:-2px" data-in=".3" data-fx="up">Krusgraph</div>
+  <div class="c" style="top:810px;font-weight:650;font-size:54px;letter-spacing:-.6px" data-in=".7" data-fx="up">${L[k]}</div>
+  <div class="c" style="top:900px;font-weight:500;font-size:40px;color:var(--muted)" data-in="1.0" data-fx="up">${FILM==='open'?'':L.tag}</div>
+  <div class="c" style="top:1010px;font-weight:700;font-size:50px;color:var(--bl)" data-in="1.3" data-fx="up">${L.site}</div>
+  <div class="c" style="top:1180px;font-weight:500;font-size:26px;line-height:1.4;color:#707070" data-in="1.5" data-fx="fade">${FILM==='open'?L.fine_open:L.fine}${VOX?'<br>'+L.ai:''}</div></div>`;
+const FILMS={
+vision:{strip:['lake','lh','link','pipe','model','report'],labels:['n_lake','n_tables','n_links','n_pipe','n_model','n_report'],on:[-1,1,2,-1,-1,5,-1],done:[0,1,2,2,2,5,5],
+ scenes:()=>[
+  hl('v1')+`<div class="panel"><div class="card" style="width:860px;padding:34px 38px 38px">
+     <div class="lbl">${L.company} · ${L.v1p}</div>
+     <div style="display:flex;align-items:center;gap:24px;margin-top:20px"><div style="flex:1;height:110px;border-radius:16px;border:2px solid var(--bl);background:#fff;display:flex;align-items:center;padding:0 28px;font-weight:600;font-size:38px">${L.v1q}</div>
+     <div style="width:96px;height:96px;border-radius:50%;background:var(--bl);display:flex;align-items:center;justify-content:center;position:relative"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="rip" data-in="2.0" data-fx="ripple"></div></div></div></div></div>`,
+  hl('v2')+`<div class="panel"><div class="row" style="gap:20px">
+     <div class="card" style="width:270px;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px" data-in=".2" data-fx="pop">${IC.lake(144)}<div class="big">OneLake</div></div>
+     ${arrow(90,'data-in=".9" data-fx="right"')}
+     <div style="display:flex;flex-direction:column;gap:22px">${tbl('customers','data-in="1.1" data-fx="right"')}${tbl('orders','data-in="1.5" data-fx="right"')}${tbl('order_lines','data-in="1.9" data-fx="right"')}</div></div></div>`,
+  hl('v3')+`<div class="panel">
+     <div class="card" style="width:880px;padding:28px 34px" data-in=".3" data-fx="right"><div class="row" style="justify-content:flex-start;gap:16px"><span class="chip n">${L.key}</span><span class="mono" style="font-weight:700;font-size:27px;white-space:nowrap">customers.customer_id</span>${tick(' data-on="2.5" style="margin-left:auto"')}</div>
+       <div class="row" style="justify-content:flex-start;gap:16px;margin-top:20px"><span class="chip">${L.rule} K2</span><span class="chip g" data-in="1.2" data-fx="pop"><span data-count="0,1204,1.2,1.2"></span>&nbsp;${L.of} ${num(1204)} ${L.v3a}</span></div></div>
+     <div class="card" style="width:880px;padding:28px 34px" data-in="2.0" data-fx="right"><div class="row" style="justify-content:flex-start;gap:16px"><span class="chip n">${L.link}</span><span class="mono" style="font-weight:700;font-size:27px;white-space:nowrap">orders.customer_id → customers</span>${tick(' data-on="4.2" style="margin-left:auto"')}</div>
+       <div class="row" style="justify-content:flex-start;gap:16px;margin-top:20px"><span class="chip">${L.rule} R1</span><span class="chip g" data-in="2.9" data-fx="pop"><span data-count="0,3480,2.9,1.2"></span>&nbsp;${L.of} ${num(3480)} ${L.v3b}</span></div></div></div>`,
+  hl('v4','v4s')+`<div class="panel" style="gap:18px"><div class="lbl" style="font-size:30px;align-self:flex-start;margin-left:60px" data-in=".3" data-fx="fade">${L.v4c}</div>
+     ${item(IC.pipe(72),L.pipeline,`<span class="mono">${L.v4n1}</span>`,'ghost','data-in=".7" data-fx="right"')}${item(IC.model(72),L.model,L.v4n2,'ghost','data-in="1.3" data-fx="right"')}${item(IC.report(72),L.report,L.v4n3,'ghost','data-in="1.9" data-fx="right"')}</div>`,
+  hl('v5')+`<div class="panel"><div class="row" data-in=".2" data-fx="up"><div class="btn s">${L.v5a}</div><div class="btn p">${L.v5b}<div class="rip" data-in="1.2" data-fx="ripple"></div></div></div>
+     <div class="chip g" style="height:64px;font-size:32px;padding:0 28px" data-in="1.6" data-fx="pop">${tick(' data-on="1.6" style="width:38px;height:38px;border:0"')}${L.v5b}</div></div>`,
+  hl('v6')+`<div class="panel" style="gap:16px">${[['pipe','pipeline','v4n1',.3,1],['model','model','v4n2',1.0,0],['report','report','v4n3',1.7,0]].map(([i,t,n,at,m])=>
+       `<div class="item card" style="height:112px" data-in="${at}" data-fx="right">${IC[i](68)}<div><div class="t">${L[t]} · ${L.v6c}</div><div class="n ${m?'mono':''}">${L[n]}</div></div>${tick(` data-on="${at+.5}"`)}</div>`).join('')}
+     <div class="chip g" style="height:76px;font-size:34px;padding:0 32px;margin-top:14px" data-in="3.2" data-fx="pop">${L.v6r}</div></div>`,
+  end('v7')]},
+why:{strip:['lake','lh','link','pipe','model','report'],labels:['n_lake','n_tables','n_links','n_pipe','n_model','n_report'],on:[5,2,2,5,2,2,-1],done:[5,2,2,5,2,2,5],
+ scenes:()=>[
+  hl('w1')+`<div class="panel"><div class="card" style="width:720px;padding:32px 40px 36px">
+     <div class="row" style="justify-content:flex-start;gap:16px">${IC.report(64)}<div><div class="lbl" style="font-size:22px">${L.report} · ${L.company}</div><div class="big">${L.w1t}</div></div>
+       <div style="margin-left:auto;width:72px;height:72px;border-radius:50%;background:var(--am2);border:3px solid var(--am);color:var(--am);font-weight:750;font-size:46px;display:flex;align-items:center;justify-content:center" data-in="1.2" data-fx="pop">?</div></div>
+     <div style="display:flex;align-items:flex-end;gap:26px;height:200px;margin-top:26px;border-bottom:3px solid var(--line)">${[90,150,120,190,160].map(h=>`<div style="flex:1;height:${h}px;border-radius:10px 10px 0 0;background:#a9c9ea"></div>`).join('')}</div>
+     <div class="row" style="justify-content:space-between;margin-top:20px"><span class="lbl" style="font-size:30px">${L.w1s}</span><span style="font-weight:750;font-size:64px;letter-spacing:-1px">${num(1200)}</span></div></div></div>`,
+  hl('w2')+`<div class="panel"><div class="row" style="gap:0">${tbl('orders','data-in=".2" data-fx="pop"')}
+       <svg width="150" height="60" viewBox="0 0 150 60" data-in=".9" data-fx="fade"><path d="M4 30h142" stroke="#bc4b09" stroke-width="6" stroke-linecap="round"/><path d="M146 30l-26-18M146 30l-26 18" stroke="#bc4b09" stroke-width="6" stroke-linecap="round"/><circle cx="6" cy="30" r="8" fill="#bc4b09"/></svg>
+       ${tbl('order_lines','data-in=".5" data-fx="pop"')}</div>
+     <div class="chip a" style="font-size:30px;height:60px;border-radius:30px" data-in="1.4" data-fx="up">${L.w2l}</div></div>`,
+  hl('w3')+`<div class="panel"><div class="row" style="align-items:flex-start;gap:20px">
+     <div class="card" style="padding:22px 14px 14px" data-in=".2" data-fx="pop"><div class="lbl" style="padding:0 22px 8px">${L.w3a}</div><table class="t"><tr><th>${L.w3c}</th><th class="r">${L.w3d}</th></tr>
+       ${[[1001,100],[1002,200],[1003,300]].map(r=>`<tr><td class="mono">${r[0]}</td><td class="r">${r[1]}</td></tr>`).join('')}<tr class="sum"><td>Σ</td><td class="r" style="color:var(--gn)">600</td></tr></table></div>
+     <div style="align-self:center">${arrow(80,'data-in="1.3" data-fx="right"')}</div>
+     <div class="card" style="padding:22px 14px 14px" data-in="1.6" data-fx="right"><div class="lbl" style="padding:0 22px 8px">${L.w3b}</div><table class="t"><tr><th>${L.w3c}</th><th class="r">${L.w3d}</th></tr>
+       ${[[1001,100,0],[1001,100,1],[1002,200,0],[1002,200,1],[1003,300,0],[1003,300,1]].map((r,i)=>`<tr ${r[2]?`data-in="${2.3+i*.22}" data-fx="fade" style="color:var(--rd)"`:''}><td class="mono">${r[0]}</td><td class="r">${r[1]}</td></tr>`).join('')}
+       <tr class="sum"><td>Σ</td><td class="r" style="color:var(--rd)"><span data-count="600,1200,2.5,1.4"></span></td></tr></table></div></div></div>`,
+  hl('w4','w4s')+`<div class="panel"><div class="row" style="gap:30px">
+     <div class="card" style="width:320px;height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px" data-in=".2" data-fx="pop"><div style="font-weight:750;font-size:110px;letter-spacing:-3px;color:var(--gn)">600</div><div class="lbl">${L.w4a}</div></div>
+     ${arrow(90,'data-in=".8" data-fx="right"')}
+     <div class="card" style="width:380px;height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:3px solid var(--rd)" data-in="1.1" data-fx="pop"><div style="font-weight:750;font-size:110px;letter-spacing:-3px;color:var(--rd)">${num(1200)}</div><div class="lbl">${L.w4b}</div></div></div></div>`,
+  hl('w5')+`<div class="panel"><div class="card" style="width:900px;padding:32px 36px" data-in=".2" data-fx="up">
+     <div class="row" style="justify-content:flex-start;gap:16px"><span class="chip n">${L.link}</span><span class="mono" style="font-weight:700;font-size:27px;white-space:nowrap">order_lines.order_id → orders</span>${tick(' data-on="2.8" style="margin-left:auto"')}</div>
+     <div class="row" style="justify-content:flex-start;gap:16px;margin-top:24px"><span class="chip" data-in="1.0" data-fx="pop">${L.rule} R1</span><span class="chip g" data-in="1.8" data-fx="pop"><span data-count="0,6,1.8,.8"></span>&nbsp;${L.of} 6 ${L.w5a}</span></div>
+     <div style="margin-top:24px;padding:20px 24px;border-radius:16px;background:var(--am2);border:2px solid #f4bfab;color:var(--am);font-weight:650;font-size:29px;line-height:1.3" data-in="3.4" data-fx="up">${L.w5b}</div></div></div>`,
+  hl('w6')+`<div class="panel"><div class="row" data-in=".2" data-fx="up"><div class="btn s">${L.w6a}</div><div class="btn p">${L.w6b}<div class="rip" data-in="1.5" data-fx="ripple"></div></div></div>
+     <div class="chip g" style="height:64px;font-size:32px;padding:0 28px" data-in="1.9" data-fx="pop">${tick(' data-on="1.9" style="width:38px;height:38px;border:0"')}${L.w6b}</div></div>`,
+  end('w7')]},
+open:{strip:['lake','lh','link','onto','dp','file'],labels:['n_lake','n_tables','n_links','n_onto','n_dp','n_open'],planned:[5],on:[-1,-1,5,5,5,-1,-1],done:[4,4,4,4,4,4,4],
+ scenes:()=>[
+  hl('o1')+`<div class="panel"><div class="dash" style="width:820px;height:400px;position:relative;display:flex;align-items:center;justify-content:center;background:transparent">
+     <div class="lbl" style="position:absolute;left:30px;top:20px">${L.o1c}</div>
+     <div class="card" style="width:600px;padding:30px 34px;display:flex;align-items:center;gap:24px">${IC.onto(80)}<div><div class="big">${L.o1a}</div><div class="lbl" style="margin-top:8px">${L.o1b}</div></div></div></div></div>`,
+  hl('o2')+`<div class="panel"><svg width="150" height="150" viewBox="0 0 48 48" data-in=".2" data-fx="pop"><circle cx="24" cy="24" r="20" fill="#fff" stroke="#616161" stroke-width="2.5"/><path d="M31 17l-4 10-10 4 4-10z" fill="#ebf3fc" stroke="#0f6cbd" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="24" r="2" fill="#0f6cbd"/></svg>
+     <div class="row"><div class="chip a" style="height:90px;border-radius:45px;font-size:44px;padding:0 40px;border-width:3px" data-in="1.2" data-fx="pop">${L.o2a}</div><div class="chip a" style="height:90px;border-radius:45px;font-size:44px;padding:0 40px;border-width:3px" data-in="2.0" data-fx="pop">${L.o2b}</div></div></div>`,
+  hl('o3')+`<div class="panel"><div class="row" style="gap:18px">
+     <div class="card" style="width:300px;padding:26px 20px;display:flex;flex-direction:column;gap:22px" data-in=".2" data-fx="pop"><div class="row" style="justify-content:flex-start;gap:14px">${IC.onto(60)}<span style="font-weight:700;font-size:28px">${L.ontology}</span></div><div class="row" style="justify-content:flex-start;gap:14px">${IC.dp(60)}<span style="font-weight:700;font-size:28px">${L.dataproduct}</span></div></div>
+     ${arrow(56,'data-in=".9" data-fx="right"')}
+     <div style="display:flex;flex-direction:column;gap:20px">${[['o3a',1.2],['o3b',1.8]].map(([k,at])=>`<div class="dash" style="width:530px;height:124px;display:flex;align-items:center;gap:16px;padding:0 22px" data-in="${at}" data-fx="right">${IC.file(60)}<div><div style="font-weight:700;font-size:29px">${L[k]}</div><div class="lbl" style="color:var(--am);font-size:24px">${L.planned}</div></div></div>`).join('')}</div></div>
+     <div class="chip n" style="font-size:30px;height:60px;border-radius:30px" data-in="2.8" data-fx="up">${L.o3c}</div></div>`,
+  hl('o4')+`<div class="panel"><div class="dash file mono" style="position:relative" data-in=".2" data-fx="up">
+       <div class="chip a" style="position:absolute;right:24px;top:-28px;font-family:inherit">${L.o4d} · ${L.planned}</div>
+       <div data-in=".6" data-fx="fade"><i>${L.o4a}:</i> orders.customer_id → customers</div>
+       <div data-in="1.6" data-fx="fade"><i>${L.o4b}:</i> <span style="color:var(--bl);font-weight:700">R1</span></div>
+       <div data-in="2.9" data-fx="fade"><i>${L.o4c}:</i> <span style="color:var(--gn);font-weight:700">${num(3480)} ${L.of} ${num(3480)}</span></div></div></div>`,
+  hl('o5')+`<div class="panel"><div style="position:relative;width:940px;height:420px">
+     <div class="lbl" style="position:absolute;left:0;top:0;width:440px;text-align:center;font-size:30px">${L.o5a}</div>
+     <div class="lbl" style="position:absolute;left:500px;top:0;width:440px;text-align:center;font-size:30px;line-height:1.2" data-in=".6" data-fx="fade">${L.o5b}</div>
+     <div style="position:absolute;left:468px;top:0;height:420px;border-left:4px dashed #b3b3b3"></div>
+     <div id="o5f" class="dash" style="position:absolute;left:80px;top:150px;width:280px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">${IC.file(76)}<div class="mono" style="font-weight:700;font-size:28px">${L.o5f}</div><div class="lbl" style="color:var(--am);font-size:22px">${L.planned}</div></div></div></div>`,
+  hl('o6')+`<div class="panel" style="gap:18px">${['o6a','o6b','o6c','o6d'].map((k,i)=>`<div class="item card" style="height:104px" data-in="${.3+i*.55}" data-fx="right">${IC.file(56)}<div class="n" style="font-size:33px">${L[k]}</div>${tick(` data-on="${.7+i*.55}"`)}</div>`).join('')}</div>`,
+  end('o7')]}};
+
+let SC=[],EL=[];
+function init(film,lang,t,vo){FILM=film||FILM;LANG=lang||LANG;VOX=!!vo;L=TEXTS[LANG];if(t){T=t;DUR=T[T.length-1]}
+  document.documentElement.lang={de:'de',ch:'de-CH',dk:'da'}[LANG];
+  const F=FILMS[FILM];
+  document.getElementById('scenes').innerHTML=F.scenes().map((h,i)=>`<div class="scene" data-i="${i}">${h}</div>`).join('');
+  document.getElementById('strip').innerHTML=F.strip.map((k,i)=>`<div class="n${(F.planned||[]).includes(i)?' pl':''}"><div class="tile">${IC[k](k==='lake'?64:68)}</div><div class="tx">${L[F.labels[i]]}</div>${i<5?'<svg class="ar" width="60" height="24" viewBox="0 0 60 24"><path d="M2 12h54M48 5l8 7-8 7" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>`).join('');
+  const pill=document.getElementById('pill');pill.style.display=FILM==='open'?'block':'none';pill.textContent=L.pill;
+  SC=[...document.querySelectorAll('.scene')];
+  EL=SC.map(s=>({ins:[...s.querySelectorAll('[data-in]')].map(e=>[e,+e.dataset.in,e.dataset.fx]),ons:[...s.querySelectorAll('[data-on]')].map(e=>[e,+e.dataset.on]),
+    cnt:[...s.querySelectorAll('[data-count]')].map(e=>[e,...e.dataset.count.split(',').map(Number)])}));
+  render(0)}
+const cl=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-cl(x),3),back=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function render(t){const F=FILMS[FILM],n=SC.length;let cur=0;for(let i=0;i<n;i++)if(t>=T[i])cur=i;
+  SC.forEach((s,i)=>{const lt=t-T[i],a=i===0?1:ease(lt/.45),o=i===n-1?0:ease((t-(T[i+1]-.3))/.3);
+    const op=(t<T[i]||t>=T[i+1])&&i!==n-1?0:a*(1-o);s.style.opacity=t<T[i]?0:op;s.style.visibility=s.style.opacity==0?'hidden':'visible';
+    s.style.transform=`translateX(${(1-a)*110-o*110}px)`;if(s.style.opacity==0)return;
+    for(const [e,at,fx] of EL[i].ins){const d=fx==='ripple'?.6:.45,p=ease((lt-at)/d);
+      if(fx==='ripple'){const q=cl((lt-at)/d);e.style.opacity=q<=0||q>=1?0:1-q;e.style.transform=`scale(${.4+1.8*q})`}
+      else{e.style.opacity=p;e.style.transform=fx==='up'?`translateY(${(1-p)*30}px)`:fx==='right'?`translateX(${-(1-p)*70}px)`:fx==='pop'?`scale(${.86+.14*back((lt-at)/d)})`:''}}
+    for(const [e,at] of EL[i].ons)e.classList.toggle('on',lt>=at);
+    for(const [e,a0,b0,at,d] of EL[i].cnt)e.textContent=num(Math.round(a0+(b0-a0)*ease((lt-at)/d)))});
+  const f=document.getElementById('o5f');if(f&&FILM==='open'){const p=ease((t-T[4]-1.2)/1.3);f.style.transform=`translateX(${p*510}px)`}
+  const st=document.getElementById('strip'),last=t>=T[n-1];st.style.opacity=last?1-ease((t-T[n-1])/.3):1;
+  [...st.children].forEach((e,i)=>{e.classList.toggle('on',F.on[cur]===i);e.classList.toggle('done',i<=F.done[cur])});
+  document.getElementById('brand').style.opacity=last?1-ease((t-T[n-1])/.3):1}
+// the cover: not a frame of the film; everything between y 300 and 1500, inside the middle 3:4 area (y 240 to 1680)
+function cover(){const k={vision:['cover_v','cover_vs'],why:['cover_w','cover_ws'],open:['cover_o','cover_os']}[FILM];
+  SC.forEach(s=>{s.style.opacity=0;s.style.visibility='hidden'});const st=document.getElementById('strip');st.style.opacity=1;st.style.top='1180px';
+  [...st.children].forEach((e,i)=>{e.classList.remove('on');e.classList.add('done')});document.getElementById('brand').style.opacity=1;
+  const d=document.createElement('div');d.innerHTML=`<div class="c" style="top:${FILM==='open'?480:560}px;font-weight:750;font-size:116px;line-height:1.05;letter-spacing:-3px">${L[k[0]]}</div>
+   <div class="c" style="top:${FILM==='open'?900:860}px;font-weight:500;font-size:44px;line-height:1.25;color:var(--muted)">${L[k[1]]}</div>
+   <div class="c" style="top:1420px;font-weight:700;font-size:46px;color:var(--bl)">${L.site}</div>`;document.getElementById('stage').appendChild(d)}
+init();if(Q.get('t'))render(+Q.get('t'));if(Q.get('cover'))cover();
+</script></body></html>
