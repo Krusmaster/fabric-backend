@@ -1,5 +1,5 @@
 // VIS1 (2026-12-05, round VIS1). DRAFT, not approved. Every word shown in the nine films, per language:
-// de = German (Sie), ch = Swiss standard German (Sie, no sharp s), dk = Danish (du).
+// de = German (Sie), ch = Swiss standard German (Sie, no sharp s), dk = Danish (du), sv = Swedish (du, round VIS2-SV).
 // VO[film][lang] is what the AI voice says, one entry per scene (scenes 1 to 6 of the vision and why films, 1 to 5 of
 // the open film); joined with spaces it is the exact text sent to the voice model.
 window.TEXTS = {
@@ -89,6 +89,45 @@ window.TEXTS.ch = Object.assign({}, window.TEXTS.de, {
   w5: 'Jeder Vorschlag: <b>kontrollierbar,</b> mit Regel.',
   o1a: 'Ihr kontrollierter Plan', o5: 'Eine Quittung zum <b>Mitnehmen.</b>'
 });
+// Swedish (VIS2-SV, 2026-12-06): du form, Alpha AB, a non-breaking space in numbers, "kvitto" for the receipt.
+window.TEXTS.sv = {
+  company: 'Alpha AB', num: ' ',
+  n_lake: 'OneLake', n_tables: 'Lakehouse-<br>tabeller', n_links: 'Kopplingar', n_pipe: 'Pipeline',
+  n_model: 'Semantisk<br>modell', n_report: 'Rapport', n_onto: 'Ontologi', n_dp: 'Dataprodukt', n_open: 'Öppna<br>format',
+  lakehouse: 'Lakehouse', pipeline: 'Pipeline', model: 'Semantisk modell', report: 'Rapport', ontology: 'Ontologi',
+  dataproduct: 'Dataprodukt', planned: 'planerad', rule: 'Regel', key: 'Nyckel', link: 'Koppling',
+  site: 'krusgraph.com', tag: 'Räkna först. Bygg sedan.',
+  fine: 'Illustration med syntetiska data; Alpha AB är påhittat.<br>Krusgraph är oberoende och inte knutet till Microsoft.',
+  fine_open: 'Illustration med syntetiska data; Alpha AB är påhittat.<br>Krusgraph är oberoende och inte knutet till Microsoft<br>eller Apache Software Foundation.',
+  ai: 'Rösten är AI-genererad.',
+  v1: 'Du ber om en <b>rapport.</b>', v1q: 'En rapport: försäljning per kund.', v1p: 'Din fråga',
+  v2: 'Krusgraph läser dina tabeller i <b>OneLake.</b>',
+  v3: 'Fasta regler.<br><b>Räknat på raderna.</b>', v3a: 'unika', v3b: 'rader hittar sin kund', of: 'av',
+  v4: 'Först en <b>provkörning.</b>', v4s: 'Inget skapas än.', v4c: 'Provkörning: skulle skapa',
+  v4n1: 'alpha_forsaljning', v4n2: 'Alpha Försäljning', v4n3: 'Försäljning per kund',
+  v5: 'Du säger <b>ja.</b>', v5a: 'Ändra namn', v5b: 'Ja, bygg',
+  v6: 'Byggt. Jämfört med <b>provkörningen.</b>', v6c: 'skapad', v6r: 'Kvitto: 3 av 3 som i provkörningen',
+  v7: 'Fråga. Kolla. Säg ja.',
+  cover_v: 'Från fråga<br>till <b>rapport.</b>', cover_vs: 'Provkörning först. Du säger ja.',
+  w1: 'Var blir rapporter <b>fel?</b>', w1t: 'Försäljning', w1s: 'Summa',
+  w2: 'Ofta i <b>kopplingarna</b> mellan tabeller.', w2l: 'en order, flera orderrader',
+  w3: 'Joinen räknar varje orderbelopp <b>per rad.</b>', w3a: 'Ordrar', w3b: 'Efter joinen', w3c: 'Order', w3d: 'Belopp',
+  w4: 'Summan <b>fördubblas.</b>', w4s: 'Och den ser fortfarande ut som en siffra.', w4a: 'i ordrarna', w4b: 'i rapporten',
+  w5: 'Varje förslag går att <b>räkna efter,</b> med sin regel.', w5a: 'rader hittar sin order',
+  w5b: 'Orderbeloppet ligger på ordern: summera före joinen.',
+  w6: 'Och en människa <b>bestämmer.</b>', w6a: 'Avvisa', w6b: 'Godkänn',
+  w7: 'Räkna innan du summerar.',
+  cover_w: 'Där rapporter<br><b>blir fel.</b>', cover_ws: 'Kopplingarna mellan tabeller.',
+  pill: 'Riktning · planerad, inte byggd än',
+  o1: 'Inte bunden till <b>en plattform.</b>', o1a: 'Din kontrollerade plan', o1b: 'Nycklar, kopplingar, regler', o1c: 'en plattform',
+  o2: 'En <b>riktning</b> för Krusgraph.', o2a: 'Planerad', o2b: 'Inte byggd än',
+  o3: 'Idén: export i <b>öppna format.</b>', o3a: 'Ontologi · Ossie (YAML)', o3b: 'Dataprodukt · ODPS', o3c: 'därifrån: OWL · SHACL · LinkML',
+  o4: 'Varje fil bär <b>regeln och de räknade raderna.</b>', o4a: 'koppling', o4b: 'regel', o4c: 'räknat', o4d: 'Skiss',
+  o5: 'Ett kvitto du kan <b>ta med dig.</b>', o5a: 'Fabric', o5b: 'en annan plattform,<br>en annan organisation', o5f: 'plan.yaml',
+  o6: 'Finns <b>i dag:</b>', o6a: 'Ossie-export och -import (YAML)', o6b: 'Ontologi som OWL-utkast (Turtle)', o6c: 'Datakontrakt enligt ODCS', o6d: 'dbt-schema',
+  o7: 'Riktning, inte byggd än.',
+  cover_o: 'Inte bunden<br>till <b>en plattform.</b>', cover_os: 'Öppna format, med regel och räknade rader.'
+};
 window.VO = {
 vision: {
   de: ['Sie fragen nach einem Bericht.', 'Krusgraph liest Ihre Tabellen in OneLake.',
@@ -102,7 +141,11 @@ vision: {
   dk: ['Du beder om en rapport.', 'Krusgraph læser dine tabeller i OneLake.',
        'Nøgler og koblinger foreslås efter faste regler og tælles efter på rækkerne.',
        'Så en prøvekørsel: Du ser, hvad der ville blive oprettet. Intet er oprettet endnu.', 'Du siger ja.',
-       'Pipeline, semantisk model og rapport bygges og sammenlignes med prøvekørslen. Det er din kvittering.']},
+       'Pipeline, semantisk model og rapport bygges og sammenlignes med prøvekørslen. Det er din kvittering.'],
+  sv: ['Du ber om en rapport.', 'Krusgraph läser dina tabeller i OneLake.',
+       'Nycklar och kopplingar föreslås efter fasta regler och räknas efter på raderna.',
+       'Sedan en provkörning: du ser vad som skulle skapas. Inget har skapats än.', 'Du säger ja.',
+       'Pipeline, semantisk modell och rapport byggs och jämförs med provkörningen. Det är ditt kvitto.']},
 why: {
   de: ['Wo werden Berichte falsch?', 'Oft an den Verknüpfungen zwischen Tabellen.',
        'Verknüpfen Sie Aufträge mit ihren Positionen und summieren Sie den Auftragswert, dann zählt jeder Wert einmal pro Position.',
@@ -118,7 +161,12 @@ why: {
        'Kobl ordrer med deres ordrelinjer og læg ordrebeløbet sammen, så tælles hvert beløb én gang per linje.',
        'Summen fordobles, og den ligner stadig et tal.',
        'Derfor kan hvert forslag fra Krusgraph tælles efter på rækkerne, og det peger på sin regel.',
-       'Og et menneske beslutter.']},
+       'Og et menneske beslutter.'],
+  sv: ['Var blir rapporter fel?', 'Ofta i kopplingarna mellan tabeller.',
+       'Koppla ordrar till deras orderrader och summera orderbeloppet, så räknas varje belopp en gång per rad.',
+       'Summan fördubblas, och den ser fortfarande ut som en siffra.',
+       'Därför går varje förslag från Krusgraph att räkna efter på raderna, och det visar sin regel.',
+       'Och en människa bestämmer.']},
 open: {
   de: ['Was Sie über Ihre Daten herausfinden, soll Sie nicht an eine Plattform binden.',
        'Für Krusgraph ist das eine Richtung: geplant, noch nicht gebaut.',
@@ -134,5 +182,10 @@ open: {
        'For Krusgraph er det en retning: planlagt, ikke bygget endnu.',
        'Idéen: at eksportere ontologien og dataproduktet i åbne formater.',
        'Hver fil bærer reglen bag hver nøgle og kobling og de rækker, der blev talt.',
-       'En kvittering, du kan tage med.']}};
+       'En kvittering, du kan tage med.'],
+  sv: ['Det du tar reda på om dina data ska inte låsa dig till en plattform.',
+       'För Krusgraph är det en riktning: planerad, inte byggd än.',
+       'Idén: att exportera ontologin och dataprodukten i öppna format.',
+       'Varje fil bär regeln bakom varje nyckel och koppling, och de rader som räknades.',
+       'Ett kvitto som du kan ta med dig.']}};
 if (typeof module !== 'undefined') module.exports = {TEXTS: window.TEXTS, VO: window.VO};
