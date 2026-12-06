@@ -46,7 +46,7 @@ On every scene but the end card: "Krusgraph" with our own mark, top left, and th
 
 | In the film | Backed by |
 | --- | --- |
-| Direction: planned, not built yet | README "Roadmap" and the Vision page, section "Portability: no lock-in to one platform" (round EXP0, PR #310, branch `claude/exp0-portability-vision`, not merged when this was written) |
+| Direction: planned, not built yet | README "Roadmap" and the Vision page, section "Portability: no lock-in to one platform" (round EXP0, PR #310, merged) |
 | Planned: ontology as Ossie (YAML) with the rule and the counted rows, data product description in ODPS, from there OWL, SHACL, LinkML | The same section, "What is planned". Shown dashed and marked "planned" in every scene |
 | Exists today: Ossie export and import, OWL draft in Turtle, ODCS data contract, dbt schema | The same section, "What exists today": `docs/OSSIE.md`, `ontology_draft`, `docs/DATA-CONTRACT.md`, `dbt_schema` |
 | "A receipt you can take with you" | The planned export only; the file shown ("plan.yaml", "sketch · planned") is an illustration, no such file is written today |
@@ -58,6 +58,6 @@ No time, speed, saving or price is stated. The numbers on screen (1 204, 3 480, 
 1. The Swiss standard German wording, on screen and spoken (a native speaker reads and listens).
 2. The voice and its level against the sound, on a phone.
 3. The use of Microsoft's Fabric icons in a film (storyboard.md, "Icons").
-4. That the film may be shown before PR #310 (EXP0) is merged, since it describes that page; and the wording of the direction ("planned, not built yet").
+4. The wording of the direction ("planned, not built yet"); the film describes the Vision page section of round EXP0 (PR #310, merged).
 
 Files: `krusgraph-vis1-open-ch-9x16-vo.mp4` sha256 `5c716c00c0d1272bc13e8b825c745ee7d796fb2fee95e794facc721d1cba7a78`; `krusgraph-vis1-open-ch-9x16.mp4` sha256 `46439269f6e700b603fa8692f90452bac4d3af99d802006f1eb299157fc9011c`.
