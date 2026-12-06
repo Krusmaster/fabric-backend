@@ -1,0 +1,22 @@
+DRAFT, 2026-12-05, round VIS1. Not approved. Do not post before Gustav says yes. The Danish is to be checked by a native speaker first.
+
+LINKEDIN / INSTAGRAM REELS (9:16), DANSK
+
+En retning, ikke bygget endnu: Det, du finder ud af om dine data, skal ikke binde dig til én platform. Planen er at eksportere ontologien og dataproduktet i åbne formater, hver med reglen bag hver nøgle og kobling og de rækker, der blev talt.
+
+I dag findes allerede: Ossie-eksport og -import, ontologien som OWL-udkast, en datakontrakt efter ODCS og et dbt-skema. Resten er planlagt.
+
+Illustration med syntetiske data; Alpha ApS er opdigtet. Krusgraph er uafhængig og ikke tilknyttet Microsoft eller Apache Software Foundation. AI-genereret stemme.
+
+#MicrosoftFabric #PowerBI #Data #Danmark #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+A direction, not built yet: what you find out about your data should not tie you to one platform. The plan is to export the ontology and the data product in open formats, each with the rule behind every key and link and the rows that were counted.
+
+What exists today: the Ossie export and import, the ontology as an OWL draft, a data contract in ODCS and a dbt schema. The rest is planned.
+
+Illustration on synthetic data; Alpha ApS is invented. Krusgraph is independent and not affiliated with Microsoft or the Apache Software Foundation. AI-generated voice.
