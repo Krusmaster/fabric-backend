@@ -38,6 +38,7 @@ USP_SAP = ("SAP tables: keys with MANDT and the order-to-cash links, each citing
 # The public pages, in sitemap order. /mascots is a review page and stays out (noindex, disallowed).
 PUBLIC_PAGES = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility", "/blog"]
 PUBLIC_PAGES += ["/blog/" + x["slug"] for x in _BLOG_POSTS]                             # n145: the blog and its posts
+PUBLIC_PAGES += ["/de", "/ch", "/dk", "/sv"]                                             # LANG1: German, Swiss, Danish and Swedish pages
 
 
 def package_version() -> str:

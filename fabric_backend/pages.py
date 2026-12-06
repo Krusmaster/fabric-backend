@@ -88,6 +88,16 @@ PAGES = {
     # BL30: the regression corpus's scores, read from docs/scores.json at request time (scores_html)
     "/scores": ("scores.html", "Scores on the regression corpus — {{PRODUCT}}",
                 "Keys and links found, missed and wrong on synthetic and public schemas whose true keys and links are known, read from docs/scores.json, with the commit of the numbers.", ""),
+    # LANG1: the first pages in another language than English (German, Swiss Standard German, Danish, Swedish): a short page each
+    # with the voiced "fika" film; in the sitemap, not in the menu (LANG_PAGES below)
+    "/de": ("de.html", "{{PRODUCT}} auf Deutsch: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/ch": ("ch.html", "{{PRODUCT}} für die Schweiz: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/dk": ("dk.html", "{{PRODUCT}} på dansk: en Power BI-rapport ud fra dine Fabric-tabeller",
+            "Du beder om en Power BI-rapport over dine tabeller i Microsoft Fabric. {{PRODUCT}} viser først en prøvekørsel, du tjekker navnene og siger ja. Med film.", ""),
+    "/sv": ("sv.html", "{{PRODUCT}} på svenska: en Power BI-rapport av dina Fabric-tabeller",
+            "Du ber om en Power BI-rapport över dina tabeller i Microsoft Fabric. {{PRODUCT}} visar först en provkörning, du kollar namnen och säger ja. Med film.", ""),
     "/mascots": ("mascots.html", "Mascot review — {{PRODUCT}}",
                  "Review page for the three mascots: every pose and demo state.", ""),
 }
@@ -541,6 +551,76 @@ def film_html(heading: bool = True, hero: bool = False) -> str:
         return (f'<section class="wrap film" id="film" aria-labelledby="film-h">\n  <h2 id="film-h">See how it works</h2>\n'
                 f'  {video}\n</section>')
     return f'<div class="film film-docs" id="film">\n  {video}\n</div>'
+
+
+# LANG1: the pages in German (/de), Swiss Standard German (/ch, no sharp s), Danish (/dk) and Swedish (/sv). Each has the voiced 9:16
+# "fika" film of its language (static/media/krusgraph-fika-<key>.mp4, a poster and captions in the page's language, the
+# spoken sentences of the film's script). The menu, the footer and the pages they link to stay English and are marked
+# lang="en"; <html lang> is the page's own, and the pages and the English home page name each other as hreflang
+# alternates. Path: (BCP 47 language, media key, captions file's language, captions label, skip link, the <video>'s
+# name, the fallback sentence and its link).
+LANG_PAGES = {
+    "/de": ("de", "de", "de", "Deutsch", "Zum Inhalt springen",
+            "Kaffeepause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/ch": ("de-CH", "ch", "de", "Deutsch", "Zum Inhalt springen",
+            "Kafipause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/dk": ("da", "dk", "da", "Dansk", "Spring til indhold",
+            "Kaffepause: en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+            "Din browser kan ikke afspille filmen.", "Hent den som MP4"),
+    "/sv": ("sv", "sv", "sv", "Svenska", "Hoppa till innehållet",
+            "Fika: en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad",
+            "Din webbläsare kan inte spela upp filmen.", "Ladda ner den som MP4"),
+}
+# the small Dannebrog of the Danish film (its script, "The flag": #C8102E with a white cross, 8.5 x 7), drawn, no file
+DANNEBROG_SVG = ('<svg class="lang-flag" width="26" height="21" viewBox="0 0 8.5 7" role="img" aria-label="Dannebrog">'
+                 '<rect width="8.5" height="7" fill="#C8102E"/><rect x="3" width="1" height="7" fill="#fff"/>'
+                 '<rect y="3" width="8.5" height="1" fill="#fff"/></svg>')
+# the Swiss flag for /ch, as small as the Dannebrog: a red square with the white cross in the federal proportions (the
+# cross 20/32 of the side, each arm one sixth longer than it is wide), drawn, no file
+SWISS_FLAG_SVG = ('<svg class="lang-flag" width="21" height="21" viewBox="0 0 32 32" role="img" aria-label="Schweizer Flagge">'
+                  '<rect width="32" height="32" fill="#DA291C"/><rect x="13" y="6" width="6" height="20" fill="#fff"/>'
+                  '<rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>')
+LANG_FLAGS = {"/dk": DANNEBROG_SVG, "/ch": SWISS_FLAG_SVG}
+LANG_STYLE = """<style>
+.lang-hero{padding-bottom:8px}
+.lang-flag{vertical-align:-3px;margin-right:8px;border-radius:2px}
+.lang-film{padding-top:0;padding-bottom:8px;text-align:center}
+.lang-film-frame{margin:0 auto;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.lang-film-frame video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:var(--card-2)}
+.lang-film-frame video:fullscreen{aspect-ratio:auto;object-fit:contain;background:#000}
+.lang-film-note{max-width:560px;margin:10px auto 0}
+.lang-text{max-width:720px}
+.lang-steps{max-width:720px;padding-left:1.3em}
+.lang-steps li{margin:0 0 10px}
+.lang-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+</style>"""
+
+
+def lang_film_video(path: str) -> str:
+    """The film of a language page: native controls, playsinline, no autoplay, nothing loads before play, a poster, and
+    captions in the page's language on by default (what is said, for a viewer with the sound off)."""
+    lang, key, vtt, label, _skip, name, cannot, download = LANG_PAGES[path]
+    mp4 = f"/static/media/krusgraph-fika-{key}.mp4"
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="/static/media/krusgraph-fika-{key}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{mp4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="/static/media/krusgraph-fika-{key}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{mp4}">{download}</a>.</p>\n'
+            f'    </video>')
+
+
+def lang_vars(path: str) -> dict[str, str]:
+    return {"LANG_STYLE": LANG_STYLE, "LANG_FLAG": LANG_FLAGS.get(path, ""),
+            "LANG_FILM": f'<figure class="lang-film-frame">\n    {lang_film_video(path)}\n  </figure>'}
+
+
+def hreflang_links() -> str:
+    """<link rel="alternate" hreflang> for the English home page and the language pages, the same set on each."""
+    origin = site_url()
+    alts = [("en", "/")] + [(v[0], p) for p, v in LANG_PAGES.items()] + [("x-default", "/")]
+    return "\n".join(f'<link rel="alternate" hreflang="{code}" href="{html.escape(origin + p, quote=True)}">' for code, p in alts)
 
 
 # W7: the approved SAP film of /sap (n242: page_templates/sap.html, the files static/media/krusgraph-sap-to-report*),
@@ -1332,6 +1412,9 @@ def _tips_json() -> str:
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
            path: str = "", chat: bool = False, og_type: str = "website") -> str:
     v = _vars()
+    # LANG1: a language page says its own language; the English menu and footer around it are marked as English
+    lang, skip = (LANG_PAGES[path][0], LANG_PAGES[path][4]) if path in LANG_PAGES else ("en", "Skip to content")
+    en = "" if lang == "en" else ' lang="en"'
     # A11Y1: the brand link's name holds the words it shows, wordmark then tagline, with a space between them (not drawn
     # in the flex column), so axe-core reads them as words (WCAG 2.5.3, label in name; tests/test_a11y1_axe.py)
     links = [("product", "/", "Product"), ("check", "/check", CHECK_LABEL), ("usecases", "/use-cases", "Use cases"), ("docs", "/docs", "Docs"), ("blog", "/blog", "Blog"), ("support", "/support", "Get help"), ("partners", "/partners", "Try a pilot"), ("pricing", "/pricing", "Pricing")]
@@ -1352,7 +1435,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
     toggle_note = ('<span class="muted tiny" id="mascot-toggle-note">Your choice applies across the site and is saved in this browser.</span>'
                    if mascots else "")
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1388,11 +1471,11 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {head}
 </head>
 <body class="page-{page}">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{skip}</a>
 <div class="deco deco-dots deco-tl" aria-hidden="true"></div>
 <div class="deco deco-arc deco-br" aria-hidden="true"></div>
 <header class="site-header">
-  <div class="wrap header-row">
+  <div class="wrap header-row"{en}>
     <a class="brand" href="/" aria-label="{html.escape(v['PRODUCT'])}, for Microsoft Fabric, home">
       {_LOGO}
       <span class="brand-text"><span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span> <span class="tagline">For Microsoft Fabric.</span></span>
@@ -1408,7 +1491,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {body}
 </main>
 <footer class="site-footer">
-  <div class="wrap footer-grid">
+  <div class="wrap footer-grid"{en}>
     <div>
       <div class="brand small">{_LOGO}<span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span></div>
       <p class="footer-social"><a href="{INSTAGRAM}" rel="noopener" aria-label="Krusgraph on Instagram">{_INSTAGRAM_ICON}<span>Instagram</span></a><a href="{TIKTOK}" rel="noopener" aria-label="Krusgraph on TikTok">{_TIKTOK_ICON}<span>TikTok</span></a><a href="{LINKEDIN}" rel="noopener" aria-label="Krusgraph on LinkedIn">{_LINKEDIN_ICON}<span>LinkedIn</span></a></p>
@@ -1797,6 +1880,9 @@ def render(path: str) -> str:
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
+    if "{{LANG_" in body:                                                 # LANG1: /de, /ch, /dk, /sv (the film, the flag)
+        lv = lang_vars(path)
+        body = re.sub(r"\{\{(LANG_\w+)\}\}", lambda m: lv[m.group(1)], body)
     if "{{SRC_" in body:                                                  # SRC1: /sources, from the packs and the engine
         from .sources_page import page_vars as src_vars
         srv = src_vars(path)
@@ -1830,6 +1916,8 @@ def render(path: str) -> str:
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
+    if path == "/" or path in LANG_PAGES:                                  # LANG1: the language pages and the home page
+        head = hreflang_links() + ("\n" + head if head else "")
     out = _shell(title, description, body, page=template.split(".")[0], nav=nav, noindex=(path == "/mascots"), head=head, path=path,
                  chat=path not in CHAT_OFF)
     return out
