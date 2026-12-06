@@ -1,8 +1,9 @@
-"""LANG2: the three voiced VIS1 films (vision, why, open) on /de, /ch and /dk, after the fika film. Each is the same
+"""LANG2: the three voiced VIS1 films (vision, why, open) on /de, /ch and /dk, and since VIS2-SV the Swedish ones on /sv,
+after the fika film. Each is the same
 self-hosted <video> as the fika film (controls, playsinline, preload="none", a poster, captions in the page's language on
 by default, no autoplay), three side by side on a wide screen and one under the other on a phone, each with a short
 heading and one sentence from the film's manus.md. The open film is a direction and is marked planned and not built. The
-fine print names the AI voice and the Microsoft Fabric icons. /sv has no VIS1 film (there is no Swedish version)."""
+fine print names the AI voice and the Microsoft Fabric icons."""
 import re
 from pathlib import Path
 
@@ -13,7 +14,8 @@ from fabric_backend import pages, server
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / "fabric_backend" / "static" / "media"
-PAGES = {"/de": ("de", "de", "de"), "/ch": ("de-CH", "ch", "de"), "/dk": ("da", "dk", "da")}   # html lang, key, captions
+PAGES = {"/de": ("de", "de", "de"), "/ch": ("de-CH", "ch", "de"), "/dk": ("da", "dk", "da"),
+         "/sv": ("sv", "sv", "sv")}   # html lang, key, captions
 FILMS = ("vision", "why", "open")
 
 TEXTS = {
@@ -35,7 +37,15 @@ TEXTS = {
             "open": ("Åben: Ikke bundet til én platform (planlagt, ikke bygget endnu)", "En retning, planlagt og ikke bygget endnu: at eksportere ontologien og dataproduktet i åbne formater, hver fil med reglen bag hver nøgle og kobling og de rækker, der blev talt."),
             "pill": "Retning · planlagt, ikke bygget endnu",
             "note": "AI-genereret stemme. Microsoft Fabric-ikoner bruges uændret til undervisningsformål; Krusgraph er uafhængig af Microsoft. Alpha ApS er opdigtet, og dataene i filmene er syntetiske."},
+    "/sv": {"h2": "Fler filmer",
+            "vision": ("Vision: Från rapport till kvitto", "Du ber om en rapport, kollar en provkörning och säger ja, och sedan byggs pipeline, semantisk modell och rapport och jämförs med provkörningen: det är ditt kvitto."),
+            "why": ("Varför: Där rapporter blir fel", "Ofta i kopplingarna mellan tabeller, därför går varje förslag från Krusgraph att räkna efter på raderna, det visar sin regel, och en människa bestämmer."),
+            "open": ("Öppen: Inte bunden till en plattform (planerad, inte byggd än)", "En riktning, planerad och inte byggd än: att exportera ontologin och dataprodukten i öppna format, varje fil med regeln bakom varje nyckel och koppling och de rader som räknades."),
+            "pill": "Riktning · planerad, inte byggd än",
+            "note": "Rösten är AI-genererad. Microsoft Fabric-ikoner används oförändrade i utbildningssyfte; Krusgraph är oberoende av Microsoft. Alpha AB är påhittat och datan i filmerna är syntetisk."},
 }
+OPEN_WORDS = {"/de": ("geplant", "noch nicht gebaut"), "/ch": ("geplant", "noch nicht gebaut"),
+              "/dk": ("planlagt", "ikke bygget endnu"), "/sv": ("planerad", "inte byggd än")}
 
 
 @pytest.fixture
@@ -106,7 +116,7 @@ def test_the_headings_sentences_and_fine_print(client, path):
 def test_the_open_film_is_marked_a_direction_planned_and_not_built(client, path):
     sec = _section(client.get(path).text)
     art = re.search(r'<article class="lang-vis-item" id="film-open".*?</article>', sec, re.S).group(0)
-    words = ("geplant", "noch nicht gebaut") if path != "/dk" else ("planlagt", "ikke bygget endnu")
+    words = OPEN_WORDS[path]
     for part in (re.search(r"<h3.*?</h3>", art).group(0), re.search(r'<p class="lang-vis-pill">.*?</p>', art).group(0),
                  re.search(r"</h3>\s*<p>.*?</p>", art, re.S).group(0), re.search(r'aria-label="[^"]*"', art).group(0)):
         for w in words:
@@ -125,9 +135,15 @@ def test_the_swiss_texts_say_quittung_and_have_no_sharp_s(client):
         assert "ß" not in cues and "Beleg" not in cues
 
 
-def test_the_swedish_page_has_no_vision_film(client):
-    sv = client.get("/sv").text
-    assert "krusgraph-vis1" not in sv and 'id="films"' not in sv and '<article class="lang-vis-item"' not in sv
+def test_the_swedish_texts_say_kvitto_and_du(client):
+    # VIS2-SV: the Swedish films and their section say "kvitto" for the receipt and use "du"
+    sec = _section(client.get("/sv").text)
+    assert "kvitto" in sec and "kvittering" not in sec and "Beleg" not in sec and " ni " not in _text(sec)
+    assert "Alpha AB" in sec
+    for film in FILMS:
+        cues = (MEDIA / f"krusgraph-vis1-{film}-sv.sv.vtt").read_text(encoding="utf-8")
+        assert "kvittering" not in cues and "Alpha ApS" not in cues
+    assert "kvitto" in (MEDIA / "krusgraph-vis1-vision-sv.sv.vtt").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("path", PAGES)
@@ -153,4 +169,5 @@ def test_the_third_party_notices_name_the_films_on_the_site():
     section = notices[notices.index("### Microsoft Fabric icons in the VIS1 films"):notices.index("## The container image")]
     assert "Since round LANG2 the voiced films are also shown on the website" in section
     assert "`/de`, `/ch` and `/dk`" in section and "fabric_backend/static/media/krusgraph-vis1-*" in section
+    assert "since round VIS2-SV the Swedish ones on `/sv`" in section
     assert section in (ROOT / "tools" / "third_party_notices.py").read_text(encoding="utf-8")

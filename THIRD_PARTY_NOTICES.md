@@ -118,12 +118,14 @@ group of companies.
 
 ### Microsoft Fabric icons in the VIS1 films
 
-The nine films of round VIS1 (`social/films/2026-12-05-vis1-*`, drafts) show six of Microsoft's Fabric icons from the
+The nine films of round VIS1 and their three Swedish versions of round VIS2-SV (`social/films/2026-12-05-vis1-*`,
+drafts) show six of Microsoft's Fabric icons from the
 same package, `@fabric-msft/svg-icons@12.0.0`. The files are stored in `social/films/2026-12-05-vis1-source/icons/`,
 copied byte for byte from the package: `one_lake_48_color.svg`, `lakehouse_64_item.svg`, `pipeline_64_item.svg`,
 `semantic_model_64_item.svg`, `report_64_item.svg` and `ontology_64_item.svg`. They are shown unchanged, only scaled
 evenly, each with the product or item name beside it. Since round LANG2 the voiced films are also shown on the website,
-on the pages `/de`, `/ch` and `/dk` (`fabric_backend/static/media/krusgraph-vis1-*`), with the same icons and a note under
+on the pages `/de`, `/ch` and `/dk`, and since round VIS2-SV the Swedish ones on `/sv`
+(`fabric_backend/static/media/krusgraph-vis1-*`), with the same icons and a note under
 them that the icons are used unchanged for training purposes. Terms: Microsoft Learn, *Microsoft Fabric product,
 experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
 icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No

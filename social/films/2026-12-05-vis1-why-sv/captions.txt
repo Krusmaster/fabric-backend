@@ -1,0 +1,22 @@
+DRAFT, 2026-12-06, round VIS2-SV. Not approved. Do not post before Gustav says yes.
+
+LINKEDIN / INSTAGRAM REELS (9:16), SVENSKA
+
+Var blir rapporter fel? Ofta i kopplingarna mellan tabeller. Koppla ordrar till deras orderrader och summera orderbeloppet, så räknas varje belopp en gång per rad. Summan fördubblas, och den ser fortfarande ut som en siffra.
+
+Därför går varje förslag från Krusgraph att räkna efter på raderna, och det visar sin regel. Och en människa bestämmer.
+
+Illustration med syntetiska data; Alpha AB är påhittat. Krusgraph är oberoende och inte knutet till Microsoft. Rösten är AI-genererad.
+
+#MicrosoftFabric #PowerBI #Data #Sverige #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+Where do reports go wrong? Often in the links between tables. Link orders to their order lines and sum the order amount, and every amount is counted once per line. The total doubles, and it still looks like a number.
+
+That is why every proposal from Krusgraph can be counted on the rows, and it shows its rule. And a person decides.
+
+Illustration on synthetic data; Alpha AB is invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.

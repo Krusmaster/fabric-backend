@@ -99,8 +99,8 @@ def test_the_files_exist_and_are_small_enough():
     mon = {f"krusgraph-monitor-erp{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
     # LANG1: the voiced "fika" film on /de, /ch, /dk and /sv, captions in the page's language (tests/test_lang1_language_pages.py)
     fika = {f"krusgraph-fika-{k}{x}" for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv")) for x in (".mp4", "-poster.webp", f".{v}.vtt")}
-    # LANG2: the three voiced VIS1 films on /de, /ch and /dk (tests/test_lang2_vision_films.py)
-    vis1 = {f"krusgraph-vis1-{f}-{k}{x}" for f in ("vision", "why", "open") for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"))
+    # LANG2: the three voiced VIS1 films on /de, /ch and /dk, and VIS2-SV: on /sv (tests/test_lang2_vision_films.py)
+    vis1 = {f"krusgraph-vis1-{f}-{k}{x}" for f in ("vision", "why", "open") for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv"))
             for x in (".mp4", "-poster.webp", f".{v}.vtt")}
     assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon])   # only the web versions; the masters stay out
 

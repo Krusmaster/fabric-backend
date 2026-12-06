@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <!-- VIS1 (2026-12-05, round VIS1). DRAFT, not approved. One page draws nine short films: three stories (vision, why,
-     open) in three languages (de, ch, dk; the words are in texts.js). White theme; OneLake on the left and the flow
+     open) in three languages (de, ch, dk; the words are in texts.js); round VIS2-SV added Swedish (sv). White theme; OneLake on the left and the flow
      going right. render.js calls init(film, lang, T, vo) and then render(t) once per frame; cover() draws the cover.
      Opened in a browser: film.html?film=why&lang=dk&t=12 shows one frame.
      The Fabric item icons in icons/ are Microsoft's, from @fabric-msft/svg-icons 12.0.0, shown unchanged with <img>
@@ -171,7 +171,7 @@ open:{strip:['lake','lh','link','onto','dp','file'],labels:['n_lake','n_tables',
 
 let SC=[],EL=[];
 function init(film,lang,t,vo){FILM=film||FILM;LANG=lang||LANG;VOX=!!vo;L=TEXTS[LANG];if(t){T=t;DUR=T[T.length-1]}
-  document.documentElement.lang={de:'de',ch:'de-CH',dk:'da'}[LANG];
+  document.documentElement.lang={de:'de',ch:'de-CH',dk:'da',sv:'sv'}[LANG];
   const F=FILMS[FILM];
   document.getElementById('scenes').innerHTML=F.scenes().map((h,i)=>`<div class="scene" data-i="${i}">${h}</div>`).join('');
   document.getElementById('strip').innerHTML=F.strip.map((k,i)=>`<div class="n${(F.planned||[]).includes(i)?' pl':''}"><div class="tile">${IC[k](k==='lake'?64:68)}</div><div class="tx">${L[F.labels[i]]}</div>${i<5?'<svg class="ar" width="60" height="24" viewBox="0 0 60 24"><path d="M2 12h54M48 5l8 7-8 7" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>`).join('');

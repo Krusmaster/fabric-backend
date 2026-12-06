@@ -619,10 +619,11 @@ def lang_film_video(path: str) -> str:
             f'    </video>')
 
 
-# LANG2: the three voiced VIS1 films (social/films/2026-12-05-vis1-*, round VIS1) on /de, /ch and /dk, after the fika
+# LANG2: the three voiced VIS1 films (social/films/2026-12-05-vis1-*, round VIS1) on /de, /ch and /dk (and /sv), after the fika
 # film: vision (from the question to the receipt), why (where reports go wrong) and open (not tied to one platform, a
 # direction: planned, not built). Copies in static/media/krusgraph-vis1-<film>-<key>.mp4 (re-encoded with the index at
-# the front), a poster from the film's cover and the film's own captions. There is no Swedish version, so not on /sv.
+# the front), a poster from the film's cover and the film's own captions. VIS2-SV: the Swedish versions
+# (social/films/2026-12-05-vis1-*-sv) on /sv in the same way.
 # Film: the <video>'s name per page language. The headings and sentences are in the templates, from each film's manus.md.
 LANG_VIS_FILMS = ("vision", "why", "open")
 LANG_VIS_NAMES = {
@@ -632,10 +633,13 @@ LANG_VIS_NAMES = {
            "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
     "dk": {"vision": "Vision: fra rapport til kvittering", "why": "Hvorfor: hvor rapporter går galt",
            "open": "Åben: ikke bundet til én platform, planlagt, ikke bygget endnu"},
+    "sv": {"vision": "Vision: från rapport till kvitto", "why": "Varför: där rapporter blir fel",
+           "open": "Öppen: inte bunden till en plattform, planerad, inte byggd än"},
 }
 LANG_VIS_SUFFIX = {"de": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
                    "ch": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
-                   "dk": ", en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme"}
+                   "dk": ", en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+                   "sv": ", en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad"}
 
 
 def lang_vis_video(path: str, film: str) -> str:
