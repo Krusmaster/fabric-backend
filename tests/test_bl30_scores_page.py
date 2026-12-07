@@ -153,6 +153,7 @@ CHROMIUM = os.environ.get("PLAYWRIGHT_CHROMIUM") or ""                 # as test
 
 PHONE_JS = r"""
 const { chromium } = require('playwright');
+const { open } = require('./tests/page_ready');   // CL1: a ready page, not a quiet network
 const [base, executablePath] = process.argv.slice(1);
 (async () => {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
@@ -160,7 +161,7 @@ const [base, executablePath] = process.argv.slice(1);
   for (const scheme of ['light', 'dark']) {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, colorScheme: scheme });
     const page = await ctx.newPage();
-    await page.goto(base + '/scores', { waitUntil: 'networkidle' });
+    await open(page, base + '/scores');
     out.push(await page.evaluate((scheme) => ({
       scheme,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -589,11 +589,14 @@ def check_template_variables() -> list[Finding]:
 
 # ------------------------------------------------------------------ run -------------------------------------------
 
+QUIET_LOGGERS = ("httpx", "fabric_backend", "krusgraph", "mcp", "")
+
+
 def site_client():
     os.environ.setdefault("KRUSGRAPH_ADVANCED_TOOLS", "1")
     from starlette.testclient import TestClient
     from fabric_backend import server                       # imported before the site's settings, as the tests do
-    for name in ("httpx", "fabric_backend", "krusgraph", "mcp", ""):
+    for name in QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
     os.environ["PRODUCT_NAME"] = "Krusgraph"
     os.environ["MCP_PUBLIC_URL"] = "https://krusgraph.com/mcp"
@@ -608,12 +611,18 @@ def run(site: bool = True) -> tuple[list[Finding], list[tuple[str, str, str, str
                 + check_status(registry) + check_banned() + check_template_variables() + check_rule_ranges())
     if site:
         saved = dict(os.environ)          # the site's settings must not leak into the caller (CI runs this in pytest)
+        # CL1: nor the quieter log levels. Left at WARNING, the "krusgraph" logger dropped every later INFO line in the
+        # same process, so a test that reads its log with caplog (test_n204's activation path) found it empty when this
+        # ran first on its xdist worker.
+        levels = {name: logging.getLogger(name).level for name in QUIET_LOGGERS}
         try:
             with site_client() as client:
                 findings += check_site(client) + check_doc_links(client)
         finally:
             os.environ.clear()
             os.environ.update(saved)
+            for name, level in levels.items():
+                logging.getLogger(name).setLevel(level)
     else:
         findings += check_doc_links(None)
     used = [False] * len(ALLOW)
