@@ -34,14 +34,14 @@ The workload provides the following value to customers:
 - [x] Yes
 - [ ] No
 
-Krusgraph for Fabric is free to use while it is in Preview. Every feature of the workload, including creating items, can be tried without a charge during Preview; it is not a time-limited trial. A paid gate on creating items is built but switched off.
+Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. The trial is the free trial of the plan in the Microsoft Marketplace offer: an administrator or purchaser subscribes once for the organisation, and the first month is not charged. Without an active plan, Create answers with a link to the offer and nothing is created or changed in Fabric; reading, the check against the rows, the drafts and every dry run keep working.
 
 ### Monetization
 
 - [ ] Yes
 - [x] No
 
-Not during Preview: Krusgraph for Fabric is free to use while it is in Preview. There is no live Microsoft Marketplace offer for Krusgraph yet. The Marketplace link goes here once an offer is live.
+Not yet: Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial. The offer is not live yet. The Marketplace link goes here once it is live.
 
 ## Technical Requirements
 
@@ -154,16 +154,16 @@ The Krusgraph item does not report to the Monitoring hub (`supportedInMonitoring
 - [x] Trial Supported
 - [ ] Trial Not Supported
 
-Krusgraph for Fabric is free to use while it is in Preview; see Trial.
+Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. See Trial.
 
 ### Monetization Experience
 
-- [ ] The monetization experience is integrated with the market place
+- [x] The monetization experience is integrated with the market place
 - [ ] Bring Your Own License (BYOL)
-- [x] Free / Freemium
+- [ ] Free / Freemium
 - [ ] Other
 
-Free: Krusgraph for Fabric is free to use while it is in Preview. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
+Marketplace: Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. Microsoft handles the purchase and the billing; the offer is not live yet. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
 
 ### Accessibility
 

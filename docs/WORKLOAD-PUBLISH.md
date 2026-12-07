@@ -299,7 +299,7 @@ sending the form again, unless Microsoft asks for a new submission. Write each r
 | 1 | Support ticket for the name registration (step 1) | upload refused. **Done 3 Dec 2026:** 1.0.1987 uploaded, name registered. 7 Dec 2026: the founder reported the blocker resolved; ask support to close the ticket | nothing now |
 | 2 | Publisher verification and rename of the Entra app (step 2) | 2.1.1, 4.1.4 | the request |
 | 3 | Production Marketplace SaaS offer, then its URL as the license link | 1.3.1, 1.3.2 | the request |
-| 4 | Trial and monetization model. **Decided 3 Dec 2026:** free to use while in Preview; stated in the attestation | attestation: Trial, Monetization | done |
+| 4 | Trial and monetization model. **Decided 7 Dec 2026** (replacing "free to use while in Preview" of 3 Dec): reading, checks, drafts and dry runs are free; creating items needs a Team or Business plan, each with a one-month free trial; stated in the attestation | attestation: Trial, Monetization | done |
 | 5 | Independent security assessment / penetration test: who and when. **3 Dec 2026:** the attestation states the variance; a penetration test is planned, no date fixed yet | 4.1 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
 | 6 | Privacy review. **3 Dec 2026:** the attestation states the variance; a review by a lawyer is planned, no date fixed yet | 4.2 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
 | 7 | Test with a Conditional Access policy in a tenant | 2.3 | final attestation |
