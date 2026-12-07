@@ -2295,7 +2295,7 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
@@ -2307,7 +2307,12 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address
                    # IR1: the item is called "Krusgraph" now; its page keeps the address it had as "Krusgraph Model"
                    # (the workload package's Product.json links to it)
-                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}
+                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does",
+                   # TT1: the tutorials have short addresses that stay when a title is reworded (the Workload Hub's
+                   # Get started card can point at /docs/tutorials)
+                   "for-administrators-turn-on-krusgraph-for-your-organisation": "/docs/tutorials/turn-on-krusgraph",
+                   "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
+                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"

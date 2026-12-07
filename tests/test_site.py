@@ -745,7 +745,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     assert groups[0].startswith("why-")                    # n23: "Why <product>" ahead of the five parts
     # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
-    assert groups[1:] == ["why-krusgraph", "get-started", "how-it-works", "check", "build", "krusgraph-for-fabric",
+    # TT1: Tutorials after Get started
+    assert groups[1:] == ["why-krusgraph", "get-started", "tutorials", "how-it-works", "check", "build", "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",

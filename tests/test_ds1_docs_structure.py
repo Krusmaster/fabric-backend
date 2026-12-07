@@ -73,7 +73,7 @@ MOVED = {
     "/docs/hosting-and-permissions/support": "/docs/support",
 }
 RENAMED = {"/docs/concepts/how-it-works": "The short version"}
-GROUPS = ["Why", "Get started", "How it works", "Check", "Build", "Run and reference"]
+GROUPS = ["Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Run and reference"]   # TT1: Tutorials
 
 
 @pytest.fixture(scope="module")

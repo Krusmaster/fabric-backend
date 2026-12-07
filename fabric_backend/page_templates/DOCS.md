@@ -1180,6 +1180,216 @@ A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube
 3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
 4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
 
+## Tutorials
+
+Step by step, from turning Krusgraph on in Microsoft Fabric to a semantic model and a report built from a checked plan.
+
+Each tutorial has a goal, what you need, numbered steps and what you see at the end. They follow the five steps of the
+Krusgraph item as the editor shows them today: **Your data**, **Check**, **Decide**, **Dry run** and **Create**. Read
+them in order: the administrator's tutorial comes first, because nobody in your organisation sees the item before it is
+done.
+
+Krusgraph for Fabric is in public preview and is not listed in the Workload Hub. The first tutorial gives the steps that
+apply until it is. Words in **bold** are the words on the editor's screens. Fabric's own screens can be worded
+differently from these pages; when yours differ, follow what Fabric shows.
+
+No Fabric yet? The [guided demo](/check?example=sample&guide=1) runs the same check on a synthetic shop in your browser,
+with no account. In Claude instead of Fabric: [Connect](/docs/get-started/connect).
+
+### For administrators: turn on Krusgraph for your organisation
+
+**Goal:** people in your organisation see **Krusgraph** under **+ New item** in a Fabric workspace, and can create a
+Krusgraph item.
+
+**For:** a Fabric administrator and a Microsoft Entra administrator. Each step is done once for the organisation.
+
+#### What applies now
+
+Krusgraph for Fabric is in public preview. It is not listed in the Workload Hub and has not been validated by
+Microsoft. Until it is listed, we publish the workload to each organisation's tenant on request, and your administrator
+turns on a tenant setting for workloads not validated by Microsoft. That is why step 1 is an email to us. A listing in
+the Workload Hub is planned and not available; when it comes, steps 1 to 3 on this page will change.
+
+#### What you need
+
+- A Fabric administrator, for the tenant settings in steps 2 and 3.
+- A Global Administrator or Privileged Role Administrator in Microsoft Entra, for the admin consent in step 4.
+- A capacity administrator or contributor, for step 5.
+- A workspace on a Fabric capacity. Krusgraph for Fabric does not run on Power BI Pro alone, and it is blocked where
+  Private Link is on.
+
+#### Steps
+
+1. **Send us your tenant ID.** In the Microsoft Entra admin centre, open **Overview** and copy the **Tenant ID**. Send
+   it to {{CONTACT}}. We publish the workload to your tenant, add your tenant to the organisations our server answers,
+   and reply when both are done.
+2. **Turn on additional workloads.** In the Fabric admin portal, open **Tenant settings**, then **Additional
+   workloads**. Turn on **Users can see and work with additional workloads not validated by Microsoft**, for the whole
+   organisation or for a security group of the people who will use Krusgraph. Microsoft notes that with this setting on,
+   data and access tokens, including name and email, are sent to the workload's publisher. What Krusgraph keeps, and
+   for how long, is on [For your IT department](/it#stored).
+3. **Let the right people add workloads.** In the same place, turn on **Capacity admins and contributors can add and
+   remove additional workloads** (or the preview setting for workspace admins, where your tenant has it) for the people
+   who will add Krusgraph to a capacity or a workspace.
+4. **Grant admin consent once.** The editor calls our engine with each person's own permissions (delegated). Open the
+   consent address on [Krusgraph in Microsoft Fabric](/pilot/fabric#consent), with your tenant ID in it, and accept.
+   Every call then runs as the person using the editor, with that person's own Fabric rights. Each permission, and why
+   it is asked for, is on [For your IT department](/it#permissions).
+5. **Add the workload.** After our reply, the workload shows in Fabric as **Krusgraph (preview)**. A person that the
+   setting in step 3 covers adds it to the Fabric capacity or workspace where your team will use it, as the capacity
+   settings ask.
+6. **Allow two addresses, if outbound traffic is filtered.** Allow HTTPS (port 443, TLS 1.2 or later) to
+   `workload.krusgraph.com` (the editor inside Fabric and its engine) and `krusgraph.com` (the docs and help pages the
+   item links to). [Network hosts](/docs/krusgraph-for-fabric/network-hosts) has the details.
+7. **Check that it is there.** Open a workspace on that capacity and choose **+ New item**. **Krusgraph** is in the
+   list.
+
+#### What you see at the end
+
+**Krusgraph** under **+ New item** in a workspace on the capacity, for everyone the setting in step 2 covers. Nothing
+has been read or created in Fabric yet. Hand the next tutorial, [Your first Krusgraph item](/docs/tutorials/first-item),
+to the people who will use it.
+
+#### If something does not look right
+
+| You see | What to do |
+| --- | --- |
+| Krusgraph is not under **+ New item** | We have not yet replied that the workload is published to your tenant, the setting in step 2 does not cover you, or the workspace is not on a Fabric capacity. |
+| "Krusgraph is not turned on for your organisation yet." | Your tenant ID is not yet on the list our server answers. Nothing was read or changed. Write to us with the tenant ID the editor shows. |
+| Krusgraph keeps loading | A web filter blocks one of the two addresses in step 6. Allow them, then reload the Fabric tab. |
+| A card later says a permission is missing | The consent in step 4 does not cover that permission. The card lists the steps for you; the dry run still works. |
+
+To stop using Krusgraph later: [Stop using Krusgraph](/docs/hosting-and-permissions/stop-using-krusgraph).
+
+### Your first Krusgraph item: from a lakehouse to a checked map
+
+**Goal:** you create a Krusgraph item, choose a lakehouse, and see the keys and links Krusgraph proposes, each with
+the rule that found it, counted against the rows.
+
+**For:** data engineers, analytics engineers and Power BI developers.
+
+#### What you need
+
+- Krusgraph under **+ New item** in your workspace. If it is not there, your administrator does
+  [For administrators: turn on Krusgraph for your organisation](/docs/tutorials/turn-on-krusgraph) first.
+- A workspace on a Fabric capacity, with a lakehouse that has tables under **Tables**. Use test data for a first try.
+- Read access to that lakehouse. The Viewer role in its workspace is enough to read and plan.
+
+Nothing in this tutorial creates or changes anything in Fabric.
+
+#### Steps
+
+1. **Create the item.** In your workspace, choose **+ New item**, then **Krusgraph**, and name the item. The editor
+   opens on **Your data**. The row at the top shows the five steps: **Your data**, **Check**, **Decide**, **Dry run**
+   and **Create**. On a phone it is one line, such as "Step 1 of 5 · Your data · Next: Check".
+2. **Choose the lakehouse.** Choose **Choose a source**, and pick your lakehouse in the window Fabric opens. The button
+   then shows the lakehouse's name. A warehouse, a SQL database or a mirrored database can be chosen the same way; this
+   tutorial uses a lakehouse, the source that has been tested end to end.
+3. **Tick a schema.** Under **Schemas**, each schema shows its number of tables. Tick the one to plan. When only one
+   schema has tables, it is already ticked.
+4. **Find the keys and links.** Choose **Find keys and relationships**. Krusgraph reads the table and column names and
+   proposes keys and links, each with the rule that found it. Then the check against the rows runs on its own, as you,
+   and the editor moves to **Check**.
+5. **Read the map.** On **Check: the map**, the tiles count the tables, keys and links. **Map** draws the tables as
+   boxes and the links as lines; **List** says the same in words, for the keyboard and screen readers. Select a rule,
+   such as K1 or R2, to read what it means.
+6. **Read what the check counted.** For each key: values that repeat and empty values. For each link: references with
+   no matching row. Counts only, never a row value. If the check has not run, choose **Check against the rows**.
+7. **Go on to Decide.** Choose **Next: Decide**. The badges say how many passed, failed or were not checked. Open
+   the list under them (for 13 keys and links it reads **Show the 13, one by one**) to see each key and link with its
+   count, its rule and its own **Accept** and **Reject**.
+
+#### What you see at the end
+
+The map of your tables, and for each key and link one of three states: passed, failed or not checked. Nothing in Fabric
+has changed. The check shows that the data agrees with the plan today; it does not show that the plan means the right
+thing, which is what your decisions on **Decide** are for.
+
+Next: [Dry run, then Create: a semantic model and a report](/docs/tutorials/dry-run-then-create).
+
+#### If something does not look right
+
+| You see | What to do |
+| --- | --- |
+| "This lakehouse has no tables the SQL analytics endpoint can see." | If you just loaded data, open the lakehouse's SQL analytics endpoint and choose **Refresh**. Files under **Files** must be loaded to **Tables** first. |
+| The schema list is empty, or a schema shows no tables | Choose a schema with tables. When the list cannot be read, the editor says why. |
+| **Find keys and relationships** cannot be chosen | Tick a schema first. |
+| Something failed on **Decide** | Choose **Review the 2 that failed** (the number is yours). Reject what failed, or fix the data and choose **Check against the rows again**. [Fix data issues](/docs/explore-and-check/fix-data-issues) has more. |
+
+More on what each step does: [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
+The rules: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred).
+
+### Dry run, then Create: a semantic model and a report
+
+**Goal:** you see exactly what Create would build, then build a Power BI semantic model and a report on it in your
+workspace.
+
+**For:** Power BI developers and data engineers.
+
+#### What you need
+
+- A Krusgraph item that has been through **Check** and **Decide**:
+  [Your first Krusgraph item](/docs/tutorials/first-item).
+- The Contributor role, or higher, in the workspace, to create items.
+- For Create, a plan. Reading your tables, the check, the drafts and every dry run are free. Create, which writes items
+  to your workspace, needs a plan. The plans are on [Pricing](/pricing).
+- The permissions the outputs need, from your administrator's consent: the semantic model needs
+  `SemanticModel.ReadWrite.All` (or `Item.ReadWrite.All`), and the report also needs `Report.ReadWrite.All` (or
+  `Item.ReadWrite.All`). [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words) lists them
+  all.
+
+Steps 1 to 6 change nothing in Fabric.
+
+#### Steps
+
+1. **Accept what passed.** On **Decide**, choose **Accept all 13 that passed** (the number is yours). It accepts them and shows the dry
+   run. A key or link you rejected stays rejected.
+2. **Open the choices.** On **Dry run**, the summary card says how many outputs Create would make. A new item starts
+   with the suggested set ticked: every output but the App. Choose **Change** on the summary card. The panel **Choose
+   what to build** opens.
+3. **Tick the semantic model and the report.** Keep **Semantic model** ticked. Untick **Pipeline** (its silver notebook
+   and gold views are unticked with it) and **Data agent**. Open **More outputs**, keep **Report** ticked, and untick
+   **API for GraphQL** and **Ontology**. The report's card says it is built on the semantic model above.
+4. **Check the names.** Each output's name is your source's name with a suffix, such as `_model` and `_report`. To
+   change one, choose **Show names and settings**; names take letters, digits and underscores.
+5. **Run the dry run again.** Choose **Dry run again**. The panel closes, and the dry run shows one card per output:
+   what it would create or update, its name and the permission it needs. The summary card says "Your choice", with
+   what is left out. Nothing is written yet.
+6. **Read each card.** If a card says a permission is missing, it lists the steps for your administrator; the dry run
+   still works, and Create does not build that output until the permission is there. An item of the same name that this
+   Krusgraph item did not build is never written over: choose another name.
+7. **Create.** Choose **Create 2 items**. The semantic model is built first, then the report, each card with its own
+   result and **Open in Fabric**. Create refreshes the semantic model once; if its card says it was not refreshed,
+   choose **Refresh now** on the card, or refresh the model once in Fabric.
+8. **Open the report.** Choose **Open in Fabric** on the report's card. It opens in a new browser tab, and the
+   Krusgraph item stays open.
+9. **See what was sent.** Back in the Krusgraph item, the data flow shows the source tables and what was built on them;
+   select a box to see the code that was sent, such as the model's relationships and measures. **Verify what was built**
+   reads each item back and compares it with the dry run, by rules.
+
+#### What you see at the end
+
+A semantic model and a report in your workspace, and in the Krusgraph item one card per output with its result and
+**Open in Fabric**. Opening and editing the report follows your organisation's Power BI licences, as for any report in
+Microsoft Fabric.
+
+The other outputs are built the same way, by ticking them under **Change**. Two of them are experimental: creating a
+data agent, and creating a new item for an API for GraphQL. Nothing Krusgraph builds is scheduled unless you tick
+**Schedule**; a pipeline you tick runs once after Create unless you turn off **Run once**.
+
+#### If something does not look right
+
+| You see | What to do |
+| --- | --- |
+| **Create** stays off | The line above it says why, and its button fixes it where it can; for example, a report needs a semantic model, ticked or chosen under **Change**. |
+| A card says a permission is missing | Send your administrator the steps on the card, then reload the Fabric tab. |
+| Create is refused, and the message names a plan | Your organisation has no plan for Create. The dry run keeps working; the plans are on [Pricing](/pricing). |
+| `already_exists` on a card | An item of that name exists and this Krusgraph item did not build it. Choose another name. |
+| A card says "no answer yet" after Create | Fabric may still be creating it. Reopen the item in a minute and choose Create again: what was built is skipped. |
+
+More: [What is a dry run in Krusgraph?](/docs/answers/what-is-a-dry-run-in-krusgraph) and
+[Next steps with other workloads](/docs/krusgraph-for-fabric/next-steps-with-other-workloads).
+
 ## How it works
 
 What the parts are and how they fit together. The examples on these pages are generated by the engine from the
@@ -2397,29 +2607,35 @@ tenants while it is not listed in the Workload Hub); a listing in the Workload H
 
 ### What the Krusgraph item does
 
-You create it with **+ New item → Krusgraph** in a workspace on a Fabric capacity. Then, in order:
+You create it with **+ New item → Krusgraph** in a workspace on a Fabric capacity. The row at the top of the editor
+shows its five steps, in this order: **Your data**, **Check**, **Decide**, **Dry run** and **Create**. Step by step, on
+your own lakehouse: [Tutorials](/docs/tutorials).
 
-1. **Choose a lakehouse and a schema.** The schema is picked from a list of the lakehouse's schemas, each with its
-   number of tables.
-2. **Review.** The proposed keys and links, each with the rule that found it (K0–K5, R0–R5) and what the rule means.
-   Accept or reject each one, or **Accept all**. A rejection is never overturned by Accept all.
-3. **Check against the rows.** Counting queries on the reviewed plan, as you: each key and link comes back passed,
-   failed (with its orphans, duplicates or empty values) or not checked. Counts only, never a row value.
-4. **The map and the mascots.** The tables and their links drawn as on the cards in Claude; **List** shows the same as
-   rows for the keyboard and screen readers. Onto says the numbers, Thinker the check and the questions, Builder what
+1. **Your data.** Choose a lakehouse (or a warehouse, a SQL database or a mirrored database) and tick its schemas,
+   picked from a list of the source's schemas, each with its number of tables. **Find keys and relationships** proposes
+   the keys and links, each with the rule that found it (K0–K5, R0–R5) and what the rule means.
+2. **Check.** The map: the tables and their links drawn as on the cards in Claude; **List** shows the same as rows for
+   the keyboard and screen readers. The check against the rows runs on its own after Find keys: counting queries on the
+   plan, as you, and each key and link comes back passed, failed (with its orphans, duplicates or empty values) or not
+   checked. Counts only, never a row value. Onto says the numbers, Thinker the check and the questions, Builder what
    comes next; a switch turns them off and their sentences become plain text.
-5. **Choose what to build**: silver notebook, gold views, pipeline, semantic model, report, API for GraphQL, ontology,
-   data agent and App (Rayfin, preview), each with its name and the permission it needs, and optionally a **data
-   product** over them. The App needs the tenant setting *Enable Fabric App Items (preview)*; Create makes the App item,
-   and its pages and read-only connector come as a package you publish.
-6. **Dry run.** One card per output, made by that output's own tool, saying what it would create or update. Nothing is
-   written yet. An item of the same name that this Krusgraph item did not build is never written over.
-7. **Create.** One output at a time, each card with its own result and **Open in Fabric**. The **data flow** is drawn:
+3. **Decide.** What the rows proved, and every key and link with its evidence and its own **Accept** and **Reject**.
+   **Accept all** *N* **that passed** accepts those and opens the dry run; when something failed, **Review the** *N*
+   **that failed** comes first. A rejection is never overturned by Accept all.
+4. **Dry run.** One card per output, made by that output's own tool, saying what it would create or update. Nothing is
+   written yet. An item of the same name that this Krusgraph item did not build is never written over. **Change**
+   opens **Choose what to build**: silver notebook, gold views, pipeline, semantic model, report, API for GraphQL,
+   ontology, data agent and App (Rayfin, preview), each with its name and the permission it needs, and optionally a
+   **data product** over them. A new item starts with every output but the App ticked. The App needs the tenant
+   setting *Enable Fabric App Items (preview)*; Create makes the App item, and its pages and read-only connector come
+   as a package you publish.
+5. **Create.** One output at a time, each card with its own result and **Open in Fabric**. The **data flow** is drawn:
    source tables, silver, gold and what is built on them; a box opens to show its code (the notebook cell, the SQL of
    a view, the pipeline step, the model's relationships and measures), exactly what was sent.
 
-Nothing is run or scheduled: you run the notebooks or the pipeline yourself, refresh the semantic model once and turn
-on introspection on the API, as each card says.
+Create refreshes a semantic model it built once. A pipeline it built runs once after Create unless you turn off
+**Run once** under **Change**; nothing is scheduled unless you tick **Schedule**, and a data agent stays an unpublished
+draft unless you tick **Publish**. Turn on introspection on an API for GraphQL yourself, as its card says.
 
 <!-- figure:guide-film-workload-keys-and-links -->
 Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
@@ -2472,7 +2688,8 @@ in the Workload Hub, we publish it to your organisation's tenant on request: you
 id, turns on the tenant setting for workloads not validated by Microsoft, grants admin consent for the workload app once
 and allows two addresses through the network. The steps, in order, are on
 [Krusgraph in Microsoft Fabric](/pilot/fabric). After that anyone the tenant setting covers creates a **Krusgraph**
-item with **+ New item**.
+item with **+ New item**. The same steps as a tutorial, with what to check at the end:
+[For administrators: turn on Krusgraph for your organisation](/docs/tutorials/turn-on-krusgraph).
 
 - **Workload Hub listing:** planned, not available. Until then the item shows only in tenants it has been published
   to.
