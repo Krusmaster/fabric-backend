@@ -1308,13 +1308,38 @@ DATA_STAYS = ("Krusgraph stores no table contents. Names, counts and the sample 
               "passes through Kruse Consulting. Either way, your AI client and its AI provider receive the tools’ answers.")
 
 
-def test_pricing_has_three_columns_without_amounts(client):
+def test_pricing_shows_the_marketplace_plans_and_the_approved_list_prices(client, monkeypatch):
+    """PT1 (7 December 2026, go-live): Check, Team and Business in three columns, the list prices approved 20 and 22 Nov
+    and 30 Nov (USD, EUR, SEK; 1-year term paid monthly and 1-month term), a one-month free trial in Microsoft
+    Marketplace, and no discount. Without KRUSGRAPH_MARKETPLACE_OFFER_URL the page links no offer."""
     html = client.get("/pricing").text
-    for h in ('id="plan-check">Check', 'id="plan-pilot">Pilot', 'id="plan-team">Team'):
+    for h in ('id="plan-check">Check', 'id="plan-team">Team', 'id="plan-business">Business', 'id="plan-pilot">Pilot'):
         assert h in html
-    assert "Krusgraph in Claude (MCP): Free, open source (MIT)" in html and html.count("Contact us</p>") == 2
-    assert "Azure Marketplace: planned." in html and "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html
-    assert not re.search(r"(€|\$|\bSEK\s*\d|\d\s*(SEK|EUR|kr)\b|per month|/month|response time)", html, re.I)
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in html
+    for line in ("1-year term, paid monthly: USD 690 · EUR 590 · SEK 6,300 a month.", "1-month term: USD 830 · EUR 710 · SEK 7,600 a month.",
+                 "1-year term, paid monthly: USD 1,390 · EUR 1,190 · SEK 12,900 a month.", "1-month term: USD 1,670 · EUR 1,430 · SEK 15,500 a month.",
+                 "1 to 5 users, one organisation. One-month free trial.", "6 to 25 users, one organisation. One-month free trial."):
+        assert line in html, line
+    assert "Every plan starts with a one-month free trial in Microsoft Marketplace" in html
+    assert "Planned: a 30-day trial" not in html and "No prices yet" not in html and "Azure Marketplace: planned." not in html
+    assert "https://learn.microsoft.com/en-us/legal/marketplace/standard-contract" in html and 'href="/terms#marketplace"' in html
+    assert "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html and html.count("Contact us</p>") == 2
+    low = html.lower()
+    for word in ("discount", "40%", "40 %", "measure killer", "3 months free", "three months free", "launch offer", "certified", "endorsed"):
+        assert word not in low, word
+    assert "marketplace.microsoft.com" not in html and "See Krusgraph in Microsoft Marketplace" not in html
+
+
+def test_pricing_links_the_offer_from_the_setting(monkeypatch):
+    offer = "https://marketplace.microsoft.com/en-us/product/saas/krusconsultingab.krusgraph-example"
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", offer)
+    from fabric_backend import pages
+    html = pages.render("/pricing")
+    assert f'<a class="btn primary" href="{offer}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+    assert html.count(f'href="{offer}"') == 2
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", "javascript:alert(1)")
+    assert "javascript:" not in pages.render("/pricing")
 
 
 @pytest.mark.parametrize("path", ["/docs", "/pricing", "/it"])        # n196: the home page's data line moved to /docs

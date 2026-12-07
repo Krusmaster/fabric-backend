@@ -93,11 +93,12 @@ def test_status_lines_say_no_more_than_tool_status_and_live_test():
 
 def test_prices_say_only_what_pricing_says(client):
     pricing = _plain(client.get("/pricing").text)
-    assert "Free, open source (MIT)" in pricing                                    # the connector in Claude
-    assert offering.way("claude")["price"].startswith("Free; open source (MIT)")
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in pricing
+    assert offering.way("claude")["price"].startswith("Free for reading, checks, drafts and dry runs; open source (MIT)")
     assert "workload" not in pricing.lower() and "Krusgraph item" not in pricing
-    assert offering.way("fabric")["price"] == "Not on /pricing yet. Ask at krusgraph.com, or your Microsoft sales representative."
-    assert "Team offer on /pricing" in offering.way("self")["price"] and "Team" in pricing
+    assert "Team or Business plan" in offering.way("fabric")["price"] and "one-month free trial" in offering.way("fabric")["price"]
+    assert "Team" in pricing and "Business" in pricing and "one-month free trial" in pricing
+    assert "contact us" in offering.way("self")["price"] and "Help with your own copy" in pricing
 
 
 # ------------------------------------------------------------------ the pages -------------------------------------------

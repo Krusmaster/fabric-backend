@@ -77,7 +77,7 @@ PAGES = {
     "/it": ("it.html", "For your IT department — {{PRODUCT}}",
             "For a BI lead to forward to IT: the delegated permissions the {{PRODUCT}} Entra app asks for and why, what is stored where and for how long, how to revoke access, and who stands behind it.", ""),
     "/pricing": ("pricing.html", "Pricing — {{PRODUCT}}",
-                 "Check and the connector in Claude are free and open source (MIT); a pilot with named deliveries and ongoing work for a team are on request and invoiced. What is stored, permissions and how to buy.", "pricing"),
+                 "The check, reading and dry runs are free; Team and Business plans through Microsoft Marketplace add creating in Fabric, each with a one-month free trial; a pilot is invoiced. What is stored, permissions and how to buy.", "pricing"),
     "/terms": ("terms.html", "Preview terms — {{PRODUCT}}",
                "Preview terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
@@ -107,7 +107,7 @@ PAGES = {
 # Only these phrasings: tests/test_site.py keeps "partner", "certified", "endorsed" and "offices" off the site otherwise.
 BEHIND = ("Member of the Microsoft AI Cloud Partner Program", "Based in Uppsala, Sweden, and Bern, Switzerland")
 # n58: the date on /terms, changed by hand with the text
-TERMS_UPDATED = "15 November 2026"
+TERMS_UPDATED = "7 December 2026"
 BUILT = ("Built for Microsoft Fabric", "Sign in with Microsoft Entra ID", "Hosted in Azure, Sweden Central")
 
 
@@ -122,6 +122,11 @@ def mcp_base(url: str, suffix: str = "/mcp") -> str:
     if path.endswith(suffix):                        # suffix starts with "/", so only a whole segment matches
         path = path[: len(path) - len(suffix)]
     return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
+
+
+def _offer_url() -> str:
+    url = os.environ.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip()
+    return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else ""
 
 
 def _vars() -> dict[str, str]:
@@ -143,6 +148,9 @@ def _vars() -> dict[str, str]:
         "CLIENT_ID": os.environ.get("ENTRA_CLIENT_ID", "<client id>"),
         "GITHUB": GITHUB,
         "TERMS_UPDATED": TERMS_UPDATED,
+        # PT1: the Marketplace offer's page for /pricing, from the same setting as the upgrade link
+        # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); empty, the page names no link
+        "MARKETPLACE_OFFER_URL": _offer_url(),
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)

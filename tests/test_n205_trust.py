@@ -179,13 +179,16 @@ def test_docs_link_to_the_comparison(client):
 
 # ------------------------------------------------------------------ 4. /pricing ----------------------------------------
 
-def test_pricing_says_what_is_free_and_that_marketplace_is_planned_without_a_price(client):
+def test_pricing_says_what_is_free_and_what_a_marketplace_plan_adds(client):
+    """PT1 (go-live): the free line names the check, the connector and the open-source code; a plan through Microsoft
+    Marketplace adds creating (no longer "planned", no longer "no price yet")."""
     text = _plain(_main(client.get("/pricing").text))
-    para = text.split("Free today:", 1)[1].split(".", 3)
+    para = text.split("Free without a plan:", 1)[1].split(".", 3)
     para = ".".join(para[:3])
     assert "Check my tables" in para and "connector" in para and "open-source code" in para
-    assert "The open code stays under the MIT licence. A paid team plan through Microsoft Marketplace is planned; it has no price yet" in text
-    assert not re.search(r"(SEK|EUR|€|\$)\s*\d", text)
+    assert "The open-source code stays under the MIT licence, and the copy you run yourself is never limited" in text
+    assert "a plan adds creating items in Microsoft Fabric" in text
+    assert "is planned" not in text and "no price yet" not in text
 
 
 # ------------------------------------------------------------------ 5. findability -----------------------------------
@@ -195,10 +198,10 @@ def test_readme_first_line_and_roadmap():
     assert first.startswith("# Krusgraph") and "Microsoft Fabric" in first and "this repository is the Krusgraph source" in first
     roadmap = README.split("\n## Roadmap\n", 1)[1].split("\n## ", 1)[0]
     items = [ln for ln in roadmap.splitlines() if ln.startswith("- ")]
-    assert len(items) == 6 and all("(planned)" in ln for ln in items)
-    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Portability",
-                 "Marketplace"):
+    assert len(items) == 5 and all("(planned)" in ln for ln in items)
+    for what in ("Create in the background", "data product page", "Health over time", "SAP Datasphere", "Portability"):
         assert what in roadmap, what
+    assert "Marketplace" not in roadmap                     # PT1: on sale from go-live day, so no longer planned
 
 
 def test_founder_todo_lists_the_github_settings():

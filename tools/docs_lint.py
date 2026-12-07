@@ -92,10 +92,6 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "Shown only with PARTNER_SIGNIN=1, an operator flag that is off in production. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/partners.html", r"not a partner programme",
      "A denial of a partner programme; the rule bans claiming one."),
-    ("banned", "fabric_backend/page_templates/pricing.html", r"connector cost nothing",
-     "'cost nothing' says the check and connector are free, a published fact on /terms; no amount. Audit DOCS4-14."),
-    ("banned", "fabric_backend/page_templates/terms.html", r"open-source code cost nothing",
-     "'cost nothing' says the check and connector are free (the terms); no amount. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/WORKLOAD-ATTESTATION.md", r"integrated with the market place",
      "Quotes Microsoft's attestation checklist line verbatim; not Krusgraph's claim."),
 

@@ -312,12 +312,14 @@ def _workload_client(claims):
     return TestClient(Starlette(routes=workload_api.routes(SimpleNamespace(), validator=validator, obo=object())))
 
 
-def test_privacy_and_pricing_describe_the_trial_without_a_price(monkeypatch):
+def test_privacy_and_pricing_describe_the_trial(monkeypatch):
     from fabric_backend import pages
     privacy = pages.privacy_md()
     assert "## Trial and subscription" in privacy and "salted hash" in privacy and "not switched on yet" in privacy
     assert "HMAC-SHA256" in privacy and "no object ids" in privacy
     pricing = open(pages.__file__.replace("pages.py", "page_templates/pricing.html"), encoding="utf-8").read()
-    assert 'id="trial"' in pricing and "Not switched on yet" in pricing and "No prices yet" in pricing
+    # PT1: on go-live day the workload's own trial is off (PUB-7); /pricing describes Microsoft Marketplace's trial
+    assert 'id="trial"' in pricing and "one-month free trial in Microsoft Marketplace" in pricing
+    assert "30-day" not in pricing and "Not switched on yet" not in pricing
     doc = open(pages.__file__.replace("fabric_backend/pages.py", "docs/BILLING-MODEL.md"), encoding="utf-8").read()
     assert "DRAFT" in doc and "learn.microsoft.com" in doc and "Unverified" in doc
