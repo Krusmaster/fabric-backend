@@ -53,7 +53,9 @@ KRUSGRAPH_WORKLOAD_* variables, and those set by hand on the app are kept, like 
 --doctor reads the running service and prints a table (docs/OPERATIONS.md, section 8): /healthz and its build against
 this checkout, the certificate the domain serves and when it expires, when the Entra app's client secrets expire
 (`az ad app credential list`: dates only), whether the environment's console logs go to Log Analytics, whether a cost
-budget exists on the resource group, and the replicas. Reads only; nothing is changed, no secret is read.
+budget exists on the resource group, and the replicas. DP1: with KRUSGRAPH_MARKETPLACE on in the app, also one
+"Marketplace" row (the switches, the two apps' ids, where each secret is held, the table, the offer URL; by name only)
+and when the fulfilment and sign-in apps' client secrets expire. Reads only; nothing is changed, no secret is read.
 
 --budget creates (or updates) one cost budget on the resource group, budget-<app>, with e-mail to budget_email when the
 month's cost reaches 80 and 100 per cent of budget_amount (in the subscription's currency). Both keys are new in
@@ -1427,18 +1429,22 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
         status = "OK" if days > CERT_WARN_DAYS else ("VARNING" if days >= 0 else "FEL")
         row("Certifikat", status, f"https://{domain} går ut {_date(expires)} ({days} dagar kvar)")
 
-    def secret():
-        credentials = az.run("ad", "app", "credential", "list", "--id", config["client_id"]) or []
+    def expiry(check, app_id, missing):
+        """One row for an Entra app's client secrets: dates only, never a hint, an id or a value."""
+        credentials = az.run("ad", "app", "credential", "list", "--id", app_id) or []
         ends = sorted(_parse_iso(c["endDateTime"]) for c in credentials if c.get("endDateTime"))
         if not ends:
-            row("Entra-klienthemlighet", "FEL", "appen har ingen klienthemlighet; inloggningen kan inte fungera")
+            row(check, "FEL", missing)
             return
         latest = ends[-1]
         days = _days_until(latest, now)
         status = "OK" if days > SECRET_WARN_DAYS else ("VARNING" if days >= 0 else "FEL")
         dates = ", ".join(_date(e) for e in ends)
         word = "hemlighet" if len(ends) == 1 else "hemligheter"
-        row("Entra-klienthemlighet", status, f"{len(ends)} {word}, går ut {dates}; den senaste om {days} dagar")
+        row(check, status, f"{len(ends)} {word}, går ut {dates}; den senaste om {days} dagar")
+
+    def secret():
+        expiry("Entra-klienthemlighet", config["client_id"], "appen har ingen klienthemlighet; inloggningen kan inte fungera")
 
     app_holder = {}
 
@@ -1465,6 +1471,8 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
             row("Registreringslager", "OK", f"Table Storage {urlparse(store).hostname} (exporteras med --backup)")
         else:
             row("Registreringslager", "OK", "inget Table Storage (klientregistrering av eller i minnet); inget att säkerhetskopiera")
+        for check, status, detail in marketplace_rows(app):
+            row(check, status, detail)
 
     def logs():
         environment = az.run("containerapp", "env", "show", "--name", config["environment"], "--resource-group", rg, missing_ok=True)
@@ -1492,7 +1500,60 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
     attempt("Repliker", container_app)
     attempt("Log Analytics", logs)
     attempt("Budgetlarm", budget)
+    env = app_env(app_holder.get("app") or {})
+    if flag_on("KRUSGRAPH_MARKETPLACE", env.get("KRUSGRAPH_MARKETPLACE")):     # DP1: the two Marketplace apps' secrets
+        for check, variable, missing in (
+                ("Fulfilment-apphemlighet", "KRUSGRAPH_MARKETPLACE_CLIENT_ID",
+                 "fulfilment-appen har ingen klienthemlighet; landningssidan och webhooken kan inte fungera"),
+                ("Inloggningsapphemlighet", "KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID",
+                 "inloggningsappen har ingen klienthemlighet; köpare kan inte logga in på landningssidan")):
+            if env.get(variable, "").strip():
+                attempt(check, lambda c=check, v=variable, m=missing: expiry(c, env[v].strip(), m))
     return rows
+
+
+def marketplace_rows(app: dict) -> list[tuple[str, str, str]]:
+    """DP1: --doctor's Marketplace rows, from the app's environment only (names and ids, never a secret's value).
+    Nothing while KRUSGRAPH_MARKETPLACE is off. "Marketplace" is FEL when the server would refuse to start or the webhook
+    could not write (an id, the fulfilment secret or the table missing), VARNING when it runs but a buyer would be
+    turned away (no sign-in app: no personal Microsoft accounts) or the licence check has no offer to link to."""
+    env = app_env(app)
+    if not flag_on("KRUSGRAPH_MARKETPLACE", env.get("KRUSGRAPH_MARKETPLACE")):
+        return []
+    containers = ((app.get("properties") or {}).get("template") or {}).get("containers") or [{}]
+    refs = {e["name"] for e in containers[0].get("env") or [] if e.get("secretRef")}
+    entitlements, trial = (flag_on(v, env.get(v)) for v in ("KRUSGRAPH_ENTITLEMENTS", "KRUSGRAPH_TRIAL"))
+
+    def secret_source(vault_variable, ref_variable):
+        return "Key Vault" if env.get(vault_variable, "").strip() else ("container-app" if ref_variable in refs else "")
+
+    fulfilment = secret_source("KRUSGRAPH_MARKETPLACE_CLIENT_SECRET_KEYVAULT_URI", MARKETPLACE_SECRET_ENV)
+    signin_id = env.get("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID", "").strip()
+    signin = secret_source("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_SECRET_KEYVAULT_URI", SIGNIN_SECRET_ENV)
+    table = (env.get("KRUSGRAPH_MARKETPLACE_TABLE", "").strip() or env.get("KRUSGRAPH_ENTITLEMENTS_TABLE", "").strip())
+    offer = bool(env.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip())
+    missing = [name for name, ok in (
+        ("KRUSGRAPH_MARKETPLACE_TENANT_ID", env.get("KRUSGRAPH_MARKETPLACE_TENANT_ID", "").strip()),
+        ("KRUSGRAPH_MARKETPLACE_CLIENT_ID", env.get("KRUSGRAPH_MARKETPLACE_CLIENT_ID", "").strip()),
+        ("fulfilment-appens hemlighet", fulfilment),
+        ("KRUSGRAPH_ENTITLEMENTS_TABLE", table.startswith("https://")),
+        ("inloggningsappens hemlighet", signin or not signin_id)) if not ok]
+    warnings = []
+    if not signin_id:
+        warnings.append("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID saknas: personliga Microsoft-konton kan inte logga in")
+    if entitlements and not offer:
+        warnings.append("licenskontrollen är på men KRUSGRAPH_MARKETPLACE_OFFER_URL saknas: uppgraderingslänken går till /pricing")
+    parts = [f"licenskontroll {'på' if entitlements else 'av'}", f"provperiod {'på' if trial else 'av'}",
+             f"fulfilment-app {env.get('KRUSGRAPH_MARKETPLACE_CLIENT_ID', '').strip() or '-'}"
+             + (f" (hemlighet i {fulfilment})" if fulfilment else ""),
+             f"inloggningsapp {signin_id or '-'}" + (f" (hemlighet i {signin})" if signin else ""),
+             f"tabell {urlparse(table).hostname or '-'}{urlparse(table).path if table else ''}",
+             f"erbjudande-URL {'satt' if offer else 'saknas'}"]
+    if missing:
+        return [("Marketplace", "FEL", "saknas: " + ", ".join(missing) + "; " + "; ".join(parts))]
+    if warnings:
+        return [("Marketplace", "VARNING", "; ".join(warnings + parts))]
+    return [("Marketplace", "OK", "på; " + "; ".join(parts))]
 
 
 def format_rows(rows) -> str:

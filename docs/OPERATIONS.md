@@ -582,6 +582,8 @@ and exits with code 1 when a row is `FEL`. Every check runs even when an earlier
 | Registreringslager | the app's `KRUSGRAPH_REGISTRATION_STORE` | informational: which Table Storage `--backup` would export, or that there is none |
 | Log Analytics | `az containerapp env show` | the environment's console logs go to Log Analytics (`VARNING` says `--log-analytics`) |
 | Budgetlarm | `az consumption budget list --resource-group` | at least one budget on the resource group (`VARNING` says `--budget`) |
+| Marketplace (only with `KRUSGRAPH_MARKETPLACE` on in the app) | the app's environment and secret references | every setting the server needs to start and the webhook needs to write is there (`FEL` names what is missing); `VARNING` when no sign-in app is set (personal Microsoft accounts cannot sign in) or the licence check is on without an offer URL. Shows the switches, both apps' ids, where each secret is held and the table, never a value ([MARKETPLACE-GO-LIVE.md](MARKETPLACE-GO-LIVE.md)) |
+| Fulfilment-apphemlighet, Inloggningsapphemlighet (same condition) | `az ad app credential list --id <app id>` for the two Marketplace apps | as Entra-klienthemlighet: dates only, `VARNING` within 30 days |
 
 Nothing is changed and no secret is read. A row that cannot be read (the server down, `az` refused) is a `FEL` row
 with the first line of the error, and the other rows are still printed. Run it after every `--update`, when a
