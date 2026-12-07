@@ -145,6 +145,36 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
+# AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
+# editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
+# so these kinds get the editor's own words. The engine does not hand an Entra claims challenge back to the editor, and
+# the editor cannot ask Fabric for a step-up sign-in: the mfa hint says so instead of promising that a retry fixes it.
+EDITOR_HINTS = {
+    "mfa": ("Your organisation's sign-in policy (Conditional Access, for example multifactor authentication) asked for a "
+            "sign-in step that the Krusgraph editor cannot ask Fabric for. Sign out of Fabric, sign in again and complete "
+            "every step Microsoft asks for, then open this item again. If the same message comes back, ask your Microsoft "
+            "Entra administrator which Conditional Access policy applies to Krusgraph; give them the reference below."),
+    "sign_in": ("The sign-in Fabric gave the Krusgraph editor has expired or was not accepted. Reload the page in Fabric, "
+                "or sign out of Fabric and sign in again, then open this item again."),
+    "sql_sign_in": ("The source's SQL analytics endpoint did not accept your sign-in. Reload the page in Fabric and try "
+                    "again; if it repeats, your account may lack access to the source: open it in Fabric to check."),
+}
+
+
+def for_editor(answer, depth: int = 0):
+    """The answer with the editor's own hint on every error of a kind in EDITOR_HINTS, also on an output's card inside
+    a build's answer (the tools' safe() answers carry the MCP hint). Everything else is returned as it was."""
+    if depth > 6:
+        return answer
+    if isinstance(answer, list):
+        return [for_editor(x, depth + 1) for x in answer]
+    if not isinstance(answer, dict):
+        return answer
+    out = {k: (for_editor(v, depth + 1) if isinstance(v, (dict, list)) else v) for k, v in answer.items()}
+    hint = EDITOR_HINTS.get(out.get("kind")) if "error" in out and isinstance(out.get("kind"), str) else None
+    if hint:
+        out["hint"] = hint
+    return out
 _NAME = re.compile(r"^[A-Za-z0-9_]{1,123}$")
 
 
@@ -4273,6 +4303,7 @@ def routes(cfg, validator=None, obo=None) -> list:
                         return answer
 
             def answered(out: dict) -> tuple[dict, int]:
+                out = for_editor(out)                  # AT1 (2.3): the editor's words, not the MCP client's
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
             if "respond-async" in request.headers.get("prefer", "").lower():
                 # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends

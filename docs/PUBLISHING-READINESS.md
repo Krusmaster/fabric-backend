@@ -106,7 +106,7 @@ Re-ranked 7 December 2026 (PV3). Ranked by what a Preview review cannot pass wit
 | — | ~~The permanent name is not registered~~ **Solved 3 December 2026:** `Krusgraph.Modeler` 1.0.1987 uploaded, name registered, Active in tenant; the founder reported on 7 December 2026 that the blocker is resolved and tenants can be added by hand | 0 | done (ticket still to close) |
 | 1 | No published production Marketplace offer, so no license link (1.3.1, 1.3.2). Longest lead time: needs the listing and pricing decisions (D2, D3), Microsoft's offer certification, then a rebuild and a new upload | 2, 4 | founder (Partner Center), then one build |
 | 2 | The workload's Entra app has no publisher verification and is named "Krusgraph workload (dev)" (2.1.1, 4.1.4) | 0, 2 | founder (Entra) |
-| 3 | Attestation still a draft with open points (2.3 Conditional Access not tested; 2.4 retention not confirmed live at 30 days or more, and whether our correlation id counts as the activity id; 4.1 and 4.2 stated as variances, Microsoft's view unknown), unsigned | 2 | founder; a round for the 2.3 and 2.4 checks in code |
+| 3 | Attestation still a draft with open points (2.3 Conditional Access not tested live; 2.4 retention not confirmed live at 30 days or more, and whether our correlation id counts as the activity id; 4.1 and 4.2 stated as variances, Microsoft's view unknown), unsigned. The code side of 2.3 and 2.4 was checked in AT1 (7 December 2026), apart from the deploy doctor's retention check | 2 | founder (steps 5, 7, 12); a round allowed in `deploy/` for the doctor check |
 | 4 | No tenant other than the publishing tenant and Microsoft's test tenant has used `Krusgraph.Modeler`; nothing recorded from a second tenant | 1 | founder (adds the tenant), the target tenant's admin |
 | 5 | Validator not run against a published `Krusgraph.Modeler` (it asks for a run from a tenant other than the publishing one) | 1, 2 | founder |
 | 6 | The request form was sent (founder's report, 7 Dec 2026) before 1 to 5 were met; what it contained is unknown | 2 | founder (record it; answer Microsoft's feedback) |
@@ -124,7 +124,7 @@ In order. Owner: **founder** (needs the founder's own sign-in or decision), **ro
 | 3 | Ask support to close ticket 2611201420002110, or say what is still open on their side | founder, then Microsoft | a closing date (or Microsoft's open point) in the ticket log of `docs/WORKLOAD-PUBLISH.md` step 1 |
 | 4 | Second-tenant test: add a test tenant on the Publish tab and to `workload_allowed_tenants`, redeploy (runbook step 4, A2); in that tenant the admin steps of `docs/PILOT-ONBOARDING.md` Path B; **+ New item → Krusgraph**; Review on the synthetic shop schema | founder; the test tenant's admin | the item opens and Review answers in the second tenant, with no "not turned on for your organisation" message; the date and version written in `docs/WORKLOAD-PUBLISH.md` |
 | 5 | In the same second tenant: a Conditional Access policy (for example, multifactor required) for the test user; one error in the editor followed by its **Reference for support** to a log line | founder | 2.3: what the editor shows under the policy, written down; 2.4: one Reference found in the logs |
-| 6 | Proposed round: check 2.3 and 2.4 in code (below, "Proposed round for 2.3 and 2.4") | round | the tests named there pass; the attestation text matches what the code does |
+| 6 | Proposed round: check 2.3 and 2.4 in code (below, "Proposed round for 2.3 and 2.4") | round | **Done in code, 7 December 2026 (AT1), except the deploy-doctor retention check** (it would live in `deploy/`, which this round may not touch; stays open for a round allowed there). The tests named below pass; the attestation text says what the code does and keeps the live checks open |
 | 7 | Log retention live: `log_retention_days` 30 or more with Log Analytics attached (`deploy/azure_containerapp.py`), redeploy | founder | `https://krusgraph.com/it` shows 30 days or more |
 | 8 | Publisher verification and rename of the Entra app (runbook step 2) | founder | the blue verified badge on the consent screen; the app named "Krusgraph" |
 | 9 | Production Marketplace offer (D2, D3; `docs/MARKETPLACE-SETUP.md`), published and live | founder, then Microsoft (offer certification) | a live offer page on one of the three Microsoft hosts |
@@ -138,7 +138,23 @@ Steps 1 to 3 cost minutes and should come first: they say what Microsoft is revi
 same session. Step 9 has the longest wait and does not depend on 4 to 8; start it in parallel once D2 and D3 are
 decided.
 
-### Proposed round for 2.3 and 2.4 (not done in PV3; no code changed)
+### Proposed round for 2.3 and 2.4 (proposed in PV3; done in AT1 on 7 December 2026, except (c))
+
+**What AT1 changed.** 2.4: the correlation id now reaches the error of a background operation and the worker
+thread's log lines (`fabric_backend/operations.py`; before AT1 those errors had no reference), the editor keeps the
+starting request's id for a lost or unfinished operation and shows the reference on Create's cards and on an error said
+once for several cards; (a) is `tests/test_at1_support_reference.py` (sync and background) and `at1Reference.test.tsx`;
+(b) is `docs/OPERATIONS.md` section 4.1. (c) is **not done**: the deploy doctor is `deploy/azure_containerapp.py`
+`doctor()`, under `deploy/`, which AT1 was not allowed to change; the proposal for that round is to read
+`az monitor log-analytics workspace show --query retentionInDays` in the doctor's Log Analytics row (`OK` at 30 or more,
+`VARNING` below, "not checked" when `az` has no sign-in; read only). 2.3: the editor's `mfa` answer carried the MCP
+client's hint (confirmed by a test); it now has the editor's own words (`workload_api.EDITOR_HINTS`, also for
+`sign_in` and `sql_sign_in`, whose MCP hints named the MCP client too); the MCP surface keeps `errors.HINTS`. The claims
+challenge is still not handed back: documented in `docs/HUB-ATTESTATION.md` 2.3 with the proposed flow; not built,
+because whether the toolkit's host serves `acquireAccessToken` with claims is **Unverified**. Live checks stay steps 5
+and 7.
+
+The proposal as PV3 wrote it:
 
 - **2.4, verify what exists.** `fabric_backend/workload_api.py` `correlation_id()` (WB8) and the route wrapper that sets
   the `x-krusgraph-correlation-id` response header and adds `correlation_id` to every error body (`reply()`); the
