@@ -186,6 +186,17 @@ export function HintText({ hint }: { hint: string }) {
   );
 }
 
+/** WB8, AT1 (2.4): the request's correlation id, the one thing support needs to find the engine's log lines of it. */
+export function Reference({ id }: { id?: string | string[] }) {
+  const ids = (Array.isArray(id) ? id : id ? [id] : []).filter((x) => !!x);
+  if (ids.length === 0) return null;
+  return (
+    <span className="kg-reference">
+      {" "}Reference for support: {ids.map((x, n) => <React.Fragment key={x}>{n ? ", " : ""}<code>{x}</code></React.Fragment>)}
+    </span>
+  );
+}
+
 export function ErrorBar({ error }: { error?: EngineError }) {
   if (!error) return null;
   const offer = upgradeLink(error);
@@ -195,7 +206,7 @@ export function ErrorBar({ error }: { error?: EngineError }) {
       <MessageBarBody>
         {error.error}
         {error.hint ? <> <HintText hint={error.hint} /></> : ""}
-        {error.correlation_id ? <span className="kg-reference"> Reference for support: <code>{error.correlation_id}</code></span> : null}
+        <Reference id={error.correlation_id} />
       </MessageBarBody>
       {offer && (
         <MessageBarActions>
@@ -964,6 +975,7 @@ function Problem({ card, shared }: { card: BuildCard; shared?: SharedError[] }) 
         {warn ? "Create would stop here: " : ""}
         {p.error}
         {p.hint ? ` ${p.hint}` : ""}
+        <Reference id={p.reference} />
         {p.steps && p.steps.length > 0 && (
           <ol className="krusgraph-steps" aria-label="Steps in Entra">
             {p.steps.map((s) => (
@@ -1733,10 +1745,10 @@ export function ResultView(props: {
           </Button>
         </div>
       )}
-      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}</MessageBarBody></MessageBar>}
+      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}<Reference id={a.correlation_id} /></MessageBarBody></MessageBar>}
       {shared.map((e) => (
         <MessageBar key={e.error} intent="error" layout="multiline" data-ed2="shared-error">
-          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}</MessageBarBody>
+          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}<Reference id={e.references} /></MessageBarBody>
         </MessageBar>
       ))}
       {last ? (

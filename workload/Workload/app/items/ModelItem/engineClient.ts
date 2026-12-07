@@ -484,6 +484,8 @@ export interface ManyAnswer {
   error?: string;
   kind?: string;
   hint?: string;
+  /** WB8, AT1 (2.4): with error, the request's Reference for support */
+  correlation_id?: string;
   outputs: BuildCard[];
   order: OutputKind[];
   left_out_by_review: LeftOut[];
@@ -673,12 +675,17 @@ async function call<T>(
   const stop = () => { if (opts.signal?.aborted) throw cancelled(); };
   stop();
   let first: any;
+  let cid: string | undefined;   // AT1 (2.4): the request's correlation id, the reference of every error of its operation
   if (opts.resume) {
     first = { operation_id: opts.resume, status: "running" };
   } else {
     first = await callOnce<any>(workloadClient, route, body, Math.min(waitMs || REQUEST_WAIT_MS, REQUEST_WAIT_MS), fetchImpl,
       route !== "operation" && route !== "pipeline-run", opts.signal);
     stop();
+    if (first) {
+      cid = first.__cid;
+      delete first.__cid;
+    }
     if (!first || first.__status !== 202) {
       if (first) delete first.__status;
       return first as T;
@@ -702,7 +709,7 @@ async function call<T>(
       // a phone asleep, a network change, a busy engine: reading again is always safe. A 404 can be the other replica
       // of an engine that keeps operations in memory (one replica per read); after NOT_FOUND_READS in a row it is lost.
       if (e instanceof EngineCallError && e.status === 404 && ++notFound >= NOT_FOUND_READS) {
-        throw new EngineCallError(lostOperation({ lost: "The Krusgraph engine no longer knows this step." } as OperationState), 0);
+        throw new EngineCallError(withReference(lostOperation({ lost: "The Krusgraph engine no longer knows this step." } as OperationState), cid), 0);
       }
       misses++;
       if (misses >= 2) opts.onWait?.({ kind: "network" });
@@ -712,18 +719,26 @@ async function call<T>(
     misses = 0;
     if (state.status === "done") {
       const http = state.http ?? 200;
-      if (http >= 400 || state.answer?.error) throw new EngineCallError(state.answer as EngineError, http);
+      if (http >= 400 || state.answer?.error) throw new EngineCallError(withReference(state.answer as EngineError, cid), http);
       return state.answer as T;
     }
-    if (state.status === "lost") throw new EngineCallError(lostOperation(state), 0);
+    if (state.status === "lost") throw new EngineCallError(withReference(lostOperation(state), cid), 0);
     opts.onProgress?.(state);
     opts.onWait?.(waitOf(route, state));
   }
-  throw new EngineCallError({
+  throw new EngineCallError(withReference({
     error: `The Krusgraph engine is still working on this ${route === "build" ? "step" : "request"}` + (misses ? " (the last reads did not get through)" : "") + ".",
     kind: "no_answer",
     hint: "Nothing is lost: reopen the item later and it shows where it is, or choose Try again.",
-  }, 0);
+  }, cid), 0);
+}
+
+/** AT1 (2.4): an error of a background operation carries the correlation id of the request that started it (the engine
+ * puts it in the operation's answer; the editor adds it when the engine did not, or when the operation was lost), so the
+ * Reference for support leads to that request's lines in the engine's log, not to a poll's. */
+export function withReference(answer: EngineError, cid?: string): EngineError {
+  if (!cid || !answer || typeof answer !== "object" || answer.correlation_id) return answer;
+  return { ...answer, correlation_id: cid };
 }
 
 /** n223: the engine's token, asked of the Fabric host once and kept until five minutes before it expires. Every request
@@ -814,7 +829,10 @@ async function callOnce<T>(
     const err = answer as EngineError;
     throw new EngineCallError({ ...err, correlation_id: err.correlation_id || response.headers?.get?.(CORRELATION_HEADER) || cid }, response.status);
   }
-  if (background) (answer as any).__status = response.status;
+  if (background) {
+    (answer as any).__status = response.status;
+    (answer as any).__cid = response.headers?.get?.(CORRELATION_HEADER) || cid;
+  }
   return answer as T;
 }
 

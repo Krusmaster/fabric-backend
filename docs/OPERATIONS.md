@@ -188,6 +188,7 @@ To keep all of them in Log Analytics (n39):
 
    The table and column names are those of Container Apps' Log Analytics destination; if the workspace shows the
    newer `ContainerAppConsoleLogs` table instead, use it with its `Log` column.
+   What to read in the result, and what to do when nothing comes back: section 4.1.
 
 3. Optional, to count organisations: a salt the server keeps as a container-app secret.
 
@@ -308,6 +309,46 @@ shows it once made. The e-mail says that the rule fired; the rows (the event, th
 alert's "View query results". Optional, as in n200: the container-app secret `founder-webhook` (a Teams workflow or
 Power Automate HTTP trigger; `bash deploy/krusgraph.sh --update --dry-run` prints the command) makes the server post the
 same event as an Adaptive Card; the address is never logged.
+
+### 4.1 Support: look up a Reference for support (requirement 2.4)
+
+A person who writes to support from the Krusgraph editor in Fabric gives the id after *Reference for support* (the
+editor's error bar, a Create card, or the line above the cards when several cards have the same error). It is the
+request's correlation id: the engine writes it as `cid` on every line of that request, also on the lines a background
+operation writes in its own thread, and puts it as `correlation_id` in every error answer (round AT1;
+`tests/test_at1_support_reference.py`, `at1Reference.test.tsx`). Tested in code only; not yet looked up in the live
+workspace.
+
+1. Ask for the reference, roughly when it happened, and the error text as shown. The log has no table names, tokens or
+   user names, and not Entra's AADSTS code: that code is only in the text the person saw.
+2. In the Log Analytics workspace (Logs, KQL), with the reference in place of `<reference>`:
+
+   ```kusto
+   ContainerAppConsoleLogs_CL
+   | where TimeGenerated > ago(30d) and Log_s has "<reference>"
+   | extend e = parse_json(Log_s)
+   | project TimeGenerated, ["event"] = tostring(e.event), ["route"] = tostring(e.route), ["error"] = tostring(e.error),
+             ["error_kind"] = tostring(e.kind), ["status"] = tostring(e.status), ["http"] = tostring(e.http), Log_s
+   | order by ["TimeGenerated"] asc
+   ```
+
+   If the workspace has the newer `ContainerAppConsoleLogs` table (without `_CL`), use it with its `Log` column.
+3. Read the cause on one line:
+   - `run_failed`: the route's work failed; `error` is the exception's type and `error_kind` the kind the editor showed
+     (`mfa` means Microsoft Entra refused the on-behalf-of exchange for a multifactor or Conditional Access policy;
+     `sign_in`, `consent`, `no_access` and the others as in `fabric_backend/errors.py`). One line per failed request.
+   - `route_failed` or `op_failed`: the engine stopped on something it did not expect (the synchronous route or a
+     background operation). The type is on the line; the message is not logged.
+   - `route_answer` with `status` and no `run_failed`: the request was refused before any work (sign-in, origin, bad
+     request, organisation not allowed, licence).
+   - `op_done` with `http`: how a background operation ended. `fabric_ids`: Fabric's own `ActivityId` and `RequestId`,
+     only on calls Fabric itself made.
+4. No rows: the request is older than the retention (`https://krusgraph.com/it` shows the days); the console logs do
+   not go to Log Analytics (the commands in section 3, step 2); or the request never reached the engine. The editor
+   also shows a reference when no answer came back ("Failed to fetch", no answer in time) or when a background
+   operation was lost; then the log may have no line, or only the lines written before the replica stopped.
+
+Nothing here changes Azure. Reading the workspace needs the operator's own Azure sign-in.
 
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
