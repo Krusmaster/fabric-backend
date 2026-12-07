@@ -1,4 +1,4 @@
-// n174: what the Krusgraph Model builds. The kinds mirror fabric_backend/workload_api.KINDS (tests/test_workload_build.py
+// n174: what the Krusgraph item builds. The kinds mirror fabric_backend/workload_api.KINDS (tests/test_workload_build.py
 // checks the copy); here: the order (model before report), Update or a new name on re-open, outputs.json after a Create
 // with the data product, Open in Fabric per created item, and the card's words.
 import { describe, expect, it } from "vitest";

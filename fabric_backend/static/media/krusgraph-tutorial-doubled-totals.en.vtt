@@ -1,0 +1,39 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:04.430
+Is your Power BI total doubled?
+Here's how to catch it.
+
+00:00:04.450 --> 00:00:10.420
+Open Claude. Click +, Plugins,
+Add, Add custom connector.
+
+00:00:10.440 --> 00:00:16.930
+Name it Krusgraph,
+and paste krusgraph.com/mcp/connect
+
+00:00:16.950 --> 00:00:20.010
+Allow, and sign in with Microsoft.
+
+00:00:20.030 --> 00:00:22.840
+Then type: Start Krusgraph
+
+00:00:22.860 --> 00:00:24.550
+Pick your lakehouse.
+
+00:00:24.570 --> 00:00:27.760
+The check finds where a
+join repeats an amount.
+
+00:00:27.780 --> 00:00:32.610
+List price over order lines:
+about 13 times too high.
+
+00:00:32.630 --> 00:00:34.400
+Sum per product first.
+
+00:00:34.420 --> 00:00:37.860
+It only reads; nothing is created.
+
+00:00:37.880 --> 00:00:40.580
+Try it at krusgraph.com

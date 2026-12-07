@@ -1,5 +1,5 @@
 /**
- * The Krusgraph Model item editor (renamed and rewritten from the starter kit's HelloWorldItemEditor.tsx,
+ * The Krusgraph item editor (renamed and rewritten from the starter kit's HelloWorldItemEditor.tsx,
  * microsoft/fabric-extensibility-toolkit commit dacab1b, MIT, Copyright (c) Microsoft Corporation).
  *
  * Inside Fabric's frame: one ribbon whose first tab is Home, Fluent UI, and the item is only ever created through
@@ -22,7 +22,6 @@ import { useParams } from "react-router-dom";
 import { NotificationType } from "@ms-fabric/workload-client";
 import {
   ArrowClockwise24Regular,
-  ArrowLeft24Regular,
   ArrowRight24Regular,
   BoxMultiple24Regular,
   CheckmarkStarburst24Regular,
@@ -44,11 +43,16 @@ import {
   ModelView,
   OutputChoice,
   ReviewStatus,
+  chooseSchemas,
   decide,
   emptyDefinition,
   fromParts,
+  addedLakehouses,
+  schemaParts,
+  schemaSlug,
   toParts,
 } from "./ModelItemDefinition";
+import { LakehousesView } from "./LakehousesView";
 import {
   OpenLink, afterCreate, choicesFor, createEach, createLabel, failedCard, mergeCreated, pendingCard, requestFor, runUpdate, schemaToUse,
   toRequests,
@@ -62,7 +66,7 @@ import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
-import { Busy, ChangeDrawer, EmptyView, ErrorBar, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
+import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
 import { notCheckedLine } from "./ed1Words";
@@ -79,7 +83,8 @@ import { autoAdopt } from "./ed3Product";
 import { DataProductPage, preloadParts } from "./lazyParts";   // n223: the Data product page loads when first shown
 import { OntoWait } from "./OntoWait";
 import { FlowSteps } from "./FlowSteps";
-import { flowSteps } from "./stepWords";
+import { FootBar } from "./FootBar";
+import { ReviewPart, flowSteps } from "./stepWords";
 import { AdvancedAnalytics, AnalysisContext, AnalysisSource, NextStepsPanel, StarterAnswer, StarterContext, StarterSource } from "./NextStepsView";
 import { RunContext, RunSource } from "./RunNowView";
 import { RUN_ONLY_WHEN, RunAnswer } from "./runNow";
@@ -105,13 +110,15 @@ import { SAVE_WAITS_MS, SaveStatus, saveWithRetry } from "./saveState";
 // W14: autosave (autosave.ts, SaveIndicator.tsx)
 import {
   AUTOSAVE_DELAY_MS, AUTOSAVE_WAITS_MS, AutosaveState, Decisions, Recovery, browserStore, clearDraft, conflictWords, decisionsOf, newSession,
-  readDraft, recover, recoveredWords, resolve, revisionOf, stamp, writeDraft,
+  readDraft, recover, recoveryNote, resolve, revisionOf, stamp, writeDraft,
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
 import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
 import { CreatedItem, ItemCache, RemovedItem, ReviewFile } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
+import { MultiDemoAnswer } from "./MatchesView";
+import { decideMatch } from "./matchWords";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -126,11 +133,17 @@ export function isBusy(e: unknown): boolean {
   return ["throttled", "rate_limited", "no_answer", "fabric_unavailable", "timeout"].includes(kind) || /429|throttl|busy|capacity|fetch|timeout|503/i.test(text);
 }
 
-/** n223: run fn when the browser is idle (or soon), after the first paint. */
-function idle(fn: () => void): void {
-  const w = typeof window === "undefined" ? undefined : (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void });
-  if (w?.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 });
-  else setTimeout(fn, 1500);
+/** n223: run fn when the browser is idle (or soon), after the first paint. FL1: returns what cancels it, so an editor
+ * that is closed before then starts nothing (its pending preload used to fire into whatever ran next). */
+function idle(fn: () => void): () => void {
+  const w = typeof window === "undefined" ? undefined : (window as unknown as {
+    requestIdleCallback?: (f: () => void, o?: object) => number; cancelIdleCallback?: (h: number) => void });
+  if (w?.requestIdleCallback && w.cancelIdleCallback) {
+    const h = w.requestIdleCallback(fn, { timeout: 3000 });
+    return () => w.cancelIdleCallback!(h);
+  }
+  const t = setTimeout(fn, 1500);
+  return () => clearTimeout(t);
 }
 
 /** n223: the schema list kept in the item for this source, if any (shown at once, then read again). */
@@ -189,8 +202,12 @@ export function ModelItemEditor(props: PageProps) {
   const [dp, setDp] = useState<{ status?: StatusAnswer; health?: string; updates?: OutOfDate[]; retire?: RetireAnswer;
     leftovers?: LeftoversAnswer; busy?: string; problem?: string; wait?: Wait; adopted?: string[] }>({});
   const view = def.item.view;
+  /** U2 (backlog U-04): the review's two screens, Check (the map) and Decide (Accept next to the evidence). Not saved: an
+   * item reopened with a review lands on Decide, where its decisions are; Find keys lands on the map. */
+  const [part, setPart] = useState<ReviewPart>("decide");
 
-  const go = (v: ModelView) => {
+  const go = (v: ModelView, p?: ReviewPart) => {
+    if (p) setPart(p);
     setDef((d) => ({ ...d, item: { ...d.item, view: v } }));
     setView?.(v);
     // n223: the schemas are listed when Choose source is shown, once per opening (not on every reopen)
@@ -251,7 +268,7 @@ export function ModelItemEditor(props: PageProps) {
 
   /** n175: the source with the schema as the lakehouse spells it, and a notification that says which name was used. */
   const exactSchema = (d: ModelDefinition, used?: engine.SchemaUsed): ModelDefinition =>
-    !used || !d.source || d.source.schema === used.used ? d : { ...d, source: { ...d.source, schema: used.used } };
+    !used || !d.source || d.source.schema === used.used ? d : { ...d, source: chooseSchemas(d.source, schemaParts(used.used)) };   // MLA: each schema
 
   function announceSchema(used?: engine.SchemaUsed) {
     if (!used) return;
@@ -262,6 +279,11 @@ export function ModelItemEditor(props: PageProps) {
   /** SM3: `check` (Find keys and relationships, Read the lakehouse again): the check against the rows runs on its own
    * right after, as the chat's Check step does; it only reads. */
   async function plan(d: ModelDefinition, corrections: engine.Corrections = {}, check = false) {
+    // SC1: never a request without the schema (the engine answers "'schema' is required"); the button says the same
+    if (d.source && !d.source.schema?.trim()) {
+      setError({ error: NO_SCHEMA_LINE, kind: "schema_missing" });
+      return;
+    }
     const a = await runEngine(reviewLabel(d.source?.schema), (o) =>
       engine.review(workloadClient, sourceRequest(d), d.review, corrections, o), { doing: "reading", cancellable: true }
     );
@@ -273,6 +295,7 @@ export function ModelItemEditor(props: PageProps) {
     const next = { ...d, review: a.review, item: withCache({ ...d.item, view: "review" }, { map: a.map }) };
     setDef(next);
     setDirty(true);
+    setPart("map");                                            // U2: Find keys shows the map first (step 2, Check)
     setView?.("review");
     if (check && a.review) await checkRows(next);
   }
@@ -340,6 +363,8 @@ export function ModelItemEditor(props: PageProps) {
 
   // ---------------------------------------------------------------- load
   useEffect(() => {
+    let closed = false;
+    let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
       void engine.access(workloadClient).then((a) => setTrialLine(accessLine(a)));   // n213: also starts the trial
@@ -359,7 +384,7 @@ export function ModelItemEditor(props: PageProps) {
         recovered.current = rec;
         if (rec) {
           base.current = { ...base.current, rev: rec.baseRev };
-          setNote(rec.conflict ? `${recoveredWords(rec)} ${conflictWords(rec.conflict)}` : recoveredWords(rec));
+          setNote(recoveryNote(rec));
         }
         const loaded = rec ? rec.def : inFabric;
         setItemMeta({ id: got.item.id, workspaceId: got.item.workspaceId, displayName: got.item.displayName });
@@ -385,7 +410,7 @@ export function ModelItemEditor(props: PageProps) {
         const reviewFirst = !hasResult && !!loaded.source && !!loaded.review;
         if (reviewFirst) setDef({ ...loaded, item: { ...loaded.item, view: "review" } });
         setIsLoading(false);
-        idle(preloadParts);   // n223: the map, the data flow and the Data product page, fetched while nothing else is
+        if (!closed) cancelPreload = idle(preloadParts);   // n223: the map, the data flow and the Data product page, fetched while nothing else is
         // n223: the schema list only where it shows (Choose source); elsewhere the list kept in the item waits for it
         if (loaded.source && !reviewFirst && !hasResult) void listSchemas(loaded.source.workspaceId, loaded.source.itemId, loaded.source.displayName,
           loaded.source.schema, cachedSchemas(loaded));
@@ -407,6 +432,7 @@ export function ModelItemEditor(props: PageProps) {
         setIsLoading(false);
       }
     })();
+    return () => { closed = true; cancelPreload?.(); };
   }, [itemObjectId]);
 
   useEffect(() => {
@@ -441,7 +467,7 @@ export function ModelItemEditor(props: PageProps) {
       itemId: picked.id,
       itemType: restType(picked.type) ?? "Lakehouse",
       displayName: picked.displayName,
-      schema,
+      ...chooseSchemas({}, schemaParts(schema)),   // MLA: the list and the text it is sent as
     };
     setSourceInfo({});
     setDef((d) => ({ ...d, source, review: d.source?.itemId === picked.id ? d.review : undefined }));
@@ -511,9 +537,10 @@ export function ModelItemEditor(props: PageProps) {
     }
   }
 
+  /** MLA: `s` is the ticked schemas joined by "+" (one schema as before); the source keeps the list and the text. */
   function pickSchema(s: string) {
     setSchema(s);
-    setDef((d) => (d.source ? { ...d, source: { ...d.source, schema: s } } : d));
+    setDef((d) => (d.source ? { ...d, source: chooseSchemas(d.source, schemaParts(s)) } : d));
     setDirty(true);
   }
 
@@ -523,10 +550,31 @@ export function ModelItemEditor(props: PageProps) {
     setDirty(true);
   }
 
+  /** MLC: a tap on a link between systems; the review file keeps it (the engine checks the offer again on every read) */
+  function onMatch(id: string, status: "accepted" | "rejected" | "proposed") {
+    setDef((d) => (d.review ? { ...d, review: decideMatch(d.review, id, status) } : d));
+    whileQuiet.current?.push((r) => decideMatch(r, id, status));
+    setDirty(true);
+  }
+
   function onAcceptAll(onlyPassed: boolean) {
     setDef((d) => (d.review ? { ...d, review: acceptAll(d.review, onlyPassed) } : d));
     whileQuiet.current?.push((r) => acceptAll(r, onlyPassed));
     setDirty(true);
+  }
+
+  /** U2 (backlog U-04, docs/WORKLOAD-UX-DESIGN.md 4.3): Decide's primary, "Accept all 13 that passed", accepts them and
+   * starts the dry run in one click, so offering Accept on the path adds no click (U1's Next went past it). The accepted
+   * review is in defRef before the dry run reads it, so the dry run and the autosave both have the decisions. */
+  async function acceptAndDryRun() {
+    const d0 = defRef.current;
+    if (!d0.review) return;
+    const next = { ...d0, review: acceptAll(d0.review, true) };
+    whileQuiet.current?.push((r) => acceptAll(r, true));
+    defRef.current = next;
+    setDef(next);
+    setDirty(true);
+    await previewBuild();
   }
 
   // ED1: items the last check did not count that a check would count (changed since, or not part of it) are checked
@@ -545,6 +593,10 @@ export function ModelItemEditor(props: PageProps) {
 
   async function checkRows(from?: ModelDefinition) {
     const d0 = from ?? def;
+    if (d0.source && !d0.source.schema?.trim()) {
+      setError({ error: NO_SCHEMA_LINE, kind: "schema_missing" });   // SC1: as in plan
+      return;
+    }
     const a = await runEngine(checkLabel(d0.source?.schema), (o) =>
       engine.check(workloadClient, sourceRequest(d0), d0.review, o), { doing: "counting", cancellable: true }
     );
@@ -684,6 +736,12 @@ export function ModelItemEditor(props: PageProps) {
           if (defRef.current === next) clearDraft(browserStore(), meta.id);   // nothing changed since: the draft is in Fabric
         }
         if (got.outcome === "saved" && newest()) setSaveStatus({ state: "saved", at: new Date().toISOString() });
+        if (got.outcome === "saved" && recovered.current) {
+          // SC1: the recovered changes are in Fabric now: the note says so in the past tense (it said "being saved now")
+          const rec = recovered.current;
+          recovered.current = undefined;
+          setNote((n) => (n === recoveryNote(rec) ? recoveryNote(rec, new Date().toISOString()) : n));
+        }
         if (got.outcome === "failed") setSaveStatus({ state: "failed", at: new Date().toISOString(), tries: got.tries });
         return got.outcome;
       })
@@ -1239,7 +1297,7 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   async function loadProduct() {
-    // n210: the Model item's own workspace, where its definition is read (the source's workspace can be another one)
+    // n210: the Krusgraph item's own workspace, where its definition is read (the source's workspace can be another one)
     // n225: the health of this data product's plan (sent, so an older plan's result is never read for it)
     const plan = planOf(defRef.current.outputs, defRef.current.review?.plan_id);
     const h = engine.health(workloadClient, { workspace: metaRef.current?.workspaceId ?? defRef.current.source?.workspaceId,
@@ -1371,21 +1429,29 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   // ---------------------------------------------------------------- ribbon (one sticky ribbon, Home first)
+  /** U2: Back is in the foot bar of each step (FootBar.tsx), no longer in the ribbon (docs/WORKLOAD-UX-DESIGN.md 5) */
+  const back: Partial<Record<ModelView, () => void>> = {
+    review: part === "decide" ? () => go("review", "map") : () => go("empty"),
+    outputs: () => go(preview ? "preview" : "review", "decide"),
+    preview: () => go("review", "decide"),
+    result: () => go("preview"),
+    product: () => go("result"),
+  };
   const homeActions = (): RibbonAction[] => {
-    // U1: Choose what to build is the dry run's Change drawer, so Back from the dry run goes to the review
-    const back: Partial<Record<ModelView, ModelView>> = { review: "empty", outputs: preview ? "preview" : "review", preview: "review", result: "preview", product: "result" };
-    const actions: RibbonAction[] = [createSaveAction(() => save(), !dirty || !itemMeta)];
-    actions.push({ key: "choose-source", icon: Database24Regular, label: "Choose source", onClick: () => go("empty") });
+    // U2 (backlog U-02, docs/WORKLOAD-UX-DESIGN.md 5): Save (icon only), then the steps a person who knows the flow jumps
+    // to, each labelled and subtle; at narrow widths the lowest priorities move into More with their labels, and the
+    // current step's own action stays outside. "Read the lakehouse again" overflows first.
+    const actions: RibbonAction[] = [{ ...createSaveAction(() => save(), !dirty || !itemMeta), priority: 100 }];
+    actions.push({ key: "choose-source", icon: Database24Regular, label: "Choose source", onClick: () => go("empty"), priority: view === "empty" ? 90 : 20 });
     if (view === "review") {
-      actions.push({ key: "check", icon: CheckmarkStarburst24Regular, label: def.review?.items.some((it) => it.check) ? "Check against the rows again" : "Check against the rows", onClick: () => void checkRows(), disabled: !!busy || !def.review });
-      actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy });
-      actions.push({ key: "next", icon: ArrowRight24Regular, label: "Next", onClick: () => void previewBuild(), disabled: !!busy });
+      actions.push({ key: "check", icon: CheckmarkStarburst24Regular, label: def.review?.items.some((it) => it.check) ? "Check against the rows again" : "Check against the rows", onClick: () => void checkRows(), disabled: !!busy || !def.review, priority: 80 });
+      actions.push({ key: "dry-run", icon: ArrowRight24Regular, label: "Dry run", onClick: () => void previewBuild(), disabled: !!busy, priority: 70 });
+      actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy, priority: 5 });
     }
-    if (view === "preview") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating });
+    if (view === "preview" || view === "outputs") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating || !preview, priority: 80 });
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
-      actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating });
+      actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
     }
-    if (back[view]) actions.push({ key: "back", icon: ArrowLeft24Regular, label: "Back", onClick: () => go(back[view]) });
     // W13: every action but Save shows its label (Save stays icon only: Learn, publishing requirements for items, 3.4)
     return actions.map((a) => (a.key === "save" ? a : { ...a, showLabel: true }));
   };
@@ -1394,9 +1460,9 @@ export function ModelItemEditor(props: PageProps) {
   const steps = flowSteps(view, {
     review: !!def.review, preview: !!preview || def.outputs.created.length > 0,
     built: def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0,
-  });
-  const goStep = (v: ModelView) => {
-    if (v === "product") { go("product"); void loadProduct(); } else go(v);
+  }, part);
+  const goStep = (v: ModelView, p?: ReviewPart) => {
+    if (v === "product") { go("product"); void loadProduct(); } else go(v, p);
   };
   /** W13: a next step's "Dry run": those outputs ticked (and only those). U1: straight to their dry run, where Change
    * opens the choices, as for any dry run */
@@ -1451,6 +1517,7 @@ export function ModelItemEditor(props: PageProps) {
       onOpen={openItem}
       onPreview={() => void previewBuild()}
       jobsBlocked={jobsBlocked(preview?.outputs)}
+      flow={preview?.flow}
       source={def.source}
       itemWorkspaceId={itemMeta?.workspaceId}
       onBuildIn={chooseBuildIn}
@@ -1469,7 +1536,7 @@ export function ModelItemEditor(props: PageProps) {
       appChoices={choices.find((c) => c.type === "rayfin_app")?.app} onAppChoices={chooseApp}
       roles={choices.find((c) => c.type === "semantic_model")?.roles} onRoles={(r) => void chooseRoles(r)} onDryRunAgain={() => void previewBuild()}
       appRecord={readAppRecord(choices.find((c) => c.type === "rayfin_app")?.app_package, choices.find((c) => c.type === "rayfin_app")?.name)}
-      onChange={() => go("outputs")} changeOpen={changing}
+      onChange={() => go("outputs")} changeOpen={changing} onBack={back.preview}
       beside={restType(def.source?.itemType) === "MirroredDatabase" && sourceInfo.landing ? (
         <LandingHint landing={sourceInfo.landing} steps={afterMirroringSteps({ source: { itemType: "MirroredDatabase",
           displayName: def.source!.displayName }, landing: sourceInfo.landing, csnChosen: !!def.source?.csn,
@@ -1478,22 +1545,31 @@ export function ModelItemEditor(props: PageProps) {
       drawer={<ChangeDrawer open={changing} onClose={() => go("preview")}>{outputsView(true)}</ChangeDrawer>} />
   );
 
+  // SC1: the schema shown is the one the requests send (the source's); the editor's own only until a source is chosen
+  const shownSchema = def.source ? def.source.schema ?? "" : schema;
   const views = [
     {
       name: "empty",
       component: wrap(
         <EmptyView
           source={def.source}
-          schema={schema}
+          schema={shownSchema}
           schemas={schemaList}
           onSchemaChange={pickSchema}
           onChooseLakehouse={() => void chooseLakehouse()}
           onChooseMirror={() => void chooseLakehouse(true)}
           onChooseTarget={chooseTarget}
-          onReview={() => plan(def, {}, true)}
+          onReview={() => plan(defRef.current, {}, true)}
           emptyShown={!!error && error.kind === "schema_not_found" && everySchemaEmpty(schemaList.list)}
           onSelfCheck={itemMeta?.workspaceId ? () => engine.selfcheck<SelfCheckAnswer>(workloadClient, { workspace: itemMeta.workspaceId }) : undefined}
           mascotsOn={mascotsOn}
+          several={addedLakehouses(def.source).length > 0}
+          more={def.source && restType(def.source.itemType) === "Lakehouse" ? (
+            // MLB1: several lakehouses, gathered by schema shortcuts; the dry run only
+            <LakehousesView workloadClient={workloadClient} source={def.source} itemName={itemMeta?.displayName}
+              itemWorkspaceId={itemMeta?.workspaceId}
+              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }} />
+          ) : undefined}
         />
       ),
     },
@@ -1517,9 +1593,16 @@ export function ModelItemEditor(props: PageProps) {
             sap={sourceInfo.sap}
             landing={sourceInfo.landing}
             onNext={() => void previewBuild()}
+            part={part}
+            onPart={(p) => go("review", p)}
+            onBack={back.review}
+            onAcceptAndDryRun={() => void acceptAndDryRun()}
             csn={def.source.csn}
             onCsn={(v) => void onCsn(v)}
             onSapDemo={(dryRun, confirm) => engine.sapDemo<SapDemoAnswer>(workloadClient,
+              { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
+            onMatch={onMatch}
+            onMultiDemo={(dryRun, confirm) => engine.multiDemo<MultiDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
           />
         ) : null
@@ -1559,6 +1642,8 @@ export function ModelItemEditor(props: PageProps) {
             busy={updating || creating}
           />
           {!creating && nextPanel}
+          {/* U2: Back in the foot bar; the result's one primary is its own (Create the rest), when there is one */}
+          {!creating && preview && <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.result!, label: "Back to the dry run" }} /></div>}
         </>
       ) : null
     ),
@@ -1596,11 +1681,12 @@ export function ModelItemEditor(props: PageProps) {
   );
   views.push({ name: "product", component: wrap(<>{productPage}
     <AdvancedAnalytics review={def.review} source={def.source} created={def.outputs.created} />
-    <CatalogPanel />{nextPanel}</>) });   // CA1; ED3: Advanced analytics
+    <CatalogPanel />{nextPanel}
+    <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.product!, label: "Back to the result" }} /></div></>) });   // CA1; ED3: Advanced analytics
 
 
   // n228: "Download as draw.io" under the map and the data flow (drawioDownload.tsx); the engine makes the file from what is shown
-  const drawioName = [def.source?.displayName, def.source?.schema].filter(Boolean).join(".");
+  const drawioName = [def.source?.displayName, schemaSlug(def.source?.schema)].filter(Boolean).join(".");   // MLA: no "+"
   const drawioSource = useMemo<DrawioSource>(
     () => ({ get: (body) => engine.drawio<DrawioFile>(workloadClient, body), name: drawioName || undefined }),
     [workloadClient, drawioName]
@@ -1632,7 +1718,7 @@ export function ModelItemEditor(props: PageProps) {
       itemNames: catalogItems ? catalogItems.split("\n") : [],
       run: ({ dryRun, confirm, owner, include }) => {
         const d = defRef.current;
-        // W3: item_id, so the Krusgraph Model item's own description is in the dry run (and written the same way)
+        // W3: item_id, so the Krusgraph item's own description is in the dry run (and written the same way)
         return engine.catalog<CatalogAnswer>(workloadClient, { ...sourceRequest(d), review: d.review, outputs: { created: d.outputs.created },
           owner: owner ?? null, dry_run: dryRun, confirm: confirm ?? null, include: include ?? [],
           ...(metaRef.current?.id ? { item_id: metaRef.current.id } : {}) });
@@ -1744,7 +1830,7 @@ export function ModelItemEditor(props: PageProps) {
       loadingMessage="Opening the model…"
       loadingContent={<div className="krusgraph-view"><OntoWait wait={opening} mascotsOn={mascotsOn} /></div>}
       ribbon={(context) => <Ribbon homeToolbarActions={homeActions()} viewContext={context}
-        logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph Model" width={24} height={24} />} />}
+        logo={<img src="/assets/krusgraph-item-icon.png" alt="Krusgraph" width={24} height={24} />} />}
       views={views}
       viewSetter={(setter) => {
         if (!setView) setSetView(() => setter);

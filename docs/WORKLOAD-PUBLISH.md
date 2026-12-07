@@ -12,7 +12,42 @@ Nothing here was run by a build round. No round uploads a package, creates or ch
 Center or calls Fabric. Every step marked **founder only** needs the founder's own sign-in. Anything the sources below do
 not show is marked **Unverified**; write down what the screen actually shows and correct this page.
 
-Where things stand on 10 November 2026:
+Where things stand on 7 December 2026 (round PV3). The two points below are what **the founder reported on 7 December
+2026**; neither is backed by a file, a ticket answer or a screenshot in this repository, and Microsoft has confirmed
+neither in writing that we hold:
+
+- **The name-registration blocker is resolved**, and the founder can now add other tenants to `Krusgraph.Modeler` by
+  hand (stage 1, **Publish → Selected tenants**, step 4). This agrees with the 3 December rows below; the 7 December
+  report adds nothing about a new upload.
+- **Microsoft's workload publishing request form was submitted** (step 8). No reference number came back. Which stage
+  was chosen (Preview or another), which version was named, and whether the attestation link or Sections I and II went
+  with it are **Unverified**. The working assumption is that Microsoft reads what is already uploaded.
+
+Still to confirm, all by the founder (write the answers in the ticket log and in step 8):
+
+1. That the upload of `Krusgraph.Modeler` succeeded, and the version that is active now (1.0.1987 as of 3 December, or
+   a later one): Govern → Workloads, the **Status** and version columns.
+2. Which tenants are on the Publish tab now (Microsoft's test tenant `afd60f91-…` since 3 December; any other).
+3. What the request form was sent with: stage, workload id, version, attestation URL; any confirmation e-mail.
+4. Whether support ticket 2611201420002110 can be closed (step 1, ticket log).
+
+What still blocks a Preview listing, and the order to take it in: `docs/PUBLISHING-READINESS.md`, **Next steps to
+Preview**.
+
+Where things stood on 3 December 2026 (round PV2):
+
+- `Krusgraph.Modeler` **1.0.1987** was uploaded on 3 December 2026 and the name confirmed: the name is registered
+  (step 1 solved, step 3 done). Status **Active in tenant** in the publishing tenant; the Workload Hub there shows it as
+  **Krusgraph (preview)**, publisher Kruse Consulting AB.
+- `Org.Krusgraph` **1.0.1395** is still active next to it.
+- Later on 3 December 2026: 1.0.1987 **published to selected tenants** with Microsoft's test tenant
+  `afd60f91-ebf2-4e00-b221-bd2ebfd15095` (step 4), and the server answers that tenant too (A2).
+- Next, in order: try 1.0.1987 in the company tenant (step 3, point 4); the pilots' tenants (step 4); then the
+  validator (step 7) and the Preview request (step 8). Not done yet: publisher verification (step 2), the Marketplace
+  offer, the attestation's open points 2.3 and 2.4 (step 6). Trial, monetization, 4.1 and 4.2 are answered on the
+  hosted page since 3 December 2026; it still says **Draft** and is not signed.
+
+Where things stood on 10 November 2026:
 
 - `Org.Krusgraph` 1.0.937 runs in the company tenant (krusgraph.com, `d2fcf72a-9b80-451d-868b-8d47af30d8ae`, home
   region Sweden Central), with the Entra app `853a0cf0-7d35-42b7-b384-26178755a72a`.
@@ -74,8 +109,13 @@ Write the ticket number and Microsoft's answer here when it comes.
 | 23 Nov 2026 | Support restated the issue (validation fails before the "Confirm workload Name" dialog) and asked for: (1) the full **Show details** text of the upload error, preferably a screenshot; (2) whether this is internal or cross-tenant publishing; (3) confirmation of the prerequisites in Learn's [Publishing overview](https://learn.microsoft.com/en-us/fabric/extensibility-toolkit/publishing-overview); (4) two or three slots for a remote session to reproduce the upload and collect traces. Support's hours are 13:00-22:00 IST (08:30-17:30 CET). |
 | 23 Nov 2026 | Founder's answer sent: cross-tenant publishing (selected pilot tenants first, then a Marketplace offer); the failing step is the first upload in the publishing tenant; the prerequisites as in this step and step 2; time slots. The screenshot and the publisher-verification status of the Entra app (step 2) went as placeholders and still have to be sent. |
 | 23 Nov 2026, 11:00 CET | Remote session (Teams) with support. Support reproduced the failing upload and collected logs and screenshots. Support reviews them internally with its team and writes when it has an update or needs more. No change on our side was asked for. |
+| 3 Dec 2026 | The upload of `Krusgraph.Modeler` 1.0.1987 went through and the name was confirmed; status **Active in tenant**. The blocker in this step is solved. |
+| 7 Dec 2026 | The founder reported that the name-registration blocker is resolved and that other tenants can now be added to the workload by hand (Publish → Selected tenants). **Unverified**: no answer from support on this ticket is recorded here, and no screenshot of the upload or of the Publish tab is kept. |
+| 7 Dec 2026 | The founder reported that Microsoft's workload publishing request form (step 8) was submitted. No reference number came back. **Unverified**: the stage chosen, the version named, and whether the attestation went with it. |
 
-Next: send support the error's **Show details** screenshot and the publisher-verification status, if not done; then wait for support's update and write here what it found and what changed.
+Next, by the founder: (1) write down, from Govern → Workloads, the active version of `Krusgraph.Modeler` and its status;
+(2) ask support in this ticket whether anything is still open on their side and, if not, to close it, and write the
+closing date here; (3) if support says what changed on Microsoft's side, write it here.
 
 ## Step 2. Publisher verification of the Entra app (founder only)
 
@@ -134,7 +174,7 @@ If verification fails, the error names the missing requirement; Learn's troubles
    the dialog shows anything else, **Cancel**. "The Workload Name is permanently reserved in your tenant after
    confirmation and can't be changed" [P1]. **This is the one step that cannot be undone.**
 3. Select the uploaded version → **Add**; Status shows **Active in tenant** [P6].
-4. Try it in the company tenant: a workspace on a capacity → **+ New item** → **Krusgraph Model**. Both workloads are
+4. Try it in the company tenant: a workspace on a capacity → **+ New item** → **Krusgraph**. Both workloads are
    listed side by side; the workload name under Govern → Workloads tells them apart.
 
 Each later upload needs a version never uploaded before [P6]; the build numbers it `1.0.<commits on main>`.
@@ -236,28 +276,34 @@ founder's reading. Other pages: **Unverified**; note their questions here on fir
 | Version Number | the version uploaded and published in steps 3 and 4, e.g. `1.0.937` for the package built on 10 November 2026; if the field takes only one number, ask (**Unverified**) | step 3 |
 | Attestation URL (must also be in the manifest) | `https://krusgraph.com/workload/attestation` | step 0 (redeploy) and the Draft marker removed (step 6) |
 
+**Submitted, as the founder reported on 7 December 2026.** No reference number came back. Write here what the form was
+sent with, as far as the founder can tell (any confirmation e-mail helps): the stage, the workload id, the version, the
+attestation URL, and whether Sections I and II were attached. All **Unverified** until then. At the time of sending,
+the points below were still open, so expect Microsoft's feedback on them; answer in the same thread rather than
+sending the form again, unless Microsoft asks for a new submission. Write each reply from Microsoft here with its date.
+
 **What the review asks that is not met yet** (requirements marked required at Preview [P5]):
 
 1. **Marketplace offer (1.3.1, 1.3.2)**: `productDetail.supportLink.license.url` must be an Azure Marketplace or AppSource
    offer. There is none; today it points at the MIT licence on GitHub. Waits for the production SaaS offer
    (`docs/MARKETPLACE-SETUP.md`); then change that one URL in `Product.json` and rebuild.
 2. **Verified Entra app, name aligned (2.1.1, 4.1.4)**: step 2.
-3. **The attestation's open points (2.3, 2.4, 4.1, 4.2)**: Conditional Access not tested; logs without the Fabric
-   activity id; no independent security assessment or penetration test; no privacy review. Required at Preview as an
+3. **The attestation's open points (2.3, 2.4, 4.1, 4.2)**: Conditional Access not tested; 30-day retention not confirmed live, and a
+   correlation id per request in place of the Fabric activity id (WB8; not yet seen live); no independent security assessment or penetration test; no privacy review. Required at Preview as an
    attestation; the hosted page says "Not yet" for each.
 
 ## The founder's TODO list (from the attestation and the form)
 
 | # | What | Why | Blocks |
 | --- | --- | --- | --- |
-| 1 | Support ticket for the name registration (step 1) | upload refused | everything below that needs an upload |
+| 1 | Support ticket for the name registration (step 1) | upload refused. **Done 3 Dec 2026:** 1.0.1987 uploaded, name registered. 7 Dec 2026: the founder reported the blocker resolved; ask support to close the ticket | nothing now |
 | 2 | Publisher verification and rename of the Entra app (step 2) | 2.1.1, 4.1.4 | the request |
 | 3 | Production Marketplace SaaS offer, then its URL as the license link | 1.3.1, 1.3.2 | the request |
-| 4 | Trial and monetization model: decide and state (free, freemium, Marketplace) | attestation: Trial, Monetization | final attestation |
-| 5 | Independent security assessment / penetration test: who and when | 4.1 | final attestation |
-| 6 | Privacy review | 4.2 | final attestation |
+| 4 | Trial and monetization model. **Decided 3 Dec 2026:** free to use while in Preview; stated in the attestation | attestation: Trial, Monetization | done |
+| 5 | Independent security assessment / penetration test: who and when. **3 Dec 2026:** the attestation states the variance; a penetration test is planned, no date fixed yet | 4.1 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
+| 6 | Privacy review. **3 Dec 2026:** the attestation states the variance; a review by a lawyer is planned, no date fixed yet | 4.2 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
 | 7 | Test with a Conditional Access policy in a tenant | 2.3 | final attestation |
-| 8 | Fabric activity id in the logs; log retention at 30 days or more, confirmed live on /it | 2.4 | final attestation (also a code round) |
+| 8 | Log retention at 30 days or more, confirmed live on /it; one request found by its Reference for support. (The per-request correlation id is in the code since WB8, 23 Nov 2026; whether Microsoft counts it as the activity id is **Unverified**) | 2.4 | final attestation |
 | 9 | SLA and support terms; a support alias if wanted | 5.1, 5.2 (required at GA) | GA |
 | 10 | Service health page | 5.3 (optional) | none |
 | 11 | Business continuity and disaster recovery plan | 2.6 (optional at Preview) | GA |
@@ -266,6 +312,7 @@ founder's reading. Other pages: **Unverified**; note their questions here on fir
 | 14 | Remove the Draft paragraph and redeploy | step 6 | the request |
 | 15 | Test B2B guests and `*.powerbi.com` creation | 2.5, item 2.7 | final attestation |
 | 16 | Run Microsoft's validator after publishing to selected tenants (step 7) | validation | the request |
+| 17 | Record what the publishing request form (submitted, as reported on 7 Dec 2026) was sent with, and each reply from Microsoft (step 8) | the request | knowing what Microsoft reviews |
 
 ## Sources
 
@@ -408,12 +455,12 @@ here **and** on Fabric's Publish tab (A4); the two lists are separate, and a pil
    cannot be undone.**
 4. Activate the uploaded version (the same way as for `Org.Krusgraph`). **Check on first run:** whether Fabric asks
    for activation separately for a `Krusgraph.*` name or only when publishing.
-5. Try it in the company tenant first: a workspace on a Fabric capacity → **+ New item** → **Krusgraph Model**. The
+5. Try it in the company tenant first: a workspace on a Fabric capacity → **+ New item** → **Krusgraph**. The
    editor opens from `https://workload.krusgraph.com`; choose a lakehouse with the synthetic shop schema
    (`fabric_backend/seed.py`) and run Review. Both workloads can be
    listed at the same time, with the same display name and publisher (Kruse Consulting AB, in `Product.json`); the
    workload name under **Govern → Workloads** tells them apart. **Check on first run** how **+ New item** shows two
-   Krusgraph Model entries.
+   Krusgraph item entries.
 
 Each later upload needs a higher version; the build takes `1.0.<commits on main>` by default, so a new build after a
 new commit is enough.
@@ -444,7 +491,7 @@ list, and what the tab shows once published (state, version, tenant count). Note
 
 **What the pilot sees in Fabric** (from the admin page [L8]; **check on first run** with the first pilot): nothing until
 their administrator turns on "Users can see and work with additional workloads not validated by Microsoft". Then the
-workload appears under Workloads, with the publisher Kruse Consulting AB, and the item **Krusgraph Model** appears under
+workload appears under Workloads, with the publisher Kruse Consulting AB, and the item **Krusgraph** appears under
 **+ New item** in workspaces on a capacity where workloads may be added. The admin page warns that "their data and access
 tokens, including name and email, are sent to the publisher" [L8]; `/it` says what Krusgraph keeps.
 
@@ -460,7 +507,7 @@ The package is not rebuilt for a new pilot.
 
 - **One pilot**: remove their id from the Publish tab and publish again, and remove it from `workload_allowed_tenants`
   (`--update`). Removing it from the server's list stops the engine for them at once; the Fabric list hides the workload.
-  **Check on first run** whether Fabric removes the pilot's existing Krusgraph Model items or only hides them. Their
+  **Check on first run** whether Fabric removes the pilot's existing Krusgraph items or only hides them. Their
   administrator can also remove the app's consent under **Enterprise applications**.
 - **Everyone**: unpublish on the Publish tab (**check on first run** for the exact action), and empty the server's list
   except for the company tenant. The name `Krusgraph.Modeler` stays reserved in the tenant; it is not given back.

@@ -76,7 +76,7 @@ Publish Workload Requirements.
 | Description | Value | Required or Optional |
 | --- | --- | --- |
 | Workload Version: | **founder to confirm** at submission: the package version uploaded (`workload/scripts/build-package` numbers it `1.0.<commits>`; `Org.Krusgraph` 1.0.877 was uploaded on 8 November 2026, `docs/WORKLOAD-DEV.md`) | (Required) |
-| Workload Name: | Krusgraph.Modeler (**proposed, not registered**: the name is reserved for good at its first upload [H6]; **founder to confirm** before any upload. Today the workload runs only as `Org.Krusgraph` in the founder's tenant) | (Required) |
+| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it. 7 December 2026: the founder reported the registration blocker resolved and other tenants addable by hand; **Unverified** which version is active now) | (Required) |
 | Release Date: | **founder to confirm** | (Required / Email Alias OK) |
 
 ### Business Requirements
@@ -102,11 +102,12 @@ We provide an easy and fast trial experience. The trial is available to the cust
 seconds), and provides a free and easy way to explore the offered workload for a limited time in accordance with
 Microsoft guidelines for Trials
 
-[ ] Yes
+[x] Yes
 
 [ ] No
 
-> **Founder to confirm.** What the code does: reading, the review, the check against the rows and every dry run are
+> **Decided 3 December 2026 (PV2):** Krusgraph for Fabric is free to use while it is in Preview; the hosted page says so.
+> Nothing is said about prices after Preview. What the code does: reading, the review, the check against the rows and every dry run are
 > free; only a creating call (`/workload/v1/build` with `dry_run=false`) is refused for a tenant without an active
 > Marketplace subscription, and only when `KRUSGRAPH_ENTITLEMENTS=1` (`docs/MARKETPLACE-SETUP.md`, section 1, step 6;
 > `fabric_backend/entitlements.py`). That is a free tier, not a time-limited trial. Whether it counts as Microsoft's
@@ -182,11 +183,22 @@ resources and data and via Microsoft Entra to further secure their environment v
 
 [ ] The service doesn't work Microsoft Entra Conditional Access
 
-> **Not tested; founder to confirm.** Tokens come only from the Fabric host, and the on-behalf-of exchange is Entra's own,
-> so a Conditional Access policy applies at sign-in. Microsoft's SDK page says "full consent prompting and conditional
-> access handling are not yet available" in `acquireFrontendAccessToken` (`docs/WORKLOAD-FEASIBILITY.md`, [S5]); what the
-> editor shows when the on-behalf-of exchange returns a claims challenge is not tested. Test with a Conditional Access
-> policy in the founder's tenant before ticking a box.
+> **Not tested live; founder to confirm (updated 7 December 2026, AT1).** Tokens come only from the Fabric host, and the
+> on-behalf-of exchange is Entra's own, so a Conditional Access policy applies at the sign-in to Fabric and at the
+> exchange. What the code does, tested in code only: an Entra refusal of the exchange for multifactor or Conditional
+> Access (AADSTS50076, 50079, 50074, 53003) is kind `mfa` (`fabric_backend/errors.py` `_aadsts`); the engine does not
+> retry, and the editor gets its own hint (`workload_api.EDITOR_HINTS`: sign out of Fabric, sign in again, then ask the
+> Entra administrator, with the Reference for support), not the MCP client's (`errors.HINTS["mfa"]`, kept for MCP
+> clients). Tests: `tests/test_at1_support_reference.py` (the real `OnBehalfOf` against a faked token endpoint that
+> answers `interaction_required` with AADSTS50076 and a `claims` value), `at1Reference.test.tsx`.
+> **Not handed back:** `entra.OnBehalfOf` keeps only Entra's error and the first line of its description, so the
+> `claims` challenge is dropped; the editor asks for tokens only with `acquireFrontendAccessToken({scopes})`, which has
+> no claims parameter. Microsoft's SDK page says "full consent prompting and conditional access handling are not yet
+> available" there (`docs/WORKLOAD-FEASIBILITY.md`, [S5]). The SDK's types (`@ms-fabric/workload-client` 3.1.1) also
+> declare `acquireAccessToken({claimsForConditionalAccessPolicy})`; **Unverified** whether the Extensibility Toolkit's
+> host serves it. Proposed, not built: return Entra's `claims` value in the `mfa` answer, and in the editor offer one
+> "Sign in again" that calls `acquireAccessToken` with it, forgets the kept token and retries once; only after the live
+> test shows the host supports it. Before ticking a box: `docs/PUBLISHING-READINESS.md`, "Next steps to Preview", step 5.
 
 #### Admin REST API
 
@@ -212,8 +224,19 @@ purposes, including Trials.
 
 > **Founder to confirm.** Retention is a deployment setting, `log_retention_days`, 30 to 730 days, 30 proposed; it is 0
 > while console logs go nowhere (`deploy/azure_containerapp.py`, `docs/TRUST.md`). The /it page shows the live value.
-> **Not met yet:** the logs carry no Fabric activity id; a support case cannot be matched to a log line by the id the
-> customer sees (`docs/HUB-READINESS.md`, finding F9). Diagnostic for the customer: each error in the editor names its
+> **Activity id (updated 3 December 2026, PV2):** since round WB8 (23 November 2026) every editor-to-engine request
+> carries one correlation id (`x-krusgraph-correlation-id`); the engine writes it as `cid` on every log line, returns it
+> in every error, and logs Fabric's `ActivityId`/`RequestId` beside it when Fabric sends them. The editor shows it as
+> *Reference for support* (`fabric_backend/workload_api.py`, `tests/test_wb8_correlation.py`; `docs/HUB-READINESS.md`,
+> finding F9). **AT1 (7 December 2026):** the id now also reaches the error of a background operation (`Prefer:
+> respond-async`, how the editor's `call()` sends its routes, except `/operation` and `/pipeline-run`): before AT1 the worker thread
+> lost it, so those errors had no reference and their log lines no `cid`. `fabric_backend/operations.py` carries it into
+> the thread and into the answer; the editor keeps the starting request's id for a lost or unfinished operation and
+> shows the reference on Create's cards too. The on-behalf-of refusal path is tested end to end, sync and background:
+> one `run_failed` line with `cid` and `kind` (`tests/test_at1_support_reference.py`, `at1Reference.test.tsx`). The
+> lookup runbook: `docs/OPERATIONS.md` section 4.1. Tested in code; **not yet seen live** in a published version.
+> **Unverified:** whether Microsoft counts an own correlation id as the activity id, since the toolkit's
+> editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
 > kind (`sign_in`, `consent`, `no_access`, `already_exists` and others) and the step that fixes it.
 
 #### B2B
@@ -317,11 +340,11 @@ The item creation experience is in accordance with the Fabric UX System.
 
 The workload provides a Trial Experience for users as outlined in the design guidelines
 
-[ ] Trial Supported
+[x] Trial Supported
 
 [ ] Trial Not Supported
 
-> **Founder to confirm**: see Trial above.
+> Free to use while in Preview (decided 3 December 2026); see Trial above.
 
 #### Monetization Experience
 
@@ -331,11 +354,11 @@ The monetization experience is in line with the design guidelines provided
 
 [ ] Bring Your Own License (BYOL)
 
-[ ] Free / Freemium
+[x] Free / Freemium
 
 [ ] Other
 
-> **Founder to confirm.** Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
+> **Free during Preview** (decided 3 December 2026). Built: a refused build answers HTTP 402 with a link to the offer, shown in the editor's error
 > bar (`docs/MARKETPLACE-SETUP.md`). Off until the production offer is live. Terms: https://krusgraph.com/terms ("Preview
 > terms" today).
 
@@ -409,7 +432,7 @@ Searching for items in Fabric is supported through the top search bar.
 
 [X] Not supported
 
-> As the template marks it [H1]; not tested for Krusgraph Model items.
+> As the template marks it [H1]; not tested for Krusgraph items.
 
 ### Security / Compliance Requirements
 
@@ -427,6 +450,11 @@ should be addressed promptly and customers notified where applicable.
 > https://*.powerbi.com`, CORS only for those origins, HSTS, no cookie; `fabric_backend/workload_host.py`,
 > `tests/test_workload_host.py`); token validation tests (`tests/test_workload_api.py`). **Founder to confirm** who performs
 > the assessment and when.
+>
+> **Decided 3 December 2026 (PV2):** the hosted page states the variance openly (the publisher's own review; no
+> independent review or penetration test yet; a penetration test planned, no date fixed yet; customers told without a
+> fixed time limit). See `fabric_backend/page_templates/WORKLOAD-ATTESTATION.md`, Security general. The audit runs
+> weekly and the SBOM on every push to `main` (corrected from "every push" in PV2).
 
 #### Privacy
 
@@ -452,7 +480,10 @@ Workload Client SDK
 > `workload/Workload/app/`.
 >
 > Privacy policy: https://krusgraph.com/privacy (`fabric_backend/page_templates/PRIVACY.md`); a draft data processing
-> agreement: `docs/DPA-DRAFT.md`. **Not met yet: no independent privacy review has been done; founder to confirm.**
+> agreement: `docs/DPA-DRAFT.md`. **Not met yet: no independent privacy review has been done.**
+> **Decided 3 December 2026 (PV2):** the hosted page states the variance openly (the publisher's own assessment; a review
+> by a lawyer planned, no date fixed yet). The sentence about logs is scoped to the workload's route logs and the usage
+> records (`fabric_backend/workload_api.py` `log`, `fabric_backend/usage.py`).
 
 #### Data Residency
 
@@ -534,7 +565,7 @@ and ongoing feature enhancements.
 
 > **Not tested; founder to confirm.** The item definition is designed for Git: four small JSON parts, each with a
 > version field so an older definition restored from Git can be read and migrated, and no token or row value in them
-> (`ModelItemDefinition.ts`). Whether Fabric Git integration and deployment pipelines carry a Krusgraph Model item has
+> (`ModelItemDefinition.ts`). Whether Fabric Git integration and deployment pipelines carry a Krusgraph item has
 > not been tried.
 
 #### CI/CD (Continuous Integration / Continuous Deployment)
@@ -580,7 +611,7 @@ Data Item, show up in the Data Hub as well.
 
 [X] Not Supported
 
-> The Krusgraph Model is not a data item; the items it builds (semantic model, API for GraphQL and others) are Fabric's own
+> The Krusgraph item is not a data item; the items it builds (semantic model, API for GraphQL and others) are Fabric's own
 > and appear in the OneLake catalog as usual. **Founder to confirm**: the item manifest sets `supportedInDatahubL1: true`
 > (the starter kit's value); whether that should stay is for a Workload round (finding F10).
 
@@ -616,7 +647,7 @@ For partners that are using Export functionality within their Item they need to 
 [X] Not Supported
 
 > The item exports no data (its **Copy** button copies generated code, never row values). Sensitivity Labels on the
-> Krusgraph Model item and on the items it builds: not tested.
+> Krusgraph item and on the items it builds: not tested.
 
 ### Extra Notes
 

@@ -1,4 +1,4 @@
-"""W2 (Gustav's Create of 23 November 2026 in the Krusgraph Model item: source demo_lh in one workspace, built into another
+"""W2 (Gustav's Create of 23 November 2026 in the Krusgraph item: source demo_lh in one workspace, built into another
 workspace with a new build lakehouse; silver notebook, gold notebook, pipeline, semantic model and data agent, and the
 pipeline's run once, which succeeded in 5m41s). What he found, and what these tests hold:
 

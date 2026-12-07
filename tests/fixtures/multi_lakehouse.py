@@ -242,6 +242,7 @@ def install(monkeypatch, layout: str | None = None) -> Workspace:
     monkeypatch.setattr(server, "list_sources", lambda workspace, ctx=None: json.dumps({
         "workspace": WORKSPACE_ID, "sources": [{"name": n, "id": ITEMS[n]["id"], "type": "Lakehouse"} for n in listed],
         "graphql_apis": []}))
-    monkeypatch.setattr(server, "_source_schemas", lambda workspace, source, ctx: ws.schemas(str(source)))
+    monkeypatch.setattr(server, "_source_schemas", lambda workspace, source, ctx: ws.schemas(        # MLB1: by id too
+        by_id.get(str(source), {}).get("displayName", str(source))))
     monkeypatch.setattr(server._fabric.PLATFORM, "read_schema", lambda ex, name: ws.read_schema(ex.lakehouse, name))
     return ws

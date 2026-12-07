@@ -170,7 +170,8 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
     disabled = false,
     testId,
     tooltip,
-    appearance = 'secondary',
+    // Krusgraph (U2): ribbon actions use the subtle button (Learn, publishing requirements for items, 3.2); the kit had secondary
+    appearance = 'subtle',
     ariaLabel,
     dropdownItems = []
   } = action;

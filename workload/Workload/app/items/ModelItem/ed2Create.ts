@@ -110,12 +110,15 @@ export interface SharedError {
   hint?: string;
   outputs: OutputKind[];
   labels: string[];
+  /** AT1 (2.4): each card's Reference for support (one request each), when the engine gave one */
+  references?: string[];
 }
 
-function errorOf(c: BuildCard): { error: string; hint?: string } | undefined {
+function errorOf(c: BuildCard): { error: string; hint?: string; reference?: string } | undefined {
   if (isWaiting(c)) return undefined;
-  const e = c.refusal ?? (c.answer?.error ? { error: c.answer.error, hint: c.answer.hint } : undefined);
-  return e?.error ? { error: e.error, hint: e.hint } : undefined;
+  const e = c.refusal ?? (c.answer?.error ? { error: c.answer.error, hint: c.answer.hint, correlation_id: c.answer.correlation_id } : undefined);
+  const reference = e?.correlation_id || c.answer?.correlation_id;
+  return e?.error ? { error: e.error, hint: e.hint, ...(reference ? { reference } : {}) } : undefined;
 }
 
 /** Errors that more than one card has, word for word (names of the output itself aside): said once, above the cards. */
@@ -128,6 +131,7 @@ export function sharedErrors(cards: BuildCard[]): SharedError[] {
     const got = by.get(key) ?? { error: e.error, hint: e.hint, outputs: [], labels: [] };
     got.outputs.push(c.output);
     got.labels.push(c.label);
+    if (e.reference) got.references = [...(got.references ?? []), e.reference];
     by.set(key, got);
   }
   return [...by.values()].filter((x) => x.outputs.length > 1);
@@ -193,7 +197,7 @@ export function retryState(c: BuildCard): { can: boolean; why?: string } {
   if (c.status === "waiting" || c.status === "running" || !notBuilt(c)) return { can: false };
   if (isWaiting(c)) return { can: false, why: `Built by Fix and finish once ${SHORT[(c.refusal as { waiting_for?: OutputKind }).waiting_for ?? "silver_notebook"]} is built.` };
   const kind = c.refusal?.kind ?? c.answer?.kind;
-  if (kind === "already_exists") return { can: false, why: "Its name is taken by an item this Model did not build: choose another name on the Choose step." };
+  if (kind === "already_exists") return { can: false, why: "Its name is taken by an item this Krusgraph item did not build: choose another name on the Choose step." };
   if (kind === "consent") return { can: false, why: "It needs a permission first (the steps are on this card); Try again after that." };
   if (kind === "bad_request") return { can: false, why: "Change the choice this card names on the Choose step; then Fix and finish." };
   if (c.built_from && c.choices?.length) return { can: false };

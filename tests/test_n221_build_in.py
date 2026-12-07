@@ -1,6 +1,6 @@
 """Round n221, the founder's live test of 11 November 2026 (server 17a6a36).
 
-1. Where outputs are built. A new Krusgraph Model item in a new workspace (demo_Sandvik) read the lakehouse demo_lh of
+1. Where outputs are built. A new Krusgraph item in a new workspace (demo_Sandvik) read the lakehouse demo_lh of
    the workspace demo; the dry run said "Create makes 0 of 5; 5 already built from this plan" and linked to the items in
    demo. Now the Model builds in its own workspace by default (target.workspace, which the editor sends: buildPlace.ts):
    every item is created there, "already built from this plan" is looked up there, silver and gold go to a lakehouse
@@ -28,7 +28,7 @@ from test_n208_guessed_keys import INFO, schema  # noqa: E402
 from fabric_backend import data_flow, product_life, silver, workload_api  # noqa: E402
 from fabric_backend.infer import plan  # noqa: E402
 
-SANDVIK = "99999999-8888-7777-6666-555555555555"                     # the Model item's own, new workspace
+SANDVIK = "99999999-8888-7777-6666-555555555555"                     # the Krusgraph item's own, new workspace
 OUTPUTS = [
     {"kind": "silver_notebook", "name": "demo_lh_silver"},
     {"kind": "gold_views", "name": "demo_lh_gold"},

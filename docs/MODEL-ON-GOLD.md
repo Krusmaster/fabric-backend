@@ -20,7 +20,7 @@ The dimension views come from `gold.spec(..., dimensions=True)`: one materialize
 key, over its silver table, its own columns only (personal data left out as in the fact views, its key kept). A
 composite key (SAP's MANDT + KUNNR) is related on the combined key column the silver step writes (`combined_keys.py`),
 which the fact and dimension views then carry. The gold notebook adds them only when the build also has a semantic
-model (`server.MODEL_ON_GOLD`, set by the Krusgraph Model's build); `gold_views_draft` on its own is unchanged.
+model (`server.MODEL_ON_GOLD`, set by the Krusgraph item's build); `gold_views_draft` on its own is unchanged.
 
 ## How the data products shape it
 

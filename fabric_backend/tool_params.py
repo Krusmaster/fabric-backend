@@ -281,3 +281,10 @@ MatchSides = Annotated[list[dict] | None, _d(
 MatchWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
 MatchEntity = Annotated[str, _d('What a row is. Default "customer".')]
 MatchSample = Annotated[bool, _d('true: synthetic CRM, ERP, MDM; no Fabric.')]
+# SW2: cost_sweep, who reads a SQL endpoint (Query Insights); SW3: empty for the workspace pass
+SweepSource = Annotated[str, _d('Lakehouse or warehouse, name or id; empty: the whole workspace.')]
+SweepDays = Annotated[int, _d('Days back, 1-30.')]
+# SW5: sweep_apply, with KRUSGRAPH_SWEEP_APPLY=1 only
+SweepSwitchOff = Annotated[list[str] | None, _d('Ids from cost_sweep: "<item id>/<schedule id>" or "<model id>/refresh".')]
+SweepSwitchOn = Annotated[list[dict] | None, _d('Receipts of earlier switch-offs, as given, to switch back on.')]
+SweepConfirmed = Annotated[list[str] | None, _d('With dry_run=false: the confirm code of each item the person said yes to.')]

@@ -316,8 +316,19 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
 NEEDS_PERSON_RULES = ("R4", "R5", "R6")
 
 
+def across_schemas(it: dict) -> bool:
+    """MLA: a link a person added between two schemas of a combined plan (`crm.Account` -> `sap.KNA1`). The name rules
+    never propose one; it is built only once Check against the rows has passed (workload_api.apply_review)."""
+    src, tgt = str(it.get("source") or ""), str(it.get("target") or "")
+    return (it.get("type") == "relationship" and it.get("rule") == "confirmed" and "." in src and "." in tgt
+            and src.split(".", 1)[0].lower() != tgt.split(".", 1)[0].lower())
+
+
 def needs_decision(it: dict) -> bool:
-    """True when this item waits for a person's accept or reject (see above)."""
+    """True when this item waits for a person's accept or reject (see above). MLA: a link across two schemas waits until
+    its check has passed, whoever added it."""
+    if across_schemas(it) and it.get("review") != "rejected" and (it.get("check") or {}).get("status") != "passed":
+        return True
     if it.get("type") != "relationship" or it.get("review") not in ("proposed", "open"):
         return False
     status = (it.get("check") or {}).get("status")
@@ -327,6 +338,8 @@ def needs_decision(it: dict) -> bool:
 def why_decide(it: dict) -> str:
     """One plain sentence: why this link waits for a person."""
     c = it.get("check") or {}
+    if across_schemas(it) and c.get("status") not in ("failed", "stale"):
+        return "A link between two schemas is built only once Check against the rows has passed."
     if c.get("status") == "failed":
         return "Some rows point at nothing, so a person decides whether the link is right."
     if c.get("status") == "stale":

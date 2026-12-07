@@ -1,7 +1,8 @@
 # Directory submission pack: Claude's Connectors Directory and ChatGPT
 
-Round D2, 16 November 2026. This file holds the text to paste into each directory's form, one field at a time, with the
-founder's steps in order. It builds on round C1's [CATALOG-READINESS.md](CATALOG-READINESS.md), which lists each
+Round D2, 16 November 2026; refreshed by round DISC, 4 December 2026 (section 0, the description, the words people use,
+step 2, sections 7 to 9 and Gustav's steps in section 11). This file holds the text to paste into each directory's form,
+one field at a time, with the founder's steps in order. It builds on round C1's [CATALOG-READINESS.md](CATALOG-READINESS.md), which lists each
 directory's requirements, the gaps and the description edits E1 to E4. Nothing here was submitted, published or sent.
 The founder submits from his own accounts (CONTRIBUTING.md, "What an agent must not do").
 
@@ -16,6 +17,25 @@ for credentials, this pack says how the founder gives them privately.
 C1's wording test (`tests/test_c1_tool_description_wording.py`) and the site's sales words on every field, no
 credential-like value, the URLs against the site's own routes, and the registry description against the site.
 
+## 0. The product on 4 December 2026 (round DISC)
+
+What changed since round D2 wrote this pack, so the forms describe today's product:
+
+- **Krusgraph for Fabric**, the same engine as an item inside Microsoft Fabric with no chat and no AI model, is in
+  public preview. Until Microsoft registers the name Krusgraph.Modeler it runs only in Kruse Consulting AB's own tenant;
+  a listing in the Workload Hub is planned and not available ([the docs](https://krusgraph.com/docs/krusgraph-for-fabric)).
+  It is not an MCP connector and is not submitted to any directory in this pack.
+- **Business first** (https://krusgraph.com/docs/why/business-first): a docs page that starts from the business need (one
+  number everyone can trace, questions in your own words, nothing built without a yes) and say which parts still need a
+  platform owner today.
+- **The default tool listing** (round SM4): the hosted server registers 49 tools and lists 16 of them in `tools/list`
+  (the guided path); the other 33 answer when called by name. The directory's step 2 therefore syncs 16 tools
+  ([DIRECTORY-READINESS.md](DIRECTORY-READINESS.md), "SM4").
+- **Answers pages**: eleven question pages and "Krusgraph in brief" under https://krusgraph.com/docs/answers, each question with a short answer
+  first (section 7), with FAQ structured data, in the sitemap and in `/llms.txt`.
+- **Registry**: `server.json` is prepared as 0.8.1 with the `/mcp/connect` address and the new description; 0.8.0 is
+  still the latest published version (section 8).
+
 ## 1. Sources
 
 | Directory | Source | Read |
@@ -23,7 +43,7 @@ credential-like value, the URLs against the site's own routes, and the registry 
 | Claude Connectors Directory | https://claude.com/docs/connectors/building/submission (the ten portal steps, the listing limits, the screenshot specification) | opened 16 Nov 2026 |
 | | https://claude.com/docs/connectors/building/review-criteria, /authentication, /testing | opened 15 Nov 2026 by C1 |
 | ChatGPT (apps submitted as plugins) | https://developers.openai.com/apps-sdk/app-submission-guidelines and the pages C1 lists | **Unverified**: developers.openai.com did not resolve from this session on 16 Nov 2026 either. The ChatGPT fields below are the ones C1 found in search excerpts. Read the form itself before pasting |
-| Official MCP Registry | [MCP-REGISTRY.md](MCP-REGISTRY.md), [PUBLISHING.md](PUBLISHING.md); `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph` | read 16 Nov 2026 |
+| Official MCP Registry | [MCP-REGISTRY.md](MCP-REGISTRY.md), [PUBLISHING.md](PUBLISHING.md); `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph` | read 16 Nov 2026 and again 4 Dec 2026 (DISC) |
 
 ## 2. Shared text (both directories)
 
@@ -44,7 +64,7 @@ See how your Microsoft Fabric tables connect, SAP tables included: keys and rela
 Field: description
 
 ```text
-Krusgraph reads the tables in a Microsoft Fabric lakehouse, warehouse or SQL database and proposes their keys and relationships, each with the rule behind it. Declared keys come first, then rules on column names. validate_plan checks the plan against the data: duplicate keys, NULL keys and rows with no match, returned as counts, not row values.
+Krusgraph reads the tables in a Microsoft Fabric lakehouse, warehouse or SQL database and proposes their keys and relationships (primary and foreign keys), each with the rule behind it. Declared keys come first, then rules on column names. validate_plan checks the plan against the data: duplicate keys, NULL keys and rows with no match, returned as counts, not row values.
 
 For SAP tables in Fabric (VBAK, VBAP, KNA1, LIKP, VBRK and others, with or without a prefix), the keys include the client MANDT, and the order-to-cash relationships come from an SAP pack that cites SAP's public documentation. The pack has not been verified against an SAP system.
 
@@ -53,6 +73,8 @@ From the reviewed plan it drafts, without creating anything: a Power BI semantic
 When the user confirms, it creates items in the user's own workspace: an API for GraphQL, a semantic model, a Power BI report, notebooks, a pipeline, views, an ontology or a data agent. Each creating tool shows a dry run first, and none deletes anything.
 
 Sign-in is with the user's own Microsoft Entra work account, and every call runs with that account's Fabric permissions. Metadata, sample rows and query results pass through and are not kept after the request. Open source under the MIT licence, made by Kruse Consulting AB. Not affiliated with Microsoft or SAP.
+
+The same engine is also an item in Microsoft Fabric, Krusgraph for Fabric, in public preview: the review, the check and the build by clicks in Fabric's own editor, with no AI model.
 ```
 
 Field: website
@@ -121,6 +143,15 @@ are accurate, and in the two explainer articles (section 7), not in a hidden lis
 | data products | description, paragraph 3 (data domains with a data contract each) |
 | data engineering | description, paragraph 3 (silver and gold notebooks) |
 | Microsoft Fabric | name, one-liner, description |
+| primary key, foreign key | description, paragraph 1; [answer page](https://krusgraph.com/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse) |
+| doubled totals, a Power BI total that doubles | description, paragraph 3; [answer page](https://krusgraph.com/docs/answers/why-is-my-power-bi-total-doubled) |
+| data agent | description, paragraph 4; [answer page](https://krusgraph.com/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables) |
+| ontology, Fabric IQ | description, paragraph 3; [answer page](https://krusgraph.com/docs/answers/how-do-i-create-a-fabric-iq-ontology-from-my-tables) |
+| dry run | description, paragraph 4; [answer page](https://krusgraph.com/docs/answers/what-is-a-dry-run-in-krusgraph) |
+
+The tool descriptions use the same words where they are accurate (round DISC: `plan_backend` names primary keys,
+foreign keys, lakehouse, warehouse and SAP tables; `validate_plan` doubled totals;
+`create_semantic_model` Power BI; `create_ontology` entity types and relationship types).
 
 ## 3. Claude Connectors Directory
 
@@ -130,7 +161,7 @@ submission page, opened 16 Nov 2026). Each row says what to enter. Text fields a
 | Step | What the portal asks | What to enter |
 | --- | --- | --- |
 | 1 Connection | the server's `https://` URL, one for every user | `https://krusgraph.com/mcp` |
-| 2 Tools | synced from the server, grouped read-only and write | nothing to type. 40 tools, each with a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`). Fix any flag on the server, not in the portal |
+| 2 Tools | synced from the server, grouped read-only and write | nothing to type. The default `tools/list` holds 16 tools (round SM4); all 49 registered tools carry a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`, `tests/test_dir1_directory_readiness.py`). Fix any flag on the server, not in the portal |
 | 3 Listing | server name (up to 100 characters), one-liner (up to 200), description (up to 2,000), one to five categories, documentation URL, privacy policy URL, support contact, icon, URL slug (permanent once published) | name, one_liner, description, documentation_url, privacy_url, support_email, icon from section 2. Categories: the two closest to "Data & Analytics" and "Developer tools" in the portal's list (the names C1 and `deploy/SUBMISSION.md` recorded; the list itself is only in the portal). Slug: `krusgraph` |
 | 4 Use cases | primary use cases, what users need before they connect, read or write | the three use cases below; prerequisites below; **read and write** |
 | 5 Company | company name, website, a primary contact for review updates | Kruse Consulting AB, `https://krusgraph.com/`, the founder with hello@krusgraph.com |
@@ -249,6 +280,27 @@ and every number in it is checked against the engine by `tests/test_d2_explainer
 | How SAP sales tables connect in Fabric (VBAK, VBAP, KNA1, LIKP, VBRK) | https://krusgraph.com/blog/sap-sales-tables-in-fabric |
 | From SAP tables to a Power BI report in Fabric: keys, relationships and the doubled-total trap | https://krusgraph.com/blog/sap-tables-to-power-bi-report |
 
+The Answers part of the docs (rounds AI1 and DISC) holds one question per page, each with a short answer first, the
+steps or a worked example, what Krusgraph does about it, the status word of each part and links to the longer pages.
+Each has FAQ and TechArticle structured data, a Markdown twin at its address + `.md`, and is in the sitemap and
+`/llms.txt`; `tests/test_ai1_ai_readable.py` checks them, the numbers in their SQL included.
+
+| Question | URL |
+| --- | --- |
+| Why is my Power BI total doubled? | https://krusgraph.com/docs/answers/why-is-my-power-bi-total-doubled |
+| How do I find primary and foreign keys in a Fabric lakehouse? | https://krusgraph.com/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse |
+| How do I create a Fabric IQ ontology from my tables? | https://krusgraph.com/docs/answers/how-do-i-create-a-fabric-iq-ontology-from-my-tables |
+| What is an MCP server for Microsoft Fabric? | https://krusgraph.com/docs/answers/what-is-an-mcp-server-for-microsoft-fabric |
+| How do I build a Power BI semantic model from SAP tables in Fabric? | https://krusgraph.com/docs/answers/how-do-i-build-a-power-bi-semantic-model-from-sap-tables-in-fabric |
+| How do I check my lakehouse relationships before building a report? | https://krusgraph.com/docs/answers/how-do-i-check-my-lakehouse-relationships-before-building-a-report |
+| How do I create a Fabric data agent from my tables? | https://krusgraph.com/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables |
+| What is a dry run in Krusgraph? | https://krusgraph.com/docs/answers/what-is-a-dry-run-in-krusgraph |
+| How do I give business users trustworthy numbers in Fabric? | https://krusgraph.com/docs/answers/how-do-i-give-business-users-trustworthy-numbers-in-fabric |
+| How do I find tables that should join but have no foreign keys? | https://krusgraph.com/docs/answers/how-do-i-find-tables-that-should-join-but-have-no-foreign-keys |
+| How do I keep a semantic model correct when the source changes? | https://krusgraph.com/docs/answers/how-do-i-keep-a-semantic-model-correct-when-the-source-changes |
+
+The seven added by DISC go live with the next deploy.
+
 ## 8. MCP Registry metadata
 
 `server.json` already carries the site's one-line description: "See how your tables connect: the rule behind every
@@ -270,23 +322,28 @@ mcp-publisher publish
 curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph"
 ```
 
-The last line should show 0.8.1 with `"isLatest":true` and the new description. One decision before it is still open
-([MCP-REGISTRY.md](MCP-REGISTRY.md)): whether the entry's remote stays `https://krusgraph.com/mcp` or becomes
-`https://krusgraph.com/mcp/connect`, the address that VS Code and other self-registering clients can sign in to.
+The last line should show 0.8.1 with `"isLatest":true` and the new description. The remote decision was made in round
+SE1 (29 November 2026): `server.json` names `https://krusgraph.com/mcp/connect`, the address VS Code and other
+self-registering clients sign in to ([INDEXING.md](INDEXING.md)). The version is already raised to 0.8.1 in
+`pyproject.toml`, `fabric_backend/__init__.py` and `server.json`. Read on 4 December 2026 (DISC): the registry lists
+0.6.0, 0.7.0 and 0.8.0, with 0.8.0 latest and still the old description and `/mcp`; 0.8.1 is not published, so no
+further version is needed before it. The Claude directory's step 1 keeps `https://krusgraph.com/mcp`, because that
+connector signs in with the client Anthropic holds.
 
 ## 9. Still open
 
 | Item | Owner | State |
 | --- | --- | --- |
-| E1 `start`: drop "help" and "what can you do" from the description | the round holding the chat cards (n227 holds `start`) | open: not released to this round |
+| E1 `start`: drop "help" and "what can you do" from the description | maintainer | open: still in the description on 4 December 2026. DISC left it, since it is the guided path's trigger and the server's instructions use the same words; a decision for Gustav before the Claude submission |
 | E2 `plan_backend`: drop "(n169)" | — | done before this round: the description already ends "and nothing is planned." |
-| E3 `domain_draft`: inputs and limits in the description | MCP tools and errors (open), but the tool listing's golden file `tests/golden/hosted_listing.json` is held by n227 | open: the text change moves that golden file |
-| E4 `dbt_schema`: drop the sentence on dbt Labs' dbt-mcp (optional) | as E3 | open, for the same reason |
+| E3 `domain_draft`: inputs and limits in the description | DISC | done 4 December 2026, with the golden file `tests/golden/hosted_listing.json`; since SM4 the tool is not in the default listing |
+| E4 `dbt_schema`: drop the sentence on dbt Labs' dbt-mcp (optional) | maintainer | open (optional); not in the default listing since SM4 |
 | Reviewer account as Contributor on a separate review workspace with the synthetic data (C-17, G-6) | founder | open |
 | The remaining creating calls run once on the demo workspace before step 8 (C-20) | founder | open |
 | ChatGPT sign-in tried in developer mode (G-3) | founder | open |
 | `deploy/SUBMISSION.md` answer 3 and `plugin/krusgraph` still use the old one-liner ("an explainable graph and a GraphQL API") | Docs and submission; the plugin | open; this pack's section 2 replaces answer 3 |
-| A tool text change needs a new registry version (R-4) | founder, at the next release | open |
+| A tool text change needs a new registry version (R-4) | founder, at the next release | not needed for tool texts: `server.json` holds no tool text, and clients read the tools from the server. 0.8.1 carries the new description and remote and waits to be published (section 8) |
+| Screenshots of section 6 | maintainer | open: `docs/directory/screenshots/` does not exist on 4 December 2026 |
 
 ## 10. The founder's steps, in order
 
@@ -304,3 +361,32 @@ The last line should show 0.8.1 with `"isLatest":true` and the new description. 
 7. Registry: at the next release, run the commands in section 8.
 8. Record each submission's date and status in `deploy/SUBMISSION.md`. A listing is not described as accepted anywhere
    until the directory says so.
+
+## 11. Gustav's steps (round DISC, 4 December 2026)
+
+Nothing below was done by the round. In this order, on the private laptop with the Krusmaster account:
+
+1. **GitHub two-factor, before 6 December 2026.** https://github.com/settings/security, **Enable two-factor
+   authentication**, follow the prompts, save the recovery codes outside the repository.
+2. **Deploy main**, so krusgraph.com serves the new Answers pages and `/mcp/server-card` says 0.8.1.
+3. **Registry: publish 0.8.1.** In a terminal at the repository root, the commands in [INDEXING.md](INDEXING.md),
+   "The founder's steps" (tag `v0.8.1`, `mcp-publisher login dns`, `validate`, `publish`). Then open
+   https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph and check that 0.8.1 shows
+   `"isLatest":true`, the `/mcp/connect` URL and the new description.
+4. **Ask GitHub to list it on github.com/mcp.** First open https://github.com/mcp?search=krusgraph: if Krusgraph is
+   there, stop. Otherwise search docs.github.com for "GitHub MCP Registry" and use a nomination route if one exists;
+   if none, send the email in [MCP-REGISTRY.md](MCP-REGISTRY.md), step 4, from the address of the GitHub account.
+5. **Claude Connectors Directory.** https://claude.ai/directory/manage, **Submit**, **MCP connector**, then the ten
+   steps with section 3 of this file; the text fields from section 2. Before step 8: the reviewer account and the test
+   runs of section 10, steps 2 and 3. Decide E1 (section 9) before step 2 syncs the tools.
+6. **Google Search Console.** https://search.google.com/search-console, **Add property**, **Domain**, type
+   `krusgraph.com`, **Continue**. Copy the `google-site-verification=…` TXT value, add it as a TXT record on the apex
+   (`@`) at the DNS provider next to the existing `v=MCPv1` record (keep that one), then click **Verify**. Then
+   **Sitemaps** in the left menu, enter `sitemap.xml`, **Submit**.
+7. **Bing Webmaster Tools.** https://www.bing.com/webmasters, sign in, **Add site** `https://krusgraph.com/` (or
+   **Import** from Google Search Console once step 6 is verified, which needs no token). With **Add site**, choose
+   **XML file** or **HTML Meta Tag**: both are already served (`/BingSiteAuth.xml` and the home page's
+   `msvalidate.01`, [INDEXING.md](INDEXING.md)), so click **Verify** only. Then **Sitemaps**, **Submit sitemap**,
+   `https://krusgraph.com/sitemap.xml`.
+8. Record each submission's date and state in `deploy/SUBMISSION.md`, as section 10 says. A listing is not described
+   as accepted anywhere until the directory says so.

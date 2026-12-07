@@ -58,7 +58,7 @@ defaults to a dry run.
 **Editor (53):** n166, n168, n171, n173 to n177, n179 to n181, n183 to n185, n189, n195, n197, n198, n201, n207,
 n209, n210, n213 to n216, n221 to n223, n225, n228, n229, n243, W11 to W14, F1, CSN2, CA1, WB2, WB4, WB10, WB11, WB14,
 UM1, FA1, CO1, MOD1, SM3, ED1, ED2, ED3.
-Look at: the Krusgraph Model item opens in Fabric from workload.krusgraph.com and the Model editor loads (ED1 to
+Look at: the Krusgraph item opens in Fabric from workload.krusgraph.com and the Model editor loads (ED1 to
 ED3). The workload's `Manifest` last changed on 17 November (W13, `dfe4e4a`): if the package in the tenant was uploaded
 before that, it must be built and uploaded again by hand (`docs/WORKLOAD-DEV.md`); the workflow never uploads it.
 
@@ -87,7 +87,7 @@ changes only the image and `KRUSGRAPH_BUILD`; changing any of these is a Cloud S
 2. Open `https://krusgraph.com/healthz`: it answers 200 with `src-bc278814ec357d5d` or a newer build.
 3. Open the site pages in the Site group above once (each answers 200).
 4. In Claude, against the demo workspace with synthetic data: the Engine and Chat checks above.
-5. In Fabric: open the Krusgraph Model item; if the uploaded workload package predates 17 November, rebuild and
+5. In Fabric: open the Krusgraph item; if the uploaded workload package predates 17 November, rebuild and
    upload it (`docs/WORKLOAD-DEV.md`).
 6. Record what ran, where and when in `docs/LIVE-TEST.md`.
 7. If a later deploy fails: read the issue the workflow opens and the job log's first red step. A token timeout in

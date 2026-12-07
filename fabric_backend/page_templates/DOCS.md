@@ -10,6 +10,36 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
+**Start here: pick your role**
+
+Three short ways into these docs. Read each list in order; each line says what the page gives you.
+
+**Business owner**
+
+1. [Business first](/docs/why/business-first): the business need, and who does what above and under the Fabric hood.
+2. [Business value](/docs/why/business-value): the flow from a business question to a number you can check.
+3. [The guided demo](/check?example=sample&guide=1): the path on a synthetic shop in your browser, with no account.
+4. [What you can ask](/docs/get-started/what-you-can-ask): one example question per tool, in the order a first session goes.
+5. [From question to decision](/docs/get-started/from-question-to-decision): one question followed from Claude to Power BI, with the status of each step.
+
+**IT or platform owner**
+
+1. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric): how Krusgraph for Fabric (public preview) reaches your tenant, and what your administrator does once.
+2. [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words): every call runs as the signed-in person, with that person's own Fabric rights.
+3. [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission the Entra app asks for, and what uses it.
+4. [Network hosts](/docs/krusgraph-for-fabric/network-hosts): the hosts to allow on port 443 when outbound traffic is filtered.
+5. [Security and data](/trust): what passes through, what is stored and where, and the gaps named as gaps.
+6. [Business continuity and disaster recovery]({{GITHUB}}/blob/main/docs/BCDR.md): the plan for the hosted service, written and not yet rehearsed.
+
+**Data engineer**
+
+1. [The short version](/docs/concepts/the-short-version): from your tables to a checked plan, a dry run, your yes and what was built.
+2. [How relationships are inferred](/docs/concepts/how-relationships-are-inferred): the named rules behind every key and link, and what is never guessed.
+3. [Review, check, then create](/docs/explore-and-check/review-check-then-create): read the plan, count it against the rows, then create after a dry run.
+4. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces): the API, views, semantic model, ontology and data agent from one plan.
+5. [Keep your review](/docs/explore-and-check/keep-your-review): the plan, your decisions and the checks as one file for your repository.
+6. [Tool reference](/docs/reference): each tool, what it reads, returns or changes, and its test status.
+
 {{WHICH_KRUSGRAPH}}
 
 <!-- figure:overview-film -->
@@ -169,6 +199,330 @@ numbers that are measured, keys and relationships found, missed and wrong on sch
 [the scores page](/scores). {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
 data agent it creates answers with Fabric's own model ([Where it runs](/docs/concepts/where-it-runs)).
 
+### Business value
+
+**A CFO wants a margin figure that holds up in the board meeting. A CEO wants to ask "which customers are we losing
+money on?" and get an answer that can be checked.** Neither of those is a technical question. They are business
+questions that happen to depend on whether a few hundred tables join the way everyone assumes.
+
+This page is laid out the way Microsoft documents its reference architectures: the picture, the steps in it, the parts,
+then where it is useful and what to weigh.
+
+<!-- figure:needs-hourglass -->
+Start from what the business needs. On top, ten needs, each with its status:
+
+- Ask in plain words in Microsoft 365 Copilot or a Teams chat, through a Fabric data agent: Microsoft's tool, not yet
+  tried with Krusgraph.
+- KPIs and reports in Power BI, on a semantic model built from the plan: built.
+- Forecasting, a notebook drafted for Fabric Data Science: draft.
+- Analysis, such as customer segments (RFM) and ABC/XYZ, and which analyses the data supports: draft.
+- Alerts by email or Teams with Fabric Activator, when a number crosses a line: Microsoft's tool, not yet tried. Krusgraph
+  itself never sends anything.
+- Data to another system through an API for GraphQL on the checked tables: built.
+- An app for the team on that API, for example with Lovable: draft.
+- Requests to answers, KPI requests matched to the data with what is missing: draft.
+- Meaning for agents, a Fabric IQ ontology of the business: built.
+- Data products people can find, OneLake catalog entries with the checks behind them: experimental.
+
+In the middle, a thin data layer: Krusgraph works directly on OneLake, reading your tables where they are, with your
+own permissions, and writing back into your workspace only what you approve. Below, the
+source systems, such as SAP, Monitor ERP, Business Central, Dynamics 365, Salesforce, your CRM, SQL Server, Excel and
+files, other ERP systems and REST APIs, landed with Fabric's own tools; Krusgraph setting this up is planned. The thin
+layer is the point: the needs above and the systems below keep changing, and the checked plan is what they share.
+<!-- /figure -->
+
+#### The business flow
+
+Who does what, from a need to an answer. The business owns the need, the requirement and the decision; Krusgraph does
+the checking in between.
+
+<!-- figure:business-flow -->
+Three lanes: the business, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+
+1. **Need.** A question that matters to the business, asked by the person who owns the answer: "Why did margin per
+   customer fall in Q3?" You have a question worth answering.
+2. **Requirement.** The KPI in plain words: what it means, who owns it and which number it must match, for example
+   margin per customer and month, owned by the CFO, matching the ledger. You have a KPI with an owner.
+3. **Check against the data.** Krusgraph matches each KPI to tables, as answerable, a trap or missing, and counts the
+   keys and links on your rows: the actual delivery date is not loaded yet, and one link would double revenue. You
+   have a list of what holds and what is missing. Matching KPI requests to tables is a draft today; counting keys and
+   links is built.
+4. **Decision.** The owner reads the dry run and says yes to names, gaps and what gets built. You have a decision on
+   record.
+5. **Build.** The semantic model, report, ontology and data agent are created from the checked plan in your
+   workspace. The semantic model, report and ontology are created live on synthetic data; the data agent is
+   experimental.
+6. **Answers.** In Power BI, Copilot or Teams, each number traced back to its tables and the check behind it. You have
+   a number you can defend. Asking through Copilot or Teams has not yet been tried with Krusgraph.
+7. **Watch.** A drift monitor notebook re-counts keys and links, so a change shows up before the board meeting does.
+   It is created live on synthetic data, with its schedule off until you turn it on. New questions start the next
+   round.
+<!-- /figure -->
+
+#### Architecture
+
+<!-- figure:value-flow -->
+1. Your tables from SAP, your ERP and your CRM, landed in Fabric by Business Process Solutions, mirroring or your own
+   pipelines.
+2. Krusgraph makes a checked plan: keys and links proposed by rule and counted on your rows. A person accepts or
+   rejects each one, and every link keeps its rule, its count and who said yes.
+3. One model of the business is built from that plan: a semantic model and an ontology, created live on synthetic
+   data, and a data agent, which is experimental.
+4. People ask where they already work: Power BI reports, Microsoft 365 Copilot, agents built in Copilot Studio, and
+   Joule through them. Copilot Studio and Joule have not yet been tried with Krusgraph.
+5. The question from the CFO, CIO or CEO, answered with a number and the way back to where it comes from.
+
+The gap Krusgraph fills is between landed tables and the model everyone asks. Krusgraph does not decide what a KPI
+means; your finance team does.
+<!-- /figure -->
+
+#### Dataflow
+
+The second picture shows everything Krusgraph can build in Fabric from one plan, with each item's status.
+
+<!-- figure:fabric-items -->
+1. The tables land in Fabric through tools that are not Krusgraph: Business Process Solutions for SAP, mirroring, a
+   designed route from Monitor ERP, or your own pipelines.
+2. Krusgraph reads them with your own sign-in and permissions and makes one checked plan: keys and links proposed by
+   rule, counted on your rows, each accepted or rejected by a person.
+3. From the plan, each after a dry run and your yes: clean data (silver notebook, gold views, pipeline and drift
+   monitor, created live on synthetic data; T-SQL views, experimental), meaning (semantic model and ontology, created
+   live on synthetic data; catalog entries, experimental) and use (Power BI report and API for GraphQL, created live on
+   synthetic data; data agent, experimental; App, preview in Krusgraph for Fabric only).
+4. The items are used in Power BI and your own apps. Microsoft 365 Copilot and Copilot Studio agents have not yet been
+   tried with Krusgraph, Joule through Copilot Studio is not verified, and Measure Killer has not yet been run on a
+   model Krusgraph created.
+
+The gaps Krusgraph fills: (A) how the landed tables relate, checked on the rows, before anything is built on them; (B)
+one plan for every item, so the model, the ontology and the agent agree on the keys and links; (C) a record of every
+decision, the rule, the count and the yes, as a file in your own repository.
+<!-- /figure -->
+
+#### Components
+
+- **Microsoft Fabric** holds the tables and the items, in your tenant and on your capacity.
+- **Business Process Solutions, mirroring or your own pipelines** land the data. They are not Krusgraph.
+- **Krusgraph** works out how the tables relate, counts it on the rows and builds the items you approve
+  ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)).
+- **Power BI, Microsoft 365 Copilot, Copilot Studio and Joule** are where people read and ask. They are Microsoft's and
+  SAP's products, each as its own documentation describes it.
+
+#### Scenario details
+
+Most of the effort in a KPI is not the formula. It is the joins under it. An order joined to its order lines repeats
+the freight on every line, so a three-line order shows its freight three times
+([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)). A customer number in the CRM
+that matches nothing in SAP drops quietly out of a sum. Nobody sees either in the report. They see a number that is a
+bit off, and then they stop trusting the next one.
+
+Krusgraph does that part before the report exists: it proposes the keys and links, counts them on your rows, and shows
+what would go wrong as a count. A person decides. Everything built afterwards, the model, the ontology, the data
+agent, stands on the same decisions, so the report and the assistant's answer are meant to agree.
+
+#### Potential use cases
+
+- **A KPI the CFO can defend.** Gross margin per customer, with each join under it counted on the rows and the record
+  of who approved it. For finance and controlling.
+- **One customer across SAP and the CRM.** Customers matched across systems and counted, so sales and finance look at
+  one list instead of two that do not add up ([Match records across systems](/docs/explore-and-check/match-records-across-systems)).
+  For sales and finance.
+- **Questions in Copilot that stand on checked data.** A data agent built from the same plan as the reports, so a
+  question in an assistant and a figure in a report use the same links. The data agent is experimental, and the route
+  from Copilot Studio and Joule is not yet tried ([Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)).
+  For the CIO and the people who ask.
+- **From a lakehouse to a data product.** A semantic model, a report, an ontology and the pipeline under them, built
+  from one approved plan instead of one item at a time by hand ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+  For the data team.
+
+The examples are run on synthetic data. We have no customer measurements yet, so this page claims no saving and no
+speed.
+
+#### Considerations
+
+- **Where the data stays.** Krusgraph reads with your own sign-in and permissions. The rows stay in your Fabric; the
+  checks return counts ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+- **Control.** Nothing is created before a dry run and your yes, and no Krusgraph tool deletes an item.
+- **Traceability.** Each key and link keeps its rule and its count, and the review can be kept as a file in your own
+  repository ([Keep your review](/docs/explore-and-check/keep-your-review)).
+- **Capacity.** The checks and the built items run on your Fabric capacity, as any query or notebook does.
+- **What it does not do.** Krusgraph does not define your KPIs, does not replace the tools that land the data, and does
+  not answer questions itself: Fabric's data agent or your assistant does.
+
+#### Status
+
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- The statuses in the pictures are those in the [tool table](/docs/reference/tools) on 4 December 2026.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Power BI, Microsoft 365 Copilot and Copilot Studio are trademarks of the Microsoft group of companies. SAP and
+Joule are trademarks or registered trademarks of SAP SE in Germany and other countries.*
+
+### Business first
+
+**Start from what the business needs, and let the Fabric work happen under the hood.** A finance controller, a sales
+manager or a plant manager should not have to learn lakehouses, keys, joins and semantic models to get a number they
+can stand behind. They know the question, what the answer means and what they will do with it. The rest is
+mechanics, and mechanics can be done by rules and shown as counts. New to these words? The [Glossary](/docs/reference/glossary) explains them in plain words.
+
+<!-- figure:business-first-helpers -->
+Onto finds and maps the tables. Thinker counts every key and link on your rows. Builder builds, always after your yes.
+<!-- /figure -->
+
+#### The business need, in short
+
+- **One number everyone trusts.** The margin in the board report, in the sales team's report and in an assistant's
+  answer should agree, because they stand on the same checked links.
+- **Ask in your own words.** The question comes first, not the table names.
+- **See why a number is what it is.** Each figure with the way back to its tables, the rule behind each join and the
+  count that checked it.
+- **Stay in control.** Nothing is built or changed without a yes from the person who owns the answer.
+- **Keep it right as the business changes.** A new region, a new system or a changed field shows up as a difference,
+  not as a quietly wrong report.
+
+**What we are working toward:** people who are not technical owning and looking after their own data, and making
+decisions on numbers that have been checked. Krusgraph's part is to take the complexity under the Fabric hood off
+their hands and to show what it did in plain words. Today a platform owner is still needed for parts of it; this page
+says which ([What it takes today](#what-it-takes-today)).
+
+#### In three pictures
+
+The short version, for anyone who is not technical. The detailed sketches follow further down.
+
+<!-- figure:business-first-simple-hood -->
+**You ask, say yes and decide. The rest is done for you.** What you do: 1. ask, in your own words ("Which customers
+are we losing money on?"); 2. say yes, after reading what will be built and what it stands on, because nothing is
+built before your yes; 3. decide, with every number traceable to where it comes from. Done for you under the Fabric
+hood, before your yes: find the tables, check every link on your rows, catch the traps that would make a number
+wrong. After your yes: build the report, model and data agent, then read them back and compare them with the dry run.
+<!-- /figure -->
+
+<!-- figure:business-first-simple-owners -->
+**Who does what: you own the answer.** You, the business owner: the question, what each KPI means, yes or no to what
+is built, the decision, and asking again when the business changes. Your IT, once: consent to Krusgraph's sign-in, a
+workspace on a Fabric capacity, and the data brought into OneLake (Krusgraph bringing it in is planned). Krusgraph:
+finds and maps the tables, counts keys and links on the rows, builds after your yes, and re-counts each night when you
+turn it on, showing each step in plain words with its rule and its count.
+<!-- /figure -->
+
+<!-- figure:business-first-simple-trace -->
+**Every number can be followed back.** From the decision to your data, in seven steps: the decision, the number in
+the report, the meaning of the KPI, the model, the checked links with their rule and count, the yes kept as a file,
+and the rows in your Fabric where the counts were taken.
+<!-- /figure -->
+
+#### Above and under the Fabric hood
+
+What the business person sees is three things: a question, a yes and an answer. Under the hood are the table and
+column names, the keys, the joins and their traps, the semantic model, the ontology, the notebooks and the calls to
+Fabric that build them. Krusgraph does that part by fixed rules, counts it on the rows, and shows the result as a dry
+run before anything is built.
+
+<!-- figure:business-first-hood -->
+Three lanes: above the hood (the business), under the Fabric hood (Krusgraph) and Microsoft Fabric. Seven steps:
+
+1. **Ask.** Say what you need to know, in your own words: "Which customers are we losing money on?" You have a need
+   in plain words.
+2. **Find the tables.** Krusgraph reads the table and column names in your lakehouse, with your own sign-in: orders,
+   order lines, customers, invoices. Matching a question in plain words to tables is a draft for SAP order-to-cash;
+   finding the tables of a source and planning on them is built.
+3. **Link and count.** Keys and links proposed by fixed rules and counted on the rows: 0 order lines without an order.
+   Built.
+4. **Catch the traps.** What would make a number wrong is named before anything is built: freight that repeats on
+   every order line, a field that is not loaded, a link that points at nothing. Built for doubled totals and links;
+   naming a missing field is a draft.
+5. **Say yes.** The owner reads what will be built and what it stands on. Nothing is created before the yes. You have
+   a decision on record.
+6. **Build and check.** Semantic model, report and data agent built from the checked plan in your workspace, then read
+   back and compared with the dry run. Created live on synthetic data; the data agent is experimental.
+7. **Decide.** In Power BI, each number comes with the way back to its tables, rules and counts. You have a decision
+   on checked numbers.
+<!-- /figure -->
+
+#### Who owns what
+
+The business owns the need, the meaning of each KPI and every decision about what is built. The platform owner sets
+things up once. Krusgraph does the mechanics in between and shows them.
+
+<!-- figure:business-first-owners -->
+Four lanes: the business owner, the platform owner, Krusgraph and Microsoft Fabric. Seven steps:
+
+1. **Set up once.** The platform owner consents to Krusgraph's sign-in for the tenant and gives a workspace on a
+   Fabric capacity.
+2. **Land the data.** The platform owner brings the source systems into a lakehouse in OneLake with mirroring, a Copy
+   job or Business Process Solutions. Krusgraph doing this is planned.
+3. **Own the meaning.** The business owner writes what each KPI means, who owns it and which number it must match:
+   margin per customer and month, matching the ledger.
+4. **Do the mechanics.** Krusgraph plans, counts, drafts and builds, and shows each step in plain words with its rule
+   and its count: 6 of 6 keys unique, one link that would double revenue.
+5. **Decide what is built.** The business owner says yes or no to each name, each gap and each item, after the dry
+   run. Control stays with the business.
+6. **Keep it in Fabric.** The semantic model, the ontology and a drift monitor notebook are ordinary items in your
+   workspace. The drift monitor re-counts the keys and links once you turn its schedule on; it is created live on
+   synthetic data, with the schedule off.
+7. **Look after it.** The business owner asks again when the business changes, and the next round begins from the
+   same checked plan. The business owns and manages its data.
+<!-- /figure -->
+
+#### A decision you can trace
+
+A validated decision is one you can follow back. Read this sketch from the decision down: each step keeps what the
+one before it stands on.
+
+<!-- figure:business-first-trace -->
+Three lanes: the business, Krusgraph's record and Microsoft Fabric. Seven steps, from the decision to the rows:
+
+1. **The decision.** What the business chose to do, and the number it rested on: review terms with the four customers
+   below zero margin.
+2. **The number.** The figure in the Power BI report: customer 1042, margin −3.1 %.
+3. **The meaning.** The KPI as its owner wrote it, with the number it must match.
+4. **The model.** The semantic model measure and the relationships it uses, built from the checked plan.
+5. **The links.** Each link with the rule that found it and the count that checked it: rule R1, 0 of 48,210 invoice
+   lines without an invoice.
+6. **The yes.** Each link and gap accepted or rejected, with its reason, kept as a review file in your own repository
+   ([Keep your review](/docs/explore-and-check/keep-your-review)).
+7. **The rows.** Your lakehouse tables in OneLake, where the counts were taken. The rows stay in your Fabric; the
+   checks return counts.
+
+Following a number back is done today by reading these records; there is no single button for it yet. The examples
+use synthetic data.
+<!-- /figure -->
+
+#### What it takes today
+
+- **The data in Fabric.** Krusgraph reads tables that have landed in a lakehouse, warehouse or SQL database. Landing
+  them is done with Fabric's own tools ([Intent-driven design](/docs/concepts/intent-driven-design#on-the-roadmap)).
+- **A one-time setup.** An administrator consents to Krusgraph's sign-in for the tenant. Viewer on the workspace is
+  enough to read and plan; Contributor is needed to build
+  ([Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words)).
+- **A place to ask.** The Krusgraph item in Fabric, or an AI assistant that connects to the Krusgraph MCP server, such
+  as Claude ([Connect](/docs/get-started/connect)). In an assistant, typing "start" opens a guided path: one step at a
+  time, each explained in plain words. Krusgraph for Fabric is in public preview and is published to an organisation's
+  tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- **Someone who owns the answer.** Krusgraph does not decide what a KPI means; the business does.
+
+We have no measurements yet of how people without a technical background get on with it, so this page claims no
+saving and no speed.
+
+#### Automated today, and what is still to come
+
+| The work under the hood | State |
+| --- | --- |
+| Reading table and column names with your sign-in | Works today |
+| Proposing keys and links by rule, and counting them on the rows | Works today |
+| Naming doubled totals and links that point at nothing | Works today |
+| Matching a KPI in plain words to tables, and naming a missing field | Draft, SAP order-to-cash |
+| A dry run, then building after your yes | Works today, created live on synthetic data; the data agent is experimental |
+| Reading back what was built and comparing it with the dry run | Works today |
+| Re-counting keys and links each night | Drift monitor created live on synthetic data, schedule off by default |
+| Bringing data in from the source systems | Planned, designed, no date |
+| SAP Joule naming the process and the schemas behind a KPI | Planned, not tried, no date |
+| Fixing safe changes on its own | Direction ([Vision](/docs/why/vision)) |
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, OneLake and Power BI are trademarks of the Microsoft group of companies. SAP and Joule are trademarks or
+registered trademarks of SAP SE in Germany and other countries.*
+
 ### Vision
 
 <!-- figure:vision-films -->
@@ -240,6 +594,39 @@ Onto drew it on the whiteboard: one sign-in, one approval, and a sensible defaul
 - **Experiment:** tries an idea in a sandbox. A person promotes it, or it stays there.
 
 **What is never a helper.** The compiler, which turns a plan into Fabric items, and the approver are not agents. So the same plan gives the same result every time.
+
+#### Portability: no lock-in to one platform
+
+**Status: direction. Planned, not built yet, no date.**
+
+What you work out with {{PRODUCT}} should not tie you to one platform. The direction: export the ontology and the data
+product in open formats, each carrying the rule behind every key and link and the rows that were counted, as a receipt,
+and make it possible to share the data with others. It is meant for three readers: someone who wants to be able to
+leave Fabric, someone who shares data with another organisation, and someone who wants to avoid lock-in from the start.
+
+**What exists today**
+
+- The plan as Apache Ossie YAML, and Ossie YAML read back as candidates: a library and command line
+  ([Ossie in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/OSSIE.md)).
+- `ontology_draft`: the ontology as an OWL file in Turtle (the library also writes RDF/XML).
+- A data contract in the Open Data Contract Standard (ODCS), from what `validate_plan` counted: a library function
+  ([data contract in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/DATA-CONTRACT.md)).
+- `dbt_schema` (dbt sources and tests), `export_item_definitions` (Fabric's Git format) and the API for GraphQL that
+  `create_backend` builds.
+- A converter for Fabric semantic views to and from Ossie, prepared in the repository for the Apache converters
+  project (`contrib/ossie-converters`, not submitted).
+
+**What is planned**
+
+- A library with a command line, next to the Ossie export, and no new MCP tools. It writes a data product description
+  in the Open Data Product Standard (ODPS) on top of the ODCS contract, and an Ossie ontology with the rule and the
+  counted rows as annotations. From that file, Apache Ossie's own converters write OWL, SHACL and LinkML. Everything would
+  be a draft and a dry run, the same for the same plan, and tested on the synthetic shop sample.
+- Later, and only after a separate decision: exports or shares that are actually created, with the signed-in user's
+  own permissions. Until then, the plan is a checklist of the steps, and nothing is shared.
+
+A format that changes upstream changes with it: Ossie is an unreleased draft, so the exports would name the version
+they were tested against. {{PRODUCT}} is independent and not affiliated with the Apache Software Foundation.
 
 #### What Krusgraph builds in your Fabric
 
@@ -322,6 +709,14 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026).
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
+Planning to use Krusgraph from Microsoft Copilot Studio or SAP Joule? [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
+says what Microsoft documents, what is planned and what is tested.
+
+{{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-keys-and-joins -->
+See how your lakehouse tables connect, 43 seconds: Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows. [Film](/static/media/krusgraph-tutorial-keys-and-joins.mp4) · [Captions](/static/media/krusgraph-tutorial-keys-and-joins.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+The other tutorials, one per thing to build, are on [Videos](/docs/get-started/videos).{{/IF}}
 {{#IF CLIENT_REGISTRATION}}
 ### Other MCP clients
 
@@ -348,6 +743,211 @@ The approval page and Microsoft's sign-in open in your own browser. A web filter
 The browser then says the site "uses an unsupported protocol". Sign in from another network, or ask IT to allow
 {{DOMAIN}}.
 {{/IF}}
+### Copilot Studio, Joule and Krusgraph
+
+**Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?** Here is the route through an agent built in
+Copilot Studio, step by step, with the status of each step.
+
+Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
+route from Joule to Krusgraph. To connect a client that is tested today, see [Connect](/docs/get-started/connect).
+
+<!-- figure:cj-film -->
+Film: [Copilot Studio, Joule and Krusgraph](/static/media/krusgraph-cj-route.mp4), about 105 seconds, with drawn screens.
+Made with AI.
+<!-- /figure -->
+
+#### Two routes from one question
+
+A question asked in Microsoft 365 Copilot, Teams or Joule takes one of two routes. Live questions about what is
+happening in SAP right now go to SAP through Joule. Questions about why, over time and across SAP and other systems
+run on SAP data that is already in OneLake. That second route is where Krusgraph works, so the Joule and Microsoft 365
+Copilot integration is not needed for it.
+
+<!-- figure:assistant-business-flow -->
+One question, asked in Microsoft 365 Copilot, Teams or SAP Joule, takes one of two routes.
+
+1. **Live in SAP**, for example "Has order 4711 left the warehouse?" A Joule agent answers from the live SAP system.
+   Agents reach each other over Agent2Agent (A2A), and SAP's MCP gateway offers SAP APIs as tools. This is SAP's and
+   Microsoft's route, not Krusgraph's. SAP's own pages differ on how far it is available: its reference architecture
+   says the agent gateway is not yet released for everyone and works in one direction, outbound, only.
+2. **Analysis in OneLake**, for example "Why did margin per customer fall in Q3?" A Fabric data agent or Power BI
+   answers from a semantic model and an ontology. Krusgraph built them from a checked plan: keys and links between SAP
+   and the other systems, counted on the rows. The SAP data was landed in OneLake by Business Process Solutions or
+   mirroring, next to the CRM and other sources. Krusgraph's check and build are tested end to end with other MCP
+   clients on synthetic data.
+
+**Planned: Joule as the first step of intent-driven design.** Between the two routes, the sketch shows a planned piece:
+Joule names the business process behind a request, the integration candidates and their schemas, and Krusgraph plans
+how those tables land in the lakehouse and checks them there. Not built and not tried; see
+[Intent-driven design](/docs/concepts/intent-driven-design#on-the-roadmap).
+
+Asking the analysis route from Joule itself meets the gap described below.
+<!-- /figure -->
+
+#### The route, step by step
+
+<!-- figure:cj-architecture -->
+Joule, on the SAP side, and Microsoft 365 Copilot talk to each other. An agent built in Copilot Studio connects to the
+Krusgraph MCP server, the bridge, and Krusgraph works in Microsoft Fabric with each user's own sign-in. The step from
+the Joule and Copilot integration to an agent built in Copilot Studio is the gap: Microsoft Learn says such agents are
+not routed through that integration.
+<!-- /figure -->
+
+| Step | Status |
+| --- | --- |
+| Joule and Microsoft 365 Copilot talk to each other | Available: a managed integration of SAP and Microsoft, described on Microsoft Learn |
+| From that integration to an agent built in Copilot Studio | **The gap.** Microsoft Learn says agents built in Copilot Studio aren't routed through that integration |
+| Joule and Copilot Studio agents over Agent2Agent (A2A) | Not confirmed. A Microsoft page in German says an A2A integration on the SAP side is being tested with selected customers |
+| Copilot Studio agent to the Krusgraph MCP server | Supported by Copilot Studio, on Microsoft Learn. Not yet tried with Krusgraph |
+| Krusgraph to Microsoft Fabric | What Krusgraph does: tested end to end with other MCP clients |
+| What Joule reads on the SAP side | SAP's description, not verified by us |
+
+#### Joule and Microsoft 365 Copilot
+
+Microsoft Learn: "SAP Joule and Microsoft Copilot provide a bidirectional integration." Users can ask Joule from within
+Microsoft Copilot and Microsoft Teams, and Joule can use Microsoft 365 context. Learn calls it "a managed SAP and
+Microsoft feature"
+([SAP Joule and Microsoft Copilot integration](https://learn.microsoft.com/en-us/azure/sap/microsoft-ai/joule/joule-copilot-overview)).
+
+How Joule reads SAP data is SAP's to describe. We have not verified it, and this page does not describe what SAP
+documents for Joule.
+
+#### The gap: agents built in Copilot Studio
+
+The same Learn page says the integration "doesn't extend to custom-built agents (for example, agents built in Copilot
+Studio)", and: "Custom skills or agents built in Copilot Studio aren't routed through this integration."
+
+So the managed integration does not carry a request between Joule and an agent built in Copilot Studio, and so not
+on to Krusgraph. That is the gap in the route.
+
+#### Agent2Agent between Joule and Copilot Studio agents
+
+On the Copilot Studio side, Microsoft Learn says: "You can connect your custom agent to another agent that supports the
+A2A protocol."
+([Connect to an agent over the Agent2Agent (A2A) protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-agent-agent-to-agent)).
+
+On the SAP side we have only one source, a Microsoft page in German (Microsoft TechWiese, 29 October 2026). It lists an
+SAP Agent Gateway integration based on the Agent2Agent protocol as "derzeit mit ausgewählten Kunden getestet", that is,
+being tested with selected customers
+([SAP on Azure: Neuerungen zur SAP TechEd 2026](https://www.microsoft.com/de-de/techwiese/news/sap-on-azure-neuerungen-zur-sap-teched-2026-fuer-ki-integration-sicherheit-und-betrieb.aspx)).
+We have not seen it confirmed as released, and we have not verified that it links Joule to Copilot Studio agents.
+
+#### Copilot Studio and the Krusgraph MCP server
+
+Microsoft Learn, read on 3 December 2026, describes how an agent built in Copilot Studio connects to an MCP server that
+already runs somewhere else:
+
+- **Connecting a server.** "If you already set up a Model Context Protocol (MCP) server, you can connect the MCP server
+  to your agent." The recommended way is the MCP onboarding wizard on the agent's Tools page, with the server's name,
+  a description and its URL.
+- **Transport.** "Copilot Studio supports the Streamable transport type." Learn adds that SSE is no longer supported
+  for MCP.
+- **Sign-in per user.** The choices are none, an API key or OAuth 2.0. "OAuth 2.0 lets individual users authenticate
+  with the server and grant permissions to your application (agent) without sharing their credentials."
+- **Tools, not prompts.** "Copilot Studio currently supports MCP tools and resources." MCP prompts are not among them.
+  Krusgraph's guided start is also a tool, so an agent could still use it.
+- **Generative orchestration.** "You must turn on generative orchestration to use MCP."
+- **Data policies.** Access to MCP servers goes through Power Platform connectors, so a data policy that regulates
+  those connectors also regulates the MCP server and its tools.
+
+Sources on Microsoft Learn:
+[Connect your agent to an existing Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent),
+[Extend your agent with Model Context Protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp)
+and [Troubleshooting Model Context Protocol (MCP) integration](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting).
+
+<!-- figure:cj-request -->
+1. A user asks in SAP Joule or Microsoft 365 Copilot.
+2. The request reaches an agent built in Copilot Studio. Not confirmed for this route: Microsoft Learn says agents
+   built in Copilot Studio aren't routed through the Joule integration, and A2A is not confirmed.
+3. The agent calls the Krusgraph MCP server over MCP, with Streamable transport and OAuth 2.0: the user signs in with
+   their own Microsoft account. Supported by Copilot Studio, not yet tried with Krusgraph.
+4. Krusgraph reads the tables in Microsoft Fabric with that user's own permissions: it plans the keys and links by
+   rule, counts them on the rows and shows a dry run.
+5. Only after the user has seen the dry run and said yes, Krusgraph creates the items approved in the user's Fabric
+   workspace: notebooks and a pipeline, a semantic model, a report, a data agent and the others. Nothing is deleted;
+   an item of the same name is updated in place.
+6. The answer goes back the same way.
+<!-- /figure -->
+
+**Not yet tried end to end.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
+what Learn describes: an agent with generative orchestration on, Krusgraph added as an MCP server with the connect
+address from [Connect](/docs/get-started/connect), and OAuth 2.0 so that each user signs in with their own Microsoft
+account. Krusgraph lets a client register itself and shows its own approval page before Microsoft's sign-in; how
+Copilot Studio's registration goes through that is part of the test.
+
+Learn lists known issues that could affect Krusgraph's tools. The test will check each of them:
+
+- **Reference-type inputs.** "Tools with reference type inputs in the schema are filtered from the list of available
+  tools for MCP server." The test checks that every Krusgraph tool appears in the agent.
+- **Fields with several types.** The input schema "is truncated when a type in a tool definition is an array of
+  multiple types instead of a single type." The test checks that each tool's inputs arrive whole.
+- **Enums.** "Tools with enum type inputs in the schema are interpreted as string instead of enum." The test checks that
+  a choice from a fixed list still reaches Krusgraph as one of its values.
+- **Long results.** "A large MCP tool result is shortened or causes a token-limit error because it exceeds the model's
+  context window." The test checks that a long answer, such as a plan over many tables, comes back whole.
+
+#### Krusgraph and Microsoft Fabric
+
+Krusgraph is the bridge: an MCP server for Microsoft Fabric. An assistant connected to it can ask it to:
+
+- **Propose keys and links by rule.** Krusgraph reads the tables in a lakehouse, warehouse or mirrored database and
+  proposes how they relate. Each key and link carries the rule that produced it. For SAP tables the rule comes from its
+  SAP pack, a list of known SAP keys and links ([SAP on Fabric](/docs/concepts/sap-on-fabric)). A column whose meaning
+  is unclear is reported, not guessed.
+- **Count them on the rows.** Every key and link is counted against your rows. A key that is not unique, or a link with
+  rows that match nothing, shows with its count
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Build what you approve.** After a dry run and your yes, it creates silver and gold notebooks, a check notebook and a
+  data pipeline that runs them in that order and stops on a failed check. It does not run or schedule the pipeline.
+  From the same plan it can also create a semantic model, a Power BI report, a Fabric IQ ontology, an API for GraphQL
+  and a data agent, each after a dry run
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)). A last step reads back what was
+  built and compares it with the dry run.
+
+Every call runs with your own Microsoft sign-in and your own Fabric permissions.
+
+#### Sign-in and permissions
+
+Several layers decide what an agent can do through Krusgraph. Your organisation, the agent's author and the user
+control most of them; Krusgraph's code and its operator control the rest.
+
+<!-- figure:cj-layers -->
+1. Your Microsoft Entra sign-in: your Entra admin decides who can sign in.
+2. Copilot Studio's MCP connection: the agent's author chooses OAuth 2.0, so each user signs in.
+3. Power Platform data policies: your Power Platform admin decides whether agents may use the connector.
+4. Krusgraph acts as the user, with delegated permissions only.
+5. Fabric workspace roles and item permissions: the workspace owner decides what the user can read and change.
+6. Consent for creating: your Entra admin grants the permissions a create needs.
+7. Dry run, then the user's yes: nothing is created before it; the MCP tools never delete.
+8. Columns that look like personal data are masked in sample rows unless the user asks for them.
+9. What the Krusgraph server keeps: it runs in Azure, Sweden Central, and stores no table contents.
+<!-- /figure -->
+
+| Layer | Who controls it | What it decides | Source |
+| --- | --- | --- | --- |
+| Your Microsoft Entra sign-in | Your Entra admin | Who can sign in. Conditional Access policies apply to sign-ins: "if a user wants to access a resource, then they must complete an action". With Krusgraph, Conditional Access is not tested yet. Removing the admin consent for the Krusgraph app stops new tokens. | [Conditional Access overview](https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview) (Learn); [Trust](/trust) |
+| Copilot Studio's MCP connection | The agent's author | None, API key or OAuth 2.0. Choose OAuth 2.0: "OAuth 2.0 lets individual users authenticate with the server", so Krusgraph works with each user's own permissions. | [Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) (Learn) |
+| Power Platform data policies | Your Power Platform admin | Access to MCP servers goes through Power Platform connectors, so a data policy over those connectors also covers the MCP server and its tools. | [The same Learn page](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) |
+| Krusgraph acts as the user | Krusgraph's code | Delegated permissions only: every call runs on behalf of the signed-in user, with no application permissions. Each token is checked for signature, expiry, audience, issuer and tenant. | [Trust](/trust); [What it accesses](/docs/hosting-and-permissions/what-it-accesses) |
+| Fabric workspace roles and item permissions | The workspace owner | What the user, and so Krusgraph, can read and change. Viewer is enough to read and plan; Contributor is needed to create. | [First-time errors](/docs/get-started/first-time-errors) |
+| Consent for creating | Your Entra admin | A create that needs a permission not yet granted answers "consent" and names the scope. The dry run still works. | [First-time errors](/docs/get-started/first-time-errors) |
+| Dry run, then the user's yes | The user | Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete; an item of the same name is updated in place. | [Review, check, then create](/docs/explore-and-check/review-check-then-create) |
+| Columns that look like personal data | Krusgraph's rules | Masked in sample rows unless the user asks for them. | [Tools](/docs/reference/tools) |
+| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude, Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} No table contents are stored. | [Trust](/trust) |
+
+#### Status
+
+- Tested: the Krusgraph MCP server, end to end with Claude and with the other clients that
+  [the clients and their status](/docs/reference/overview-tools-functions-and-clients) marks as tested.
+- We have not yet tried Copilot Studio as a client of Krusgraph.
+- A test with Copilot Studio is planned. When it has run, this page will say what it showed.
+- We have not verified a route from Joule to Krusgraph.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Microsoft 365 Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power Platform, Power BI and Fabric
+IQ are trademarks of the Microsoft group of companies. SAP and Joule are trademarks or registered trademarks of SAP SE
+in Germany and other countries.*
+
 ### What you can ask
 
 Here is one example per tool. They are in the order a first session usually goes (list, plan, look at rows if needed, check, create, describe, query).
@@ -376,6 +976,103 @@ Here is one example per tool. They are in the order a first session usually goes
 4. *"Which columns look like they should point at another table but are in no relationship?"* (`suggest_relationships`)
 5. *"Write the data dictionary for schema shop."* (`data_dictionary`; `dbt_schema` when the team tests with dbt)
 
+### From question to decision
+
+**One business question, followed from Claude to a number in Power BI and back to the rows.** The question is
+*"Which customers are we losing money on?"*, the one on [Business value](/docs/why/business-value). The data is the
+synthetic shop sample: seven tables (customers, categories, products, addresses, orders, order_items and audit_log)
+and no real names. Each step gives its status in the words of the [tool table](/docs/reference/tools).
+
+The honest end first. The shop records what it sells (a quantity on each order line and a list price on each product),
+not what it pays for what it sells. So {{PRODUCT}} can make "how much did each customer buy?" a number you can check,
+but "losing money" needs a purchase price the shop does not have, and {{PRODUCT}} does not guess one.
+
+#### 1. Ask in Claude
+
+[Connect](/docs/get-started/connect) {{PRODUCT}} and type `start Krusgraph`. With no Fabric data of your own, type
+*Show me on the synthetic shop sample* (`start` with `sample=true`). {{PRODUCT}} does not answer the question in one
+call: it first makes sure the tables behind it join the way the answer assumes. On the sample, no Fabric is read and
+nothing is created.
+
+*Status:* `start` is experimental; its five steps ran live on 26 November 2026.
+
+#### 2. Your data: the workspace, the source and the schema
+
+On your own data, `start` lists the workspaces you can see, then the lakehouses, warehouses and mirrored databases,
+then the schemas with their table counts. On the sample this step is skipped.
+
+*Status:* reads only. `list_workspaces` and `list_sources` are available.
+
+#### 3. Check: the map, the rows and the totals that double
+
+- **The map.** 7 tables, 6 with a key, 6 relationships. Each relationship comes from rule R1 (the column is named
+  after the table it points at). `audit_log` has no key and is reported, not given one.
+- **The rows.** Counted on the sample's 232 rows: 6 of 6 keys unique, 6 of 6 relationships hold, 0 orphans.
+- **The totals that double.** There are 134 order_items rows over 60 orders. `products.list_price` summed over the
+  joined order lines gives 22 610.90; once per product it is 1 666.60 (about 13.6x). For the question, what a customer
+  bought is quantity × list price on each line, summed per customer, not a sum of the list price column after the join.
+
+*Status:* `plan_backend` and `validate_plan` are available. More: [How relationships are inferred](/docs/concepts/how-relationships-are-inferred),
+[Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
+
+#### 4. Decide: what needs a person
+
+`orders.ship_to_id` is named after no table, so no naming rule linked it. The check counted it: 60 of 60 values are
+found in `addresses.address_id`, and the next candidate, `customers`, has 35 of 60. You accept or reject the link;
+{{PRODUCT}} does not decide it. For this question the customer is `orders.customer_id`; `ship_to_id` is where an order
+went.
+
+*Status:* `review_plan` is available and keeps each decision with its reason as a file; reading the file back is
+unit-tested only. More: [Keep your review](/docs/explore-and-check/keep-your-review).
+
+#### 5. Dry run: what would be built
+
+The dry run names what it would build and creates nothing: `shop_pipeline` (silver and gold notebooks and a pipeline
+that runs them, then the check), `shop_model` (a Power BI semantic model in Direct Lake mode, 7 tables, 6
+relationships), `shop_report`, and, if you choose them, `shop_api`, `shop_ontology` and `shop_agent`.
+
+*Status:* reads only; the dry runs create nothing.
+
+#### 6. Create, only on your confirmation
+
+On the sample nothing can be created: the step says so and offers to start on your own data. On your own data,
+{{PRODUCT}} creates only after the dry run and a second confirmation that names each item, with your own Fabric
+permissions, and it deletes nothing.
+
+*Status:* `create_pipeline`, `create_semantic_model` and `create_report` are available, each created live on
+synthetic data; `create_data_agent` is experimental. More: [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces),
+[Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words).
+
+#### 7. The number in Power BI
+
+`create_report` draws one page from the model's own measures and columns: row counts, a chart by month, a bar chart
+by the most-referenced dimension, and a table sorted by a measure with a total row. A plain sum of a header amount
+copied onto lines is never drawn, and `left_out` says why. On the shop, the numbers say what each customer bought.
+None of them is a margin.
+
+*Status:* available. The page with visuals was created in Fabric on 7 November 2026; its current look is checked
+against Microsoft's published report schemas and has not run live.
+
+#### 8. Trace it back
+
+- **`verify_build`** reads each item back and compares it with its dry run, by rules, not by AI. It counts each card
+  of the report again from the rows with one SQL statement and puts that count beside the model's own number. What it
+  could not read it marks as not checked, never as verified.
+- **`lineage`** lists what builds on a table: APIs, semantic models and views, and data agents marked as not certain.
+- **The review file** from step 4 says which decisions the number rests on, each with its reason.
+
+*Status:* `verify_build` is experimental; `lineage` is available. More: [Review, check, then create](/docs/explore-and-check/review-check-then-create).
+
+#### 9. The decision
+
+A person decides. With the shop as it is, you can decide on what each customer bought, on numbers whose keys and links
+were counted. You cannot yet decide which customers you lose money on, because the data holds no purchase price. Add a
+table with the purchase price per product to the lakehouse and run `start` again: the plan links it by the same rules, or you
+confirm the link, and the check counts it like the others. That run is not shown on the sample.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or Anthropic. Microsoft,
+Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies. Claude is a trademark of Anthropic.*
+
 ### First-time errors
 
 These are the errors a new user usually meets first. The table gives the `kind` the tool answers with and exactly
@@ -393,12 +1090,95 @@ what to do. Every such answer carries a link to this section in its `hint`.
 Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself. Their answers use
 the same three fields.
 
-Two more that a first-time user of the Krusgraph Model item in Fabric can meet:
+Two more that a first-time user of the Krusgraph item in Fabric can meet:
 
 | You see | What happened | What to do |
 | --- | --- | --- |
-| Krusgraph Model keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
+| Krusgraph keeps loading in Fabric (or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com`) | A corporate web filter blocks a domain it does not know yet; the server supports TLS 1.2 and 1.3 | Ask your IT department to allow `workload.krusgraph.com` and `krusgraph.com` on port 443 (TLS 1.2 or later): [Network: hosts to allow](/it#network). Then reload the Fabric tab. |
 | `schema_ambiguous` | Two schemas in the lakehouse differ only by case (`Shop` and `shop`) | Type the schema exactly as one of the names the answer lists. A schema typed in another case than the only one that exists is read under the lakehouse's spelling, and the answer says which name was used (`schema_used`). |
+
+### Videos
+
+Short films on what {{PRODUCT}} does for you. We find the links between your systems, and from that you easily create items, artifacts and data products to use in Power BI.
+
+Every film here has captions and a transcript, and nothing loads until you press play. The films use synthetic data, and their voice and music are made with AI. {{PRODUCT}} is independent and not affiliated with Microsoft or Anthropic.
+
+{{#IF CLIENT_REGISTRATION}}#### Krusgraph in Claude
+
+Six tutorials of about 40 seconds. Each one connects {{PRODUCT}} in Claude, types *Start Krusgraph* and shows one result. The steps in words are on [Connect](/docs/get-started/connect) and [/start](/start).
+
+<!-- figure:videos-tutorial-keys-and-joins -->
+See how your lakehouse tables connect, 43 seconds: Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows. [Film](/static/media/krusgraph-tutorial-keys-and-joins.mp4) · [Captions](/static/media/krusgraph-tutorial-keys-and-joins.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-doubled-totals -->
+Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-model-and-report -->
+A semantic model and a Power BI report, 43 seconds: From a checked plan to a semantic model and a report in one conversation: a dry run first, then your yes. [Film](/static/media/krusgraph-tutorial-model-and-report.mp4) · [Captions](/static/media/krusgraph-tutorial-model-and-report.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-graphql-api -->
+An API for GraphQL on your lakehouse, 41 seconds: Ask for the API, read the dry run, and say yes: the API for GraphQL is created in Fabric. [Film](/static/media/krusgraph-tutorial-graphql-api.mp4) · [Captions](/static/media/krusgraph-tutorial-graphql-api.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-ontology -->
+A Fabric IQ ontology from your lakehouse, 42 seconds: Ask for the ontology, read the dry run, and say yes; your admin turns on ontology items first. [Film](/static/media/krusgraph-tutorial-ontology.mp4) · [Captions](/static/media/krusgraph-tutorial-ontology.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->
+
+<!-- figure:videos-tutorial-data-agent -->
+A Fabric data agent that knows your tables, 40 seconds: A data agent with your checked plan as its instructions, created in Fabric after the dry run and your yes. [Film](/static/media/krusgraph-tutorial-data-agent.mp4) · [Captions](/static/media/krusgraph-tutorial-data-agent.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->{{/IF}}
+
+#### Krusgraph for Fabric
+
+Krusgraph for Fabric is in public preview. Two short films on the item in a Fabric workspace; more of it is on [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
+
+<!-- figure:videos-workload-keys-and-links -->
+Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+<!-- figure:videos-workload-decide -->
+You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+#### Explainers on these docs
+
+Each explainer plays at the top of its docs page or where the page reaches its subject, with captions in the player.
+
+- [The short version](/docs/concepts/the-short-version), 43 seconds: from your tables to a checked plan, a dry run, your yes and what was built.
+- [How relationships are inferred](/docs/concepts/how-relationships-are-inferred), 44 seconds: how a named rule links two tables, and what is never guessed.
+- [Review, check, then create](/docs/explore-and-check/review-check-then-create), 43 seconds: read the plan, count it against the rows, then create after a dry run.
+- [After the build: verify what was built](/docs/explore-and-check/review-check-then-create), 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI.
+- [Keep your review](/docs/explore-and-check/keep-your-review), 48 seconds: one file with the plan, your decisions and the checks, for your own repository.
+- [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), 42 seconds: three invoices, their lines, and the total that doubles.
+- [Krusgraph for Fabric](/docs/krusgraph-for-fabric), 43 seconds: the same engine as an item in Fabric, Krusgraph.
+- [Data products](/docs/concepts/data-products), 42 seconds: what a data product is, and the domains and contracts drafted from your plan.
+- [How Krusgraph uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), 40 seconds: tables as nodes, relationships as edges, and what the graph tells you.
+- [Under the hood: the graph algorithms](/docs/concepts/how-krusgraph-uses-graph-theory), 49 seconds: shortest and safest join paths, roles by degree, and one active path per pair.
+- [Ontologies](/docs/concepts/ontologies), 41 seconds: business names for your tables, and a Fabric IQ ontology from the same checked plan.
+- [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 42 seconds: five Fabric pieces from one plan, each after a dry run and your yes.
+- [The data agent](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 48 seconds: a Fabric data agent with the checked plan as its instructions.
+- [Before a change: lineage and drift](/docs/build-from-a-plan/one-plan-five-fabric-pieces), 46 seconds: what builds on a table, and the nightly drift monitor.
+- [Use with Lovable](/docs/build-from-a-plan/use-with-lovable), 41 seconds: a Lovable app on your Fabric tables, through an API for GraphQL.
+- [What it accesses](/docs/hosting-and-permissions/what-it-accesses), 41 seconds: your own sign-in, counts instead of values, and no table contents stored.
+- [What is an MCP server for Microsoft Fabric?](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 42 seconds: what MCP is, and what an MCP server for Fabric does.
+- [From business to builder](/docs/concepts/the-short-version), 54 seconds: keys, joins and doubled totals, for someone who knows the business but not SQL.
+- [The API for GraphQL from any MCP client](/docs/build-from-a-plan/use-with-lovable), 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake.
+- [Under the hood: a call from Claude](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.
+- [Why a graph, and why GraphQL](/docs/concepts/how-krusgraph-uses-graph-theory), 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.
+
+Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds) and [the SAP film](/sap) (56 seconds).
+
+#### Fabric explained, on YouTube
+
+A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube, one part a day. The links open YouTube, which has its own privacy terms; nothing from YouTube loads on this page.
+
+1. [What is Microsoft Fabric?](https://www.youtube.com/watch?v=vz2VJRxnCCg) One platform, as a map.
+2. [Capacity and CUs](https://www.youtube.com/watch?v=5NfU7x3XKtU) What a capacity is, and pausing it.
+3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
+4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
 
 ## How it works
 
@@ -669,6 +1449,380 @@ customer numbers) is shown only if the row check finds it, and on SAP tables it 
 with `MANDT` and the row checks look at single-column keys: you add it in the review. The SAP pack covers standard tables
 only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 ([the sample and what was measured](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAMPLE-SAP.md)).
+
+SAP data brought into Fabric by Microsoft's Business Process Solutions: what each product does, and where they could
+fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/business-process-solutions-and-krusgraph).
+
+### Business Process Solutions and Krusgraph
+
+**Using Business Process Solutions in Microsoft Fabric and want to go further?** Krusgraph works out how your tables
+and systems connect, counts every key and link against your rows, and builds the Fabric items you approve.
+
+<!-- figure:bps-offer -->
+Limited-time offer
+
+**Already using Business Process Solutions? Use Krusgraph for Fabric free for your first 90 days.**
+
+[Email {{CONTACT}}](mailto:{{CONTACT}}) and say you use Business Process Solutions.
+
+The 90 days start when the workload runs in your tenant ([the status below](#status) says where that stands). What
+applies after the 90 days is agreed with you before they end.
+<!-- /figure -->
+
+Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+workload you use inside your Fabric workspace. Both work alongside what you already have.
+[Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
+
+<!-- figure:bps-explained-film -->
+Film: [Business Process Solutions explained](/static/media/krusgraph-business-process-solutions-explained.mp4), about three
+minutes, described from Microsoft Learn with drawn screens. Made with AI.
+<!-- /figure -->
+
+Microsoft's Business Process Solutions and Krusgraph both work with SAP data in Fabric, and they do different jobs.
+Below: what each does, how they could fit together, where they overlap, and what is tested.
+
+#### What Business Process Solutions is
+
+Business Process Solutions (BPS) is Microsoft's product, delivered as a Microsoft Fabric workload. It provides prebuilt
+data models, extraction and transformation processes, and business templates (dashboards, reports and AI agents) for
+finance, sales and procurement. It brings data from SAP S/4HANA, SAP ECC and Salesforce into Fabric, moves it through
+bronze, silver and gold layers in OneLake, and ships data models with semantic models and Power BI reports, including
+hierarchies and currency conversion.
+
+Described from Microsoft Learn, read on 3 December 2026, which is the reference for the product:
+[Introduction to Business Process Solutions](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/about-business-process-solutions),
+[Data models in Business Process Solutions](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/data-models-business-process-solutions),
+[Deploy the workload item](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/deploy-workload-item)
+and the [Business Process Solutions FAQ](https://learn.microsoft.com/en-us/azure/sap/business-process-solutions/faq).
+
+#### What Krusgraph does on SAP tables in Fabric
+
+Krusgraph reads the tables in a lakehouse, warehouse or mirrored database and works out how they relate, using fixed
+rules. For SAP tables it uses its SAP pack: a list of known SAP keys and links, each citing a public SAP source
+([SAP on Fabric](/docs/concepts/sap-on-fabric)). Then:
+
+- **It counts every key and link against the rows.** A key that is not unique, or a link with rows that match nothing,
+  shows with its count ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **It flags what would go wrong in a report:** links that do not hold, and totals that would count twice when a header
+  is joined to its lines ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **It shows each decision.** Every proposed key and link carries the rule that produced it and its count, and you
+  accept or reject it. A column whose meaning is unclear is reported, not guessed.
+- **It builds the items you approve:** a semantic model, a Power BI report, a Fabric IQ ontology, views, and more,
+  each after a dry run ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+
+#### The gap Krusgraph fills
+
+Business Process Solutions covers its standard areas, finance, sales and procurement, with data models, semantic models
+and reports ready to use. Then there is everything else: the custom table someone added to SAP years ago, the CRM, the
+Excel list of agreed delivery dates that one person keeps up to date.
+
+That is where the gap is. Before anything is built on those tables, someone has to work out how they connect to the SAP
+data and check that the links actually hold in the rows. That is the step Krusgraph does.
+
+What you get from using both:
+
+- **The standard content where it exists.** For finance, sales and procurement, start with what Business Process
+  Solutions ships.
+- **A checked plan for everything you add.** Keys and links proposed by rule and counted on your rows, each decision
+  shown and yours to accept or reject.
+- **One plan, several Fabric items.** A semantic model, a report, an ontology, views and more, built from the plan you
+  approved, each after a dry run.
+
+#### The business flow
+
+Who does what when a question spans the standard content and everything around it.
+
+<!-- figure:bps-business-flow -->
+Four lanes: the business, Business Process Solutions, Krusgraph on OneLake and Microsoft Fabric. Seven steps:
+
+1. **Need.** Margin per customer, including what the standard content does not hold, such as the delivery dates that
+   were agreed with each customer.
+2. **Standard content.** Business Process Solutions lands SAP finance, sales and procurement in Fabric, with data
+   models, semantic models and reports. For its standard areas, start with what it ships.
+3. **What is outside it.** The business names the rest: a custom SAP table, the CRM, an Excel list someone keeps.
+4. **Check against the data.** Krusgraph proposes the keys and links between the standard tables and the rest by rule
+   and counts them on the rows, for example three CRM accounts that match no SAP customer.
+5. **Decision.** The owner reads the dry run and says yes to each link, or no.
+6. **Build.** A semantic model, a report and an ontology for what was added, next to the standard content.
+7. **Answers.** The standard reports and the added view side by side, each number traced to its tables.
+
+Business Process Solutions is Microsoft's product, as Microsoft Learn describes it. Krusgraph has not yet been run on
+its output; the check and the build are tested on synthetic SAP data.
+<!-- /figure -->
+
+#### How they could fit together
+
+Business Process Solutions brings SAP data into Fabric and ships standard data models, semantic models and Power BI
+reports. For its standard areas, start with what it ships.
+
+<!-- figure:bps-flow -->
+1. SAP systems, the source: SAP S/4HANA and SAP ECC.
+2. Business Process Solutions in Fabric, Microsoft's product as Microsoft Learn describes it: extraction and
+   transformation into bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic
+   models and Power BI reports.
+3. The tables it lands in Fabric: in the gold layer, business-ready models, star schemas of facts and dimensions.
+4. Krusgraph reads those tables with the user's own permissions, proposes keys and links by rule (the SAP pack), counts
+   them on the rows, shows a dry run and creates only after a yes. Not yet run on Business Process Solutions output; the
+   SAP pack is tested on synthetic SAP-shaped data.
+5. What Krusgraph builds, for what you add beyond the standard areas: a semantic model, a report, a data agent, an
+   ontology, an API for GraphQL, notebooks and a pipeline. For its standard areas, start with what it ships.
+<!-- /figure -->
+
+On the tables that have landed in Fabric, Krusgraph can add:
+
+- **Checks against the rows:** keys and links counted, and totals that would count twice, before something new is built
+  on those tables.
+- **An ontology:** a Fabric IQ ontology built from the plan you approved
+  ([Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)).
+- **Customer-specific tables:** your own tables and views next to the standard content, with keys and links proposed
+  by rule and counted.
+- **Links to other systems:** tables from your other systems, such as Dynamics 365 or Salesforce, linked by rules and
+  counted ([Match records across systems](/docs/explore-and-check/match-records-across-systems)).
+
+**Where they overlap.** Krusgraph can also create a semantic model, a Power BI report and a data agent. Business Process
+Solutions ships its own for its standard areas, with hierarchies and currency conversion. For those areas, use the ones
+BPS ships.
+
+#### Status
+
+- We have not yet run Krusgraph on output from Business Process Solutions.
+- The SAP pack has been tested on synthetic SAP-shaped data, not on an SAP system or on a customer's data.
+- A test of Krusgraph on output from Business Process Solutions is planned. When it has run, this page will say what it
+  showed.
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric, Fabric IQ, Power BI and Dynamics 365 are trademarks of the Microsoft group of companies. SAP, SAP S/4HANA and
+SAP ECC are trademarks or registered trademarks of SAP SE in Germany and other countries. Salesforce is a trademark of
+Salesforce, Inc.*
+
+### Monitor ERP and Krusgraph
+
+**Running Monitor ERP and want your data in Microsoft Fabric?** Krusgraph maps the tables once they are in Fabric,
+proposes keys and links by rule, counts them on your rows and builds the items you approve.
+
+Krusgraph comes in two forms: the Krusgraph MCP server, which works with your AI assistant, and Krusgraph for Fabric, a
+workload you use inside your Fabric workspace. Both read the tables after they have landed in Fabric; neither connects
+to Monitor ERP. [Get started with the MCP server](/docs/get-started/connect) · [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
+
+Below: what Monitor ERP is, how its data could reach Fabric, what Krusgraph does once it is there, where the rows stay,
+what would help, and what is built today.
+
+<!-- figure:mon-film -->
+Film: [Monitor ERP and Krusgraph](/static/media/krusgraph-monitor-erp.mp4), a little over a minute, with drawn screens.
+Made with AI. No data from Monitor ERP or from any customer is shown.
+<!-- /figure -->
+
+<!-- figure:erp-flow -->
+1. Monitor ERP, the source: an ERP system for manufacturing companies, by Monitor ERP System AB.
+2. A route into your Fabric, with Fabric's own tools in your tenant: the API through a notebook (designed, not built),
+   the database through a Copy job and a gateway (designed, not built), or file exports loaded by a notebook (built,
+   not run in Fabric).
+3. The landed tables, in a lakehouse in your Fabric, on your capacity.
+4. Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run and creates
+   only after your yes. There is no Monitor pack, and Krusgraph has not yet been run on data from Monitor ERP.
+5. The Fabric items you approve: a semantic model, a report, a data agent, an ontology, an API for GraphQL, notebooks
+   and a pipeline.
+<!-- /figure -->
+
+#### What Monitor ERP is
+
+Monitor ERP is a Swedish ERP system for manufacturing companies, made by Monitor ERP System AB. This page describes it
+only that far; [Monitor ERP System AB's own site](https://www.monitorerp.com/) is the reference for the product. We
+found no public field reference for Monitor ERP, and we have not verified its integrations page.
+
+#### How Monitor data could reach Fabric
+
+Krusgraph does not move rows. The data reaches Fabric with Fabric's own tools, in your tenant, on your capacity. Three
+routes are designed. Which one fits depends on your Monitor licence and on Monitor ERP System AB, not on Krusgraph:
+
+| Route | What it needs | State today |
+| --- | --- | --- |
+| The API, through a notebook in your Fabric | API access under your Monitor licence. The notebook would read the API key at run time from your own Azure Key Vault, so the key is never in code and never reaches Krusgraph | Designed, not built |
+| The database, through a Copy job and a gateway | Read access to the database, if you host it and your licence and support agreement allow direct reads, with a login that can only read | Designed, not built |
+| File exports | Files you export from Monitor ERP and upload to your lakehouse | The load notebook is built and tested on a local Spark. It has not been run in Fabric, and no screen offers it yet |
+
+Nothing in these routes is built for Monitor ERP specifically.
+
+#### What Krusgraph does once the tables have landed
+
+The same steps as for any source ([The short version](/docs/concepts/the-short-version)):
+
+- **General rules.** Krusgraph proposes keys and links by fixed rules, and shows the rule behind each one
+  ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A column whose meaning is unclear
+  is reported, not guessed.
+- **Swedish business words.** When a name finds nothing literally, Krusgraph also tries common Swedish business words,
+  such as kund, artikel, faktura and leverantör. They have been measured on synthetic schemas written for the purpose,
+  not on any product's schema.
+- **Checks on your rows.** Every key and link is counted against the rows: keys that are not unique, and links with rows
+  that match nothing ([Review, check, then create](/docs/explore-and-check/review-check-then-create)). If you know
+  keys the names do not show, you can give them to Krusgraph.
+- **A dry run, then your yes.** Each item is shown as a dry run first and created only after you say yes. Nothing is
+  deleted.
+
+**There is no Monitor pack.** A pack is Krusgraph's list of known keys and links for one system, each with its source,
+as for SAP ([SAP on Fabric](/docs/concepts/sap-on-fabric)). A Monitor pack would be built only from three sources:
+Monitor's own documentation, as far as it is public or shared with permission; a customer's schema export (table and
+column names, types and declared keys, no rows), given with written permission; and checks on that customer's own rows,
+run in the customer's Fabric. Nothing in it would be guessed, and a key or link would be marked verified only after a
+check on real rows.
+
+#### The gap Krusgraph fills
+
+Getting Monitor ERP data into Fabric is half the job. The other half starts once the tables have landed, and nobody has
+told Fabric that the order lines belong to the orders, or that the part number in one table is the same part as in
+another.
+
+Someone has to work out which columns are keys, which columns link the tables, and whether those links hold in the
+rows, preferably before a report shows the wrong delivery figure to the whole management team. That is the step
+Krusgraph does.
+
+What a Monitor ERP customer could get from both:
+
+- **Their Monitor ERP data in their own Fabric**, next to data from their other systems.
+- **Keys and links proposed by rule and counted on their own rows**, each decision shown and theirs to accept or reject.
+- **Fabric items built from the plan they approved:** a semantic model, a report, a data agent or an ontology, each
+  after a dry run.
+
+Krusgraph has not yet been run on data from Monitor ERP; [the status below](#status) says what is built.
+
+#### Where the rows stay
+
+Whatever the route, the rows stay in your tenant and the loads run on your capacity. The steps that map, check and build
+return names, types, rules and counts, not row values. One optional tool shows a few rows when a column's meaning is
+unclear, and it masks columns that look like personal data unless you ask for them. In the designed routes, passwords
+and API keys stay in your Key Vault or a Fabric connection. What Krusgraph's server keeps is on [Trust](/trust).
+
+#### What would help
+
+These are questions we would like to ask Monitor ERP System AB. The answers decide which route fits and whether a Monitor
+pack can be built:
+
+- **Partner API key.** Monitor's integrations page is understood to mention a partner API key; we have not verified
+  that page. Is such a key per integrator or per customer, and is one needed when the code runs in the customer's own
+  Fabric under the customer's own key?
+- **API licence.** What does an API licence allow, and is it the customer's licence or the integrator's?
+- **Rate limits.** How many calls, how fast, and is there a "changed since" filter, so that a load reads only what has
+  changed?
+- **Direct database reads.** May a customer who hosts the database read it directly, and on which database engine and
+  version?
+- **Field documentation.** Is a field reference available to licensed customers, and may it be shared for building a
+  pack?
+
+#### Status
+
+- Nothing is built for Monitor ERP specifically, and there is no Monitor pack.
+- We have not run Krusgraph on data from Monitor ERP.
+- Of the three routes into Fabric, only the loading of file exports is built. It has been tested on a local Spark, not
+  run in Fabric.
+- The general rules, the Swedish business words and the checks on the rows run on whatever tables land in Fabric.
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Monitor ERP System AB or Microsoft.
+Monitor ERP is a product of Monitor ERP System AB. Microsoft, Microsoft Fabric, Fabric IQ, Power BI and Azure are
+trademarks of the Microsoft group of companies. Monitor and Monitor ERP are trademarks of their owner.*
+
+### Intent-driven design
+
+**Most data projects start with the tables and hope the KPIs follow. Intent-driven design starts with the question.**
+Someone in the business writes down what they want to know, "revenue per customer and month", and the work runs
+backwards from there: which tables and fields answer it, which joins it needs, what is missing, and finally what the
+end user gets.
+
+This page follows the order Microsoft uses for its reference architectures: the picture, the steps, then what is built
+and what is not.
+
+#### Architecture
+
+<!-- figure:intent-flow -->
+1. The intent: a KPI in plain words, such as revenue per customer and month, or late deliveries per customer, collected
+   wherever the business works.
+2. Krusgraph matches each request to the data by rules, with no AI model: answerable now, answerable with a trap (the
+   rule it must follow, with its counts), missing data (the table or field named), or unclear (one question to answer
+   first). Built for SAP order-to-cash and tested on synthetic data.
+3. What is missing is brought in with Fabric's own tools: mirroring, a Copy job through a gateway, a notebook for a
+   REST API, or file exports. Naming the missing table and field is built; setting up the route is planned, on the
+   roadmap.
+4. Krusgraph plans, checks and builds after your yes: keys and links counted on the rows, then gold views, a semantic
+   model, a report and a data agent, each tagged with the id of the request it answers. Created live on synthetic data;
+   the data agent is experimental.
+5. The answer: the business asks the data agent in Microsoft 365 Copilot, published as Microsoft Learn documents. Not
+   yet tested end to end.
+
+Krusgraph does not connect to source systems today. It reads tables once they have landed in Fabric; connecting is on
+the roadmap ([below](#on-the-roadmap)).
+<!-- /figure -->
+
+#### Dataflow, with an example
+
+Take three requests on the synthetic SAP order-to-cash demo:
+
+| Request | What Krusgraph says | Why |
+| --- | --- | --- |
+| Revenue per customer and month | Answerable now | The billing header is counted once per billing document, by sold-to party and billing month. Its key was counted unique. |
+| Order value per material and month | Answerable, with a trap | The order header's value repeats on every order line, so the query sums the lines instead. One line points at no order and is left out. |
+| Late deliveries per customer | Missing data | The actual goods issue date (`LIKP.WADAT_IST`) is not in the plan. The date the delivery was created is not the date it left. |
+
+The first two become queries, and the tables they use go to the gold views and the semantic model. The third tells you
+exactly which field to bring in before anyone builds a chart that answers the wrong question. The data agent gets one
+example query per answerable request, with the request's id at the top, so a year later you can still see why a view
+exists.
+
+#### Components
+
+- **`requirements_draft`** matches a pasted list of requests to the checked plan
+  ([From business requirements to checked items](https://github.com/Krusmaster/fabric-backend/blob/main/docs/REQUIREMENTS-TO-FABRIC.md)).
+- **`plan_backend` and `validate_plan`** propose the keys and links and count them on the rows
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **The creating tools** build the gold views, semantic model, report and data agent, each after a dry run
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **Fabric's own tools** land what is missing: mirroring, Copy jobs, notebooks and file loads. Krusgraph's part in
+  that step is planned: [Krusgraph Connect](https://github.com/Krusmaster/fabric-backend/blob/main/docs/CONNECT-DESIGN.md),
+  on the roadmap below.
+
+#### On the roadmap
+
+**Joule as the first step: planned.** For SAP, the request could begin in SAP Joule. Joule would name the business
+process behind the KPI, the integration candidates (the SAP tables, views or APIs that hold the data) and their
+schemas. Krusgraph would take that list as the input to its plan: which tables to land in the lakehouse, how they
+connect, and what to check on the rows once they are there. Together with Krusgraph Connect below, that makes the flow
+from a request to a built item run on its own, with a dry run and your yes at each step that creates something.
+This depends on what SAP offers through Joule, Agent2Agent and SAP's MCP gateway, which we have not tried; nothing of
+it is built, and no date is set ([Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)).
+
+**Krusgraph Connect: planned.** The step where Krusgraph would connect to your systems and fetch the tables and views a
+request needs. The plan is that Krusgraph names what is missing, proposes the route for each source and sets it up in
+your own Fabric with Fabric's own tools:
+
+- **Databases:** mirroring where Fabric supports it, otherwise a Copy job through a gateway.
+- **Systems with only a REST API:** a notebook in your Fabric that calls the API under your own key.
+- **File exports:** a notebook that loads the files you upload.
+
+Every setup would be a dry run first and your yes, as with everything Krusgraph creates. The design is written down;
+nothing of it is built, and no date is set. Until then, the tables land with Fabric's own tools, set up by you or your
+partner, and Krusgraph takes over from there.
+
+#### Considerations
+
+- **Rules, not guesses.** The same list and the same plan give the same answer every time. A word the rules do not
+  understand becomes a question, not a guess.
+- **Only SAP order-to-cash today.** The word lists and the field names cover SAP order-to-cash in English and Swedish.
+  Other areas and other ERP systems need their own pack.
+- **No row values.** The matching reads names, rules and counts. Personal-data columns are never used.
+- **You decide.** Nothing is created before a dry run and your yes.
+
+#### Status
+
+- `requirements_draft`: unit tests and golden files on the synthetic SAP demo; not run against a live workspace.
+- Planning, checking and building: created live in Fabric on synthetic data; the data agent is experimental.
+- Bringing in a source: planned, on the roadmap; designed, not built.
+- Asking the data agent in Microsoft 365 Copilot: Microsoft's, as Learn documents it; not yet tested with Krusgraph.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
+Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
+trademark of SAP SE in Germany and other countries.*
 
 ## Check
 
@@ -1090,25 +2244,160 @@ Fabric has no API for these yet, and the connector tells you when they are neede
 1. **Introspection** on the GraphQL item (item → Settings → Introspection) — needed by tools such as Lovable that read the schema.
 2. **Permissions** on the item for other apps or service principals that should query it.
 
+### Measure Killer and Krusgraph
+
+**Building a Power BI model on your Fabric tables, and keeping it lean as reports pile up?** Two separate tools help at
+two different moments. Krusgraph helps before the model exists: it works out how your tables relate and builds the
+model from a checked plan. Measure Killer helps afterwards: it shows what in your models and reports is used.
+
+Below: what each tool does, how they fit together, where they overlap, and what is not there today.
+
+<!-- figure:mk-film -->
+Film: [Measure Killer and Krusgraph](/static/media/krusgraph-measure-killer.mp4), about two and a half minutes, with drawn
+screens. Made with AI. Synthetic data.
+<!-- /figure -->
+
+#### What Measure Killer is
+
+Measure Killer is a tool for Power BI made by Brunner BI. It scans semantic models and their reports and marks which
+measures and columns are used and which are not, so that what nobody uses can be found and, if you choose, removed. It
+also follows lineage for a column from its data source, through Power Query and the semantic model, to the report
+visuals that use it.
+
+Described from Brunner BI's public pages as of 30 November 2026:
+[measurekiller.com](https://measurekiller.com/),
+[Features](https://measurekiller.com/features),
+[Find unused measures and columns](https://measurekiller.com/docs/how-tos/find-unused-measures-and-columns) and
+[Data lineage](https://measurekiller.com/docs/how-tos/data-lineage). The lineage sentence was brought up to date on
+7 December 2026 from the release notes of Measure Killer 3.0.1 (4 November 2026) and 3.0.3 (4 December 2026). What each
+edition includes is on Brunner BI's site.
+
+#### What Krusgraph does
+
+Krusgraph works out how the tables in Microsoft Fabric relate, using fixed rules, and shows the rule behind every key and
+link it proposes ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). Then:
+
+- **It counts every key and link against the rows.** A key that is not unique, or a link with rows that match nothing,
+  shows with its count before a report is built on it
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **It flags totals that would count twice** when a header is joined to its lines
+  ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **It builds the items you approve:** a semantic model, a Power BI report, views, a Fabric IQ ontology and more, each
+  after a dry run, and nothing is created until you say yes
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+
+#### The gap Krusgraph fills
+
+Measure Killer starts from a model that already exists. The step before it is working out how the tables relate, and
+that step is easy to get quietly wrong.
+
+A real example: an order table and its order lines. Freight is stored on the order. Join the two, and an order with
+three lines shows its freight three times. Nothing breaks. The report just says freight has tripled, and someone
+finds out in the Monday meeting.
+
+Krusgraph does that step before the model exists. It proposes the keys and links, counts them on your rows, and tells
+you that the freight total would count three times, before a report is built on it. Then you decide.
+
+What you get from using both:
+
+- **A model built on keys and links that were counted, not guessed.**
+- **A model you can still explain six months later.** Each key and link keeps the rule behind it, its count, and
+  whether you accepted it.
+- **A model that does not fill up with measures nobody remembers.** As reports pile up, Measure Killer shows which
+  measures and columns are still used.
+
+They barely overlap. Krusgraph has no idea which measures your reports use, and Measure Killer does not propose keys or
+count links against the rows.
+
+#### The business flow
+
+Who does what, from a KPI to a model that still adds up and stays lean months later.
+
+<!-- figure:mk-business-flow -->
+Four lanes: the business, Krusgraph on OneLake, Microsoft Fabric and Measure Killer. Seven steps:
+
+1. **Need.** A KPI for the Monday meeting: freight per order and month.
+2. **Check before the model.** Krusgraph counts the keys and links on the rows and flags that freight, stored on the
+   order, would count three times if joined to the order lines.
+3. **Decision.** The owner reads the dry run and says yes: freight at order level.
+4. **Build.** A semantic model and a first report, built from the plan. Created live in Fabric on synthetic data.
+5. **Use.** Reports pile up, and a measure gets added for every new question.
+6. **Clean up.** Measure Killer shows which measures and columns are still used, as its own documentation describes.
+7. **Explain later.** Each key and link keeps its rule, its count and who said yes, so the model can still be
+   explained. The next KPI starts the next round.
+
+Krusgraph does not connect to Measure Killer: one works before the model, the other after it.
+<!-- /figure -->
+
+#### How they fit together
+
+<!-- figure:build-audit-flow -->
+1. Your Fabric tables, the source: tables in a lakehouse, warehouse or SQL database in your tenant.
+2. Krusgraph, before the model: it proposes keys and links by rule, counts them on your rows, flags totals that would
+   count twice and shows a dry run. Its lineage runs from source table to Fabric item.
+3. The semantic model and a first Power BI report, built from the plan you approved after your yes. Created live in
+   Fabric on synthetic data.
+4. Your reports grow: your team adds reports and measures in Power BI over time, and some stop being used.
+5. Measure Killer by Brunner BI, after the model: it scans semantic models and their reports and marks which measures
+   and columns are used. Its lineage runs from column to report visual. Not yet run on a model Krusgraph created.
+
+The gap Krusgraph fills is the step from tables to a model. Together: a model that starts from checked keys and links
+and stays lean as reports grow. The two tools do not exchange anything today.
+<!-- /figure -->
+
+- **Before the model: Krusgraph.** It helps build the model from the tables: keys and links proposed by rule, counted
+  against the rows, then the semantic model and a first report from the plan you approved.
+- **After the model: Measure Killer.** As reports and measures multiply, it helps keep models and reports lean and
+  shows what is used and what is not.
+
+The natural order is to build and check with Krusgraph, then clean up and audit with Measure Killer.
+
+**Where they overlap.** Both tools show lineage, and both start at the source tables. Krusgraph shows which Fabric items
+build on a source table; it does not follow a column down to report visuals. Measure Killer follows a column from its
+data source, through Power Query and the semantic model, to the visuals that use it; its release notes name sources
+such as Fabric lakehouses, warehouses and SQL databases among them.
+
+**Not integrated today.** The two tools do not exchange anything. A person runs one, then the other.
+
+**Ideas we would like to explore.** These are ideas, not features of either tool: reading Measure Killer's own export of
+unused measures and columns, so that the next build from Krusgraph's plan leaves them out after a dry run that names
+each one; and joining Krusgraph's lineage from source table to Fabric item with Measure Killer's lineage from column to
+visual, to show which report pages a change to a source table would reach.
+
+#### Status
+
+- Krusgraph for Fabric is in public preview. The name Krusgraph.Modeler is registered with Microsoft; it is published
+  to an organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Krusgraph's semantic models and reports have been created live in Fabric on synthetic data.
+- We have not run Measure Killer on a model that Krusgraph created.
+- The Measure Killer facts on this page were checked against Brunner BI's public pages as of 30 November 2026, and the
+  lineage sentences against its release notes up to version 3.0.3 (4 December 2026). Its features and editions change;
+  Brunner BI's site is the reference.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Brunner BI or Microsoft. Measure Killer
+is a product of Brunner BI. Microsoft, Microsoft Fabric, Fabric IQ and Power BI are trademarks of the Microsoft group of
+companies. Measure Killer is a trademark of its owner.*
+
 ## Krusgraph for Fabric
 
 <!-- figure:docs-film-krusgraph-for-fabric -->
-In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model. [Film](/static/media/krusgraph-docs-krusgraph-for-fabric.mp4). Made with AI. Synthetic data.
+In 43 seconds: the same engine as an item in Fabric, the Krusgraph item. [Film](/static/media/krusgraph-docs-krusgraph-for-fabric.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
-**Krusgraph for Fabric** is {{PRODUCT}} as an item inside Microsoft Fabric, the **Krusgraph Model**. It is the same
+**Krusgraph for Fabric** is {{PRODUCT}} as an item inside Microsoft Fabric, named **Krusgraph**. It is the same
 engine as Krusgraph for Claude, without a chat: you click through the review and the build in Fabric's own editor. It uses **no AI model**:
 the keys and links come from the engine's named rules, the checks count your rows, and nothing goes to an AI provider.
 A data agent it creates is Fabric's own item, and Fabric's AI answers there when someone asks it.
 
-Today it is a pilot for selected organisations (Fabric allows up to 20 tenants for a workload that is not listed yet),
-on request. A listing in Fabric's Workload Hub is planned and not available. Which of the four ways to use
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
+Krusgraph.Modeler is registered with Microsoft, and we publish it to each organisation's tenant on request (up to 20
+tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four ways to use
 {{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
-### What the Krusgraph Model item does
+### What the Krusgraph item does
 
-You create it with **+ New item → Krusgraph Model** in a workspace on a Fabric capacity. Then, in order:
+You create it with **+ New item → Krusgraph** in a workspace on a Fabric capacity. Then, in order:
 
 1. **Choose a lakehouse and a schema.** The schema is picked from a list of the lakehouse's schemas, each with its
    number of tables.
@@ -1124,13 +2413,21 @@ You create it with **+ New item → Krusgraph Model** in a workspace on a Fabric
    product** over them. The App needs the tenant setting *Enable Fabric App Items (preview)*; Create makes the App item,
    and its pages and read-only connector come as a package you publish.
 6. **Dry run.** One card per output, made by that output's own tool, saying what it would create or update. Nothing is
-   written yet. An item of the same name that this Model did not build is never written over.
+   written yet. An item of the same name that this Krusgraph item did not build is never written over.
 7. **Create.** One output at a time, each card with its own result and **Open in Fabric**. The **data flow** is drawn:
    source tables, silver, gold and what is built on them; a box opens to show its code (the notebook cell, the SQL of
    a view, the pipeline step, the model's relationships and measures), exactly what was sent.
 
 Nothing is run or scheduled: you run the notebooks or the pipeline yourself, refresh the semantic model once and turn
 on introspection on the API, as each card says.
+
+<!-- figure:guide-film-workload-keys-and-links -->
+Find the keys and links in Fabric, 43 seconds: In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads. [Film](/static/media/krusgraph-workload-keys-and-links.mp4) · [Captions](/static/media/krusgraph-workload-keys-and-links.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
+
+<!-- figure:guide-film-workload-decide -->
+You decide, then the dry run, 43 seconds: Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet. [Film](/static/media/krusgraph-workload-decide.mp4) · [Captions](/static/media/krusgraph-workload-decide.en.vtt). Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft.
+<!-- /figure -->
 
 <!-- figure:shot-model-review -->
 <!-- /figure -->
@@ -1168,15 +2465,20 @@ What the item already built is not suggested again.
 
 ### Add it to your Fabric
 
-Today: ask for the pilot. Your administrator sends us your tenant id, turns on the tenant setting for workloads not
-validated by Microsoft, grants admin consent for the workload app once and allows two addresses through the network.
-The steps, in order, are on [Pilot in Microsoft Fabric](/pilot/fabric). After that anyone in the pilot creates a
-**Krusgraph Model** with **+ New item**.
+Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
+Krusgraph.Modeler is registered with Microsoft. Until it reaches your tenant you can try it as a guest in Kruse
+Consulting AB's own tenant ([Krusgraph in Microsoft Fabric](/pilot/fabric#guest-trial)). Because it is not yet listed
+in the Workload Hub, we publish it to your organisation's tenant on request: your administrator sends us your tenant
+id, turns on the tenant setting for workloads not validated by Microsoft, grants admin consent for the workload app once
+and allows two addresses through the network. The steps, in order, are on
+[Krusgraph in Microsoft Fabric](/pilot/fabric). After that anyone the tenant setting covers creates a **Krusgraph**
+item with **+ New item**.
 
-- **Workload Hub listing:** planned, not available. Until then the item shows only in organisations in the pilot.
+- **Workload Hub listing:** planned, not available. Until then the item shows only in tenants it has been published
+  to.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
   Private Link is on.
-- **Cost:** not on [Pricing](/pricing) yet; the pilot is agreed with you.
+- **Cost:** not on [Pricing](/pricing) yet. Ask at krusgraph.com, or your Microsoft sales representative.
 
 ### Permissions in plain words
 
@@ -1202,7 +2504,7 @@ TLS 1.2 or later) to:
 
 | Host | What it is for |
 | --- | --- |
-| `workload.krusgraph.com` | The Krusgraph Model editor in Fabric's frame, and the engine it calls, as the signed-in person |
+| `workload.krusgraph.com` | The Krusgraph editor in Fabric's frame, and the engine it calls, as the signed-in person |
 | `krusgraph.com` | The docs, help, privacy and terms pages the item links to |
 
 Both are hosted in Azure, Sweden Central. Fabric (`app.fabric.microsoft.com`) and Microsoft sign-in
@@ -1271,6 +2573,89 @@ scales to zero: `0` (the default) scales to zero when idle and is the cheapest, 
 time does not cause a cold start, at the cost of one always-on instance. A new revision or a restart can still delay a
 request. The change takes effect with `--update`. A container on a VM or in Docker does not scale to zero.
 
+### Stop using Krusgraph
+
+For IT: how to take {{PRODUCT}} out of your organisation, what remains in your Fabric afterwards, and what Kruse Consulting AB keeps and how to ask us to delete it.
+
+Each step stands on its own; do the ones that fit. Nothing here needs us, except taking your tenant off the workload's
+list. The Microsoft steps below were read on Microsoft Learn on 4 December 2026; Microsoft may change its menus.
+
+#### Revoke consent, or remove the enterprise application
+
+{{PRODUCT}} has two Microsoft Entra apps: the {{PRODUCT}} app that the MCP connector signs in with, and the workload app
+of Krusgraph for Fabric. Both appear in your tenant under **Enterprise applications** once someone has consented. Both
+ask for delegated permissions only ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+
+- **Revoke the admin consent.** As at least a Cloud Application Administrator, in the
+  [Microsoft Entra admin center](https://entra.microsoft.com): **Entra ID → Enterprise apps → All applications**, choose
+  the app, **Permissions**, the **Admin consent** tab, then **…** on each permission and **Revoke permission**. Consent
+  that single users gave themselves is on the **User consent** tab and is revoked with Microsoft Graph or PowerShell,
+  not in the portal. Revoking does not stop someone from consenting again; Microsoft's page links to how to block that.
+  Source: [Review permissions granted to enterprise applications](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions),
+  read 4 December 2026.
+- **Or delete the enterprise application.** Same place: choose the app, **Properties**, **Delete**, **Yes**. Microsoft
+  keeps a deleted enterprise application in a suspended state for 30 days, when it can be restored, and then deletes it
+  for good. Microsoft suggests deactivating it instead if you may need it again. Source:
+  [Delete an enterprise application](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/delete-application-portal),
+  read 4 December 2026.
+
+After either step no new tokens are issued for the app. A token already issued runs out within 60 to 90 minutes
+([Security and data](/trust#how-to-revoke-access)). {{PRODUCT}} holds no refresh token from Claude's sign-in, and for
+other MCP clients revoking the app ends every renewal ([privacy policy](/privacy)).
+
+#### Remove the {{PRODUCT}} item and the workload from Fabric
+
+- **The {{PRODUCT}} item.** Delete it in its workspace as you delete any Fabric item. Its plan, your decisions and the
+  ids of what it built are stored in the item's own definition in your workspace, so they go with it.
+- **What it built.** Every item {{PRODUCT}} built is an ordinary Fabric item, and deleting the {{PRODUCT}} item leaves
+  them in place. Delete the ones you no longer want yourself, or, before you delete the item, use **Delete from Fabric**
+  on its data product page: a dry run lists what it would remove, you type the data product's name, and it removes only
+  items that this item built, never a lakehouse, a warehouse or a table.
+- **The workload in a capacity.** If someone added the workload to capacities in the Workload Hub, choose
+  **Manage capacities**, clear every capacity and choose **Update**. Source:
+  [Add a Microsoft Fabric workload](https://learn.microsoft.com/en-us/fabric/workload-development-kit/more-workloads-add),
+  section "Add and remove workloads", read 4 December 2026.
+- **The workload in the tenant.** A Fabric administrator turns off the tenant settings that let users add and use
+  workloads not validated by Microsoft (the same settings [Krusgraph in Microsoft Fabric](/pilot/fabric) asked you to
+  turn on); the workload is then hidden. To have your tenant taken off the list the workload was published to, write to
+  {{CONTACT}}: the engine stops answering your tenant at once.
+
+#### Disconnect the connector in Claude
+
+Each person removes it in their own client. In Claude: **Customize → Connectors → Yours**, choose {{PRODUCT}}, and
+disconnect or remove it. Claude then stops calling {{PRODUCT}}. In VS Code and other MCP clients, delete the
+{{PRODUCT}} entry from the client's MCP configuration (for VS Code, `mcp.json`).{{#IF CLIENT_REGISTRATION}} An approval
+you gave such a client on {{DOMAIN}} is kept for 180 days; write to {{CONTACT}} to have it withdrawn sooner.{{/IF}}
+
+#### What remains in your Fabric and your repository
+
+- The items {{PRODUCT}} built (notebooks, views, a pipeline, a semantic model, a report, an API for GraphQL, an
+  ontology, a data agent) are ordinary Fabric items in your workspace. They keep running without {{PRODUCT}} until you
+  delete them.
+- Review files from `review_plan` and item files from `export_item_definitions` are in your own repository, if you
+  committed them. {{PRODUCT}} sends them to no Git provider and cannot remove them.
+- Microsoft Entra keeps its own sign-in logs in your tenant, under your organisation's settings.
+
+#### What Kruse Consulting AB keeps, and how to ask for deletion
+
+From the [privacy policy](/privacy), [Security and data](/trust) and the
+[BCDR plan]({{GITHUB}}/blob/main/docs/BCDR.md):
+
+- **Table contents:** none. Names, counts, sample rows and query results pass through memory to your client and are not kept.
+- **Tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
+- **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins of MCP clients other than
+  Claude, encrypted (10 minutes to at most 90 days); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
+  operations such as a Create in progress (2 days: item names, states, counts and Fabric's messages, the owner as a
+  keyed hash); the decisions of the guided path in the chat (4 hours).
+- **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
+  user id and no table contents; what the logs hold and how long they are kept is on
+  [For your IT department](/it#stored). Daily totals (calls and errors per tool, and how many organisations and users,
+  counted by salted hashes that are dropped after 35 days) are kept 400 days.
+
+Each of these expires by itself. To have something deleted sooner, or to ask what we hold about you, write to
+{{CONTACT}}; the privacy policy promises an answer within one month. Deleting log lines before they age out is not
+yet a stated service ([Security and data](/trust), question 13).
+
 ## Tool reference
 
 The status words, then each tool: what it reads, returns or changes.
@@ -1287,7 +2672,7 @@ tool or item without a word below is available; otherwise one of these plain wor
   monitor's schedule (`DataPipeline.Execute.All`), which is why `create_drift_monitor` has `schedule=false` by default.
 - **planned**: not available yet, such as the Claude plugin (see *For agents*).
 
-Krusgraph for Fabric, the Krusgraph Model item, is a pilot (preview): it creates a semantic model, a report, an
+Krusgraph for Fabric, the Krusgraph item, is in public preview: it creates a semantic model, a report, an
 ontology, an API for GraphQL, a pipeline, notebooks, a data agent and an App (Rayfin, preview), and its outputs are
 covered by unit tests against test doubles of Fabric. {{PRODUCT}} is published in the official
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as
@@ -1303,6 +2688,10 @@ below and the server's instructions.
 {{OVERVIEW_TABLE}}
 
 ### Tools
+
+Your MCP client may list fewer tools than this table: by default the hosted server lists only the
+{{DEFAULT_TOOL_COUNT}} tools of the guided path ({{DEFAULT_TOOLS}}), and every other tool here is still registered,
+answers when it is called by name, and is listed when the operator sets `KRUSGRAPH_ADVANCED_TOOLS=1`.
 
 All tools take the workspace by id or display name. `schema` defaults to `dbo`; `keys` overrides a table's key
 (`{"order_items": ["order_id", "line_no"]}`), `confirmed` adds relationships the rules did not make
@@ -1404,6 +2793,201 @@ A typical pairing: Microsoft's server finds the workspace and the lakehouse; {{P
 Fabric IQ MCP then answers questions on the model once it exists. {{PRODUCT}} is an independent open-source project of
 Kruse Consulting AB and is not affiliated with Microsoft.
 
+### Glossary
+
+The words these docs use, each in one or two plain sentences, with the page that says more. For readers who are not technical.
+
+#### Where your data lives
+
+- **OneLake:** the one storage that Microsoft Fabric keeps for a whole organisation. Lakehouses and warehouses keep
+  their tables in it. [Where it runs](/docs/concepts/where-it-runs)
+- **Workspace:** a shared folder in Fabric where a team keeps its items, with roles that decide who may read or
+  change them. [Connect](/docs/get-started/connect)
+- **Capacity:** the computing power a Fabric workspace runs on. When it is paused, nothing in the workspace answers.
+  [First-time errors](/docs/get-started/first-time-errors)
+- **Lakehouse:** a Fabric item that holds tables and files, often the data copied in from other systems.
+  [Sources](/docs/concepts/sources)
+- **Warehouse:** a Fabric item that holds tables you query with SQL; unlike a lakehouse, it can declare its keys.
+  [Sources](/docs/concepts/sources)
+- **SQL analytics endpoint:** the read-only SQL door into a lakehouse or a mirrored database. {{PRODUCT}} reads names and
+  counts rows through it. [Sources](/docs/concepts/sources)
+- **Table, column and row:** a table is a list of one kind of thing, such as orders; each row is one of them, one order;
+  each column is one fact about it, such as its date. [The short version](/docs/concepts/the-short-version)
+
+#### How tables connect
+
+- **Key (primary key):** the column, or columns, whose value is different on every row, such as an order number. It
+  says which row is which. [Keys in a lakehouse](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse)
+- **Link or relationship (foreign key):** a column in one table that holds another table's key, such as the customer
+  number on an order. It says which customer the order belongs to. [Keys in a lakehouse](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse)
+- **Join:** putting two tables side by side along a link, so that each order row also shows its customer's name.
+  [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
+- **Doubled total:** a sum that comes out too high because a join repeated a number, for example an order's total
+  repeated on each of its lines. [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)
+- **Rule (K0–K5, R0–R5):** the named reason behind each key (K) and each link (R) {{PRODUCT}} proposes, such as "a column
+  named after another table's key". A few more rules count the rows. [How relationships are inferred](/docs/concepts/how-relationships-are-inferred)
+- **Plan:** the keys and links {{PRODUCT}} proposes for a set of tables, each with its rule. Making a plan reads names and
+  changes nothing. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
+- **Check (`validate_plan`):** counting on your rows whether each key is unique and whether each link finds what it
+  points at. It returns counts, not the rows. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
+- **Dry run:** what a creating step would create or change, shown before anything is written. Nothing is created until
+  you say yes. [Review, check, then create](/docs/explore-and-check/review-check-then-create)
+- **Review file:** one file with the plan, your decisions and the checks, for your own repository, so the next person
+  can see why. [Keep your review](/docs/explore-and-check/keep-your-review)
+
+#### What can be built from the plan
+
+- **Notebook:** a page of code in Fabric that prepares data when it runs. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+- **Pipeline:** a Fabric item that runs steps in order, such as notebooks and a check, and stops when a step fails.
+  [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+- **Silver and gold:** two layers of tables. Silver is the source cleaned up, with duplicates removed and broken links
+  set aside; gold is tables shaped for reports. [Data products](/docs/concepts/data-products)
+- **Semantic model:** the layer Power BI reports read: the tables, how they relate, and the measures such as "total
+  sales". [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+- **Direct Lake:** a way for a semantic model to read the tables in OneLake directly instead of keeping its own copy.
+  [Tools](/docs/reference/tools)
+- **Report:** a Power BI page of charts and figures on top of a semantic model. [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+- **Ontology (Fabric IQ):** the business things (customer, order, product) and how they relate, described once for
+  Fabric. A preview feature of Fabric. [Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)
+- **Data agent:** a Fabric item that answers questions in plain words about your data, with Fabric's own AI.
+  [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)
+- **API for GraphQL:** a Fabric item that lets an app ask for data along the links, such as a customer with their
+  orders. [App access](/docs/build-from-a-plan/app-access)
+
+#### How you connect
+
+- **MCP (Model Context Protocol):** an open standard that lets an AI assistant use outside tools. {{PRODUCT}} is such a
+  tool server. [What is an MCP server for Microsoft Fabric?](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric)
+- **MCP client:** the assistant or editor that calls those tools, such as Claude or VS Code. [Connect](/docs/get-started/connect)
+- **Workload:** an addition to Fabric from another publisher, with its own item type. Krusgraph for Fabric is one,
+  in public preview. [Krusgraph for Fabric](/docs/krusgraph-for-fabric)
+- **Consent:** an administrator's one-time yes in Microsoft Entra that lets an app act for the people who sign in to it.
+  It can be taken back. [Stop using Krusgraph](/docs/hosting-and-permissions/stop-using-krusgraph)
+- **Delegated permissions:** permissions an app uses only on behalf of the signed-in person, so it can reach nothing
+  that person cannot. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+
+### Known limitations
+
+The limits of {{PRODUCT}} today, gathered from the pages that state them, each with its number and where that number comes from.
+
+The check and rule R5 numbers below are read from the code each time the page is served, so they cannot drift from it.
+The source files named are in the [repository]({{GITHUB}}).
+
+#### Checks and counting
+
+- **The check counts up to {{VALIDATE_MAX_ITEMS}} keys and links per call by default.** `validate_plan` takes
+  `max_items` up to 200, counts keys first, and lists what it did not count. Source: the default and the cap of
+  `max_items` in `fabric_backend/server.py`. [Tools](/docs/reference/tools)
+- **Rule R5 samples.** For code and role columns the names leave unlinked, R5 reads the first {{R5_SAMPLE}} distinct
+  values of a candidate column and runs at most {{R5_MAX_QUERIES}} counting queries per call; `counted_in_rows` in the
+  answer says what it took and what was left. Source: `R5_SAMPLE` and `R5_MAX_QUERIES` in `fabric_backend/server.py`. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+- **45 seconds per reading call.** A call that reads has one time budget; when it runs out, the check returns what it
+  counted and a `resume_from` to go on with. A creating call is not cut short. Source: `CALL_SECONDS` in
+  `fabric_backend/budget.py`.
+- **Sample rows:** at most 20 rows of one table per call. Source: `sample_rows` in `fabric_backend/server.py`.
+- **Answer size:** a planning answer stays under 60 000 characters and says when it was cut; `tables` narrows it.
+  Source: `MAX_RESULT_CHARS` in `fabric_backend/server.py`. [Tools](/docs/reference/tools)
+- **Personal data is spotted by column name only,** never by the values, so a column with an unusual name is not
+  masked. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+
+#### Sources
+
+- **Lakehouses are the tested source.** Warehouses and Fabric SQL databases are experimental, and so are mirrored
+  databases, Snowflake database items and mirrored catalogs: unit-tested, not yet run against a live item.
+  [Sources](/docs/concepts/sources)
+- **Databricks is draft only,** in the local server; the hosted service reads Fabric only.
+  [Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only)
+- **The SAP pack** covers named SAP tables (order-to-cash, procure-to-pay, finance) with raw ECC and S/4HANA names, and
+  has not yet been run on an SAP extract. [SAP on Fabric](/docs/concepts/sap-on-fabric)
+- **Matching requirements and choosing analyses cover SAP order-to-cash only:** `requirements_draft` and
+  `analysis_plan` know its words and fields in English and Swedish; other areas need their own pack.
+  [Intent-driven design](/docs/concepts/intent-driven-design)
+
+#### What it builds
+
+- **Nothing is deleted by {{PRODUCT}}'s tools.** A creating tool creates or updates only the item it names, after a
+  dry run. In Krusgraph for Fabric, only **Delete from Fabric** on the data product page removes items: only items that
+  item built, after a dry run and the data product's name typed by you. [What it accesses](/docs/hosting-and-permissions/what-it-accesses)
+- **The data agent is experimental.** Creating it uses Fabric's staging API, and the one created live has not been
+  read back by `verify_build`. [Test status](/docs/reference/test-status)
+- **The API for GraphQL has no row-level security of its own,** and {{PRODUCT}} creates no security policies. Restrict
+  rows at the source. [App access](/docs/build-from-a-plan/app-access)
+- **Two steps stay manual** in the Fabric portal: turning on introspection on the API, and granting other apps
+  access to it. [Two steps stay manual](/docs/build-from-a-plan/two-steps-stay-manual)
+- **Nothing is run or scheduled for you** unless you ask: notebooks and pipelines are created, not started. The drift
+  monitor's daily schedule is off by default, because the hosted app does not ask for the permission a schedule needs.
+  [Test status](/docs/reference/test-status)
+- **The ontology is a Fabric preview** and needs its tenant setting on. [Fabric IQ](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)
+
+#### Where it runs and who can use it
+
+- **One Azure region, Sweden Central,** with up to two copies of the service and no second region or standby. The
+  recovery plan is written and untested. Source: `docs/BCDR.md`. [Where it runs](/docs/concepts/where-it-runs)
+- **Krusgraph for Fabric is in public preview.** The name Krusgraph.Modeler is registered with Microsoft; it is
+  published to an organisation's tenant on request, in up to 20 tenants while it is not in the Workload
+  Hub. It needs a Fabric capacity and is blocked where Private Link is on. [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)
+- **Fair-use limits** on the hosted service: 30 tool calls a minute and 600 an hour per person, and 120 a minute and
+  3000 an hour per organisation. A call over the limit answers `rate_limited` with `retry_after`. Source:
+  `DEFAULT_USER` and `DEFAULT_ORG` in `fabric_backend/limits.py`. [Troubleshooting](/docs/troubleshooting)
+- **No service level agreement and no certification.** Support is by e-mail, best effort, from one person.
+  [Security and data](/trust)
+
+#### Clients and assistants
+
+- **Copilot Studio has not been tried as a client of {{PRODUCT}},** and a route from SAP Joule has not been verified.
+  [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
+- **The status of each MCP client** (tested end to end or experimental) is in
+  [Overview: tools, functions and clients](/docs/reference/overview-tools-functions-and-clients).
+- **The Claude plugin** is planned and not published. [For agents](/docs/reference/for-agents)
+
+### What's new
+
+What changed for you in {{PRODUCT}} in the last three months, in plain words. Only what is live on {{DOMAIN}} is listed.
+
+The full technical log, with what is not yet live, is [CHANGELOG.md on GitHub]({{GITHUB}}/blob/main/CHANGELOG.md).
+Krusgraph for Fabric is in public preview: the name Krusgraph.Modeler is registered, and it is published to an
+organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+
+#### December 2026
+
+- New pages for business readers: [Business value](/docs/why/business-value), [Business first](/docs/why/business-first)
+  and [Intent-driven design](/docs/concepts/intent-driven-design), which says what is built and what is planned.
+- New pages on {{PRODUCT}} beside other products, each saying what is tried and what is not:
+  [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph),
+  [Business Process Solutions](/docs/concepts/business-process-solutions-and-krusgraph),
+  [Monitor ERP](/docs/concepts/monitor-erp-and-krusgraph) and [Measure Killer](/docs/build-from-a-plan/measure-killer-and-krusgraph).
+- A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.
+{{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
+{{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
+- In the Krusgraph item: the links between the customer lists of different systems are found and counted, and after
+  you accept them, Create builds one shared customer table in gold.
+
+#### November 2026
+
+- **Start Krusgraph:** type *start Krusgraph* and Claude leads you one step at a time, from the workspace to a dry run.
+  It also runs on a synthetic sample shop, without Fabric.
+- `verify_build` reads back what was built and compares it with the dry run, by rules; after each Create the answer
+  says what is still missing.
+- `create_report` draws a first report page from the semantic model's own measures.
+- Krusgraph for Fabric: {{PRODUCT}} as an item inside Fabric, clicked through in Fabric's own editor, with no AI model.
+- [Which Krusgraph should I use?](/choose) compares the ways to use {{PRODUCT}}.
+- New drafts: `requirements_draft` (a pasted list of business requirements matched to SAP order-to-cash data) and
+  `semantic_view_draft` (the plan as a Fabric semantic view).
+- Lakehouses created without schemas are read, planned and built from like those with schemas.
+- The docs in six groups, with films on their pages and short [Answers](/docs/answers) to common questions.
+
+#### October 2026
+
+- {{PRODUCT}} as a remote MCP server for Claude: you sign in with your Microsoft work account and every call runs with
+  your own Fabric permissions.
+- When a call cannot be completed, the answer says what happened, a stable `kind` and what to do next.
+- Drafts from the same plan: a Power BI semantic model, a Fabric IQ ontology, join paths, a data dictionary and dbt tests.
+- Creating tools for the semantic model and the ontology, each with a dry run first.
+- Silver notebooks, a drift monitor that compares today's plan with the last one, and lineage (what builds on a table).
+{{#IF CLIENT_REGISTRATION}}- Other MCP clients, such as VS Code, sign in at `/mcp/connect`.
+{{/IF}}- [Check my tables](/check): drop CSV or Excel files and see the keys and links, in your browser; the files are not uploaded.
+- Published in the official MCP Registry as `com.krusgraph/krusgraph`.
+
 ## Support
 
 [Get help](/support): email Gustav at {{CONTACT}} with the `error`, `kind` and `hint` from the tool's answer (there is no
@@ -1412,20 +2996,44 @@ promised response time), or report a bug or a plan that came out wrong on
 
 ## Troubleshooting
 
+What to do when something goes wrong, first in the Krusgraph item in Fabric, then in Claude or another MCP client.
+
+**In the Krusgraph item in Fabric:**
+
 | You see | What to do |
 | --- | --- |
-| Krusgraph Model keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
-| Krusgraph Model is not under + New item | Your organisation is not in the pilot yet, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Pilot in Microsoft Fabric](/pilot/fabric) has the steps. |
-| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the pilot's list yet. Nothing was read or changed. Write to us with the tenant id it shows. |
+| Krusgraph keeps loading, or `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` for `workload.krusgraph.com` | A web filter blocks a domain it does not know yet. Ask IT to allow the two [network hosts](/docs/krusgraph-for-fabric/network-hosts), then reload the Fabric tab. |
+| Krusgraph is not under + New item | The workload has not been published to your organisation's tenant, the tenant setting for workloads not validated by Microsoft is off for you, or the workspace is not on a capacity. [Krusgraph in Microsoft Fabric](/pilot/fabric) has the steps. |
+| "{{PRODUCT}} is not turned on for your organisation yet." | Your tenant id is not on the list of organisations the workload has been published to. Nothing was read or changed. Write to us with the tenant id it shows. |
 | A card says `consent` | Your sign-in lacks the permission the card names. Your administrator adds it to the workload's Entra app and consents; the card lists the steps. Then reload the Fabric tab. |
 | The schema list is empty, or a schema shows "no tables" | The lakehouse has no tables in that schema, or you cannot read its SQL endpoint. Choose a schema with tables; when the list cannot be read, the editor says why and lets you type the name. |
 | `schema_ambiguous` | Two schemas differ only by case (`Shop` and `shop`). Type the one you mean exactly as listed. |
 | A card says "no answer yet" after Create | Fabric may still be creating it. Reopen the item in a minute and choose Create again: what was built is skipped. |
-| `already_exists` on a card | An item of that name exists and this Model did not build it. Choose another name. |
+| `already_exists` on a card | An item of that name exists and this Krusgraph item did not build it. Choose another name. |
+
+**In Claude or another MCP client:** a call that cannot be completed answers with `error`, `kind` and `hint`. The
+`kind` you see, and what to do. [First-time errors](/docs/get-started/first-time-errors) has the full steps for the
+first ones a new user meets.
+
+| You see | What to do |
+| --- | --- |
+{{#IF CLIENT_REGISTRATION}}| Claude's connector dialog says "Automatic client registration isn't supported", or the sign-in is refused before Microsoft's page | Add the connector with `{{CONNECT_URL}}` and keep **Register automatically** selected. Claude's dialog registers itself as a client, and `/mcp/connect` is the address that accepts that; connectors added earlier with `{{MCP_URL}}` keep working. |
+{{/IF}}| The sign-in loops, or `sign_in` | Reconnect the connector and finish the Microsoft sign-in; a loop usually means multi-factor authentication is waiting. Steps: [First-time errors](/docs/get-started/first-time-errors). |
+| `consent` | Your organisation has not consented to the app, or a creating tool needs a permission the app lacks; the answer names it. The dry run still works. Steps: [First-time errors](/docs/get-started/first-time-errors). |
+| `no_access` | The workspace or item is not shared with you. Ask its owner for Viewer to read and plan, Contributor to create. Steps: [First-time errors](/docs/get-started/first-time-errors). |
+| `capacity` | The workspace's capacity is paused, not assigned or an expired trial. Resume or assign it under **Workspace settings → License info**, wait a minute, then try again. Steps: [First-time errors](/docs/get-started/first-time-errors). |
+| `schema_not_found` | That schema has no tables for your sign-in. Try `dbo`, or the schema's exact name; tables created minutes ago need the SQL analytics endpoint's metadata refreshed. Steps: [First-time errors](/docs/get-started/first-time-errors). |
+| `timeout` with `started` | A create was sent once and Fabric is still working on it. Do not run the create again. Call the same tool with the same arguments and `check` set to the value under `started` (an operation id, or `name`); that only reads and says how it went. |
+| `timeout` without `started` | Fabric or the SQL endpoint did not answer in time. Try again; a paused capacity or a cold SQL endpoint can cause it. |
+| `time_limit` | The call's time budget ran out before it was done. Narrow it with `tables`, or call again; a check returns what it counted and a `resume_from` to go on from. |
+| `rate_limited` | Too many calls in a short time from you or your organisation. Wait the seconds in `retry_after`, then call again. The limits are on [Known limitations](/docs/reference/known-limitations). |
+| `throttled` | Fabric itself is limiting requests because the capacity is busy. Wait a little and try again. |
 
 ## Answers
 
-Short answers to questions people ask about tables in Microsoft Fabric. Each page answers one question, shows it on a small synthetic example with the SQL, and says what {{PRODUCT}} does about it. The numbers on these pages come from running that SQL on the synthetic rows shown (in SQLite, in the repository's tests), not from a Fabric workspace.
+Short answers to questions people ask about tables, Power BI and Microsoft Fabric, one question per page, with the steps and how far each part has been tested.
+
+Each page answers its question in a short answer first, then shows it on a small synthetic example with the SQL or lists the steps, says what {{PRODUCT}} does about it and how far each part has been tested, and links to the longer pages. The numbers on these pages come from running that SQL on the synthetic rows shown (in SQLite, in the repository's tests), not from a Fabric workspace.
 
 ### {{PRODUCT}} in brief
 
@@ -1480,6 +3088,10 @@ JOIN (SELECT invoice_id, SUM(line_amount) AS lines_amount FROM invoice_lines GRO
 In the semantic model, keep `invoices` and `invoice_lines` as two tables with a one-to-many relationship, and put the measure for `invoice_amount` on `invoices`. The longer walk-through is in the article [Why your Fabric totals double when you join orders to order lines](/blog/fabric-totals-double-after-join).
 
 **With {{PRODUCT}}:** `validate_plan` finds this before a report shows it. It reports every header amount that a join with its line rows would repeat, with the line rows per header counted. `semantic_model_draft` puts the sum of such an amount on the header table and does not sum the column by default, with the reason written next to the measure. The [guided demo](/check?example=sample&guide=1) shows the total that doubles on a synthetic shop in your browser.
+
+{{#IF CLIENT_REGISTRATION}}<!-- figure:guide-film-tutorial-doubled-totals -->
+Catch a doubled Power BI total, 43 seconds: Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does. [Film](/static/media/krusgraph-tutorial-doubled-totals.mp4) · [Captions](/static/media/krusgraph-tutorial-doubled-totals.en.vtt). Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or Anthropic.
+<!-- /figure -->{{/IF}}
 
 ### How do I find primary and foreign keys in a Fabric lakehouse?
 
@@ -1560,3 +3172,171 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 <!-- figure:docs-film-under-the-hood -->
 **Under the hood: a call from Claude.** In 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step. [Film](/static/media/krusgraph-docs-under-the-hood.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
+
+### How do I build a Power BI semantic model from SAP tables in Fabric?
+
+**Short answer:** get the keys and relationships right before the model. Every SAP key starts with the client `MANDT`, and column names such as `VBELN` do not say which document they hold, so name rules alone do not link SAP tables. Plan the links from a list of known SAP keys, count them against the rows, keep header amounts such as `VBAK.NETWR` on the header table, then build the Direct Lake model from that plan.
+
+**Steps:**
+
+1. Land the SAP tables in a lakehouse, mirrored or extracted, with their raw names (`VBAK`, `vbak` or `sap_vbak`).
+2. Plan the keys and relationships. For the order-to-cash tables (`VBAK`, `VBAP`, `LIKP`, `LIPS`, `VBRK`, `VBRP`, `KNA1` and others) the keys include `MANDT` and the links come from the SAP pack, each with the rule `SAP pack` and a public SAP source. `VBFA` is listed, not applied, because the document flow is many-to-many.
+3. Count the plan against the rows: unique keys, no NULL keys, no references without a match, and the header amounts a join to the items would repeat (`VBAK.NETWR` on every `VBAP` row).
+4. Decide. A customised Z table gets no key from the pack; you give it in the review.
+5. Build the semantic model from the checked plan, after its dry run, and a report on it.
+
+**With {{PRODUCT}}:** `plan_backend` makes the plan, `validate_plan` counts it and lists the repeated header amounts, and `create_semantic_model` answers with a dry run of the Direct Lake model before it creates anything; the sum of a header amount sits on the header table. `create_report` then draws one page from the model's own measures. Start Krusgraph walks the same path step by step.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
+- `create_report`: built, created live on synthetic data.
+- The SAP pack: draft rules, tested on synthetic SAP-shaped data only; it has not been run on an SAP extract or against an SAP system, and other naming than the raw table names is not recognised yet.
+
+**More:** [SAP on Fabric](/docs/concepts/sap-on-fabric), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled), the article [From SAP tables to a Power BI report in Fabric](/blog/sap-tables-to-power-bi-report) and [the SAP page](/sap).
+
+### How do I check my lakehouse relationships before building a report?
+
+**Short answer:** count them against the rows. Each key must be unique and never NULL, each reference must find its row, and no header amount may repeat on its line rows. A check that passes shows the data agrees with the relationships today; a person still decides whether each one means the right thing.
+
+**Steps:**
+
+1. Propose the keys and relationships from the table and column names, each with the rule that made it. Columns that could point at two tables are reported, not guessed.
+2. Correct what is wrong: a key with `keys`, a missing relationship with `confirmed`.
+3. Count: duplicate and NULL key values, references with no matching row (orphans), and header amounts a join would repeat. The answer is counts, never row values.
+4. For each finding, decide what to do. `fixes=true` proposes one fix per finding and applies nothing.
+5. Keep the review, your decisions and the counts as one file, so the next report starts from them.
+6. Build the report only then, and read back what was built.
+
+**With {{PRODUCT}}:** `plan_backend` proposes, `validate_plan` counts (up to 60 keys and relationships per call by default), `review_plan` keeps the file and `verify_build` reads the built items back. In Fabric, the Krusgraph item (public preview) does the same review and check by clicks.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `review_plan`: built, tested end to end; reading a file back is unit-tested only.
+- `verify_build`: experimental.
+- Proposed fixes (`fixes=true`): unit-tested, not run against a live workspace.
+
+**More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse), [Fix data issues](/docs/explore-and-check/fix-data-issues) and [Keep your review](/docs/explore-and-check/keep-your-review).
+
+### How do I create a Fabric data agent from my tables?
+
+**Short answer:** a Fabric data agent answers questions from its instructions, its data source and example queries. Give it joins that were checked: plan the keys and relationships, count them against the rows, then write the plan into the agent's instructions and examples, and create it after a dry run.
+
+**Steps:**
+
+1. Plan the keys and relationships of the tables the agent should answer from.
+2. Count the plan against the rows, so the agent is told which joins are safe and which header amounts must not be summed over lines.
+3. For SAP order-to-cash data, paste the business questions you have and see which the checked data answers. Each answerable one gets a T-SQL query that can go into the agent as an example.
+4. Ask for the data agent. The dry run shows the instructions, the example questions with T-SQL, their sizes against the documented limits and the REST calls. Nothing is created yet.
+5. Say yes, and the agent is created or updated in your workspace.
+
+**With {{PRODUCT}}:** `create_data_agent` writes the instructions (business names, safe and unsafe joins, amounts not to sum over lines) and the examples from the plan; only joins `validate=true` counted are called safe. Columns that look like personal data are left out unless you ask for them. `requirements_draft` matches the pasted questions. It needs the delegated permission `Item.ReadWrite.All`; without it the answer names the missing permission, and the dry run still works. The agent is Fabric's own item, and Fabric's AI answers there.
+
+**Status:**
+
+- `create_data_agent`: experimental.
+- `requirements_draft`: experimental.
+- In Fabric, the Krusgraph item can build the data agent too, unpublished unless you tick Publish; Krusgraph for Fabric is in public preview.
+
+**More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Next steps with other workloads](/docs/krusgraph-for-fabric/next-steps-with-other-workloads) and the [tool table](/docs/reference/tools).
+
+### What is a dry run in Krusgraph?
+
+**Short answer:** a dry run is the answer a creating tool gives before it changes anything: what it would create or update in Fabric, with the names, the definitions and the REST calls. Fabric changes only when you say yes and the same tool is called again with `dry_run=false`. No tool deletes an item.
+
+**Steps:**
+
+1. Ask for something to be built, such as a semantic model, a report or an API for GraphQL. The tool answers with its dry run, because `dry_run=true` is the default.
+2. Read it: whether an item of that name exists and would be updated, or would be created, and what changes in it.
+3. Say yes. The tool is called again with `dry_run=false` and writes. Start Krusgraph asks once more for the names before it creates.
+4. Afterwards, read back what was built and compare it with the dry run.
+
+**With {{PRODUCT}}:** every creating tool works this way (`create_backend`, `create_semantic_model`, `create_report`, `create_ontology`, `create_pipeline`, `create_data_agent`, `publish_catalog` and the others in the tool table). An update that would drop relationships an API has writes nothing and lists them; a report of the same name is left as it is. A dry run can also state that the build would be of little use yet and which step comes first. `verify_build` compares the built items with their dry runs, by rules, not by AI. In Fabric, the Krusgraph item shows one dry-run card per output before Create.
+
+**Status:**
+
+- The dry run: built, the default of every creating tool. How far each creating tool has been tested is in the [tool table](/docs/reference/tools).
+- `verify_build`: experimental.
+
+**More:** [Review, check, then create](/docs/explore-and-check/review-check-then-create), [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces) and [What the Krusgraph item does](/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does).
+
+### How do I give business users trustworthy numbers in Fabric?
+
+**Short answer:** build every number on links that were counted against the rows, sum each amount at its own level, and keep who decided what. Then build the semantic model, the report and the data agent from that one checked plan, so their numbers agree and each can be traced back to its tables.
+
+**Steps:**
+
+1. Start from the business question, in the business's words, and see which tables and fields answer it.
+2. Plan the keys and relationships, each with the rule behind it.
+3. Count the plan against the rows, including the header amounts a join would repeat (the total that doubles).
+4. Let the person who owns the answer accept or reject each key and relationship, and keep those decisions with the counts.
+5. Build the model, the report and the data agent from the same plan, each after a dry run and a yes.
+6. Read back what was built, and run the check again when the source changes.
+
+**With {{PRODUCT}}:** `requirements_draft` (SAP order-to-cash), `plan_backend`, `validate_plan`, `review_plan`, the creating tools and `verify_build`, in that order; Start Krusgraph guides through them. `publish_catalog` can write each data product's OneLake catalog entry with the row-check evidence, in a workspace the operator allows. The [Business first](/docs/why/business-first) page describes the goal and what still needs a platform owner today. No customer measurements exist yet; the examples run on synthetic data.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `validate_plan`: built, tested end to end on synthetic data.
+- `requirements_draft`: experimental.
+- `publish_catalog`: experimental.
+- `verify_build`: experimental.
+
+**More:** [Business first](/docs/why/business-first), [Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled) and [Keep your review](/docs/explore-and-check/keep-your-review).
+
+### How do I find tables that should join but have no foreign keys?
+
+**Short answer:** propose candidates from the column names, then count the values: how many distinct values of a column are found in another table's key. A high share makes a candidate, not a proof; a person confirms the relationship before anything is built on it.
+
+**Steps:**
+
+1. Let the name rules propose what they can (`customer_id` in `orders` points at `customers`); declared foreign keys, where a warehouse has them, win.
+2. For the columns the names left unlinked, count values against the candidate key.
+3. Add the relationship you accept as a `confirmed` entry, and count it with the rest.
+
+A synthetic example, with the `customers` and `orders` tables from [How do I find primary and foreign keys in a Fabric lakehouse?](/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse): of the 3 distinct `customer_id` values in `orders`, 2 are found in `customers`.
+
+```sql
+SELECT COUNT(DISTINCT o.customer_id) AS distinct_values, COUNT(DISTINCT c.customer_id) AS found
+FROM orders AS o
+LEFT JOIN customers AS c ON c.customer_id = o.customer_id;
+```
+
+**With {{PRODUCT}}:** `plan_backend` applies the name rules and, with rule R5, counts code and role columns the names left unlinked against the rows. `suggest_relationships` ranks the columns that could point at another table's key and counts the top ones against the data, each with a ready `confirmed` entry; it suggests only. `join_path` shows how two tables connect, with the T-SQL. On the hosted server, `suggest_relationships` and `join_path` are not in the default tool list; the local server has them.
+
+**Status:**
+
+- `plan_backend`: built, tested end to end on synthetic data.
+- `suggest_relationships`: built, tested end to end on synthetic data.
+- `join_path`: built, tested end to end on synthetic data.
+
+**More:** [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and [Review, check, then create](/docs/explore-and-check/review-check-then-create).
+
+### How do I keep a semantic model correct when the source changes?
+
+**Short answer:** rebuild it from the plan rather than editing it by hand, and compare it with today's tables whenever they change. Find what a change reaches, count the plan against the rows again, and update the model only after a dry run shows what would change.
+
+**Steps:**
+
+1. Before a change, see which semantic models, APIs, views and data agents build on the table.
+2. After the change, plan again and count the plan against the rows. A kept review file marks the checks on changed tables stale.
+3. Read the model back and compare it with a dry run built from today's tables.
+4. Update the model in place after its dry run. An update replaces the model's definition, so tables, relationships and measures added outside the plan leave it.
+5. To catch changes you did not hear about, compare the plan every night.
+
+**With {{PRODUCT}}:** `lineage` shows what a change reaches, `validate_plan` and `review_plan` (with `previous`) count and compare, `verify_build` reads the model back, and `create_semantic_model` updates it after a dry run. `compare_semantic_model` checks a model you already have against the plan, and `create_drift_monitor` makes a nightly notebook and pipeline that compare the plan with the last one; both are not in the hosted server's default tool list.
+
+**Status:**
+
+- `lineage`: built, tested end to end on synthetic data.
+- `create_semantic_model`: built, created live on synthetic data and reviewed in Fabric.
+- `verify_build`: experimental.
+- `compare_semantic_model`: experimental.
+- `create_drift_monitor`: built, created live; neither item has been run in Fabric yet.
+
+**More:** [One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces), [Keep your review](/docs/explore-and-check/keep-your-review) and the [tool table](/docs/reference/tools).

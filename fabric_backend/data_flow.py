@@ -2,7 +2,7 @@
 visually: bronze to gold, which silvers are joined"; 23:50: "click the boxes and you see the code unfolded, otherwise
 not".
 
-The Krusgraph Model editor (workload/) draws this left to right: the source tables (bronze) -> the silver tables the
+The Krusgraph editor (workload/) draws this left to right: the source tables (bronze) -> the silver tables the
 silver notebook writes (what each one cleans: one row per key, the references it checks, as the dry run lists them) ->
 the gold views (which silver tables each joins, on which columns, with the rule) -> the items built on the source
 (semantic model, API for GraphQL, report, ontology, data agent). The pipeline's three steps sit under the columns they
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 
+from . import multi_schema as _multi
 from . import gold as _gold, pipeline as _pipeline, silver as _silver
 
 
@@ -165,7 +166,7 @@ def flow(p, info: dict, chosen: dict, *, silver_schema: str = "silver", gold_sch
     silver_spec = _silver.spec(p, info, silver_schema, None, None, False)
     silver_built = "silver_notebook" in chosen or "pipeline" in chosen
     gold_built = "gold_views" in chosen or "pipeline" in chosen
-    nodes = [{"id": f"bronze:{t['table']}", "column": "bronze", "label": f"{info.get('schema')}.{t['table']}", "table": t["table"],
+    nodes = [{"id": f"bronze:{t['table']}", "column": "bronze", "label": _multi.source_object(info.get("schema") or "dbo", t["table"]), "table": t["table"],
               "lines": [], "pills": [], "built": True, "exists": True, "code": None} for t in silver_spec["tables"]]
     sn, edges = silver_nodes(silver_spec, silver_built)
     nodes += sn

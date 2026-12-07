@@ -1,7 +1,7 @@
 {
   "name": "krusgraph-fabric-workload",
   "version": "2.0.0",
-  "description": "Krusgraph Model: a Microsoft Fabric workload item (fork of microsoft/fabric-extensibility-toolkit at dacab1b, MIT)",
+  "description": "Krusgraph: a Microsoft Fabric workload item (fork of microsoft/fabric-extensibility-toolkit at dacab1b, MIT)",
   "scripts": {
     "start": "npm run start:devServer",
     "start:devServer": "cross-env NODE_OPTIONS=--max-old-space-size=8192 env-cmd -f .env.dev webpack serve --open --config ./devServer/webpack.dev.js",

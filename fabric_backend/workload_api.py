@@ -1,6 +1,6 @@
 """The engine API of the Fabric workload, phase 1 (n166; docs/WORKLOAD-FEASIBILITY.md sections 2-3 and "Phase 1").
 
-The "Krusgraph Model" item (workload/) is an editor that Fabric shows in an iframe. It cannot read a lakehouse's
+The Krusgraph item (workload/) is an editor that Fabric shows in an iframe. It cannot read a lakehouse's
 columns itself (the SQL analytics endpoint speaks TDS), so it calls two routes here with a Bearer token that the Fabric
 host issued for the workload's own Entra app (entra.WorkloadConfig, a separate audience from the MCP app):
 
@@ -39,7 +39,7 @@ never writes to Fabric, and its answer holds counts and verdicts, never a row va
 n174 (run_build_many): each output goes through its own MCP tool function (create_silver_notebook, create_gold_views,
 create_pipeline, create_semantic_model, create_report, create_backend, create_ontology, create_data_agent with
 publish=false), called as the tool is called, inside server.plan_scope so every plan has the review's rejections left out
-and the lakehouse is read once. An item of the same name that this Model did not build (outputs.json's created ids) is
+and the lakehouse is read once. An item of the same name that this Krusgraph item did not build (outputs.json's created ids) is
 never written, and a report is never updated. The token's delegated permissions (its scp claim) are compared with what
 each output needs: the dry run says what is missing, Create refuses that output with kind consent and the Entra steps.
 Nothing runs or is scheduled; no Execute permission is used. The data product is domain_draft's proposal with the
@@ -60,7 +60,7 @@ and records it like every other output. Fabric's 403 "The feature is not availab
 
 n185: two choices on the pipeline, both off unless ticked (outputs[].jobs = {run_once, schedule}): Run once starts one
 run after the pipeline and its notebooks exist, and Schedule adds a daily or every-N-hours schedule, or updates the one
-this Model made (outputs.json's schedule ids, sent as schedule_ids); a schedule it did not make is never touched
+this Krusgraph item made (outputs.json's schedule ids, sent as schedule_ids); a schedule it did not make is never touched
 (pipeline_jobs.py, which cites the Job Scheduler APIs). Both need DataPipeline.Execute.All (or Item.Execute.All) on the
 workload app: without it the card's `jobs.permission` says so with the Entra steps and the manual Fabric steps, and
 Create builds the pipeline and runs or schedules nothing. Create does not wait for the run: the editor reads it with
@@ -95,6 +95,7 @@ from datetime import datetime, timezone
 import sys
 import time
 
+from .multi_schema import slug as _slug
 from .deploy import list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 
 PREFIX = "/workload/v1"
@@ -144,6 +145,36 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
+# AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
+# editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
+# so these kinds get the editor's own words. The engine does not hand an Entra claims challenge back to the editor, and
+# the editor cannot ask Fabric for a step-up sign-in: the mfa hint says so instead of promising that a retry fixes it.
+EDITOR_HINTS = {
+    "mfa": ("Your organisation's sign-in policy (Conditional Access, for example multifactor authentication) asked for a "
+            "sign-in step that the Krusgraph editor cannot ask Fabric for. Sign out of Fabric, sign in again and complete "
+            "every step Microsoft asks for, then open this item again. If the same message comes back, ask your Microsoft "
+            "Entra administrator which Conditional Access policy applies to Krusgraph; give them the reference below."),
+    "sign_in": ("The sign-in Fabric gave the Krusgraph editor has expired or was not accepted. Reload the page in Fabric, "
+                "or sign out of Fabric and sign in again, then open this item again."),
+    "sql_sign_in": ("The source's SQL analytics endpoint did not accept your sign-in. Reload the page in Fabric and try "
+                    "again; if it repeats, your account may lack access to the source: open it in Fabric to check."),
+}
+
+
+def for_editor(answer, depth: int = 0):
+    """The answer with the editor's own hint on every error of a kind in EDITOR_HINTS, also on an output's card inside
+    a build's answer (the tools' safe() answers carry the MCP hint). Everything else is returned as it was."""
+    if depth > 6:
+        return answer
+    if isinstance(answer, list):
+        return [for_editor(x, depth + 1) for x in answer]
+    if not isinstance(answer, dict):
+        return answer
+    out = {k: (for_editor(v, depth + 1) if isinstance(v, (dict, list)) else v) for k, v in answer.items()}
+    hint = EDITOR_HINTS.get(out.get("kind")) if "error" in out and isinstance(out.get("kind"), str) else None
+    if hint:
+        out["hint"] = hint
+    return out
 _NAME = re.compile(r"^[A-Za-z0-9_]{1,123}$")
 
 
@@ -204,11 +235,31 @@ def _text(body: dict, key: str, default: str | None = None, limit: int = 200) ->
     return v.strip()
 
 
+def _schema_text(body: dict) -> str:
+    """The schema, as before (at most 128 characters), or MLA's several schemas of one lakehouse, `sap+crm`: at most
+    MAX_PARTS, each a lakehouse schema name (letters, digits and _; Learn, "What are lakehouse schemas?"), repeats
+    dropped, joined by "+" in the order sent."""
+    from . import multi_schema as M
+    raw = body.get("schema", "dbo")
+    if not (isinstance(raw, str) and M.is_multi(raw)):
+        return _text(body, "schema", "dbo", 128)
+    if len(raw) > 1024:
+        raise BadRequest("'schema' is at most 1024 characters: the schemas joined by '+'")
+    names = M.parts(raw)
+    if len(names) > M.MAX_PARTS:
+        raise BadRequest(f"'schema': at most {M.MAX_PARTS} schemas in one plan; got {len(names)}")
+    bad = [n for n in names if not M.NAME.match(n)]
+    if bad:
+        raise BadRequest("'schema': a lakehouse schema name holds letters, digits and underscores only; not "
+                         + ", ".join(repr(b) for b in bad))
+    return M.SEP.join(names)
+
+
 def _source(body: dict) -> dict:
     """workspace and source as ids (what the editor's lakehouse picker gives), source_name for the review file. CSN2:
     csn_path, a CSN file or folder under the lakehouse's Files (default Files/krusgraph/csn/ when it is there)."""
     out = {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
-           "source_name": _text(body, "source_name", body.get("source")), "schema": _text(body, "schema", "dbo", 128)}
+           "source_name": _text(body, "source_name", body.get("source")), "schema": _schema_text(body)}
     if body.get("csn_path") not in (None, ""):
         from .csn_onelake import clean_path
         try:
@@ -256,8 +307,11 @@ def schemas_request(body) -> dict:
     """n179: workspace and source (ids, from the lakehouse picker); the schema is what this call lists."""
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
-    return {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
-            "source_name": _text(body, "source_name", body.get("source"))}
+    out = {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
+           "source_name": _text(body, "source_name", body.get("source"))}
+    if body.get("with_kind") is True:          # MLB1: a lakehouse added to several says whether it has schemas
+        out["with_kind"] = True
+    return out
 
 
 def review_request(body) -> dict:
@@ -307,7 +361,7 @@ def _item_name(v, what: str) -> str:
 def build_request(body) -> dict:
     """Two forms. Phase 1 (n166): name plus outputs ["graphql"], answered as before. n174: outputs as a list of
     {kind, name} (report: model, the name or id of an existing semantic model, or omitted for the one this build makes),
-    with product {name} to bundle them and created (outputs.json's created ids: the items this Model may update)."""
+    with product {name} to bundle them and created (outputs.json's created ids: the items this Krusgraph item may update)."""
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
     req = _source(body)
@@ -380,7 +434,7 @@ def build_request(body) -> dict:
             raise BadRequest("'only' must be a non-empty list of kinds among the outputs (the ones this request builds)")
         flags["only"] = list(only)
     if flags["refresh_only"] and (dry_run or flags.get("only") != ["semantic_model"]):
-        raise BadRequest("'refresh_only' refreshes the semantic model this Model built: only [semantic_model], dry_run false")
+        raise BadRequest("'refresh_only' refreshes the semantic model this Krusgraph item built: only [semantic_model], dry_run false")
     if flags["select_tables"] and (dry_run or flags.get("only") != ["data_agent"]):   # W2: the agent card's Select tables now
         raise BadRequest("'select_tables' selects the data agent's tables again: only [data_agent], dry_run false")
     update = body.get("update")                                   # n180: Update of an output built from another plan
@@ -394,7 +448,7 @@ def build_request(body) -> dict:
     if not isinstance(confirm, dict) or not all(isinstance(v, str) for v in confirm.values()):
         raise BadRequest("'confirm' must be {kind: the confirm_update its Update's dry run gave}")
     flags["confirm"] = confirm
-    sids = body.get("schedule_ids") or []                         # n185: outputs.json's schedules, the ones this Model made
+    sids = body.get("schedule_ids") or []                         # n185: outputs.json's schedules, the ones this Krusgraph item made
     if not isinstance(sids, list) or not all(isinstance(x, str) and len(x) <= 64 for x in sids):
         raise BadRequest("'schedule_ids' must be outputs.json's schedule ids (a list of ids) or empty")
     flags["schedule_ids"] = sids
@@ -480,7 +534,7 @@ BUILD_IN = ("item", "source")
 
 def target_request(target) -> dict | None:
     """Where the build writes. n201: lakehouse, the id or name of the lakehouse a read-only source's silver and gold go to
-    (null: the first of the workspace). n221: workspace, the workspace the Krusgraph Model builds in (a GUID: the item's
+    (null: the first of the workspace). n221: workspace, the workspace the Krusgraph item builds in (a GUID: the item's
     own by default, or the source's, as `where` says); create_lakehouse, the name of a lakehouse Create may make there,
     with schemas, when the person ticked it (the dry run names it and makes nothing)."""
     if target is None:
@@ -524,19 +578,19 @@ def _ticked_products(v) -> list[dict]:
 
 
 def _ids(body: dict) -> dict:
-    """n197: item_id (the Krusgraph Model item, a GUID) and create_id (one Create of it), both optional: with them a
+    """n197: item_id (the Krusgraph item, a GUID) and create_id (one Create of it), both optional: with them a
     background operation is listed under the item, so a reopened editor finds the Create it left."""
     out = {}
     item, create = body.get("item_id"), body.get("create_id")
     if item is not None:
         if not isinstance(item, str) or not _GUID.match(item):
-            raise BadRequest("'item_id' is the Krusgraph Model item's id (a GUID)")
+            raise BadRequest("'item_id' is the Krusgraph item's id (a GUID)")
         out["item_id"] = item.lower()
     if create is not None:
         if not isinstance(create, str) or not _CREATE_ID.match(create):
             raise BadRequest("'create_id' is letters, digits, '-' or '_', at most 64")
         out["create_id"] = create
-    name = body.get("item_name")                                   # ED2: the Model item's name, for the lakehouse's default name
+    name = body.get("item_name")                                   # ED2: the Krusgraph item's name, for the lakehouse's default name
     if isinstance(name, str) and name.strip():
         out["item_name"] = name.strip()[:123]
     return out
@@ -633,9 +687,9 @@ _PRODUCT_DOING = {"status": "check this data product", "retire": "retire this da
 
 def _not_guid_words(action: str, bad: int, total: int) -> str:
     """WB3 (finding F5 of docs/WORKLOAD-TEST-2026-11-17.md): a sentence for a person, not the field's name, when items
-    this Model recorded have no Fabric id. Real Fabric ids are GUIDs, so a person should not normally see it."""
+    this Krusgraph item recorded have no Fabric id. Real Fabric ids are GUIDs, so a person should not normally see it."""
     which = "the item" if total == 1 else (f"all {total} items" if bad == total else f"{bad} of the {total} items")
-    return (f"Krusgraph cannot {_PRODUCT_DOING.get(action, 'do this')}: {which} this Model recorded "
+    return (f"Krusgraph cannot {_PRODUCT_DOING.get(action, 'do this')}: {which} this Krusgraph item recorded "
             f"{'has' if which == 'the item' else 'have'} no Fabric id it can look up, so nothing was checked or changed.")
 
 
@@ -650,7 +704,7 @@ def product_request(body) -> dict:
         raise BadRequest("'action' is status, retire, leftovers or adopt")
     ws = body.get("workspace")
     if not isinstance(ws, str) or not _GUID.match(ws):
-        raise BadRequest("'workspace' is the Krusgraph Model's workspace id (a GUID)")
+        raise BadRequest("'workspace' is the Krusgraph item's workspace id (a GUID)")
     out = {"action": action, "workspace": ws.lower(), "source": "", "schema": ""}
     out.update(_ids(body))
     o = body.get("outputs")
@@ -763,8 +817,10 @@ def apply_review(plan, review: dict):
     """The plan with what the person rejected left out: a rejected relationship, and a rejected key (its table then has
     no key, so nothing can point at it). Returns (plan, left_out) where left_out lists what was taken out and why."""
     from dataclasses import replace
+    from . import multi_schema
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
+    checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
     no_key = {t for t in plan.keys if key_id(t) in rejected}
     left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
     keep = []
@@ -772,6 +828,11 @@ def apply_review(plan, review: dict):
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+        elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
+            # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
+                         "because": "a link across two schemas is built only after Check against the rows passed"
+                                    + (" (it failed)" if checks.get(rid) == "failed" else "")})
         elif r.target in no_key:
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
                          "because": f"the key of {r.target} was rejected"})
@@ -830,9 +891,16 @@ def map_of(rv: dict) -> dict | None:
     if not m:
         return None
     checks = {it["table"]: (it.get("check") or {}).get("status") or "not_checked" for it in rv["items"] if it["type"] == "key"}
+    from . import multi_schema
+    schema = str((rv.get("source") or {}).get("schema") or "")
     for t in m["tables"]:
         if t["name"] in checks:
             t["key_check"] = checks[t["name"]]
+        if multi_schema.is_multi(schema):                          # MLA: the map groups a combined plan's tables by schema
+            t["schema"] = multi_schema.part_of(schema, t["name"]) or ""
+    if multi_schema.is_multi(schema):
+        order = {p.lower(): i for i, p in enumerate(multi_schema.parts(schema))}
+        m["tables"].sort(key=lambda t: (order.get(t["schema"].lower(), len(order)), t["name"].lower()))
     return m
 
 
@@ -914,7 +982,7 @@ def suggest_products(p, validation: dict | None = None) -> dict:
                     "evidence": evidence})
     return {"products": out, "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
             "checked": validation is not None, "from": "domain_draft's proposal (domains.propose_plan)",   # W1: for the docs; the editor no longer shows it
-            "note": ("Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Model's outputs; "
+            "note": ("Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; "
                      "a Fabric domain itself needs a Fabric administrator.")}
 
 
@@ -947,6 +1015,8 @@ def run_review(req: dict) -> dict:
     saved review.json stays the same across workspaces (Git, deployment pipelines)."""
     from . import server as S, review as R
     prev = R.read(req["previous"]) if req["previous"] else None
+    match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
     s, execute = _connect(req)
@@ -958,6 +1028,7 @@ def run_review(req: dict) -> dict:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]},
                  decisions=req["decisions"], previous=prev)
+    with_matches(rv, (prev or {}).get("matches"), match_taps)
     out = _with_source(_answer(rv), p, execute)
     out["suggested_products"] = _suggested(p, rv)                  # n222
     return _with_schema(_with_csn(out, p), req)
@@ -1010,6 +1081,106 @@ def check_progress(clock=time.monotonic, every: float = 1.0):
     return step
 
 
+# ------------------------------------------------------------------ MLC: the same customer across several systems --
+# On a plan of several schemas, Check also counts the cross_match.py candidates between the schemas' customer masters
+# on the same connection (counts only), and the review file keeps them as `matches`, beside `items`, so the key and link
+# counts stay as they were. A tap on a match (`match:...`) is applied by cross_match.decide, which refuses Accept below
+# 95 % and for review items: the API enforces it, not only the editor. The shared Customer (`shared`) exists only once a
+# match is accepted; the build's dry run draws the conformed gold from the accepted matches only (cross_match.dry_run).
+
+def _checked(checks: dict | None) -> int:
+    return len((checks or {}).get("keys", [])) + len((checks or {}).get("relationships", []))
+
+
+def count_matches(p, execute, budget: int) -> dict | None:
+    """cross_match.count on a plan of several schemas with two or more customer masters, within what is left of
+    max_items (at most cross_match.MAX_COUNTED statements); None otherwise."""
+    from . import cross_match as X, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema) or len(X.sides(p.schema)) < 2:
+        return None
+    r = X.count(p.schema, execute, of(execute), limit=max(0, min(X.MAX_COUNTED, budget)))
+    return {"cards": [X.card(c) for c in r["candidates"]], "summary": X.summary(r), "queries": r["queries"]}
+
+
+def with_matches(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `matches` (and `shared`): fresh counts merged with the earlier decisions, or the previous
+    file's matches carried; then the person's taps. A tap with no counted match says Check comes first."""
+    from . import cross_match as X
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = X.merge(fresh["cards"] if fresh else old, old)          # a carried Accept stands only where the offer holds
+    if taps and not items:
+        raise BadRequest("there are no counted matches to decide on yet: run Check against the rows first")
+    try:
+        items = X.decide(items, taps) if taps else items
+    except X.MatchDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        from .multi_schema import parts
+        rv["matches"] = items
+        shared = X.shared_entity(items, parts((rv.get("source") or {}).get("schema") or ""))   # MLC2: in the schema order
+        if shared:
+            rv["shared"] = shared
+    return rv
+
+
+def match_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each match's card and decision, and the shared entity."""
+    from . import cross_match as X
+    items = rv.get("matches") or []
+    return {"summary": summary, "wording": X.WORDING, "items": items, "shared": rv.get("shared"),
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"]}
+
+
+def _snapshot_schema(rv: dict):
+    """The review file's snapshot as a Schema (names and types; no connection): enough for cross_match's gold SQL."""
+    from .schema import Column, Schema, Table
+    snap = rv.get("snapshot") or {}
+    s = Schema(schema=str((rv.get("source") or {}).get("schema") or ""))
+    for name, t in (snap.get("tables") or {}).items():
+        cols = t.get("columns") or {}
+        s.tables[name] = Table(name, [Column(c, ty) for c, ty in cols.items()], schema=s.schema)
+    return s
+
+
+GOLD_STEPS = ("gold_views", "pipeline")
+
+
+def shared_dry_run(rv: dict, chosen: dict | None = None, gold: str = "gold") -> dict | None:
+    """MLC: the build's word on the shared customer, from the review file's accepted matches only; None for a review
+    without matches. MLC2: what Create builds of it with the outputs chosen: the gold notebook (gold views or the
+    pipeline) builds the shared gold; the model and the ontology read it. Without a gold step it is not built."""
+    from . import cross_match as X
+    if not rv.get("matches"):
+        return None
+    out = X.dry_run(rv["matches"], _snapshot_schema(rv), gold)
+    if out.get("shared"):
+        kinds = set(chosen or {})
+        if kinds & set(GOLD_STEPS):
+            made = ["the gold notebook builds the tables above after the gold views, then checks them (a count above 0 fails the run)"]
+            if "semantic_model" in kinds:
+                made.append("the semantic model relates each re-keyed order table to dim_customer")
+            if "ontology" in kinds:
+                made.append("the ontology binds Customer to dim_customer and each order table to its re-keyed table")
+            out["create"] = "Create builds the shared customer: " + "; ".join(made) + "."
+            out["builds_shared"] = True
+        else:
+            out["create"] = ("Create builds each system apart: the shared customer is built by the gold notebook, so tick "
+                             "Gold views or the Pipeline to build it.")
+            out["builds_shared"] = False
+    return out
+
+
+def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
+    """MLC2: what server.SHARED_CUSTOMER carries for this build: the review's accepted matches and the gold schema, when
+    the build has a gold step; None otherwise (each system is built apart, exactly as before)."""
+    from . import cross_match as X
+    acc = X.accepted(rv.get("matches"))
+    if not acc or not (set(chosen or {}) & set(GOLD_STEPS)):
+        return None
+    return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold"}
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1024,11 +1195,16 @@ def run_check(req: dict) -> dict:
         counted = S._within_call(execute)
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
+        counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
     finally:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]}, previous=prev,
                  checks=checks, checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+    if counted_matches is not None:
+        with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
+    if counted_matches is not None:
+        out["matches"] = match_view(rv, counted_matches["summary"])
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
@@ -1066,9 +1242,9 @@ def catalog_request(body) -> dict:
     confirm = body.get("confirm")
     if confirm is not None and (not isinstance(confirm, str) or len(confirm) > 40):
         raise BadRequest("'confirm' is the dry run's confirm value")
-    item = body.get("item_id")                         # W3: the Krusgraph Model item, whose own description is written too
+    item = body.get("item_id")                         # W3: the Krusgraph item, whose own description is written too
     if item is not None and (not isinstance(item, str) or not _GUID.match(item)):
-        raise BadRequest("'item_id' is the Krusgraph Model item's id (a GUID)")
+        raise BadRequest("'item_id' is the Krusgraph item's id (a GUID)")
     return {**req, "review": body["review"], "created_ids": ids, "owner": (owner or "").strip() or None, "item_id": (item or "").lower() or None,
             "dry_run": dry, "confirm": confirm, "include": sorted({i.lower() for i in include}),
             "target": target_request(body.get("target"))}       # ED3: the workspace the data product was built in
@@ -1110,7 +1286,7 @@ def run_catalog(req: dict) -> dict:
             listed = listed + [{**it, "workspace": source_ws} for it in io.items(get, source_ws) if it.get("id") == src.get("id")]
         except PermissionError:
             pass
-    # W3: the Krusgraph Model item itself (Org.Krusgraph.Model or Krusgraph.Modeler.Model), found in the listing by its id
+    # W3: the Krusgraph item itself (Org.Krusgraph.Model or Krusgraph.Modeler.Model), found in the listing by its id
     model = next((it for it in listed if req.get("item_id") and str(it.get("id", "")).lower() == req["item_id"]
                   and life.MODEL_TYPES.match(str(it.get("type") or ""))), None)
     chosen = [it for it in io.pick(listed, src.get("id"), set(req["created_ids"]), req["schema"]) if it is not model]
@@ -1504,6 +1680,85 @@ def run_sap_demo(req: dict) -> dict:
             "note": "Created as you; nothing was run."}
 
 
+# ------------------------------------------------------------------ MLC: Load the multi-system demo -----------------
+# POST /workload/v1/multi-demo: the same as Load SAP demo data, for the cross-source match (cross_match.py): the
+# multi_system_demo generator notebook is created, never run; a dry run first, then Create with the dry run's confirm.
+# The notebook defaults to DRY_RUN = True, writes only the schemas d365, sfdc, m3 and ebs, refuses dbo, silver and gold,
+# and replaces only tables it wrote. Synthetic rows only; the ground truth stays in the tests.
+
+MULTI_DEMO_NAME = "krusgraph_multi_system_demo"
+MULTI_DEMO_NOT_RUN = ("Krusgraph does not run it. In Fabric, open it, set DRY_RUN = False and run it to write the "
+                      "synthetic tables; then pick the lakehouse and tick the schemas d365, sfdc, m3 and ebs in this item.")
+
+
+def multi_demo_request(body) -> dict:
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    req = _source(body)
+    name = _item_name(body.get("name") or MULTI_DEMO_NAME, "The notebook's name")
+    dry = body.get("dry_run", True)
+    if not isinstance(dry, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    confirm = body.get("confirm")
+    if confirm is not None and (not isinstance(confirm, str) or len(confirm) > 40):
+        raise BadRequest("'confirm' is the dry run's confirm value")
+    return {**req, "name": name, "dry_run": dry, "confirm": confirm, "target": target_request(body.get("target"))}
+
+
+def multi_demo_confirm(workspace: str, name: str) -> str:
+    text = json.dumps([workspace.lower(), name, "multi_system_demo"], ensure_ascii=False)
+    return "msysdemo-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def run_multi_demo(req: dict) -> dict:
+    from . import server as S, notebook as _notebook, multi_system_demo as demo
+    from .deploy import create_item_with_definition, find_item
+    headers = S._headers(None)
+    place = build_place(req, headers)
+    ws = place["workspace_id"]
+    src = S._resolve_source(S._workspace_id(req["workspace"], headers), req["source"], headers)
+    lake = starter_lakehouse(req, place, S._list_items(ws, headers) if place["cross"] else [], src)
+    if lake is None or (not place["cross"] and src.get("type") not in ("Lakehouse", None)):
+        return {"error": "There is no lakehouse here for the demo notebook to write its tables to.", "kind": "bad_input",
+                "hint": "Pick a lakehouse with schemas as the source, or create one first. Nothing was created."}
+    where = place.get("name") or "this item's workspace"
+    exists = find_item(ws, req["name"], headers, "Notebook")
+    confirm = multi_demo_confirm(ws, req["name"])
+    n = sum(len(t) for t in demo.tables().values())
+    out = {"name": req["name"], "type": "Notebook", "workspace": ws, "workspace_name": place.get("name"),
+           "lakehouse": lake["name"], "lakehouse_id": lake["id"], "schemas": list(demo.SCHEMAS), "tables": n,
+           "would": "exists" if exists else "create", "runs": False, "confirm": None if exists else confirm,
+           "trademarks": demo.TRADEMARKS,
+           "words": (f"A notebook named {req['name']} is already in {where}: Krusgraph does not overwrite it. "
+                     "Choose another name, or open that one." if exists else
+                     f"Would create the notebook {req['name']} in {where}, attached to {lake['name']}. When you run it "
+                     f"with DRY_RUN = False it writes {n} synthetic tables of four systems to the schemas "
+                     f"{', '.join(demo.SCHEMAS)} (made-up companies). {MULTI_DEMO_NOT_RUN}")}
+    if req["dry_run"] or exists:
+        log("multi_demo", dry_run=req["dry_run"], exists=bool(exists))
+        return {**out, "note": NOTHING_CHANGED}
+    if req["confirm"] != confirm:
+        return {"error": "Send back the confirm value of the dry run, so what is created is what you saw.", "kind": "not_allowed",
+                "hint": "Nothing was created. Run the dry run again."}
+    source = demo.notebook_source(workspace_id=ws, lakehouse_id=lake["id"], lakehouse_name=lake["name"])
+    got = create_item_with_definition("notebooks", "Notebook",
+                                      _notebook.envelope(req["name"], source, "Krusgraph synthetic multi-system demo "
+                                                         "(four systems, made-up companies); not data from any system"),
+                                      ws, token_provider=lambda: S.auth.fabric(None), update_existing=False)
+    log("multi_demo", dry_run=False, status=got.get("status"))
+    if got.get("status") == "Timeout":
+        return {"error": f"Fabric had not finished creating {req['name']} when Krusgraph stopped waiting.", "kind": "timeout",
+                "hint": "Look in the workspace before trying again: it may have arrived. Nothing else was changed."}
+    if got.get("status") != "Succeeded" or not got.get("id"):
+        return {"error": f"Fabric did not create the notebook {req['name']} (HTTP {got.get('http', '?')}).", "kind": "fabric",
+                "hint": "Creating a notebook needs the Contributor role on the workspace. Nothing else was changed."}
+    created = {"type": "Notebook", "id": got["id"], "name": req["name"], "workspace": ws, "output": "multi_system_demo",
+               "attached": lake["id"]}
+    return {**out, "would": "created", "created": created,
+            "words": f"Created the notebook {req['name']} in {where}, attached to {lake['name']}. {MULTI_DEMO_NOT_RUN}",
+            "note": "Created as you; nothing was run."}
+
+
 # ------------------------------------------------------------------ ED3: Run now --------------------------------------
 # POST /workload/v1/run: Gustav, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
 # a notebook or pipeline Krusgraph created starts one run of it, as the signed-in user, with Fabric's Job Scheduler:
@@ -1839,9 +2094,153 @@ def run_schemas(req: dict) -> dict:
             out.append({"schema": str(r["TABLE_SCHEMA"]), "tables": int(r.get("TABLE_COUNT") or 0)})
     chosen = preselect(out)
     with_tables = sum(1 for x in out if x["tables"])
-    return {"schemas": out, "preselect": chosen,
-            "note": (f"{with_tables} of {len(out)} schema(s) hold tables." if out else "The source lists no schema.")
-                    + ("" if chosen else " Choose the schema to plan.") + " " + NOTHING_CHANGED}
+    answer = {"schemas": out, "preselect": chosen,
+              "note": (f"{with_tables} of {len(out)} schema(s) hold tables." if out else "The source lists no schema.")
+                      + ("" if chosen else " Choose the schema to plan.") + " " + NOTHING_CHANGED}
+    if req.get("with_kind"):                   # MLB1: only asked for a lakehouse added to several; one source as before
+        answer["item_type"] = item.get("type")
+        answer["schemas_enabled"] = item.get("schemas_enabled") is True
+    return answer
+
+
+# ------------------------------------------------------------------ MLB1: several lakehouses, the shortcuts' dry run --
+# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB. POST /shortcuts/plan reads each lakehouse (GET only) and answers the
+# schema shortcuts that would gather them into one schema-enabled product lakehouse (shortcut_plan.plan). Nothing is
+# created: round MLB2 creates them. Every Fabric call here is a GET.
+
+def _lakehouse_ref(v, what: str) -> dict:
+    if not isinstance(v, dict):
+        raise BadRequest(f"{what} is {{workspace, source, source_name}}: the lakehouse as the picker gave it")
+    return {"workspace": _text(v, "workspace"), "source": _text(v, "source"),
+            "source_name": _text(v, "source_name", v.get("source"))}
+
+
+def shortcuts_plan_request(body) -> dict:
+    """The lakehouses (each {workspace, source, source_name, schemas: [ticked schema, ...]}, 2 to MAX_PARTS, any
+    workspace the person can read), the product lakehouse ({workspace, source, source_name}; null: the suggestion, or a
+    new one when there is none; "new": a new one) and item_name (the Krusgraph item's name, for a new product's name). workspace, source and source_name are the
+    item's workspace and the first lakehouse, as every route has them."""
+    from . import multi_schema as M
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    raw = body.get("sources")
+    if not isinstance(raw, list) or not 2 <= len(raw) <= M.MAX_PARTS:
+        raise BadRequest(f"'sources': from 2 to {M.MAX_PARTS} lakehouses, each {{workspace, source, source_name, schemas}}")
+    sources, seen = [], set()
+    for i, x in enumerate(raw):
+        ref = _lakehouse_ref(x, f"'sources[{i}]'")
+        names = x.get("schemas", [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise BadRequest(f"'sources[{i}].schemas' is the list of ticked schema names")
+        bad = [n for n in names if n.strip() and not M.NAME.match(n.strip())]
+        if bad:
+            raise BadRequest("a lakehouse schema name holds letters, digits and underscores only; not "
+                             + ", ".join(repr(b) for b in bad))
+        names = M.parts(M.SEP.join(n.strip() for n in names if n.strip()))          # repeats (case aside) dropped
+        key = (ref["workspace"].lower(), ref["source"].lower())
+        if key not in seen:
+            seen.add(key)
+            sources.append({**ref, "schemas": names})
+    if sum(len(s["schemas"]) for s in sources) > M.MAX_PARTS:
+        raise BadRequest(f"at most {M.MAX_PARTS} schemas in all: one shortcut each, and one lakehouse's Tables holds "
+                         f"at most {M.MAX_PARTS}")
+    product = body.get("product")
+    first = sources[0]
+    item_name = body.get("item_name")
+    if item_name is not None and (not isinstance(item_name, str) or len(item_name) > 200):
+        raise BadRequest("'item_name' is the Krusgraph item's name, at most 200 characters")
+    return {"workspace": _text(body, "workspace", first["workspace"]), "source": first["source"],
+            "source_name": first["source_name"], "sources": sources,
+            "product": product if product in (None, "new") else _lakehouse_ref(product, "'product'"), "item_name": item_name}
+
+
+def _fabric_list(url: str, headers: dict) -> list[dict]:
+    """A paged Fabric list, GET only."""
+    import requests
+    from . import server as S
+    out: list[dict] = []
+    while url:
+        r = requests.get(url if url.startswith("http") else f"{S.FABRIC}{url}", headers=headers, timeout=30)
+        r.raise_for_status()
+        body = r.json() or {}
+        out += [x for x in body.get("value") or [] if isinstance(x, dict)]
+        url = body.get("continuationUri")
+    return out
+
+
+def _read_lakehouse(ref: dict, headers: dict, names: dict, schemas: bool = True) -> dict:
+    """One lakehouse as shortcut_plan.plan reads it: ids, name, type, schemas_enabled and its schemas with tables, or
+    `error` in plain words. GETs and one metadata query only."""
+    from . import server as S
+    from .errors import explain
+    try:
+        ws = S._workspace_id(ref["workspace"], headers)
+        item = S._resolve_source(ws, ref["source"], headers)
+        out = {"workspace_id": ws, "workspace_name": names.get(ws), "item_id": item.get("id") or ref["source"],
+               "name": item.get("displayName") or ref["source_name"], "type": item.get("type"),
+               "schemas_enabled": item.get("schemas_enabled") is True}
+        if schemas and out["type"] == "Lakehouse" and out["schemas_enabled"]:
+            out["schemas"] = [x for x in S._source_schemas(ws, out["item_id"], None) if not system_schema(x.get("schema"))]
+        return out
+    except Exception as exc:  # noqa: BLE001 — explained in plain words, never leaked
+        a = explain(exc, f"lakehouse {ref['source_name']!r}")
+        return {"workspace_id": ref["workspace"], "item_id": ref["source"], "name": ref["source_name"],
+                "error": f"could not be read: {a.get('error')}"}
+
+
+def _suggest_product(workspace_id: str, headers: dict, source_ids: set[str]) -> dict | None:
+    """Rule L2 (start_flow.suggest_source): the one lakehouse of the item's workspace whose name says data product, not
+    one of the sources."""
+    from .start_flow import PRODUCT_WORDS, _words, layer_of
+    try:
+        items = [x for x in _fabric_list(f"/v1/workspaces/{workspace_id}/items", headers)
+                 if x.get("type") == "Lakehouse" and str(x.get("id", "")).lower() not in source_ids]
+    except Exception:  # noqa: BLE001 — no list: no suggestion, a new lakehouse is proposed
+        return None
+    hits = [x for x in items if _words(str(x.get("displayName") or "")) & set(PRODUCT_WORDS)
+            and layer_of(str(x.get("displayName") or "")) is None]
+    if len(hits) != 1:
+        return None
+    return {"workspace": workspace_id, "source": hits[0]["id"], "source_name": hits[0]["displayName"]}
+
+
+def run_shortcuts_plan(req: dict) -> dict:
+    """MLB1: the dry run of the schema shortcuts (shortcut_plan.plan). Read-only: GETs and metadata queries."""
+    from . import server as S, shortcut_plan
+    from .errors import explain
+    headers = S._headers(None)
+    try:
+        names = {w["id"]: w.get("name") for w in S._workspaces(headers)}
+    except Exception:  # noqa: BLE001 — the workspace's id stands in for its name
+        names = {}
+    sources = []
+    for ref in req["sources"]:
+        got = _read_lakehouse(ref, headers, names)
+        sources.append({**got, "chosen": ref["schemas"]})
+    ref = req.get("product")
+    suggested = False
+    if ref == "new":                           # the person chose a new lakehouse: no suggestion
+        ref = None
+    elif ref is None:
+        ws = S._workspace_id(req["workspace"], headers)
+        ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
+        suggested = ref is not None
+    product = None
+    if ref is not None:
+        product = _read_lakehouse(ref, headers, names)
+        if suggested and product.get("schemas_enabled") is not True:
+            product = None                     # a suggestion without schemas is not offered: a new one instead
+        elif product is not None and not product.get("error"):
+            try:
+                product["shortcuts"] = _fabric_list(
+                    f"/v1/workspaces/{product['workspace_id']}/items/{product['item_id']}/shortcuts", headers)
+            except Exception as exc:  # noqa: BLE001 — the dry run says it could not read them; Create stays off anyway
+                product["error"] = "its shortcuts could not be read: " + str(explain(exc, "shortcuts").get("error"))
+            product["schemas"] = [x["schema"] for x in product.get("schemas") or []]
+            product["suggested"] = suggested
+    out = shortcut_plan.plan(sources, product, req.get("item_name"), token_scopes())
+    out["note"] = NOTHING_CHANGED
+    return out
 
 
 def run_build_background(req: dict) -> dict:
@@ -2021,7 +2420,7 @@ def _names(o: dict, chosen: dict, schema: str) -> list[tuple[str, str]]:
     """(item type, name) of every item an output writes; the pipeline writes its three notebooks too."""
     if o["kind"] != "pipeline":
         return [(KINDS[o["kind"]]["type"], o["name"])]
-    silver, gold = chosen.get("silver_notebook") or f"silver_{schema}", chosen.get("gold_views") or f"gold_{schema}"
+    silver, gold = chosen.get("silver_notebook") or f"silver_{_slug(schema)}", chosen.get("gold_views") or f"gold_{_slug(schema)}"
     return [("DataPipeline", o["name"]), ("Notebook", silver), ("Notebook", gold), ("Notebook", f"{o['name']}_check")]
 
 
@@ -2064,12 +2463,12 @@ def _created_at(item: dict | None) -> datetime | None:
 
 
 def _adoptable(req: dict, workspace: str, name: str, headers: dict, typ: str) -> bool:
-    """n207: whether an existing item that outputs.json does not list may be adopted as built by this Model. A pending
+    """n207: whether an existing item that outputs.json does not list may be adopted as built by this Krusgraph item. A pending
     entry alone is not enough: the editor records each step's own names as pending before it sends the step, so a
     colleague's item of the same name would be taken (and its definition updated). It is adopted only when it is pending
-    and Krusgraph made it (its description: a create this Model sent, finished by Fabric after the wait, n197's
+    and Krusgraph made it (its description: a create this Krusgraph item sent, finished by Fabric after the wait, n197's
     demo_lh_model4), or Fabric gives its creation time and that is later than the pending entry's `at`. With no creation
-    time and no Krusgraph description it is not adopted: Create says what the dry run says, not built by this Model."""
+    time and no Krusgraph description it is not adopted: Create says what the dry run says, not built by this Krusgraph item."""
     if not _pending(req, typ, name):
         return False
     from .deploy import find_item_by_name
@@ -2092,7 +2491,7 @@ def _krusgraph_made(workspace: str, name: str, headers: dict, typ: str) -> dict 
 
 def _already_built(o: dict, chosen: dict, req: dict, workspace: str, headers: dict, ours: set[str]) -> list[dict] | None:
     """n179, Create with skip_built: the output's items when every one of them is already in the workspace and was built by
-    this Model (outputs.json) or carries Krusgraph's description (a Create whose answer the browser lost, 9 November
+    this Krusgraph item (outputs.json) or carries Krusgraph's description (a Create whose answer the browser lost, 9 November
     2026); None when anything is missing, so the tool is called. Nothing is written for an output found built. n180:
     whether those items were built from this plan is the caller's question (recorded_mark, same_plan)."""
     from . import server as S
@@ -2112,8 +2511,8 @@ def _already_built(o: dict, chosen: dict, req: dict, workspace: str, headers: di
 def existing_decision(o: dict, chosen: dict, req: dict, workspace: str, headers: dict, ours: set[str], mark: dict, listed,
                       dry_run: bool) -> dict | None:
     """n209: the one decision the dry run and Create (skip_built) both take for an output whose items are all in the
-    workspace and were built by Krusgraph (this Model's outputs.json, a pending item Fabric finished, or Krusgraph's
-    description, which another Krusgraph Model item's Create also writes). None when Create would call the tool (nothing
+    workspace and were built by Krusgraph (this Krusgraph item's outputs.json, a pending item Fabric finished, or Krusgraph's
+    description, which another Krusgraph item's Create also writes). None when Create would call the tool (nothing
     there, or an item someone else made: _ownership refuses it, n207). Otherwise {outcome, card, adopted}: built from this
     plan -> already built, skipped; built from another plan or plan unknown -> the person chooses (nothing written)."""
     kind = o["kind"]
@@ -2126,7 +2525,7 @@ def existing_decision(o: dict, chosen: dict, req: dict, workspace: str, headers:
         adopted = [c for c in done if c.pop("adopted", False)]
         done = [{**c, "plan": mark} for c in done]
         note = ("Already built from this plan; Create will skip it." if dry_run else
-                "Fabric finished it after the wait; it is kept as built by this Model, and nothing was written "
+                "Fabric finished it after the wait; it is kept as built by this Krusgraph item, and nothing was written "
                 "again." if adopted else
                 "Already built from this plan by an earlier Create; nothing was written again.")
         ours.update(c["id"] for c in done)
@@ -2201,14 +2600,14 @@ def _ownership(o: dict, chosen: dict, req: dict, workspace: str, headers: dict, 
         if not existing:
             continue
         found[name] = existing
-        if existing not in ours and _adoptable(req, workspace, name, headers, typ):   # n197/n207: sent by this Model, finished later
+        if existing not in ours and _adoptable(req, workspace, name, headers, typ):   # n197/n207: sent by this Krusgraph item, finished later
             ours.add(existing)
         if existing not in ours:
-            return would, {"error": f"{typ} {name!r} already exists in this workspace and was not built by this Krusgraph Model; "
+            return would, {"error": f"{typ} {name!r} already exists in this workspace and was not built by this Krusgraph item; "
                                     "nothing was written.", "kind": "already_exists", "existing": {"type": typ, "id": existing, "name": name},
-                           "hint": "Choose another name. The Krusgraph Model updates only the items it built itself (outputs.json)."}, found
+                           "hint": "Choose another name. The Krusgraph item updates only the items it built itself (outputs.json)."}, found
         if not KINDS[o["kind"]]["updates"]:
-            return would, {"error": f"{name!r} was built by this Model, and a {KINDS[o['kind']]['label'].lower()} is never updated in place; "
+            return would, {"error": f"{name!r} was built by this Krusgraph item, and a {KINDS[o['kind']]['label'].lower()} is never updated in place; "
                                     "nothing was written.", "kind": "already_exists", "existing": {"type": typ, "id": existing, "name": name},
                            "hint": "Choose a new name to create another one."}, found
         if (typ, name) == names[0]:
@@ -2997,6 +3396,9 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
     from . import data_flow, server as S
     if not set(chosen) & set(data_flow.FLOW_KINDS):
         return None
+    from . import multi_schema
+    p = multi_schema.flatten(p)                                    # MLA: drawn with the names the build gives the tables
+    words = multi_schema.schema_words(req["schema"]).split(" ", 1)[1]
     _, info = S._source_inputs(req["workspace"], req["source"], req["schema"], keys, confirmed, None)   # the build's own read
     info, refusal = S._write_info(info, "The data flow")           # n201: a read-only source flows into the target lakehouse
     if refusal:
@@ -3012,12 +3414,12 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
     for c in cards:
         if c["output"] not in data_flow.ON_SOURCE + ("report",) or c.get("refusal"):
             continue
-        reads = f"reads the source tables in {req['schema']} (bronze) directly"
+        reads = f"reads the source tables in {words} (bronze) directly"
         if "gold_views" in chosen:                                 # n179: said plainly when gold views are built in the same run
             reads += ", not the gold views built in this run"
         lay = agent_layer(c, req) if c["output"] == "data_agent" else None
         if lay:                                                    # W1/W4: what the agent reads, from the recorded build
-            reads = agent_layer_line(lay, req["schema"])
+            reads = agent_layer_line(lay, words)
         it = {"output": c["output"], "label": c["label"], "name": c["name"], "reads": reads}
         if lay:
             it.update(layer_first=lay["layer"], fallback=bool(lay.get("fallback")))
@@ -3034,7 +3436,7 @@ def _flow(req: dict, p, chosen: dict, cards: list[dict], keys, confirmed) -> dic
         items.append(it)
     names = None
     if "pipeline" in chosen:
-        names = (chosen.get("silver_notebook") or f"silver_{req['schema']}", chosen.get("gold_views") or f"gold_{req['schema']}",
+        names = (chosen.get("silver_notebook") or f"silver_{_slug(req['schema'])}", chosen.get("gold_views") or f"gold_{_slug(req['schema'])}",
                  f"{chosen['pipeline']}_check")
     out = data_flow.flow(p, info, chosen, pipeline_names=names, items=items, gold_schema=(gold_at or {}).get("gold_schema", "gold"),
                          silver_schema=(gold_at or {}).get("silver_schema", "silver"), dimensions=gold_at is not None)
@@ -3055,7 +3457,7 @@ def _runs_first(req: dict, chosen: dict) -> bool:
 
 
 def run_refresh_only(req: dict) -> dict:
-    """n197: after the pipeline's run has succeeded, the semantic model this Model made is refreshed once (only:
+    """n197: after the pipeline's run has succeeded, the semantic model this Krusgraph item made is refreshed once (only:
     [semantic_model], refresh_only: true). Its card as Create gives it, with the refresh; nothing else is written."""
     from . import server as S
     o = next(x for x in req["outputs"] if x["kind"] == "semantic_model")
@@ -3066,7 +3468,7 @@ def run_refresh_only(req: dict) -> dict:
             "dry_run": False, "would": "create", "updates_in_place": True, "permissions": permissions("semantic_model", scopes),
             "created": made, "answer": {"dry_run": False, "refresh_only": True}}
     if not made:
-        card["refresh"] = {"status": "not_run", "reason": f"{o['name']} is not among the items this Model built."}
+        card["refresh"] = {"status": "not_run", "reason": f"{o['name']} is not among the items this Krusgraph item built."}
     else:
         headers = S._headers(None)
         ws = made[0].get("workspace") or build_place(req, headers)["workspace_id"]   # n221: where the model was built
@@ -3081,7 +3483,7 @@ def run_build_many(req: dict) -> dict:
     """Every output chosen, in ORDER, each through its MCP tool on the plan the review left (rejections taken out),
     as the signed-in user. A dry run first; Create with dry_run=false. Each output gets one card: the tool's answer,
     create or update, the permissions it needs, and with Create the items and the portal steps left. An item of the same
-    name that this Model did not build is never written; a missing permission is said before any call."""
+    name that this Krusgraph item did not build is never written; a missing permission is said before any call."""
     from . import server as S, review as R
     rv = R.read(req["review"])
     carried = R.carried_arguments(rv)
@@ -3129,17 +3531,22 @@ def run_build_many(req: dict) -> dict:
     write_target = S.WRITE_TARGET.set({"lakehouse": tgt.get("lakehouse"), "create": create_name,
                                        "workspace_name": place["name"]})   # n201: a read-only source; n221: another workspace
     build_in = S.BUILD_IN.set(place["workspace_id"] if place["cross"] else None)
+    shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, chosen, req))   # MLC2: Create builds what the dry run shows
     try:
         with _one_listing():                                # n222: the workspace's items listed once, not per name
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
                               place)
         out["build_in"] = place
+        shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # MLC: the shared customer, from accepted matches only
+        if shared is not None:
+            out["shared_customer"] = shared
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
             out["lakehouse_made"] = made
         return out
     finally:
+        S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
         S.WRITE_TARGET.reset(write_target)
 
@@ -3173,7 +3580,7 @@ def _workspace_name(ws_id: str, headers: dict) -> str:
 
 
 def build_place(req: dict, headers: dict) -> dict:
-    """n221: where this build's outputs go. target.workspace (the editor sends the Model item's own workspace by default,
+    """n221: where this build's outputs go. target.workspace (the editor sends the Krusgraph item's own workspace by default,
     or the source's when the person chose that); without it, the source's workspace as before. `cross`: it is not the
     source's, so the source is read across workspaces."""
     from . import server as S
@@ -3221,7 +3628,7 @@ def _lakehouse_slug(raw: str) -> str:
 
 
 def default_lakehouse_name(req: dict) -> str:
-    """The lakehouse Create makes when none is asked for: the data product's name, else the Model item's, with _lh
+    """The lakehouse Create makes when none is asked for: the data product's name, else the Krusgraph item's, with _lh
     (shop -> shop_lh); without either, the source's with _krusgraph (never the source's own name). Letters, digits and
     underscores, starting with a letter."""
     named = _lakehouse_slug((req.get("product") or {}).get("name") or req.get("item_name") or "")
@@ -3685,7 +4092,7 @@ def run_build_step(req: dict, sleep=time.sleep, clock=time.monotonic) -> dict:
                 card["answer"] = {**(card.get("answer") or {}), "kind": "pending_fabric",
                                   "error": f"{label} {o['name']} is still being created in Fabric after {PENDING_MAX // 60} minutes.",
                                   "hint": "It is recorded as pending: when Fabric finishes it, Try again adopts it as built by "
-                                          "this Model. " + (f"Not there yet: {', '.join(missing)}." if missing else "")}
+                                          "this Krusgraph item. " + (f"Not there yet: {', '.join(missing)}." if missing else "")}
                 return out
             operations.progress("running", words=None)
             req = {**req, "skip_built": True, "pending": (req.get("pending") or []) + mine}
@@ -3770,9 +4177,10 @@ def tenant_refusal(tenant: str) -> dict:
     """What a signed-in user from a tenant outside KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS sees in the editor (n176): who to ask
     and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said."""
     return {"error": "Krusgraph is not turned on for your organisation yet.",
-            "hint": (f"It runs for a small number of pilot organisations. Your Fabric administrator can ask for it at "
-                     f"hello@krusgraph.com with your tenant id, {tenant}; the steps are at {PILOT_PAGE}. Nothing was read or "
-                     f"changed."),
+            "hint": (f"Krusgraph for Fabric is in public preview; it runs only in organisations it has been published to, "
+                     f"and until the name Krusgraph.Modeler is registered, that means only in Kruse Consulting AB's own tenant. "
+                     f"Your Fabric administrator can ask at krusgraph.com, or your Microsoft sales representative, with your tenant "
+                     f"id, {tenant}; what the administrator does is at {PILOT_PAGE}. Nothing was read or changed."),
             "kind": "tenant_not_allowed", "tenant": tenant, "pilot_page": PILOT_PAGE}
 
 
@@ -3895,6 +4303,7 @@ def routes(cfg, validator=None, obo=None) -> list:
                         return answer
 
             def answered(out: dict) -> tuple[dict, int]:
+                out = for_editor(out)                  # AT1 (2.3): the editor's words, not the MCP client's
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
             if "respond-async" in request.headers.get("prefer", "").lower():
                 # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
@@ -3913,6 +4322,8 @@ def routes(cfg, validator=None, obo=None) -> list:
         return handler
 
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
+            Route(f"{PREFIX}/shortcuts/plan", endpoint(shortcuts_plan_request, run_shortcuts_plan, "shortcuts-plan"),
+                  methods=["POST", "OPTIONS"]),   # MLB1: read-only
             Route(f"{PREFIX}/review", endpoint(review_request, run_review, "review"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/check", endpoint(check_request, run_check, "check"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/build", endpoint(build_request, run_build, "build", gate=licence), methods=["POST", "OPTIONS"]),
@@ -3929,6 +4340,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/agent-publish", endpoint(agent_publish_request, run_agent_publish, "agent-publish", gate=licence),
                   methods=["POST", "OPTIONS"]),   # W3
             Route(f"{PREFIX}/sap-demo", endpoint(sap_demo_request, run_sap_demo, "sap-demo", gate=licence), methods=["POST", "OPTIONS"]),   # WB5
+            Route(f"{PREFIX}/multi-demo", endpoint(multi_demo_request, run_multi_demo, "multi-demo", gate=licence),
+                  methods=["POST", "OPTIONS"]),   # MLC
             Route(f"{PREFIX}/selfcheck", endpoint(selfcheck_request, run_selfcheck, "selfcheck"), methods=["POST", "OPTIONS"]),   # WB9
             Route(f"{PREFIX}/run", endpoint(run_item_request, run_item, "run"), methods=["POST", "OPTIONS"]),   # ED3: Run now
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
@@ -3948,19 +4361,19 @@ def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limi
 # after a Create: the items outputs.json records are read back and compared with their dry run, the report's cards are
 # counted again from the rows, and what was never refreshed or run is said, each with its one action (verify_build.py, by
 # rules; no AI model). Read-only. The answer also carries the next steps of the data product (after_create.py), from what
-# this Model has built: what it still lacks, never what is already there.
+# this Krusgraph item has built: what it still lacks, never what is already there.
 VERIFY_KIND = {"semantic_model": "semantic_model", "report": "report", "ontology": "ontology", "graphql": "api", "pipeline": "pipeline",
                "rayfin_app": "app"}
 # the editor's own words for a step, in place of a tool call: which box to tick, which button to press
 EDITOR_HOW = {
-    "refresh": "Choose Create again with the semantic model ticked: a model this Model built is refreshed once.",
+    "refresh": "Choose Create again with the semantic model ticked: a model this Krusgraph item built is refreshed once.",
     "pipeline": "Tick Pipeline under What to build; Run once and Schedule are its two choices, both off until you tick them.",
     "report": "Tick Report under What to build and choose Create.",
     "data_agent": "Tick Data agent under What to build and choose Create.",
     "app": "Tick App under What to build; Create makes the empty App item and gives the package with its one command.",
     "drift_monitor": "The pipeline's first step compares the source with the plan on every run; a nightly monitor of its own is "
                      "not built from this editor yet.",
-    "data_product": "Open the Data product page of this Model and set the owner.",
+    "data_product": "Open the Data product page of this Krusgraph item and set the owner.",
     "dbt": "Not built from this editor: the dbt project is a draft the hosted tools give (dbt_schema).",
 }
 
@@ -3986,14 +4399,14 @@ def verify_request(body) -> dict:
 
 
 def run_verify(req: dict) -> dict:
-    """The verifier on what this Model built, as the signed-in user, on the plan the review left. Only reads."""
+    """The verifier on what this Krusgraph item built, as the signed-in user, on the plan the review left. Only reads."""
     from . import after_create as AC, review as R, server as S
     rv = R.read(req["review"])
     carried = R.carried_arguments(rv)
     keys, confirmed = carried["keys"] or None, carried["confirmed"] or None
     from . import verify_build as V
     items, built = {}, {}
-    for c in req["created"]:                                       # the latest item of each kind this Model built
+    for c in req["created"]:                                       # the latest item of each kind this Krusgraph item built
         kind = VERIFY_KIND.get(c.get("output") or "")
         if kind and c.get("type") == V.TYPE_OF[kind]:              # a pipeline's Create also records its three notebooks
             items[kind] = {"id": c["id"], "name": c["name"]}       # AP3b: looked up by id, said by name
@@ -4007,13 +4420,15 @@ def run_verify(req: dict) -> dict:
     # notebooks are attached to (recorded at Create), else that workspace's first lakehouse by name, as Create's default
     attached = next((c.get("attached") for c in reversed(req["created"]) if c.get("type") == "Notebook" and c.get("attached")), "")
     if not items:
-        return _with_schema({"label": "A check by rules, not a review by AI.", "summary": "Nothing to verify yet: this Model has built "
+        return _with_schema({"label": "A check by rules, not a review by AI.", "summary": "Nothing to verify yet: this Krusgraph item has built "
                              "no semantic model, report, ontology, API, pipeline or App.", "lines": [], "counts": {"items": 0},
                              "next_steps": [], "note": NOTHING_CHANGED}, req)
 
     def adjust(plan):
         return apply_review(plan, rv)[0]
     build_in = S.BUILD_IN.set(ws if cross else None)               # n221: where the build went
+    made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
+    shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -4023,6 +4438,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
     out.pop("review_by_ai", None)                                  # the editor has no AI client beside it
     out.pop("checks", None)
@@ -4151,14 +4567,14 @@ def access_answer(got: dict) -> dict:
 def health_request(body) -> dict:
     """n200: POST /workload/v1/health (docs/HEALTH.md). Read-only. Two forms: {workspace, source, products: [{name,
     plan_id}]}; or the Data product page's {workspace, item_id, product}, where the lakehouse and the plan id are read
-    from the Krusgraph Model item's own definition (source.json and outputs.json)."""
+    from the Krusgraph item's own definition (source.json and outputs.json)."""
     from . import health as H
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
     if "products" not in body and "source" not in body and body.get("item_id") is not None:
         ws, item = body.get("workspace"), body.get("item_id")
         if not isinstance(ws, str) or not _GUID.match(ws) or not isinstance(item, str) or not _GUID.match(item):
-            raise BadRequest("'workspace' and 'item_id' are the Krusgraph Model's workspace and item ids (GUIDs)")
+            raise BadRequest("'workspace' and 'item_id' are the Krusgraph item's workspace and item ids (GUIDs)")
         name = body.get("product")
         name = name.strip()[:200] if isinstance(name, str) and name.strip() else "this data product"
         out = {"workspace": ws.lower(), "item_id": item.lower(), "source": "", "source_name": "", "product_name": name}
@@ -4195,7 +4611,7 @@ def run_health(req: dict) -> dict:
         if found is None:
             return _with_word({"products": H.summarize([], [{"name": req["product_name"], "plan_id": "plan-000000"}]),
                                "table": "krusgraph.health", "read_as": "the signed-in user",
-                               "note": "This Krusgraph Model has no plan or lakehouse recorded yet: nothing to read. " + NOTHING_CHANGED})
+                               "note": "This Krusgraph item has no plan or lakehouse recorded yet: nothing to read. " + NOTHING_CHANGED})
         return _with_word(run_health({**req, **found, "item_id": None}))
     workspace = S._workspace_id(req["workspace"], headers)
     item = S._resolve_source(workspace, req["source"], headers)
@@ -4216,7 +4632,7 @@ def run_health(req: dict) -> dict:
 
 def _health_target(req: dict, headers: dict) -> dict | None:
     """n200: the lakehouse whose health table the pipeline writes (source.json's target for a read-only source, else the
-    source lakehouse) and the data product's plan id (outputs.json), read from the Model item's definition as the user."""
+    source lakehouse) and the data product's plan id (outputs.json), read from the Krusgraph item's definition as the user."""
     import base64
     from . import health as H, product_life as life
     from .lineage import _definition_response

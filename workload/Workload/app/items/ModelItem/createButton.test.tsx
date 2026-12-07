@@ -141,7 +141,7 @@ async function open(slowSave = false) {
 /** U1: Next on the review goes straight to the dry run (Choose what to build is the dry run's Change drawer). */
 async function toDryRun(slowSave = false) {
   const wc = await open(slowSave);
-  await act(async () => { button(/^Next$/).click(); });
+  await act(async () => { button(/^Next: Dry run$/).click(); });   // U2: Decide's foot bar
   await flush();
   expect(host.textContent).toMatch(/Dry run/);
   return wc;
@@ -211,7 +211,7 @@ describe("n222: the dry run's progress line", () => {
       (_a: unknown, _b: unknown, _c: unknown, _d: unknown, _e: unknown, _f: unknown, _g: unknown, _h: unknown, opts: { onWait: (s: unknown) => void }) =>
         new Promise((r) => { hold.progress = opts.onWait; finish = r; }));
     await open();
-    await act(async () => { button(/^Next$/).click(); });          // U1: Next is the dry run
+    await act(async () => { button(/^Next: Dry run$/).click(); });   // U2: Decide's foot bar: Next: Dry run
     await flush();
     expect(host.textContent).toMatch(/Preparing the dry run of each output/);
     await act(async () => { hold.progress?.({ kind: "engine", words: "Dry run: 3 of 6 outputs prepared (Silver notebook, Gold views, API for GraphQL)." }); });

@@ -7,7 +7,7 @@ checks the chips against this module.
 The chips (CHIPS) are derived, never typed per page:
   Tested live   the hosted service created the item in a live Fabric workspace with synthetic data, as tool_status and
                 docs/LIVE-TEST.md record it (tool_status.build_word == "creates", or the item was run there: RAN_LIVE);
-  Preview       available, but only in Krusgraph for Fabric (the Krusgraph Model item, a pilot not yet among the runs
+  Preview       available, but only in Krusgraph for Fabric (the Krusgraph item, a pilot not yet among the runs
                 docs/LIVE-TEST.md records), or a Fabric item type that is itself in preview;
   Experimental  the tool exists and is unit-tested; creating it has no recorded live run, or one whose item has not
                 been verified yet (LV1: the data agent and a new API, 26 November 2026);
@@ -20,7 +20,7 @@ import html
 CHIPS = ("Tested live", "Preview", "Experimental", "Planned")
 CHIP_MEANING = {
     "Tested live": "created by the hosted service in a live Fabric workspace with synthetic data, as the test record says",
-    "Preview": "available in Krusgraph for Fabric (a pilot) or as a Fabric preview item; not yet in the recorded live runs",
+    "Preview": "available in Krusgraph for Fabric (in public preview) or as a Fabric preview item; not yet in the recorded live runs",
     "Experimental": "built and unit-tested; creating it has no recorded live run, or one not verified yet",
     "Planned": "not available yet",
 }
@@ -28,7 +28,7 @@ CHIP_CLASS = {"Tested live": "chip-live", "Preview": "chip-preview", "Experiment
 STATUS_LINK = "/docs#test-status"
 
 # The outputs in the order the grid shows them: (key, name, tool behind it, what it is, where to read more).
-# `tool` None: not an MCP tool of the hosted service (only the Krusgraph Model item builds it).
+# `tool` None: not an MCP tool of the hosted service (only the Krusgraph item builds it).
 OUTPUTS = (
     ("semantic_model", "Power BI semantic model", "create_semantic_model",
      "Tables, checked relationships, measures and a date table, in Direct Lake.", "/docs#tools"),

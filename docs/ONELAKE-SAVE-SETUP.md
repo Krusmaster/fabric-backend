@@ -98,7 +98,7 @@ Reload the Fabric tab (Ctrl+F5) after the new revision is running.
 
 ### 3. Test on workspace *demo*, lakehouse *demo_lh*
 
-1. In workspace **demo**, open (or create) a Krusgraph Model item on **demo_lh**, schema `shop`.
+1. In workspace **demo**, open (or create) a Krusgraph item on **demo_lh**, schema `shop`.
 2. Run the review (**Find keys and relationships**). Under the map: **Save to lakehouse Files**. Check the dry run's
    path: `demo_lh › Files/krusgraph/<the item's name>/demo_lh.shop-map.drawio`. Choose **Save**: *Saved to …*.
 3. In **demo_lh**, **Files › krusgraph › \<item\>**: the `.drawio` file is there (open it in draw.io to check).

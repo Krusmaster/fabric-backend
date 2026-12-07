@@ -1,5 +1,5 @@
 /**
- * n174: what the Krusgraph Model builds, in words and as data the views read. Pure functions, no React, no Fabric client,
+ * n174: what the Krusgraph item builds, in words and as data the views read. Pure functions, no React, no Fabric client,
  * so they run in unit tests (buildWords.test.ts).
  *
  * Every output the MCP tools build: the silver notebook, the gold views and the pipeline (the data flow), the semantic
@@ -11,7 +11,7 @@ import { blockedBy, dependsOn, inSentence, waitingCard } from "./ed2Create";
 import { jobsOf } from "./jobsWords";
 import { cleanRoles, modelOnGold } from "./roleWords";
 import { SUGGESTED_SET } from "./stepWords";
-import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition } from "./ModelItemDefinition";
+import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition, SCHEMA_SEP, schemaParts } from "./ModelItemDefinition";
 import {
   BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, OutputKind, OutputRequest,
 } from "./engineClient";
@@ -147,7 +147,7 @@ export interface NameAction {
   reason?: string;
 }
 
-/** Re-opening the item: an output this Model already built is offered as Update where its tool updates in place, else
+/** Re-opening the item: an output this Krusgraph item already built is offered as Update where its tool updates in place, else
  * with a new name (a report is never updated in place). */
 export function nameAction(kind: OutputKind, name: string, created: CreatedItem[]): NameAction {
   const built = created.find((c) => outputOf(c) === kind && c.name.toLowerCase() === name.toLowerCase());
@@ -255,10 +255,12 @@ export function cardTitle(c: BuildCard): string {
 }
 
 /** The problem of a card in one line: the refusal, the tool's error, or the consent the dry run sees. */
-export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[] } | undefined {
+export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[]; reference?: string } | undefined {
   const r = c.refusal ?? (c.answer?.error ? (c.answer as BuildCard["refusal"]) : undefined) ?? c.consent;
   if (!r) return undefined;
-  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps };
+  // AT1 (2.4): the request's correlation id, shown as Reference for support (the card's own, else the whole answer's)
+  const reference = r.correlation_id || c.answer?.correlation_id;
+  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps, ...(reference ? { reference } : {}) };
 }
 
 /** A few facts from the tool's own dry run, per kind, in plain words (counts only; nothing invented). */
@@ -384,12 +386,22 @@ export function schemaToUse(
   list: { schemas: { schema: string; tables: number }[]; preselect: string | null },
   saved?: string
 ): string | undefined {
-  if (saved) {
-    const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
-    if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
-    if (exact && exact.schema === saved) return saved;
+  const several = schemaParts(saved);
+  if (several.length > 1) {
+    // MLA: each saved schema as the list spells it; one the list no longer holds is left out. None held: the preselection.
+    const kept = several.map((p) => spelled(list, p)).filter((x): x is string => !!x);
+    const unique = kept.filter((x, i) => kept.indexOf(x) === i);
+    return unique.length ? unique.join(SCHEMA_SEP) : list.preselect ?? undefined;
   }
-  return list.preselect ?? undefined;
+  return (saved ? spelled(list, saved) : undefined) ?? list.preselect ?? undefined;
+}
+
+/** n175: the saved schema as the list spells it ("Shop" saved, "shop" listed), when that is one schema; else undefined. */
+function spelled(list: { schemas: { schema: string; tables: number }[] }, saved: string): string | undefined {
+  const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
+  if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
+  if (exact && exact.schema === saved) return saved;
+  return undefined;
 }
 
 // ------------------------------------------------------------------ n179: Create one output per request ------------
@@ -476,7 +488,7 @@ export async function createEach(
     const o = requestFor(order[i], order, made);
     const refused = dryRunRefused(before(o.kind), o);
     if (refused) {
-      // n207: the dry run refused this output (an item of its name that this Model did not build): it is never sent, so
+      // n207: the dry run refused this output (an item of its name that this Krusgraph item did not build): it is never sent, so
       // its names are never recorded as pending and nothing of someone else's is adopted or overwritten
       set(i, refused);
       return;
@@ -571,7 +583,7 @@ export function choicesFor(
   previous?: { displayName?: string; created?: CreatedItem[] }
 ): OutputChoice[] {
   // n184: every default is "<lakehouse>_<suffix>" (demo_lh_silver ... demo_lh_api ... demo_lh_app). A name still at the
-  // default of the name used before (the Model item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
+  // default of the name used before (the Krusgraph item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
   // chosen before) follows the new lakehouse, unless an item of that name was already built. A name typed by hand stays.
   const built = new Set((previous?.created ?? []).map((c) => c.name.toLowerCase()));
   const old = previous?.displayName;

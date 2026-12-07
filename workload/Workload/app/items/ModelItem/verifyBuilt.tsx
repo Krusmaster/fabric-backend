@@ -3,7 +3,7 @@
  * double-checks Krusgraph's deployed proposals", and "no more suggestions after we built what was proposed".
  *
  * Krusgraph for Fabric uses no AI model, so this is a check by rules and the view says so: the engine reads back what
- * this Model built (POST /workload/v1/verify, fabric_backend/verify_build.py), compares each item with its dry run,
+ * this Krusgraph item built (POST /workload/v1/verify, fabric_backend/verify_build.py), compares each item with its dry run,
  * counts the report's cards again from the rows and says what was never refreshed or run. One line per item: verified,
  * differs, or not checked with the reason. Under it, the next steps of the data product in the order of what it still
  * lacks, each with one sentence of reason; what is already built is listed as built, not suggested again.
@@ -62,7 +62,7 @@ export interface VerifyAnswer {
 }
 
 export interface VerifySource {
-  /** Runs the verifier on what this Model built; rejects when the engine cannot be reached. */
+  /** Runs the verifier on what this Krusgraph item built; rejects when the engine cannot be reached. */
   run: () => Promise<VerifyAnswer>;
 }
 
@@ -200,7 +200,7 @@ export function VerifyResult(props: { answer: VerifyAnswer }) {
   );
 }
 
-/** The button and, once pressed, the result under it. `built`: how many items this Model has built (none: no button). */
+/** The button and, once pressed, the result under it. `built`: how many items this Krusgraph item has built (none: no button). */
 export function VerifyButton(props: { built: number; busy?: boolean }) {
   const source = useContext(VerifyContext);
   const [state, setState] = useState<{ busy?: boolean; answer?: VerifyAnswer; error?: string }>({});

@@ -23,7 +23,7 @@ How to read this text:
 
 ## 0. What exists today
 
-From one checked plan, the Krusgraph Model item creates silver and gold, a pipeline (with optional Run once and
+From one checked plan, the Krusgraph item creates silver and gold, a pipeline (with optional Run once and
 Schedule), a semantic model (refreshed), a report, an API for GraphQL, an ontology, a data agent (one layer, optional
 publish) and an App (Rayfin, preview). These are the parts the Lifecycle builds on:
 
@@ -56,7 +56,7 @@ flowchart LR
     P -->|on failure| N[Teams webhook / Fabric failure e-mail]
     J[Job history] 
   end
-  subgraph Krusgraph Model item
+  subgraph Krusgraph item
     V[Lifecycle view]
   end
   V -->|reads, as the user| H
@@ -263,7 +263,7 @@ Level 2 changes item definitions, which needs a token with write rights. Two way
 - A quarantine change is undone by restoring the silver notebook's previous version and re-running.
 - Nothing changes without a recorded reason: the class, the evidence, the level or the approver, the plan version.
 
-Where versions live: a part in the Krusgraph Model item's own definition (`lifecycle/versions/<item>/<n>.json`), next to
+Where versions live: a part in the Krusgraph item's own definition (`lifecycle/versions/<item>/<n>.json`), next to
 `outputs.json`. Unverified: the size limit of a workload item's definition. If it is too small, the versions go to the
 lakehouse (`Files/krusgraph/versions/`), written by the pipeline.
 
@@ -338,7 +338,7 @@ Effort: approvals **S**, audit log **M**, notification wiring **S** (it exists),
 
 ## 6. The Lifecycle view in the item
 
-A new tab in the Krusgraph Model item, next to the plan map, the flow and the code (layers b, c, d of section 8.2 in
+A new tab in the Krusgraph item, next to the plan map, the flow and the code (layers b, c, d of section 8.2 in
 `FABRIC-IQ-AT-SCALE.md`). It reads `outputs.json`, `lifecycle/log.json`, `krusgraph.health`, `krusgraph.plans` and the
 job history, as the signed-in user.
 

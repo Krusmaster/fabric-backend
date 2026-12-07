@@ -1,4 +1,4 @@
-"""Round n168: the hosted Krusgraph Model editor on workload.krusgraph.com (fabric_backend/workload_host.py).
+"""Round n168: the hosted Krusgraph editor on workload.krusgraph.com (fabric_backend/workload_host.py).
 
 Host-based routing: the workload host serves only the editor's files (index.html for its routes, with the engine scope
 written in), /close and /workload/v1; krusgraph.com still serves the site and /mcp. The headers on the workload host:

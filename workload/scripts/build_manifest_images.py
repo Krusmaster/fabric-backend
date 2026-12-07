@@ -10,7 +10,7 @@ Run it from the repository root after the logo, the mascots or the cards' map ch
 Playwright and Chromium (as tests/test_browser.py; CHROMIUM=<path> picks the browser) and draws each image as a small HTML page at its exact size:
 
 - the logo mark: fabric_backend/static/favicon.svg (three dots: coral #F2735C top, green #9DB8A0 left, violet
-  #A99AD8 right, grey links), as the workload icon (64 px) and favicon (32 px) on the site's cream tile, and as the Krusgraph Model
+  #A99AD8 right, grey links), as the workload icon (64 px) and favicon (32 px) on the site's cream tile, and as the Krusgraph
   item icon on a transparent ground with mid-grey links that read on Fabric's light and dark themes alike. Fabric's
   manifests have one icon per field and no dark variant (manifest-product, manifest-item, frontend-manifests on
   Microsoft Learn, read 9 November 2026), so one image has to work on both;
@@ -20,7 +20,7 @@ Playwright and Chromium (as tests/test_browser.py; CHROMIUM=<path> picks the bro
   112 px render size so they stay sharp; the banner shows them at that size. No Microsoft logos;
 - the editor's loading view: app/assets/krusgraph-icon.png, a copy of the workload icon, in place of the kit's
   Fabric logo;
-- n183: the Krusgraph Model item's icons are Fluent-style (`fluent_item`): a rounded container with a soft gradient and a
+- n183: the Krusgraph item's icons are Fluent-style (`fluent_item`): a rounded container with a soft gradient and a
   slight depth, and Krusgraph's own interior, the three connected nodes, in Krusgraph's own colours (coral, green,
   violet on cream); no Microsoft colour sequence and no Microsoft product shape. Sized by Microsoft's item icon guideline
   (publishing-requirements-item, 1.2 "Item has a clear icon", Learn, ms.date 24 February 2026, read 9 November 2026):
@@ -57,7 +57,7 @@ EDITOR_LOGO = ROOT / "workload" / "Workload" / "app" / "assets" / "krusgraph-ite
 SIZES = {
     "Workload_Icon.png": (64, 64, "workload icon: the logo mark on the cream tile"),
     "Workload_Favicon.png": (32, 32, "the workload's favicon: the same mark"),
-    "ModelItem_Icon.png": (48, 48, "Krusgraph Model item, Fluent-style: New item card, workspace list, editor tab"),
+    "ModelItem_Icon.png": (48, 48, "Krusgraph item, Fluent-style: New item card, workspace list, editor tab"),
     "ModelItem_Icon_Small.png": (24, 24, "the New item card's small icon, Fluent-style"),
     "ModelItem_Icon_Active.png": (48, 48, "the item's active icon (its open tab): the Fluent-style icon, warmer container"),
     "Workload_Hub_Banner.png": (1920, 240, "the workload page's banner"),
@@ -108,7 +108,7 @@ NODES = ((24, 14.6, CORAL, "#FFB29A", "#D9604B"), (14.6, 32.4, GREEN, "#CDDFCD",
 
 
 def fluent_item(size: int, active: bool = False) -> str:
-    """The Krusgraph Model item icon: a rounded container with a soft top-to-bottom gradient and a slight depth (a soft
+    """The Krusgraph item icon: a rounded container with a soft top-to-bottom gradient and a slight depth (a soft
     shadow line under it and a light rim), and the three connected nodes, each a soft sphere, in Krusgraph's colours."""
     top, bottom, rim = (("#FFF4EF", "#F9D9CF", "#E9A894") if active else ("#FFFFFF", "#F3ECE6", "#D8CEC5"))
     nodes = "".join(
@@ -187,7 +187,7 @@ def getting_started() -> str:
                     f'<span class="fig" style="width:56px;height:56px">{_figure(k, 56)}</span></div>'
                     for n, c, t, k in steps)
     return _page(f'<div class="g">{cells}</div>'
-                 f'<div class="foot">New item → Krusgraph Model</div>', 320, 180, css)
+                 f'<div class="foot">New item → Krusgraph</div>', 320, 180, css)
 
 
 def _shop_map() -> dict:
@@ -228,7 +228,7 @@ def quick_look_page() -> str:
     keyed = [t for t in m["tables"] if t.get("key")]
     passed = sum(1 for r in m["relationships"] if r.get("state") == "passed")
     keyless = len(m["tables"]) - len(keyed)
-    body = (f'<div class="top">{mark(26, True)}<b>Krusgraph Model</b><span style="color:#5B5660;font-size:14px">· shop · Review</span>'
+    body = (f'<div class="top">{mark(26, True)}<b>Krusgraph</b><span style="color:#5B5660;font-size:14px">· shop · Review</span>'
             f'<div class="rib"><span>Check against the rows</span><span>Accept all</span><span class="go">Next</span></div></div>'
             f'<div class="body"><div class="side"><h3>Review</h3>'
             f'<div class="row"><span>Tables</span><span>{len(m["tables"])}</span></div>'

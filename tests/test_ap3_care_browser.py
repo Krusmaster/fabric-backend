@@ -3,7 +3,7 @@
 synthetic SAP demo behind the doubles of tests/wb15_fake.py and an in-memory Fabric (tests/ap3_support.py).
 
 Before the browser opens /app, the in-memory Fabric holds a data product: AP2's path is run once through the API (the one
-decision, a dry run into the build workspace, Create), and a Krusgraph Model item records what was built in its
+decision, a dry run into the build workspace, Create), and a Krusgraph item records what was built in its
 outputs.json, as the Fabric workload does. Its last pipeline run failed, the health check is red on a link, and the
 source has a column the plan did not have.
 
@@ -56,7 +56,7 @@ def _post(c, route: str, body: dict) -> dict:
 
 
 def built_product(app, fake, token, fabric, mp) -> dict:
-    """AP2's path once through the API, then a Krusgraph Model item that records it; a failed run, a red link, drift."""
+    """AP2's path once through the API, then a Krusgraph item that records it; a failed run, a red link, drift."""
     def redeemed(url, data):
         fake.codes[data.get("code")] = token
         return s.FakeEntra.post(fake, url, data)
@@ -165,7 +165,7 @@ def run(request, served):
 def test_onto_greets_with_since_last_time_and_each_source_is_named(run):
     assert run["errors"] == []
     assert run["greeting"].startswith("Onto") and "Since last time" in run["greeting"]
-    assert "Sales orders" in run["report"] and "the Krusgraph Model sales_model in build" in run["report"]
+    assert "Sales orders" in run["report"] and "the Krusgraph item sales_model in build" in run["report"]
     assert [x.split(" ")[0] for x in run["sections"]] == ["Pipeline", "Health", "What", "The"]
     assert run["sources"] == ["from the last pipeline run.", "from the health check's latest run.",
                               "Checked by rules, not by AI, from verify_build.", "from the source now, compared with the plan."]

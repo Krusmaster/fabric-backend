@@ -634,6 +634,26 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .cg-trouble p{margin:0 0 4px}
 @media (max-width:600px){.cg-it>summary,.cg-troubles{padding-left:16px;padding-right:16px}.cg-it-body{padding:0 16px 16px}}
 
+/* ---------- CG1: /mcp/connect, "Connect an app or agent" (connect_guide.py): the clients on the left, three steps on the right ---------- */
+.cc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+@media (min-width:900px){.cc-layout{grid-template-columns:250px minmax(0,1fr);align-items:start}}
+.cc-picker{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+@media (min-width:900px){.cc-picker{flex-direction:column;flex-wrap:nowrap;position:sticky;top:90px}}
+.cc-tab{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:var(--radius-s);border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-width:0;flex:1 1 150px}
+@media (min-width:900px){.cc-tab{flex:none}}
+.cc-tab:hover{border-color:var(--line-strong)}
+.cc-tab[aria-selected=true]{border-color:var(--coral);background:var(--coral-soft)}
+.cc-tab:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-tab-name{font-family:var(--font-head);font-weight:600;font-size:16px}
+.cc-tab-how{font-size:13.5px;color:var(--muted)}
+.cc-panels{min-width:0}
+.cc-panel:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-panel .copy-row pre{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.cc-panel .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cc-chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0}
+.cc-panel .chip{vertical-align:middle;margin-left:6px}
+.cc-foot{text-align:center;margin-top:8px}
+
 /* ---------- the local demo page (fabric-backend demo) ---------- */
 .page-demo-local .site-header .brand{cursor:default}
 .demo-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 20px 0}
@@ -1894,3 +1914,28 @@ a.chip:hover{text-decoration:underline}
 .dw-film .dw-film-h{margin:28px 0 4px;font-size:18px}
 .dw-film .dw-film-line{margin:0 0 10px;color:var(--muted)}
 .dw-film .so-film{margin:0}
+/* DV1: the tutorials and the Krusgraph for Fabric films, in DW1's pattern; on Videos with a transcript */
+.dv-film{margin:4px 0 32px}
+.dv-film .dv-film-h{margin:28px 0 4px;font-size:18px}
+.dv-film .dv-film-line{margin:0 0 10px;color:var(--muted)}
+.dv-film .so-film{margin:0}
+.dv-film .dv-film-meta{margin:8px 0 0}
+.dv-film .dv-film-tr{margin:8px 0 0}
+.dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.dv-film .dv-film-tr p{margin:4px 0 0}
+
+/* DOC-BPS5: the offer box on "Business Process Solutions and Krusgraph" */
+.bps-offer{margin:18px 0 26px;padding:20px 22px;background:var(--mustard-soft);border:2px solid var(--mustard);border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.bps-offer p{margin:0 0 10px}.bps-offer p:last-child{margin:0;color:var(--muted);font-size:.95em}
+.bps-offer-label{display:inline-block;font-family:var(--font-head);font-size:.8em;letter-spacing:.06em;text-transform:uppercase;color:var(--mustard-ink);background:var(--card);border:1px solid var(--mustard);border-radius:999px;padding:2px 12px}
+.bps-offer .bps-offer-head{font-family:var(--font-head);font-size:1.3em;line-height:1.3;color:var(--ink);margin-top:10px}
+.bps-offer-head strong{font-weight:600}
+.bps-offer a.bps-offer-cta{display:inline-block;background:var(--ink);color:var(--card);text-decoration:none;font-weight:700;border-radius:999px;padding:8px 18px;margin-right:6px}
+.bps-offer a.bps-offer-cta:hover,.bps-offer a.bps-offer-cta:focus-visible{background:var(--mustard-ink);color:var(--card)}
+/* DOC-BF: the three helpers at the top of the docs page "Business first" */
+.bf-helpers{margin:18px 0 22px}
+.bf-helpers ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bf-helpers li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.bf-helpers .mascot{width:88px;height:88px}
+.bf-helpers figcaption{text-align:center;margin-top:10px}
+@media (max-width:640px){.bf-helpers ul{grid-template-columns:1fr}.bf-helpers li{flex-direction:row;text-align:left}.bf-helpers .mascot{width:64px;height:64px;flex:none}}

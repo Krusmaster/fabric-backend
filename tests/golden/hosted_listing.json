@@ -1279,7 +1279,7 @@
     "read_only_hint": false,
     "title": "Create or update a Fabric IQ ontology from the plan (dry run by default)"
    },
-   "description": "Creates a Fabric IQ ontology (preview) item from the plan, or updates the item of that name in place. Requires\nworkspace, source and name; the delegated permission Item.ReadWrite.All, Contributor on the workspace and a\nFabric capacity. Returns JSON with the definition parts and the REST call; with dry_run=false also the result,\nor kind consent when the permission is missing. Changes Fabric only with dry_run=false: an update replaces the\nitem's definition, so entity types not in the plan leave it; no item is deleted. Errors: {error, kind, hint}.",
+   "description": "Creates a Fabric IQ ontology (preview) item from the plan (entity types with keys, relationship types and\nbindings to the tables), or updates the item of that name in place. Requires workspace, source and name; the\ndelegated permission Item.ReadWrite.All, Contributor on the workspace and a Fabric capacity. Returns JSON with\nthe definition parts and the REST call; with dry_run=false also the result, or kind consent when the permission\nis missing. Changes Fabric only with dry_run=false: an update replaces the\nitem's definition, so entity types not in the plan leave it; no item is deleted. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "check": {
@@ -1670,7 +1670,7 @@
     "read_only_hint": false,
     "title": "Create or update a Power BI semantic model (dry run by default)"
    },
-   "description": "Creates a Fabric semantic model item from semantic_model_draft's TMDL (Direct Lake), or updates the item of that\nname in place. Requires workspace, source and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and\nContributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,\nor kind consent. Changes Fabric only with dry_run=false: an update replaces the model's definition, so tables,\nrelationships and measures added outside the plan leave it; no item is deleted. refresh=true refreshes the model\nonce after a create, and only refreshes a model that exists. The dry run lists row-level security roles the names\nsuggest (role_candidates); one is added only when passed in roles. Errors: {error, kind, hint}.",
+   "description": "Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from\nsemantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source\nand name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,\nor kind consent. Changes Fabric only with dry_run=false: an update replaces the model's definition, so tables,\nrelationships and measures added outside the plan leave it; no item is deleted. refresh=true refreshes the model\nonce after a create, and only refreshes a model that exists. The dry run lists row-level security roles the names\nsuggest (role_candidates); one is added only when passed in roles. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "check": {
@@ -2416,7 +2416,7 @@
     "read_only_hint": true,
     "title": "Draft domains and contracts (experimental)"
    },
-   "description": "Proposes domains from the plan. Returns JSON with interfaces and an ODCS contract per domain. Changes nothing.\nErrors: {error, kind, hint}.",
+   "description": "Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and\nsource. Returns JSON. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "check_rows": {
@@ -3297,7 +3297,7 @@
     "read_only_hint": true,
     "title": "Plan keys and relationships (nothing deployed)"
    },
-   "description": "Infers primary keys and relationships for a schema's tables and proposes them as a plan. Requires workspace and\nsource. Returns JSON: summary, keys and relationships each with the rule behind it (K0–K5, R0–R5), ambiguous\ncolumns, keyless tables, suggested composite keys and a Mermaid ER diagram. Rule R5 counts code and role columns\nthe names left unlinked against the rows (read-only counting queries, at most 20, over the first 200 distinct values\nof a column); candidates it could not confirm are listed as proposed. Changes nothing in Fabric. validate_plan\nchecks it against the rows; create_backend builds the API. Without schema, a source with several schemas\ngets {choose_schema, schemas: [{schema, tables}], summary, hint} and nothing is planned.\nErrors: {error, kind, hint}.",
+   "description": "Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP\ntables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each\nwith its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid\nER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);\nunconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend\nbuilds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is\nplanned. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -5090,7 +5090,7 @@
     "read_only_hint": true,
     "title": "Check a schema's keys and links against the rows"
    },
-   "description": "Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts\nand each item's evidence state, never row values; past the call's time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
+   "description": "Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),\nand header amounts a join would repeat on lines (doubled totals).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts\nand each item's evidence state, never row values; past the call's time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {

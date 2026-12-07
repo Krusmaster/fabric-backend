@@ -161,14 +161,16 @@ describe("ED1 5: keys and links", () => {
   const review = (items: unknown[]) => ({ format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "shop" }, items, open_questions: [] as unknown[] });
   const view = (r: unknown) => renderToStaticMarkup(
     <ReviewView review={r as never} answered={{}} map={undefined as never} source={SRC} onDecide={() => {}} onAcceptAll={() => {}}
-      onCheck={() => {}} onChoice={() => {}} mascotsOn={false} onToggleMascots={() => {}} checking={false} sap={undefined as never} />
+      onCheck={() => {}} onChoice={() => {}} mascotsOn={false} onToggleMascots={() => {}} checking={false} sap={undefined as never} part="decide" />
   );
 
   it("hides Accept all when nothing passed", () => {
+    // U2: Accept all that passed is Decide's primary, in the foot bar, with the count in its words
     const html = view(review([item("orders", { status: "not_checked" })]));
-    expect(html).not.toContain("Accept all that passed the check (0)");
+    expect(html).not.toMatch(/Accept (all|the)[^<]*passed/);
     expect(html).not.toContain("Accept all (0)");
-    expect(view(review([item("orders", { status: "passed", result: { rows: 5 } })]))).toContain("Accept all that passed the check (1)");
+    expect(view(review([item("orders", { status: "passed", result: { rows: 5 } })]))).toContain("Accept the one that passed");
+    expect(view(review(["a", "b"].map((t) => item(t, { status: "passed", result: { rows: 5 } }))))).toContain("Accept all 2 that passed");
   });
 
   it("says which items were not checked and why, in one line", () => {

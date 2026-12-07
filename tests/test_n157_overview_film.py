@@ -86,7 +86,23 @@ def test_the_files_exist_and_are_small_enough():
     # DW1: the 17 docs explainer films, each on its docs page (tests/test_dw1_docs_films.py)
     from tests.test_dw1_docs_films import SLUGS
     docs = {f"krusgraph-docs-{s}{x}" for s in SLUGS for x in (".mp4", "-poster.webp", ".en.vtt")}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs])   # only the web versions; the masters stay out
+    # DV1: the six tutorials and the two Krusgraph for Fabric films (tests/test_dv1_docs_videos.py)
+    from tests.test_dv1_docs_videos import SLUGS as DV1
+    guide = {f"krusgraph-{s}{x}" for s in DV1 for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-BPS3: film A, "Business Process Solutions explained", on its docs page (tests/test_bps_film_a.py)
+    bps = {f"krusgraph-business-process-solutions-explained{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-CJ: the film "Copilot Studio, Joule and Krusgraph" on its docs page (tests/test_doc_cj_film.py)
+    cj = {f"krusgraph-cj-route{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-MK2: the Measure Killer film on its docs page (tests/test_mk_film.py)
+    mk = {f"krusgraph-measure-killer{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # DOC-MON2: the Monitor ERP film on its docs page (tests/test_mon_film.py)
+    mon = {f"krusgraph-monitor-erp{x}" for x in (".mp4", "-poster.webp", ".en.vtt")}
+    # LANG1: the voiced "fika" film on /de, /ch, /dk and /sv, captions in the page's language (tests/test_lang1_language_pages.py)
+    fika = {f"krusgraph-fika-{k}{x}" for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv")) for x in (".mp4", "-poster.webp", f".{v}.vtt")}
+    # LANG2: the three voiced VIS1 films on /de, /ch and /dk, and VIS2-SV: on /sv (tests/test_lang2_vision_films.py)
+    vis1 = {f"krusgraph-vis1-{f}-{k}{x}" for f in ("vision", "why", "open") for k, v in (("de", "de"), ("ch", "de"), ("dk", "da"), ("sv", "sv"))
+            for x in (".mp4", "-poster.webp", f".{v}.vtt")}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
@@ -145,4 +161,9 @@ def test_the_film_is_not_on_the_blog_or_the_docs_sub_pages(client):
     # VS1: /docs/why/vision has the four vision films (tests/test_vs1_vision_films.py), never the overview film
     assert "krusgraph-overview" not in client.get("/docs/why/vision").text
     sub = [p["path"] for p in pages.docs_pages() if p["path"] not in ("/docs", "/docs/why", "/docs/why/vision")]
-    assert sub and all("<video" not in client.get(p).text for p in sub[:6])
+    # DV1: a tutorial or a Krusgraph for Fabric film on some docs pages (tests/test_dv1_docs_videos.py), never this film
+    guide = {f["page"] for f in pages.GUIDE_FILMS} | {pages.VIDEOS_PAGE}
+    # DOC-CJ: the page "Copilot Studio, Joule and Krusgraph" has its own film (tests/test_doc_cj_film.py)
+    guide |= {"/docs/get-started/copilot-studio-joule-and-krusgraph"}
+    assert sub and all("<video" not in client.get(p).text for p in sub[:6] if p not in guide)
+    assert all("krusgraph-overview" not in client.get(p).text for p in sub[:6])

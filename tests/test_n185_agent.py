@@ -1,4 +1,4 @@
-"""n185, the founder's additions of 9 November 2026 for the data agent the Krusgraph Model makes.
+"""n185, the founder's additions of 9 November 2026 for the data agent the Krusgraph item makes.
 
 (a) one layer: with shop and silver copies of the tables in the lakehouse, the agent's data source selects the silver
 tables only (or the gold views, or the source when no silver exists) and deselects the plan's tables in the other layer,

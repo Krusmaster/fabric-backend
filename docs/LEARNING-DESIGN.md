@@ -191,7 +191,7 @@ them; it records which role decided, and shows who is next.
 **Privacy, the same at every step:**
 
 - No row value leaves the tenant. Rules and join records hold names, counts, dates, roles and short reasons.
-- The rule book lives in the customer's tenant (a Krusgraph Model item the platform team names, DOMAINS-DESIGN.md part
+- The rule book lives in the customer's tenant (a Krusgraph item the platform team names, DOMAINS-DESIGN.md part
   5), so Fabric's own permissions decide who can read and change it. Krusgraph's hosted service stores none of it
   (BILLING-MODEL.md).
 - Columns that `privacy.py` masks are never written into a rule by name.

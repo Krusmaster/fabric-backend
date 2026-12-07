@@ -1,4 +1,4 @@
-"""WB4 (20 Nov 2026): the analysis pack in the Krusgraph Model item. POST /workload/v1/analysis runs analysis_plan
+"""WB4 (20 Nov 2026): the analysis pack in the Krusgraph item. POST /workload/v1/analysis runs analysis_plan
 (round AP2) on the item's reviewed plan, read-only, and only after the check has passed for a key or link. On the
 24-month synthetic SAP sample (sap_sd, the e2e engine's `sap` scenario) it ranks A7 and A3 ready with their notebooks,
 A8 partial without one, and says what the not-ready analyses need. On the shop schema it says there is nothing SAP to

@@ -51,7 +51,7 @@
   }
 
   /* dbt-flow:start (n177; the dbt_schema card inlines this block, mcp_apps_build.dbt_flow_js) */
-  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph Model
+  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph item
   // draws its data flow (n174). Every box is folded; a click (or Enter/Space: it is a button) opens its SQL or YAML,
   // one box at a time, with what it reads; the model is dashed: dbt does not make it. Side by side where there is room,
   // one column under the other in a narrow chat.
@@ -1103,13 +1103,14 @@
       begin(steps.slice(), function () { log.scrollTop = log.scrollHeight; save(); });
     },
     // the previous page had the chat open (site.js): open it again as it was, without animation and without taking the
-    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed
-    restore: function (button) {
+    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed. CL1: done, if
+    // given, is called once the chat is back (or will not come back), so site.js can say when the page's start-up is done
+    restore: function (button, done) {
       ensure(button);
       var st = readState();
-      if (!st || !st.open || narrow.matches || S) return;
+      if (!st || !st.open || narrow.matches || S) { if (done) done(); return; }
       steps = st.steps;
-      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); });
+      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); if (done) done(); });
     }
   };
 })();
