@@ -46,6 +46,17 @@ def test_each_checked_in_sketch_is_what_the_module_draws(name):
     assert path.parent.name == "static"
 
 
+@pytest.mark.parametrize("name", list(heading_sketch.PORTRAITS))
+def test_each_checked_in_tall_variant_is_what_the_module_draws_and_says_the_same(name):
+    """MB2: the phone's tall variant of each sketch is checked in, drawn by the module, and carries the same words."""
+    path, build = heading_sketch.PORTRAITS[name]
+    assert path.read_text(encoding="utf-8") == build(), "run: python -m fabric_backend.heading_sketch"
+    tall, wide = _text(heading_sketch.svg_portrait(name)), _text(heading_sketch.svg(name))
+    words = lambda t: sorted(re.findall(r"[\w+/=:.,“”…–✓-]+", t))
+    assert words(tall) == words(wide), name                                 # same text, only laid out top to bottom
+    assert 'viewBox="0 0 400 ' in heading_sketch.svg_portrait(name)
+
+
 def test_the_page_has_three_sketches_each_inline_and_described(client):
     h = client.get(PATH).text
     svgs = re.findall(r'<svg class="hs-svg".*?</svg>', h, re.S)
@@ -133,7 +144,8 @@ def test_390_px_has_no_page_level_sideways_scroll_with_all_three(client, tmp_pat
         assert len(x["boxes"]) == 3, x
         for b in x["boxes"]:
             assert b["right"] <= x["inner"], x
-            assert b["font"] >= 12, x
+            assert b["scroll"] <= 0 and b["tall"] == (x["w"] < 640), x      # MB2: the tall variant on a phone, no sideways scroll
+            assert b["font"] >= (14 if b["tall"] else 12), x
         assert not x["external"], x
     dark = next(x for x in runs if x["scheme"] == "dark")
     light = next(x for x in runs if x["scheme"] == "light")
