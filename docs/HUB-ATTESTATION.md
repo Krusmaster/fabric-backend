@@ -183,11 +183,22 @@ resources and data and via Microsoft Entra to further secure their environment v
 
 [ ] The service doesn't work Microsoft Entra Conditional Access
 
-> **Not tested; founder to confirm.** Tokens come only from the Fabric host, and the on-behalf-of exchange is Entra's own,
-> so a Conditional Access policy applies at sign-in. Microsoft's SDK page says "full consent prompting and conditional
-> access handling are not yet available" in `acquireFrontendAccessToken` (`docs/WORKLOAD-FEASIBILITY.md`, [S5]); what the
-> editor shows when the on-behalf-of exchange returns a claims challenge is not tested. Test with a Conditional Access
-> policy in the founder's tenant before ticking a box.
+> **Not tested live; founder to confirm (updated 7 December 2026, AT1).** Tokens come only from the Fabric host, and the
+> on-behalf-of exchange is Entra's own, so a Conditional Access policy applies at the sign-in to Fabric and at the
+> exchange. What the code does, tested in code only: an Entra refusal of the exchange for multifactor or Conditional
+> Access (AADSTS50076, 50079, 50074, 53003) is kind `mfa` (`fabric_backend/errors.py` `_aadsts`); the engine does not
+> retry, and the editor gets its own hint (`workload_api.EDITOR_HINTS`: sign out of Fabric, sign in again, then ask the
+> Entra administrator, with the Reference for support), not the MCP client's (`errors.HINTS["mfa"]`, kept for MCP
+> clients). Tests: `tests/test_at1_support_reference.py` (the real `OnBehalfOf` against a faked token endpoint that
+> answers `interaction_required` with AADSTS50076 and a `claims` value), `at1Reference.test.tsx`.
+> **Not handed back:** `entra.OnBehalfOf` keeps only Entra's error and the first line of its description, so the
+> `claims` challenge is dropped; the editor asks for tokens only with `acquireFrontendAccessToken({scopes})`, which has
+> no claims parameter. Microsoft's SDK page says "full consent prompting and conditional access handling are not yet
+> available" there (`docs/WORKLOAD-FEASIBILITY.md`, [S5]). The SDK's types (`@ms-fabric/workload-client` 3.1.1) also
+> declare `acquireAccessToken({claimsForConditionalAccessPolicy})`; **Unverified** whether the Extensibility Toolkit's
+> host serves it. Proposed, not built: return Entra's `claims` value in the `mfa` answer, and in the editor offer one
+> "Sign in again" that calls `acquireAccessToken` with it, forgets the kept token and retries once; only after the live
+> test shows the host supports it. Before ticking a box: `docs/PUBLISHING-READINESS.md`, "Next steps to Preview", step 5.
 
 #### Admin REST API
 
@@ -217,8 +228,15 @@ purposes, including Trials.
 > carries one correlation id (`x-krusgraph-correlation-id`); the engine writes it as `cid` on every log line, returns it
 > in every error, and logs Fabric's `ActivityId`/`RequestId` beside it when Fabric sends them. The editor shows it as
 > *Reference for support* (`fabric_backend/workload_api.py`, `tests/test_wb8_correlation.py`; `docs/HUB-READINESS.md`,
-> finding F9). Unit-tested; **not yet seen live** in a published version. **Unverified:** whether Microsoft counts an
-> own correlation id as the activity id, since the toolkit's editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
+> finding F9). **AT1 (7 December 2026):** the id now also reaches the error of a background operation (`Prefer:
+> respond-async`, how the editor's `call()` sends its routes, except `/operation` and `/pipeline-run`): before AT1 the worker thread
+> lost it, so those errors had no reference and their log lines no `cid`. `fabric_backend/operations.py` carries it into
+> the thread and into the answer; the editor keeps the starting request's id for a lost or unfinished operation and
+> shows the reference on Create's cards too. The on-behalf-of refusal path is tested end to end, sync and background:
+> one `run_failed` line with `cid` and `kind` (`tests/test_at1_support_reference.py`, `at1Reference.test.tsx`). The
+> lookup runbook: `docs/OPERATIONS.md` section 4.1. Tested in code; **not yet seen live** in a published version.
+> **Unverified:** whether Microsoft counts an own correlation id as the activity id, since the toolkit's
+> editor-to-engine calls carry no Fabric id. Diagnostic for the customer: each error in the editor names its
 > kind (`sign_in`, `consent`, `no_access`, `already_exists` and others) and the step that fixes it.
 
 #### B2B
