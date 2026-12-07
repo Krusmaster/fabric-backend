@@ -76,7 +76,7 @@ Publish Workload Requirements.
 | Description | Value | Required or Optional |
 | --- | --- | --- |
 | Workload Version: | **founder to confirm** at submission: the package version uploaded (`workload/scripts/build-package` numbers it `1.0.<commits>`; `Org.Krusgraph` 1.0.877 was uploaded on 8 November 2026, `docs/WORKLOAD-DEV.md`) | (Required) |
-| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it) | (Required) |
+| Workload Name: | Krusgraph.Modeler (registered on 3 December 2026: version 1.0.1987 was uploaded and is **Active in tenant** in the publishing tenant; the first upload reserves the name for good [H6]. `Org.Krusgraph` 1.0.1395 is still active next to it. 7 December 2026: the founder reported the registration blocker resolved and other tenants addable by hand; **Unverified** which version is active now) | (Required) |
 | Release Date: | **founder to confirm** | (Required / Email Alias OK) |
 
 ### Business Requirements
