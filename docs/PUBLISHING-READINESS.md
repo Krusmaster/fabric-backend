@@ -82,7 +82,8 @@ match.
 - `Org.Krusgraph` **1.0.1395**: still **active** next to it.
 - Selected tenants: **published** to Microsoft's test tenant (3 December 2026); pilots **next**. Validator: **not
   run**. Marketplace offer: **gap**. Publisher verification of the workload app: **gap**. Attestation: **draft**, with
-  Trial, monetization, 4.1 and 4.2 answered (free during Preview; the 4.1 and 4.2 variances stated); 2.3 and 2.4
+  Trial, monetization, 4.1 and 4.2 answered (7 December 2026: reading, checks, drafts and dry runs free; creating
+  items needs a Team or Business plan with a one-month free trial; the 4.1 and 4.2 variances stated); 2.3 and 2.4
   open. Preview request: **not started**.
 
 ### Before that (15 November 2026)
