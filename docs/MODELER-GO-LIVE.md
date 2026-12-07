@@ -6,7 +6,24 @@ The longer runbook with sources is `docs/WORKLOAD-PUBLISH.md`; this page is the 
 
 Nothing here has been run by a build round. No round registers, uploads, publishes or signs in anywhere.
 
-## Where we are (20 November 2026)
+## Where we are (3 December 2026)
+
+- **3 December 2026:** the founder uploaded `Krusgraph.Modeler` **1.0.1987** and confirmed the name. Its status is
+  **Active in tenant** in the publishing tenant, and the Workload Hub there shows it as **Krusgraph (preview)**,
+  publisher Kruse Consulting AB. The name `Krusgraph.Modeler` is now registered for good (step 6 is done).
+- `Org.Krusgraph` **1.0.1395** is still active next to it. It is deactivated only after the new workload has been
+  tried (step 7) and nothing else needs it.
+- Later the same day: 1.0.1987 **published to selected tenants**, so far Microsoft's test tenant only
+  (`docs/WORKLOAD-PUBLISH.md` step 4).
+- Not done yet, all by the founder: try 1.0.1987 in the company tenant (step 7) and write down the result; the pilots'
+  tenants (`docs/WORKLOAD-PUBLISH.md` step 4); then Microsoft's validator and the Preview request (steps 7 and 8
+  there). Nothing is listed for everyone or validated by Microsoft yet.
+- **7 December 2026**, as the founder reported (not confirmed in writing here): the registration blocker is resolved,
+  other tenants can be added by hand on the Publish tab, and Microsoft's publishing request form was submitted (no
+  reference number; stage and contents **Unverified**). What is left, in order: `docs/PUBLISHING-READINESS.md`,
+  **Next steps to Preview**.
+
+### Before that (20 November 2026)
 
 - **19 November 2026, about 18:30 UTC:** Gustav uploaded the CI artifact `Krusgraph.Modeler.1.0.1258` (from PR #26's
   CI run 43891633798) in Fabric: **OneLake catalog → Govern → Configurations → Workloads → Publish → Upload workload**.
@@ -147,7 +164,7 @@ to Microsoft.
 ## 7. Activate and try it in the company tenant
 
 1. Under **Govern → Configurations → Workloads**, open **Krusgraph.Modeler**, select version `1.0.<N>` → **Add** (or **Activate**).
-2. Open a workspace on a Fabric capacity → **+ New item** → **Krusgraph Model** (pick the one under Krusgraph.Modeler).
+2. Open a workspace on a Fabric capacity → **+ New item** → **Krusgraph** (pick the one under Krusgraph.Modeler).
 3. Choose a lakehouse with the synthetic shop data and run **Review**.
 
 **Success:** status **Active in tenant**; the editor opens from `workload.krusgraph.com`, signs in without an error and

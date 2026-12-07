@@ -227,7 +227,7 @@ def test_switched_off_the_default_folder_is_not_read_but_a_path_still_is(hosted,
     fake, _ = hosted
     monkeypatch.setenv(co.SWITCH, "0")
     out = json.loads(server.plan_backend("ws", "sap_landing", csn_demo.SCHEMA, detail="full"))
-    assert "csn" not in out and fake.calls == []
+    assert "csn" not in out and not [c for c in fake.calls if "krusgraph/csn" in c[1]]   # MK2 reads Files/krusgraph/unused/ on its own switch
     out = json.loads(server.plan_backend("ws", "sap_landing", csn_demo.SCHEMA, detail="full",
                                          csn_path="Files/krusgraph/csn/service_orders.json"))
     assert out["csn"]["files"] == ["Files/krusgraph/csn/service_orders.json"]

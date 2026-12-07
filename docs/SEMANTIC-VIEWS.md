@@ -8,6 +8,10 @@ Microsoft Fabric has semantic views (preview), part of Fabric IQ. In a lakehouse
 in `SystemContext/` and creates a read-only Direct Lake semantic model with the view folder's name. The format is open
 YAML based on Apache Ossie (incubating), with requirements of Fabric's own.
 
+For plain, vendor-neutral Ossie YAML (composite keys and relationships included), and for reading Ossie YAML from
+another tool as candidates that validate_plan counts, see [OSSIE.md](OSSIE.md). Since round OS1 this draft is written
+by the same writer, with Fabric's constraints applied; the file is unchanged.
+
 ## What the draft gives
 
 `semantic_view_draft` (hosted tool) and `fabric_backend.semantic_view.draft` (library) turn the plan into one file,

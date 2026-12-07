@@ -49,9 +49,10 @@ LABEL = {
     "drift_monitor": "Add a drift monitor",
     "data_product": "Register it as a data product",
     "dbt": "Download a dbt project draft",
+    "cost": "What runs here with no use",
 }
 WHO = {"verify": "thinker", "refresh": "builder", "pipeline": "builder", "report": "builder", "data_agent": "builder",
-       "app": "builder", "drift_monitor": "thinker", "data_product": "onto", "dbt": "builder"}
+       "app": "builder", "drift_monitor": "thinker", "data_product": "onto", "dbt": "builder", "cost": "thinker"}
 WHY = {
     "verify": "I read back what Fabric holds and count the figures again from the rows, so you know it is what the dry run showed.",
     "refresh": "A new Direct Lake model shows no data until it is refreshed once; one refresh frames its tables.",
@@ -63,6 +64,8 @@ WHY = {
     "drift_monitor": "Tables and columns change; a nightly monitor tells you when the plan no longer matches the source.",
     "data_product": "It has items and no owner or contract yet; with those, others know whom to ask and what is promised.",
     "dbt": "A draft only: the dbt drafts are frozen, and the project has not run against your warehouse.",
+    "cost": "What you build draws on the capacity. I read what runs in this workspace and who queries its endpoints, and "
+            "list what nothing seems to use, with the evidence; no money, nothing changed.",
 }
 # what each step needs to have been built first, by kind
 NEEDS = {"refresh": "semantic_model", "report": "semantic_model"}
@@ -207,6 +210,11 @@ def next_steps(created: str, args: dict, built: dict[str, list[str]] | None = No
     da = {k: v for k, v in common.items() if k in ("workspace", "source", "schema", "keys", "confirmed")}
     more = [{"step": "dbt", "label": LABEL["dbt"], "who": WHO["dbt"], "why": WHY["dbt"], "draft": True,
              "ask": f"Give me the dbt project as a draft, labelled as a draft (dbt_schema with {_shown({**da, 'project': True})})."}]
+    from . import sweep_readers as _sweep
+    if _sweep.on() and args.get("workspace"):        # SW4: only where the operator has switched cost_sweep on
+        more.append({"step": "cost", "label": LABEL["cost"], "who": WHO["cost"], "why": WHY["cost"],
+                     "ask": f"What does this cost in capacity? Show what runs in the workspace with no use (cost_sweep with "
+                            f"{_shown({'workspace': args['workspace']})}); read-only."})
     for i, s in enumerate(steps, start=1):
         s["order"] = i
     return {"next_steps": steps, "more": more, "already_built": done,

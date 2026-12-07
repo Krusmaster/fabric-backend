@@ -1,0 +1,494 @@
+"""MLC (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLC; backlog B-30): a synthetic company with four systems, so the
+cross-source match rules (cross_match.py) have links to find, and traps to avoid, with a known answer.
+
+SYNTHETIC DEMO DATA. Every company, person, number and address is made up: companies are named "Alpha Tools AB",
+"Bravo Freight Ltd" and so on (the NATO spelling words and a trade), web sites and e-mail addresses are under the
+reserved `.example` top-level domain (RFC 2606), VAT and organisation numbers only have the shape of real ones. No row
+comes from a real system. Microsoft Dynamics 365, Dataverse, Salesforce, Infor M3 and Oracle E-Business Suite are
+trademarks of their owners; Krusgraph is independent and has no partnership with any of them.
+
+One lakehouse, four schemas, one per system, each with that system's own table and column names (docs/MULTI-SYSTEM-
+DEMO.md says where each name was checked, and which could not be):
+
+| Schema | System | Tables |
+|---|---|---|
+| d365 | Dynamics 365 Sales (Dataverse, as Link to Fabric lands it) | account, contact, salesorder, salesorderdetail |
+| sfdc | Salesforce (objects by API name, as a Copy job lands them) | Account, Contact, Opportunity, OpportunityLineItem |
+| m3 | Infor M3 (fields without the two-letter table prefix) | OCUSMA, OOHEAD, OOLINE |
+| ebs | Oracle E-Business Suite (TCA and Order Management) | HZ_PARTIES, HZ_CUST_ACCOUNTS, OE_ORDER_HEADERS_ALL, OE_ORDER_LINES_ALL |
+
+The story: a Nordic sales team works in Dynamics 365 and books orders in M3; a UK and German team works in Salesforce
+and books in E-Business Suite; a few Nordic key accounts are kept in Salesforce too. The same customer is in several
+systems, and what ties the rows together is what a real company has:
+
+- `d365.account.accountnumber` holds the M3 customer number (CUNO), typed the way people type it: with or without the
+  leading zeros, with a stray space; two accounts point at one M3 customer (one-to-many); one points at a number M3 does
+  not have (an orphan reference); some are empty.
+- `sfdc.Account.AccountNumber` holds the E-Business Suite account number (ACCOUNT_NUMBER), with spaces in some rows; one
+  is mistyped; two are empty.
+- `sfdc.Account.M3_Customer_No__c` (a custom field) holds the M3 customer number of the Nordic key accounts.
+- VAT ids: `d365.account.new_vatnumber` and `sfdc.Account.VAT_Number__c` (custom fields), `m3.OCUSMA.VRNO` and
+  `ebs.HZ_PARTIES.TAX_REFERENCE`, in different formats (spaces, dashes, lower case); one Dynamics account holds the
+  organisation number instead of the VAT id (no rule makes those equal); two M3 customers share one group VAT id.
+- Some customers share only a name (after case and the legal form: AB, Ltd, Limited) or a web site's domain.
+- Traps: the E-Business Suite and M3 number series overlap, so a few numbers are equal by coincidence; "Kilo Foods AB"
+  (Sweden) and "Kilo Foods Ltd" (UK) are two different companies; prospects and orphans are only in one system; one
+  E-Business Suite party has two customer accounts; M3 company 200 has customers no other system knows.
+
+The ground truth (which rows are the same real company, and by what) is NOT in these tables: it is
+tests/fixtures/multi_system.py, built from `world()` below, which the notebook never writes.
+
+Deterministic: GENERATOR is plain Python on `random.Random(seed)` using only `random()`; the same text is the code cell
+of the Fabric notebook, so what the tests count is what the notebook writes.
+
+    tables(seed=30)         -> {schema: {table: (columns, types, rows)}}
+    world(seed=30)          -> {schema: {table: [entity number or None per row]}} (the truth's source; never written)
+    sqlite(seed=30)         -> (Schema, execute): the four schemas ATTACHed on one SQLite connection, tables keyed
+                               schema.table, as multi_schema.read gives them on the SQL endpoint
+    notebook_cells(...)     -> the Fabric notebook: DRY_RUN = True by default; writes only the four schemas
+    notebook_source(...)    -> notebook-content.py (fabricGitSource);   notebook_ipynb(...) -> .ipynb
+
+    python -m fabric_backend.multi_system_demo --ipynb multi_system_demo.ipynb
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import notebook as _nb
+
+SEED = 30
+SCHEMAS = ("d365", "sfdc", "m3", "ebs")
+SCHEMA = "+".join(SCHEMAS)
+REFUSED_SCHEMAS = ("dbo", "silver", "gold", "krusgraph", "krusgraph_analysis")
+OWNER_MARK = "krusgraph.demo"
+OWNER = "multi_system_demo"
+TRADEMARKS = ("Microsoft Dynamics 365, Dataverse, Salesforce, Infor M3 and Oracle E-Business Suite are trademarks of "
+              "their owners; Krusgraph is independent and has no partnership with any of them.")
+
+GENERATOR = r'''
+import random
+from decimal import Decimal
+
+D, B = "decimal(15,2)", "bigint"
+NATO = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima",
+        "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango"]
+TRADE = ["Tools", "Freight", "Bygg", "Foods"]
+EXTRA = {80: "Uniform Labs", 81: "Victor Labs", 82: "Whiskey Labs", 83: "Kilo Foods", 84: "Xray Marine",
+         85: "Yankee Marine", 86: "Zulu Marine", 87: "Uniform Marine"}
+SUFFIX = {"SE": "AB", "FI": "Oy", "NO": "AS", "GB": "Ltd", "DE": "GmbH"}
+LONG = {"Ltd": "Limited"}
+
+# who is where (entity numbers): the company's real customers, and which system knows each
+M3_100 = list(range(0, 44)) + [83]                 # M3 company 100: the Nordic customers
+M3_200 = [84, 85, 86, 87]                          # M3 company 200: customers no other system knows
+D365 = list(range(0, 36)) + [41, 83] + [44, 45, 46, 47]      # 44-47: prospects, only in Dynamics 365
+D365_TWICE = [2, 5]                                # a second account for the same customer (a region office)
+EBS = list(range(48, 80))                          # the UK and German customers
+EBS_TWO_ACCOUNTS = [50]                            # one party, two customer accounts
+SFDC = list(range(48, 76)) + list(range(0, 10)) + [80, 81, 82]   # 0-9: Nordic key accounts; 80-82: prospects
+
+
+def country(e):
+    if e < 48:
+        return ["SE", "FI", "NO"][e % 3]
+    if e < 80:
+        return ["GB", "DE"][e % 2]
+    return {83: "SE", 84: "SE", 85: "SE", 86: "SE", 87: "SE"}.get(e, "GB")
+
+
+def base(e):
+    return EXTRA.get(e) or f"{NATO[e % 20]} {TRADE[e // 20]}"
+
+
+def legal(e, long=False):
+    s = SUFFIX[country(e)]
+    return f"{base(e)} {LONG.get(s, s) if long else s}"
+
+
+def slug(e):
+    return base(e).lower().replace(" ", "") + ("-se" if e == 83 else "")
+
+
+def orgnr(e):
+    return f"556{e:03d}{(e * 37) % 10000:04d}"
+
+
+def vat(e):
+    if e == 41:
+        return vat(40)                             # a group VAT id: M3's customers 40 and 41 share it
+    c = country(e)
+    return {"SE": f"SE{orgnr(e)}01", "FI": f"FI{20000000 + e * 101:08d}", "NO": f"NO{900000000 + e * 7:09d}MVA",
+            "GB": f"GB{100000000 + e * 13:09d}", "DE": f"DE{200000000 + e * 17:09d}"}[c]
+
+
+def cuno(e):
+    return f"{(200000 if e in M3_200 else 100100) + e:010d}"
+
+
+def ebs_number(e, second=False):
+    return str(100172 if second else 100140 + (e - 48))     # overlaps M3's series by design: coincidences, not links
+
+
+def generate(seed=30):
+    """{schema: {table: (columns, types, rows)}} and, apart, {schema: {table: [entity per row]}}."""
+    rng = random.Random(seed)
+    r = rng.random
+
+    def pick(n):
+        return min(int(r() * n), n - 1)
+
+    def guid():
+        h = "".join("0123456789abcdef"[pick(16)] for _ in range(32))
+        return f"{h[:8]}-{h[8:12]}-4{h[13:16]}-a{h[17:20]}-{h[20:]}"
+
+    def sfid(prefix):
+        chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+        return prefix + "5g0000" + "".join(chars[pick(62)] for _ in range(9))
+
+    def money(lo, hi):
+        return Decimal(int((lo + r() * (hi - lo)) * 100)) / 100
+
+    def day(y=2026):
+        m = 1 + pick(10)
+        return f"{y}-{m:02d}-{1 + pick(28):02d}"
+
+    t, w = {}, {}
+
+    def put(schema, name, cols, kinds, rows, ents):
+        t.setdefault(schema, {})[name] = (cols, kinds, rows)
+        w.setdefault(schema, {})[name] = ents
+
+    # ---------------------------------------------------------------- Infor M3 (company 100 and 200)
+    cust, ents = [], []
+    for e in M3_100 + M3_200:
+        cust.append(("200" if e in M3_200 else "100", cuno(e), legal(e).upper(), vat(e), country(e)))
+        ents.append(e)
+    put("m3", "OCUSMA", ["CONO", "CUNO", "CUNM", "VRNO", "CSCD"], ["string"] * 5, cust, ents)
+    head, lines, he, le, n = [], [], [], [], 0
+    for cono, cu, *_ in cust + [("100", f"{100198:010d}", "", "", "")]:    # the last: an order whose customer is gone
+        for _ in range(pick(4) + (1 if cu.endswith("198") else 0)):
+            n += 1
+            orno = f"{1000000 + n:07d}"
+            head.append((cono, orno, cu, day().replace("-", "")))
+            e = None if cu.endswith("198") else ents[[c[1] for c in cust].index(cu)]
+            he.append(e)
+            for p in range(1, 2 + pick(3)):
+                qty = Decimal(1 + pick(20))
+                price = money(10, 500)
+                lines.append((cono, orno, str(p * 10), f"ITEM{1 + pick(60):04d}", qty, price, qty * price))
+                le.append(e)
+    put("m3", "OOHEAD", ["CONO", "ORNO", "CUNO", "ORDT"], ["string"] * 4, head, he)
+    put("m3", "OOLINE", ["CONO", "ORNO", "PONR", "ITNO", "ORQT", "SAPR", "LNAM"], ["string"] * 4 + [D, D, D], lines, le)
+
+    # ---------------------------------------------------------------- Oracle E-Business Suite
+    parties, pe, accts, ae = [], [], [], []
+    tax_style = lambda e, v: [v, " ".join(v[i:i + 3] for i in range(0, len(v), 3)), v.lower()][e % 3]
+    for e in EBS:
+        pid = 5000 + e
+        parties.append((pid, legal(e, long=True), tax_style(e, vat(e)), country(e),
+                        None if e % 3 == 0 else f"www.{slug(e)}.example"))
+        pe.append(e)
+        accts.append((7000 + e, pid, ebs_number(e), legal(e, long=True), "A"))
+        ae.append(e)
+        if e in EBS_TWO_ACCOUNTS:
+            accts.append((7100 + e, pid, ebs_number(e, second=True), legal(e, long=True) + " (Service)", "A"))
+            ae.append(e)
+    put("ebs", "HZ_PARTIES", ["PARTY_ID", "PARTY_NAME", "TAX_REFERENCE", "COUNTRY", "URL"], [B] + ["string"] * 4,
+        parties, pe)
+    put("ebs", "HZ_CUST_ACCOUNTS", ["CUST_ACCOUNT_ID", "PARTY_ID", "ACCOUNT_NUMBER", "ACCOUNT_NAME", "STATUS"],
+        [B, B] + ["string"] * 3, accts, ae)
+    head, lines, he, le, n = [], [], [], [], 0
+    for (acc, _, _, _, _), e in zip(accts, ae):
+        for _ in range(pick(4)):
+            n += 1
+            hid = 300000 + n
+            head.append((hid, 60000 + n, acc, day(), 204))
+            he.append(e)
+            for p in range(1, 2 + pick(3)):
+                qty = Decimal(1 + pick(20))
+                lines.append((900000 + len(lines), hid, p, 2000 + pick(60), qty, money(10, 500), 204))
+                le.append(e)
+    put("ebs", "OE_ORDER_HEADERS_ALL", ["HEADER_ID", "ORDER_NUMBER", "SOLD_TO_ORG_ID", "ORDERED_DATE", "ORG_ID"],
+        [B, B, B, "string", B], head, he)
+    put("ebs", "OE_ORDER_LINES_ALL", ["LINE_ID", "HEADER_ID", "LINE_NUMBER", "INVENTORY_ITEM_ID", "ORDERED_QUANTITY",
+                                      "UNIT_SELLING_PRICE", "ORG_ID"], [B, B, B, B, D, D, B], lines, le)
+
+    # ---------------------------------------------------------------- Dynamics 365 (Dataverse)
+    def accountnumber(e):
+        if e == 30:
+            return "100199"                        # points at an M3 customer that does not exist
+        if 31 <= e <= 35 or e >= 44 and e != 83:
+            return None                            # not filled in, and the prospects
+        c = cuno(e)
+        return [c, c.lstrip("0"), c + " ", " " + c.lstrip("0")][e % 4]
+
+    def d365_vat(e):
+        if e == 12:
+            return f"{orgnr(e)[:6]}-{orgnr(e)[6:]}"   # the organisation number, not the VAT id
+        if e == 41:
+            return vat(e)                          # the group VAT id
+        if e % 3 or e > 35:
+            return None
+        v = vat(e)
+        return [v, v.lower()[:2] + " " + v[2:-2].lower() + " " + v[-2:].lower(), v[:2] + "-" + v[2:-2] + "-" + v[-2:]][(e // 3) % 3]
+
+    acc, ae = [], []
+    for i, e in enumerate(D365 + D365_TWICE):
+        twice = i >= len(D365)
+        name = legal(e) + (" (Region North)" if twice else "")
+        acc.append((guid(), name, accountnumber(e), None if twice else d365_vat(e),
+                    f"https://www.{slug(e)}.example/" if e % 2 == 0 else None, country(e)))
+        ae.append(e)
+    put("d365", "account", ["accountid", "name", "accountnumber", "new_vatnumber", "websiteurl", "address1_country"],
+        ["string"] * 6, acc, ae)
+    con, ce = [], []
+    for (aid, *_), e in zip(acc, ae):
+        k = len(con) + 1
+        con.append((guid(), aid, "account", "Demo", f"Contact {k:04d}", f"contact{k:04d}@{slug(e)}.example"))
+        ce.append(e)
+    put("d365", "contact", ["contactid", "parentcustomerid", "parentcustomeridtype", "firstname", "lastname",
+                            "emailaddress1"], ["string"] * 6, con, ce)
+    so, sod, se_, sde = [], [], [], []
+    for (aid, *_), e in zip(acc, ae):
+        for _ in range(pick(3)):
+            sid = guid()
+            items = [(Decimal(1 + pick(10)), money(10, 500)) for _ in range(1 + pick(3))]
+            total = sum(q * p for q, p in items)
+            so.append((sid, f"ORD-{len(so) + 1:05d}-D", f"Order {len(so) + 1}", aid, "account", total, day()))
+            se_.append(e)
+            for q, p in items:
+                sod.append((guid(), sid, guid(), q, p, q * p))
+                sde.append(e)
+    put("d365", "salesorder", ["salesorderid", "ordernumber", "name", "customerid", "customeridtype", "totalamount",
+                               "datefulfilled"], ["string"] * 5 + [D, "string"], so, se_)
+    put("d365", "salesorderdetail", ["salesorderdetailid", "salesorderid", "productid", "quantity", "priceperunit",
+                                     "extendedamount"], ["string"] * 3 + [D, D, D], sod, sde)
+
+    # ---------------------------------------------------------------- Salesforce
+    def acc_number(e):
+        if e == 71:
+            return "100999"                        # mistyped
+        if e in (72, 73) or e < 48 or e >= 80:
+            return None
+        v = ebs_number(e)
+        return [v, f" {v} ", v][e % 3]
+
+    def sf_vat(e):
+        if e < 48 or e >= 80 or e % 2:
+            return None
+        v = vat(e)
+        return v if e % 4 == 0 else v[:2] + " " + v[2:]
+
+    def m3_no(e):
+        if e > 7:
+            return None
+        c = cuno(e)
+        return [c.lstrip("0"), c, " " + c][e % 3]
+
+    sacc, sae = [], []
+    for e in SFDC:
+        name = base(e) if e < 10 else legal(e)     # the key accounts without their legal form
+        site = [f"{slug(e)}.example", f"http://{slug(e)}.example", None][e % 3]
+        sacc.append((sfid("001"), name, acc_number(e), sf_vat(e), m3_no(e), site, country(e)))
+        sae.append(e)
+    put("sfdc", "Account", ["Id", "Name", "AccountNumber", "VAT_Number__c", "M3_Customer_No__c", "Website",
+                            "BillingCountry"], ["string"] * 7, sacc, sae)
+    scon, sce = [], []
+    for (aid, *_), e in zip(sacc, sae):
+        k = len(scon) + 1
+        scon.append((sfid("003"), aid, "Demo", f"Person {k:04d}", f"person{k:04d}@{slug(e)}.example"))
+        sce.append(e)
+    put("sfdc", "Contact", ["Id", "AccountId", "FirstName", "LastName", "Email"], ["string"] * 5, scon, sce)
+    opp, oli, oe, le = [], [], [], []
+    stages = ["Prospecting", "Proposal/Price Quote", "Closed Won", "Closed Lost"]
+    for (aid, *_), e in zip(sacc + [(sfid("001"),)], sae + [None]):     # the last: an opportunity whose account is gone
+        for _ in range(pick(3) + (1 if e is None else 0)):
+            oid = sfid("006")
+            items = [(Decimal(1 + pick(10)), money(10, 500)) for _ in range(1 + pick(3))]
+            opp.append((oid, aid, f"Deal {len(opp) + 1}", stages[pick(4)], day(), sum(q * p for q, p in items)))
+            oe.append(e)
+            for q, p in items:
+                oli.append((sfid("00k"), oid, sfid("01t"), q, p, q * p))
+                le.append(e)
+    put("sfdc", "Opportunity", ["Id", "AccountId", "Name", "StageName", "CloseDate", "Amount"], ["string"] * 5 + [D], opp, oe)
+    put("sfdc", "OpportunityLineItem", ["Id", "OpportunityId", "Product2Id", "Quantity", "UnitPrice", "TotalPrice"],
+        ["string"] * 3 + [D, D, D], oli, le)
+    return t, w
+'''.strip("\n") + "\n"
+
+_NS: dict = {}
+exec(compile(GENERATOR, "<multi_system_demo generator>", "exec"), _NS)
+
+
+def tables(seed: int = SEED) -> dict[str, dict[str, tuple[list[str], list[str], list[tuple]]]]:
+    """{schema: {table: (columns, types, rows)}}: decimals as Decimal, dates as text, ids as int where bigint."""
+    t = _NS["generate"](seed)[0]
+    return {k: t[k] for k in SCHEMAS}
+
+
+def world(seed: int = SEED) -> dict[str, dict[str, list]]:
+    """{schema: {table: [the real-world customer (an entity number) of each row, or None]}}: the ground truth's source,
+    row for row with tables(). Never written by the notebook."""
+    w = _NS["generate"](seed)[1]
+    return {k: w[k] for k in SCHEMAS}
+
+
+def counts(seed: int = SEED) -> dict[str, int]:
+    """{"schema.table": rows}."""
+    return {f"{s}.{n}": len(v[2]) for s, ts in tables(seed).items() for n, v in ts.items()}
+
+
+def _kind(k: str) -> str:
+    return {"string": "nvarchar", "bigint": "bigint"}.get(k, "decimal")
+
+
+def sqlite(seed: int = SEED, data: dict | None = None):
+    """(Schema, execute): the four schemas ATTACHed on one in-memory SQLite connection, so `[m3].[OCUSMA]` is a two-part
+    name as on the SQL analytics endpoint; the Schema is multi_schema.combine of the four (tables keyed `schema.table`).
+    T-SQL's PATINDEX ('%[^0]%' only) and CHARINDEX are added, so the engine's T-SQL runs as written."""
+    import sqlite3
+
+    from .dialects import sqlite_sql
+    from .multi_schema import combine
+    from .schema import Schema
+    con = sqlite3.connect(":memory:")
+    con.create_function("PATINDEX", 2, _patindex, deterministic=True)
+    con.create_function("CHARINDEX", 2, _charindex, deterministic=True)
+    schemas = []
+    for schema, ts in (data if data is not None else tables(seed)).items():
+        con.execute(f"ATTACH DATABASE ':memory:' AS [{schema}]")
+        info = []
+        for name, (cols, kinds, rows) in ts.items():
+            con.execute(f"CREATE TABLE [{schema}].[{name}] ({', '.join(f'[{c}]' for c in cols)})")
+            con.executemany(f"INSERT INTO [{schema}].[{name}] VALUES ({','.join('?' * len(cols))})",
+                            [tuple(float(v) if k.startswith("decimal") and v is not None else v for v, k in zip(r, kinds))
+                             for r in rows])
+            info += [(schema, name, c, _kind(k), i) for i, (c, k) in enumerate(zip(cols, kinds), 1)]
+        schemas.append(Schema.from_information_schema(info, schema=schema))
+
+    def execute(sql: str):
+        cur = con.execute(sqlite_sql(sql))
+        names = [d[0] for d in cur.description or []]
+        return [dict(zip(names, r)) for r in cur.fetchall()]
+    execute.connection = con
+    return combine(schemas), execute
+
+
+def _patindex(pattern, text):
+    """T-SQL's PATINDEX for the one pattern the engine sends, '%[^0]%': the first character that is not a zero."""
+    if pattern != "%[^0]%":
+        raise ValueError(f"PATINDEX: only '%[^0]%' is simulated, not {pattern!r}")
+    if text is None:
+        return None
+    return next((i for i, ch in enumerate(str(text), 1) if ch != "0"), 0)
+
+
+def _charindex(needle, text):
+    """T-SQL's CHARINDEX(needle, text): 1-based, 0 when absent."""
+    if needle is None or text is None:
+        return None
+    return str(text).find(str(needle)) + 1
+
+
+# ------------------------------------------------------------------ the Fabric notebook --------------------------------
+
+def notebook_cells(seed: int = SEED) -> list[tuple[str, str]]:
+    """A markdown cell, the parameters (DRY_RUN = True: generate and count, write nothing), the generator (GENERATOR
+    verbatim) and the write cell. It writes only the four schemas, refuses dbo and the silver and gold schemas, and
+    replaces a table only when this notebook wrote it (table property krusgraph.demo)."""
+    intro = ("# Krusgraph synthetic multi-system demo (four systems, one lakehouse)\n\n"
+             "Synthetic, not data from any system: every company, person, number and address is made up (web sites and "
+             "e-mail addresses under `.example`). Generated by `fabric_backend/multi_system_demo.py` (round MLC). Four "
+             "schemas, one per system, with each system's own table and column names: `d365` (Dynamics 365 Sales, "
+             "Dataverse), `sfdc` (Salesforce), `m3` (Infor M3) and `ebs` (Oracle E-Business Suite). The same customers "
+             "appear in several systems, tied by the customer numbers and VAT ids a real company keeps, with planted "
+             "difficulties (formats, look-alike names, orphans, one customer with two accounts).\n\n"
+             "Then pick this lakehouse and the schemas d365, sfdc, m3 and ebs in your Krusgraph item: Check counts the "
+             "links between the systems on the rows, and asks you before any of them is used.\n\n"
+             "**DRY_RUN = True** (the default) generates the rows and prints the counts; nothing is written. Set "
+             "DRY_RUN = False to write Delta tables in the four schemas only. dbo and the silver and gold schemas are "
+             "refused, and a table this notebook did not write is never replaced.\n\n" + TRADEMARKS)
+    params = (f"DRY_RUN = True                 # True: generate and count only; False: write the tables\n"
+              f"SCHEMAS = {_py(list(SCHEMAS))}   # one schema per system; never dbo, silver or gold\n"
+              f"SEED = {int(seed)}                     # the same seed gives the same rows")
+    write = f'''# Write the tables (only when DRY_RUN is False), each as a Delta table in its system's schema.
+from pyspark.sql.types import DecimalType, LongType, StringType, StructField, StructType
+
+REFUSED = {_py(list(REFUSED_SCHEMAS))}
+OWNER = "{OWNER}"
+data, _truth_not_written = generate(SEED)
+bad = [s for s in data if s.lower() in REFUSED or s not in SCHEMAS]
+if bad:
+    raise ValueError(f"schemas {{bad}} are refused. Nothing was written.")
+for schema, ts in data.items():
+    for name, (cols, kinds, rows) in ts.items():
+        print(f"{{schema}}.{{name:22}} {{len(rows):6}} rows")
+TABLE_FORMAT = globals().get("TABLE_FORMAT", "delta")
+
+
+def q(*parts):
+    return ".".join("`" + p.replace("`", "``") + "`" for p in parts)
+
+
+def ours_or_absent(name):
+    if not spark.catalog.tableExists(name):
+        return True
+    props = {{r[0]: r[1] for r in spark.sql(f"SHOW TBLPROPERTIES {{name}}").collect()}}
+    return props.get("{OWNER_MARK}") == OWNER
+
+
+def spark_type(k):
+    return DecimalType(15, 2) if k.startswith("decimal") else LongType() if k == "bigint" else StringType()
+
+
+if DRY_RUN:
+    print("DRY_RUN = True: nothing was written. Set DRY_RUN = False to write the tables in", ", ".join(data))
+else:
+    targets = {{(s, n): q(s, n) for s, ts in data.items() for n in ts}}
+    foreign = [t for t in targets.values() if not ours_or_absent(t)]
+    if foreign:
+        raise ValueError("these tables exist and were not written by this notebook: " + ", ".join(foreign) + ". Nothing was written.")
+    for schema, ts in data.items():
+        spark.sql(f"CREATE SCHEMA IF NOT EXISTS {{q(schema)}}")
+        for name, (cols, kinds, rows) in ts.items():
+            st = StructType([StructField(c, spark_type(k), True) for c, k in zip(cols, kinds)])
+            df = spark.createDataFrame(rows, st)
+            df.write.mode("overwrite").format(TABLE_FORMAT).option("overwriteSchema", "true").saveAsTable(targets[(schema, name)])
+            spark.sql(f"ALTER TABLE {{targets[(schema, name)]}} SET TBLPROPERTIES ('{OWNER_MARK}' = '{{OWNER}}')")
+            print(targets[(schema, name)], spark.read.table(targets[(schema, name)]).count(), "rows written")'''
+    return [("markdown", intro), ("parameters", params),
+            ("code", "# The generator (fabric_backend/multi_system_demo.py, GENERATOR).\n" + GENERATOR), ("code", write)]
+
+
+def _py(v) -> str:
+    return json.dumps(v)
+
+
+def notebook_source(seed: int = SEED, workspace_id: str = "", lakehouse_id: str = "", lakehouse_name: str = "") -> str:
+    """notebook-content.py (fabricGitSource); with a lakehouse id, attached to it as the default lakehouse."""
+    return _nb.fabric_source(notebook_cells(seed), _nb.notebook_metadata(workspace_id, lakehouse_id, lakehouse_name))
+
+
+def notebook_ipynb(seed: int = SEED) -> dict:
+    from .sap_demo36 import ipynb
+    return ipynb(notebook_cells(seed))
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m fabric_backend.multi_system_demo", description=__doc__.splitlines()[0])
+    ap.add_argument("--ipynb", help="write the Fabric notebook as .ipynb (Import notebook in Fabric)")
+    ap.add_argument("--source", help="write the notebook as notebook-content.py (fabricGitSource)")
+    a = ap.parse_args(argv)
+    if a.ipynb:
+        Path(a.ipynb).write_text(json.dumps(notebook_ipynb(), indent=1) + "\n", encoding="utf-8")
+    if a.source:
+        Path(a.source).write_text(notebook_source(), encoding="utf-8")
+    if not (a.ipynb or a.source):
+        for k, n in counts().items():
+            print(f"{k:28} {n:6}")
+
+
+if __name__ == "__main__":
+    main()

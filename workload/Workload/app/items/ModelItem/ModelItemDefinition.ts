@@ -1,5 +1,5 @@
 /**
- * The Krusgraph Model's item definition: what Fabric stores for the item (docs/WORKLOAD-FEASIBILITY.md section 3).
+ * The Krusgraph item's item definition: what Fabric stores for the item (docs/WORKLOAD-FEASIBILITY.md section 3).
  *
  * Four text parts, each JSON with its own version so an older definition restored from Git can be read and migrated:
  *   review.json   the review file the engine wrote (fabric_backend/review.py): plan, each key and relationship with its
@@ -63,7 +63,13 @@ export interface SourceDefinition {
   itemId: string;
   itemType: string;
   displayName: string;
+  /** The schema every request sends; MLA: several schemas of one lakehouse joined by "+" (`sap+crm`), which an editor
+   * from before MLA sends unchanged and the engine plans as one */
   schema: string;
+  /** MLA: the ticked schemas in the order shown, kept when there are two or more; `schema` is them joined by "+". Absent
+   * with one schema (an item saved before MLA, or one schema ticked): schemasOf reads it from `schema`. The item's
+   * DEFINITION_VERSION stays 1: the field is optional and `schema` keeps its meaning. */
+  schemas?: string[];
   /** n201: for a read-only source, the lakehouse the build writes to; absent means the workspace's first (the default).
    * n221: also the lakehouse of the build's workspace when the source is in another one; workspaceId says which
    * workspace it is in (absent: the source's) */
@@ -74,7 +80,26 @@ export interface SourceDefinition {
   createLakehouse?: string;
   /** WB5: a CSN file chosen in the editor (csnUpload.ts), sent with review and check; kept only here */
   csn?: { name: string; csn: Record<string, unknown> };
+  /** MLB1: several lakehouses, every one in the order added, the first being this source's own (kept in step with
+   * itemId and schemas on save, syncLakehouses). Absent with one lakehouse, so such an item is saved exactly as before.
+   * Until the shortcuts are created (round MLB2) the fields above still describe the first lakehouse. */
+  sources?: LakehouseRef[];
+  /** MLB1: where the lakehouses meet: a schema-enabled lakehouse the person chose, or a new one (`create`); absent: the
+   * one the dry run suggests (rule L2), else a new one */
+  product?: { workspaceId: string; itemId?: string; displayName: string; create?: true };
 }
+
+/** MLB1: one lakehouse of several: where it is and its ticked schemas. */
+export interface LakehouseRef {
+  workspaceId: string;
+  itemId: string;
+  displayName: string;
+  schemas: string[];
+}
+
+/** MLB1: at most this many lakehouses, and this many schemas in all: one shortcut each, and Learn's "A single OneLake
+ * path supports up to 10 shortcuts". */
+export const MAX_LAKEHOUSES = 10;
 
 export interface CreatedItem {
   type: string;
@@ -321,7 +346,7 @@ export function decodeJson<T = unknown>(payload: string): T {
 export function toParts(def: ModelDefinition): DefinitionPart[] {
   const part = (path: string, value: unknown): DefinitionPart => ({ path, payload: encodeJson(value), payloadType: "InlineBase64" });
   const parts = [part(PARTS.item, { ...def.item, version: DEFINITION_VERSION, format: ITEM_FORMAT })];
-  if (def.source) parts.push(part(PARTS.source, { ...def.source, version: DEFINITION_VERSION }));
+  if (def.source) parts.push(part(PARTS.source, { ...syncLakehouses(def.source), version: DEFINITION_VERSION }));   // MLB1
   parts.push(part(PARTS.outputs, { ...def.outputs, version: DEFINITION_VERSION }));
   if (def.review) parts.push(part(PARTS.review, def.review));
   return parts;
@@ -350,6 +375,132 @@ export function isJobsRecord(x: unknown): x is PipelineJobsRecord {
 }
 
 /** Version 1 is the first format, so migrating means filling defaults. Later versions add a step here per version. */
+/** SC1: the source with a schema: a missing or empty one reads as dbo, the rule of every definition read from Fabric.
+ * A draft recovered from this browser is not read through migrate, so it gets the same rule here (autosave.recover). */
+export function withSchema<T extends { schema?: string; schemas?: string[] }>(source: T): T & { schema: string } {
+  // MLA: `schemas` is the list, `schema` the same list joined by "+". An item saved before MLA has only `schema`; when the
+  // two differ, `schemas` wins and `schema` is written again. Empty or broken names are dropped; nothing left reads as dbo.
+  // One schema is kept exactly as before MLA: `schema` alone, no list.
+  const listed = cleanSchemas(source.schemas);
+  const text = typeof source.schema === "string" && source.schema.trim() ? source.schema : "";
+  if (!listed.length && schemaParts(text).length <= 1) {
+    if (text && source.schemas === undefined) return source as T & { schema: string };
+    return oneSchema(source, text || "dbo");
+  }
+  const list = listed.length ? listed : schemaParts(text);
+  return list.length > 1 ? { ...source, schema: list.join(SCHEMA_SEP), schemas: list } : oneSchema(source, list[0]);
+}
+
+function oneSchema<T extends { schemas?: string[] }>(source: T, schema: string): T & { schema: string } {
+  const { schemas: _list, ...rest } = source;
+  return { ...(rest as T), schema };
+}
+
+/** MLA: the separator of several schemas in `schema`, as the engine reads it (multi_schema.SEP). */
+export const SCHEMA_SEP = "+";
+/** MLA: at most this many schemas in one plan (the same cap as round MLB's shortcuts per OneLake path). */
+export const MAX_SCHEMAS = 10;
+
+/** MLA: the schema names in a `schema` text: ["sap", "crm"] for "sap+crm" (or "sap, crm"), [schema] for one name; repeats
+ * (case aside) and empty parts go. The engine's multi_schema.parts. */
+export function schemaParts(schema: string | undefined | null): string[] {
+  return cleanSchemas(String(schema ?? "").replace(/,/g, SCHEMA_SEP).split(SCHEMA_SEP));
+}
+
+/** MLA: a saved list of schemas, its empty, repeated or broken entries dropped (a name holds no "+" or ","). */
+export function cleanSchemas(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const out: string[] = [];
+  for (const x of list) {
+    const n = typeof x === "string" ? x.trim() : "";
+    if (n && !/[+,]/.test(n) && !out.some((o) => o.toLowerCase() === n.toLowerCase())) out.push(n);
+  }
+  return out;
+}
+
+/** MLA: the source with these schemas chosen (the order given): `schemas` the list, `schema` the text every request sends.
+ * None chosen: both empty, and Find keys waits (SC1). */
+export function chooseSchemas<T extends { schema?: string; schemas?: string[] }>(source: T, schemas: string[]): T & { schema: string } {
+  const list = cleanSchemas(schemas);
+  return list.length > 1 ? { ...source, schema: list.join(SCHEMA_SEP), schemas: list } : oneSchema(source, list[0] ?? "");
+}
+
+/** MLA: the source's schemas as a list: `schemas` when kept, else the parts of `schema` (one schema: [schema]). */
+export function schemasOf(source: { schema?: string; schemas?: string[] } | undefined): string[] {
+  if (!source) return [];
+  const listed = cleanSchemas(source.schemas);
+  return listed.length ? listed : schemaParts(source.schema);
+}
+
+/** MLA: a default name part for the schemas, "sap_crm" for "sap+crm" (an item name never holds "+"; multi_schema.slug). */
+export function schemaSlug(schema: string | undefined | null): string {
+  const p = schemaParts(schema);
+  return p.length > 1 ? p.join("_") : String(schema ?? "");
+}
+
+/** MLA: the schemas in words for a sentence: "sap", or "sap and crm" (never "sap+crm"). */
+export function schemaWords(schema: string | undefined | null): string {
+  const p = schemaParts(schema);
+  return p.length > 1 ? `${p.slice(0, -1).join(", ")} and ${p[p.length - 1]}` : String(schema ?? "");
+}
+
+// ------------------------------------------------------------------ MLB1: several lakehouses ---------------------------
+
+function cleanRef(x: unknown): LakehouseRef | undefined {
+  const r = x as LakehouseRef;
+  return r && typeof r === "object" && typeof r.workspaceId === "string" && typeof r.itemId === "string" && r.itemId
+    ? { workspaceId: r.workspaceId, itemId: r.itemId, displayName: typeof r.displayName === "string" ? r.displayName : "",
+        schemas: cleanSchemas(r.schemas) }
+    : undefined;
+}
+
+/** MLB1: the source's lakehouses, the first its own: [] with one lakehouse (an item saved before MLB1, or all removed). */
+export function lakehousesOf(source: SourceDefinition | undefined): LakehouseRef[] {
+  if (!source || !Array.isArray(source.sources)) return [];
+  const first: LakehouseRef = { workspaceId: source.workspaceId, itemId: source.itemId, displayName: source.displayName, schemas: schemasOf(source) };
+  const rest: LakehouseRef[] = [];
+  for (const x of source.sources) {
+    const r = cleanRef(x);
+    if (r && r.itemId.toLowerCase() !== first.itemId.toLowerCase() && !rest.some((o) => o.itemId.toLowerCase() === r.itemId.toLowerCase())) rest.push(r);
+  }
+  return rest.length ? [first, ...rest].slice(0, MAX_LAKEHOUSES) : [];
+}
+
+/** MLB1: the lakehouses added to the source's own. */
+export function addedLakehouses(source: SourceDefinition | undefined): LakehouseRef[] {
+  return lakehousesOf(source).slice(1);
+}
+
+/** MLB1: the source with these lakehouses added; none left: `sources` and `product` go, and the item is one lakehouse
+ * exactly as before. */
+export function withLakehouses(source: SourceDefinition, added: LakehouseRef[]): SourceDefinition {
+  const { sources: _s, product, ...one } = source;
+  const next = lakehousesOf({ ...one, sources: added } as SourceDefinition);
+  return next.length ? { ...one, sources: next, ...(product ? { product } : {}) } : (one as SourceDefinition);
+}
+
+/** MLB1: the first entry of `sources` written again from the source's own fields (its schemas may have changed); a
+ * source without `sources` comes back as it is. */
+export function syncLakehouses<T extends SourceDefinition | undefined>(source: T): T {
+  if (!source || source.sources === undefined) return source;
+  const list = lakehousesOf(source);
+  const { sources: _s, product, ...one } = source;
+  const p = cleanProduct(product);
+  return (list.length ? { ...one, sources: list, ...(p ? { product: p } : {}) } : one) as T;
+}
+
+function cleanProduct(x: unknown): SourceDefinition["product"] {
+  const p = x as SourceDefinition["product"];
+  if (!p || typeof p !== "object" || typeof p.workspaceId !== "string" || typeof p.displayName !== "string") return undefined;
+  return p.create === true ? { workspaceId: p.workspaceId, displayName: p.displayName, create: true }
+    : typeof p.itemId === "string" && p.itemId ? { workspaceId: p.workspaceId, itemId: p.itemId, displayName: p.displayName } : undefined;
+}
+
+/** MLB1: the ticked schemas of every lakehouse in all. */
+export function lakehouseSchemaCount(source: SourceDefinition | undefined): number {
+  return lakehousesOf(source).reduce((n, l) => n + l.schemas.length, 0);
+}
+
 export function migrate(def: ModelDefinition): ModelDefinition {
   return {
     item: {
@@ -360,7 +511,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(cleanCache(def.item?.cache) ? { cache: cleanCache(def.item?.cache) } : {}),   // n223
       ...(cleanSaved(def.item?.saved) ? { saved: cleanSaved(def.item?.saved) } : {}),   // W14
     },
-    source: def.source ? { ...def.source, version: DEFINITION_VERSION, schema: def.source.schema || "dbo" } : undefined,
+    source: def.source ? { ...syncLakehouses(withSchema(def.source)), version: DEFINITION_VERSION } : undefined,
     outputs: {
       version: DEFINITION_VERSION,
       outputs: (def.outputs?.outputs ?? []).filter((c) => c && typeof c === "object").map(cleanChoice),   // n209

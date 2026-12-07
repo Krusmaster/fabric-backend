@@ -52,7 +52,7 @@ Sources, read 11 November 2026:
 
 ## Text to send to customers
 
-> Connect Krusgraph in Claude: Customize → Connectors → Add → Add custom connector, paste
+> Connect Krusgraph in Claude: + → Plugins → Add → Add custom connector, paste
 > https://krusgraph.com/mcp/connect, keep "Register automatically" and sign in with your Microsoft work account (your
 > Entra admin approves Krusgraph once: https://krusgraph.com/start). Then type in a new chat: **start Krusgraph**
 >

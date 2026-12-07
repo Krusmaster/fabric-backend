@@ -1,4 +1,4 @@
-"""Round n215: the routes the Krusgraph Model editor calls right after a lakehouse is picked in the OneLake catalog
+"""Round n215: the routes the Krusgraph editor calls right after a lakehouse is picked in the OneLake catalog
 answer without an error for a plain lakehouse source.
 
 Live, 11 November 2026, the editor went white after the pick (the cause was in the editor: the host's numeric item type

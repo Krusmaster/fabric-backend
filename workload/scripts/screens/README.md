@@ -1,6 +1,6 @@
 # Model editor screenshots
 
-Screenshots of the Krusgraph Model editor for the website docs, on seed.py's synthetic shop schema. No Fabric tenant is
+Screenshots of the Krusgraph editor for the website docs, on seed.py's synthetic shop schema. No Fabric tenant is
 involved: `harness.tsx` renders the editor's own view components (`workload/Workload/app/items/ModelItem/`) with the
 engine's answers, and every image carries the label "Synthetic data (shop schema)".
 

@@ -1,5 +1,5 @@
 /**
- * W13 end-to-end harness: the real Krusgraph Model editor (ModelItemEditor, as App.tsx routes it, inside the
+ * W13 end-to-end harness: the real Krusgraph editor (ModelItemEditor, as App.tsx routes it, inside the
  * EditorErrorBoundary and FluentProvider with the app's theme as index.ui.tsx wraps it) with a stand-in for the Fabric
  * host's workload client. The editor's engine calls go to engine.py on the same origin (the real /workload/v1 routes on
  * the Fabric and SQL doubles). Synthetic data only (seed.py's shop schema).

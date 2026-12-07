@@ -14,6 +14,8 @@
  *             product's reads): we know it is running, not what inside it is slow
  * Unknown slowness is "Still working on it": nothing is blamed without a signal for it.
  */
+import { schemaWords } from "./ModelItemDefinition";
+
 
 export type WaitKind = "starting" | "item" | "sql" | "capacity" | "fabric" | "network" | "engine";
 
@@ -144,10 +146,10 @@ export function newWait(label: string, now: number, extra: Partial<Omit<Wait, "l
 
 /** The review's and the check's step names, with the schema: "Reading the tables in shop…". */
 export function reviewLabel(schema?: string): string {
-  return schema ? `Reading the tables in ${schema} and finding keys and links…` : "Reading the lakehouse and finding keys and links…";
+  return schema ? `Reading the tables in ${schemaWords(schema)} and finding keys and links…` : "Reading the lakehouse and finding keys and links…";
 }
 
 export function checkLabel(schema?: string): string {
-  return schema ? `Counting the rows in ${schema}: is each key unique, does each link find its table…`
+  return schema ? `Counting the rows in ${schemaWords(schema)}: is each key unique, does each link find its table…`
     : "Counting the rows: is each key unique, does each link find its table…";
 }

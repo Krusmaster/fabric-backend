@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1018" width="1600" height="1018" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Who signs in, and what each layer controls: 1. Your Microsoft Entra sign-in, controlled by your entra admin: Who can sign in. Conditional Access policies apply to sign-ins (not yet tested with Krusgraph). Admin consent for the Krusgraph app; removing it stops new tokens. 2. Copilot Studio's MCP connection, controlled by the agent's author: None, API key or OAuth 2.0. Choose OAuth 2.0: each user signs in, so Krusgraph works with that user's permissions. 3. Power Platform data policies, controlled by your power platform admin: Whether agents may use the connector to the MCP server and its tools. 4. Krusgraph acts as the user, controlled by Krusgraph's code: Delegated permissions only, on behalf of the signed-in user; no application permissions. Each token is checked: signature, expiry, audience, issuer, tenant. 5. Fabric workspace roles and item permissions, controlled by the workspace owner: What the user, and so Krusgraph, can read and change: Viewer to read and plan, Contributor to create. 6. Consent for creating, controlled by your entra admin: A create that needs a permission not yet granted answers “consent” and names the scope. The dry run still works. 7. Dry run, then the user's yes, controlled by the user: Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete. 8. Columns that look like personal data, controlled by Krusgraph's rules: Masked in sample rows unless the user asks for them. 9. What the Krusgraph server keeps, controlled by the krusgraph operator: Runs in Azure, Sweden Central. Access tokens in memory only; for MCP clients other than Claude, Microsoft's refresh token encrypted, at most 90 days. No table contents stored.">
+<title>Who signs in, and what each layer controls</title>
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="1018" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">Who signs in, and what each layer controls</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or SAP</text>
+<rect x="48" y="130" width="10" height="22" rx="3" fill="#424242"/>
+<text x="70" y="146" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Your organisation, the agent's author or the user decides</text>
+<rect x="668" y="130" width="10" height="22" rx="3" fill="#117865"/>
+<text x="690" y="146" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's code and its operator</text>
+<text x="96" y="190" font-size="15" font-weight="700" fill="#616161" text-anchor="start">Layer</text>
+<text x="560" y="190" font-size="15" font-weight="700" fill="#616161" text-anchor="start">Who controls it</text>
+<text x="860" y="190" font-size="15" font-weight="700" fill="#616161" text-anchor="start">What it decides</text>
+<rect x="48" y="204" width="1504" height="92" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="204" width="8" height="92" rx="3" fill="#424242"/>
+<circle cx="80" cy="234" r="13" fill="#424242"/><text x="80" y="240" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="106" y="240" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Your Microsoft Entra sign-in</text>
+<text x="560" y="240" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Your Entra admin</text>
+<text x="860" y="240" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Who can sign in. Conditional Access policies apply to sign-ins (not yet</text>
+<text x="860" y="262" font-size="16" font-weight="400" fill="#424242" text-anchor="start">tested with Krusgraph). Admin consent for the Krusgraph app; removing it</text>
+<text x="860" y="284" font-size="16" font-weight="400" fill="#424242" text-anchor="start">stops new tokens.</text>
+<line x1="80" y1="296" x2="80" y2="306" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="306" width="1504" height="70" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="306" width="8" height="70" rx="3" fill="#424242"/>
+<circle cx="80" cy="336" r="13" fill="#424242"/><text x="80" y="342" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="106" y="342" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Copilot Studio's MCP connection</text>
+<text x="560" y="342" font-size="17" font-weight="400" fill="#424242" text-anchor="start">The agent's author</text>
+<text x="860" y="342" font-size="16" font-weight="400" fill="#424242" text-anchor="start">None, API key or OAuth 2.0. Choose OAuth 2.0: each user signs in, so</text>
+<text x="860" y="364" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Krusgraph works with that user's permissions.</text>
+<line x1="80" y1="376" x2="80" y2="386" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="386" width="1504" height="64" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="386" width="8" height="64" rx="3" fill="#424242"/>
+<circle cx="80" cy="416" r="13" fill="#424242"/><text x="80" y="422" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="106" y="422" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Power Platform data policies</text>
+<text x="560" y="422" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Your Power Platform admin</text>
+<text x="860" y="422" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Whether agents may use the connector to the MCP server and its tools.</text>
+<line x1="80" y1="450" x2="80" y2="460" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="460" width="1504" height="92" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="460" width="8" height="92" rx="3" fill="#117865"/>
+<circle cx="80" cy="490" r="13" fill="#117865"/><text x="80" y="496" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="106" y="496" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Krusgraph acts as the user</text>
+<text x="560" y="496" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's code</text>
+<text x="860" y="496" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Delegated permissions only, on behalf of the signed-in user; no</text>
+<text x="860" y="518" font-size="16" font-weight="400" fill="#424242" text-anchor="start">application permissions. Each token is checked: signature, expiry,</text>
+<text x="860" y="540" font-size="16" font-weight="400" fill="#424242" text-anchor="start">audience, issuer, tenant.</text>
+<line x1="80" y1="552" x2="80" y2="562" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="562" width="1504" height="70" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="562" width="8" height="70" rx="3" fill="#424242"/>
+<circle cx="80" cy="592" r="13" fill="#424242"/><text x="80" y="598" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="106" y="598" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Fabric workspace roles and item permissions</text>
+<text x="560" y="598" font-size="17" font-weight="400" fill="#424242" text-anchor="start">The workspace owner</text>
+<text x="860" y="598" font-size="16" font-weight="400" fill="#424242" text-anchor="start">What the user, and so Krusgraph, can read and change: Viewer to read and</text>
+<text x="860" y="620" font-size="16" font-weight="400" fill="#424242" text-anchor="start">plan, Contributor to create.</text>
+<line x1="80" y1="632" x2="80" y2="642" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="642" width="1504" height="70" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="642" width="8" height="70" rx="3" fill="#424242"/>
+<circle cx="80" cy="672" r="13" fill="#424242"/><text x="80" y="678" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="106" y="678" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Consent for creating</text>
+<text x="560" y="678" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Your Entra admin</text>
+<text x="860" y="678" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A create that needs a permission not yet granted answers “consent” and</text>
+<text x="860" y="700" font-size="16" font-weight="400" fill="#424242" text-anchor="start">names the scope. The dry run still works.</text>
+<line x1="80" y1="712" x2="80" y2="722" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="722" width="1504" height="70" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="722" width="8" height="70" rx="3" fill="#424242"/>
+<circle cx="80" cy="752" r="13" fill="#424242"/><text x="80" y="758" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">7</text>
+<text x="106" y="758" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Dry run, then the user's yes</text>
+<text x="560" y="758" font-size="17" font-weight="400" fill="#424242" text-anchor="start">The user</text>
+<text x="860" y="758" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Nothing is created until the user has seen the dry run and said yes. The</text>
+<text x="860" y="780" font-size="16" font-weight="400" fill="#424242" text-anchor="start">MCP tools never delete.</text>
+<line x1="80" y1="792" x2="80" y2="802" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="802" width="1504" height="64" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="802" width="8" height="64" rx="3" fill="#117865"/>
+<circle cx="80" cy="832" r="13" fill="#117865"/><text x="80" y="838" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">8</text>
+<text x="106" y="838" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Columns that look like personal data</text>
+<text x="560" y="838" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's rules</text>
+<text x="860" y="838" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Masked in sample rows unless the user asks for them.</text>
+<line x1="80" y1="866" x2="80" y2="876" stroke="#D1D1D1" stroke-width="3"/>
+<rect x="48" y="876" width="1504" height="92" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="876" width="8" height="92" rx="3" fill="#117865"/>
+<circle cx="80" cy="906" r="13" fill="#117865"/><text x="80" y="912" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">9</text>
+<text x="106" y="912" font-size="19" font-weight="700" fill="#242424" text-anchor="start">What the Krusgraph server keeps</text>
+<text x="560" y="912" font-size="17" font-weight="400" fill="#424242" text-anchor="start">The Krusgraph operator</text>
+<text x="860" y="912" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Runs in Azure, Sweden Central. Access tokens in memory only; for MCP</text>
+<text x="860" y="934" font-size="16" font-weight="400" fill="#424242" text-anchor="start">clients other than Claude, Microsoft's refresh token encrypted, at most 90</text>
+<text x="860" y="956" font-size="16" font-weight="400" fill="#424242" text-anchor="start">days. No table contents stored.</text>
+<text x="1552" y="1002" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Sources: Microsoft Learn (Copilot Studio and MCP; Conditional Access), Krusgraph's trust pack and docs. Krusgraph is independent. Not affiliated with Microsoft or SAP.</text>
+</svg>

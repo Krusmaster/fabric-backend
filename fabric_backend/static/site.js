@@ -3,6 +3,14 @@
   'use strict';
   var M = window.Mascots;
 
+  /* ------------------------------------------------------------------ CL1: the page says when its start-up is done
+     html[data-ready] is set once this script has run, each /demo/plan.json its graphs start from has been drawn or has
+     failed, and a chat that was open on the previous page is back (or could not come back). The browser tests wait for
+     it (tests/page_ready.js) instead of a quiet network: the film and /check's engine, fetched ahead, can keep a request
+     open for longer than a test should wait, and say nothing about whether the page is drawn. */
+  var starting = 1;
+  var started = function () { if (--starting === 0) document.documentElement.dataset.ready = '1'; };
+
   /* ------------------------------------------------------------------ the guided demo's old anchors on the start page */
   // The guided demo moved from the start page to /demo (round n17). Links into it there (#guide from the old "Try the
   // guided demo" button, #demo, a step's heading, the graph) go on to the same anchor on /demo. Without JavaScript, #demo
@@ -408,9 +416,10 @@
   Graph.prototype.reset = function () { var self = this; this.clearSelection(); this.edges.forEach(function (e) { if (e.kind === 'suggested') self.setAccepted(e, false); }); this.fit(); };
 
   function loadPlan(cb) {
+    starting++;
     fetch('/demo/plan.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(cb).catch(function (err) {
       document.querySelectorAll('[data-plan-error]').forEach(function (x) { x.hidden = false; }); console.error(err);
-    });
+    }).then(started);
   }
   function suggestions(data) {
     // Dashed wires: what suggest_relationships proposes, on the demo's rows, for a column no naming rule links, with its data
@@ -493,7 +502,7 @@
      old anchors keep working: #step-3 is Claude, #step-1 opens the box for the IT admin. */
   var startPage = document.querySelector('[data-page=start]');
   var guide = document.querySelector('[data-guide]');
-  if (startPage) document.documentElement.classList.add('js');
+  if (startPage || guide) document.documentElement.classList.add('js');     // CG1: /mcp/connect's guide too
   if (guide) {
     var tabs = Array.prototype.slice.call(guide.querySelectorAll('[role=tab]'));
     var tabPanels = guide.querySelectorAll('[role=tabpanel]');
@@ -524,7 +533,10 @@
         history.replaceState(null, '', '#' + t.getAttribute('data-client'));
       });
       t.addEventListener('keydown', function (e) {
-        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        // CG1: /mcp/connect's list is vertical (aria-orientation), so the up and down arrows move along it too
+        var vert = t.parentNode.getAttribute('aria-orientation') === 'vertical';
+        var next = e.key === 'ArrowRight' || (vert && e.key === 'ArrowDown'), prev = e.key === 'ArrowLeft' || (vert && e.key === 'ArrowUp');
+        var j = next ? i + 1 : prev ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
         if (j === null) return;
         e.preventDefault();
         j = (j + tabs.length) % tabs.length;
@@ -729,7 +741,8 @@
       kgcWasOpen = !!kgcWas && typeof kgcWas === 'object' && kgcWas.open === true && Array.isArray(kgcWas.steps);
     } catch (e) { kgcWasOpen = false; }
     if (kgcWasOpen && !window.matchMedia('(max-width: 560px)').matches) {
-      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc); });
+      starting++;                                    // CL1: a chat restored at start-up is part of the start-up
+      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc, started); else started(); });
     }
   }
 
@@ -858,4 +871,5 @@
   }
 
   window.KrusGraph = { Graph: Graph, loadPlan: loadPlan };
+  started();
 })();

@@ -45,7 +45,7 @@ def test_every_page_renders_with_title_description_and_footer(client, path):
     assert 'href="/static/site.css?v=' in html and "fonts/fredoka-var.woff2" in html
     assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
     for m in re.finditer(r'<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"', html):     # no external resources at runtime
-        if m.group(0).startswith('<link rel="canonical"'):                               # a URL, not something loaded
+        if m.group(0).startswith(('<link rel="canonical"', '<link rel="alternate" hreflang=')):   # a URL, not something loaded (LANG1: hreflang)
             continue
         assert not m.group(1).startswith(("http://", "https://", "//")), m.group(0)
     # the visible off switch, where the page has mascots: test_the_mascot_toggle_is_only_on_pages_with_mascots (n36)
@@ -305,14 +305,16 @@ def test_home_hero_and_trust_row(client):
 
 PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
           "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
-          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report"]                          # D2
+          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report",                          # D2
+          "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
+LANGS = {"/de": "de", "/ch": "de-CH", "/dk": "da", "/sv": "sv"}                                               # LANG1: the pages not in English
 
 
 def test_every_public_page_has_canonical_open_graph_and_twitter_tags(client):
     titles = set()
     for path in PUBLIC:
         html = client.get(path).text
-        assert '<html lang="en">' in html
+        assert f'<html lang="{LANGS.get(path, "en")}">' in html
         canonical = "https://krusgraph.test" + path
         assert f'<link rel="canonical" href="{canonical}">' in html, path
         assert f'<meta property="og:url" content="{canonical}">' in html, path
@@ -1205,12 +1207,18 @@ def test_one_name_for_each_way_in_across_the_site(client):
 # what is checkable. No "Microsoft partner", "certified", "endorsed" or "offices" anywhere else on the site.
 ROOT = Path(__file__).resolve().parents[1]
 BEHIND_TEXT = "Member of the Microsoft AI Cloud Partner Program"
+# DOC-BPS (3 December 2026): the one sentence that may say "endorsed", as a denial, on "Business Process Solutions and
+# Krusgraph" (the founder asked for this disclosure on that page)
+NOT_ENDORSED = "is independent and not affiliated with, endorsed by or sponsored by microsoft or sap."
 
 
 @pytest.mark.parametrize("path", CLAIM_PAGES + ["/it"])
 def test_who_stands_behind_it_uses_only_the_agreed_words(client, path):
     low = client.get(path).text.lower()
     assert "microsoft partner" not in low.replace(BEHIND_TEXT.lower(), ""), path
+    low = re.sub(r"\s+", " ", low).replace(NOT_ENDORSED, "")
+    # the independence line ("not affiliated with, endorsed by or sponsored by ...") denies an endorsement
+    low = low.replace("not affiliated with, endorsed by or sponsored by", "")
     for word in ("certified", "endorsed", "offices", "solutions partner"):
         assert word not in low, (path, word)
     assert "microsoft-logo" not in low and "partner-badge" not in low

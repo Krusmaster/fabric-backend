@@ -122,8 +122,10 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
     # materialized lake view names "are case-insensitive and stored in lowercase" (create-materialized-lake-view.md): one
     # spelling everywhere, so the notebook's guard checks exactly the name its CREATE statement writes
     gold_schema, silver_schema = gold_schema.lower(), silver_schema.lower()
-    if gold_schema.lower() in (schema.lower(), silver_schema.lower()):
-        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() == schema.lower() else 'silver'} schema; "
+    from . import multi_schema
+    own = {x.lower() for x in [schema, *multi_schema.parts(schema)]}          # MLA: each schema of a combined plan
+    if gold_schema.lower() in own | {silver_schema.lower()}:
+        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() in own else 'silver'} schema; "
                              "the gold views need a schema of their own")
     roles = graphs.analyze(plan)["roles"]
     facts = [t.name for t in plan.schema if roles[t.name]["role"] == "fact"]
@@ -144,7 +146,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         inside = {names[t.lower()] for t in within if t.lower() in names}
         facts = [f for f in facts if f in inside]
     flagged = _privacy.personal_columns(plan.schema)
-    sources = {f"{schema}.{t.name}".lower() for t in plan.schema}
+    sources = {multi_schema.source_object(schema, t.name).lower() for t in plan.schema}
     silver = {f"{silver_schema}.{t.name}".lower() for t in plan.schema}
     views, omitted, kept, levels = [], [], [], []
     from . import amounts as _amounts, combined_keys as _combined
@@ -495,7 +497,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
     reads = sorted({t for v in all_views(s) for t in v["tables"]}, key=str.lower)
     setup = SETUP.format(source_schema=_py_literal(s["source"]["schema"]), owner=_py_literal(s["owner"]),
                          source_tables=_py_literal(s["source"]["tables"]), silver_tables=_py_literal(reads),
-                         writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]))
+                         writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
+                                            + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]))
     if lh:
         intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
                   f"`{lh}.{s['silver_schema']}.<table>`; the views are created in this notebook's default lakehouse.")
@@ -514,9 +517,58 @@ def cells(s: dict) -> list[tuple[str, str]]:
                                        + (f'.replace("{SILVER_TOKEN}", SILVER_LAKEHOUSE.replace("`", "``") + "`.`" + SILVER_SCHEMA.replace("`", "``")))'
                                           if lh else f'.replace("{SILVER_TOKEN}", SILVER_SCHEMA.replace("`", "``")))'),
                                        f"created.append({_py_literal(name)})"])))
+    if s.get("shared_customer"):                       # MLC2: the customer shared across the systems, after the views
+        out += shared_cells(s)
     out.append(("code", "print(f\"{len(created)} gold view(s) in {GOLD_SCHEMA}: {', '.join(created)}\")\n"
                         "display(spark.sql(f\"SHOW MATERIALIZED LAKE VIEWS IN {q(GOLD_SCHEMA)}\"))"))
     return out
+
+
+SHARED_CODE = r'''
+def _gold_sql(sql):
+    return sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))
+
+
+_owner = OWNER.replace("\\", "\\\\").replace("'", "\\'")
+for _name, _sql in SHARED_STATEMENTS:
+    spark.sql(_gold_sql(_sql))
+    spark.sql(f"ALTER TABLE {q(GOLD_SCHEMA, _name)} SET TBLPROPERTIES ('krusgraph.gold' = '{_owner}')")
+    created.append(_name)
+_broken = []
+for _label, _sql in SHARED_CHECKS:
+    _n = int(spark.sql(_gold_sql(_sql)).collect()[0][0] or 0)
+    if _n:
+        _broken.append(f"{_label} ({_n})")
+if _broken:
+    raise ValueError("The shared customer breaks a rule: " + "; ".join(_broken))
+print(f"Shared customer: {len(SHARED_STATEMENTS)} table(s) in {GOLD_SCHEMA}, every check 0")
+'''.replace("{GOLD_TOKEN}", GOLD_TOKEN)
+
+
+def shared_cells(s: dict) -> list[tuple[str, str]]:
+    """MLC2: the cells that build the shared customer (cross_match.build_spec) as Delta tables in the gold schema, after
+    the views: the crosswalk, the dimension and the re-keyed order tables, each marked as this notebook's (the guard in
+    the setup cell checked their names before anything was created), then the checks; a count above 0 fails the run."""
+    sc = s["shared_customer"]
+    gq = q(s["gold_schema"]) + "."
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    names = sc.get("names") or {}
+    md = (f"## The customer shared across {_and([names.get(x, x) for x in sc['systems']])}\n\n"
+          f"Built from the links you accepted only ({len(sc['links'])}): `xref_customer` (one row per customer row of each "
+          "system, its `source_system` and the shared `customer_key`), `dim_customer` (one row per customer) and each "
+          "system's order headers and lines with `customer_key`. A row that matches several rows is never joined. "
+          f"{sc['survivorship']['line']} The last cell fails the run when a check counts anything.")
+    for w in sc.get("never_joined") or []:
+        md += f"\n\n- {w}"
+    consts = ("SHARED_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in sc["statements"]]) + "\n"
+              + "SHARED_CHECKS = " + _py_literal([[label, tok(x)] for label, x in sc["checks"]]))
+    return [("markdown", md), ("code", consts + "\n" + SHARED_CODE)]
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
 def notebook_source(s: dict) -> str:
@@ -527,7 +579,8 @@ def notebook_source(s: dict) -> str:
 
 def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
-    return [v["name"].lower() for v in all_views(s)]
+    return [v["name"].lower() for v in all_views(s)] + [f"{s['gold_schema']}.{n}".lower()
+                                                        for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
 
 
 def run_select(view: dict, s: dict, execute, quote=q) -> list[dict]:

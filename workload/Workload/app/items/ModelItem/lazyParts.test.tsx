@@ -28,7 +28,11 @@ afterEach(() => {
   host.remove();
 });
 
-async function settle() {
+/** FL1: settles once the part's own chunk has loaded. How long that takes is the module loader's business (a cold
+ * transform when the file runs alone or first, a warm cache otherwise), so wait for the chunk, not for a number of ticks;
+ * the test no longer depends on the first test of the file having loaded the chunks. */
+async function settle(chunk?: () => Promise<unknown>) {
+  if (chunk) await act(async () => { await chunk(); });
   for (let i = 0; i < 10; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
@@ -45,14 +49,15 @@ describe("the lazy parts of the editor", () => {
 
   it("show skeleton rows with a label first, then the data flow", async () => {
     act(() => root.render(<FlowView flow={FLOW} mascotsOn={false} idPrefix="t" />));
-    await settle();
+    expect(host.querySelector('.kg-skel[aria-label="Drawing the data flow…"]') ?? host.querySelector("svg")).not.toBeNull();
+    await settle(loadFlowView);
     expect(host.querySelector(".kg-skel")).toBeNull();
     expect(host.innerHTML).toContain("<svg");
   });
 
   it("show the map once its chunk is there", async () => {
     act(() => root.render(<PlanMap map={MAP} />));
-    await settle();
+    await settle(loadPlanMap);
     expect(host.querySelector(".krusgraph-map")).not.toBeNull();
   });
 
@@ -60,7 +65,7 @@ describe("the lazy parts of the editor", () => {
     const outputs = { version: 1, outputs: [], created: [{ type: "Notebook", id: "n1", name: "demo_silver", workspace: "w" }] } as never;
     act(() => root.render(<DataProductPage productName="demo" outputs={outputs} busy="Reading the items in Fabric…"
       waiting={<div data-testid="kg-wait">Onto: Reading the items in Fabric…</div>} />));
-    await settle();
+    await settle(loadDataProduct);
     expect(host.textContent).toContain("Data product: demo");
     expect(host.querySelector('[data-testid="kg-wait"]')).not.toBeNull();
     expect(host.textContent).toContain("demo_silver");

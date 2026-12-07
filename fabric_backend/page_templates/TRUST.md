@@ -17,7 +17,7 @@ can be checked in the code.
 - Every call runs as the signed-in person, with that person's own Fabric rights (delegated permissions only).
 - The hosted service runs in Microsoft Azure, Sweden Central (EU).
 - Nothing is created in Fabric without a dry run first and your explicit go-ahead. The MCP tools never delete. In
-  Fabric, only the data product page's Delete from Fabric removes items, and only items that Krusgraph Model built,
+  Fabric, only the data product page's Delete from Fabric removes items, and only items that Krusgraph item built,
   after a dry run that lists them and the data product's name typed by you.
 - An administrator can revoke access in Microsoft Entra at any time.
 
@@ -32,7 +32,7 @@ them.
 | What | Where | What it holds | How long |
 | --- | --- | --- | --- |
 | Table contents | Nowhere | Nothing: rows and results pass through memory during the call | Not kept |
-| The reviewed plan (Krusgraph for Fabric) | The Krusgraph Model item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
+| The reviewed plan (Krusgraph for Fabric) | The Krusgraph item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
 | Items {{PRODUCT}} builds | Your own Fabric workspace | Ordinary Fabric items (notebooks, views, pipeline, semantic model, report, API, ontology, data agent) | Until you delete them, yourself or with Delete from Fabric on the data product page (a dry run, then the data product's name typed); never a lakehouse, a warehouse or a table |
 | Access tokens | Server memory only | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
 | Usage and route logs | Azure Log Analytics, Sweden Central, when switched on | Tool or route, outcome, duration. No user id, no IP address, no table contents, no item names | The configured retention (shown on [For your IT department](/it#stored)) |
@@ -80,7 +80,7 @@ The permissions the Krusgraph app asks for, and why each one, are listed on
 | --- | --- | --- |
 | Remove admin consent, or delete the app (Entra admin centre → Enterprise applications → the Krusgraph app) | Your Entra admin | No new tokens; a token already issued expires within 60 to 90 minutes |
 | Disconnect the connector | The person | Their AI client stops calling {{PRODUCT}} |
-| Delete the Krusgraph Model items and anything {{PRODUCT}} built | A user or workspace admin | Removes the stored plan and the items; {{PRODUCT}} deletes nothing on its own |
+| Delete the Krusgraph items and anything {{PRODUCT}} built | A user or workspace admin | Removes the stored plan and the items; {{PRODUCT}} deletes nothing on its own |
 | Turn off the tenant setting for additional workloads | Your Fabric admin | The workload is hidden |
 | Ask us to remove your tenant from the allow-list | Kruse Consulting AB | The engine stops answering your tenant at once |
 

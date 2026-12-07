@@ -1,0 +1,22 @@
+DRAFT, 2026-12-06, round VIS2-SV. Not approved. Do not post before Gustav says yes.
+
+LINKEDIN / INSTAGRAM REELS (9:16), SVENSKA
+
+En riktning, inte byggd än: det du tar reda på om dina data ska inte låsa dig till en plattform. Planen är att exportera ontologin och dataprodukten i öppna format, var och en med regeln bakom varje nyckel och koppling och de rader som räknades.
+
+I dag finns redan: Ossie-export och -import, ontologin som OWL-utkast, ett datakontrakt enligt ODCS och ett dbt-schema. Resten är planerat.
+
+Illustration med syntetiska data; Alpha AB är påhittat. Krusgraph är oberoende och inte knutet till Microsoft eller Apache Software Foundation. Rösten är AI-genererad.
+
+#MicrosoftFabric #PowerBI #Data #Sverige #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+A direction, not built yet: what you find out about your data should not lock you to one platform. The plan is to export the ontology and the data product in open formats, each with the rule behind every key and link and the rows that were counted.
+
+What exists today: the Ossie export and import, the ontology as an OWL draft, a data contract in ODCS and a dbt schema. The rest is planned.
+
+Illustration on synthetic data; Alpha AB is invented. Krusgraph is independent and not affiliated with Microsoft or the Apache Software Foundation. AI-generated voice.

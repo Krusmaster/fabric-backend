@@ -55,7 +55,10 @@ def test_the_chat_and_the_editor_name_the_same_default_outputs():
 
 def test_one_accept_all_and_no_request_to_copy_for_claude():
     views = (ITEM / "ModelItemViews.tsx").read_text()
-    assert "Accept all that passed the check ({passed})" in views
+    # U2 (backlog U-04): the one accept-all is Decide's primary, "Accept all 13 that passed", which also starts the dry run
+    steps = (ITEM / "stepWords.ts").read_text()
+    assert 'return n === 1 ? "Accept the one that passed" : `Accept all ${n} that passed`;' in steps
+    assert "acceptAllTargets(props.review, true)" in views and "acceptAllTargets(props.review)" not in views
     assert "Accept all ({all})" not in views
     nxt = (ITEM / "nextSteps.ts").read_text()
     assert 'label: "Copy the request for Claude"' not in nxt
@@ -72,7 +75,7 @@ def test_choose_shows_the_three_defaults_and_folds_the_other_six():
 
 def test_the_check_runs_on_its_own_after_find_keys():
     editor = (ITEM / "ModelItemEditor.tsx").read_text()
-    assert "onReview={() => plan(def, {}, true)}" in editor
+    assert "onReview={() => plan(defRef.current, {}, true)}" in editor   # SC1: the definition as it is now, not as rendered
     assert "if (check && a.review) await checkRows(next);" in editor
 
 

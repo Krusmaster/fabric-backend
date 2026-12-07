@@ -107,7 +107,7 @@ describe("W1 1: the schema list of Choose a source", () => {
     expect(html).toContain("sap_silver (18 tables, looks like Krusgraph output)");
     expect(html).toContain("krusgraph (2 tables, written by Krusgraph)");
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const radios = Array.from(doc.querySelectorAll("input[type=radio]")) as HTMLInputElement[];
+    const radios = Array.from(doc.querySelectorAll("input[type=checkbox]")) as HTMLInputElement[];   // MLA: checkboxes
     expect(radios.map((r) => r.value)).toEqual(["dbo", "sap", "shop", "gold", "krusgraph", "sap_gold", "sap_silver", "silver", "krusgraph_quarantine"]);
     expect(radios.filter((r) => r.disabled).map((r) => r.value)).toEqual(["dbo"]);   // empty ones only
   });
@@ -170,7 +170,7 @@ describe("W1 3: Suggested data products on the Decide step", () => {
     products: [P("customers", ["addresses", "customers", "order_items", "orders"]), P("products", ["categories", "products"])],
     unassigned: [{ table: "audit_log", reason: "no key: nothing to group it by" }], checked: false,
     from: "domain_draft's proposal (domains.propose_plan)",
-    note: "Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Model's outputs; a Fabric domain itself needs a Fabric administrator.",
+    note: "Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; a Fabric domain itself needs a Fabric administrator.",
   };
 
   it("plain words: no method names, every sentence closed", () => {

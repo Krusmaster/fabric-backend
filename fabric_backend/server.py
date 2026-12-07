@@ -159,10 +159,15 @@ _PLAN_SCOPE = contextvars.ContextVar("krusgraph_plan_scope", default=None)
 # n185: the Model editor's create_pipeline call: no wait for the run (the editor reads it on its own, so no other card
 # waits) and the schedule ids outputs.json records as Krusgraph's. None for an MCP call: wait up to two minutes.
 PIPELINE_JOBS = contextvars.ContextVar("krusgraph_pipeline_jobs", default=None)
-# DPM1: set by the Krusgraph Model's build when it has gold views and a semantic model ({silver_schema, gold_schema,
+# DPM1: set by the Krusgraph item's build when it has gold views and a semantic model ({silver_schema, gold_schema,
 # target_lakehouse, gold_lakehouse}): the gold notebook adds the dimension views, and the model reads the gold views,
 # grouped by data product (semantic_model.draft_on_gold). Not a tool argument: the tools' signatures stay as they are.
 MODEL_ON_GOLD = contextvars.ContextVar("krusgraph_model_on_gold", default=None)
+# MLC2: set by the Krusgraph item's build (and its verify) when the person accepted links between the systems of a plan
+# over several schemas and the build has a gold step: the review's accepted matches ({"matches", "gold_schema"}). The gold
+# notebook then builds the shared customer (cross_match.build_spec), the model on gold relates the re-keyed order tables
+# to dim_customer, and the ontology binds Customer and the order tables to the conformed gold. None: each system apart.
+SHARED_CUSTOMER = contextvars.ContextVar("krusgraph_shared_customer", default=None)
 
 
 @contextlib.contextmanager
@@ -376,14 +381,39 @@ def _lakehouse_csn(workspace_id: str, item: dict, ctx, csn_path: str | None = No
     return found
 
 
+def _lakehouse_unused(workspace_id: str, item: dict, ctx):
+    """MK2 (I-47): the lists of unused measures and columns in the lakehouse's Files (unused_objects.find), by default
+    Files/krusgraph/unused/, found the way CSN files are (_lakehouse_csn). Read-only, as the signed-in user, in this call
+    only; only counts are logged. None when there is nothing to read (not a lakehouse, switched off, no OneLake sign-in,
+    a failure): the plan is then made as before."""
+    from . import csn_onelake as _co, unused_objects as _uo
+    if not _uo.enabled() or item.get("type") not in _co.LAKEHOUSE_TYPES:
+        return None
+    try:
+        token = auth.onelake(ctx)
+    except Exception:  # noqa: BLE001 - no OneLake sign-in: the plan goes on without the list
+        token = None
+    if not token:
+        return None
+    try:
+        found = _uo.find(_co.OneLake(workspace_id, item["id"], token))
+    except Exception:  # noqa: BLE001 - a network failure reading Files never fails the plan
+        return None
+    import logging
+    logging.getLogger("krusgraph.unused").info("unused_objects files_used=%d rows=%d skipped=%d", len(found.used),
+                                                len(found.entries), len(found.skipped))
+    return found
+
+
 def _p_error(msg: str):
     from .infer import PlanInputError
     return PlanInputError(msg)
 
 
-def _attach_csn(execute, found) -> None:
+def _attach_csn(execute, found, unused=None) -> None:
     try:
         execute.csn_found = found
+        execute.unused_found = unused                      # MK2: the unused-objects lists, which _hosted_plan proposes
     except AttributeError:
         pass
 
@@ -395,11 +425,13 @@ def _hosted_plan(s, keys, confirmed, execute):
     again on every call, over the connection the call opened and closes."""
     from . import propose                                      # F2: keys counted in this call, K6 and R6 from the rows
     n = propose.max_queries()
-    from . import csn_onelake                                 # CSN2: a CSN in the lakehouse's Files comes first
-    p = csn_onelake.plan_with(s, getattr(execute, "csn_found", None), make_plan, keys, confirmed, execute=execute,
+    from . import csn_onelake, unused_objects as _uo
+    confirmed, leave = _uo.split_confirmed(confirmed)          # MK2: {"leave_out": ...} confirms leaving listed objects out
+    p = csn_onelake.plan_with(s, getattr(execute, "csn_found", None), make_plan, keys, confirmed, execute=execute,   # CSN2 first
                               sample=R5_SAMPLE, max_queries=R5_MAX_QUERIES, profile=n > 0, profile_queries=n)
     scope = _PLAN_SCOPE.get()                                  # n174: the workload's review applied (plan_scope)
-    return scope["adjust"](p) if scope else p
+    p = scope["adjust"](p) if scope else p
+    return _uo.apply(p, getattr(execute, "unused_found", None), leave)   # MK2: proposed, refused, or left out when confirmed
 
 
 def _within_call(execute):
@@ -413,7 +445,7 @@ def _within_call(execute):
         if sql not in seen:
             seen[sql] = list(execute(sql))
         return seen[sql]
-    for name in ("close", "source_item", "dialect", "csn_found"):
+    for name in ("close", "source_item", "dialect", "csn_found", "unused_found"):
         if hasattr(execute, name):
             try:
                 setattr(run, name, getattr(execute, name))
@@ -444,8 +476,9 @@ def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, c
     workspace = _workspace_id(workspace, headers)
     item = _resolve_source(workspace, source, headers)
     found = _lakehouse_csn(workspace, item, ctx, csn_path)                 # CSN2: before the SQL connection opens
+    unused = _lakehouse_unused(workspace, item, ctx)                       # MK2
     execute = _execute_factory(item, auth.sql(ctx))
-    _attach_csn(execute, found)
+    _attach_csn(execute, found, unused)
     try:
         s = _multi_schema.read(_fabric.PLATFORM.read_schema, execute, schema)   # SM5: "sap+crm" reads both
         if len(s) == 0:
@@ -1425,14 +1458,13 @@ def _with_schemas(text: str, schemas: list[dict] | None) -> str:
 def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSchema = None, keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None, ctx: Context = None) -> str:
-    """Infers primary keys and relationships for a schema's tables and proposes them as a plan. Requires workspace and
-    source. Returns JSON: summary, keys and relationships each with the rule behind it (K0–K5, R0–R5), ambiguous
-    columns, keyless tables, suggested composite keys and a Mermaid ER diagram. Rule R5 counts code and role columns
-    the names left unlinked against the rows (read-only counting queries, at most 20, over the first 200 distinct values
-    of a column); candidates it could not confirm are listed as proposed. Changes nothing in Fabric. validate_plan
-    checks it against the rows; create_backend builds the API. Without schema, a source with several schemas
-    gets {choose_schema, schemas: [{schema, tables}], summary, hint} and nothing is planned.
-    Errors: {error, kind, hint}."""
+    """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
+    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each
+    with its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid
+    ER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);
+    unconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend
+    builds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is
+    planned. Errors: {error, kind, hint}."""
     chosen = None
     if not (schema or "").strip():                                    # n169: the call named no schema
         schemas = _candidate_schemas(_source_schemas(workspace, source, ctx))   # n227: never krusgraph_quarantine
@@ -1575,8 +1607,9 @@ def _connected(workspace: str, source: str, schema: str, ctx, csn_path: str | No
     workspace = _workspace_id(workspace, headers)
     item = _resolve_source(workspace, source, headers)
     found = _lakehouse_csn(workspace, item, ctx, csn_path)
+    unused = _lakehouse_unused(workspace, item, ctx)                       # MK2
     execute = _execute_factory(item, auth.sql(ctx))
-    _attach_csn(execute, found)
+    _attach_csn(execute, found, unused)
     try:
         execute.source_item = item                                         # the sensitivity label, for the answers that show values
     except AttributeError:
@@ -1622,7 +1655,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   ctx: Context = None) -> str:
-    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans).
+    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
+    and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
     and each item's evidence state, never row values; past the call's time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
@@ -2155,6 +2189,7 @@ def _source_inputs(workspace, source, schema, keys, confirmed, ctx):
     database name the endpoint opens, and whether the lakehouse was created with schemas."""
     p, item, headers = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
+    p = _multi_schema.flatten(p)                               # MLA: "sap.Customer" is built as sap_Customer
     workspace_id = _workspace_id(workspace, headers)
     return p, dict(workspace_id=workspace_id, item_id=item.get("id", ""), item_name=item.get("displayName") or source,
                    item_kind=item.get("type", "Lakehouse"), schema=p.schema.schema, sql_endpoint=item.get("sql_host") or "",
@@ -2285,10 +2320,11 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
                     confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                     check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "", pipeline: _p.LayerPipeline = "",
                     target_lakehouse: _p.TargetLakehouse = "", ctx: Context = None) -> str:
-    """Creates a Fabric IQ ontology (preview) item from the plan, or updates the item of that name in place. Requires
-    workspace, source and name; the delegated permission Item.ReadWrite.All, Contributor on the workspace and a
-    Fabric capacity. Returns JSON with the definition parts and the REST call; with dry_run=false also the result,
-    or kind consent when the permission is missing. Changes Fabric only with dry_run=false: an update replaces the
+    """Creates a Fabric IQ ontology (preview) item from the plan (entity types with keys, relationship types and
+    bindings to the tables), or updates the item of that name in place. Requires workspace, source and name; the
+    delegated permission Item.ReadWrite.All, Contributor on the workspace and a Fabric capacity. Returns JSON with
+    the definition parts and the REST call; with dry_run=false also the result, or kind consent when the permission
+    is missing. Changes Fabric only with dry_run=false: an update replaces the
     item's definition, so entity types not in the plan leave it; no item is deleted. Errors: {error, kind, hint}."""
     if (check or "").strip():                                # n227: how a started create went; reads only
         return _create_status("create_ontology", workspace, name, check, ctx)
@@ -2307,11 +2343,13 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
             return refusal
         args = {**{k: at[k] for k in ("workspace_id", "item_id", "item_name", "item_kind", "schema", "sql_endpoint")},
                 "schemas_enabled": at.get("schemas_enabled")}
-    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, **args)
+    shared = shared_customer_spec(p, _shared_gold_schema())                        # MLC2: the accepted links' Customer
+    parts = _ontology.ontology_parts(p, name, tables=tables, silver_schema=silver, shared=shared, **args)
     body = _ontology.envelope(name, parts, description=f"Created by Krusgraph from {source} ({schema})")
     _pictures.keep("ontology", lambda: _pictures.ontology_from(_ontology.bindings(p, args["item_name"], schema, tables, silver, args["schemas_enabled"]),
                                                                _ontology.summary(p, tables, silver_schema=silver, schemas_enabled=args["schemas_enabled"])))   # n170: the dry run's picture
     out = {"summary": _ontology_summary(p, tables, lay, args["schemas_enabled"]), "dry_run": dry_run,
+           **({"shared_customer": _shared_said(shared, "ontology")} if shared else {}),
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(args['workspace_id'])}/ontologies/{{id}}/updateDefinition",
                     "delegated_scope": "Item.ReadWrite.All", "workspace_role": "Contributor", "parts": list(parts),
@@ -2438,6 +2476,197 @@ def semantic_view_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Vie
         out["note"] += " " + out["before_publish"]
     text = json.dumps(out, indent=2)
     return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass tables=[\"pattern*\"] to get a few tables at a time.")
+
+
+# SW2 (Krusgraph Sweep): who reads a SQL endpoint, from Query Insights; read-only, by fixed rules (sweep_readers.py,
+# docs/CAPACITY-COST.md). Registered only with KRUSGRAPH_SWEEP=1 (sweep_readers.on; off by default, like match_records, so every
+# listing, count, cap and golden stays as it is until the maintainer switches it on); never in the default listing
+# (tool_listing.DEFAULT). The function exists either way, for the tests.
+# SW3: without a source, the workspace pass (sweep_readers.workspace_sweep: rules R2, R3, R7 and the tips C2, C3, C7, REST
+# reads only); with a lakehouse as the source, also C1 from its krusgraph.health table (sweep_readers.c1).
+# SW4: without a source, one ranked answer over the workspace: also R1 and C1 on its lakehouses and warehouses (at most
+# sweep_readers.MAX_ENDPOINTS, the statements counted), R1's lineage condition, R4, R5, R6 and R7's same-definition
+# branch, ranked by evidence class (docs/COST-SWEEP.md). Still off by default and outside the default listing.
+class _SweepReader:
+    """The workspace pass's reads (sweep_readers.workspace_sweep), as the signed-in user; GETs and getDefinition only."""
+
+    def __init__(self, workspace_id: str, headers: dict, ctx):
+        self.ws, self.headers, self.ctx = workspace_id, headers, ctx
+
+    def _get(self, url: str, headers: dict) -> dict:
+        from .deploy import send, Budget
+        r = send("get", url, headers, write=False, budget=Budget(60), timeout=30)
+        r.raise_for_status()
+        return r.json() or {}
+
+    def items(self) -> list[dict]:
+        return _workspace_items(self.ws, self.headers)
+
+    def schedules(self, item: dict) -> list[dict]:
+        """List Item Schedules, at most three pages (pipeline_jobs.py cites the route and its Item.Read.All)."""
+        from . import sweep_readers as _sweep
+        out, url, pages = [], (f"{FABRIC}/v1/workspaces/{self.ws}/items/{item['id']}/jobs/"
+                               f"{_sweep.RUNNABLE[item['type']]}/schedules"), 0
+        while url and pages < 3:
+            body = self._get(url, self.headers)
+            out += body.get("value") or []
+            url, pages = body.get("continuationUri"), pages + 1
+        return out
+
+    def runs(self, item: dict) -> list[dict]:
+        return _job_instances(self.ws, item["id"], self.headers)
+
+    def refresh_schedule(self, model: dict) -> dict:
+        """Power BI REST, Datasets - Get Refresh Schedule In Group (Dataset.Read.All)."""
+        return self._get(f"{POWERBI}/groups/{self.ws}/datasets/{model['id']}/refreshSchedule", _powerbi_headers(self.ctx))
+
+    def refreshes(self, model: dict) -> list[dict]:
+        from . import sweep_readers as _sweep
+        body = self._get(f"{POWERBI}/groups/{self.ws}/datasets/{model['id']}/refreshes?$top={_sweep.REFRESH_TOP}",
+                         _powerbi_headers(self.ctx))
+        return list(body.get("value") or [])
+
+    def definition(self, item: dict) -> dict:
+        from . import sweep_readers as _sweep
+        return _item_definition_parts(self.ws, _sweep.ROUTES[item["type"]], item["id"], self.headers,
+                                      "TMDL" if item["type"] == "SemanticModel" else None)
+
+    def unused(self, lakehouse: dict):
+        return _lakehouse_unused(self.ws, lakehouse, self.ctx)
+
+    def sql(self, item: dict):
+        """SW4: an `execute` on the SQL endpoint of a lakehouse or warehouse, with the user's own SQL sign-in."""
+        return _execute_factory(_resolve_source(self.ws, item["id"], self.headers), auth.sql(self.ctx))
+
+    def kql_databases(self) -> list[dict]:
+        """SW4: List KQL Databases (Workspace.Read.All), for properties.parentEventhouseItemId; at most three pages."""
+        out, url, pages = [], f"{FABRIC}/v1/workspaces/{self.ws}/kqlDatabases", 0
+        while url and pages < 3:
+            body = self._get(url, self.headers)
+            out += body.get("value") or []
+            url, pages = body.get("continuationUri"), pages + 1
+        return out
+
+
+@safe
+def cost_sweep(workspace: _p.Workspace, source: _p.SweepSource = "", days: _p.SweepDays = 30, ctx: Context = None) -> str:
+    """What runs in a workspace for no use Krusgraph can see, as one list ranked by evidence: schedules, runs, refreshes,
+    who queries its SQL endpoints; with source, that one endpoint in detail. Read-only. Errors: {error, kind, hint}."""
+    from . import sweep_readers as _sweep
+    from .errors import explain as _explain_error
+    headers = _headers(ctx)
+    workspace_id = _workspace_id(workspace, headers)
+    note = "Unit-tested on synthetic reads; not yet run against a live workspace. Rules, no AI; nothing was changed."
+    if not (source or "").strip():
+        out = _sweep.workspace_sweep(_SweepReader(workspace_id, headers, ctx), workspace, days)
+        out["note"] = note
+        text = json.dumps(out, indent=2, default=str)
+        return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")
+    item = _resolve_source(workspace_id, source, headers)
+    refused = _sweep.unsupported(item)
+    if refused:
+        return json.dumps(refused, indent=2)
+    execute = _execute_factory(item, auth.sql(ctx))
+    try:
+        out = _sweep.sweep(execute, item, days)
+        if item.get("type") == "Lakehouse":            # SW3: C1, from the check notebook's health table when it is there
+            try:
+                got = _sweep.c1(execute, item, days)
+                out["findings"] += got["findings"]
+                out["c1"] = {"plans": got["plans"], **({"note": got["note"]} if got["note"] else {})}
+                out["read"]["statements_run"] += got["statements_run"]
+            except Exception as exc:  # noqa: BLE001 - C1 is one more line; Query Insights was read
+                out["cannot_see"].append("C1 (runs that found new source data): the health table could not be read ("
+                                         + _explain_error(exc, "the health table").get("kind", "unexpected") + ").")
+            out["read"]["note"] = (f"This sweep ran {out['read']['statements_run']} statements on the endpoint. They are "
+                                   "billable, wake an idle endpoint and show in Query Insights within about 15 minutes.")
+    except Exception as exc:  # noqa: BLE001 - a refused Query Insights read is said as such; the rest as usual
+        answer = _sweep.no_access(exc)
+        if answer is None:
+            raise
+        return json.dumps(answer, indent=2)
+    finally:
+        getattr(execute, "close", lambda: None)()
+    # No tool_status row: the docs page's tool table must equal tool_status (pages._tool_statuses), and the tool is off
+    # by default; untested live, so its title ends in "(experimental)" (tool_status.experimental).
+    out["note"] = note
+    text = json.dumps(out, indent=2, default=str)
+    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Pass a smaller days= to read fewer days.")
+
+
+from . import sweep_readers as _sweep_readers  # noqa: E402  (SW2)
+if _sweep_readers.on():
+    cost_sweep = mcp.tool(title="What runs with no use", annotations=RO)(cost_sweep)
+
+
+# SW5: switching a schedule off that cost_sweep found (R3: a pipeline's or a notebook's schedule; R2: a model's scheduled
+# refresh), after a dry run and a yes per item, with a receipt row, and switch_on to put the previous schedule back
+# (sweep_apply.py, docs/COST-SWEEP.md). Registered only with KRUSGRAPH_SWEEP_APPLY=1, an operator setting of its own,
+# off by default and separate from KRUSGRAPH_SWEEP; never in the default listing (tool_listing.DEFAULT), and left out
+# with KRUSGRAPH_READ_ONLY=1 like every tool that writes. It never deletes anything.
+def _signed_in_name(ctx) -> str:
+    """The signed-in user's name for a receipt: the validated token's name claim (as the guided app shows it), else its
+    preferred_username; empty outside Entra mode or without one."""
+    if not getattr(auth, "entra", None):
+        return ""
+    tok = Auth._bearer(ctx)
+    if not tok:
+        return ""
+    try:
+        claims = auth.validator.validate(tok)
+    except Exception:  # noqa: BLE001 - no name: the receipt says so
+        return ""
+    return str(claims.get("name") or claims.get("preferred_username") or "")[:120]
+
+
+def _sweep_calls(ctx) -> tuple:
+    """(fabric, powerbi, scopes): the two callers sweep_apply.run uses, as the signed-in user, and the delegated
+    permissions each token is known to carry (None when it cannot be read; then the service is asked)."""
+    from . import pipeline_jobs as _jobs
+    from .deploy import send, Budget
+    tokens: dict = {}
+
+    def token(audience: str, read: bool) -> str:
+        key = (audience, read)
+        if key not in tokens:
+            tokens[key] = auth.fabric(ctx) if audience == "Fabric" else auth.powerbi(ctx, read=read)
+        return tokens[key]
+
+    def caller(audience: str):
+        def call(method: str, url: str, json=None):
+            hdr = {"Authorization": f"Bearer {token(audience, method == 'get')}", "Content-Type": "application/json"}
+            kw = {"json": json} if json is not None else {}
+            return send(method, url, hdr, write=method != "get", budget=Budget(60), timeout=30, **kw)
+        return call
+    scopes: dict = {}
+    for audience in ("Fabric", "Power BI"):
+        try:
+            scopes[audience] = _jobs.token_scopes(token(audience, False))
+        except Exception:  # noqa: BLE001 - no token now: the call itself says so
+            scopes[audience] = None
+    return caller("Fabric"), caller("Power BI"), scopes
+
+
+@safe
+def sweep_apply(workspace: _p.Workspace, switch_off: _p.SweepSwitchOff = None, switch_on: _p.SweepSwitchOn = None,
+                dry_run: _p.DryRun = True, confirmed: _p.SweepConfirmed = None, ctx: Context = None) -> str:
+    """Switches off a schedule cost_sweep found (a pipeline's or notebook's schedule, a model's scheduled refresh), or
+    back on from its receipt. Dry run by default; changes only items whose confirm code is in confirmed. Never deletes.
+    Errors: {error, kind, hint}."""
+    from . import sweep_apply as _apply
+    headers = _headers(ctx)
+    workspace_id = _workspace_id(workspace, headers)
+    fabric, powerbi, scopes = _sweep_calls(ctx)
+    out = _apply.run(fabric, powerbi, workspace_id, _workspace_items(workspace_id, headers), switch_off, switch_on,
+                     dry_run, confirmed, by=_signed_in_name(ctx), scopes=scopes, admin=_execute_admin())
+    out["workspace"] = workspace
+    text = json.dumps(out, indent=2, default=str)
+    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Name fewer schedules in one call.")
+
+
+from . import sweep_apply as _sweep_apply  # noqa: E402  (SW5)
+if _sweep_apply.on():
+    sweep_apply = mcp.tool(title="Switch a schedule off, or back on", annotations=WRITE)(sweep_apply)
 
 
 MODEL_READ_SCOPE = "SemanticModel.ReadWrite.All (or Item.ReadWrite.All)"
@@ -2676,8 +2905,8 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
 @safe
 def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo",
                  confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, ctx: Context = None) -> str:
-    """Proposes domains from the plan. Returns JSON with interfaces and an ODCS contract per domain. Changes nothing.
-    Errors: {error, kind, hint}."""
+    """Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and
+    source. Returns JSON. Changes nothing. Errors: {error, kind, hint}."""
     validation = None
     if check_rows:
         s, execute = _connected(workspace, source, schema, ctx)
@@ -3431,9 +3660,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
                           ctx: Context = None) -> str:
-    """Creates a Fabric semantic model item from semantic_model_draft's TMDL (Direct Lake), or updates the item of that
-    name in place. Requires workspace, source and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and
-    Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
+    """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
+    semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
+    and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
     or kind consent. Changes Fabric only with dry_run=false: an update replaces the model's definition, so tables,
     relationships and measures added outside the plan leave it; no item is deleted. refresh=true refreshes the model
     once after a create, and only refreshes a model that exists. The dry run lists row-level security roles the names
@@ -3494,6 +3723,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
         out["layers_to"] = f"model \u2192 {info['item_name']} ({info['schema']})"
         out["first"] = (f"Run the gold views once first (the pipeline, or the gold notebook): the model reads the gold views in "
                         f"{info['item_name']} ({info['schema']}), which they create.")
+    if og and not tables and gspec.get("shared_customer"):         # MLC2: the model relates the order tables to dim_customer
+        out["shared_customer"] = _shared_said(gspec["shared_customer"], "model")
+    out |= _left_out_proposed(p, draft["summary"])                 # MK2: "Left out (proposed)", the measures with them
     out |= {"summary": draft["summary"], "read_from_rows": read["said"], "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
                     "update": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels/{{id}}/updateDefinition",
@@ -3740,7 +3972,8 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
         stmts = _views.statements(p, views_schema)
-        out = {"summary": p.summary(), "schema": views_schema, "dry_run": dry_run, "schema_sql": stmts["schema_sql"], "views": stmts["views"],
+        out = {"summary": p.summary(), **_left_out_proposed(p),          # MK2: "Left out (proposed)"
+               "schema": views_schema, "dry_run": dry_run, "schema_sql": stmts["schema_sql"], "views": stmts["views"],
                "note": "Views are allowed on a lakehouse SQL analytics endpoint, a warehouse and the endpoints of mirrored and SQL "
                        "database items (read-only data, writable T-SQL objects). Unit-tested on SQLite and against the shop schema. "
                        + _tool_status.answer_note("create_views")}
@@ -3763,6 +3996,22 @@ def create_views(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema =
         return json.dumps(out, indent=2, default=str)
     finally:
         getattr(execute, "close", lambda: None)()
+
+
+def _left_out_proposed(p, model_summary: dict | None = None) -> dict:
+    """MK2 (I-47): {"left_out_proposed": ...} when the plan read a list of unused objects (unused_objects.apply), else {}.
+    For the semantic model, each measure's line says whether this model has a measure of that name."""
+    from . import unused_objects as _uo
+    lo = _uo.answer(p)
+    if not lo:
+        return {}
+    if model_summary is not None and any(x["kind"] == "measure" for x in lo.get("items", [])):
+        names = {m["measure"].lower() for m in model_summary.get("left_out_measures") or []}
+        names |= {m["name"].lower() for m in model_summary.get("measures") or []}
+        lo = {**lo, "items": [x if x["kind"] != "measure" or x["measure"].lower() in names
+                              else {**x, "in_this_model": False, "note": "this model has no measure of that name; nothing to leave out"}
+                              for x in lo["items"]]}
+    return {"left_out_proposed": lo}
 
 
 def _views_personal(stmts: dict) -> dict:
@@ -3795,7 +4044,7 @@ def _layer_words(spec: dict, layer: str) -> str:
             f"({'gold views: one wide view per fact table' if first['layer'] == 'gold' else 'cleaned, keys and links held'}), ")
     if not any(x.get("layer") == "source" for x in spec["layers"]):   # W4: a layer in another lakehouse has no fallback
         return head + "once they are in the lakehouse; the source tables are not in that lakehouse, so it never reads them. Never two layers at once."
-    return head + f"when they are in the lakehouse; otherwise the source tables in {spec['schema']}. Never two layers at once."
+    return head + f"when they are in the lakehouse; otherwise the source tables in {_multi_schema.schema_words(spec['schema']).split(' ', 1)[1]}. Never two layers at once."
 
 
 # DA2: what a person reads in the dry run and after Create (docs/DATA-AGENT-TOPICS-TEMPLATES.md)
@@ -3925,10 +4174,10 @@ NOTEBOOK_SPEC = ("microsoft/fabric-rest-api-specs notebook/swagger.json: Items_C
 
 
 # n201: the lakehouse a build writes to when its source is read-only (a mirrored database, a warehouse, a SQL database).
-# The Krusgraph Model sets it for its build (workload_api.run_build_many): {"lakehouse": id or name, or None for the
+# The Krusgraph item sets it for its build (workload_api.run_build_many): {"lakehouse": id or name, or None for the
 # default, the first lakehouse of the workspace}. The MCP tools leave it unset and refuse a read-only source as before.
 WRITE_TARGET = contextvars.ContextVar("krusgraph_write_target", default=None)
-# n221: the workspace the Krusgraph Model builds in (its own by default) when that is not the source's: every item is
+# n221: the workspace the Krusgraph item builds in (its own by default) when that is not the source's: every item is
 # created there, silver and gold go to a lakehouse there and the source is read across workspaces (_write_info). The
 # Model sets it for its build (workload_api.run_build_many) with WRITE_TARGET {"lakehouse", "create", "workspace_name"};
 # the MCP tools leave it unset and build in the source's workspace as before.
@@ -4230,7 +4479,7 @@ def silver_notebook_draft(workspace: _p.Workspace, source: _p.Source, schema: _p
     p, info, spec, refusal = _silver(workspace, source, schema, silver_schema, order_by, keys, confirmed, tables, ctx, show_personal_data, fixes)
     if refusal:
         return refusal
-    return json.dumps(_silver_answer(p, info, spec, f"silver_{schema}"), indent=2)
+    return json.dumps(_silver_answer(p, info, spec, f"silver_{_multi_schema.slug(schema)}"), indent=2)
 
 
 @mcp.tool(title="Create or update the silver-tables notebook in Fabric (dry run by default)", annotations=WRITE)
@@ -4315,7 +4564,44 @@ def _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed
         return None, None, None, refusal
     spec = _gold_mod.spec(p, info, silver_schema, gold_schema, tables, show_personal_data,
                           dimensions=MODEL_ON_GOLD.get() is not None)          # DPM1: the star schema the model reads
-    return p, info, spec, None
+    return p, info, _with_shared(spec, p), None
+
+
+def shared_customer_spec(p, gold_schema: str = "gold") -> dict | None:
+    """MLC2: the shared customer this build makes (cross_match.build_spec) from the accepted links the Krusgraph item's
+    build handed over (SHARED_CUSTOMER), on a plan over several schemas; None without an accepted link whose two
+    systems both have a customer master in this plan."""
+    got = SHARED_CUSTOMER.get()
+    if not got or not _multi_schema.is_multi(p.schema.schema):
+        return None
+    from . import cross_match as _X
+    s = _X.dotted(p.schema)
+    have = _X.sides(s)
+    acc = [m for m in _X.accepted(got.get("matches")) if m["from"]["schema"] in have and m["to"]["schema"] in have]
+    return _X.build_spec(acc, s, gold_schema) if acc else None
+
+
+def _shared_gold_schema() -> str:
+    return (SHARED_CUSTOMER.get() or {}).get("gold_schema") or "gold"
+
+
+def _shared_said(sc: dict, kind: str) -> dict:
+    """MLC2: what an output's answer says about the shared customer it builds on (names, never a row value)."""
+    from . import cross_match as _X
+    who = _X.and_list([sc["names"].get(x, x) for x in sc["systems"]])
+    words = {"ontology": (f"Customer across {who}, bound to {sc['gold_schema']}.dim_customer; each order table is bound to "
+                          f"its re-keyed gold table and related to Customer."),
+             "model": (f"dim_customer across {who}; each re-keyed order table related to it only, never to another order "
+                       "table."),
+             "gold": (f"Builds the customer across {who} after the views: {', '.join(sc['tables'])}; its checks fail the run.")}
+    return {"line": words[kind], "links": list(sc["links"]), "survivorship": sc["survivorship"]["line"],
+            "never_joined": list(sc["never_joined"])}
+
+
+def _with_shared(spec: dict, p) -> dict:
+    """MLC2: the gold spec with the shared customer in it (gold.cells builds it after the views), else as it was."""
+    sc = shared_customer_spec(p, spec["gold_schema"])
+    return {**spec, "shared_customer": sc} if sc else spec
 
 
 def _prediction_tables(ginfo: dict, gold_schema: str, ctx) -> list[dict]:
@@ -4352,6 +4638,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                       f"silver tables in {spec['silver_schema']} of {spec.get('silver_lakehouse') or info['item_name']}"
                       + (f", written to {info['item_name']}" if spec.get("silver_lakehouse") else "")
                       + "; source and silver tables are only read",
+           **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
            **({"target": info["gold_target"]} if info.get("gold_target") else {}),
            "views": statements, "notebook": {"name": name, "path": "notebook-content.py", "format": "fabricGitSource", "content": text},
@@ -4397,7 +4684,7 @@ def gold_views_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Sche
     p, info, spec, refusal = _gold(workspace, source, schema, silver_schema, gold_schema, keys, confirmed, tables, show_personal_data, ctx)
     if refusal:
         return refusal
-    return _bounded(_gold_answer(p, info, spec, f"gold_{schema}"), MAX_RESULT_CHARS)
+    return _bounded(_gold_answer(p, info, spec, f"gold_{_multi_schema.slug(schema)}"), MAX_RESULT_CHARS)
 
 
 @mcp.tool(title="Create or update the gold-views notebook in Fabric (dry run by default)", annotations=WRITE)
@@ -4419,6 +4706,8 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
         return refusal
     out = _gold_answer(p, info, spec, name, "create_gold_views")
     out["dry_run"] = dry_run
+    if spec.get("shared_customer"):                                # MLC2
+        out["shared_customer"] = _shared_said(spec["shared_customer"], "gold")
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
@@ -4499,7 +4788,7 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
         return refusal
-    out = _monitor_answer(p, src, name or f"drift_monitor_{schema}", at, time_zone, library_ref)
+    out = _monitor_answer(p, src, name or f"drift_monitor_{_multi_schema.slug(schema)}", at, time_zone, library_ref)
     return _bounded(out, MAX_RESULT_CHARS)
 
 
@@ -4605,7 +4894,7 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
     from . import silver as _silver_mod, gold as _gold_mod, pipeline as _pipeline
     from .infer import PlanInputError
     label = f"{(info.get('read_from') or {}).get('item_name') or info['item_name']}.{schema}"   # n201: the source, not the target
-    silver_name, gold_name, check = silver_name or f"silver_{schema}", gold_name or f"gold_{schema}", f"{name}_check"
+    silver_name, gold_name, check = silver_name or f"silver_{_multi_schema.slug(schema)}", gold_name or f"gold_{_multi_schema.slug(schema)}", f"{name}_check"
     if len({silver_name, gold_name, check}) < 3:
         raise PlanInputError("silver_name, gold_name and <name>_check must be three different notebook names")
     gi = gold_info or info                                     # SM6: the gold views and the check in the gold lakehouse
@@ -4615,8 +4904,8 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
     # refresh failed): in a build whose semantic model reads gold (MODEL_ON_GOLD), the pipeline's gold notebook is the same
     # notebook create_gold_views writes, dimension views included. Before, this spec had no dimensions, so the pipeline step
     # (after the gold views step, same notebook name) replaced the notebook with the fact views only.
-    gold_spec = _gold_mod.spec(p, gi, silver_schema, gold_schema, None, show_personal_data, within=tables,
-                               dimensions=MODEL_ON_GOLD.get() is not None, **kw)
+    gold_spec = _with_shared(_gold_mod.spec(p, gi, silver_schema, gold_schema, None, show_personal_data, within=tables,
+                                            dimensions=MODEL_ON_GOLD.get() is not None, **kw), p)   # MLC2
     # n200: the plan the outputs are built from (the item's review, handed over by the Create; else the plan's own id),
     # for the health rows and the drift step, which becomes the silver notebook's first cell in the pipeline
     from . import health as _health
@@ -4635,14 +4924,14 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
          "content": _pipeline.check_source(check_spec, label, gi["workspace_id"], gi["item_id"], gi["item_name"]),
          "description": f"Krusgraph check after the gold views for {label}"}]
     return {"label": label, "notebooks": notebooks, "names": (silver_name, gold_name, check), "silver_spec": silver_spec,
-            "check_spec": check_spec}
+            "check_spec": check_spec, **({"shared_customer": gold_spec["shared_customer"]} if gold_spec.get("shared_customer") else {})}
 
 
 # n200: what the pipeline now keeps and how its owner hears about a failure (docs/HEALTH.md). Shown on the item's
 # pipeline card and in the finish: the editor lists the pipeline answer's steps.
 PIPELINE_HEALTH_STEPS = (
     "Health: every run adds one row per check to krusgraph.health (names, rules, statuses and counts, never a row value); "
-    "the Krusgraph Model item reads it and shows one health word per data product.",
+    "the Krusgraph item reads it and shows one health word per data product.",
     "Drift: the silver notebook first compares the source with the plan it was built from; a source table or a used column "
     "gone stops the run before anything is written, anything else is recorded and the run goes on.",
     "Alert in Teams (optional): put the address of a Teams workflow or Power Automate HTTP trigger in an Azure Key Vault "
@@ -4723,6 +5012,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
            "dry_run": dry_run,
            "steps": [f"{n['step']}: {n['name']}" for n in build["notebooks"]] + ([kept] if kept else []) + list(PIPELINE_HEALTH_STEPS),
            "health": pipeline_health(build),
+           **({"shared_customer": _shared_said(build["shared_customer"], "gold")} if build.get("shared_customer") else {}),   # MLC2
            "stops": "When the check finds a key the silver notebook de-duplicates on that is not unique or has NULLs, a reference "
                     "without its row, or a gold view whose rows or sums differ from its silver fact table, the check notebook raises "
                     "an error and the pipeline run fails. A key guessed from names is counted and reported, never a failure: silver "
@@ -4915,8 +5205,8 @@ def export_item_definitions(workspace: _p.Workspace, source: _p.Source, schema: 
         finally:
             getattr(execute, "close", lambda: None)()
     names = {**{"create_backend": f"{info['item_name']}_api", "create_semantic_model": f"{info['item_name']}_model",
-                "create_silver_notebook": f"silver_{schema}", "create_drift_monitor": f"drift_monitor_{schema}",
-                "create_gold_views": f"gold_{schema}", "pipeline": f"pipeline_{schema}"}, **(names or {})}
+                "create_silver_notebook": f"silver_{_multi_schema.slug(schema)}", "create_drift_monitor": f"drift_monitor_{_multi_schema.slug(schema)}",
+                "create_gold_views": f"gold_{_multi_schema.slug(schema)}", "pipeline": f"pipeline_{_multi_schema.slug(schema)}"}, **(names or {})}
     lakehouse = info["item_kind"] == "Lakehouse"
     files: dict[str, str] = {}
     entries, notes, skipped, made = [], [], [], []
@@ -5218,7 +5508,7 @@ def _verify_model_basis(p, info: dict, workspace, source, schema, keys, confirme
             f"Compared with the dry run on the plan's tables in {info.get('item_name')} ({schema}).", "")
 
 
-# W5 (Gustav's tenant test, 24 November 2026, after W4): the Krusgraph Model's Create builds silver and the check on the
+# W5 (Gustav's tenant test, 24 November 2026, after W4): the Krusgraph item's Create builds silver and the check on the
 # keys its row check passed (workload_api.checked_keys: silver removes duplicates on them, the check enforces them), and
 # verify_build rebuilt the dry run without that result, so those keys came out as guessed (not_enforced) and the silver
 # and check notebooks read as "differs" with nothing changed in Fabric. The dry run is now rebuilt on the same key checks:
@@ -5234,15 +5524,15 @@ def _guessed_keys(p) -> dict:
 
 
 def _recorded_key_checks(listings: list[tuple[str, list[dict]]], built_ids: set[str], headers: dict, reading) -> dict | None:
-    """W5: the key checks of the Krusgraph Model whose outputs.json lists one of the built items: {"model", "keys"} with
+    """W5: the key checks of the Krusgraph item whose outputs.json lists one of the built items: {"model", "keys"} with
     keys as workload_api.checked_keys gives them from its review.json; None when no Model records these items. Reads
-    only (getDefinition of each Krusgraph Model in the build's and the source's workspace)."""
+    only (getDefinition of each Krusgraph item in the build's and the source's workspace)."""
     from . import product_life as _life, review as _review, workload_api as _wl
     for ws, listed in listings:
         for it in listed:
             if not _life.MODEL_TYPES.match(str(it.get("type") or "")):
                 continue
-            reading(f"reading the Krusgraph Model {it.get('displayName')}")
+            reading(f"reading the Krusgraph item {it.get('displayName')}")
             try:
                 parts = _item_definition_parts(ws, "items", it["id"], headers)
                 outputs = json.loads(parts.get("outputs.json") or "{}")
@@ -5319,7 +5609,7 @@ def _verify_built(workspace, source, items, schema, keys, confirmed, tables, ctx
 
 
 def _verify_ref(v) -> dict | None:
-    """AP3b: one item verify_build is given: a name, an id, or {id, name} as a Krusgraph Model recorded it at Create.
+    """AP3b: one item verify_build is given: a name, an id, or {id, name} as a Krusgraph item recorded it at Create.
     {id, name} (either may be empty), or None when it is none of these."""
     from .workload_api import _GUID
     if isinstance(v, str) and v.strip():
@@ -5342,7 +5632,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     unknown = [k for k in items if k not in VERIFY_ORDER]
     if unknown or not all(_verify_ref(v) for v in items.values()):
         raise PlanInputError("items: {kind: name} with kinds " + ", ".join(VERIFY_ORDER) + (f"; not known: {', '.join(map(str, unknown))}" if unknown else ""))
-    # AP3b (the founder's live run of 25 November 2026): a Krusgraph Model hands in what it recorded at Create, {id, name};
+    # AP3b (the founder's live run of 25 November 2026): a Krusgraph item hands in what it recorded at Create, {id, name};
     # a name given to the tool may be an id too. An item is looked up by its id when there is one, and every line names
     # it by its display name in Fabric, else by the name recorded at Create, never by its id alone.
     refs = {k: _verify_ref(items[k]) for k in VERIFY_ORDER if k in items}
@@ -5440,7 +5730,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     # these items recorded; "unknown" leaves the recount to the pipeline's notebooks below
     keys_basis = {"how": "plan", "said": "the plan's own keys (no key check recorded)"}
     if key_checks is not None:
-        keys_basis = {"how": "recorded", "said": "the key checks of this Model's review"}
+        keys_basis = {"how": "recorded", "said": "the key checks of this Krusgraph item's review"}
     elif {"pipeline", "semantic_model"} & set(items) and _guessed_keys(p):
         built_ids = {str(i["id"]).lower() for i in found_items.values() if i}
         listings = [(ws, listing)]
@@ -5455,9 +5745,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
             got = None
         if got is not None:
             key_checks = got["keys"]
-            keys_basis = {"how": "recorded", "said": f"the key checks the Krusgraph Model {got['model']} recorded at Create"}
+            keys_basis = {"how": "recorded", "said": f"the key checks the Krusgraph item {got['model']} recorded at Create"}
         else:
-            keys_basis = {"how": "unknown", "said": "the plan's own keys: no Krusgraph Model recorded the key checks Create used"}
+            keys_basis = {"how": "unknown", "said": "the plan's own keys: no Krusgraph item recorded the key checks Create used"}
     if key_checks:
         from dataclasses import replace as _replace
         p = _replace(p, checked_keys={**(getattr(p, "checked_keys", None) or {}), **key_checks})
@@ -5523,6 +5813,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     parts = _shared_parts(workspace, source, schema, shown, ctx)        # ON2: the shared ontology's path
                     if parts is None:
                         parts = _ontology.ontology_parts(p, shown, tables=tables, silver_schema=lay["silver"],
+                                                         shared=shared_customer_spec(p, _shared_gold_schema()),   # MLC2
                                                          **{k: info[k] for k in ("workspace_id", "item_id", "item_name",
                                                                                  "item_kind", "schema", "sql_endpoint")},
                                                          schemas_enabled=info.get("schemas_enabled"))
@@ -5629,19 +5920,19 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                                 if not any(_verify.compare_notebook(n["content"], src)["differences"] for n, src in keyed(b2, plain)):
                                     build, notes, compare_src = b2, list(said2), plain
                                     key_note = (f"Keys counted again against the rows now ({len(counted)} unique and never NULL), "
-                                                "as no Krusgraph Model recorded the key checks Create used; the dates of the checks "
+                                                "as no Krusgraph item recorded the key checks Create used; the dates of the checks "
                                                 "are not compared.")
                                 else:
                                     why = "the dry run on the keys counted again against the rows now does not match it either"
                             if not key_note:
                                 keys_unknown = (f"{KEYS_UNKNOWN}: the notebook in Fabric enforces keys the plan only guessed, "
-                                                f"and no Krusgraph Model recorded the key checks Create used ({why}); run verify_build "
-                                                "from the Krusgraph Model that built it, or give the keys (keys=)")
+                                                f"and no Krusgraph item recorded the key checks Create used ({why}); run verify_build "
+                                                "from the Krusgraph item that built it, or give the keys (keys=)")
                         expected = _pipeline_content(build, {n["name"]: n["name"] for n in build["notebooks"]}, ws)
                     else:
                         from . import pipeline as _pipeline_mod
                         label = f"{info['item_name']}.{schema}"
-                        step_names = (ran[0] if known else f"silver_{schema}", ran[1] if known else f"gold_{schema}", f"{shown}_check")
+                        step_names = (ran[0] if known else f"silver_{_multi_schema.slug(schema)}", ran[1] if known else f"gold_{_multi_schema.slug(schema)}", f"{shown}_check")
                         expected = _pipeline_mod.pipeline_content(*step_names, label, ids={n: n for n in step_names}, workspace_id=ws)
                         build = None
                     cmp = _verify.compare_pipeline(expected, content, None, names, notebooks_known=known)
@@ -5679,6 +5970,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                             lines.append(_verify.line("notebook", n["name"], not_checked=not_read(e)))
             except Exception as e:                                         # noqa: BLE001 - one item not read is one line
                 lines.append(_verify.line(kind, name, not_checked=not_read(e)))
+        shared_line = _verify_shared(p, gold_schema or _shared_gold_schema(), execute, reading) if "pipeline" in items else None
+        if shared_line:                                            # MLC2: the built shared customer, read back
+            lines.append(shared_line)
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
     lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
@@ -5694,6 +5988,30 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     if _mcp_apps.enabled():                                        # the cards' rows; with the flag off the answer has none
         out["checks"] = _verify_checks(out)
     return out
+
+
+def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:
+    """MLC2: one verify line for the customer shared across the systems, when the build had one (SHARED_CUSTOMER): its
+    gold tables read back on the SQL endpoint (counts only) and compared with the dry run (cross_match.readback): every
+    table there, each customer row in the crosswalk once, every check of the notebook 0. None without a shared customer."""
+    sc = shared_customer_spec(p, gold_schema)
+    if not sc:
+        return None
+    from . import cross_match as _X
+    name = "Customer across " + _X.and_list([sc["names"].get(x, x) for x in sc["systems"]])
+    try:
+        reading("reading the shared customer's gold tables")
+        acc = _X.accepted((SHARED_CUSTOMER.get() or {}).get("matches"))
+        got = _X.readback(acc, _X.dotted(p.schema), execute, gold_schema)
+    except Exception as e:                                         # noqa: BLE001 - said on its own line
+        return _verify.line("shared_customer", name, not_checked=_verify._why(e))
+    if got["state"] == "not_checked":
+        return _verify.line("shared_customer", name, not_checked=got["why"])
+    ln = _verify.line("shared_customer", name, {"differences": [{"said": d} for d in got["differences"]],
+                                                 "checked": {"gold_tables": len(sc["tables"]), "checks": len(sc["checks"])}},
+                      notes=[sc["survivorship"]["line"]])
+    ln["counts"] = got["counts"]
+    return ln
 
 
 @mcp.tool(title="Verify what was built (by rules, no AI)", annotations=RO)
@@ -6438,6 +6756,20 @@ def build_app(host: str = "0.0.0.0"):
         return compressed(request, consent_done_html(request.query_params).encode("utf-8"), "text/html; charset=utf-8", headers)
     app.router.routes.append(Route(CONSENT_PATH, consent_done))
 
+    # CG1: "Connect an app or agent" at /mcp/connect, for a browser only (connect_guide.py). The address is the MCP
+    # endpoint of client registration: an MCP request never reaches this route (the guard below sends it to /mcp), and
+    # while registration is off the address does not exist, so the page answers the site's 404 then.
+    from .connect_guide import PAGE_PATH as CONNECT_GUIDE_PATH, page_html as connect_guide_html
+    from .pages import _registration_on
+
+    async def connect_guide(request):
+        if request.method not in ("GET", "HEAD") or not _registration_on():
+            from starlette.exceptions import HTTPException
+            raise HTTPException(status_code=404)                      # the site's 404, as if the route did not exist
+        headers = {"Cache-Control": PAGE_CACHE, **PAGE_HEADERS, "Vary": "Accept"}
+        return compressed(request, connect_guide_html().encode("utf-8"), "text/html; charset=utf-8", headers)
+    app.router.routes.append(Route(CONNECT_GUIDE_PATH, connect_guide, methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]))
+
     # The same content as Markdown, for /llms.txt and agents.
     def md_route(path: str, fn):
         async def handler(request):
@@ -6645,9 +6977,19 @@ def build_app(host: str = "0.0.0.0"):
 
     inner = app
 
+    def _browser_page(scope, headers: dict) -> bool:
+        """CG1: a browser opening /mcp/connect: GET or HEAD, asking for HTML and not for an event stream, with no
+        Authorization header at all. Everything else (an MCP client's POST, its GET for the stream, any request with a
+        token, even a bad one) goes on to the MCP endpoint and its 401 exactly as before."""
+        accept = headers.get("accept", "")
+        return (scope.get("method") in ("GET", "HEAD") and "authorization" not in headers
+                and "text/html" in accept and "text/event-stream" not in accept)
+
     async def guarded(scope, receive, send):
         if layer is not None and scope["type"] == "http" and scope["path"].rstrip("/") == _reg.CONNECT_PATH:
             headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+            if _browser_page(scope, headers):                            # CG1: a person's browser gets the connect guide
+                return await inner({**scope, "path": _reg.CONNECT_PATH, "raw_path": _reg.CONNECT_PATH.encode()}, receive, send)
             a = headers.get("authorization", "")
             token = a[7:].strip() if a.lower().startswith("bearer ") else ""
             err = "invalid_request"

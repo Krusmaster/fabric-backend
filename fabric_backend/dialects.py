@@ -40,6 +40,9 @@ class Dialect:
     def table(self, schema: str, table: str) -> str:
         if "+" in str(schema) and "." in str(table):        # SM5: a plan over several schemas keys tables schema.table
             schema, table = str(table).split(".", 1)
+        elif "+" in str(schema):                            # MLA: the creating tools' plan names it sap_KNA1 (flatten)
+            from .multi_schema import unflat
+            schema, table = unflat(schema, table)
         parts = ([self.catalog] if self.catalog else []) + [schema, table]
         return ".".join(self.quote(p) for p in parts)
 

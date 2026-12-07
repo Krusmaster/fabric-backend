@@ -36,6 +36,7 @@ source instructions to the same 15,000 characters and the description to 1,000, 
 """
 from __future__ import annotations
 
+from .multi_schema import source_object as _so, schema_words as _sw
 from .infer import Plan, RULES, _singulars, _words
 
 MAX_INSTRUCTIONS = 15_000          # agent instructions: documented
@@ -355,7 +356,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     by_table = {n["table"]: n for n in names}
 
     # agent instructions, in the headings data-agent-configurations.md recommends
-    terms = [f"- {n['entity']} ({n['words']}" + (f"; {n['pack_name']}" if n.get("pack_name") else "") + f"): table {schema}.{n['table']}"
+    terms = [f"- {n['entity']} ({n['words']}" + (f"; {n['pack_name']}" if n.get("pack_name") else "") + f"): table {_so(schema, n['table'])}"
              for n in names]
     status = ("Every join below was counted against the rows by validate_plan; only joins that held are called safe."
               if j["validated"] else
@@ -376,9 +377,9 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
                         + "; ".join(f"{f['table']}.{f['column']}" for f in privacy.findings(personal_data))
                         + ". Group by the table's key instead.")
     agent_sections = [
-        ("## Objective", [f"You answer questions about the {source_name} data (schema {schema}) with T-SQL on its SQL analytics "
+        ("## Objective", [f"You answer questions about the {source_name} data ({_sw(schema)}) with T-SQL on its SQL analytics "
                           "endpoint. Keys and relationships were inferred from names and carry the rule that produced them. " + status], 0, ""),
-        ("## Data sources", [f"- {source_name} ({item_kind}), schema {schema}: {len(names)} table(s)."], 0, ""),
+        ("## Data sources", [f"- {source_name} ({item_kind}), {_sw(schema)}: {len(names)} table(s)."], 0, ""),
         ("## Key terminology", terms, 3, "key terminology lines (one per table)"),
         ("## Response guidelines", response, 0, ""),
         ("## Handling common topics", common, 0, ""),
@@ -391,7 +392,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
         key, rule = plan.keys.get(t.name, ([], "K3"))
         cols = [c for c in t.column_names if (t.name, c) not in personal_data or c in key]
         grain = (f"one row per {'+'.join(key)} (rule {plan.label(rule)})" if key else "no key found (rule K3): do not join to it as a dimension")
-        head = f"- {schema}.{t.name} ({by_table[t.name]['entity']}): {grain}"
+        head = f"- {_so(schema, t.name)} ({by_table[t.name]['entity']}): {grain}"
         tables_full.append(head + f"; columns {', '.join(cols)}")
         tables_short.append(head)
     safe_lines = [f"- {e['source']} -> {e['target']}: {e['on']} ({e['name']}, rule {plan.label(e['rule'])}, many-to-one; {e['checked']})"
@@ -407,7 +408,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     rules = [f"- {k}: {v.split(' (')[0]}" for k, v in RULES.items() if k in used and k != "confirmed"]
     def ds_sections(tables):
         return [
-            ("## General knowledge", [f"Tables live in schema {schema} of {source_name}. {status}"], 0, ""),
+            ("## General knowledge", [f"Tables live in {_sw(schema)} of {source_name}. {status}"], 0, ""),
             ("## Table descriptions", tables, 5, "table descriptions"),
             ("## Safe joins (checked, many-to-one)", safe_lines, 0, ""),
             ("## Safe paths", path_lines, 4, "safe paths"),
@@ -420,7 +421,7 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
         ds_text, cut_ds = _fit(ds_sections(tables_short), MAX_DATASOURCE_INSTRUCTIONS)
         cut_ds.insert(0, {"left_out": len(tables_full), "what": "column lists in the table descriptions"})
 
-    description_parts = [f"{source_name}, schema {schema}: " + ", ".join(n["words"] for n in names)]
+    description_parts = [f"{source_name}, {_sw(schema)}: " + ", ".join(n["words"] for n in names)]
     description = description_parts[0]
     cut_desc = []
     if len(description) > MAX_DESCRIPTION:

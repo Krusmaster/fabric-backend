@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8">
+<!-- FV5-DK "Kaffepause" (2026-12-05, round FV5-DK). DRAFT, not approved. The Danish version of FV5 "Fika"
+     (social/films/2026-12-05-fv5-fika, PR #309), built on FV2's film.html (PR #158): same page, fonts, colours, mascots,
+     timing and render.js. Alpha ApS and its customers are invented. No logos. A small Dannebrog, drawn here in SVG
+     (3:1:4.5 across, 3:1:3 down, red #C8102E), sits on the cup in scene 6 and before krusgraph.com in scene 8. -->
+<style>
+@font-face{font-family:F;src:url(../../../../fabric_backend/static/fonts/fredoka-var.woff2);font-weight:300 700}
+@font-face{font-family:N;src:url(../../../../fabric_backend/static/fonts/nunito-var.woff2);font-weight:200 1000}
+:root{--bg:#1d1815;--ink:#f5ede7;--muted:#b9aca3;--or:#f2735c;--gr:#9db8a0;--pu:#a99ad8;--card:#fbf8f5;--dark:#1b1b1f}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:N;color:var(--ink)}
+.abs{position:absolute}
+.glow{position:absolute;border-radius:50%;filter:blur(120px);opacity:0}
+.h{position:absolute;left:60px;width:960px;text-align:center;font-family:F;font-weight:600;letter-spacing:-1px;line-height:1.05;opacity:0}
+.h1{font-size:112px}
+.or{color:var(--or)}.gr{color:var(--gr)}
+.sub{position:absolute;left:90px;width:900px;text-align:center;font:700 40px N;color:var(--muted);line-height:1.3;opacity:0}
+.sys{position:absolute;width:420px;height:300px;border-radius:40px;background:#2a2320;border:2px solid #3b312b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0}
+.sys .k{font:800 54px N;color:#e9ded6}.sys .v{font:700 34px N;color:var(--muted);text-align:center;line-height:1.25}
+.lake{position:absolute;left:190px;top:900px;width:700px;height:420px;border-radius:48px;background:#2a2320;border:3px solid #4a3d35;opacity:0}
+.lake .nm{position:absolute;left:0;top:28px;width:700px;text-align:center;font:800 44px N;color:#e9ded6}
+.chip{position:absolute;padding:14px 26px;border-radius:18px;background:#3a302b;border:2px solid #54463e;font:700 36px N;color:#e9ded6;white-space:nowrap;opacity:0}
+.chip i{font-style:normal;font-size:26px;color:var(--muted);margin-left:12px}
+.prompt{position:absolute;left:110px;width:860px;height:300px;border-radius:44px;background:#fbf8f5;box-shadow:0 30px 80px rgba(0,0,0,.45);padding:40px 150px 40px 44px;box-sizing:border-box;font:700 50px N;line-height:1.25;color:var(--dark);opacity:0}
+.prompt .ph{color:#9a8f88}
+.caret{display:inline-block;width:5px;height:56px;background:var(--or);margin-left:4px;vertical-align:middle}
+.send{position:absolute;right:22px;bottom:22px;width:106px;height:106px;border-radius:50%;background:var(--or);display:flex;align-items:center;justify-content:center}
+.bub{position:absolute;left:90px;width:900px;border-radius:36px;background:var(--card);color:var(--dark);padding:30px 36px 30px 130px;box-sizing:border-box;font:700 40px N;line-height:1.3;box-shadow:0 24px 60px rgba(0,0,0,.4);opacity:0}
+.bub img{position:absolute;left:30px;top:28px;width:72px;height:72px;border-radius:18px}
+.bub b{font-weight:900}
+.me{position:absolute;right:90px;border-radius:36px;background:var(--or);color:#fff;padding:26px 40px;font:800 44px N;opacity:0}
+.pill{position:absolute;height:92px;border-radius:46px;background:#2a2320;border:2px solid #3b312b;display:flex;align-items:center;gap:18px;padding:0 30px 0 16px;box-sizing:border-box;font:800 38px N;color:#e9ded6;opacity:0}
+.tick{width:58px;height:58px;border-radius:50%;border:4px solid #5a4b42;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none}
+.tick.on{background:var(--gr);border-color:var(--gr)}
+.dry{position:absolute;left:90px;top:520px;width:900px;height:860px;border-radius:44px;background:var(--card);color:var(--dark);box-shadow:0 30px 80px rgba(0,0,0,.45);opacity:0}
+.dry .hd{position:absolute;left:50px;top:42px;font:900 44px N}
+.dry .hs{position:absolute;left:50px;top:102px;font:700 32px N;color:#6f655f}
+.row{position:absolute;left:40px;width:820px;height:150px;border-radius:30px;background:#f1ebe6;display:flex;align-items:center;gap:30px;padding:0 30px;box-sizing:border-box}
+.row .ic{width:96px;height:96px;border-radius:24px;display:flex;align-items:center;justify-content:center;flex:none}
+.row .t{font:800 30px N;color:#6f655f}.row .n{font:900 42px N;line-height:1.15}
+.btn{position:absolute;height:110px;border-radius:55px;display:flex;align-items:center;justify-content:center;font:900 42px N}
+.out{position:absolute;left:130px;width:820px;height:150px;border-radius:34px;background:var(--card);color:var(--dark);box-shadow:0 24px 60px rgba(0,0,0,.4);display:flex;align-items:center;gap:30px;padding:0 34px;box-sizing:border-box;opacity:0}
+.out .ic{width:100px;height:100px;border-radius:26px;display:flex;align-items:center;justify-content:center;flex:none}
+.out .t{font:800 42px N;line-height:1.1}.out .s{font:700 28px N;color:#6f655f;margin-top:4px}
+.out .tick{margin-left:auto}
+.rep{position:absolute;left:130px;top:1000px;width:820px;height:400px;border-radius:34px;background:var(--card);color:var(--dark);box-shadow:0 24px 60px rgba(0,0,0,.4);overflow:hidden;opacity:0}
+.rep .bar{height:70px;background:#f2735c;color:#fff;font:900 34px N;display:flex;align-items:center;padding:0 34px}
+.rep table{width:100%;border-collapse:collapse;font:700 34px N}
+.rep th{text-align:left;color:#6f655f;font:800 28px N;padding:18px 34px 10px}
+.rep td{padding:14px 34px;border-top:2px solid #eee5de}
+.mascot{position:absolute;width:170px;height:170px;opacity:0}
+.ripple{position:absolute;width:40px;height:40px;border-radius:50%;border:6px solid rgba(242,115,92,.9);opacity:0}
+.fine{position:absolute;left:60px;width:960px;text-align:center;font:700 28px N;color:#8f827a;opacity:0}
+</style></head>
+<body><div id="stage">
+  <div class="glow" id="g1" style="width:900px;height:900px;background:#f2735c"></div>
+  <div class="glow" id="g2" style="width:800px;height:800px;background:#a99ad8"></div>
+  <div class="glow" id="g3" style="width:700px;height:700px;background:#9db8a0"></div>
+
+  <!-- S1: the question -->
+  <div class="h" id="s1a" style="top:330px;font-size:80px;color:var(--muted)">Alpha ApS, ordrekontoret</div>
+  <div class="h" id="s1b" style="top:470px;font-size:96px">Hvilken kunde<br>fik lovet<br><span class="or">hvilken dato?</span></div>
+  <div class="sys" id="sysA" style="left:90px;top:900px">
+    <svg width="110" height="110" viewBox="0 0 48 48"><circle cx="17" cy="16" r="7" fill="#a99ad8"/><circle cx="33" cy="18" r="6" fill="#7d6cc0"/><path d="M4 40c1-9 7-13 13-13s12 4 13 13zM27 40c.5-6 2-9 6-10 5 0 10 3 11 10z" fill="#a99ad8"/></svg>
+    <div class="k">CRM</div><div class="v">kunder</div></div>
+  <div class="sys" id="sysB" style="left:570px;top:900px">
+    <svg width="110" height="110" viewBox="0 0 48 48"><path d="M24 5l17 9v20l-17 9-17-9V14z" fill="#9db8a0"/><path d="M7 14l17 9 17-9M24 23v20" stroke="#5f8f68" stroke-width="3" fill="none"/></svg>
+    <div class="k">ERP</div><div class="v">ordrer, lovede<br>leveringsdatoer</div></div>
+
+  <!-- S2: already in Fabric -->
+  <div class="h" id="s2a" style="top:360px;font-size:96px">Begge ligger allerede<br>i <span class="or">Fabric.</span></div>
+  <div class="sub" id="s2b" style="top:640px">Spejlet eller indlæst dér af jeres team.<br>Krusgraph læser dem i Fabric; den henter<br>ikke fra CRM eller ERP.</div>
+  <div class="lake" id="lake"><div class="nm">sales_lh</div>
+    <svg style="position:absolute;left:560px;top:290px" width="100" height="100" viewBox="0 0 48 48"><ellipse cx="24" cy="10" rx="16" ry="6" fill="#9db8a0"/><path d="M8 10v26c0 3.3 7.2 6 16 6s16-2.7 16-6V10" fill="none" stroke="#9db8a0" stroke-width="3.4"/><path d="M8 23c0 3.3 7.2 6 16 6s16-2.7 16-6" fill="none" stroke="#9db8a0" stroke-width="3"/></svg></div>
+  <div class="chip" id="c1">customers<i>fra CRM</i></div>
+  <div class="chip" id="c2">sales_orders<i>fra ERP</i></div>
+  <div class="chip" id="c3">order_lines<i>fra ERP</i></div>
+
+  <!-- S3: just ask -->
+  <div class="h h1" id="s3a" style="top:430px">Bare spørg.</div>
+  <div class="prompt" id="prompt" style="top:720px"><span id="typed"></span><span class="caret" id="caret"></span>
+    <div class="send" id="send"><svg width="54" height="54" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+
+  <!-- S4: it finds the tables and checks the link -->
+  <div class="h" id="s4a" style="top:330px;font-size:96px">Den finder<br><span class="gr">tabellerne.</span></div>
+  <div class="bub" id="b1" style="top:600px"><img src="../../../../fabric_backend/static/favicon.svg">Fundet i <b>sales_lh</b>: customers, sales_orders, order_lines.</div>
+  <div class="bub" id="b2" style="top:800px"><img src="../../../../fabric_backend/static/favicon.svg">Hver ordre er koblet til sin kunde via <b>customer_id</b>. Kontrolleret på rækkerne.</div>
+  <div class="pill" id="p1" style="left:113px;top:1060px"><div class="tick"></div>Dine data</div>
+  <div class="pill" id="p2" style="left:440px;top:1060px"><div class="tick"></div>Kontrol</div>
+  <div class="pill" id="p3" style="left:728px;top:1060px"><div class="tick"></div>Beslut</div>
+
+  <!-- S5: dry run, then yes -->
+  <div class="h" id="s5a" style="top:345px;font-size:88px">Prøvekørsel <span class="or">først.</span></div>
+  <div class="dry" id="dry">
+    <div class="hd">Intet er oprettet endnu.</div>
+    <div class="hs">Med dit ja opretter den:</div>
+    <div class="row" style="top:170px"><div class="ic" style="background:#e7efe8"><svg width="68" height="68" viewBox="0 0 48 48"><rect x="4" y="18" width="11" height="12" rx="3" fill="#5f8f68"/><rect x="33" y="18" width="11" height="12" rx="3" fill="#5f8f68"/><rect x="19" y="18" width="10" height="12" rx="3" fill="#9db8a0"/><path d="M15 24h4M29 24h4" stroke="#5f8f68" stroke-width="3"/></svg></div>
+      <div><div class="t">Pipeline, kører én gang</div><div class="n">alpha_orders</div></div></div>
+    <div class="row" style="top:340px"><div class="ic" style="background:#eeeaf8"><svg width="68" height="68" viewBox="0 0 48 48"><circle cx="24" cy="12" r="6" fill="#7d6cc0"/><circle cx="11" cy="35" r="6" fill="#a99ad8"/><circle cx="37" cy="35" r="6" fill="#a99ad8"/><path d="M24 18L13 30M24 18l11 12M17 35h14" stroke="#7d6cc0" stroke-width="3"/></svg></div>
+      <div><div class="t">Semantisk model</div><div class="n">Alpha ordrer</div></div></div>
+    <div class="row" style="top:510px"><div class="ic" style="background:#fde9e4"><svg width="68" height="68" viewBox="0 0 48 48"><rect x="7" y="26" width="8" height="16" rx="2" fill="#f2735c"/><rect x="20" y="16" width="8" height="26" rx="2" fill="#f2735c"/><rect x="33" y="8" width="8" height="34" rx="2" fill="#f2735c"/></svg></div>
+      <div><div class="t">Power BI-rapport</div><div class="n">Lovede datoer</div></div></div>
+    <div class="btn" style="left:40px;top:705px;width:360px;border:3px solid #d8cdc5;color:#6f655f">Ret navne</div>
+    <div class="btn" id="yes" style="left:430px;top:705px;width:430px;background:var(--or);color:#fff">Ja, byg</div>
+  </div>
+  <div class="me" id="me1" style="top:1420px">Ja, byg.</div>
+
+  <!-- S6: kaffepause -->
+  <div class="h" id="s6a" style="top:380px;font-size:132px"><span class="or">Kaffepause.</span></div>
+  <svg id="cup" style="position:absolute;left:340px;top:640px;opacity:0" width="400" height="400" viewBox="0 0 100 100">
+    <path id="st1" d="M38 30c-4-6 4-10 0-17" stroke="#b9aca3" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path id="st2" d="M50 30c-4-6 4-10 0-17" stroke="#b9aca3" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path id="st3" d="M62 30c-4-6 4-10 0-17" stroke="#b9aca3" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M24 38h52v20c0 14-11 24-26 24S24 72 24 58z" fill="#f5ede7"/>
+    <path d="M76 44h5a9 9 0 0 1 0 18h-6" stroke="#f5ede7" stroke-width="5" fill="none"/>
+    <ellipse cx="50" cy="88" rx="34" ry="5" fill="#f2735c"/>
+    <!-- a small Dannebrog on the cup: 8.5 x 7 units of 1.5 (3:1:4.5 across, 3:1:3 down) -->
+    <g transform="translate(43.6 50.5) rotate(-4)"><rect width="12.75" height="10.5" rx="0.8" fill="#C8102E"/>
+      <rect x="4.5" width="1.5" height="10.5" fill="#fff"/><rect y="4.5" width="12.75" height="1.5" fill="#fff"/></g>
+  </svg>
+  <div class="sub" id="s6b" style="top:1080px">Imens bygger Krusgraph i dit<br>Fabric-workspace, med dit eget login.</div>
+
+  <!-- S7: back -->
+  <div class="h" id="s7a" style="top:300px;font-size:96px">Tilbage. <span class="gr">Færdig.</span></div>
+  <div class="out" id="o1" style="top:470px"><div class="ic" style="background:#e7efe8"><svg width="70" height="70" viewBox="0 0 48 48"><rect x="4" y="18" width="11" height="12" rx="3" fill="#5f8f68"/><rect x="33" y="18" width="11" height="12" rx="3" fill="#5f8f68"/><rect x="19" y="18" width="10" height="12" rx="3" fill="#9db8a0"/><path d="M15 24h4M29 24h4" stroke="#5f8f68" stroke-width="3"/></svg></div>
+    <div><div class="t">Datapipeline</div><div class="s">oprettet, kørt én gang</div></div><div class="tick"></div></div>
+  <div class="out" id="o2" style="top:640px"><div class="ic" style="background:#eeeaf8"><svg width="70" height="70" viewBox="0 0 48 48"><circle cx="24" cy="12" r="6" fill="#7d6cc0"/><circle cx="11" cy="35" r="6" fill="#a99ad8"/><circle cx="37" cy="35" r="6" fill="#a99ad8"/><path d="M24 18L13 30M24 18l11 12M17 35h14" stroke="#7d6cc0" stroke-width="3"/></svg></div>
+    <div><div class="t">Semantisk model</div><div class="s">dit dataprodukt</div></div><div class="tick"></div></div>
+  <div class="out" id="o3" style="top:810px"><div class="ic" style="background:#fde9e4"><svg width="70" height="70" viewBox="0 0 48 48"><rect x="7" y="26" width="8" height="16" rx="2" fill="#f2735c"/><rect x="20" y="16" width="8" height="26" rx="2" fill="#f2735c"/><rect x="33" y="8" width="8" height="34" rx="2" fill="#f2735c"/></svg></div>
+    <div><div class="t">Power BI-rapport</div><div class="s">Lovede datoer</div></div><div class="tick"></div></div>
+  <div class="rep" id="rep"><div class="bar">Lovede datoer</div>
+    <table><tr><th>Kunde</th><th>Ordre</th><th>Lovet</th></tr>
+      <tr id="r1"><td>Beta ApS</td><td>10021</td><td>12. dec.</td></tr>
+      <tr id="r2"><td>Gamma ApS</td><td>10022</td><td>15. dec.</td></tr>
+      <tr id="r3"><td>Delta ApS</td><td>10023</td><td>19. dec.</td></tr></table></div>
+  <div class="sub" id="s7b" style="top:1420px;font-size:34px">Læst tilbage og sammenlignet med prøvekørslen.</div>
+
+  <!-- S8: end card -->
+  <div class="abs" id="logo" style="left:415px;top:330px;width:250px;height:250px;opacity:0"><img src="../../../../fabric_backend/static/favicon.svg" width="250" height="250" style="border-radius:50px"></div>
+  <div class="h" id="s8a" style="top:620px;font-size:110px">Krusgraph</div>
+  <div class="h" id="s8b" style="top:760px;font-size:60px;color:var(--ink)">Spørg. Tjek navnene.<br>Sig ja.</div>
+  <div class="h" id="s8c" style="top:930px;font-size:64px;color:var(--muted)">Lige tilpas mange klik.</div>
+  <div class="h" id="s8d" style="top:1030px;font-size:150px"><span class="or">Hyggeligt.</span></div>
+  <div class="h" id="s8e" style="top:1240px;font-size:52px;color:var(--gr)"><svg id="flag8" width="51" height="42" viewBox="0 0 8.5 7" style="vertical-align:-3px;margin-right:18px;border-radius:4px" aria-label="Dannebrog"><rect width="8.5" height="7" fill="#C8102E"/><rect x="3" width="1" height="7" fill="#fff"/><rect y="3" width="8.5" height="1" fill="#fff"/></svg>krusgraph.com</div>
+  <div class="fine" id="fine" style="top:1405px">Demo på syntetiske data; Alpha ApS og dens kunder er opdigtede.<br>Krusgraph er uafhængig og ikke tilknyttet Microsoft.<br>AI-genereret stemme.</div>
+
+  <img class="mascot" id="m1" src="../../../../fabric_backend/static/mascots/builder.png">
+  <img class="mascot" id="m2" src="../../../../fabric_backend/static/mascots/onto.png">
+  <img class="mascot" id="m3" src="../../../../fabric_backend/static/mascots/thinker.png">
+  <div class="ripple" id="rip"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function win(t,a,b,fi=.35,fo=.3){return Math.max(0,Math.min(eo(lin(t,a,a+fi)),1-lin(t,b-fo,b)))}
+function set(el,o,tx=0,ty=0,s=1){el.style.opacity=o;el.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
+const rise=(t,a)=>30*(1-eo(lin(t,a,a+.4)));
+const tick=(el,on,t0,t)=>{el.className='tick'+(on?' on':'');el.innerHTML=on?'<svg width="32" height="32" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1d1815" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+  el.style.transform=`scale(${on?back(lin(t,t0,t0+.3)):1})`};
+
+// scene starts; the last is the end
+const T=[0,3.6,7.0,11.4,17.2,22.6,26.0,31.0,35.5];
+window.DUR=35.5;
+// taps the sound follows: send, and "Yes, build"
+window.CUES={send:T[3]-0.95,yes:T[5]-1.5};
+const TXT='En Power BI-rapport: kunde, ordre, lovet leveringsdato.';
+window.render=function(t){
+ const g=(el,x,y,o)=>{el.style.left=x+'px';el.style.top=y+'px';el.style.opacity=o};
+ g($('g1'),-100+120*Math.sin(t*.5),300+80*Math.cos(t*.4),.28);
+ g($('g2'),400+100*Math.cos(t*.45),700+120*Math.sin(t*.35),.22);
+ g($('g3'),100+140*Math.sin(t*.3+1),1100+60*Math.cos(t*.5),.16);
+ let o;
+ // S1
+ // the first frame is a finished title card (no fade-in), so a feed's first still is never empty
+ set($('s1a'),win(t,-1,T[1]));
+ set($('s1b'),win(t,-1,T[1]));
+ [['sysA',1.3],['sysB',1.6]].forEach(([id,a])=>set($(id),win(t,a,T[1]),0,0,.8+.2*back(lin(t,a,a+.5))));
+ // S2
+ set($('s2a'),win(t,T[1],T[2]),0,rise(t,T[1]));
+ set($('s2b'),win(t,T[1]+.5,T[2]),0,rise(t,T[1]+.5));
+ set($('lake'),win(t,T[1]+.3,T[2]),0,0,.9+.1*back(lin(t,T[1]+.3,T[1]+.8)));
+ const cp=[[240,1010],[240,1100],[240,1190]];
+ ['c1','c2','c3'].forEach((id,i)=>{const a=T[1]+.9+i*.35;const p=eo(lin(t,a,a+.5));const el=$(id);
+   el.style.left=cp[i][0]+'px';el.style.top=(cp[i][1]-260*(1-p))+'px';el.style.opacity=Math.min(lin(t,a,a+.2),1-lin(t,T[2]-.3,T[2]));
+   el.style.transform=`translateY(${Math.sin(t*1.6+i)*5}px)`});
+ // S3
+ set($('s3a'),win(t,T[2],T[3]),0,rise(t,T[2]));
+ set($('prompt'),win(t,T[2]+.3,T[3]),0,0,.85+.15*back(lin(t,T[2]+.3,T[2]+.8)));
+ const tt=T[2]+1.0; const n=Math.floor(clamp((t-tt)/0.035,0,TXT.length));
+ $('typed').innerHTML=n?TXT.slice(0,n):'<span class="ph">Spørg om hvad som helst…</span>';
+ $('caret').style.opacity=(Math.floor(t*2.2)%2===0||n<TXT.length)?1:0;
+ const press=lin(t,T[3]-1.1,T[3]-.9)-lin(t,T[3]-.9,T[3]-.7);
+ $('send').style.transform=`scale(${1-.12*press})`;
+ // S4
+ set($('s4a'),win(t,T[3],T[4]),0,rise(t,T[3]));
+ set($('b1'),win(t,T[3]+.6,T[4]),0,40*(1-eo(lin(t,T[3]+.6,T[3]+1.0))));
+ set($('b2'),win(t,T[3]+2.0,T[4]),0,40*(1-eo(lin(t,T[3]+2.0,T[3]+2.4))));
+ ['p1','p2','p3'].forEach((id,i)=>{const a=T[3]+3.0+i*.15;set($(id),win(t,a,T[4]),0,30*(1-eo(lin(t,a,a+.3))));
+   const t0=T[3]+3.6+i*.5;tick($(id).firstChild,t>t0,t0,t)});
+ // S5
+ set($('s5a'),win(t,T[4],T[5]),0,rise(t,T[4]));
+ set($('dry'),win(t,T[4]+.3,T[5]),0,60*(1-eo(lin(t,T[4]+.3,T[4]+.8))));
+ const yp=lin(t,CUES.yes,CUES.yes+.2)-lin(t,CUES.yes+.2,CUES.yes+.4);
+ $('yes').style.transform=`scale(${1-.08*yp})`;
+ $('yes').style.boxShadow=`0 0 0 ${10*yp}px rgba(242,115,92,.35)`;
+ set($('me1'),win(t,CUES.yes+.4,T[5]),0,30*(1-eo(lin(t,CUES.yes+.4,CUES.yes+.8))));
+ // ripples on the taps
+ const rip=$('rip'); rip.style.opacity=0;
+ [[CUES.send,895,945],[CUES.yes,735,1280]].forEach(([tp,x,y])=>{const p=lin(t,tp,tp+.45);if(p>0&&p<1){
+   rip.style.left=(x-20)+'px';rip.style.top=(y-20)+'px';rip.style.opacity=1-p;rip.style.transform=`scale(${1+3*p})`}});
+ // S6
+ set($('s6a'),win(t,T[5],T[6]),0,0,.5+.5*back(lin(t,T[5],T[5]+.45)));
+ set($('cup'),win(t,T[5]+.3,T[6]),0,0,.85+.15*back(lin(t,T[5]+.3,T[5]+.8)));
+ ['st1','st2','st3'].forEach((id,i)=>{const ph=(t*0.8+i*.33)%1;$(id).style.opacity=Math.sin(Math.PI*ph);$(id).setAttribute('transform',`translate(0 ${-6*ph})`)});
+ set($('s6b'),win(t,T[5]+.8,T[6]),0,rise(t,T[5]+.8));
+ // S7
+ set($('s7a'),win(t,T[6],T[7]),0,0,.6+.4*back(lin(t,T[6],T[6]+.45)));
+ ['o1','o2','o3'].forEach((id,i)=>{const a=T[6]+.3+i*.3;const p=back(lin(t,a,a+.5));
+   set($(id),Math.min(lin(t,a,a+.2),1-lin(t,T[7]-.3,T[7])),0,80*(1-p),.85+.15*p);
+   const t0=T[6]+1.4+i*.3;tick($(id).lastChild,t>t0,t0,t)});
+ set($('rep'),win(t,T[6]+1.6,T[7]),0,60*(1-eo(lin(t,T[6]+1.6,T[6]+2.1))));
+ ['r1','r2','r3'].forEach((id,i)=>{$(id).style.opacity=lin(t,T[6]+2.2+i*.2,T[6]+2.4+i*.2)});
+ set($('s7b'),win(t,T[6]+2.9,T[7]),0,rise(t,T[6]+2.9));
+ // S8
+ const e=T[7], end=T[8]+1;
+ set($('logo'),win(t,e,end,.3,.01),0,0,.5+.5*back(lin(t,e,e+.5)));
+ set($('s8a'),win(t,e+.3,end,.35,.01),0,rise(t,e+.3));
+ set($('s8b'),win(t,e+.7,end,.35,.01),0,rise(t,e+.7));
+ set($('s8e'),win(t,e+1.0,end,.35,.01));
+ set($('fine'),win(t,e+1.0,end,.35,.01));
+ set($('s8c'),win(t,e+1.6,end,.35,.01),0,rise(t,e+1.6));
+ set($('s8d'),win(t,e+2.4,end,.3,.01),0,0,.4+.6*back(lin(t,e+2.4,e+2.9)));
+ // mascots: S3 around the prompt, S6 the builder at work, S8 all three
+ const m=[$('m1'),$('m2'),$('m3')];
+ const place=(el,x,y,o,s=1)=>{el.style.left=x+'px';el.style.top=y+'px';el.style.opacity=o;el.style.transform=`scale(${s})`};
+ const hop=k=>Math.abs(Math.sin(t*5+k))*-22;
+ for(const x of m) place(x,-300,0,0);
+ if(t>=T[2]&&t<T[3]){const mo=win(t,T[2]+.9,T[3]);
+   place(m[0],150,1080+hop(0),mo);place(m[1],455,1100+hop(1),mo);place(m[2],760,1080+hop(2),mo);
+ } else if(t>=T[5]&&t<T[6]){place(m[0],455,1230+hop(0)*.6,win(t,T[5]+1.0,T[6]));
+ } else if(t>=T[7]){const mo=win(t,e+1.2,end,.3,.01);
+   [[40,1200,0],[870,1200,2]].forEach(([x,y,i],k)=>{const a=e+1.2+k*.12;place(m[i],x,y+hop(i)*.5,Math.min(mo,lin(t,a,a+.2)),.5+.5*back(lin(t,a,a+.45)))});
+ }
+};
+</script></body></html>

@@ -120,13 +120,13 @@ def test_no_price_no_sales_word_and_true_status(client):
         assert not re.search(r"[€$£]|\b(?:eur|usd|sek|chf|kr)\b|per month|per user|/month", low), low[:200]
         for w in SALES + ("fast", "faster", "certified", "partner", "endorsed", "guarantee", "hallucinat", "best"):
             assert w not in low, w
-        # the workload and Marketplace as the status pages say: a pilot (preview); listing and Marketplace planned
-        assert "pilot (preview)" in low and "marketplace" in low and "planned" in low and "available today" not in low
+        # the workload and Marketplace as the status pages say: public preview (PP1); listing and Marketplace planned
+        assert "public preview" in low and "pilot (preview)" not in low and "marketplace" in low and "planned" in low and "available today" not in low
         assert "based in uppsala, sweden, and bern, switzerland" in low and "swiss company" not in low
         assert "databricks: draft only" in low
     assert "planned, not available yet" in _plain(page).lower() and "mirrored databases (experimental)" in _plain(page).lower()
     from fabric_backend import offering
-    assert "pilot (preview)" in offering._status_fabric().lower() and "planned, not available" in offering._status_fabric()
+    assert "public preview" in offering._status_fabric().lower() and "planned, not available" in offering._status_fabric()
 
 
 def test_the_page_is_in_the_sitemap_and_llms_txt(client):

@@ -42,8 +42,10 @@ from __future__ import annotations
 import contextvars
 import time
 
+from .multi_schema import source_object as _so, schema_words as _sw
 from . import privacy
 from .evidence import qi
+from .multi_schema import qt as _qt
 from .infer import Plan, RULES
 from .paths import shortest_paths, sql_for
 
@@ -76,13 +78,13 @@ def personal(plan: Plan, show: bool = False) -> dict[tuple[str, str], dict]:
 
 def instructions(plan: Plan, source_name: str, schema: str, personal_data: dict | None = None) -> str:
     personal_data = personal_data or {}
-    lines = [f"You answer questions about the {source_name} data (schema {schema}) with T-SQL on its SQL analytics endpoint. "
+    lines = [f"You answer questions about the {source_name} data ({_sw(schema)}) with T-SQL on its SQL analytics endpoint. "
              "Use only the tables, keys and relationships below; they were inferred from the names and checked where noted, "
              "and every one carries the rule that produced it.", "", "Tables and keys:"]
     for t in plan.schema:
         key, rule = plan.keys.get(t.name, ([], "K3"))
         cols = [c for c in t.column_names if (t.name, c) not in personal_data or c in key]
-        lines.append(f"- {schema}.{t.name}: columns {', '.join(cols)}; key {'+'.join(key) if key else 'none'} (rule {rule})")
+        lines.append(f"- {_so(schema, t.name)}: columns {', '.join(cols)}; key {'+'.join(key) if key else 'none'} (rule {rule})")
     lines += ["", "Relationships (join conditions):"]
     for r in plan.relationships:
         on = " AND ".join(f"{r.source}.{a} = {r.target}.{b}" for a, b in zip(r.source_cols, r.target_cols))
@@ -110,7 +112,7 @@ def fewshots(plan: Plan, schema: str, limit: int = MAX_FEWSHOTS, personal_data: 
     in_deg = {r.target for r in plan.relationships}
     facts = [t.name for t in plan.schema if t.name not in in_deg and any(r.source == t.name for r in plan.relationships)]
     for f in facts:
-        out.append({"question": f"How many rows are there in {f}?", "query": f"SELECT COUNT_BIG(*) AS row_count FROM {qi(schema)}.{qi(f)}"})
+        out.append({"question": f"How many rows are there in {f}?", "query": f"SELECT COUNT_BIG(*) AS row_count FROM {_qt(schema, f, qi)}"})
     for r in plan.relationships:
         if len(r.source_cols) != 1:
             continue
@@ -118,8 +120,8 @@ def fewshots(plan: Plan, schema: str, limit: int = MAX_FEWSHOTS, personal_data: 
         if (r.target, label) in personal_data:
             label = r.target_cols[0]                                   # the key stands in, as in answer_query_draft
         out.append({"question": f"Which {r.target} have the most rows in {r.source}?",
-                    "query": (f"SELECT TOP (10) t.{qi(label)}, COUNT_BIG(*) AS {qi(r.source + '_count')} FROM {qi(schema)}.{qi(r.source)} AS s "
-                              f"JOIN {qi(schema)}.{qi(r.target)} AS t ON s.{qi(r.source_cols[0])} = t.{qi(r.target_cols[0])} "
+                    "query": (f"SELECT TOP (10) t.{qi(label)}, COUNT_BIG(*) AS {qi(r.source + '_count')} FROM {_qt(schema, r.source, qi)} AS s "
+                              f"JOIN {_qt(schema, r.target, qi)} AS t ON s.{qi(r.source_cols[0])} = t.{qi(r.target_cols[0])} "
                               f"GROUP BY t.{qi(label)} ORDER BY {qi(r.source + '_count')} DESC")})
     # the longest of the shortest paths between two keyed tables, as one worked example
     best: tuple[int, str, str, list] | None = None
@@ -433,16 +435,28 @@ def wait_for_tables(requests, headers: dict, url: str, spec: dict, tree: list[di
     return tree, {"attempts": attempts, "seconds": seconds, "refresh": refresh, "missing": missing_tables(want, tree)}
 
 
+def _by_schema(schema: str, tables) -> dict[str, set[str]]:
+    """{schema: {table}} (lower case) of a layer's tables: one schema, or MLA's several (a combined plan's source layer
+    names its tables sap_KNA1, which is KNA1 in the schema sap)."""
+    from . import multi_schema
+    out: dict[str, set[str]] = {}
+    for t in tables:
+        s, n = multi_schema.unflat(schema, t)
+        out.setdefault(s.lower(), set()).add(n.lower())
+    return out if multi_schema.is_multi(schema) else {schema.lower(): {t.lower() for t in tables}}
+
+
 def choose_layer(spec: dict, tree: list[dict] | None) -> dict | None:
     """The first of the draft's layers whose tables are all in the tree (silver before the source); None without layers."""
     layers = spec.get("layers") or []
     if not layers or tree is None:
         return layers[-1] if layers else None
     for lay in layers:
-        have = {e.get("displayName", "").lower() for e in tree if e["schema"].lower() == lay["schema"].lower() and e.get("type") in lay["kinds"]}
+        wanted = _by_schema(lay["schema"], lay["tables"])          # MLA: a combined plan's source tables, per schema
         if lay["layer"] == "source" and not any(e["schema"] for e in tree):
             return lay                                             # no Schema nodes: only the source can be told apart
-        if {t.lower() for t in lay["tables"]} <= have:
+        if all(names <= {e.get("displayName", "").lower() for e in tree if e["schema"].lower() == sch and e.get("type") in lay["kinds"]}
+               for sch, names in wanted.items()):
             return lay
     return layers[-1]
 
@@ -456,19 +470,27 @@ def select_layer(requests, headers: dict, url: str, tree: list[dict] | None, spe
                 "deselected": 0, "one_layer": False,
                 "words": "table selection skipped: the schema tree did not have the expected shape; select the tables in the portal"}
     want_schema = (layer or {}).get("schema") or spec.get("schema") or ""
+    wanted = _by_schema(want_schema, (layer or {}).get("tables") or spec["tables_to_select"])   # MLA: per schema
     want = {t.lower() for t in ((layer or {}).get("tables") or spec["tables_to_select"])}
     kinds = (layer or {}).get("kinds") or ("Table",)
-    others = {lay["schema"].lower(): {t.lower() for t in lay["tables"]} for lay in spec.get("layers") or [] if lay["schema"].lower() != want_schema.lower()}
+    others: dict[str, set[str]] = {}
+    for lay in spec.get("layers") or []:
+        if lay["schema"].lower() != want_schema.lower():
+            for sch, names in _by_schema(lay["schema"], lay["tables"]).items():
+                if sch not in wanted:
+                    others.setdefault(sch, set()).update(names)
     selected = deselected = own_off = 0
     found: set[str] = set()
+    from .multi_schema import unflat
+    flat = {tuple(x.lower() for x in unflat(want_schema, t)): t.lower() for t in ((layer or {}).get("tables") or spec["tables_to_select"])}
     for el in tree:
         sch, nm = el["schema"].lower(), el.get("displayName", "").lower()
-        mine = sch == want_schema.lower() or not el["schema"]       # a tree without Schema nodes: one schema, matched by name
-        if mine and nm in want and el.get("type") in kinds:
+        mine = sch in wanted or not el["schema"]                    # a tree without Schema nodes: one schema, matched by name
+        if mine and nm in wanted.get(sch, want) and el.get("type") in kinds:
             if not el.get("isSelected"):
                 _check(requests.patch(url, headers=headers, params={"id": el["id"]}, json={"isSelected": True}, timeout=60), "selecting a table")
             selected += 1
-            found.add(nm)
+            found.add(flat.get((sch, nm), nm))
         elif mine and nm.startswith(OWN_TABLE_PREFIX) and el.get("isSelected"):
             # W2: Krusgraph's own table beside the layer's (silver.krusgraph_quarantine) is never one the agent reads
             _check(requests.patch(url, headers=headers, params={"id": el["id"]}, json={"isSelected": False}, timeout=60), "deselecting a table")

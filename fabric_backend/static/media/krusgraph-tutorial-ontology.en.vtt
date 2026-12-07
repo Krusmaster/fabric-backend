@@ -1,0 +1,36 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:04.390
+Want a Fabric IQ ontology from
+your lakehouse? Here's how.
+
+00:00:04.410 --> 00:00:10.380
+Open Claude. Click +, Plugins,
+Add, Add custom connector.
+
+00:00:10.400 --> 00:00:16.890
+Name it Krusgraph,
+and paste krusgraph.com/mcp/connect
+
+00:00:16.910 --> 00:00:19.970
+Allow, and sign in with Microsoft.
+
+00:00:19.990 --> 00:00:22.800
+Then type: Start Krusgraph
+
+00:00:22.820 --> 00:00:25.970
+Pick your lakehouse,
+and ask for the ontology.
+
+00:00:25.990 --> 00:00:30.380
+Dry run:
+7 entity types, 7 relationship types.
+
+00:00:30.400 --> 00:00:33.420
+Say yes, and it's created in Fabric.
+
+00:00:33.440 --> 00:00:36.580
+Your admin turns on ontology items first.
+
+00:00:37.710 --> 00:00:40.410
+Try it at krusgraph.com

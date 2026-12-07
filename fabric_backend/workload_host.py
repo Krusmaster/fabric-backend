@@ -1,4 +1,4 @@
-"""The hosted Krusgraph Model editor on its own host name (n168; docs/WORKLOAD-DEV.md, "Hosted (no laptop)").
+"""The hosted Krusgraph editor on its own host name (n168; docs/WORKLOAD-DEV.md, "Hosted (no laptop)").
 
 Fabric shows the workload's editor in an iframe loaded from the frontend URL in the workload package
 (workload/scripts/build-package). For publishing, that URL must be a subdomain of the tenant's verified domain with at

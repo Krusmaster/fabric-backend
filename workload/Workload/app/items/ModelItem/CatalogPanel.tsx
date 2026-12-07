@@ -38,7 +38,7 @@ export interface CatalogSource {
   /** WB10: the workspace's people and groups (the Data product page's list) and the signed-in person, for the picker */
   people?: OwnerPerson[] | null;
   you?: string | null;
-  /** WB10: the names of the items this Model built: never an owner */
+  /** WB10: the names of the items this Krusgraph item built: never an owner */
   itemNames?: string[];
 }
 
@@ -91,7 +91,7 @@ function Change(props: { row: CatalogDiffRow; included?: boolean; onInclude?: (i
       <div className="kg-catalog-change-head">
         <span className="krusgraph-item-title">
           <TypeIcon type={r.type} beside={typeWord(r.type ?? undefined)} />
-          {r.model_item ? <span>This Krusgraph Model item</span> : typeWord(r.type ?? undefined) && <span>{typeWord(r.type ?? undefined)}</span>}
+          {r.model_item ? <span>This Krusgraph item</span> : typeWord(r.type ?? undefined) && <span>{typeWord(r.type ?? undefined)}</span>}
           <strong>{r.item}</strong>
         </span>
         <Badge appearance="tint" color={r.action === "write" ? "brand" : "subtle"}>

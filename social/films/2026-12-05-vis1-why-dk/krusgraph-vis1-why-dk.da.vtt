@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:01.921
+Hvor går rapporter galt?
+
+00:00:03.550 --> 00:00:06.517
+Ofte i koblingerne mellem tabeller.
+
+00:00:07.550 --> 00:00:11.490
+Kobl ordrer med deres ordrelinjer
+og læg ordrebeløbet sammen,
+
+00:00:11.490 --> 00:00:14.074
+så tælles hvert beløb én gang per linje.
+
+00:00:15.050 --> 00:00:18.142
+Summen fordobles, og den
+ligner stadig et tal.
+
+00:00:19.450 --> 00:00:23.274
+Derfor kan hvert forslag fra
+Krusgraph tælles efter på rækkerne,
+
+00:00:23.274 --> 00:00:24.827
+og det peger på sin regel.
+
+00:00:25.850 --> 00:00:27.514
+Og et menneske beslutter.

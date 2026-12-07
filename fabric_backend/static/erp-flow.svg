@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1008" width="1600" height="1008" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="From Monitor ERP to Fabric items, left to right. 1: Monitor ERP, the source, by Monitor ERP System AB. 2: a route into your Fabric with Fabric's own tools: the API through a notebook, designed, not built; the database through a Copy job and a gateway, designed, not built; or file exports loaded by a notebook, built, not run in Fabric. 3: the landed tables, in a lakehouse in your tenant, on your capacity. 4: Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run and creates only after your yes; there is no Monitor pack and it has not yet been run on Monitor ERP data. 5: the Fabric items you approve.">
+<title>From Monitor ERP to Fabric items</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="1008" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">From Monitor ERP to Fabric items</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or Monitor ERP System AB</text>
+<rect x="48" y="150" width="256" height="530" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="150" width="8" height="530" rx="3" fill="#616161"/>
+<circle cx="86" cy="186" r="14" fill="#616161"/><text x="86" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="72" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Monitor ERP</text>
+<text x="72" y="264" font-size="15" font-weight="700" fill="#616161" text-anchor="start">The source</text>
+<text x="72" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">An ERP system for</text>
+<text x="72" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">manufacturing companies,</text>
+<text x="72" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">by Monitor ERP System AB.</text>
+<rect x="364" y="150" width="256" height="530" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="364" y="150" width="8" height="530" rx="3" fill="#424242"/>
+<circle cx="402" cy="186" r="14" fill="#424242"/><text x="402" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="388" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">A route into your</text>
+<text x="388" y="262" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Fabric</text>
+<text x="388" y="290" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Fabric's own tools, in</text>
+<text x="388" y="310" font-size="15" font-weight="700" fill="#424242" text-anchor="start">your tenant</text>
+<text x="388" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">One of three designed</text>
+<text x="388" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">routes:</text>
+<rect x="382" y="400" width="222" height="74" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="392" y="424" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">The API, through a</text>
+<text x="392" y="444" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">notebook: designed, not</text>
+<text x="392" y="464" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">built</text>
+<rect x="382" y="484" width="222" height="74" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="392" y="508" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">The database, through a</text>
+<text x="392" y="528" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Copy job and a gateway:</text>
+<text x="392" y="548" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">designed, not built</text>
+<rect x="382" y="568" width="222" height="74" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="392" y="592" font-size="14" font-weight="700" fill="#242424" text-anchor="start">File exports, loaded by a</text>
+<text x="392" y="612" font-size="14" font-weight="700" fill="#242424" text-anchor="start">notebook: built, not run in</text>
+<text x="392" y="632" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Fabric</text>
+<rect x="680" y="150" width="256" height="530" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="680" y="150" width="8" height="530" rx="3" fill="#424242"/>
+<circle cx="718" cy="186" r="14" fill="#424242"/><text x="718" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="704" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">The landed tables</text>
+<text x="704" y="264" font-size="15" font-weight="700" fill="#424242" text-anchor="start">In your Fabric</text>
+<text x="704" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">In a lakehouse in your</text>
+<text x="704" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">tenant, on your capacity.</text>
+<text x="704" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">The rows stay there.</text>
+<rect x="996" y="150" width="256" height="530" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="996" y="150" width="8" height="530" rx="3" fill="#117865"/>
+<circle cx="1034" cy="186" r="14" fill="#117865"/><text x="1034" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<line x1="1078.0" y1="174.7" x2="1065.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1078.0" y1="174.7" x2="1091.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1065.0" y1="196.4" x2="1091.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="1078.0" cy="174.7" r="8" fill="#F2735C"/>
+<circle cx="1065.0" cy="196.4" r="8" fill="#9DB8A0"/>
+<circle cx="1091.0" cy="196.4" r="8" fill="#A99AD8"/>
+<text x="1020" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="1020" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Krusgraph's part</text>
+<text x="1020" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Maps the tables, proposes</text>
+<text x="1020" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">keys and links by rule,</text>
+<text x="1020" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">counts them on your rows,</text>
+<text x="1020" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">shows a dry run, and</text>
+<text x="1020" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">creates only after your</text>
+<text x="1020" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">yes.</text>
+<rect x="1014" y="446" width="222" height="54" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="1024" y="470" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">No Monitor pack; not yet</text>
+<text x="1024" y="490" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">run on Monitor ERP data</text>
+<rect x="1014" y="510" width="222" height="54" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="1024" y="534" font-size="14" font-weight="400" fill="#117865" text-anchor="start">General rules and Swedish</text>
+<text x="1024" y="554" font-size="14" font-weight="400" fill="#117865" text-anchor="start">business words</text>
+<rect x="1312" y="150" width="256" height="530" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="1312" y="150" width="8" height="530" rx="3" fill="#117865"/>
+<circle cx="1350" cy="186" r="14" fill="#117865"/><text x="1350" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1336" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Fabric items</text>
+<text x="1336" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">The ones you approve</text>
+<text x="1336" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A semantic model, a</text>
+<text x="1336" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">report, a data agent, an</text>
+<text x="1336" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">ontology, an API for</text>
+<text x="1336" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">GraphQL, notebooks and a</text>
+<text x="1336" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">pipeline.</text>
+<path d="M312,415 L354,415" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<path d="M628,415 L670,415" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<path d="M944,415 L986,415" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<path d="M1260,415 L1302,415" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="364" y="710" width="572" height="86" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="384" y="744" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Nothing in the routes is built for Monitor ERP specifically.</text>
+<rect x="996" y="710" width="572" height="86" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="1016" y="744" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Steps that map, check and build return names, types, rules and</text>
+<text x="1016" y="768" font-size="17" font-weight="400" fill="#242424" text-anchor="start">counts, not row values.</text>
+<text x="48" y="846" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Whose part is each step, and what is tried?</text>
+<line x1="48" y1="876" x2="112" y2="876" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="126" y="882" font-size="17" font-weight="400" fill="#424242" text-anchor="start">In your tenant: Fabric's own tools, on your capacity</text>
+<line x1="48" y1="908" x2="112" y2="908" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="126" y="914" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's part</text>
+<line x1="48" y1="940" x2="112" y2="940" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="126" y="946" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Not built for Monitor ERP, or not yet tried with it</text>
+<text x="1552" y="992" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Monitor ERP System AB or Microsoft. No logos are used.</text>
+</svg>

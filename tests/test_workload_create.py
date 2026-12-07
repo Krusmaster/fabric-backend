@@ -1,4 +1,4 @@
-"""Round n179: Create from the Krusgraph Model editor, made robust after the founder's live Create of 9 November 2026.
+"""Round n179: Create from the Krusgraph editor, made robust after the founder's live Create of 9 November 2026.
 
 That Create (eight outputs, one request, schema typed "Shop") ended in the browser with only "Failed to fetch" after
 about 60 s, while the server went on and created six of the eight items; the report and the API failed and nobody saw
@@ -6,7 +6,7 @@ why. Now the editor sends one /workload/v1/build per output (createEach in build
 with a slow and a failing fetch), and the engine:
 
 - answers every error on the workload routes as JSON with the CORS headers, and logs the cause (one JSON line);
-- with skip_built, shows an output whose items are already in the workspace (built by this Model, or carrying
+- with skip_built, shows an output whose items are already in the workspace (built by this Krusgraph item, or carrying
   Krusgraph's description from a Create whose answer was lost) as already built, and writes nothing for it (n180: only
   when built from this plan; otherwise a card with Update or a new name, tests/test_workload_plans.py);
 - builds the report on the model created by the previous request (its id), and tries a new model's definition again
