@@ -16,6 +16,12 @@ publisher Kruse Consulting AB. `Org.Krusgraph` 1.0.1395 is still active next to 
 the logs) is in the code since round WB8; see row 2.4. The rest of this page is the n178 snapshot of 9 November; the
 current status per requirement is `docs/PUBLISHING-READINESS.md`.
 
+**Update, 7 December 2026 (round PV3).** The founder reported on 7 December 2026 that the name-registration blocker is
+resolved, that other tenants can now be added to the workload by hand, and that Microsoft's publishing request form was
+submitted (no reference number; stage and contents **Unverified**). None of this is confirmed in writing here. The
+"no `Krusgraph.*` name registered" blocker in the summary below no longer holds; the others do. The ordered list of what
+is left: `docs/PUBLISHING-READINESS.md`, **Next steps to Preview**.
+
 ## How this was researched
 
 - Microsoft's pages were read on learn.microsoft.com on **9 November 2026** (reachable from this environment, as for

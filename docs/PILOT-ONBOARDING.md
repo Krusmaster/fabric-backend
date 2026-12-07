@@ -21,7 +21,7 @@ Microsoft, and the workload is not yet listed in Fabric's Workload Hub. Nothing 
 | Path | What the customer uses | Status today |
 | --- | --- | --- |
 | **A** | The MCP server (Krusgraph for Claude, or another MCP client) and the website, against the customer's own Fabric | **Available now** |
-| **B** | The Krusgraph item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **After Microsoft registers the name** `Krusgraph.Modeler` (`docs/WORKLOAD-PUBLISH.md`, step 1) |
+| **B** | The Krusgraph item inside Fabric (`Krusgraph.Modeler`), published to the customer's tenant | **On request.** The name is registered (3 December 2026), and Krusgraph adds each tenant by hand (`docs/WORKLOAD-PUBLISH.md`, step 4). Not yet tried in a customer's tenant |
 | **C** | The customer's admin uploads an `Org.*` package in their own tenant | **Unverified. Do not ask a customer to do this** until confirmed with Microsoft |
 
 ## Prerequisites (all paths)
@@ -63,10 +63,13 @@ If there is no suitable data, Krusgraph's synthetic shop schema can be loaded (`
 6. **To revoke:** Entra admin centre → **Enterprise applications** → the Krusgraph app → **Permissions** (remove), or
    **Properties → Delete**. Tokens already issued expire within 60 to 90 minutes.
 
-## Path B (after Microsoft registers Krusgraph.Modeler): the item in Fabric
+## Path B: the item in Fabric
 
-The steps below follow `docs/WORKLOAD-PUBLISH.md` (steps 4 and 5, A2 and A4). Until step 1 of that runbook is solved,
-this path cannot start.
+The steps below follow `docs/WORKLOAD-PUBLISH.md` (steps 4 and 5, A2 and A4). The name `Krusgraph.Modeler` is
+registered (3 December 2026), and Krusgraph adds each customer's tenant by hand in step 2: there is no self-service
+sign-up and no listing in the Workload Hub. Up to 20 tenants at a time. The first tenant other than Kruse Consulting AB's
+own and Microsoft's test tenant is the test of these steps; until it is written down in the runbook, treat any step
+that differs on screen as expected and tell Krusgraph what the screen showed.
 
 1. **User or admin** sends the customer's tenant id to hello@krusgraph.com. It is in the Entra admin centre,
    **Overview → Tenant ID**.
@@ -163,7 +166,7 @@ Write down what was unclear. Krusgraph keeps the notes without table contents. K
 
 **Before**
 
-- [ ] Path chosen (A today, B after the name is registered; not C)
+- [ ] Path chosen (A, or B on request; not C)
 - [ ] Contact named; Fabric admin and Entra admin named
 - [ ] `docs/TRUST-PACK.md` and `https://krusgraph.com/it` sent to the customer
 - [ ] Data processing agreement in place, if the customer needs one
