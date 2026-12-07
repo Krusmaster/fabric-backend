@@ -10,7 +10,7 @@ page (`short_html`), and the Markdown twin (/choose.md). Status lines are built 
 server's note) and say no more than it and docs/LIVE-TEST.md; prices say only what /pricing says. The workload uses no
 AI model: it is said plainly, here and in the docs.
 
-The founder, 9 November 2026 (evening): four products, named Krusgraph for Fabric (the Krusgraph Model item), Krusgraph
+The founder, 9 November 2026 (evening): four products, named Krusgraph for Fabric (the Krusgraph item), Krusgraph
 for Claude (the MCP connector; other MCP clients sign in only where /mcp/connect is switched on), Krusgraph for Lovable and Krusgraph Open Source;
 one Krusgraph logo everywhere, no product logos. n183 (the founder's decision, 9 November 2026): each product card has
 its mascot hugging a symbol we draw ourselves (PICTURES); still no product logo and no partner logo. The chat on krusgraph.com and /check are ways
@@ -24,8 +24,11 @@ import html
 
 # Where the docs of each product are. /docs/krusgraph-for-fabric is the DOCS.md group "Krusgraph for Fabric".
 FABRIC_DOCS = "/docs/krusgraph-for-fabric"
-PILOT_PAGE = "/pilot/fabric"           # n176: what a pilot organisation's administrator does
+PILOT_PAGE = "/pilot/fabric"           # n176: what an organisation's administrator does (PP1: no longer the main call to action)
 CHOOSE = "/choose"
+# PP1 (2 December 2026, the founder: "ja till public preview"): the label and the call to action the films and posts use.
+PREVIEW = "Krusgraph for Fabric is in public preview."
+CTA = "Ask at krusgraph.com, or your Microsoft sales representative."
 
 
 def _mcp_clients() -> list[str]:
@@ -110,29 +113,33 @@ def _status_self() -> str:
 
 
 def _status_fabric() -> str:
-    return "A pilot (preview), on request, for up to 20 selected organisations. Workload Hub listing: planned, not available."
+    return ("Public preview. " + CTA + " The name Krusgraph.Modeler is registered with Microsoft, and "
+            "we publish it to each organisation's tenant on request (up to 20 tenants while it is not listed in the "
+            "Workload Hub). Workload Hub listing: planned, not available.")
 
 
 # The four products, in the founder's order. `colour` is a site token (n183: the colour of the product's mascot, mustard
 # for Open Source), used for a border only: no product logo. `data` says where the data passes.
 WAYS = (
-    {"key": "fabric", "name": "Krusgraph for Fabric", "short": "The Krusgraph Model item in Fabric", "colour": "sage",
+    {"key": "fabric", "name": "Krusgraph for Fabric", "short": "The Krusgraph item in Fabric", "colour": "sage",
      "docs": FABRIC_DOCS,
      "who": "Teams that work in Microsoft Fabric and do not want an AI chat.",
      "needs": ["A Fabric workspace on a capacity (Power BI Pro alone is not enough)",
-               "Your organisation in the pilot, and the tenant setting for workloads not validated by Microsoft",
+               "Once the name is registered, the workload published to your organisation's tenant (it is not yet in the "
+               "Workload Hub), and the tenant setting for workloads not validated by Microsoft",
                "Your Entra admin's consent for the workload app, once"],
-     "how": "The Krusgraph Model item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
+     "how": "The Krusgraph item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
             "and links, check them against the rows, choose outputs, see the dry run, then Create. No AI.",
      "builds": "Silver notebook, gold views, pipeline, semantic model, report, API for GraphQL, ontology, data agent and an "
                "App (Rayfin, preview), with a data product over them and the data flow drawn.",
      "data": "Krusgraph's engine (Azure, Sweden Central) and your Fabric. It uses no AI model, so nothing goes to an AI "
              "provider.",
      "data_short": "Krusgraph (Sweden Central) only; no AI",
-     "price": "Not on /pricing yet: the pilot is on request.",
+     "price": "Not on /pricing yet. " + CTA,
      "status": lambda: _status_fabric(),
      "lacks": ["No questions in your own words: there is no chat",
-               "Pilot only; not in Fabric's Workload Hub",
+               "Public preview; published to an organisation's tenant on request, and not yet listed in Fabric's "
+               "Workload Hub",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
                "DataPipeline.Execute.All (n185)"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,
@@ -184,12 +191,12 @@ WAYS = (
                "Krusgraph for Fabric is not part of it"]},
 )
 
-# What is built in Fabric, the diagram's right-hand column. n183: the App (Rayfin, preview), which only the Krusgraph Model
+# What is built in Fabric, the diagram's right-hand column. n183: the App (Rayfin, preview), which only the Krusgraph
 # item creates (APP_NOTE; docs/RAYFIN-APP.md).
 BUILT = ("Semantic model", "Report", "Ontology", "API for GraphQL", "Pipeline and notebooks", "Data agent", "App (Rayfin, preview)",
          "Data product")
 # n224 (S1 section 4 #5): each item with its status, the chips of claims.py (derived from tool_status), so the list does
-# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (a pilot).
+# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (in public preview).
 BUILT_CLAIM = {"Semantic model": "semantic_model", "Report": "report", "Ontology": "ontology", "API for GraphQL": "graphql",
                "Pipeline and notebooks": "pipeline", "Data agent": "data_agent", "App (Rayfin, preview)": "app"}
 
@@ -203,7 +210,7 @@ def built_status(item: str) -> str:
 APP_NOTE = ("The App (Rayfin, preview) is built by Krusgraph for Fabric only: Create makes the empty App item, and its pages "
             "and read-only connector come as a package you publish (no App item definition is documented).")
 
-NO_AI = ("Krusgraph for Fabric (the Krusgraph Model item) uses no AI model: the keys and links come from the engine's named rules and "
+NO_AI = ("Krusgraph for Fabric (the Krusgraph item) uses no AI model: the keys and links come from the engine's named rules and "
          "the checks count your rows. A data agent it creates is Fabric's own item, and Fabric's AI answers there when "
          "someone asks it.")
 

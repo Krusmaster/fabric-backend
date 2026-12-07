@@ -15,12 +15,29 @@ two-part names, so one plan can hold both:
   counted in one query.
 
 Nothing here reads rows or infers anything. A name without `+` or `,` is one schema, read as before.
+
+MLA (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLA): the workload editor sends `sap+crm` too, and what is built over a
+combined plan needs names a Fabric item can hold:
+
+- `slug("sap+crm") == "sap_crm"`: the schemas in a default item name (`silver_sap_crm`), never `+`.
+- `flat("sap.Customer") == "sap_Customer"`: a table's name in silver, gold, the model, the ontology and the agent. Two
+  schemas may hold a `Customer` each; `sap_Customer` and `crm_Customer` stay apart, and the name depends only on the
+  schema and the table, so it does not change when another table or schema is added.
+- `flatten(plan)`: the plan the creating tools build from, its tables named `flat`; `unflat` gives the source table
+  back (`Dialect.table` reads `[sap].[Customer]` for `sap_Customer`). A plan whose names would collide or could not be
+  read back is refused (PlanInputError) rather than built with a guess.
+- `same_part`: the name rules link only inside one schema; a link across schemas comes from a person (and is counted on
+  the rows before it is built) or from the match rules (SM7).
 """
 from __future__ import annotations
+
+import re
 
 from .schema import Schema, Table
 
 SEP = "+"
+MAX_PARTS = 10                                  # MLA: the editor's cap, the same as round B's shortcuts per OneLake path
+NAME = re.compile(r"^[A-Za-z0-9_]+$")           # Learn: lakehouse schema names hold letters, numbers and underscores
 
 
 def parts(schema: str | None) -> list[str]:
@@ -107,3 +124,125 @@ def packs(s: Schema, keys, one_pack):
         rels_all += rels
         tables_all |= tables
     return top, k_all, rels_all, tables_all
+
+
+# ------------------------------------------------------------------ MLA: names over a combined plan ----------------
+
+def slug(schema: str | None) -> str:
+    """The schema part of a default item name: "sap_crm" for "sap+crm" (an item name never holds "+"); one schema is
+    returned as it is, so every single-schema name stays what it was."""
+    names = parts(schema)
+    return "_".join(names) if len(names) > 1 else str(schema or "")
+
+
+def flat(table: str) -> str:
+    """The name of a combined plan's table in what is built from it: "sap_Customer" for "sap.Customer"."""
+    s, dot, t = str(table).partition(".")
+    return f"{s}_{t}" if dot else str(table)
+
+
+def unflat(schema: str, table: str) -> tuple[str, str]:
+    """(schema, table) of a name in a combined plan: a key "sap.KNA1", or a flattened "sap_KNA1" (the longest schema
+    whose name and "_" start it). A one-schema plan's table comes back unchanged."""
+    if SEP not in str(schema):
+        return schema, table
+    if "." in str(table):
+        return split(schema, table)
+    for part in sorted(parts(schema), key=len, reverse=True):
+        if str(table).lower().startswith(part.lower() + "_") and len(str(table)) > len(part) + 1:
+            return part, str(table)[len(part) + 1:]
+    return schema, table
+
+
+def part_of(schema: str, table: str) -> str | None:
+    """The schema a table of a combined plan is in; None for a one-schema plan."""
+    if SEP not in str(schema):
+        return None
+    s, _ = unflat(schema, table)
+    return s if s != schema else None
+
+
+def same_part(schema: str, a: str, b: str) -> bool:
+    """Whether two tables may be linked by the name rules: always in a one-schema plan; in a combined plan only inside
+    one schema (SM5: nothing is guessed across schemas)."""
+    return part_of(schema, a) == part_of(schema, b)
+
+
+def source_object(schema: str, table: str) -> str:
+    """The table as `schema.table` on the SQL endpoint: "sap.KNA1" for a combined plan's "sap.KNA1" or "sap_KNA1",
+    "dbo.orders" for a one-schema plan's "orders"."""
+    s, t = unflat(schema, table)
+    return f"{s}.{t}"
+
+
+def schema_words(schema: str) -> str:
+    """"schema dbo", or "schemas sap and crm" for a combined plan (a sentence never shows "sap+crm")."""
+    names = parts(schema)
+    if len(names) <= 1:
+        return f"schema {schema}"
+    return "schemas " + (", ".join(names[:-1]) + " and " + names[-1])
+
+
+def qt(schema: str, table: str, quote=None) -> str:
+    """The table quoted as a two-part name, `[sap].[KNA1]` for a combined plan's "sap.KNA1" or "sap_KNA1" and
+    `[dbo].[orders]` otherwise; `quote` quotes one part (T-SQL's square brackets by default)."""
+    q = quote or (lambda n: "[" + str(n).replace("]", "]]") + "]")
+    s, t = unflat(schema, table)
+    return f"{q(s)}.{q(t)}"
+
+
+def flat_names(s: Schema) -> dict[str, str]:
+    """{key: flat name} of a combined plan's tables. Raises PlanInputError when two would share a name (case aside) or a
+    flat name would not read back as its table (a schema whose name starts with another's and "_")."""
+    from .infer import PlanInputError
+    out: dict[str, str] = {}
+    seen: dict[str, str] = {}
+    for t in s:
+        f = flat(t.name)
+        if f.lower() in seen:
+            raise PlanInputError(f"{seen[f.lower()]} and {t.name} would both be named {f} in what is built; plan the two "
+                                 "schemas apart")
+        if unflat(s.schema, f) != split(s.schema, t.name):
+            raise PlanInputError(f"{t.name} would be named {f}, which reads as another schema's table; plan the schemas "
+                                 f"{', '.join(parts(s.schema))} apart")
+        seen[f.lower()] = t.name
+        out[t.name] = f
+    return out
+
+
+def flatten(p):
+    """MLA: the plan the creating tools build from: a combined plan's tables, keys, links and notes named `flat`; the
+    schema's name stays "sap+crm", so every query still reads the source tables (Dialect.table, unflat). A one-schema
+    plan is returned as it is."""
+    if not is_multi(getattr(getattr(p, "schema", None), "schema", None)) or not any("." in t.name for t in p.schema):
+        return p
+    from dataclasses import replace
+    names = flat_names(p.schema)
+
+    def m(x):
+        return names.get(x, x) if isinstance(x, str) else x
+
+    def entry(d):
+        if not isinstance(d, dict):
+            return d
+        out = dict(d)
+        for k in ("table", "source", "target", "parent"):
+            if k in out:
+                out[k] = m(out[k])
+        if isinstance(out.get("candidates"), list):
+            out["candidates"] = [m(c) for c in out["candidates"]]
+        return out
+    s = Schema(schema=p.schema.schema, asked=p.schema.asked)
+    for t in p.schema:
+        s.tables[names[t.name]] = Table(names[t.name], list(t.columns), list(t.keys),
+                                        [(list(c), m(target), list(tc)) for c, target, tc in t.foreign_keys],
+                                        schema=t.schema, tags=dict(t.tags))
+    pack = p.pack
+    if isinstance(pack, dict) and isinstance(pack.get("tables"), dict):
+        pack = {**pack, "tables": {m(k): v for k, v in pack["tables"].items()}}
+    return replace(p, schema=s, keys={m(k): v for k, v in p.keys.items()},
+                   relationships=[replace(r, source=m(r.source), target=m(r.target)) for r in p.relationships],
+                   extended=[replace(r, source=m(r.source), target=m(r.target)) for r in p.extended],
+                   ambiguous=[entry(a) for a in p.ambiguous], keyless=[m(k) for k in p.keyless],
+                   synonyms=[entry(x) for x in p.synonyms], proposed=[entry(x) for x in p.proposed],
+                   checked_keys={m(k): v for k, v in (p.checked_keys or {}).items()}, pack=pack)

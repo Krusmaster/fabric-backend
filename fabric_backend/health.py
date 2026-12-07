@@ -463,14 +463,19 @@ def health_spec(silver_spec: dict, plan_mark: dict, schedule: dict | None = None
 def _read_paths(src: dict, tables) -> dict:
     """n201's read-only sources (a mirrored database) are read by their OneLake path, Tables/<schema>/<table> when it
     holds a Delta log, else Tables/<table> (silver.MIRROR_SOURCE): per table those two names, as delta.`<path>`."""
+    from . import multi_schema
     rf = src.get("read_from") or {}
+    multi = multi_schema.is_multi(src.get("schema"))
     if not rf.get("tables_path"):
-        return {}
+        # MLA: a plan over several schemas of this lakehouse reads each table in its own schema (`sap`.`KNA1`)
+        return {t: [_hq(multi_schema.unflat(src["schema"], t))] for t in tables} if multi else {}
     base = str(rf["tables_path"]).rstrip("/")
     schema = src["schema"] if src.get("schemas_enabled", True) else None
 
     def name(path):
         return "delta.`" + path.replace("`", "``") + "`"
+    if multi:
+        return {t: [name(f"{base}/{'/'.join(multi_schema.unflat(src['schema'], t))}")] for t in tables}
     return {t: ([name(f"{base}/{schema}/{t}")] if schema else []) + [name(f"{base}/{t}")] for t in tables}
 
 
@@ -564,7 +569,7 @@ def drift_cell(d: dict, label: str) -> str:
             "                ALERT_ON, _get_secret))\n"
             "    raise DriftBreaks('The source no longer matches the plan this pipeline was built from, so the run stops before '\n"
             "                      'anything is written: ' + '; '.join(f['why'] for f in breaks) + '. Review the plan again in the '\n"
-            "                      'Krusgraph Model item and Update the pipeline.')")
+            "                      'Krusgraph item and Update the pipeline.')")
 
 
 def _live_by_path(d: dict) -> str:

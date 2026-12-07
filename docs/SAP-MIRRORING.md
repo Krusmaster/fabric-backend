@@ -1,6 +1,6 @@
 # Mirrored databases and SAP mirrored through SAP Datasphere
 
-Round n201 (11 November 2026). The Krusgraph Model, the Fabric workload's item, works with data mirrored into Fabric:
+Round n201 (11 November 2026). The Krusgraph item, the Fabric workload's item, works with data mirrored into Fabric:
 a mirrored database (Azure SQL, SQL Server, Snowflake, open mirroring and the rest of Learn's list), SAP data mirrored
 through SAP Datasphere among them, as well as a warehouse and a SQL database. Before n201 it read lakehouses only, and
 the workload's detail page said "Compatible with: Lakehouse".
@@ -157,7 +157,7 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
    Integration is needed; that licence is between you and SAP.
 2. Wait until the mirrored database shows rows replicated and its SQL analytics endpoint lists the tables.
 3. Make sure the workspace has a lakehouse for what Krusgraph builds (with Lakehouse schemas if you want the gold views).
-4. + New item → Krusgraph Model → Choose a source → the mirrored database, and its schema (usually `dbo`).
+4. + New item → Krusgraph → Choose a source → the mirrored database, and its schema (usually `dbo`).
 5. Choose **Target lakehouse**, or leave the default (the first lakehouse of the workspace; the dry run names it).
 6. Find keys and relationships. For SAP tables, the pack's keys and links are marked "from the SAP pack" with their
    source; accept or reject each, then Check against the rows.

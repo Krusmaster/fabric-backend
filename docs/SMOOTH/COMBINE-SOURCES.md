@@ -18,6 +18,10 @@ the gold in the pipeline (so creating the shared ontology answers `not_yet`), th
 catalog publish, survivorship choices, a matched or unioned Order and Invoice, and the Product decision on the start
 card (it is accepted from the ontology dry run's action).
 
+**Status (MLC, 2 December 2026).** The same rules for any number of systems in the workload editor, with two review
+rules (M5 name, M6 domain) and the overlap counted both ways: `fabric_backend/cross_match.py`, measured on a four-system
+demo in [../MULTI-SYSTEM-DEMO.md](../MULTI-SYSTEM-DEMO.md). This module and the chat's path are unchanged.
+
 **The case.** SAP holds orders and customers. A CRM such as Salesforce holds accounts, opportunities and cases. The
 business wants one question answered over both, for example "revenue and open opportunities per customer". It wants one
 semantic model, one ontology and one data agent over both, published as one data product. Today Krusgraph builds each

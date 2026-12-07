@@ -54,7 +54,7 @@ ROLES = [
     {"action": "Set an item's description", "api": "PATCH /v1/workspaces/{ws}/items/{id} (Update Item)",
      "who": "read and write permission on the item", "by": "you",
      "scopes": "Item.ReadWrite.All or <itemType>.ReadWrite.All", "limit": "256 characters", "source": "update_item",
-     "krusgraph": "writes it after the dry run (descriptions of items it built, of the Krusgraph Model item itself, or "
+     "krusgraph": "writes it after the dry run (descriptions of items it built, of the Krusgraph item itself, or "
                   "of items with none)"},
     {"action": "List the tenant's tags (to find a tag's id)", "api": "GET /v1/tags (List Tags)",
      "who": "no role named", "by": "you", "scopes": "Tag.Read.All", "limit": "25 requests a minute",

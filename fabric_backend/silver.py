@@ -185,7 +185,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
     silver_schema = (silver_schema or "").strip()
     if not _IDENT.match(silver_schema):
         raise PlanInputError("silver_schema: letters, digits and underscores, starting with a letter (for example 'silver')")
-    if schemas_enabled and not read_from and silver_schema.lower() == schema.lower():
+    from . import multi_schema
+    if schemas_enabled and not read_from and silver_schema.lower() in {x.lower() for x in [schema, *multi_schema.parts(schema)]}:
         raise PlanInputError(f"silver_schema {silver_schema!r} is the source schema; the silver tables need a schema of their own")
     names = {t.name.lower(): t.name for t in plan.schema}
     if not schemas_enabled and not read_from:
@@ -205,7 +206,7 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", order_by: dict |
 
     def target(t: str) -> list:
         return [silver_schema, t] if schemas_enabled else [None, f"{silver_schema}_{t}"]
-    sources = {(t.lower() if not schemas_enabled else f"{schema}.{t}".lower()) for t in names.values()}
+    sources = {(t.lower() if not schemas_enabled else multi_schema.source_object(schema, t).lower()) for t in names.values()}
     for t in ([] if read_from else chosen + [QUARANTINE]):               # n201: the source is another item; nothing to overlap
         tgt = target(t)
         full = (tgt[1] if not schemas_enabled else f"{tgt[0]}.{tgt[1]}").lower()
@@ -1004,13 +1005,44 @@ def _kind_words(item_type) -> str:
     return kind_words(item_type)
 
 
+# MLA: a plan over several schemas of one lakehouse (`sap+crm`) names its tables sap_KNA1, crm_Account (multi_schema.flat);
+# the notebook reads each in its own schema and writes the silver table under that name.
+MULTI_SOURCE = '''# The source is several schemas of this lakehouse, one plan: each table below is read in its own schema
+# (SOURCE_NAMES), and its silver table keeps the schema in its name, so two schemas' tables of the same name stay apart.
+SOURCE_NAMES = {names}
+
+
+def source(table):
+    return q(*SOURCE_NAMES[table])
+'''
+
+MULTI_MIRROR = '''def _mirror_folder(table):
+    if table not in _mirror_folders:
+        _mirror_folders[table] = f"{MIRROR_TABLES_PATH}/{'/'.join(SOURCE_NAMES[table])}"
+    return _mirror_folders[table]
+'''
+
+
+def _multi_source(src: dict, source_def: str) -> str:
+    """MLA: the source() of a combined plan: SOURCE_NAMES maps each table to its (schema, table); a lakehouse of this
+    workspace reads `sap`.`KNA1`, one read through OneLake reads Tables/sap/KNA1."""
+    from . import multi_schema
+    names = _py_literal({t: list(multi_schema.unflat(src["schema"], t)) for t in src["tables"]})
+    if not src.get("read_from"):
+        return MULTI_SOURCE.replace("{names}", names)
+    # the OneLake reader (MIRROR_SOURCE, already filled in): the folder of each table is Tables/<schema>/<table>
+    head, _, rest = source_def.partition("def _mirror_folder(table):")
+    tail = rest[rest.index("def source(table):"):]
+    return head + f"SOURCE_NAMES = {names}\n\n\n" + MULTI_MIRROR + "\n\n" + tail
+
+
 def cells(s: dict) -> list[tuple[str, str]]:
     src = s["source"]
     rf = src.get("read_from")
     intro = (f"# Silver tables for {(rf or {}).get('item_name') or src['item'] or 'the lakehouse'}.{src['schema']}\n\n"
              + ((f"The source is the lakehouse {rf.get('item_name')} in another workspace: its tables are read through OneLake "
                  f"(its abfss path) and the silver tables are written to this notebook's default lakehouse {src['item']}, in the "
-                 "workspace the Krusgraph Model builds in. Whoever runs this notebook needs read access to the source.\n\n"
+                 "workspace the Krusgraph item builds in. Whoever runs this notebook needs read access to the source.\n\n"
                  if rf.get("item_kind") == "Lakehouse" and rf.get("workspace_id") else                  # n221
                  f"The source is the lakehouse {rf.get('item_name')} of this workspace: its tables are read through OneLake "
                  f"(its abfss path) and never changed, and the silver tables are written to this notebook's default lakehouse "
@@ -1055,8 +1087,11 @@ def cells(s: dict) -> list[tuple[str, str]]:
             "# lakehouse. Nothing is copied outside Fabric.",
             f"# The source is the lakehouse {rf.get('item_name') or ''} in another workspace: its tables are read by their OneLake path\n"
             "# (How do I connect to OneLake?, Microsoft Learn) and the silver tables are written to this notebook's default lakehouse,\n"
-            "# in the workspace the Krusgraph Model builds in (Spark SQL writes in the default lakehouse's workspace). Nothing is\n"
+            "# in the workspace the Krusgraph item builds in (Spark SQL writes in the default lakehouse's workspace). Nothing is\n"
             "# copied outside Fabric.")
+    from . import multi_schema
+    if multi_schema.is_multi(src["schema"]):                             # MLA: several schemas, each table read in its own
+        source_def = _multi_source(src, source_def)
     changed = bool(s.get("changes"))                                     # LFD3: the change list's filters
     setup = (SETUP + (FIX_HELPERS if fixed else "") + (CHANGE_HELPERS if changed else "")).format(source_schema=_py(src["schema"] if src["schemas_enabled"] or rf else None),
                          source_def=source_def,
@@ -1108,9 +1143,13 @@ def notebook_source(s: dict) -> str:
 
 def steps(s: dict) -> list[dict]:
     """The same plan in words, one entry per table, for the answer a person reads."""
+    from . import multi_schema
+    schema = (s.get("source") or {}).get("schema") or ""
     out = []
     for t in s["tables"]:
-        entry = {"table": t["table"], "writes": ".".join(x for x in t["target"] if x)}
+        # MLA: a combined plan's table by its source name (sap.KNA1), beside the silver table it writes (silver.sap_KNA1)
+        shown = multi_schema.source_object(schema, t["table"]) if multi_schema.is_multi(schema) else t["table"]
+        entry = {"table": shown, "writes": ".".join(x for x in t["target"] if x)}
         if t["key"] and not t.get("dedupe") and not t.get("fix_key"):   # n208
             entry["deduplicate_on"] = {"key": t["key"], "rule": t["key_rule"], "rows_removed": False,
                                        "why": f"every row is kept: {NOT_CHECKED} ({t.get('key_basis') or _key_basis(None)})"}

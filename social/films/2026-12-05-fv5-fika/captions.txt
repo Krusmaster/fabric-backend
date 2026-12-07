@@ -1,0 +1,30 @@
+DRAFT, 2026-12-05, round FV5. Not approved. Do not post before Gustav says yes.
+
+INSTAGRAM REELS / YOUTUBE SHORTS / LINKEDIN (9:16)
+
+Which customer was promised which delivery date? The customers are in the CRM, the orders in the ERP, and both are already in Fabric.
+
+Ask Krusgraph for a Power BI report. It finds the tables, checks the link on the rows and shows a dry run with the names. Say yes, go for a fika, and come back to a data pipeline, a semantic model and a Power BI report, read back against the dry run.
+
+Just enough clicks. Lagom.
+
+Shown on synthetic demo data; Alpha AB and its customers are invented. Krusgraph is independent and not affiliated with Microsoft.
+
+#MicrosoftFabric #PowerBI #Krusgraph
+
+krusgraph.com
+
+
+SVENSK BILDTEXT
+
+Vilken kund har fått vilket leveransdatum? Kunderna finns i CRM, ordrarna i affärssystemet, och båda ligger redan i Fabric.
+
+Be Krusgraph om en Power BI-rapport. Den hittar tabellerna, kontrollerar kopplingen mot raderna och visar en provkörning med namnen. Säg ja, ta en fika och kom tillbaka till en datapipeline, en semantisk modell och en Power BI-rapport, avstämda mot provkörningen.
+
+Lagom många klick.
+
+Visat på syntetisk demodata; Alpha AB och dess kunder är påhittade. Krusgraph är oberoende och inte knutet till Microsoft.
+
+#MicrosoftFabric #PowerBI #Krusgraph
+
+krusgraph.com

@@ -8,7 +8,7 @@ rule of PROPOSE below over what those readers said. Nothing runs on a schedule, 
 person's click and confirm.
 
 Which data products (find_products), in this order, at most MAX_PRODUCTS:
-- the Krusgraph Model items the person can open (the Fabric workload's Model, product_life.MODEL_TYPES), in at most
+- the Krusgraph items the person can open (the Fabric workload's Model, product_life.MODEL_TYPES), in at most
   MAX_WORKSPACES of the workspaces they can see: each Model's own definition (getDefinition) gives outputs.json (what it
   built: product_life.active), source.json (the source, the schema, the build's target) and review.json (the plan the
   items were built from). The same parts the Model editor's Data product view and verify read. A Model that has built
@@ -54,7 +54,7 @@ import time
 from .guided_app import MAX_SESSIONS, Store, log
 
 CARE_TTL = 900                    # seconds a preview's token stays fresh
-MAX_WORKSPACES = 30               # workspaces looked through for Krusgraph Model items
+MAX_WORKSPACES = 30               # workspaces looked through for Krusgraph items
 MAX_MODELS = 12                   # Model definitions read
 MAX_PRODUCTS = 6                  # data products reported
 MAX_ACTIONS = 3
@@ -123,7 +123,7 @@ def _names_of(outputs: dict) -> dict:
 
 
 def model_product(ws: dict, item: dict, parts: dict) -> dict | None:
-    """One data product from a Krusgraph Model's definition parts, or None when it has built nothing or lacks its plan."""
+    """One data product from a Krusgraph item's definition parts, or None when it has built nothing or lacks its plan."""
     from . import product_life as life
     outputs, source, review = _json_part(parts, "outputs.json"), _json_part(parts, "source.json"), _json_part(parts, "review.json")
     created = [c for c in life.active(outputs) if _guid(c.get("id")) and _guid(c.get("workspace"))]
@@ -162,7 +162,7 @@ def session_product(st: dict) -> dict | None:
 
 
 def find_products(tokens, sid: str) -> list[dict]:
-    """The data products this person built: Krusgraph Model items in the workspaces they can see (outputs.json), then
+    """The data products this person built: Krusgraph items in the workspaces they can see (outputs.json), then
     this session's own builds. Each is kept for this session under a random id; the page gets the id and the words."""
     from . import guided_build, product_life as life, server
     found: list[dict] = []
@@ -216,7 +216,7 @@ def find_products(tokens, sid: str) -> list[dict]:
 def summary_of(p: dict) -> dict:
     built = sorted({str(c.get("name")) for c in p["created"] if c.get("name")}, key=str.lower)
     return {"id": p["id"], "name": p["name"], "origin": p["origin"], "built": built[:20],
-            "from": (f"the Krusgraph Model {p['model']['name']}" + (f" in {p['where']}" if p.get("where") else "")
+            "from": (f"the Krusgraph item {p['model']['name']}" + (f" in {p['where']}" if p.get("where") else "")
                      if p["model"] else "what you built here in this session"),
             "source": f"{p['c']['source']} · {p['c']['schema']}"}
 
@@ -351,7 +351,7 @@ OUTPUT_OF = {"semantic_model": "semantic_model", "report": "report", "pipeline":
              "ontology": "ontology", "app": "rayfin_app"}
 NOTEBOOK_OUTPUT = {"silver_notebook", "gold_views"}
 NOT_UPDATED_REPORT = "a report is never updated in place; make a new one with another name."
-NOT_UPDATED_HERE = ("Update the build in place here does not rebuild this kind of item; update it from the Krusgraph Model "
+NOT_UPDATED_HERE = ("Update the build in place here does not rebuild this kind of item; update it from the Krusgraph item "
                     "that built it.")
 
 

@@ -25,7 +25,7 @@ export interface ItemEditorLoadingViewProps {
  * 
  * @param message - The loading message to display
  * @param icon - Optional icon (Fluent UI icon component or image src string). Defaults to /assets/krusgraph-icon.png
- * (Krusgraph n175: the logo mark, not the Fabric logo, while the Krusgraph Model loads)
+ * (Krusgraph n175: the logo mark, not the Fabric logo, while the Krusgraph item loads)
  */
 export const ItemEditorLoadingView = ({ message, icon }: ItemEditorLoadingViewProps) => {
     // Default to Fabric icon if no icon is provided

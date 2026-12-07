@@ -15,6 +15,7 @@
  * and anything else is marked "guide only", with a link to Microsoft's page.
  */
 import type { CreatedItem, ReviewFile, ReviewItem } from "./ModelItemDefinition";
+import { schemaParts } from "./ModelItemDefinition";
 import type { OutputKind } from "./engineClient";
 import { KIND_TYPE, typeWord } from "./fabricIcons";
 import { AdvancedPlan, advancedStages, provenLinks } from "./advancedStages";
@@ -181,7 +182,10 @@ export const ident = (s: string) => s.replace(/[^A-Za-z0-9_]+/g, "_").replace(/^
 
 /** The notebook's cells (Python, PySpark): a feature table one row per parent, the grain proven, and an Experiment. */
 export function featureCells(g: Grain, source: { name: string; schema: string; checkedAt?: string }): string[] {
-  const t = (name: string) => py(source.schema ? `\`${source.schema}\`.\`${name}\`` : `\`${name}\``);
+  // MLA: a plan over several schemas names its tables sap.KNA1: each is read in its own schema (`sap`.`KNA1`)
+  const at = (name: string): [string, string] => (schemaParts(source.schema).length > 1 && name.includes(".")
+    ? [name.slice(0, name.indexOf(".")), name.slice(name.indexOf(".") + 1)] : [source.schema, name]);
+  const t = (name: string) => { const [s, n] = at(name); return py(s ? `\`${s}\`.\`${n}\`` : `\`${n}\``); };
   const table = ident(`${g.parent}_features`);
   const experiment = ident(`${g.parent}_experiment`);
   const skip = [...new Set([...g.childColumns, ...g.childKey, ...(g.childIds ?? [])])];

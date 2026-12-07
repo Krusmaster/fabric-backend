@@ -44,7 +44,7 @@ OLD = {
     "/docs/build-from-a-plan/use-with-lovable": "Use with Lovable",
     "/docs/build-from-a-plan/databricks-draft-only": "Databricks (Draft only)",
     "/docs/krusgraph-for-fabric": "Krusgraph for Fabric",
-    "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does": "What the Krusgraph Model item does",
+    "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does": "What the Krusgraph item does",
     "/docs/krusgraph-for-fabric/next-steps-with-other-workloads": "Next steps with other workloads",
     "/docs/krusgraph-for-fabric/add-it-to-your-fabric": "Add it to your Fabric",
     "/docs/krusgraph-for-fabric/permissions-in-plain-words": "Permissions in plain words",
@@ -164,13 +164,21 @@ def test_the_menu_has_six_groups_in_order(client):
 def test_the_groups_hold_the_pages_asked_for():
     ps = pages.docs_pages()
     by = lambda g: [x["title"] for x in ps if x["group"] == g and x["depth"] == 2]
-    assert by("Why") == ["Why choose Krusgraph", "Vision"]
+    assert by("Why") == ["Why choose Krusgraph", "Business value", "Business first", "Vision"]   # DOC-UC, DOC-BF
+    gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
+    assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
+                                                           "What you can ask", "From question to decision",   # DOCS2
+                                                           "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
-    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources", "SAP on Fabric"]
+    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources", "SAP on Fabric",
+                                         "Business Process Solutions and Krusgraph",   # DOC-BPS
+                                         "Monitor ERP and Krusgraph",                  # DOC-MON
+                                         "Intent-driven design"]                       # DOC-ID
     assert by("Check") == ["Review, check, then create", "Keep your review", "Fix data issues",
                             "Match records across systems"]
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",
-                           "Create a dbt flow", "Use with Lovable", "App access", "Databricks (Draft only)", "Two steps stay manual"]
+                           "Create a dbt flow", "Use with Lovable", "App access", "Databricks (Draft only)", "Two steps stay manual",
+                           "Measure Killer and Krusgraph"]
 
 
 # ------------------------------------------------------------------------------------------------ /docs/why, laid out
@@ -247,3 +255,45 @@ def test_the_signature_after_count_first_with_its_name_and_caption(client):
     css = (pages.STATIC_DIR / "site.css").read_text()
     assert ".mf-sig .mf-sig-svg{display:block;width:200px" in css and "{.mf-sig .mf-sig-svg{width:160px}}" in css
     assert "signature-gustav.svg" in (pages.HERE.parent / "THIRD_PARTY_NOTICES.md").read_text()
+
+
+# DOC-UC and DOC-ID (4 December 2026): the Business value and Intent-driven design pages and their sketches.
+@pytest.mark.parametrize("path,figs", [
+    ("/docs/why/business-value", ("needs-hourglass", "business-flow", "value-flow", "fabric-items")),
+    ("/docs/why/business-first", ("business-first-simple-hood", "business-first-simple-owners", "business-first-simple-trace",
+                                  "business-first-hood", "business-first-owners", "business-first-trace")),
+    ("/docs/concepts/intent-driven-design", ("intent-flow",)),
+    ("/docs/get-started/copilot-studio-joule-and-krusgraph", ("assistant-business-flow",)),
+    ("/docs/concepts/business-process-solutions-and-krusgraph", ("bps-business-flow",)),
+    ("/docs/build-from-a-plan/measure-killer-and-krusgraph", ("mk-business-flow",)),
+])
+def test_the_value_and_intent_pages_carry_their_sketches(path, figs, monkeypatch):
+    from starlette.testclient import TestClient
+    from fabric_backend import server
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    with TestClient(server.build_app()) as c:
+        r = c.get(path)
+        assert r.status_code == 200 and c.get(path + ".md").status_code == 200
+        for f in figs:
+            assert f'<figure class="hs-figure" id="{f}">' in r.text, f
+            for name in (f"{f}.svg", f"{f}-portrait.svg"):
+                svg = c.get(f"/static/{name}")
+                assert svg.status_code == 200 and "<script" not in svg.text and "<image" not in svg.text, name
+                low = svg.text.lower()
+                for phrase in ("partner", "certified", "endorsed", "price", "cost", "proven", "nothing leaves fabric",
+                               "never reads rows", "safer", "maker"):
+                    assert phrase not in low, (name, phrase)
+        if "business-value" in path:
+            assert "claims no saving" in r.text
+        elif "business-first" in path:
+            assert "claims no" in r.text and "What we are working toward" in r.text and "Planned, designed, no date" in r.text
+            assert "no single button for it yet" in r.text and "Contributor is needed to build" in r.text
+            for k in ("onto", "thinker", "builder"):
+                assert f'data-mascot="{k}"' in r.text, k
+            assert "/static/mascots.js" in r.text and "data-mascot-toggle" in r.text
+        elif "joule" in path:
+            svg = c.get("/static/assistant-business-flow.svg").text
+            assert "Live in SAP" in svg and "Analysis in OneLake" in svg and "Planned: intent-driven design" in svg
+            assert "not Krusgraph" in r.text and "Not built and not tried" in r.text
+        elif "intent-driven" in path:
+            assert 'id="on-the-roadmap"' in r.text and "Joule as the first step: planned." in r.text

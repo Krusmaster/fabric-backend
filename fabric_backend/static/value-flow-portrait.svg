@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 2173" width="620" height="2173" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="From a business question to a number you can defend, left to right. 1: your tables from SAP, your ERP and your CRM, landed in Fabric by Business Process Solutions, mirroring or your own pipelines. 2: Krusgraph, a checked plan: keys and links proposed by rule and counted on your rows; a person accepts or rejects each one; every link keeps its rule, its count and who said yes. 3: one model of the business built from that plan: a semantic model and an ontology, created live on synthetic data, and a data agent, experimental. 4: where people ask: Power BI, Microsoft 365 Copilot, agents built in Copilot Studio and Joule through them; Copilot Studio and Joule not yet tried with Krusgraph. 5: the question from the CFO, CIO or CEO, and the way back to where the number comes from. The gap Krusgraph fills is between landed tables and the model everyone asks. Krusgraph does not decide what a KPI means.">
+<title>From a business question to a number you can defend</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="620" height="2173" fill="#F5F5F5"/>
+<text x="28" y="54" font-size="30" font-weight="700" fill="#242424" text-anchor="start">From a business question</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#242424" text-anchor="start">to a number you can defend</text>
+<text x="28" y="122" font-size="17" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram</text>
+<text x="28" y="146" font-size="17" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">from Microsoft or SAP</text>
+<rect x="28" y="186" width="564" height="156" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="186" width="8" height="156" rx="3" fill="#616161"/>
+<circle cx="70" cy="218" r="14" fill="#616161"/><text x="70" y="224" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="98" y="225" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Your tables</text>
+<text x="98" y="251" font-size="15" font-weight="700" fill="#616161" text-anchor="start">From SAP, your ERP, your CRM</text>
+<text x="98" y="285" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Landed in Fabric by Business Process Solutions,</text>
+<text x="98" y="308" font-size="16" font-weight="400" fill="#424242" text-anchor="start">mirroring or your own pipelines.</text>
+<path d="M70,346 L70,372" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="28" y="378" width="564" height="243" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="378" width="8" height="243" rx="3" fill="#117865"/>
+<circle cx="70" cy="410" r="14" fill="#117865"/><text x="70" y="416" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="98" y="417" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="98" y="443" font-size="15" font-weight="700" fill="#117865" text-anchor="start">A checked plan</text>
+<text x="98" y="477" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Proposes keys and links by rule and counts them</text>
+<text x="98" y="500" font-size="16" font-weight="400" fill="#424242" text-anchor="start">on your rows. A person accepts or rejects each</text>
+<text x="98" y="523" font-size="16" font-weight="400" fill="#424242" text-anchor="start">one.</text>
+<rect x="98" y="540" width="474" height="54" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="108" y="564" font-size="14" font-weight="400" fill="#117865" text-anchor="start">Every link keeps its rule, its count and who</text>
+<text x="108" y="584" font-size="14" font-weight="400" fill="#117865" text-anchor="start">said yes</text>
+<path d="M70,625 L70,651" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="28" y="657" width="564" height="264" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="657" width="8" height="264" rx="3" fill="#117865"/>
+<circle cx="70" cy="689" r="14" fill="#117865"/><text x="70" y="695" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="98" y="696" font-size="19" font-weight="700" fill="#242424" text-anchor="start">One model of the business</text>
+<text x="98" y="722" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Built from that one plan</text>
+<text x="98" y="756" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A semantic model, an ontology and a data agent,</text>
+<text x="98" y="779" font-size="16" font-weight="400" fill="#424242" text-anchor="start">standing on the same keys and links.</text>
+<rect x="98" y="796" width="474" height="54" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="108" y="820" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Semantic model and ontology: created live on</text>
+<text x="108" y="840" font-size="14" font-weight="700" fill="#242424" text-anchor="start">synthetic data</text>
+<rect x="98" y="860" width="474" height="34" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="108" y="884" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Data agent: experimental</text>
+<path d="M70,925 L70,951" fill="none" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<rect x="28" y="957" width="564" height="220" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="957" width="8" height="220" rx="3" fill="#424242"/>
+<circle cx="70" cy="989" r="14" fill="#424242"/><text x="70" y="995" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="98" y="996" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Where people ask</text>
+<text x="98" y="1022" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft's and SAP's tools</text>
+<text x="98" y="1056" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Power BI reports, Microsoft 365 Copilot, agents</text>
+<text x="98" y="1079" font-size="16" font-weight="400" fill="#424242" text-anchor="start">built in Copilot Studio, and Joule through them.</text>
+<rect x="98" y="1096" width="474" height="54" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="108" y="1120" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Copilot Studio and Joule: not yet tried with</text>
+<text x="108" y="1140" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Krusgraph</text>
+<path d="M70,1181 L70,1207" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<rect x="28" y="1213" width="564" height="179" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="1213" width="8" height="179" rx="3" fill="#616161"/>
+<circle cx="70" cy="1245" r="14" fill="#616161"/><text x="70" y="1251" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="98" y="1252" font-size="19" font-weight="700" fill="#242424" text-anchor="start">The question</text>
+<text x="98" y="1278" font-size="15" font-weight="700" fill="#616161" text-anchor="start">From the CFO, CIO or CEO</text>
+<text x="98" y="1312" font-size="16" font-weight="400" fill="#424242" text-anchor="start">What is our gross margin per customer this</text>
+<text x="98" y="1335" font-size="16" font-weight="400" fill="#424242" text-anchor="start">quarter? A number, and the way back to where it</text>
+<text x="98" y="1358" font-size="16" font-weight="400" fill="#424242" text-anchor="start">comes from.</text>
+<rect x="28" y="1418" width="564" height="93" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="46" y="1448" font-size="16" font-weight="400" fill="#242424" text-anchor="start">The gap Krusgraph fills: between landed tables and</text>
+<text x="46" y="1471" font-size="16" font-weight="400" fill="#242424" text-anchor="start">the model everyone asks. A link that does not hold</text>
+<text x="46" y="1494" font-size="16" font-weight="400" fill="#242424" text-anchor="start">shows as a count before it becomes a KPI.</text>
+<rect x="28" y="1525" width="564" height="70" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="46" y="1555" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Data is a business question: the answer has to be</text>
+<text x="46" y="1578" font-size="16" font-weight="400" fill="#242424" text-anchor="start">one you can explain to the board.</text>
+<rect x="28" y="1609" width="564" height="116" rx="8" fill="#FFFFFF" stroke="#117865" stroke-width="1.2"/>
+<text x="46" y="1639" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Together: the report and the assistant's answer</text>
+<text x="46" y="1662" font-size="16" font-weight="400" fill="#242424" text-anchor="start">are meant to stand on the same keys and links, and</text>
+<text x="46" y="1685" font-size="16" font-weight="400" fill="#242424" text-anchor="start">each one can be traced to a rule, a count and a</text>
+<text x="46" y="1708" font-size="16" font-weight="400" fill="#242424" text-anchor="start">person's yes.</text>
+<rect x="28" y="1739" width="564" height="116" rx="8" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="46" y="1769" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Not claimed: Krusgraph does not decide what a KPI</text>
+<text x="46" y="1792" font-size="16" font-weight="400" fill="#242424" text-anchor="start">means. Your finance team does; Krusgraph checks</text>
+<text x="46" y="1815" font-size="16" font-weight="400" fill="#242424" text-anchor="start">that the tables under it join the way the</text>
+<text x="46" y="1838" font-size="16" font-weight="400" fill="#242424" text-anchor="start">definition assumes.</text>
+<text x="28" y="1895" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Whose part is each step,</text>
+<text x="28" y="1919" font-size="19" font-weight="700" fill="#242424" text-anchor="start">and what is tried?</text>
+<line x1="28" y1="1951" x2="92" y2="1951" stroke="#616161" stroke-width="2.5" stroke-linecap="round"/>
+<text x="106" y="1957" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Yours: your tables and your people</text>
+<line x1="28" y1="1981" x2="92" y2="1981" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="106" y="1987" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's part</text>
+<line x1="28" y1="2011" x2="92" y2="2011" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="106" y="2017" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Microsoft's and SAP's tools, as their</text>
+<text x="106" y="2039" font-size="16" font-weight="400" fill="#424242" text-anchor="start">documentation describes them</text>
+<line x1="28" y1="2063" x2="92" y2="2063" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="106" y="2069" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Not integrated, not yet tried, or only an</text>
+<text x="106" y="2091" font-size="16" font-weight="400" fill="#424242" text-anchor="start">idea</text>
+<text x="28" y="2135" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Krusgraph is independent. Not affiliated with Microsoft</text>
+<text x="28" y="2153" font-size="13" font-weight="400" fill="#616161" text-anchor="start">or SAP. No logos are used.</text>
+</svg>

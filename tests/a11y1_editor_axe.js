@@ -1,4 +1,4 @@
-// A11Y1 (30 November 2026, backlog X-12): axe-core on the Krusgraph Model editor, in Chromium. Run by
+// A11Y1 (30 November 2026, backlog X-12): axe-core on the Krusgraph editor, in Chromium. Run by
 // tests/test_a11y1_axe.py.
 //
 //   node tests/a11y1_editor_axe.js <out dir> <python with the test extras> <axe.min.js> [chromium executable]
@@ -8,7 +8,7 @@
 // rows, no tenant, no network). Each state a person reaches on the main path is scanned with axe-core's rules tagged
 // wcag2a, wcag2aa, wcag21a and wcag21aa, at 1280 and 390 px, with the browser in the light and the dark colour scheme
 // (the editor itself keeps Fabric's light theme): the empty state, the source picked, the review after Find keys and the
-// check, the dry run, Choose what to build (U1: the dry run's Change drawer, with More outputs open), the result with the next steps, the reopened Data
+// check (U2: the map), Decide with its list and a rule's popover open, the dry run, Choose what to build (U1: the dry run's Change drawer, with More outputs open), the result with the next steps, the reopened Data
 // product page, and, on the `forbidden` scenario, the no-access message. Prints one JSON line:
 // {runs, states, violations: [{rule, impact, help, state, width, theme, target, html}], excluded, known, known_found,
 // errors, axe}.
@@ -71,13 +71,22 @@ async function mainPath(browser, width, theme) {
     await step('source picked', async () => { await button(p, 'Choose a source').click(); await settle(p); await scan(p, 'source picked', width, theme); });
     await step('review and check', async () => {
       await button(p, 'Find keys and relationships').click();
-      await button(p, /Check against the rows again/).waitFor({ timeout: 30000 }); await settle(p, 800);
+      // U2: Find keys lands on the map (step 2, Check) once the check that runs on its own has answered
+      await button(p, 'Next: Decide').waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'review and check', width, theme);
     });
-    // U1: Next on the review is the dry run of the suggested set; Choose what to build is its Change drawer
+    // U2 (backlog U-04): Decide, the evidence with Accept and Reject on each row (the list opened)
+    await step('decide', async () => {
+      await button(p, 'Next: Decide').click(); await settle(p, 600);
+      await p.locator('.kg-decide-list > summary').click(); await settle(p, 400);
+      await p.locator('.krusgraph-pill-button').first().click(); await settle(p, 400);   // the rule's popover, open
+      await scan(p, 'decide', width, theme);
+      await p.keyboard.press('Escape'); await settle(p, 300);
+    });
+    // U1: the dry run of the suggested set; Choose what to build is its Change drawer. U2: Decide's primary, Accept all 13
+    // that passed, starts it
     await step('dry run', async () => {
-      await button(p, /Accept all that passed/).click(); await settle(p, 600);
-      await button(p, 'Next: Dry run').click();
+      await button(p, /^Accept all \d+ that passed$/).click();
       await p.getByText(/Nothing was created or changed in Fabric/).first().waitFor({ timeout: 30000 }); await settle(p, 800);
       await scan(p, 'dry run', width, theme);
     });

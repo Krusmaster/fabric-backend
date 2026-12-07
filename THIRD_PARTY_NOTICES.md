@@ -84,18 +84,53 @@ PyPI release when this file was generated, and no version is written.
 | Open Data Contract Standard (Bitol, LF AI & Data): the ODCS v3.1.0 JSON schema as a test fixture; `fabric_backend/data_contract.py` writes contracts from the specification (no code copied) | `tests/fixtures/odcs/odcs-json-schema-v3.1.0-20251208.json` (the file `schema/odcs-json-schema-v3.1.0-20251208.json`, unmodified) | commit `7c7597ee04ec58f67ea4a9cbcddab2043ff7d01f` of github.com/bitol-io/open-data-contract-standard | Apache License 2.0 (the `LICENSE` file at that commit; the repository has no `NOTICE` file) | The licence file names no copyright holder; its text is in `tests/fixtures/odcs/LICENSE-open-data-contract-standard.txt`, and `tests/fixtures/odcs/README.md` names the source |
 | SAP Datasphere sample content (SAP-samples): the CSN file of its Bike Sales sample's ER model, as a test fixture of the CSN reader | `tests/fixtures/csn/datasphere_bike_sales_model.json` (the file `Sample_Bikes_Sales_content/Bike Sales Model.json`, unmodified; its SHA-256 is in `tests/fixtures/csn/README.md`) | commit `695af09278d8a57d0fb0a441f247060eaea5daf5` of github.com/SAP-samples/datasphere-content | Apache License 2.0 (the `LICENSE` file at that commit; `.reuse/dep5` names Apache-2.0 for all files; the repository has no `NOTICE` file) | Copyright 2019-2023 SAP SE or an SAP affiliate company and data-warehouse-cloud-content (`.reuse/dep5`); the licence text in `tests/fixtures/csn/LICENSE-datasphere-content.txt` |
 | SAP CSN Interop specification (SAP): two example CSN files as test fixtures of the CSN reader | `tests/fixtures/csn/interop_airline.json`, `tests/fixtures/csn/interop_cap_ariba_supplier_service.json` (the files `spec/v1/examples/airline.json` and `spec/v1/examples/cap/ariba-supplier-service.json`, unmodified; SHA-256 in `tests/fixtures/csn/README.md`) | commit `ccf90cbba0be6eae411be4cf8356c2989c40bd30` of github.com/SAP/csn-interop-specification | Apache License 2.0 (the `LICENSE` file at that commit; `REUSE.toml` names Apache-2.0 for all files; the repository has no `NOTICE` file) | Copyright 2024 SAP SE or an SAP affiliate company and csn-interop-specification contributors (`REUSE.toml`); the licence text in `tests/fixtures/csn/LICENSE-csn-interop-specification.txt` |
-| Microsoft Fabric Extensibility Toolkit (the starter kit for Fabric workloads): forked as the Krusgraph workload; the HelloWorld item renamed to the Model item (`Org.Krusgraph.Model`, "Krusgraph Model") and its editor rewritten; the rest as copied, with the changes marked `Krusgraph:` in comments; its npm dependencies are in `workload/Workload/package-lock.json`, not in the tables above | `workload/` (from the repository's `Workload/`, `scripts/` and `tools/`; Microsoft's README as `workload/README.starter-kit.md`) | commit `dacab1b391d03010ba61a0446126d05515c487f0` (6 August 2026) of github.com/microsoft/fabric-extensibility-toolkit | MIT (the `LICENSE` file at that commit) | Copyright (c) Microsoft Corporation; the licence text in `workload/LICENSE` |
+| Apache Ossie (incubating): the core specification's JSON schema as a test fixture; `fabric_backend/ossie.py` is written from the specification (no code copied) | `tests/fixtures/ossie/ossie-schema.json` (the file `core-spec/ossie-schema.json`, unmodified; its SHA-256 is in `tests/fixtures/ossie/README.md`) | commit `7504e1899cad5af2910cf319a327f6b382bd2f36` of github.com/apache/ossie | Apache License 2.0 (the `LICENSE` file at that commit) | Apache Ossie (incubating), Copyright 2026 The Apache Software Foundation (its `NOTICE` file, kept as `tests/fixtures/ossie/NOTICE-apache-ossie.txt`); the licence text in `tests/fixtures/ossie/LICENSE-apache-ossie.txt` |
+| Microsoft Fabric Extensibility Toolkit (the starter kit for Fabric workloads): forked as the Krusgraph workload; the HelloWorld item renamed to the Model item (`Org.Krusgraph.Model`, displayed as "Krusgraph") and its editor rewritten; the rest as copied, with the changes marked `Krusgraph:` in comments; its npm dependencies are in `workload/Workload/package-lock.json`, not in the tables above | `workload/` (from the repository's `Workload/`, `scripts/` and `tools/`; Microsoft's README as `workload/README.starter-kit.md`) | commit `dacab1b391d03010ba61a0446126d05515c487f0` (6 August 2026) of github.com/microsoft/fabric-extensibility-toolkit | MIT (the `LICENSE` file at that commit) | Copyright (c) Microsoft Corporation; the licence text in `workload/LICENSE` |
 
 ### Microsoft Fabric item icons in the workload editor
 
 The Model editor shows Microsoft's Fabric item icons beside the names of Fabric item types (the output cards since n184;
 since WB11 also the next steps, the data product, Retire, the catalog and the source) from the npm package
 `@fabric-msft/svg-icons@12.0.0` (a dependency of `workload/Workload`, pinned exactly; thirteen files, unmodified, named with their SHA-256 in
-`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository). Terms: Microsoft Learn,
+`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository for the workload; see the VIS1 films below). Terms: Microsoft Learn,
 *Microsoft Fabric product, experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons), which
 offers the package "for use in Microsoft Fabric platform extension development"; Microsoft reserves all other rights.
 Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies.
 
+
+### Microsoft Fabric icons in a docs sketch
+
+The docs sketches `fabric_backend/static/needs-hourglass.svg` and `fabric_backend/static/business-flow.svg` (and their
+portrait versions), on the docs page "Business value", and `fabric_backend/static/assistant-business-flow.svg` (and its
+portrait version), on the docs page "Copilot Studio, Joule and Krusgraph", and `bps-business-flow.svg` and
+`mk-business-flow.svg` (and their portrait versions), on the pages about Business Process Solutions and Measure Killer,
+and `business-first-hood.svg`, `business-first-owners.svg` and `business-first-trace.svg` (and their portrait versions),
+on the docs page "Business first",
+embed Microsoft's Fabric icons from the same package,
+`@fabric-msft/svg-icons@12.0.0`: data agent, report, data science, notebook, ontology, OneLake, mirrored database, Copy
+job, semantic model, Power BI, Copilot, lakehouse and Fabric. Their paths are copied unchanged and only scaled evenly, each with
+the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
+experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
+icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
+Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft
+group of companies.
+
+
+### Microsoft Fabric icons in the VIS1 films
+
+The nine films of round VIS1 and their three Swedish versions of round VIS2-SV (`social/films/2026-12-05-vis1-*`,
+drafts) show six of Microsoft's Fabric icons from the
+same package, `@fabric-msft/svg-icons@12.0.0`. The files are stored in `social/films/2026-12-05-vis1-source/icons/`,
+copied byte for byte from the package: `one_lake_48_color.svg`, `lakehouse_64_item.svg`, `pipeline_64_item.svg`,
+`semantic_model_64_item.svg`, `report_64_item.svg` and `ontology_64_item.svg`. They are shown unchanged, only scaled
+evenly, each with the product or item name beside it. Since round LANG2 the voiced films are also shown on the website,
+on the pages `/de`, `/ch` and `/dk`, and since round VIS2-SV the Swedish ones on `/sv`
+(`fabric_backend/static/media/krusgraph-vis1-*`), with the same icons and a note under
+them that the icons are used unchanged for training purposes. Terms: Microsoft Learn, *Microsoft Fabric product,
+experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
+icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
+Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft
+group of companies.
 
 ## The container image
 

@@ -70,7 +70,7 @@ The chips come from `fabric_backend/claims.py` and are derived from `tool_status
 | API for GraphQL | Experimental | updating an existing API in place was tested live (27 and 30 October 2026); creating a new one is unit-tested only |
 | Data agent | Experimental | creating has no recorded live run |
 | SQL views (not on the home grid) | Experimental | `create_views`: creating has no recorded live run |
-| App (Rayfin) | Preview | only the Krusgraph Model item builds it; not among the recorded live runs (docs/RAYFIN-APP.md) |
+| App (Rayfin) | Preview | only the Krusgraph item builds it; not among the recorded live runs (docs/RAYFIN-APP.md) |
 | Krusgraph for Fabric (the Model item) | Preview | a pilot on request; unit tests against test doubles of Fabric; not in docs/LIVE-TEST.md |
 | Run once and Schedule (pipeline) | Preview, Krusgraph for Fabric only | n185; needs `DataPipeline.Execute.All` with admin consent. The hosted connector does not request it |
 | /check drafts (Power BI project, app preview, RDF/XML, evidence report) | Available now | browser tests (n188 and earlier); nothing created in Fabric |

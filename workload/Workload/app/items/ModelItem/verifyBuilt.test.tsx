@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// n229: "Verify what was built" after a Create. The button asks the engine to read back what this Model built
+// n229: "Verify what was built" after a Create. The button asks the engine to read back what this Krusgraph item built
 // (POST /workload/v1/verify); the result says it is a check by rules, lists one line per item with what differs first,
 // shows the SQL on request and then the next steps with one sentence of reason each. Not shown where nothing provides
 // the call or nothing is built.
@@ -21,7 +21,7 @@ const ANSWER: VerifyAnswer = {
   next_steps: [
     { step: "refresh_model", label: "Refresh the model once", who: "builder", why: "In Fabric, open the semantic model and choose Refresh now.", how: "Choose Create again with the semantic model ticked.", item: "shop_model" },
     { step: "pipeline", label: "Build the pipeline (silver, gold, check)", who: "builder", why: "Nothing keeps the silver tables and the gold views up to date yet.", how: "Tick Pipeline under What to build." },
-    { step: "data_product", label: "Register it as a data product", who: "onto", why: "It has items and no owner or contract yet.", how: "Open the Data product page of this Model and set the owner." },
+    { step: "data_product", label: "Register it as a data product", who: "onto", why: "It has items and no owner or contract yet.", how: "Open the Data product page of this Krusgraph item and set the owner." },
   ],
   already_built: [{ step: "report", label: "Create a report on it", name: "shop_model_report" }],
   more: [{ step: "dbt", label: "Download a dbt project draft (a draft)", who: "builder", why: "A draft only: the dbt drafts are frozen.", how: "Not built from this editor." }],

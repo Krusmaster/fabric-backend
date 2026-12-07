@@ -12774,8 +12774,8 @@
    "CREATE OR ALTER VIEW [krusgraph].[vw_orders_ship_to] AS\nSELECT\n    s.[order_id] AS [order_id],\n    s.[customer_id] AS [customer_id],\n    s.[order_date] AS [order_date],\n    s.[ship_to_id] AS [ship_to_id],\n    t.[address_id] AS [addresses_address_id],\n    t.[customer_id] AS [addresses_customer_id]\nFROM [shop].[orders] AS s\n    LEFT JOIN [shop].[addresses] AS t ON s.[ship_to_id] = t.[address_id]"
   ],
   "dsns": [
-   "Driver={ODBC Driver 18 for SQL Server};Server=abc123.datawarehouse.fabric.microsoft.com;Database=demo_lh;Encrypt=yes",
-   "Driver={ODBC Driver 18 for SQL Server};Server=abc123.datawarehouse.fabric.microsoft.com;Database=demo_wh;Encrypt=yes"
+   "Driver={ODBC Driver 18 for SQL Server};Server=abc123.datawarehouse.fabric.microsoft.com;Database=demo_lh;Encrypt=yes;APP=Krusgraph",
+   "Driver={ODBC Driver 18 for SQL Server};Server=abc123.datawarehouse.fabric.microsoft.com;Database=demo_wh;Encrypt=yes;APP=Krusgraph"
   ]
  }
 ]

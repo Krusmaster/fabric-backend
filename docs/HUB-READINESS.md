@@ -10,6 +10,18 @@ registered: the first upload of a `[Publisher].[Workload]` name reserves it in t
 the workload exists only as `Org.Krusgraph` 1.0.877 in the founder's own tenant (uploaded 8 November 2026,
 `docs/WORKLOAD-DEV.md`, Hosted).
 
+**Update, 3 December 2026 (round PV2).** The name is now registered: `Krusgraph.Modeler` 1.0.1987 was uploaded on
+3 December 2026 and is **Active in tenant** in the publishing tenant, shown in the Workload Hub as "Krusgraph (preview)",
+publisher Kruse Consulting AB. `Org.Krusgraph` 1.0.1395 is still active next to it. Finding F9 (an id per request in
+the logs) is in the code since round WB8; see row 2.4. The rest of this page is the n178 snapshot of 9 November; the
+current status per requirement is `docs/PUBLISHING-READINESS.md`.
+
+**Update, 7 December 2026 (round PV3).** The founder reported on 7 December 2026 that the name-registration blocker is
+resolved, that other tenants can now be added to the workload by hand, and that Microsoft's publishing request form was
+submitted (no reference number; stage and contents **Unverified**). None of this is confirmed in writing here. The
+"no `Krusgraph.*` name registered" blocker in the summary below no longer holds; the others do. The ordered list of what
+is left: `docs/PUBLISHING-READINESS.md`, **Next steps to Preview**.
+
 ## How this was researched
 
 - Microsoft's pages were read on learn.microsoft.com on **9 November 2026** (reachable from this environment, as for
@@ -78,7 +90,7 @@ for the terms in its specification (pre-check below).
 | 2.1.4 | Scopes kept to a limit | optional | met | `Item.ReadWrite.All` or per-type `*.ReadWrite.All`; no Execute (`docs/WORKLOAD-DEV.md`, Hosted step 7) |
 | 2.2 | OneLake | required | met (draft) | Attestation: item state in Fabric, outputs are Fabric items, logs outside |
 | 2.3 | Entra Conditional Access | required | **unknown** | Not tested; SDK says CA handling not yet available [S5] (F6) |
-| 2.4 | Monitoring and diagnostic, 30 days, activity id | required | **not met** | Retention is a setting (30–730); no activity id in logs (F9) |
+| 2.4 | Monitoring and diagnostic, 30 days, activity id | required | **not met** | Retention is a setting (30–730), 30 days live still to confirm; an own correlation id per request is logged and shown in the editor since WB8 (F9), not yet seen live, and whether it counts as the activity id is **Unverified** |
 | 2.5 | B2B | optional | unknown | Not tested |
 | 2.6 | BCDR | optional | not met | No written plan |
 | 2.7 | Performance | required | met (draft) | Internal monitoring only; load time not measured |
@@ -119,11 +131,11 @@ How "required" is meant for 6.2–6.5: the template pre-ticks "Not Supported" fo
 labels [H1], so the requirement is the honest answer in the attestation, not the feature. Microsoft's reviewers decide;
 lineage is the one most likely to be asked about (`docs/WORKLOAD-FEASIBILITY.md`).
 
-### 1c. Item requirements [H3], Krusgraph Model
+### 1c. Item requirements [H3], the Krusgraph item
 
 | # | Requirement | Preview | Status | Evidence / what is missing |
 | --- | --- | --- | --- | --- |
-| 1.1 | Clear item name | required | met | "Krusgraph Model" (`translations.json`) |
+| 1.1 | Clear item name | required | met | "Krusgraph" (`translations.json`) |
 | 1.2 | Clear icon | required | met (file) | `ModelItem_Icon.png` 48×48; Fabric's container/interior style manual |
 | 1.2.1 | Distinct active icon | required | met (n175) | `activeIcon` is `ModelItem_Icon_Active.png`, the mark on the cream tile (F4) |
 | 1.3 / 1.4 | Title and subtitle in the create menu | required | met | Card title equals the display name |
@@ -205,7 +217,7 @@ node --no-deprecation validator/index.js --workload-name "Krusgraph.Modeler" --w
 1. Chrome opens; **sign in to Fabric with the test tenant's account** (the profile is kept in `browser-data/`, so
    later runs reuse it). Check that the Workload Hub shows Krusgraph.
 2. Answer the manual tests in the terminal (value to customers, publisher name, Entra app, `Fabric.Extend`, redirect,
-   multitasking, both domains, workspace actions, the UX tests on an open Krusgraph Model). Have a Model with a review
+   multitasking, both domains, workspace actions, the UX tests on an open Krusgraph item). Have a Model with a review
    open in a workspace.
 3. Read `Results/Krusgraph.Modeler/Preview/<id>/Reports/ValidationReport.md`; fix, then run again (passed tests are
    skipped by default).
@@ -247,7 +259,7 @@ claim table's.
 | F6 | Workload | Conditional Access: when the on-behalf-of exchange returns `interaction_required` or a claims challenge, show it in the editor with the next step, and test with a CA policy in the founder's tenant. |
 | F7 | Workload | Hub texts (`translations.json`): the description still says semantic models, reports and pipelines "come later"; say what n174 builds, and keep the card and the create subtitle in step. |
 | F8 | Workload, Engine | Lineage: ask Microsoft how a workload item appears in Fabric's lineage view; until then show the source lakehouse and the built items' ids in the item, and say "not supported" in the attestation. |
-| F9 | Workload, Engine | Activity id: log Fabric's request/activity id (or our own per-call id shown in the editor's error bar) with every engine call, so a support case maps to a log line within the 30-day retention. |
+| F9 | Workload, Engine | Activity id: log Fabric's request/activity id (or our own per-call id shown in the editor's error bar) with every engine call, so a support case maps to a log line within the 30-day retention. *In code since WB8 (23 November 2026): a correlation id per request, shown as Reference for support; not yet seen live.* |
 | F10 | Workload | Decide `supportedInDatahubL1` for a non-data item (starter kit value `true`) and `itemJobTypes` (`storeData`, `others`, unused). |
 | F11 | Workload, Tests | Measure the editor's load in the Fabric frame (under 3 s [H7]): a Playwright timing of the built editor from `workload.krusgraph.com` in CI, and the bundle size. |
 | F12 | Docs and submission | A security and privacy review by someone other than the author (scope, date, findings, fixes) to cite in the attestation's Security general and Privacy sections. |

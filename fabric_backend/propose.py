@@ -472,6 +472,11 @@ class Profile:
         linked = {(r.source, c.lower()) for r in rels for c in r.source_cols}
         taken = {(x["source"], c.lower()) for x in proposed_by_others for c in x.get("source_cols", [])}
         amb = {(a["table"], a["column"].lower()): a for a in ambiguous}
+        from . import multi_schema                                  # MLA: R6 never links across two schemas of one plan
+        across = multi_schema.is_multi(schema.schema)
+
+        def apart(a: str, b: str) -> bool:
+            return across and not multi_schema.same_part(schema.schema, a, b)
 
         def targets_for(table: str, column: str, only: list[str] | None = None, same_name: bool = False) -> list[tuple[int, str, str]]:
             cls = type_class(types[table][column])
@@ -480,6 +485,8 @@ class Profile:
                 if only is not None and b not in only:
                     continue
                 if b == table and k.lower() == column.lower():
+                    continue
+                if apart(table, b):
                     continue
                 if table in self.pack_tables and b in self.pack_tables:
                     continue                                        # between two pack tables the pack decides, not the rows
@@ -499,7 +506,8 @@ class Profile:
         def targets_any(table: str, column: str) -> list[tuple[str, str]]:
             """Every single-column key a text or whole-number column could be compared with once both are text."""
             return [(b, k) for b, k in single.items()
-                    if not (b == table and k.lower() == column.lower()) and type_class(types[b][k]) in ("integer", "string")
+                    if not (b == table and k.lower() == column.lower()) and not apart(table, b)
+                    and type_class(types[b][k]) in ("integer", "string")
                     and not (table in self.pack_tables and b in self.pack_tables) and not (b in with_client and not clients.get(table))]
 
         # the columns, in the order the names rank them

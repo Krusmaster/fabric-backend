@@ -1,4 +1,4 @@
-"""Round n184: Microsoft's Fabric item icons on the Krusgraph Model editor's output cards.
+"""Round n184: Microsoft's Fabric item icons on the Krusgraph editor's output cards.
 
 The icons come only from the npm package @fabric-msft/svg-icons at the pinned version, which Microsoft Learn's
 "Microsoft Fabric product, experience, and item icons" offers for Fabric platform extension development; webpack copies

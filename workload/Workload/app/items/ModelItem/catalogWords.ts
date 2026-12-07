@@ -31,7 +31,7 @@ export interface CatalogDiffRow {
   item_id?: string;
   /** WB11: the item's Fabric type (Lakehouse, Notebook, GraphQLApi, ...), for its icon and its word */
   type?: string | null;
-  /** W3: the Krusgraph Model item itself (its own description) */
+  /** W3: the Krusgraph item itself (its own description) */
   model_item?: boolean;
   /** "description", "tags", or for an optional row what would be written ("description and tags") */
   field: string;
@@ -165,7 +165,7 @@ export function personValue(p: OwnerPerson): string {
 
 /**
  * WB10 (Gustav's live test, 18 Nov 2026): the field showed 'demo_lh_api9', an API for GraphQL item's name. The owner
- * is a person or group: a value that names an item (an output this Model built) is refused, and where the workspace's
+ * is a person or group: a value that names an item (an output this Krusgraph item built) is refused, and where the workspace's
  * people are known, so is anything that is not one of them or the signed-in person (Me). The engine checks the same
  * (catalog_publish/owner.py). Empty: no owner, which is allowed. Returns the sentence that says why not, or "".
  */
@@ -206,7 +206,7 @@ export function gateSummary(a: CatalogAnswer): string {
   const tags = rows.filter((r) => r.field === "tags").length;
   if (!rows.length) return "";
   const parts = [desc ? `${desc} description${desc === 1 ? "" : "s"}` : "", tags ? `tags on ${tags} item${tags === 1 ? "" : "s"}` : ""].filter(Boolean);
-  return `As you: ${parts.join(" and ")}, ${rows.some((r) => r.model_item) ? "this Krusgraph Model item's own description included, " : ""}` +
+  return `As you: ${parts.join(" and ")}, ${rows.some((r) => r.model_item) ? "this Krusgraph item's own description included, " : ""}` +
     "each shown below with what is there now and what would be there.";
 }
 

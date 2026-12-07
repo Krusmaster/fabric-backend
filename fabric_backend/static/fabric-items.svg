@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 855" width="1600" height="855" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="What Krusgraph builds in Fabric, and the gaps it fills. On the left, where the tables come from, not Krusgraph: Business Process Solutions for SAP, mirroring, a designed route from Monitor ERP, your own pipelines. In the middle, Krusgraph's one checked plan: keys and links proposed by rule, counted on your rows, each accepted or rejected by a person. From the plan, three groups of Fabric items. Clean data: silver notebook, gold views, pipeline and drift monitor, created live on synthetic data; T-SQL views, experimental. Meaning: semantic model and ontology, created live on synthetic data; catalog entries, experimental. Use: Power BI report and API for GraphQL, created live on synthetic data; data agent, experimental; App, preview in Krusgraph for Fabric only. On the right, where it is used: Power BI; Microsoft 365 Copilot and Copilot Studio agents, not yet tried; Joule through Copilot Studio, not verified; Measure Killer, not yet run; your own apps. The gaps Krusgraph fills: A, how the landed tables relate, checked on the rows; B, one plan for every item, so the model, the ontology and the agent agree; C, a record of every decision as a file in your own repository.">
+<title>What Krusgraph builds in Fabric, and the gaps it fills</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="855" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="32" font-weight="700" fill="#242424" text-anchor="start">What Krusgraph builds in Fabric, and the gaps it fills</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or SAP</text>
+<rect x="48" y="150" width="250" height="324" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="150" width="8" height="324" rx="3" fill="#424242"/>
+<text x="72" y="190" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Where the tables</text>
+<text x="72" y="216" font-size="20" font-weight="700" fill="#242424" text-anchor="start">come from</text>
+<text x="72" y="242" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Not Krusgraph's part:</text>
+<text x="72" y="262" font-size="15" font-weight="700" fill="#424242" text-anchor="start">these land the tables</text>
+<line x1="72" y1="286" x2="86" y2="286" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="96" y="292" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Business Process</text>
+<text x="96" y="313" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Solutions, for SAP</text>
+<line x1="72" y1="340" x2="86" y2="340" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="96" y="346" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Mirroring</text>
+<line x1="72" y1="373" x2="86" y2="373" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="96" y="379" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A route from Monitor ERP</text>
+<text x="96" y="400" font-size="16" font-weight="400" fill="#424242" text-anchor="start">(designed)</text>
+<line x1="72" y1="427" x2="86" y2="427" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="96" y="433" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Your own pipelines</text>
+<rect x="352" y="150" width="240" height="251" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="352" y="150" width="8" height="251" rx="3" fill="#117865"/>
+<line x1="396.0" y1="176.7" x2="383.0" y2="198.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="396.0" y1="176.7" x2="409.0" y2="198.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="383.0" y1="198.4" x2="409.0" y2="198.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="396.0" cy="176.7" r="8" fill="#F2735C"/>
+<circle cx="383.0" cy="198.4" r="8" fill="#9DB8A0"/>
+<circle cx="409.0" cy="198.4" r="8" fill="#A99AD8"/>
+<text x="352" y="425" font-size="14" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">Runs with your own sign-in</text>
+<text x="352" y="443" font-size="14" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">and permissions</text>
+<text x="376" y="242" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="376" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">One checked plan</text>
+<text x="376" y="296" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Keys and links proposed</text>
+<text x="376" y="319" font-size="16" font-weight="400" fill="#424242" text-anchor="start">by rule, counted on</text>
+<text x="376" y="342" font-size="16" font-weight="400" fill="#424242" text-anchor="start">your rows, each</text>
+<text x="376" y="365" font-size="16" font-weight="400" fill="#424242" text-anchor="start">accepted or rejected by</text>
+<text x="376" y="388" font-size="16" font-weight="400" fill="#424242" text-anchor="start">a person.</text>
+<text x="646" y="168" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Clean data</text>
+<rect x="646" y="182" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="658" y="207" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Silver notebook</text>
+<rect x="646" y="229" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="658" y="254" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Gold views</text>
+<rect x="646" y="276" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="658" y="301" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Pipeline</text>
+<rect x="646" y="323" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="658" y="348" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Drift monitor</text>
+<rect x="646" y="370" width="196" height="37" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.3" stroke-dasharray="2 4"/>
+<text x="658" y="395" font-size="16" font-weight="400" fill="#242424" text-anchor="start">T-SQL views</text>
+<text x="856" y="168" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Meaning</text>
+<rect x="856" y="182" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="868" y="207" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Semantic model</text>
+<rect x="856" y="229" width="196" height="58" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="868" y="254" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Ontology (Fabric</text>
+<text x="868" y="275" font-size="16" font-weight="700" fill="#242424" text-anchor="start">IQ)</text>
+<rect x="856" y="297" width="196" height="37" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.3" stroke-dasharray="2 4"/>
+<text x="868" y="322" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Catalog entries</text>
+<text x="1066" y="168" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Use</text>
+<rect x="1066" y="182" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="1078" y="207" font-size="16" font-weight="700" fill="#242424" text-anchor="start">Power BI report</text>
+<rect x="1066" y="229" width="196" height="37" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="1078" y="254" font-size="16" font-weight="700" fill="#242424" text-anchor="start">API for GraphQL</text>
+<rect x="1066" y="276" width="196" height="37" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.3" stroke-dasharray="2 4"/>
+<text x="1078" y="301" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Data agent</text>
+<rect x="1066" y="323" width="196" height="37" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.3"/>
+<text x="1078" y="348" font-size="16" font-weight="400" fill="#242424" text-anchor="start">App (preview)</text>
+<rect x="632" y="124" width="644" height="307" rx="10" fill="none" stroke="#117865" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="791" y="94" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Built from the plan, each after a dry run and your yes</text>
+<rect x="1302" y="150" width="250" height="373" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="1302" y="150" width="8" height="373" rx="3" fill="#424242"/>
+<text x="1326" y="190" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Where it is used</text>
+<text x="1326" y="216" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft's, SAP's and</text>
+<text x="1326" y="236" font-size="15" font-weight="700" fill="#424242" text-anchor="start">others' tools</text>
+<line x1="1326" y1="260" x2="1340" y2="260" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="1350" y="266" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Power BI</text>
+<line x1="1326" y1="293" x2="1340" y2="293" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+<text x="1350" y="299" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">Microsoft 365 Copilot and</text>
+<text x="1350" y="320" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">Copilot Studio agents:</text>
+<text x="1350" y="341" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">not yet tried</text>
+<line x1="1326" y1="368" x2="1340" y2="368" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+<text x="1350" y="374" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">Joule, through Copilot</text>
+<text x="1350" y="395" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">Studio: not verified</text>
+<line x1="1326" y1="422" x2="1340" y2="422" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+<text x="1350" y="428" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">Measure Killer: not yet</text>
+<text x="1350" y="449" font-size="16" font-weight="400" fill="#8A6A00" text-anchor="start">run</text>
+<line x1="1326" y1="476" x2="1340" y2="476" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="1350" y="482" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Your own apps, on the API</text>
+<path d="M306,240 L342,240" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<path d="M600,240 L622,240" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<path d="M1280,240 L1292,240" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<circle cx="325" cy="276" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="325" y="282" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">A</text>
+<circle cx="619" cy="276" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="619" y="282" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">B</text>
+<circle cx="566" cy="435" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="566" y="441" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">C</text>
+<circle cx="325" cy="206" r="14" fill="#242424"/>
+<text x="325" y="212" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<circle cx="619" cy="206" r="14" fill="#242424"/>
+<text x="619" y="212" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<circle cx="766" cy="88" r="14" fill="#242424"/>
+<text x="766" y="94" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<circle cx="1280" cy="206" r="14" fill="#242424"/>
+<text x="1280" y="212" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="48" y="563" font-size="20" font-weight="700" fill="#242424" text-anchor="start">The gaps Krusgraph fills</text>
+<circle cx="64" cy="605" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="64" y="611" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">A</text>
+<text x="96" y="611" font-size="17" font-weight="400" fill="#242424" text-anchor="start">How the landed tables relate, checked on the rows, before anything is built on them.</text>
+<circle cx="64" cy="649" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="64" y="655" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">B</text>
+<text x="96" y="655" font-size="17" font-weight="400" fill="#242424" text-anchor="start">One plan for every item, so the model, the ontology and the agent agree on the keys and links.</text>
+<circle cx="64" cy="693" r="16" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="64" y="699" font-size="17" font-weight="700" fill="#8A6A00" text-anchor="middle">C</text>
+<text x="96" y="699" font-size="17" font-weight="400" fill="#242424" text-anchor="start">A record of every decision: the rule, the count and the yes, as a file in your own repository.</text>
+<text x="48" y="747" font-size="19" font-weight="700" fill="#242424" text-anchor="start">What each item's colour means</text>
+<rect x="48" y="763" width="34" height="24" rx="5" fill="#E3F1EE" stroke="#117865" stroke-width="1.3"/>
+<text x="94" y="781" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Created live in Fabric on synthetic data</text>
+<rect x="494" y="763" width="34" height="24" rx="5" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.3" stroke-dasharray="2 4"/>
+<text x="540" y="781" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Experimental: unit-tested, not fully run live</text>
+<rect x="985" y="763" width="34" height="24" rx="5" fill="#EBEBEB" stroke="#424242" stroke-width="1.3"/>
+<text x="1031" y="781" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Preview, in Krusgraph for Fabric only</text>
+<circle cx="500" cy="805" r="12" fill="#242424"/>
+<text x="500" y="810" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="520" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Steps in the flow, as numbered in the text under it</text>
+<circle cx="1000" cy="805" r="12" fill="#FBF5D9" stroke="#8A6A00" stroke-width="2"/>
+<text x="1000" y="810" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="middle">A</text>
+<text x="1020" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A gap Krusgraph fills</text>
+<line x1="48" y1="805" x2="82" y2="805" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+<text x="94" y="811" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Not yet tried with Krusgraph, or not verified</text>
+<text x="1552" y="839" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Microsoft or SAP. No logos are used.</text>
+</svg>

@@ -1,7 +1,7 @@
 """Round n209, item 1: the dry run predicts what Create does.
 
 The founder's live tests of 10 November 2026: the dry run showed red "already exists ... not built by this Krusgraph
-Model" for items another Krusgraph Model item had built from the same plan, and Create then said "already built from
+Model" for items another Krusgraph item had built from the same plan, and Create then said "already built from
 this plan by an earlier Create"; and the dry run said 6 items "would be updated" while Create on the same plan said
 "already built ... nothing was written again". Now both ask one decision function (workload_api.existing_decision) and
 every card carries its `decision` (workload_api.decision_of): skip (already built from this plan, will be skipped), choose
@@ -78,17 +78,17 @@ def test_after_a_create_the_dry_run_and_a_second_create_both_skip_everything_and
 
 
 def test_items_another_krusgraph_model_built_from_the_same_plan_are_skipped_not_red(make):
-    """Another Krusgraph Model item in the workspace built the same outputs from the same plan: this Model's
+    """Another Krusgraph item in the workspace built the same outputs from the same plan: this Krusgraph item's
     outputs.json does not list them, their description carries the plan's marker. Skipped in both, never refused."""
     client, fake, priv = make(Defined())
     rv = _review(client, priv)
     _create(client, priv, rv, fake)                                # the other Model's Create
-    dry = _dry(client, priv, rv, created=[])                       # this Model: nothing in its outputs.json
+    dry = _dry(client, priv, rv, created=[])                       # this Krusgraph item: nothing in its outputs.json
     fake.calls.clear()
     create, _ = _create(client, priv, rv, fake, created=[])
     for kind in dry:
         assert dry[kind]["decision"]["action"] == create[kind]["decision"]["action"] == "skip", (kind, dry[kind], create[kind])
-        assert "not built by this Krusgraph Model" not in str(dry[kind])
+        assert "not built by this Krusgraph item" not in str(dry[kind])
     assert not [c for c in _writes(fake) if "/jobs/" not in c[1]], _writes(fake)
 
 

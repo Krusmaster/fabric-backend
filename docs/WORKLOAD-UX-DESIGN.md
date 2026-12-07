@@ -1,6 +1,6 @@
 # The Model item in Fabric: a shorter flow (design, D1)
 
-Round D1, 12 November 2026. A design only: no product code changes here. It covers the Krusgraph Model item's editor
+Round D1, 12 November 2026. A design only: no product code changes here. It covers the Krusgraph item's editor
 (`workload/Workload/app/items/ModelItem/`). The clickable mockups are in `docs/design/workload-flow/` (start with
 `index.html`). n225 is changing the editor now (the Data product page, Open in Fabric for the ontology, the App card's
 words, the editor on a phone). Nothing here changes that work. Section 10 says which changes wait until n225 releases.

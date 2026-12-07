@@ -1,7 +1,7 @@
 # A catalog of classic data products, and what the packs cover of it
 
 Round DP1, 21 November 2026. Design, data and a gap report; no matcher for unknown tables yet, no change to the site,
-the tools or the Krusgraph Model item, and no call to Fabric.
+the tools or the Krusgraph item, and no call to Fabric.
 
 **What this rests on.** The catalog is written from general data-modelling knowledge (facts and dimensions, grain,
 business keys). The mapping of the packs' tables to it rests on the packs, and the packs rest on public documentation

@@ -1,5 +1,22 @@
 # Krusgraph finds the keys and relationships of your Microsoft Fabric tables and checks them against the rows; this repository is the Krusgraph source
 
+**At a glance** (for people and agents arriving from a search)
+
+- **What it is**: an MCP server for Microsoft Fabric. It reads the tables of a lakehouse, warehouse or SQL database,
+  proposes keys and relationships by fixed rules (each with the rule behind it), checks them against the rows, and from
+  that checked plan builds Fabric items: an API for GraphQL, a Power BI semantic model and report, a Fabric IQ ontology,
+  silver and gold notebooks with a pipeline, and a data agent. Creating tools answer with a dry run first and change
+  Fabric only with `dry_run=false`. Independent; not affiliated with Microsoft.
+- **Who it is for**: data engineers, BI developers and analysts whose data is in Microsoft Fabric (SAP tables
+  included), and the AI assistants they work with.
+- **How to connect**: add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
+  Code, Cursor or another MCP client, then sign in with your Microsoft work account; every call runs with your own
+  Fabric permissions. Start with the `start` tool, or say "start Krusgraph". No Fabric at hand:
+  [krusgraph.com/check](https://krusgraph.com/check) runs in the browser.
+<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->
+- **Status of the default tools**: Tested end to end: `plan_backend`, `validate_plan`, `review_plan`, `lineage`, `describe_backend`, `query_graphql`; Tested end to end as a dry run: `create_data_agent`; Tested end to end as an update in place: `create_backend`; Tried live: `start`, `create_pipeline`, `create_semantic_model`, `create_report`, `create_ontology`, `verify_build`; Experimental: `requirements_draft`, `publish_catalog`.
+<!-- glance-status:end -->
+
 The package is called `fabric-backend`: the engine, the MCP server, the website and the deployment of [Krusgraph](https://krusgraph.com), open source under the MIT licence.
 
 **See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.**
@@ -98,7 +115,7 @@ The agent can then say *"give me a GraphQL API over orders, customers and produc
 
 ## Remote server (Krusgraph: Claude, VS Code, Cursor and other MCP clients)
 
-Add `https://krusgraph.com/mcp/connect` in Claude under Customize → Connectors → Add → Add custom connector, keep
+Add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
 "Register automatically" selected and sign in with your Microsoft work account; your Entra admin consents once
 (https://krusgraph.com/start has the steps, https://krusgraph.com/docs the details). Why /mcp/connect: on 8 November
 2026 Claude's new connector dialog registers itself as a client, which `https://krusgraph.com/mcp` does not offer
@@ -107,7 +124,9 @@ other MCP clients that register themselves use the same `https://krusgraph.com/m
 the client, then the Microsoft sign-in (https://krusgraph.com/docs#other-mcp-clients; tested on 27 October 2026 with
 VS Code, Cursor and Glama; [docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md)). The first message after
 connecting: `start Krusgraph`, a guided path one step at a time that only reads until you confirm the names after a dry
-run ([docs/START-KRUSGRAPH.md](docs/START-KRUSGRAPH.md)). To run your own:
+run ([docs/START-KRUSGRAPH.md](docs/START-KRUSGRAPH.md)). Every client on one page: open
+https://krusgraph.com/mcp/connect in a browser; for coding agents, [INSTALL.md](INSTALL.md) has a section per agent.
+To run your own:
 
 ```
 docker build -t fabric-backend-server . && docker run -p 8000:8000 \
@@ -538,6 +557,9 @@ What is measured or recorded, and where; no claim beyond what these say.
   of Power BI's documented autodetect rules and dbt-style tests, with its limitations stated:
   [examples/benchmark/README.md](examples/benchmark/README.md); `tests/test_benchmark.py` checks that a new run gives the
   same table. Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
+- **What drives a Fabric capacity's cost**, in five steps for a capacity admin (Cost Management, the Capacity Metrics
+  app, Query Insights, common causes, pause or reserve), from Microsoft Learn and not measured by Krusgraph:
+  [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md).
 - **Live test checklist** and the protocol behind every status word, with dates: [docs/LIVE-TEST.md](docs/LIVE-TEST.md).
 - **Status per tool**, rendered from `fabric_backend/tool_status.py`: https://krusgraph.com/docs#test-status.
 - **What is still missing** for the sales deck, the Marketplace listing and the connector application, and who takes it:
@@ -548,6 +570,16 @@ What is measured or recorded, and where; no claim beyond what these say.
   ISO 27001 or SOC 2 certification. The licences of every dependency, generated from the pins:
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Related MCP servers and Krusgraph's place beside Microsoft's:
   [docs/ECOSYSTEM-WATCHLIST.md](docs/ECOSYSTEM-WATCHLIST.md), [docs/COMPANION-MCP.md](docs/COMPANION-MCP.md).
+- **Who reads a SQL endpoint** (`cost_sweep`, behind `KRUSGRAPH_SWEEP=1`, off by default): Query Insights per login and
+  program, background load with no users flagged by a fixed rule, what it cannot see, no money stated; unit tests only:
+  [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md), "Who reads a SQL endpoint". Without a source (round SW3) it reads the
+  workspace's schedules, runs and refreshes: schedules that run for nothing downstream, models refreshed with no use it
+  can see, names like a test or a copy, and three tips from the runs; "What runs in a workspace for no use". Since round
+  SW4 that is one list ranked by evidence class, with who queries the workspace's SQL endpoints, idle eventhouses, hours
+  with no activity, default models to check and duplicates: [docs/COST-SWEEP.md](docs/COST-SWEEP.md). Round SW5 adds
+  `sweep_apply` (behind its own `KRUSGRAPH_SWEEP_APPLY=1`, off by default): a schedule or a model's scheduled refresh that
+  `cost_sweep` found is switched off after a dry run and a yes per item, with a receipt, and `switch_on` puts the
+  previous schedule back; it never deletes anything and needs a permission the hosted app does not have yet.
 
 ## Status
 
@@ -698,11 +730,19 @@ nothing Lovable-specific is generated.
 
 What comes next. Each item is planned: none is built or promised for a date.
 
-- **Create in the background, in use** (planned): Krusgraph for Fabric's Create running in the background for pilot users.
+- **Create in the background, in use** (planned): Krusgraph for Fabric's Create running in the background for organisations in the public preview.
 - **A data product page** (planned): one page per checked plan with its tables, keys, relationships and checks.
 - **Health over time** (planned): the checks run again on a schedule and shown as a history.
 - **Mirrored sources, including SAP via SAP Datasphere** (planned): mirrored databases read end to end, SAP tables
   through SAP Datasphere among them.
+- **Portability: no lock-in to one platform** (planned): a direction, not built yet. A library with a command line,
+  and no new MCP tools, that writes a data product description in the Open Data Product Standard (ODPS) on top of the ODCS
+  data contract, and an Apache Ossie ontology carrying each key's and link's rule and the counted rows; from there,
+  Apache Ossie's converters write OWL, SHACL and LinkML. Later, only after a separate decision: exports or shares created
+  with the signed-in user's own permissions. For someone who wants to be able to leave Fabric, someone who shares data
+  with another organisation, and someone who wants to avoid lock-in. What exists today: the Ossie export and import
+  ([docs/OSSIE.md](docs/OSSIE.md)), `ontology_draft` (OWL in Turtle), the ODCS contract
+  ([docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md)), `dbt_schema`, `export_item_definitions` and the API for GraphQL.
 - **Microsoft Marketplace offer** (planned): a paid team plan through Microsoft Marketplace; no price yet
   ([krusgraph.com/pricing](https://krusgraph.com/pricing)).
 

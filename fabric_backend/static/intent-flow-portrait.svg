@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 2267" width="620" height="2267" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Intent-driven design, left to right. 1: the intent, a KPI in plain words, such as revenue per customer and month. 2: Krusgraph matches it to data by rules: answerable, answerable with a trap, missing data, or unclear; built for SAP order-to-cash and tested on synthetic data. 3: bring in what is missing with Fabric's own tools: the missing table and field are named, which is built; setting up the route is planned, on the roadmap. 4: plan, check, build after your yes: gold views, semantic model, report and data agent, each tagged with its request id; created live on synthetic data, the data agent experimental. 5: the answer, the data agent in Microsoft 365 Copilot, not yet tested end to end. Connecting to source systems is on the roadmap, not built.">
+<title>Intent-driven design: from a KPI request to what the end user needs</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="620" height="2267" fill="#F5F5F5"/>
+<text x="28" y="54" font-size="30" font-weight="700" fill="#242424" text-anchor="start">Intent-driven design</text>
+<text x="28" y="90" font-size="30" font-weight="700" fill="#242424" text-anchor="start">from a KPI request</text>
+<text x="28" y="122" font-size="17" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram</text>
+<text x="28" y="146" font-size="17" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">from Microsoft or SAP</text>
+<rect x="28" y="186" width="564" height="179" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="186" width="8" height="179" rx="3" fill="#616161"/>
+<circle cx="70" cy="218" r="14" fill="#616161"/><text x="70" y="224" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="98" y="225" font-size="19" font-weight="700" fill="#242424" text-anchor="start">The intent</text>
+<text x="98" y="251" font-size="15" font-weight="700" fill="#616161" text-anchor="start">A KPI in plain words</text>
+<text x="98" y="285" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Revenue per customer and month. Late deliveries</text>
+<text x="98" y="308" font-size="16" font-weight="400" fill="#424242" text-anchor="start">per customer. Collected wherever the business</text>
+<text x="98" y="331" font-size="16" font-weight="400" fill="#424242" text-anchor="start">works.</text>
+<path d="M70,369 L70,395" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="28" y="401" width="564" height="243" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="401" width="8" height="243" rx="3" fill="#117865"/>
+<circle cx="70" cy="433" r="14" fill="#117865"/><text x="70" y="439" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="98" y="440" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Match it to data</text>
+<text x="98" y="466" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Krusgraph, by rules</text>
+<text x="98" y="500" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Each request comes back answerable, answerable</text>
+<text x="98" y="523" font-size="16" font-weight="400" fill="#424242" text-anchor="start">with a trap, missing data, or unclear, with the</text>
+<text x="98" y="546" font-size="16" font-weight="400" fill="#424242" text-anchor="start">reason.</text>
+<rect x="98" y="563" width="474" height="54" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="108" y="587" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Built for SAP order-to-cash; tested on</text>
+<text x="108" y="607" font-size="14" font-weight="700" fill="#242424" text-anchor="start">synthetic data</text>
+<path d="M70,648 L70,674" fill="none" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<rect x="28" y="680" width="564" height="267" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="680" width="8" height="267" rx="3" fill="#8A6A00"/>
+<circle cx="70" cy="712" r="14" fill="#8A6A00"/><text x="70" y="718" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="98" y="719" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Bring in what is missing</text>
+<text x="98" y="745" font-size="15" font-weight="700" fill="#8A6A00" text-anchor="start">With Fabric's own tools</text>
+<text x="98" y="779" font-size="16" font-weight="400" fill="#424242" text-anchor="start">The missing table and field are named. The route</text>
+<text x="98" y="802" font-size="16" font-weight="400" fill="#424242" text-anchor="start">in: mirroring, a Copy job, a notebook or file</text>
+<text x="98" y="825" font-size="16" font-weight="400" fill="#424242" text-anchor="start">exports.</text>
+<rect x="98" y="842" width="474" height="34" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="108" y="866" font-size="14" font-weight="400" fill="#117865" text-anchor="start">Naming the missing table and field: built</text>
+<rect x="98" y="886" width="474" height="34" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="108" y="910" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Setting up the route: planned, on the roadmap</text>
+<path d="M70,951 L70,977" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="28" y="983" width="564" height="267" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="983" width="8" height="267" rx="3" fill="#117865"/>
+<circle cx="70" cy="1015" r="14" fill="#117865"/><text x="70" y="1021" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="98" y="1022" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Plan, check, build</text>
+<text x="98" y="1048" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Krusgraph, after your yes</text>
+<text x="98" y="1082" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Keys and links counted on the rows. Gold views,</text>
+<text x="98" y="1105" font-size="16" font-weight="400" fill="#424242" text-anchor="start">semantic model, report and data agent, each</text>
+<text x="98" y="1128" font-size="16" font-weight="400" fill="#424242" text-anchor="start">tagged with its request id.</text>
+<rect x="98" y="1145" width="474" height="34" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="108" y="1169" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Created live on synthetic data</text>
+<rect x="98" y="1189" width="474" height="34" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="108" y="1213" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Data agent: experimental</text>
+<path d="M70,1254 L70,1280" fill="none" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<rect x="28" y="1286" width="564" height="200" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="28" y="1286" width="8" height="200" rx="3" fill="#424242"/>
+<circle cx="70" cy="1318" r="14" fill="#424242"/><text x="70" y="1324" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="98" y="1325" font-size="19" font-weight="700" fill="#242424" text-anchor="start">The answer</text>
+<text x="98" y="1351" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Where the business asks</text>
+<text x="98" y="1385" font-size="16" font-weight="400" fill="#424242" text-anchor="start">The data agent in Microsoft 365 Copilot,</text>
+<text x="98" y="1408" font-size="16" font-weight="400" fill="#424242" text-anchor="start">published as Microsoft Learn documents.</text>
+<rect x="98" y="1425" width="474" height="34" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="108" y="1449" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Not yet tested end to end</text>
+<rect x="28" y="1512" width="564" height="93" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="46" y="1542" font-size="16" font-weight="400" fill="#242424" text-anchor="start">The gap Krusgraph fills: from a request in plain</text>
+<text x="46" y="1565" font-size="16" font-weight="400" fill="#242424" text-anchor="start">words to the exact tables, fields and joins it</text>
+<text x="46" y="1588" font-size="16" font-weight="400" fill="#242424" text-anchor="start">needs, with what is missing named.</text>
+<rect x="28" y="1619" width="564" height="70" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="46" y="1649" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Every item keeps the id of the request it answers,</text>
+<text x="46" y="1672" font-size="16" font-weight="400" fill="#242424" text-anchor="start">so you can see why it exists.</text>
+<rect x="28" y="1703" width="564" height="93" rx="8" fill="#FFFFFF" stroke="#117865" stroke-width="1.2"/>
+<text x="46" y="1733" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Intent first: the business says what it wants to</text>
+<text x="46" y="1756" font-size="16" font-weight="400" fill="#242424" text-anchor="start">know. Krusgraph works back to the data, and</text>
+<text x="46" y="1779" font-size="16" font-weight="400" fill="#242424" text-anchor="start">forward to what the end user needs.</text>
+<rect x="28" y="1810" width="564" height="139" rx="8" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="46" y="1840" font-size="16" font-weight="400" fill="#242424" text-anchor="start">On the roadmap, planned and not built: Krusgraph</text>
+<text x="46" y="1863" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Connect, setting up the route from your source</text>
+<text x="46" y="1886" font-size="16" font-weight="400" fill="#242424" text-anchor="start">systems into Fabric with Fabric's own tools. No</text>
+<text x="46" y="1909" font-size="16" font-weight="400" fill="#242424" text-anchor="start">date is set. Today Krusgraph reads tables once</text>
+<text x="46" y="1932" font-size="16" font-weight="400" fill="#242424" text-anchor="start">they have landed in Fabric.</text>
+<text x="28" y="1989" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Whose part is each step,</text>
+<text x="28" y="2013" font-size="19" font-weight="700" fill="#242424" text-anchor="start">and what is tried?</text>
+<line x1="28" y1="2045" x2="92" y2="2045" stroke="#616161" stroke-width="2.5" stroke-linecap="round"/>
+<text x="106" y="2051" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Yours: your requests and your people</text>
+<line x1="28" y1="2075" x2="92" y2="2075" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="106" y="2081" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's part</text>
+<line x1="28" y1="2105" x2="92" y2="2105" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="106" y="2111" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Microsoft's and SAP's tools, as their</text>
+<text x="106" y="2133" font-size="16" font-weight="400" fill="#424242" text-anchor="start">documentation describes them</text>
+<line x1="28" y1="2157" x2="92" y2="2157" stroke="#8A6A00" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="106" y="2163" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Not integrated, not yet tried, or only an</text>
+<text x="106" y="2185" font-size="16" font-weight="400" fill="#424242" text-anchor="start">idea</text>
+<text x="28" y="2229" font-size="13" font-weight="400" fill="#616161" text-anchor="start">Krusgraph is independent. Not affiliated with Microsoft</text>
+<text x="28" y="2247" font-size="13" font-weight="400" fill="#616161" text-anchor="start">or SAP. No logos are used.</text>
+</svg>

@@ -1,5 +1,5 @@
 """Round n216: one look for the mascots, the glossy 3D figures of the overview film, on the product cards, the Fabric
-workload's page and the Krusgraph Model editor; and the Claude card says exactly which MCP clients sign in today."""
+workload's page and the Krusgraph editor; and the Claude card says exactly which MCP clients sign in today."""
 from __future__ import annotations
 
 import re

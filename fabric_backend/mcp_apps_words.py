@@ -121,8 +121,8 @@ def plain(text: str) -> str:
 _PHRASES = (
     (re.compile(r"[;,]\s*verify_build for this item alone reads it"), ". Check this item on its own to read it"),
     (re.compile(r"\bverify_build for this item alone reads it"), "Check this item on its own to read it"),
-    (re.compile(r"\brun verify_build from the Krusgraph Model that built it, or give the keys \(keys=\)"),
-     "check it again from the Krusgraph Model that built it, or give the keys"),
+    (re.compile(r"\brun verify_build from the Krusgraph item that built it, or give the keys \(keys=\)"),
+     "check it again from the Krusgraph item that built it, or give the keys"),
 )
 
 # A tool's name in plain words, where an answer's own sentence names one. VF1: every tool in TOOLS_NAMED has one.

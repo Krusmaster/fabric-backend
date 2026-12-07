@@ -54,8 +54,8 @@ PAGES = {
                   "Bring one number your team cannot agree on: a first assessment says what it would take, a {{PRODUCT}} pilot explains the number with the counts behind it and leaves a reviewed model. Kruse Consulting AB; not affiliated with Microsoft.", "partners"),
     "/partners/workspace": ("workspace.html", "A sample pilot — {{PRODUCT}}",
                             "A sample {{PRODUCT}} pilot on a synthetic shop schema: Connect, Explore, Review, Build. No customer workspace is connected.", "partners"),
-    "/pilot/fabric": ("pilot_fabric.html", "Pilot in Microsoft Fabric — {{PRODUCT}}",
-                      "What a pilot organisation's administrator does to use the Krusgraph Model item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
+    "/pilot/fabric": ("pilot_fabric.html", "Krusgraph in Microsoft Fabric — {{PRODUCT}}",
+                      "Krusgraph for Fabric is in public preview. What an organisation's administrator does to use the Krusgraph item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
     "/choose": ("choose.html", "Which Krusgraph should I use? — {{PRODUCT}}",
                 "Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source: who each is for, what it needs, where your data passes, its status and what it lacks today.", "product"),
     "/sap": ("sap.html", "SAP tables: keys and order-to-cash links — {{PRODUCT}}",
@@ -88,6 +88,16 @@ PAGES = {
     # BL30: the regression corpus's scores, read from docs/scores.json at request time (scores_html)
     "/scores": ("scores.html", "Scores on the regression corpus — {{PRODUCT}}",
                 "Keys and links found, missed and wrong on synthetic and public schemas whose true keys and links are known, read from docs/scores.json, with the commit of the numbers.", ""),
+    # LANG1: the first pages in another language than English (German, Swiss Standard German, Danish, Swedish): a short page each
+    # with the voiced "fika" film; in the sitemap, not in the menu (LANG_PAGES below)
+    "/de": ("de.html", "{{PRODUCT}} auf Deutsch: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/ch": ("ch.html", "{{PRODUCT}} für die Schweiz: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/dk": ("dk.html", "{{PRODUCT}} på dansk: en Power BI-rapport ud fra dine Fabric-tabeller",
+            "Du beder om en Power BI-rapport over dine tabeller i Microsoft Fabric. {{PRODUCT}} viser først en prøvekørsel, du tjekker navnene og siger ja. Med film.", ""),
+    "/sv": ("sv.html", "{{PRODUCT}} på svenska: en Power BI-rapport av dina Fabric-tabeller",
+            "Du ber om en Power BI-rapport över dina tabeller i Microsoft Fabric. {{PRODUCT}} visar först en provkörning, du kollar namnen och säger ja. Med film.", ""),
     "/mascots": ("mascots.html", "Mascot review — {{PRODUCT}}",
                  "Review page for the three mascots: every pose and demo state.", ""),
 }
@@ -99,6 +109,19 @@ BEHIND = ("Member of the Microsoft AI Cloud Partner Program", "Based in Uppsala,
 # n58: the date on /terms, changed by hand with the text
 TERMS_UPDATED = "15 November 2026"
 BUILT = ("Built for Microsoft Fabric", "Sign in with Microsoft Entra ID", "Hosted in Azure, Sweden Central")
+
+
+def mcp_base(url: str, suffix: str = "/mcp") -> str:
+    """BF1: the address before the MCP endpoint: MCP_PUBLIC_URL without its trailing path segment(s) `suffix` (by default
+    "/mcp"), so https://krusgraph.com/mcp gives https://krusgraph.com and https://example.com/tools/mcp/ gives
+    https://example.com/tools. Parsed with urllib, never cut at the first "/mcp" in the string: a host such as
+    mcp.example.com starts with those letters too. Query and fragment are dropped."""
+    from urllib.parse import urlsplit, urlunsplit
+    parts = urlsplit(url.strip())
+    path = parts.path.rstrip("/")
+    if path.endswith(suffix):                        # suffix starts with "/", so only a whole segment matches
+        path = path[: len(path) - len(suffix)]
+    return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
 
 
 def _vars() -> dict[str, str]:
@@ -134,13 +157,13 @@ def _vars() -> dict[str, str]:
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
         # the MCP clients the site names as working with the hosted service, and the address for those that register
-        "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": url.split("/mcp")[0] + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
-        "CONNECT_URL_OAUTH": url.split("/mcp")[0] + "/oauth",
+        "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": mcp_base(url) + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
+        "CONNECT_URL_OAUTH": mcp_base(url) + "/oauth",
         # n169: the address Claude's connector dialog takes. Live on 8 November 2026: Claude's new custom-connector dialog
         # registers itself as an OAuth client, which /mcp does not offer ("Automatic client registration isn't supported"),
         # so with client registration on Claude uses /mcp/connect with "Register automatically"; /mcp keeps working for
         # connectors added before.
-        "CLAUDE_URL": (url.split("/mcp")[0] + "/mcp/connect") if _registration_on() else url,
+        "CLAUDE_URL": (mcp_base(url) + "/mcp/connect") if _registration_on() else url,
         "CLAUDE_WHY": CLAUDE_WHY if _registration_on() else "",
         "CLAUDE_PATH": CLAUDE_PATH,                                       # CN1: the menu path in Claude, one source (start_guide.py)
         # n146: one instruction for Claude Code on every page that gives one (llms.txt, and {{CLAUDE_CODE_CONNECT}} for /docs)
@@ -160,9 +183,17 @@ def _vars() -> dict[str, str]:
         **{f"STATUS_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         **{f"SHORT_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         # the sources with their status, as the hub and the docs' "Why" section give it (tool_status.SOURCES)
+        # DOCS2: the tools the hosted server's tools/list holds by default (tool_listing.DEFAULT, SM4), for the tool table
+        "DEFAULT_TOOL_COUNT": str(len(_default_tools())), "DEFAULT_TOOLS": ", ".join(f"`{n}`" for n in _default_tools()),
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _default_tools() -> tuple[str, ...]:
+    """DOCS2: the default tools/list of the hosted server (SM4); the others answer when called by name."""
+    from .tool_listing import default_names
+    return default_names()
 
 
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
@@ -177,7 +208,7 @@ def _claude_code_connect(low: str, url: str, domain: str) -> str:
     from .tool_status import CLIENTS
     c = next(c for c in CLIENTS if c.name == "Claude Code")
     if _registration_on():
-        connect = url.split("/mcp")[0] + "/mcp/connect"
+        connect = mcp_base(url) + "/mcp/connect"
         return (f"`claude mcp add --transport http {low} {connect}`: Claude Code registers itself at /mcp/connect and signs in "
                 f"with Microsoft. {c.status} (not tried yet).")
     return (f"`claude mcp add --transport http {low} {url}` takes the URL, but Claude Code's local sign-in redirect is not "
@@ -522,6 +553,125 @@ def film_html(heading: bool = True, hero: bool = False) -> str:
     return f'<div class="film film-docs" id="film">\n  {video}\n</div>'
 
 
+# LANG1: the pages in German (/de), Swiss Standard German (/ch, no sharp s), Danish (/dk) and Swedish (/sv). Each has the voiced 9:16
+# "fika" film of its language (static/media/krusgraph-fika-<key>.mp4, a poster and captions in the page's language, the
+# spoken sentences of the film's script). The menu, the footer and the pages they link to stay English and are marked
+# lang="en"; <html lang> is the page's own, and the pages and the English home page name each other as hreflang
+# alternates. Path: (BCP 47 language, media key, captions file's language, captions label, skip link, the <video>'s
+# name, the fallback sentence and its link).
+LANG_PAGES = {
+    "/de": ("de", "de", "de", "Deutsch", "Zum Inhalt springen",
+            "Kaffeepause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/ch": ("de-CH", "ch", "de", "Deutsch", "Zum Inhalt springen",
+            "Kafipause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/dk": ("da", "dk", "da", "Dansk", "Spring til indhold",
+            "Kaffepause: en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+            "Din browser kan ikke afspille filmen.", "Hent den som MP4"),
+    "/sv": ("sv", "sv", "sv", "Svenska", "Hoppa till innehållet",
+            "Fika: en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad",
+            "Din webbläsare kan inte spela upp filmen.", "Ladda ner den som MP4"),
+}
+# the small Dannebrog of the Danish film (its script, "The flag": #C8102E with a white cross, 8.5 x 7), drawn, no file
+DANNEBROG_SVG = ('<svg class="lang-flag" width="26" height="21" viewBox="0 0 8.5 7" role="img" aria-label="Dannebrog">'
+                 '<rect width="8.5" height="7" fill="#C8102E"/><rect x="3" width="1" height="7" fill="#fff"/>'
+                 '<rect y="3" width="8.5" height="1" fill="#fff"/></svg>')
+# the Swiss flag for /ch, as small as the Dannebrog: a red square with the white cross in the federal proportions (the
+# cross 20/32 of the side, each arm one sixth longer than it is wide), drawn, no file
+SWISS_FLAG_SVG = ('<svg class="lang-flag" width="21" height="21" viewBox="0 0 32 32" role="img" aria-label="Schweizer Flagge">'
+                  '<rect width="32" height="32" fill="#DA291C"/><rect x="13" y="6" width="6" height="20" fill="#fff"/>'
+                  '<rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>')
+LANG_FLAGS = {"/dk": DANNEBROG_SVG, "/ch": SWISS_FLAG_SVG}
+LANG_STYLE = """<style>
+.lang-hero{padding-bottom:8px}
+.lang-flag{vertical-align:-3px;margin-right:8px;border-radius:2px}
+.lang-film{padding-top:0;padding-bottom:8px;text-align:center}
+.lang-film-frame{margin:0 auto;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.lang-film-frame video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:var(--card-2)}
+.lang-film-frame video:fullscreen{aspect-ratio:auto;object-fit:contain;background:#000}
+.lang-film-note{max-width:560px;margin:10px auto 0}
+.lang-text{max-width:720px}
+.lang-steps{max-width:720px;padding-left:1.3em}
+.lang-steps li{margin:0 0 10px}
+.lang-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.lang-vis{padding-top:8px;padding-bottom:8px}
+.lang-vis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;margin-top:12px}
+.lang-vis-item{max-width:360px;width:100%;margin:0 auto;min-width:0}
+.lang-vis-item h3{margin:14px 0 6px;font-size:1.05rem}
+.lang-vis-item p{margin:0 0 6px}
+.lang-vis-pill{display:inline-block;margin:12px 0 0;padding:2px 10px;border:1px dashed var(--line);border-radius:999px;font-size:.85rem}
+.lang-vis-note{max-width:720px;margin:16px auto 0;text-align:center}
+@media (max-width:820px){.lang-vis-grid{grid-template-columns:minmax(0,1fr)}}
+</style>"""
+
+
+def lang_film_video(path: str) -> str:
+    """The film of a language page: native controls, playsinline, no autoplay, nothing loads before play, a poster, and
+    captions in the page's language on by default (what is said, for a viewer with the sound off)."""
+    lang, key, vtt, label, _skip, name, cannot, download = LANG_PAGES[path]
+    mp4 = f"/static/media/krusgraph-fika-{key}.mp4"
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="/static/media/krusgraph-fika-{key}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{mp4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="/static/media/krusgraph-fika-{key}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{mp4}">{download}</a>.</p>\n'
+            f'    </video>')
+
+
+# LANG2: the three voiced VIS1 films (social/films/2026-12-05-vis1-*, round VIS1) on /de, /ch and /dk (and /sv), after the fika
+# film: vision (from the question to the receipt), why (where reports go wrong) and open (not tied to one platform, a
+# direction: planned, not built). Copies in static/media/krusgraph-vis1-<film>-<key>.mp4 (re-encoded with the index at
+# the front), a poster from the film's cover and the film's own captions. VIS2-SV: the Swedish versions
+# (social/films/2026-12-05-vis1-*-sv) on /sv in the same way.
+# Film: the <video>'s name per page language. The headings and sentences are in the templates, from each film's manus.md.
+LANG_VIS_FILMS = ("vision", "why", "open")
+LANG_VIS_NAMES = {
+    "de": {"vision": "Vision: vom Bericht zum Beleg", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "ch": {"vision": "Vision: vom Bericht zur Quittung", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "dk": {"vision": "Vision: fra rapport til kvittering", "why": "Hvorfor: hvor rapporter går galt",
+           "open": "Åben: ikke bundet til én platform, planlagt, ikke bygget endnu"},
+    "sv": {"vision": "Vision: från rapport till kvitto", "why": "Varför: där rapporter blir fel",
+           "open": "Öppen: inte bunden till en plattform, planerad, inte byggd än"},
+}
+LANG_VIS_SUFFIX = {"de": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "ch": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "dk": ", en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+                   "sv": ", en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad"}
+
+
+def lang_vis_video(path: str, film: str) -> str:
+    """A VIS1 film on a language page: the same element as the fika film (controls, playsinline, preload="none", a
+    poster, captions in the page's language on by default, no autoplay)."""
+    lang, key, vtt, label, _skip, _name, cannot, download = LANG_PAGES[path]
+    base = f"/static/media/krusgraph-vis1-{film}-{key}"
+    name = LANG_VIS_NAMES[key][film] + LANG_VIS_SUFFIX[key]
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="{base}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{base}.mp4" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="{base}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{base}.mp4">{download}</a>.</p>\n'
+            f'    </video>')
+
+
+def lang_vars(path: str) -> dict[str, str]:
+    lv = {"LANG_STYLE": LANG_STYLE, "LANG_FLAG": LANG_FLAGS.get(path, ""),
+          "LANG_FILM": f'<figure class="lang-film-frame">\n    {lang_film_video(path)}\n  </figure>'}
+    if LANG_PAGES[path][1] in LANG_VIS_NAMES:
+        for name, film in (("LANG_VIS_VISION", "vision"), ("LANG_VIS_WHY", "why"), ("LANG_VIS_OPEN", "open")):
+            lv[name] = f'<figure class="lang-film-frame">\n      {lang_vis_video(path, film)}\n    </figure>'
+    return lv
+
+
+def hreflang_links() -> str:
+    """<link rel="alternate" hreflang> for the English home page and the language pages, the same set on each."""
+    origin = site_url()
+    alts = [("en", "/")] + [(v[0], p) for p, v in LANG_PAGES.items()] + [("x-default", "/")]
+    return "\n".join(f'<link rel="alternate" hreflang="{code}" href="{html.escape(origin + p, quote=True)}">' for code, p in alts)
+
+
 # W7: the approved SAP film of /sap (n242: page_templates/sap.html, the files static/media/krusgraph-sap-to-report*),
 # also on the docs' "SAP on Fabric" page, where the founder looked for it (24 November 2026). The <video> is the same
 # element as on /sap (tests/test_w7_docs_sap_film.py compares the two); sap.html keeps its own copy because n242 holds it.
@@ -578,6 +728,90 @@ def shared_film_html() -> str:
             f'  <figcaption class="muted tiny so-film-note">{SHARED_FILM_NOTE}</figcaption>\n'
             '</figure>')
 
+
+# DOC-BPS3 (the founder, 3 December 2026): film A, "Business Process Solutions explained", under the offer on the docs
+# page "Business Process Solutions and Krusgraph". Drawn screens from Microsoft Learn,
+# each tagged as an illustration; Lucy's voice, AI-generated. The ON3 pattern with preload="none" (MF2): only the poster
+# loads before play. The captions are burned in, so the WebVTT track is offered but not on by default.
+BPS_FILM_MP4 = "/static/media/krusgraph-business-process-solutions-explained.mp4"
+BPS_FILM_POSTER = "/static/media/krusgraph-business-process-solutions-explained-poster.webp"
+BPS_FILM_VTT = "/static/media/krusgraph-business-process-solutions-explained.en.vtt"
+BPS_FILM_LABEL = "Business Process Solutions explained: a film from Microsoft Learn with drawn screens, AI-generated voice"
+BPS_FILM_NOTE = ("Described from Microsoft Learn. The screens are drawn illustrations, not screenshots. Made with AI. "
+                 "Krusgraph is independent and not affiliated with Microsoft.")
+
+
+def bps_film_html() -> str:
+    """Film A on the Business Process Solutions page: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="bps-explained-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{BPS_FILM_POSTER}"\n'
+            f'      aria-label="{BPS_FILM_LABEL}">\n'
+            f'      <source src="{BPS_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{BPS_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{BPS_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{BPS_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
+# DOC-MK2 (the founder, 3 December 2026): the film "Measure Killer and Krusgraph" on its docs page, under the
+# opening. The pattern of film A: preload="none", only the poster loads before play; captions offered, not on by default.
+MK_FILM_MP4 = "/static/media/krusgraph-measure-killer.mp4"
+MK_FILM_POSTER = "/static/media/krusgraph-measure-killer-poster.webp"
+MK_FILM_VTT = "/static/media/krusgraph-measure-killer.en.vtt"
+MK_FILM_LABEL = "Measure Killer and Krusgraph: a film with drawn screens, AI-generated voice"
+MK_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. Synthetic data. Krusgraph is "
+                "independent and not affiliated with Brunner BI or Microsoft.")
+
+
+def mk_film_html() -> str:
+    """The Measure Killer film: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="mk-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{MK_FILM_POSTER}"\n'
+            f'      aria-label="{MK_FILM_LABEL}">\n'
+            f'      <source src="{MK_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{MK_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{MK_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{MK_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
+MON_FILM_MP4 = "/static/media/krusgraph-monitor-erp.mp4"
+MON_FILM_POSTER = "/static/media/krusgraph-monitor-erp-poster.webp"
+MON_FILM_VTT = "/static/media/krusgraph-monitor-erp.en.vtt"
+MON_FILM_LABEL = "Monitor ERP and Krusgraph: a film with drawn screens, AI-generated voice"
+MON_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. No data from Monitor ERP or from any "
+                 "customer is shown. Krusgraph is independent and not affiliated with Monitor ERP System AB or Microsoft.")
+
+
+def mon_film_html() -> str:
+    """DOC-MON2: the Monitor ERP film: native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="mon-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{MON_FILM_POSTER}"\n'
+            f'      aria-label="{MON_FILM_LABEL}">\n'
+            f'      <source src="{MON_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{MON_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{MON_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{MON_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
+def bps_offer_html(rendered: str) -> str:
+    """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
+    stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
+    label, the second the headline and the mail link a button; the rest is kept as written."""
+    paras = re.findall(r"<p>(.*?)</p>", rendered, re.S)
+    label, head, rest = paras[0], paras[1], paras[2:]
+    rest = [re.sub(r'^<a href="(mailto:[^"]+)">', r'<a class="bps-offer-cta" href="\1">', p, count=1) for p in rest]
+    return ('<aside class="bps-offer" id="bps-offer" aria-labelledby="bps-offer-head">'
+            f'<p class="bps-offer-label">{label}</p>'
+            f'<p class="bps-offer-head" id="bps-offer-head">{head}</p>'
+            + "".join(f"<p>{p}</p>" for p in rest) + "</aside>")
 
 # MF1: "Why Krusgraph" (/docs/why), the founder's manifesto. Its film is made separately (MF2 added it); without the
 # web file in static/media the place at the top renders nothing. Then it is the ON3 pattern: native controls,
@@ -727,7 +961,7 @@ DOCS_FILMS = (
      "seconds": 42, "heading": "", "line": "In 42 seconds: three invoices, their lines, and the total that doubles.",
      "label": "Why is my Power BI total doubled?"},
     {"slug": "krusgraph-for-fabric", "page": "/docs/krusgraph-for-fabric", "seconds": 43, "heading": "",
-     "line": "In 43 seconds: the same engine as an item in Fabric, the Krusgraph Model.",
+     "line": "In 43 seconds: the same engine as an item in Fabric, the Krusgraph item.",
      "label": "Krusgraph for Fabric"},
     {"slug": "data-products", "page": "/docs/concepts/data-products", "seconds": 42, "heading": "",
      "line": "In 42 seconds: what a data product is, and the domains and contracts drafted from your plan.",
@@ -809,6 +1043,101 @@ def docs_film_html(slug: str) -> str:
 def docs_film_figures() -> dict:
     """The figure `docs-film-<slug>` of each docs film, for docs_page_html."""
     return {f"docs-film-{s}": (lambda _rendered, s=s: docs_film_html(s)) for s in DOCS_FILM}
+
+
+# DV1 (2 December 2026, the founder: "videos that suit the website go into the docs, with a documentation page"): the six
+# tutorials on Krusgraph in Claude and the first two films on Krusgraph for Fabric, served from static/media like the
+# docs films (no third-party embed: the pages' CSP is default-src 'self' and the privacy page says they load nothing from
+# elsewhere). Each player follows DW1's pattern under its own class (dv-film), so DW1's count of docs films stays its own:
+# native controls, playsinline, no autoplay, preload="none" (only the poster loads before a play), a poster, the English
+# WebVTT track offered but not on by default (the captions are burned in), a download fallback and the note as a
+# figcaption. All of them are on the docs page "Videos" with a transcript read from the track; some also on the docs
+# page of their subject ("page"). The files carry no third party's name (tests/test_n183_site.py). The Fabric films are
+# the WT5 renders that say and show "Krusgraph"; films 3 to 6 wait for the workload's registration (decision WT1-3).
+TUTORIAL_NOTE = ("Made with AI. Synthetic data. Krusgraph is independent and not affiliated with Microsoft or "
+                 "Anthropic.")
+WORKLOAD_NOTE = ("Krusgraph for Fabric is in public preview. Made with AI. Synthetic data. Krusgraph is independent and "
+                 "not affiliated with Microsoft.")
+_GF = "/static/media/krusgraph-"
+GUIDE_FILMS = (
+    {"slug": "tutorial-keys-and-joins", "kind": "claude", "seconds": 43, "page": "/docs/get-started/connect",
+     "title": "See how your lakehouse tables connect",
+     "line": "Connect Krusgraph in Claude, start it, pick a lakehouse, and see each link with its rule, counted on the rows."},
+    {"slug": "tutorial-doubled-totals", "kind": "claude", "seconds": 43,
+     "page": "/docs/answers/why-is-my-power-bi-total-doubled", "title": "Catch a doubled Power BI total",
+     "line": "Start Krusgraph in Claude and let the check show where a join would repeat an amount, before a report does."},
+    {"slug": "tutorial-model-and-report", "kind": "claude", "seconds": 43, "page": "",
+     "title": "A semantic model and a Power BI report",
+     "line": "From a checked plan to a semantic model and a report in one conversation: a dry run first, then your yes."},
+    {"slug": "tutorial-graphql-api", "kind": "claude", "seconds": 41, "page": "",
+     "title": "An API for GraphQL on your lakehouse",
+     "line": "Ask for the API, read the dry run, and say yes: the API for GraphQL is created in Fabric."},
+    {"slug": "tutorial-ontology", "kind": "claude", "seconds": 42, "page": "",
+     "title": "A Fabric IQ ontology from your lakehouse",
+     "line": "Ask for the ontology, read the dry run, and say yes; your admin turns on ontology items first."},
+    {"slug": "tutorial-data-agent", "kind": "claude", "seconds": 40, "page": "",
+     "title": "A Fabric data agent that knows your tables",
+     "line": "A data agent with your checked plan as its instructions, created in Fabric after the dry run and your yes."},
+    {"slug": "workload-keys-and-links", "kind": "fabric", "seconds": 43,
+     "page": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does", "title": "Find the keys and links in Fabric",
+     "line": "In your workspace, add Krusgraph, choose a lakehouse, and let the check count every key and link. It only reads."},
+    {"slug": "workload-decide", "kind": "fabric", "seconds": 43,
+     "page": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does", "title": "You decide, then the dry run",
+     "line": "Accept or reject each key and link with its rule and its count; the dry run shows what would be built, and nothing is created yet."},
+)
+for _f in GUIDE_FILMS:
+    _f.update(mp4=f'{_GF}{_f["slug"]}.mp4', poster=f'{_GF}{_f["slug"]}-poster.webp', vtt=f'{_GF}{_f["slug"]}.en.vtt',
+              note=TUTORIAL_NOTE if _f["kind"] == "claude" else WORKLOAD_NOTE,
+              aria=(f'{_f["title"]}: a ' + ("tutorial on Krusgraph in Claude" if _f["kind"] == "claude" else
+                                            "film on Krusgraph for Fabric") + ", synthetic data, AI-generated voice and music"))
+GUIDE_FILM = {f["slug"]: f for f in GUIDE_FILMS}
+VIDEOS_PAGE = "/docs/get-started/videos"
+
+
+def vtt_text(url: str) -> list[str]:
+    """The spoken lines of a WebVTT track in static/media, one per cue, without the timings."""
+    raw = (HERE / url.removeprefix("/")).read_text(encoding="utf-8")
+    cues = [b for b in raw.replace("\r", "").split("\n\n")[1:] if "-->" in b]
+    return [" ".join(x.strip() for x in b.split("\n") if x.strip() and "-->" not in x) for b in cues]
+
+
+def film_transcript(url: str) -> str:
+    """The track's lines as running text: a cue that ends without a stop gets one (the captions leave it out)."""
+    return " ".join(x if x[-1] in ".?!,:;" else x + "." for x in vtt_text(url))
+
+
+def guide_film_html(slug: str, transcript: bool = False) -> str:
+    """DV1: one tutorial or Krusgraph for Fabric film: its title (h3, no id) and line, the player and the note; on the
+    Videos page also its length, the captions file and the transcript in a closed <details>."""
+    f = GUIDE_FILM[slug]
+    esc = lambda s: html.escape(s, quote=False)
+    more = ""
+    if transcript:
+        words = film_transcript(f["vtt"])
+        more = (f'  <p class="dv-film-meta muted tiny">{f["seconds"]} seconds. <a href="{f["vtt"]}">Captions (WebVTT)</a> · '
+                f'<a href="{f["mp4"]}">MP4</a></p>\n'
+                f'  <details class="dv-film-tr"><summary>Transcript: {esc(f["title"])}</summary><p>{esc(words)}</p></details>\n')
+    return (f'<div class="dv-film" id="film-{slug}">\n'
+            f'  <h3 class="dv-film-h">{esc(f["title"])}</h3>\n'
+            f'  <p class="dv-film-line">{esc(f["line"])}</p>\n'
+            '  <figure class="so-film dv-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{html.escape(f["aria"])}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}">\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{esc(f["note"])}</figcaption>\n'
+            '  </figure>\n' + more +
+            '</div>')
+
+
+def guide_film_figures() -> dict:
+    """The figures `guide-film-<slug>` (on a subject's page) and `videos-<slug>` (on the Videos page, with the transcript)."""
+    figs = {f"guide-film-{s}": (lambda _rendered, s=s: guide_film_html(s)) for s in GUIDE_FILM}
+    figs.update({f"videos-{s}": (lambda _rendered, s=s: guide_film_html(s, transcript=True)) for s in GUIDE_FILM})
+    return figs
 
 
 def _paras(rendered: str) -> list[str]:
@@ -941,7 +1270,7 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
         s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         s = re.sub(r"\[([^\]]+)\]\(((?:https?://|/|mailto:|#)[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}"{NEW_TAB if m.group(2).startswith(DEMO_APP_URL) else ""}>{m.group(1)}</a>', s)
-        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,)])", r'<a href="\1">\1</a>', s)
+        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', s)   # DOCS4: not a closing ; : ! ?
         return s
 
     out, para, i = [], [], 0
@@ -1132,6 +1461,9 @@ def _tips_json() -> str:
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
            path: str = "", chat: bool = False, og_type: str = "website") -> str:
     v = _vars()
+    # LANG1: a language page says its own language; the English menu and footer around it are marked as English
+    lang, skip = (LANG_PAGES[path][0], LANG_PAGES[path][4]) if path in LANG_PAGES else ("en", "Skip to content")
+    en = "" if lang == "en" else ' lang="en"'
     # A11Y1: the brand link's name holds the words it shows, wordmark then tagline, with a space between them (not drawn
     # in the flex column), so axe-core reads them as words (WCAG 2.5.3, label in name; tests/test_a11y1_axe.py)
     links = [("product", "/", "Product"), ("check", "/check", CHECK_LABEL), ("usecases", "/use-cases", "Use cases"), ("docs", "/docs", "Docs"), ("blog", "/blog", "Blog"), ("support", "/support", "Get help"), ("partners", "/partners", "Try a pilot"), ("pricing", "/pricing", "Pricing")]
@@ -1152,7 +1484,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
     toggle_note = ('<span class="muted tiny" id="mascot-toggle-note">Your choice applies across the site and is saved in this browser.</span>'
                    if mascots else "")
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1188,11 +1520,11 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {head}
 </head>
 <body class="page-{page}">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{skip}</a>
 <div class="deco deco-dots deco-tl" aria-hidden="true"></div>
 <div class="deco deco-arc deco-br" aria-hidden="true"></div>
 <header class="site-header">
-  <div class="wrap header-row">
+  <div class="wrap header-row"{en}>
     <a class="brand" href="/" aria-label="{html.escape(v['PRODUCT'])}, for Microsoft Fabric, home">
       {_LOGO}
       <span class="brand-text"><span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span> <span class="tagline">For Microsoft Fabric.</span></span>
@@ -1208,7 +1540,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {body}
 </main>
 <footer class="site-footer">
-  <div class="wrap footer-grid">
+  <div class="wrap footer-grid"{en}>
     <div>
       <div class="brand small">{_LOGO}<span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span></div>
       <p class="footer-social"><a href="{INSTAGRAM}" rel="noopener" aria-label="Krusgraph on Instagram">{_INSTAGRAM_ICON}<span>Instagram</span></a><a href="{TIKTOK}" rel="noopener" aria-label="Krusgraph on TikTok">{_TIKTOK_ICON}<span>TikTok</span></a><a href="{LINKEDIN}" rel="noopener" aria-label="Krusgraph on LinkedIn">{_LINKEDIN_ICON}<span>LinkedIn</span></a></p>
@@ -1597,6 +1929,9 @@ def render(path: str) -> str:
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
+    if "{{LANG_" in body:                                                 # LANG1: /de, /ch, /dk, /sv (the film, the flag)
+        lv = lang_vars(path)
+        body = re.sub(r"\{\{(LANG_\w+)\}\}", lambda m: lv[m.group(1)], body)
     if "{{SRC_" in body:                                                  # SRC1: /sources, from the packs and the engine
         from .sources_page import page_vars as src_vars
         srv = src_vars(path)
@@ -1630,6 +1965,8 @@ def render(path: str) -> str:
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
+    if path == "/" or path in LANG_PAGES:                                  # LANG1: the language pages and the home page
+        head = hreflang_links() + ("\n" + head if head else "")
     out = _shell(title, description, body, page=template.split(".")[0], nav=nav, noindex=(path == "/mascots"), head=head, path=path,
                  chat=path not in CHAT_OFF)
     return out
@@ -1967,7 +2304,10 @@ DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/d
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
-                   "krusgraph-in-brief": "/docs/facts"}            # AI1: the facts page (answer_pages.py) has a short address
+                   "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address
+                   # IR1: the item is called "Krusgraph" now; its page keeps the address it had as "Krusgraph Model"
+                   # (the workload package's Product.json links to it)
+                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -1976,7 +2316,8 @@ DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST]}
 # DS1: old /docs#anchors whose heading was renamed or became a part of another page (the rest follow the headings)
 DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs/explore-and-check",
                        "build-from-a-plan": "/docs/build-from-a-plan", "where-krusgraph-is-heading": "/docs/why/vision",
-                       "how-it-works": "/docs/concepts/the-short-version"}   # the page "How it works" is "The short version"
+                       "how-it-works": "/docs/concepts/the-short-version",   # the page "How it works" is "The short version"
+                       "what-the-krusgraph-model-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}   # IR1
 # DS1: a group page that lists no "Pages in this part" under its text (the menu has them)
 DOCS_NO_CHILD_LIST = {"/docs/why"}
 
@@ -2078,6 +2419,359 @@ def _docs_tree(pages: list[dict], current: str) -> str:
     return f'<ul class="docs-tree">{"".join(out)}</ul><ul class="docs-tree docs-more">{more}</ul>'
 
 
+# DOC-CJ (3 December 2026): the sketch of the route on "Copilot Studio, Joule and Krusgraph" (SAP and Joule, Joule
+# and Microsoft 365 Copilot, A2A, a Copilot Studio agent, the Krusgraph MCP server, Fabric; each hop with its status). Two
+# checked-in SVGs served from /static, landscape and, on a narrow screen, portrait (no product logo in them, and no
+# product name in the file name: tests/test_n183_site.py); the same content in words is the
+# Markdown between the figure markers, which the page's .md twin keeps.
+CJ_SKETCH = "cj-route.svg"
+CJ_SKETCH_PORTRAIT = "cj-route-portrait.svg"
+CJ_SKETCH_ALT = ("The route, not yet tried end to end: SAP Joule and Microsoft 365 Copilot talk to each other (available, "
+                 "Microsoft Learn); agents built in Copilot Studio are not routed through that integration; Joule and "
+                 "Copilot Studio agents over A2A are being tested with selected customers, not confirmed; a Copilot "
+                 "Studio agent connects to the Krusgraph MCP server, the bridge (supported by Copilot Studio, not yet "
+                 "tried with Krusgraph), which works in Microsoft Fabric with the user's own permissions. What Joule reads "
+                 "in SAP is SAP's description, not verified by us.")
+
+
+def _cj_figure(fid: str, label: str, src: str, size: tuple, portrait: str, psize: tuple, alt: str, inner: str,
+               caption: str = "") -> str:
+    cap = f'<p class="muted" style="margin:0 0 6px">{html.escape(caption)}</p>\n' if caption else ""
+    return (f'<figure class="hs-figure" id="{fid}">\n<div class="hs-scroll" tabindex="0" role="group" '
+            f'aria-label="{html.escape(label, quote=True)}">\n<picture><source media="(max-width: 640px)" '
+            f'srcset="/static/{portrait}" width="{psize[0]}" height="{psize[1]}"><img src="/static/{src}" width="{size[0]}" '
+            f'height="{size[1]}" alt="{html.escape(alt, quote=True)}" loading="lazy" decoding="async" '
+            f'style="display:block;width:100%;height:auto"></picture></div>\n<figcaption class="hs-cap">{cap}<details>'
+            f'<summary>The sketch in words</summary>\n{inner}\n</details></figcaption>\n</figure>')
+
+
+def cj_architecture_html(inner: str) -> str:
+    return _cj_figure("cj-architecture", "The route, as a sketch", CJ_SKETCH, (1600, 960), CJ_SKETCH_PORTRAIT, (900, 1500),
+                      CJ_SKETCH_ALT, inner)
+
+
+# DOC-CJ, the second sketch (3 December 2026): one request, end to end, at the level the facts support. Drawn by
+# scratchpad make_request.py in cj-route.svg's look; the six steps in words are the Markdown between the markers.
+CJ_REQUEST = "cj-request.svg"
+CJ_REQUEST_PORTRAIT = "cj-request-portrait.svg"
+CJ_REQUEST_CAPTION = ("One request, end to end: who signs in where, what Krusgraph does in Fabric, and how sure each "
+                      "step is.")
+CJ_REQUEST_ALT = ("One request, end to end. 1: the user asks in SAP Joule or Microsoft 365 Copilot. 2: the request reaches "
+                  "an agent built in Copilot Studio; not confirmed for this route. 3: the agent calls the Krusgraph MCP "
+                  "server over Streamable transport, with OAuth 2.0 and the user's own sign-in; supported by Copilot "
+                  "Studio, not yet tried with Krusgraph. 4: Krusgraph reads the tables in Microsoft Fabric with that "
+                  "user's own permissions: plan, check against the rows, dry run. 5: only after the user says yes, it "
+                  "creates the items approved; nothing is deleted. 6: the answer goes back the same way.")
+
+
+def cj_request_html(inner: str) -> str:
+    return _cj_figure("cj-request", "One request, end to end, as a sketch", CJ_REQUEST, (1600, 1080), CJ_REQUEST_PORTRAIT,
+                      (620, 1418), CJ_REQUEST_ALT, inner, CJ_REQUEST_CAPTION)
+
+
+# DOC-CJ, the third sketch (3 December 2026): who signs in and what each layer controls, every line sourced (Learn, the
+# trust pack, these docs). Drawn by scratchpad make_security.py in cj-route.svg's look.
+CJ_LAYERS = "cj-layers.svg"
+CJ_LAYERS_PORTRAIT = "cj-layers-portrait.svg"
+CJ_LAYERS_CAPTION = "Who signs in, and what each layer controls. The table under the sketch gives the source of each line."
+CJ_LAYERS_ALT = ("Who signs in, and what each layer controls, in nine layers: your Microsoft Entra sign-in (your Entra "
+                 "admin); Copilot Studio's MCP connection, OAuth 2.0 so each user signs in (the agent's author); Power "
+                 "Platform data policies (your Power Platform admin); Krusgraph acts as the user with delegated "
+                 "permissions only (Krusgraph's code); Fabric workspace roles and item permissions (the workspace "
+                 "owner); consent for creating (your Entra admin); dry run, then the user's yes, and the MCP tools never "
+                 "delete (the user); columns that look like personal data masked in sample rows (Krusgraph's rules); "
+                 "what the Krusgraph server keeps: Azure Sweden Central, tokens, no table contents (the Krusgraph operator).")
+
+
+def cj_layers_html(inner: str) -> str:
+    return _cj_figure("cj-layers", "Who signs in, and what each layer controls, as a sketch", CJ_LAYERS, (1600, 1018),
+                      CJ_LAYERS_PORTRAIT, (620, 1888), CJ_LAYERS_ALT, inner, CJ_LAYERS_CAPTION)
+
+
+# DOC-CJ (the founder, 3 December 2026): the film "Copilot Studio, Joule and Krusgraph" under the page's opening, made
+# by round JC2/JC3 and approved by the founder. The BPS film pattern: preload="none", poster, captions offered. The file
+# names carry no product name (tests/test_n183_site.py).
+CJ_FILM_MP4 = "/static/media/krusgraph-cj-route.mp4"
+CJ_FILM_POSTER = "/static/media/krusgraph-cj-route-poster.webp"
+CJ_FILM_VTT = "/static/media/krusgraph-cj-route.en.vtt"
+CJ_FILM_LABEL = "Copilot Studio, Joule and Krusgraph: a film with drawn screens, AI-generated voice"
+CJ_FILM_NOTE = ("The screens are drawn illustrations, not screenshots. Made with AI. Synthetic data. Krusgraph is "
+                "independent and not affiliated with Microsoft or SAP.")
+
+
+def cj_film_html() -> str:
+    """The film on "Copilot Studio, Joule and Krusgraph": native controls, preload="none", playsinline, poster, captions."""
+    return ('<figure class="so-film" id="cj-film">\n'
+            '  <div class="so-film-frame">\n'
+            f'    <video controls preload="none" playsinline width="1920" height="1080" poster="{CJ_FILM_POSTER}"\n'
+            f'      aria-label="{CJ_FILM_LABEL}">\n'
+            f'      <source src="{CJ_FILM_MP4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="en" label="English" src="{CJ_FILM_VTT}">\n'
+            f'      <p>Your browser cannot play this film. <a href="{CJ_FILM_MP4}">Download it as MP4</a>.</p>\n'
+            '    </video>\n  </div>\n'
+            f'  <figcaption class="muted tiny so-film-note">{CJ_FILM_NOTE}</figcaption>\n'
+            '</figure>')
+
+
+# DOC-BPS6 (the founder, 3 December 2026): how Business Process Solutions and Krusgraph fit, left to right, on "Business
+# Process Solutions and Krusgraph" under "How they could fit together". Microsoft's part only as Learn states it, the
+# status in cj-request.svg's line styles. Drawn by scratchpad make_bps_flow.py; the names carry no product name (n183).
+BPS_FLOW = "bps-flow.svg"
+BPS_FLOW_PORTRAIT = "bps-flow-portrait.svg"
+BPS_FLOW_CAPTION = ("From SAP to what Krusgraph builds: Microsoft's part as Microsoft Learn describes it, Krusgraph's part, "
+                    "and what is not yet tried.")
+BPS_FLOW_ALT = ("From SAP to what Krusgraph builds, left to right. 1: SAP systems, the source. 2: Business Process "
+                "Solutions in Fabric, Microsoft's, as Microsoft Learn describes it: extraction and transformation into "
+                "bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic models and "
+                "Power BI reports. 3: the tables it lands in Fabric. 4: Krusgraph reads those tables with the user's own "
+                "permissions, proposes keys and links by rule, counts them on the rows, shows a dry run and creates only "
+                "after a yes; not yet run on Business Process Solutions output, the SAP pack tested on synthetic "
+                "SAP-shaped data. 5: what Krusgraph builds, for what you add beyond the standard areas. For its standard "
+                "areas, start with what it ships.")
+
+
+def bps_flow_html(inner: str) -> str:
+    return _cj_figure("bps-flow", "From SAP to what Krusgraph builds, as a sketch", BPS_FLOW, (1600, 954),
+                      BPS_FLOW_PORTRAIT, (620, 1832), BPS_FLOW_ALT, inner, BPS_FLOW_CAPTION)
+
+
+# DOC-MON (the founder, 3 December 2026): the docs page "Monitor ERP and Krusgraph", a left-to-right flow from Monitor ERP
+# through a route into the customer's Fabric to the items Krusgraph builds, each step's state as docs/NORDIC-PACK.md and
+# docs/CONNECT-DESIGN.md give it. Drawn by scratchpad make_erp_flow.py in bps-flow.svg's look; no product name in the
+# file names (tests/test_n183_site.py).
+ERP_FLOW = "erp-flow.svg"
+ERP_FLOW_PORTRAIT = "erp-flow-portrait.svg"
+ERP_FLOW_CAPTION = ("From Monitor ERP to Fabric items: which route into Fabric is designed and which is built, what "
+                    "Krusgraph does on the landed tables, and what is not yet tried.")
+ERP_FLOW_ALT = ("From Monitor ERP to Fabric items, left to right. 1: Monitor ERP, the source, by Monitor ERP System AB. 2: a "
+                "route into your Fabric with Fabric's own tools: the API through a notebook, designed, not built; the "
+                "database through a Copy job and a gateway, designed, not built; or file exports loaded by a notebook, "
+                "built, not run in Fabric. 3: the landed tables, in a lakehouse in your tenant, on your capacity. 4: "
+                "Krusgraph maps the tables, proposes keys and links by rule, counts them on your rows, shows a dry run "
+                "and creates only after your yes; there is no Monitor pack and it has not yet been run on Monitor ERP "
+                "data. 5: the Fabric items you approve.")
+
+
+def erp_flow_html(inner: str) -> str:
+    return _cj_figure("erp-flow", "From Monitor ERP to Fabric items, as a sketch", ERP_FLOW, (1600, 1008),
+                      ERP_FLOW_PORTRAIT, (620, 1901), ERP_FLOW_ALT, inner, ERP_FLOW_CAPTION)
+
+
+# DOC-MK3 (the founder, 3 December 2026): "Before the model and after it" on "Measure Killer and Krusgraph", the gap
+# Krusgraph fills and what the two tools give together, every statement from that page's text. Drawn by scratchpad
+# make_mk_flow.py in erp-flow.svg's look; no product name in the file names (tests/test_n183_site.py).
+MK_FLOW = "build-audit-flow.svg"
+MK_FLOW_PORTRAIT = "build-audit-flow-portrait.svg"
+MK_FLOW_CAPTION = ("Before the model and after it: the gap Krusgraph fills, what Measure Killer adds, and what the two "
+                   "give together.")
+MK_FLOW_ALT = ("Before the model and after it, left to right. 1: your Fabric tables, the source. 2: Krusgraph, before the "
+               "model: it proposes keys and links by rule, counts them on your rows, flags totals that would count twice "
+               "and shows a dry run. 3: the semantic model and a first Power BI report, built after your yes; created live "
+               "in Fabric on synthetic data. 4: your reports grow. 5: Measure Killer by Brunner BI, after the model: it "
+               "marks which measures and columns are used; not yet run on a model Krusgraph created. The gap Krusgraph "
+               "fills is the step from tables to a model. Together: a model that starts from checked keys and links and "
+               "stays lean as reports grow. The two tools do not exchange anything today.")
+
+
+def mk_flow_html(inner: str) -> str:
+    return _cj_figure("build-audit-flow", "Before the model and after it, as a sketch", MK_FLOW, (1600, 1170),
+                      MK_FLOW_PORTRAIT, (620, 2112), MK_FLOW_ALT, inner, MK_FLOW_CAPTION)
+
+
+# DOC-UC (the founder, 4 December 2026): the docs page "Business value", laid out as Microsoft's Architecture Center
+# lays out a reference architecture. Two sketches drawn by scratchpad make_value_flow.py and make_flora.py in
+# erp-flow.svg's look; each item's status from tool_status.py on 4 December 2026; no product name in the file names.
+VALUE_FLOW = "value-flow.svg"
+VALUE_FLOW_PORTRAIT = "value-flow-portrait.svg"
+VALUE_FLOW_CAPTION = ("From a business question to a number you can defend: the gap Krusgraph fills, whose part each "
+                      "step is, and what is not yet tried.")
+VALUE_FLOW_ALT = ("From a business question to a number you can defend, left to right. 1: your tables, landed in Fabric. "
+                  "2: Krusgraph's checked plan, keys and links counted on your rows and accepted by a person. 3: one "
+                  "model of the business from that plan: a semantic model and an ontology, created live on synthetic "
+                  "data, and a data agent, experimental. 4: where people ask: Power BI, Microsoft 365 Copilot, Copilot "
+                  "Studio agents and Joule through them, not yet tried with Krusgraph. 5: the question from the CFO, CIO "
+                  "or CEO. Krusgraph does not decide what a KPI means.")
+FABRIC_ITEMS = "fabric-items.svg"
+FABRIC_ITEMS_PORTRAIT = "fabric-items-portrait.svg"
+FABRIC_ITEMS_CAPTION = ("What Krusgraph builds in Fabric from one plan, each item's status, and the three gaps it fills.")
+FABRIC_ITEMS_ALT = ("What Krusgraph builds in Fabric, and the gaps it fills. 1: the tables land through tools that are "
+                    "not Krusgraph. 2: Krusgraph's one checked plan. 3: from the plan, clean data, meaning and use: "
+                    "silver notebook, gold views, pipeline, drift monitor, semantic model, ontology, Power BI report and "
+                    "API for GraphQL created live on synthetic data; T-SQL views, catalog entries and the data agent "
+                    "experimental; the App a preview in Krusgraph for Fabric only. 4: where it is used. Gaps: A, how the "
+                    "tables relate, checked on the rows; B, one plan for every item; C, a record of every decision.")
+
+
+NEEDS = "needs-hourglass.svg"
+NEEDS_PORTRAIT = "needs-hourglass-portrait.svg"
+NEEDS_CAPTION = ("Start from what the business needs: many needs on top, a thin layer of Krusgraph and OneLake, many "
+                 "systems below, each need with its status.")
+NEEDS_ALT = ("Start from what the business needs, as an hourglass: ten business needs on top, each with its status; in the "
+             "middle a thin data layer, Krusgraph working directly on OneLake: it reads your tables where they are and writes back what you approve; below, the source systems, landed with "
+             "Fabric's own tools. The needs and their statuses are listed in words under the sketch.")
+
+
+def needs_html(inner: str) -> str:
+    return _cj_figure("needs-hourglass", "Start from what the business needs, as a sketch", NEEDS, (1600, 960),
+                      NEEDS_PORTRAIT, (620, 1803), NEEDS_ALT, inner, NEEDS_CAPTION)
+
+
+BUSINESS_FLOW = "business-flow.svg"
+BUSINESS_FLOW_PORTRAIT = "business-flow-portrait.svg"
+BUSINESS_FLOW_CAPTION = ("The business flow: need, requirement, check, decision, build, answers and watch, in three lanes: "
+                         "the business, Krusgraph on OneLake and Microsoft Fabric.")
+BUSINESS_FLOW_ALT = ("From a business need to an answer you can defend, as a swimlane: the business asks and decides, Krusgraph "
+                     "checks the data on OneLake, Microsoft Fabric holds what is built. The seven steps are listed in words "
+                     "under the sketch.")
+
+
+def business_flow_html(inner: str) -> str:
+    return _cj_figure("business-flow", "The business flow, as a sketch", BUSINESS_FLOW, (1600, 1409),
+                      BUSINESS_FLOW_PORTRAIT, (620, 1994), BUSINESS_FLOW_ALT, inner, BUSINESS_FLOW_CAPTION)
+
+
+ASSISTANT_FLOW = "assistant-business-flow.svg"
+ASSISTANT_FLOW_PORTRAIT = "assistant-business-flow-portrait.svg"
+ASSISTANT_FLOW_CAPTION = ("Two routes from one question: live questions go to SAP through Joule; analysis runs on SAP data in "
+                          "OneLake, checked by Krusgraph. A planned piece: Joule names the process and the schemas.")
+ASSISTANT_FLOW_ALT = ("Two routes from one question, asked in Microsoft 365 Copilot, Teams or SAP Joule. Route one, live in SAP: "
+                      "a Joule agent, A2A or SAP's MCP gateway, the live SAP system; SAP's and Microsoft's route. Route two, "
+                      "analysis in OneLake: a data agent or Power BI, a semantic model and ontology, Krusgraph's checked plan, "
+                      "SAP data in OneLake. A dashed planned arrow from SAP to OneLake. The routes are listed in words under the sketch.")
+
+
+def assistant_flow_html(inner: str) -> str:
+    return _cj_figure("assistant-business-flow", "Two routes from one question, as a sketch", ASSISTANT_FLOW,
+                      (1600, 998), ASSISTANT_FLOW_PORTRAIT, (620, 2219), ASSISTANT_FLOW_ALT, inner, ASSISTANT_FLOW_CAPTION)
+
+
+BPS_BIZ = "bps-business-flow.svg"
+BPS_BIZ_PORTRAIT = "bps-business-flow-portrait.svg"
+BPS_BIZ_CAPTION = ("The business flow with Business Process Solutions: standard SAP content first, then what is outside it, "
+                   "checked by Krusgraph before anything is built next to it.")
+BPS_BIZ_ALT = ("Standard SAP content, and everything around it, as a swimlane with four lanes: the business, Business Process "
+               "Solutions, Krusgraph on OneLake and Microsoft Fabric. The seven steps are listed in words under the sketch.")
+MK_BIZ = "mk-business-flow.svg"
+MK_BIZ_PORTRAIT = "mk-business-flow-portrait.svg"
+MK_BIZ_CAPTION = ("The business flow with Measure Killer: Krusgraph before the model, Measure Killer after it, and the "
+                  "record of each decision kept for later.")
+MK_BIZ_ALT = ("A model that adds up, and stays lean, as a swimlane with four lanes: the business, Krusgraph on OneLake, "
+              "Microsoft Fabric and Measure Killer. The seven steps are listed in words under the sketch.")
+
+
+def bps_biz_html(inner: str) -> str:
+    return _cj_figure("bps-business-flow", "The business flow with Business Process Solutions, as a sketch", BPS_BIZ,
+                      (1600, 1566), BPS_BIZ_PORTRAIT, (620, 1938), BPS_BIZ_ALT, inner, BPS_BIZ_CAPTION)
+
+
+def mk_biz_html(inner: str) -> str:
+    return _cj_figure("mk-business-flow", "The business flow with Measure Killer, as a sketch", MK_BIZ,
+                      (1600, 1706), MK_BIZ_PORTRAIT, (620, 1999), MK_BIZ_ALT, inner, MK_BIZ_CAPTION)
+
+
+
+# DOC-BF (the founder, 4 December 2026): the docs page "Business first", three swimlane sketches made with the same engine
+# as the business flow: above and under the Fabric hood, who owns what, and a decision traced down to the rows.
+BF_HOOD, BF_HOOD_PORTRAIT = "business-first-hood.svg", "business-first-hood-portrait.svg"
+BF_OWNERS, BF_OWNERS_PORTRAIT = "business-first-owners.svg", "business-first-owners-portrait.svg"
+BF_TRACE, BF_TRACE_PORTRAIT = "business-first-trace.svg", "business-first-trace-portrait.svg"
+
+
+def bf_hood_html(inner: str) -> str:
+    return _cj_figure("business-first-hood", "Above and under the Fabric hood, as a sketch", BF_HOOD, (1600, 1284),
+                      BF_HOOD_PORTRAIT, (620, 1962),
+                      "Above the hood, the business asks, says yes and decides; under the Fabric hood, Krusgraph finds the "
+                      "tables, links and counts them and names the traps; Microsoft Fabric holds what is built. The seven "
+                      "steps are listed in words under the sketch.", inner,
+                      "Above the hood: the business need. Under it: the Fabric work, done by rules and shown as counts.")
+
+
+def bf_owners_html(inner: str) -> str:
+    return _cj_figure("business-first-owners", "Who owns what, as a sketch", BF_OWNERS, (1600, 1652),
+                      BF_OWNERS_PORTRAIT, (620, 1980),
+                      "Who owns what, as a swimlane with four lanes: the business owner, the platform owner, Krusgraph and "
+                      "Microsoft Fabric. The seven steps are listed in words under the sketch.", inner,
+                      "The platform owner sets things up once; the business owner owns the meaning and the decisions, and "
+                      "looks after the data; Krusgraph does the mechanics.")
+
+
+def bf_trace_html(inner: str) -> str:
+    return _cj_figure("business-first-trace", "A decision you can trace, as a sketch", BF_TRACE, (1600, 1281),
+                      BF_TRACE_PORTRAIT, (620, 1942),
+                      "A decision traced from the board table down to the rows: the decision, the number, the meaning, the "
+                      "model, the links with their rules and counts, the yes, and the rows. The seven steps are listed in "
+                      "words under the sketch.", inner,
+                      "A validated decision is one you can follow back: each step keeps what the one before it stands on.")
+
+
+# DOC-BF, at the founder's request: the same three stories as calm infographics for readers who are not technical, with
+# our own line icons and no Microsoft icon. Added next to the detailed sketches, not instead of them.
+def _bf_simple(fid: str, label: str, size: tuple, psize: tuple, alt: str, caption: str):
+    def fig(inner: str) -> str:
+        return _cj_figure(fid, label, f"{fid}.svg", size, f"{fid}-portrait.svg", psize, alt, inner, caption)
+    return fig
+
+
+bf_simple_hood_html = _bf_simple(
+    "business-first-simple-hood", "You ask, say yes and decide, as a sketch", (1600, 814), (620, 1263),
+    "What you do: ask, say yes, decide. Done for you under the Fabric hood: before your yes, find the tables, check every "
+    "link and catch the traps; after your yes, build and check. The steps are listed in words under the sketch.",
+    "You ask, say yes and decide. The rest is done for you, by fixed rules and shown as counts.")
+bf_simple_owners_html = _bf_simple(
+    "business-first-simple-owners", "Who does what, as a sketch", (1600, 706), (620, 1396),
+    "Three columns: you, the business owner; your IT, once; Krusgraph. The lists are in words under the sketch.",
+    "Set up once. Then you ask, decide and look after it. The work in between is done for you.")
+bf_simple_trace_html = _bf_simple(
+    "business-first-simple-trace", "Every number can be followed back, as a sketch", (1600, 575), (620, 1302),
+    "Seven steps from the decision to your data: the decision, the number, the meaning, the model, the checked links, "
+    "the yes and your data. The steps are listed in words under the sketch.",
+    "Start at any decision and you reach the rows it stands on.")
+
+
+# DOC-BF (the founder: "a mascot, if there is room on the page"): the three helpers at the top of "Business first", drawn
+# by mascots.js from data-mascot placeholders, each with the one line that says what it does. Their roles are KINDS's.
+BF_HELPERS = (("onto", "point", "Onto", "finds and maps the tables."),
+              ("thinker", "think", "Thinker", "counts every key and link on your rows."),
+              ("builder", "working", "Builder", "builds, always after your yes."))
+
+
+def bf_helpers_html(inner: str) -> str:
+    items = "".join(f'<li><span data-mascot="{k}" data-pose="{pose}" data-label=""></span><span><strong>{name}</strong> '
+                    f'{html.escape(text)}</span></li>' for k, pose, name, text in BF_HELPERS)
+    return (f'<figure class="bf-helpers" id="business-first-helpers" aria-label="The three helpers">\n<ul>{items}</ul>\n'
+            f'<figcaption class="muted">The work under the hood is theirs. The question, the yes and the decision are yours.'
+            f'</figcaption>\n</figure>')
+
+def value_flow_html(inner: str) -> str:
+    return _cj_figure("value-flow", "From a business question to a number you can defend, as a sketch", VALUE_FLOW,
+                      (1600, 1200), VALUE_FLOW_PORTRAIT, (620, 2173), VALUE_FLOW_ALT, inner, VALUE_FLOW_CAPTION)
+
+
+def fabric_items_html(inner: str) -> str:
+    return _cj_figure("fabric-items", "What Krusgraph builds in Fabric, as a sketch", FABRIC_ITEMS, (1600, 855),
+                      FABRIC_ITEMS_PORTRAIT, (620, 2026), FABRIC_ITEMS_ALT, inner, FABRIC_ITEMS_CAPTION)
+
+
+# DOC-ID (the founder, 4 December 2026): the docs page "Intent-driven design", from a KPI request to what the end
+# user needs, each step's state from docs/REQUIREMENTS-TO-FABRIC.md and docs/CONNECT-DESIGN.md. Drawn by scratchpad
+# make_intent_flow.py in value-flow.svg's look.
+INTENT_FLOW = "intent-flow.svg"
+INTENT_FLOW_PORTRAIT = "intent-flow-portrait.svg"
+INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words to what the end user needs, each step's "
+                       "state, and what is not built.")
+INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
+                   "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
+                   "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
+                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "Microsoft 365 Copilot, not yet tested end to end.")
+
+
+def intent_flow_html(inner: str) -> str:
+    return _cj_figure("intent-flow", "Intent-driven design, as a sketch", INTENT_FLOW, (1600, 1230),
+                      INTENT_FLOW_PORTRAIT, (620, 2267), INTENT_FLOW_ALT, inner, INTENT_FLOW_CAPTION)
+
+
 def docs_page_html(path: str) -> str:
     pages = docs_pages()
     idx = next(i for i, x in enumerate(pages) if x["path"] == path)
@@ -2085,14 +2779,36 @@ def docs_page_html(path: str) -> str:
     where = docs_anchors(pages)
     from . import concepts
     figs = concepts.figures()
+    figs["mon-film"] = lambda _rendered: mon_film_html()                     # DOC-MON2: the Monitor ERP film
+    figs["mk-film"] = lambda _rendered: mk_film_html()                       # DOC-MK2: the Measure Killer film
+    figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
+    figs["bps-explained-film"] = lambda _rendered: bps_film_html()            # DOC-BPS3: film A on the BPS page
+    figs["bps-flow"] = bps_flow_html                                         # DOC-BPS6: BPS and Krusgraph, left to right
+    figs["build-audit-flow"] = mk_flow_html                                  # DOC-MK3: before the model and after it
+    figs["bps-business-flow"] = bps_biz_html                                 # DOC-BIZ2: the business flow with BPS
+    figs["mk-business-flow"] = mk_biz_html                                   # DOC-BIZ2: the business flow with Measure Killer
+    figs["business-first-helpers"] = bf_helpers_html                         # DOC-BF: the three mascots at the top
+    figs["business-first-simple-hood"] = bf_simple_hood_html                 # DOC-BF: the same, for readers who are not technical
+    figs["business-first-simple-owners"] = bf_simple_owners_html
+    figs["business-first-simple-trace"] = bf_simple_trace_html
+    figs["business-first-hood"] = bf_hood_html                               # DOC-BF: above and under the Fabric hood
+    figs["business-first-owners"] = bf_owners_html                           # DOC-BF: who owns what
+    figs["business-first-trace"] = bf_trace_html                             # DOC-BF: a decision traced to the rows
+    figs["business-flow"] = business_flow_html                               # DOC-BIZ: need to answer, in swimlanes
+    figs["needs-hourglass"] = needs_html                                     # DOC-NEEDS: the needs, a thin layer, the systems
+    figs["value-flow"] = value_flow_html                                     # DOC-UC: business value
+    figs["fabric-items"] = fabric_items_html                                 # DOC-UC: what Krusgraph builds
+    figs["intent-flow"] = intent_flow_html                                   # DOC-ID: intent-driven design
+    figs["erp-flow"] = erp_flow_html                                         # DOC-MON: Monitor ERP to Fabric items
     figs["shared-ontology-film"] = lambda _rendered: shared_film_html()      # ON3: the film on "Shared ontology"
     figs["shared-gold"] = lambda _rendered: shared_gold_figure_html()        # ON3: the shared gold, as a figure
     figs["why-film"] = lambda _rendered: why_film_html()                      # MF1: nothing until the film exists
     figs["golden-record-film"] = lambda _rendered: golden_film_html()         # GR2: on "Match records across systems"
     figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
     figs.update(docs_film_figures())                                         # DW1: the 17 docs explainer films
+    figs.update(guide_film_figures())                                        # DV1: the tutorials and the Fabric films
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page
@@ -2100,6 +2816,11 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
+    figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
+    figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
+    figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer
+    figs["cj-film"] = lambda _rendered: cj_film_html()                       # DOC-CJ: the film under the opening
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path
@@ -2149,10 +2870,12 @@ def docs_page_html(path: str) -> str:
     first = re.search(r"<p>(.*?)</p>", re.sub(r"<video\b.*?</video>", "", body, flags=re.S), flags=re.S)   # W7: not a film's fallback
     desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
     desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
+    from . import answer_pages
+    if pg["group"] == answer_pages.GROUP and pg["depth"] == 2 and answer_pages.description(pg["md"]):
+        desc = answer_pages.description(pg["md"])                          # DISC: the question page's short answer
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""
     if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
-    from . import answer_pages
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 

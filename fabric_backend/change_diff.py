@@ -26,6 +26,7 @@ import json
 from collections.abc import Callable
 from typing import Protocol, TypedDict
 
+from .multi_schema import slug as _slug
 from . import changes as _changes
 from .infer import Plan
 
@@ -65,8 +66,8 @@ def drafts(plan: Plan, info: dict, applied: dict | None) -> dict:
     schema = info.get("schema") or plan.schema.schema
     kw = {"changes": applied} if applied is not None else {}
     label = f"{info['item_name']}.{schema}"
-    names = {"silver_notebook": f"silver_{schema}", "gold_views": f"gold_{schema}", "check_notebook": f"pipeline_{schema}_check",
-             "pipeline": f"pipeline_{schema}", "semantic_model": f"{schema}_model"}
+    names = {"silver_notebook": f"silver_{_slug(schema)}", "gold_views": f"gold_{_slug(schema)}", "check_notebook": f"pipeline_{_slug(schema)}_check",
+             "pipeline": f"pipeline_{_slug(schema)}", "semantic_model": f"{_slug(schema)}_model"}
     text: dict = dict.fromkeys(ITEMS)
     missing: dict[str, str] = {}
     out = {"text": text, "names": names, "not_drafted": missing, "silver": {}, "gold": {}, "model": {"summary": {}}}

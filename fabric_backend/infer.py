@@ -163,7 +163,7 @@ class Plan:
     extended: list = field(default_factory=list)          # ExtendedRelationship: joins on a unique non-key column or valid on a date
     proposed: list[dict] = field(default_factory=list)    # R5 candidates the rows did not support, each with its reason; never applied
     counted: dict | None = None                            # what R5 counted in the rows: candidates, queries, sample (None: no rows read)
-    # n221: keys the Krusgraph Model's review stands behind for this build: {table: {columns, how, checked_at}}, how is
+    # n221: keys the Krusgraph item's review stands behind for this build: {table: {columns, how, checked_at}}, how is
     # "rows" (passed Check against the rows, not stale) or "accepted" (accepted in the review). silver.spec de-duplicates on
     # them as on K0/K1/R5; the rule itself is unchanged, so the plan's identity and every other output stay the same.
     checked_keys: dict = field(default_factory=dict)
@@ -610,6 +610,8 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
     prefixes = {t.name: _table_prefix(t) for t in schema}
     bares = {t.name: _bare(t, prefixes[t.name]) for t in schema}
     single_key: dict[str, str] = {t: k[0] for t, (k, _) in keys.items() if len(k) == 1}
+    from . import multi_schema
+    across = multi_schema.is_multi(schema.schema)                         # MLA: several schemas in one plan
     by_ref_name: dict[str, list[str]] = {}
     by_key_name: dict[str, list[str]] = {}                                # R2 index: normalised key column -> tables
     by_syn_ref: dict[str, list[str]] = {}                                 # the same two indexes through the synonym table
@@ -668,6 +670,8 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                         via = "synonym"
             if in_pack:                                                   # between two pack tables the pack has said it all
                 targets = [b for b in targets if b not in pack_tables]
+            if across:                                                    # MLA: a combined plan links by name only inside a schema
+                targets = [b for b in targets if multi_schema.same_part(schema.schema, t.name, b)]
             if len(targets) > 1:                                         # two tables answer to the name: the one whose key carries
                 suf = _stem(_strip_prefix(c, prefixes[t.name]))[1]       # the column's suffix wins (customer_sk -> dim_customer, not customers)
                 narrowed = [b for b in targets if key_suffix.get(b) == suf]
@@ -686,6 +690,8 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                 add(r)
         for b, (bk, _) in keys.items():                                  # R3
             if b == t.name or len(bk) < 2 or (in_pack and b in pack_tables):
+                continue
+            if across and not multi_schema.same_part(schema.schema, t.name, b):
                 continue
             bbare = bares[b]
             wanted = [bbare.get(k, _norm(k)) for k in bk]
@@ -714,7 +720,14 @@ def _r5_candidates(schema: Schema, keys: dict[str, tuple[list[str], str]], linke
     {"source", "column", "kind": "code"|"role", "targets": [(table, key column, needs_key)]}."""
     from .graphs import ROLE_WORDS                                    # lazily: graphs imports this module
     from . import budget
+    from . import multi_schema
     single = {t: k[0] for t, (k, _) in keys.items() if len(k) == 1}
+    if multi_schema.is_multi(schema.schema):                          # MLA: R5 never links across two schemas
+        def apart(a: str, b: str) -> bool:
+            return not multi_schema.same_part(schema.schema, a, b)
+    else:
+        def apart(a: str, b: str) -> bool:
+            return False
     out = []
     for t in schema:
         if budget.expired():                                          # n226: the scan stops with the call's time
@@ -732,7 +745,7 @@ def _r5_candidates(schema: Schema, keys: dict[str, tuple[list[str], str]], linke
             if len(words) >= 2 and words[-1] in _CODE_WORDS:          # <stem>_code / _no / _key
                 suf, stem = words[-1], words[:-1]
                 for b in schema:
-                    if b.name == t.name or (t.name in pack_tables and b.name in pack_tables):
+                    if b.name == t.name or (t.name in pack_tables and b.name in pack_tables) or apart(t.name, b.name):
                         continue
                     bases = _bases(b.name)
                     if not any("".join(stem[k:]) in bases for k in range(len(stem))):
@@ -752,7 +765,7 @@ def _r5_candidates(schema: Schema, keys: dict[str, tuple[list[str], str]], linke
                     if not set(words[:-1]) & roles:
                         continue
                     for b, k in single.items():
-                        if b == t.name or (t.name in pack_tables and b in pack_tables):
+                        if b == t.name or (t.name in pack_tables and b in pack_tables) or apart(t.name, b):
                             continue
                         bwords = set(_content_words(b)) | {w for x in _singulars(b) for w in _words(x)}
                         if bwords & nouns:

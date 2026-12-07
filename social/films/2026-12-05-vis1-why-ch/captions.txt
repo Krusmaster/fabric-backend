@@ -1,0 +1,22 @@
+DRAFT, 2026-12-05, round VIS1. Not approved. Do not post before Gustav says yes. The German is to be checked by a native speaker first.
+
+LINKEDIN / INSTAGRAM REELS (9:16), DEUTSCH (SCHWEIZ)
+
+Wo werden Berichte falsch? Oft nicht im Diagramm, sondern an den Verknüpfungen zwischen Tabellen. Wer Aufträge mit ihren Positionen verknüpft und den Auftragswert summiert, zählt jeden Wert einmal pro Position. Die Summe sieht trotzdem wie eine Zahl aus.
+
+Darum lässt sich jeder Vorschlag von Krusgraph an den Zeilen kontrollieren, er nennt die Regel dahinter, und ein Mensch entscheidet.
+
+Illustration mit synthetischen Daten; Alpha AG ist erfunden. Krusgraph ist unabhängig und nicht mit Microsoft verbunden. Stimme KI-generiert.
+
+#MicrosoftFabric #PowerBI #Daten #Schweiz #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+Where do reports go wrong? Often not in the chart but at the links between tables. Link orders to their lines and add up the order value, and every value is counted once per line. The total still looks like a number.
+
+That is why every proposal from Krusgraph can be counted on the rows, names the rule behind it, and a person decides.
+
+Illustration on synthetic data; Alpha AG is invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.
