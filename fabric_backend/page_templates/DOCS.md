@@ -1331,8 +1331,8 @@ workspace.
 - A Krusgraph item that has been through **Check** and **Decide**:
   [Your first Krusgraph item](/docs/tutorials/first-item).
 - The Contributor role, or higher, in the workspace, to create items.
-- For Create, a plan. Reading your tables, the check, the drafts and every dry run are free. Create, which writes items
-  to your workspace, needs a plan. The plans are on [Pricing](/pricing).
+- Reading your tables, the check, the drafts and every dry run are free. Creating items will need a Team or Business
+  plan once Krusgraph is sold in Microsoft Marketplace; see [Pricing](/pricing).
 - The permissions the outputs need, from your administrator's consent: the semantic model needs
   `SemanticModel.ReadWrite.All` (or `Item.ReadWrite.All`), and the report also needs `Report.ReadWrite.All` (or
   `Item.ReadWrite.All`). [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words) lists them
@@ -1383,7 +1383,7 @@ data agent, and creating a new item for an API for GraphQL. Nothing Krusgraph bu
 | --- | --- |
 | **Create** stays off | The line above it says why, and its button fixes it where it can; for example, a report needs a semantic model, ticked or chosen under **Change**. |
 | A card says a permission is missing | Send your administrator the steps on the card, then reload the Fabric tab. |
-| Create is refused, and the message names a plan | Your organisation has no plan for Create. The dry run keeps working; the plans are on [Pricing](/pricing). |
+| Create is refused, and the message names a plan | Once plans are sold, Create needs one for your organisation. The dry run keeps working; see [Pricing](/pricing). |
 | `already_exists` on a card | An item of that name exists and this Krusgraph item did not build it. Choose another name. |
 | A card says "no answer yet" after Create | Fabric may still be creating it. Reopen the item in a minute and choose Create again: what was built is skipped. |
 

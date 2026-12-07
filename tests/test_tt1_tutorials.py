@@ -149,7 +149,7 @@ def test_the_administrator_tutorial_says_what_applies_before_the_listing(client)
 def test_the_create_tutorial_says_what_is_free_and_links_the_plans_without_a_price(client):
     h = _article(client.get("/docs/tutorials/dry-run-then-create").text)
     t = _text(h)
-    assert "the check, the drafts and every dry run are free" in t and "Create, which writes items to your workspace, needs a plan" in t
+    assert "the check, the drafts and every dry run are free" in t and "Creating items will need a Team or Business plan once Krusgraph is sold in Microsoft Marketplace" in t
     assert 'href="/pricing"' in h
     assert not re.search(r"(?:€|\$|£)\s?\d|\b\d[\d ,.]*\s?(?:€|EUR|USD|SEK|kr\b|kronor)|per (?:user|month)", t)
     assert "Two of them are experimental: creating a data agent, and creating a new item for an API for GraphQL" in t
