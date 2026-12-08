@@ -1320,6 +1320,7 @@ html[data-mascots=off] .check-guide-figure{display:none}
 .pricing-cols .card h2{margin-top:0}
 .pricing-price{font:600 22px var(--font-head,inherit);margin:0 0 10px}
 .pricing-blocks{margin-top:24px}
+.pricing-marketplace{font:600 18px var(--font-head,inherit);margin:24px 0 0}
 .data-stays{border-left:4px solid var(--line);padding:4px 0 4px 14px;max-width:70ch}
 .check-pilot{margin:18px 0 0;max-width:70ch}
 .pilot-example th{text-align:left;white-space:nowrap;padding-right:16px;vertical-align:top}

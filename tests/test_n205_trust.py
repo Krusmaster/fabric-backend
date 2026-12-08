@@ -5,7 +5,8 @@
 - Every hosted tool's title ends in "(experimental)" exactly when tool_status.experimental() says so; its name never
   changes. README.md's status block equals tool_status.readme_status_md().
 - /choose has the comparison "Why not just Microsoft's tools?" with its five rows; /docs links to it.
-- /pricing says what is free today, that the code stays MIT and that a Marketplace team plan is planned with no price.
+- /pricing says what is free today, that the code stays MIT, and that the plans are in Microsoft Marketplace, which
+  shows their prices: the site shows none (the founder, 8 December 2026).
 - README's first line, its Roadmap, and docs/FOUNDER-TODO.md.
 The browser half runs tests/n205_browser.js (375 and 1280 px)."""
 from __future__ import annotations
@@ -189,6 +190,8 @@ def test_pricing_says_what_is_free_and_what_a_marketplace_plan_adds(client):
     assert "The open-source code stays under the MIT licence, and the copy you run yourself is never limited" in text
     assert "a plan adds creating items in Microsoft Fabric" in text
     assert "is planned" not in text and "no price yet" not in text
+    assert "Prices and plans are shown in Microsoft Marketplace." in text and "See Krusgraph in Microsoft Marketplace" in text
+    assert not re.search(r"\b(?:USD|EUR|SEK)\s?\d|\d\s?(?:USD|EUR|SEK|kr)\b|[$€]\s?\d|a month\b", text), "no prices on /pricing"
 
 
 # ------------------------------------------------------------------ 5. findability -----------------------------------

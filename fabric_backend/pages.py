@@ -77,7 +77,7 @@ PAGES = {
     "/it": ("it.html", "For your IT department — {{PRODUCT}}",
             "For a BI lead to forward to IT: the delegated permissions the {{PRODUCT}} Entra app asks for and why, what is stored where and for how long, how to revoke access, and who stands behind it.", ""),
     "/pricing": ("pricing.html", "Pricing — {{PRODUCT}}",
-                 "The check, reading and dry runs are free; Team and Business plans through Microsoft Marketplace add creating in Fabric, each with a one-month free trial; a pilot is invoiced. What is stored, permissions and how to buy.", "pricing"),
+                 "The check, reading and dry runs are free; Team and Business plans add creating in Fabric, each with a one-month free trial. Prices and plans are shown in Microsoft Marketplace. What is stored and how to buy.", "pricing"),
     "/terms": ("terms.html", "Terms — {{PRODUCT}}",
                "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
@@ -124,9 +124,12 @@ def mcp_base(url: str, suffix: str = "/mcp") -> str:
     return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
 
 
-def _offer_url() -> str:
+def marketplace_url() -> str:
+    """Where the site links to buy: KRUSGRAPH_MARKETPLACE_OFFER_URL when it is a plain https URL, else the listing
+    (offering.MARKETPLACE_LISTING_URL). The site shows no prices; Microsoft Marketplace does."""
+    from .offering import MARKETPLACE_LISTING_URL
     url = os.environ.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip()
-    return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else ""
+    return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else MARKETPLACE_LISTING_URL
 
 
 def _vars() -> dict[str, str]:
@@ -149,8 +152,8 @@ def _vars() -> dict[str, str]:
         "GITHUB": GITHUB,
         "TERMS_UPDATED": TERMS_UPDATED,
         # PT1: the Marketplace offer's page for /pricing, from the same setting as the upgrade link
-        # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); empty, the page names no link
-        "MARKETPLACE_OFFER_URL": _offer_url(),
+        # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); unset, the listing (offering.py)
+        "MARKETPLACE_OFFER_URL": marketplace_url(),
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)

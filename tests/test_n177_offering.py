@@ -99,6 +99,10 @@ def test_prices_say_only_what_pricing_says(client):
     assert "Team or Business plan" in offering.way("fabric")["price"] and "one-month free trial" in offering.way("fabric")["price"]
     assert "Team" in pricing and "Business" in pricing and "one-month free trial" in pricing
     assert "contact us" in offering.way("self")["price"] and "Help with your own copy" in pricing
+    # the founder, 8 December 2026: no prices on the website; Microsoft Marketplace shows them
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing
+    for w in offering.WAYS:
+        assert not re.search(r"\d\s?(?:USD|EUR|SEK|kr)\b|\b(?:USD|EUR|SEK)\s?\d|[$€]\s?\d", w["price"]), w["price"]
 
 
 # ------------------------------------------------------------------ the pages -------------------------------------------

@@ -19,32 +19,29 @@
     </section>
     <section class="card soft" aria-labelledby="plan-team">
       <h2 class="h3" id="plan-team">Team</h2>
-      <p class="pricing-price">USD 690 a month</p>
+      <p class="pricing-price">In Microsoft Marketplace</p>
       <p class="muted">1 to 5 users, one organisation. One-month free trial.</p>
       <ul class="muted plain-list">
-        <li>1-year term, paid monthly: USD 690 · EUR 590 · SEK 6,300 a month.</li>
-        <li>1-month term: USD 830 · EUR 710 · SEK 7,600 a month.</li>
         <li>Adds creating items in Microsoft Fabric, lineage and the drift monitor.</li>
       </ul>
     </section>
     <section class="card soft" aria-labelledby="plan-business">
       <h2 class="h3" id="plan-business">Business</h2>
-      <p class="pricing-price">USD 1,390 a month</p>
+      <p class="pricing-price">In Microsoft Marketplace</p>
       <p class="muted">6 to 25 users, one organisation. One-month free trial.</p>
       <ul class="muted plain-list">
-        <li>1-year term, paid monthly: USD 1,390 · EUR 1,190 · SEK 12,900 a month.</li>
-        <li>1-month term: USD 1,670 · EUR 1,430 · SEK 15,500 a month.</li>
         <li>The same as Team, for more users.</li>
       </ul>
     </section>
   </div>
-  <p class="muted tiny" id="price-notes">List prices per month for the whole organisation (one Microsoft Entra tenant), before tax. In other currencies, Microsoft Marketplace shows the price when you buy. More than 25 users: <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}%20for%20more%20than%2025%20users">contact us</a>.</p>
-  <p class="ctas">{{#IF MARKETPLACE_OFFER_URL}}<a class="btn primary" href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">See {{PRODUCT}} in Microsoft Marketplace</a>{{/IF}}<a class="btn ghost" href="#buy-marketplace">How to buy</a></p>
+  <p class="pricing-marketplace" id="prices-in-marketplace">Prices and plans are shown in Microsoft Marketplace.</p>
+  <p class="ctas"><a class="btn primary" href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">See {{PRODUCT}} in Microsoft Marketplace</a><a class="btn ghost" href="#buy-marketplace">How to buy</a></p>
+  <p class="muted tiny" id="more-users">More than 25 users: <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}%20for%20more%20than%2025%20users">contact us</a>.</p>
 
   <section class="card soft pricing-trial" id="buy-marketplace" aria-labelledby="buy-marketplace-h">
     <h2 class="h3" id="buy-marketplace-h">Buying through Microsoft Marketplace</h2>
     <ul class="muted plain-list">
-      <li><strong>How to buy.</strong> An administrator or purchaser in your organisation finds {{PRODUCT}} in Microsoft Marketplace{{#IF MARKETPLACE_OFFER_URL}} (<a href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">the offer</a>){{/IF}}, chooses Team or Business and a term, and subscribes once for the whole organisation. Microsoft then opens {{PRODUCT}}’s page for the subscription, where your administrator can approve the Entra app if that has not been done. The subscription is active from the purchase.</li>
+      <li><strong>How to buy.</strong> An administrator or purchaser in your organisation finds {{PRODUCT}} in Microsoft Marketplace (<a href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">the offer</a>), chooses Team or Business and a term, and subscribes once for the whole organisation. Microsoft then opens {{PRODUCT}}’s page for the subscription, where your administrator can approve the Entra app if that has not been done. The subscription is active from the purchase.</li>
       <li id="trial"><strong>The free trial.</strong> Every plan starts with a one-month free trial in Microsoft Marketplace. During the trial the plan works in full and nothing is billed.</li>
       <li><strong>When the trial ends.</strong> The trial turns into a paid subscription on the plan and term you chose, unless you cancel it before the trial ends.</li>
       <li><strong>Billing.</strong> Microsoft bills the subscription; you pay Microsoft, not Kruse Consulting.</li>

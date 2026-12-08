@@ -321,5 +321,8 @@ def test_privacy_and_pricing_describe_the_trial(monkeypatch):
     # PT1: on go-live day the workload's own trial is off (PUB-7); /pricing describes Microsoft Marketplace's trial
     assert 'id="trial"' in pricing and "one-month free trial in Microsoft Marketplace" in pricing
     assert "30-day" not in pricing and "Not switched on yet" not in pricing
+    # the founder, 8 December 2026: no prices on the site; the button links the offer, else the listing
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing and 'href="{{MARKETPLACE_OFFER_URL}}"' in pricing
+    assert "{{#IF MARKETPLACE_OFFER_URL}}" not in pricing and "USD" not in pricing and "SEK 6" not in pricing
     doc = open(pages.__file__.replace("fabric_backend/pages.py", "docs/BILLING-MODEL.md"), encoding="utf-8").read()
     assert "DRAFT" in doc and "learn.microsoft.com" in doc and "Unverified" in doc
