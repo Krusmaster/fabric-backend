@@ -1334,7 +1334,7 @@ def test_pricing_shows_the_marketplace_plans_and_no_prices(client, monkeypatch):
     low = html.lower()
     for word in ("discount", "40%", "40 %", "measure killer", "3 months free", "three months free", "launch offer", "certified", "endorsed"):
         assert word not in low, word
-    assert MARKETPLACE_LISTING_URL.startswith("https://marketplace.microsoft.com/")
+    assert MARKETPLACE_LISTING_URL == "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
     assert f'<a class="btn primary" href="{MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
     assert html.count(f'href="{MARKETPLACE_LISTING_URL}"') == 2
 

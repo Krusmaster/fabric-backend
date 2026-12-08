@@ -30,9 +30,9 @@ CHOOSE = "/choose"
 PREVIEW = "Krusgraph for Fabric is in public preview."
 CTA = "Ask at krusgraph.com, or your Microsoft sales representative."
 # PT1 (the founder, 8 December 2026: no prices on the website, link to Marketplace): Krusgraph's listing in Microsoft
-# Marketplace, where the plans and their prices are shown. To be confirmed by the founder; env
+# Marketplace, where the plans and their prices are shown (confirmed by the founder, 8 December 2026). Env
 # KRUSGRAPH_MARKETPLACE_OFFER_URL overrides (pages.marketplace_url).
-MARKETPLACE_LISTING_URL = "https://marketplace.microsoft.com/en-us/product/saas/kruseconsultingab1793351674921.krusgraph"
+MARKETPLACE_LISTING_URL = "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
 
 
 def _mcp_clients() -> list[str]:
