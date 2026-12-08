@@ -10,6 +10,8 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
+**Two ways in, one plan.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan).
+
 **Start here: pick your role**
 
 Three short ways into these docs. Read each list in order; each line says what the page gives you.
@@ -683,6 +685,39 @@ The start card's five steps are today's path; [Where Krusgraph is heading](#wher
 > “Krusgraph has changed how my team works with data engineering. What used to take a long time we can now build in an afternoon: whole flows and an ecosystem for our data. I recommend their MCP server to anyone who works with data engineering.” (English translation)
 >
 > — Data engineer at a Swedish company (anonymous by request)
+
+### Two ways in, one plan
+
+Get the connections right first. Build the rest on them.
+
+{{PRODUCT}} comes in two ways:
+
+- **Krusgraph for Fabric**, an item in your Fabric workspace. It is in public preview and is published to an
+  organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)). You
+  click through the steps in Fabric's own editor.
+- **An MCP server for AI assistants**: Claude{{#IF CLIENT_REGISTRATION}}, and GitHub Copilot in VS Code, Cursor and Lovable,
+  which sign in at `{{CONNECT_URL}}`{{/IF}} ([Connect](/docs/get-started/connect)). You ask in the chat, and the assistant calls the tools.
+
+Both use the same rules, the same plan and the same checks, and both build the same kinds of Fabric items: the
+silver and gold notebooks, the pipeline, the semantic model, the report, the API for GraphQL, the ontology and the
+data agent. In an assistant, the AI model writes the conversation; the keys, the links and the counts come from the
+rules, as in the item.
+
+**What the checks do.** A key or a link that the rules propose is not yet a fact. The check counts it on your rows:
+for each key, the rows, the empty values and the duplicates; for each link, the references with no matching row. It
+then shows what does not hold, such as a total that would double. It does not fix anything on its own.
+
+**Who decides.** A person accepts or rejects each key and link, with its rule and its count next to it. Nothing is
+created before a dry run has shown what would be built and you have said yes. Nothing is deleted.
+
+**Start in one, continue in the other.** The same tables give the same plan in both, and what either one built is an
+ordinary Fabric item in your workspace. So you can, for example, check and build in the item and then ask an assistant
+what builds on a table (`lineage`) or whether a built item matches its dry run (`verify_build`). Your decisions are
+kept as a review file in both: the item keeps its own, and in an assistant `review_plan` writes one for your
+repository ([Keep your review](/docs/explore-and-check/keep-your-review)). Carrying one review file from the item into
+an assistant, or back, has not been tried.
+
+Which one suits you: [Which Krusgraph should I use?](/choose)
 
 ### Connect
 
@@ -1624,6 +1659,66 @@ landed tables to a dry run and create are in
 [the Nordic pack guide in the repository](https://github.com/Krusmaster/fabric-backend/blob/main/docs/NORDIC-PACK.md).
 Of these, only Business Central has a pack today, and it has not been run against a real company's rows.
 
+### In a move to Microsoft Fabric
+
+A move to Fabric copies the tables. It does not tell Fabric how they connect. {{PRODUCT}} starts once the tables have
+landed in OneLake, whatever moved them, and works out the connections before anything is built on them.
+
+#### What it does after the tables land
+
+- **A plan by fixed rules.** `plan_backend` proposes the keys and the relationships, each with the rule that produced
+  it ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A column that could mean more
+  than one thing is reported, not guessed.
+- **Counted on the rows.** `validate_plan` counts each key and each relationship on the landed rows and lists what
+  does not hold: references with no matching row, key values that repeat, and amounts on a header that would be
+  summed once per line, so the total doubles ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **A person decides.** You accept or reject each key and link, and you can give keys the names do not show
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Built from the reviewed plan.** The semantic model, the report, the silver and gold notebooks, the pipeline, the
+  gold views and the ontology, each after a dry run and your yes
+  ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **Hand-over and upkeep.** `data_dictionary` writes the tables and columns as a document to hand over; `lineage` says
+  what builds on a source's tables; the drift monitor (`drift_monitor_draft`, `create_drift_monitor`) is a notebook and
+  a pipeline that compare the plan with the last one, meant to run each night. Each tool's status is in the [tool reference](/docs/reference/tools).
+
+#### What it does not do
+
+- It moves no rows. Mirroring, a Copy job or a shortcut does that, set up by a person in Fabric.
+- It does not convert code, reports or pipelines from the old system: stored procedures, jobs, dashboards and load
+  flows are not translated.
+- It does not compare the landed tables with the source system.
+
+Two early tracks are the exceptions, each with its own limits:
+
+- **Snowflake and Azure Databricks.** `plan_migration` reads the metadata a customer exports from the source (tables,
+  columns, views and declared keys, as files), plans each object's target in Fabric, checks each view's SQL against
+  Fabric's T-SQL by fixed rules, and puts row counts and totals from both sides next to each other. It connects to
+  nothing on the source and creates nothing in Fabric. It is in the local server and the CLI only, not on the hosted
+  server or in Krusgraph for Fabric. It has unit tests on synthetic exports and has not been run against a real
+  Snowflake account, Databricks workspace or Fabric workspace
+  ([the guide in the repository]({{GITHUB}}/blob/main/docs/MIGRATE-DATABRICKS-SNOWFLAKE.md)).
+- **Qlik to Power BI.** Three drafts, below.
+
+#### From Qlik to Power BI (early)
+
+Three tools read text you give them: a Qlik load script, Qlik expressions, and KPI values exported from a Qlik app.
+They work by fixed rules, with no AI model, and connect to nothing on the Qlik side.
+
+- `qlik_plan` reads a load script as tables, keys and associations: each synthetic key, circular references and a
+  proposed star schema. It gives the keys and links as a plan for the tools above. With a workspace and a source
+  named, the keys and links are counted in the landed tables.
+- `qlik_measures_draft` writes Qlik expressions as DAX where a rule carries them over. Each one is labelled
+  translated, suggested (with when the number may differ from Qlik) or not translated (with the reason).
+- `qlik_reconcile_draft` writes one T-SQL statement per KPI that puts the value exported from the Qlik app next to
+  the same KPI computed on the migrated tables. It runs nothing, and a difference is listed as open.
+
+All three create nothing. They have unit tests on synthetic and public load scripts, not on a customer's Qlik
+installation. What each one reads and returns, with its status, is in the [tool reference](/docs/reference/tools);
+the design is in [the Qlik guide in the repository]({{GITHUB}}/blob/main/docs/QLIK-MIGRATION-PRODUCT.md).
+
+*Qlik is a trademark of QlikTech International AB; Krusgraph is not affiliated with it. Snowflake and Databricks are
+trademarks of their owners; Krusgraph is not affiliated with them.*
+
 ### SAP on Fabric
 
 <!-- figure:sap-film -->
@@ -2244,6 +2339,39 @@ candidates against the data, and you decide with `keys=` and `confirmed=`; [/che
 in the browser, with no account and no capacity. The same reviewed plan then becomes the ontology item (`create_ontology`) and, from one plan, the API for GraphQL, the semantic model and the notebooks. {{PRODUCT}} does
 not replace the ontology item, its agent, its rules or its metrics, and the ontology agent's checks have not been compared
 with `validate_plan` on the same data: no such measurement exists.
+
+#### What the ontology is for
+
+The ontology is built from the plan you reviewed: its keys and links, as you corrected them, with the counts the
+check gave them. Each table becomes an entity type, with its key when the key is one column, each link a
+relationship type, and each is bound to the table and columns it came from. People and agents can then use business names (customer, order, product)
+for tables whose connections were counted on the rows first. A table without a key, or with a key of two columns or
+more, is drafted without a key, and the summary says why; a person decides
+([Ontologies](/docs/concepts/ontologies)).
+
+In an assistant, `ontology_draft` gives the ontology as files and creates nothing; `create_ontology` answers with a
+dry run and creates the item only with `dry_run=false`. In Krusgraph for Fabric, the item offers the ontology once two
+or more keys and one or more links have passed the check
+([Next steps with other workloads](/docs/krusgraph-for-fabric/next-steps-with-other-workloads)).
+
+#### The ontology and the data agent
+
+Microsoft documents that Fabric IQ's ontology agent and data agents can use an ontology as context; `create_ontology`
+names that as a step after creation. A data agent that `create_data_agent` builds is not connected to the ontology
+item. Its instructions use the same business names for the tables as the ontology draft, and the same checked joins
+([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)).
+
+#### Status
+
+- Ontology is a preview item in Fabric, and its definition format can change.
+- `create_ontology` is Tried live. It created the ontology `shop_ontology` live on synthetic data on 28 October 2026
+  (7 entity types, 5 with a key; 7 relationship types), and again on 2 and 26 November 2026.
+- On 29 November 2026, `verify_build` read back `shop_ontology_2` and found it matched its dry run: 7 entity types, 5 with
+  a key, 7 relationship types and 14 data bindings.
+- Creating the item needs the tenant setting *Users can create Ontology (preview) items*. While it was off, Fabric
+  answered `FeatureNotAvailable`.
+- On 29 October 2026 the first item was reviewed in the Fabric portal. No ontology agent, data agent or question has
+  been recorded using an ontology that {{PRODUCT}} created.
 
 ### Shared ontology
 
@@ -3185,6 +3313,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   [Business Process Solutions](/docs/concepts/business-process-solutions-and-krusgraph),
   [Monitor ERP](/docs/concepts/monitor-erp-and-krusgraph) and [Measure Killer](/docs/build-from-a-plan/measure-killer-and-krusgraph).
 - A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.
+- New pages: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan) and
+  [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
 - In the Krusgraph item: the links between the customer lists of different systems are found and counted, and after
