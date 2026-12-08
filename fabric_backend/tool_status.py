@@ -609,7 +609,8 @@ CLIENTS = (
                  "the live runs of 26 and 27 October 2026; on 26 November 2026 also added as a custom connector at "
                  "/mcp/connect (Krusgraph's approval page, then Microsoft's consent with the verified publisher)"),
     ClientStatus("VS Code", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
-                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE),
+                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE
+                 + "; GitHub Copilot in VS Code, in agent mode, tried again as the MCP client on 8 December 2026"),
     ClientStatus("Claude Code", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", note=CONNECT_NOTE + "; not tried yet"),
     ClientStatus("Cursor", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
                  CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to Cursor", client="Cursor") + "; " + DECIDED_NOTE),

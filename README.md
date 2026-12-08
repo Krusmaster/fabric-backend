@@ -28,9 +28,9 @@ The package is called `fabric-backend`: the engine, the MCP server, the website 
 
 Hosted as **[Krusgraph](https://krusgraph.com)**: `https://krusgraph.com/mcp/connect` for Claude (with "Register
 automatically") and for VS Code, Cursor and other MCP clients that register themselves (signed in and used on
-27 October 2026 from VS Code, Cursor and Glama); Claude connectors added earlier at `https://krusgraph.com/mcp` keep
-working; sign-in with your Microsoft work account, every call with
-your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
+27 October 2026 from VS Code, Cursor and Glama; GitHub Copilot in VS Code, in agent mode, on 8 December 2026);
+Claude connectors added earlier at `https://krusgraph.com/mcp` keep working; sign-in with your Microsoft work
+account, every call with your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
 and the [demo graph](https://krusgraph.com/explore) run the same engine on a synthetic schema and need no account. This
 repository is the whole thing: engine, MCP server, website and deployment. Krusgraph is independent and not affiliated
 with Microsoft; "Microsoft Fabric" is used descriptively.

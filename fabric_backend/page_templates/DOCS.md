@@ -289,9 +289,10 @@ The second picture shows everything Krusgraph can build in Fabric from one plan,
    monitor, created live on synthetic data; T-SQL views, experimental), meaning (semantic model and ontology, created
    live on synthetic data; catalog entries, experimental) and use (Power BI report and API for GraphQL, created live on
    synthetic data; data agent, experimental; App, preview in Krusgraph for Fabric only).
-4. The items are used in Power BI and your own apps. Microsoft 365 Copilot and Copilot Studio agents have not yet been
-   tried with Krusgraph, Joule through Copilot Studio is not verified, and Measure Killer has not yet been run on a
-   model Krusgraph created.
+4. The items are used in Power BI and your own apps. GitHub Copilot in VS Code works as an MCP client of Krusgraph
+   (tried 8 December 2026); Microsoft 365 Copilot, Copilot in Teams and Copilot Studio agents have not yet been tried
+   with Krusgraph, Joule through Copilot Studio is not verified, and Measure Killer has not yet been run on a model
+   Krusgraph created.
 
 The gaps Krusgraph fills: (A) how the landed tables relate, checked on the rows, before anything is built on them; (B)
 one plan for every item, so the model, the ontology and the agent agree on the keys and links; (C) a record of every
@@ -727,9 +728,12 @@ goes. Only after that does it send you to Microsoft. Every call still runs with 
 connectors added earlier with `{{MCP_URL}}` keep working.
 {{CONNECT_TESTED}}.
 
-- **VS Code** (GitHub Copilot agent mode): in `.vscode/mcp.json` or *MCP: Open User Configuration*, add
+- **GitHub Copilot in VS Code** (agent mode, as an MCP client; tried on 8 December 2026): in `.vscode/mcp.json` or
+  *MCP: Open User Configuration*, add
   `{"servers": {"{{PRODUCT_LOWER}}": {"type": "http", "url": "{{CONNECT_URL}}"}}}`, then *MCP: List Servers* → Start.
-  The answer goes to a program on your computer, so the approval page comes back at each new sign-in.
+  Sign in when VS Code asks: {{PRODUCT}}'s approval page, then Microsoft's sign-in. Each user signs in with their own
+  account, so every call runs with that user's own Fabric permissions. Then ask in Copilot Chat in agent mode, for example *"start Krusgraph"*. The answer
+  goes to a program on your computer, so the approval page comes back at each new sign-in.
 - **Cursor:** in `~/.cursor/mcp.json`, add `{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}"}}}`, then sign in
   from Cursor's MCP settings. {{PRODUCT}} does not accept the `cursor://` address that some Cursor builds register. It
   accepts only https and local addresses. If the sign-in stops on the redirect address and the operator has turned on
@@ -749,7 +753,9 @@ The browser then says the site "uses an unsupported protocol". Sign in from anot
 Copilot Studio, step by step, with the status of each step.
 
 Not yet tried end to end. We have not yet tried Copilot Studio as a client of Krusgraph, and we have not verified a
-route from Joule to Krusgraph. To connect a client that is tested today, see [Connect](/docs/get-started/connect).
+route from Joule to Krusgraph. GitHub Copilot in VS Code, in agent mode, works as an MCP client of Krusgraph (tried 8
+December 2026); Microsoft 365 Copilot and Copilot in Teams have not been tried. To connect a client that is tested
+today, see [Connect](/docs/get-started/connect).
 
 <!-- figure:cj-film -->
 Film: [Copilot Studio, Joule and Krusgraph](/static/media/krusgraph-cj-route.mp4), about 105 seconds, with drawn screens.
@@ -939,7 +945,10 @@ control most of them; Krusgraph's code and its operator control the rest.
 
 - Tested: the Krusgraph MCP server, end to end with Claude and with the other clients that
   [the clients and their status](/docs/reference/overview-tools-functions-and-clients) marks as tested.
+- GitHub Copilot in VS Code, in agent mode, works as an MCP client of Krusgraph (the day it was tried is at the top
+  of this page; [Connect](/docs/get-started/connect) has the setup).
 - We have not yet tried Copilot Studio as a client of Krusgraph.
+- We have not yet tried Microsoft 365 Copilot or Copilot in Teams as a client of Krusgraph either.
 - A test with Copilot Studio is planned. When it has run, this page will say what it showed.
 - We have not verified a route from Joule to Krusgraph.
 
@@ -2029,6 +2038,8 @@ partner, and Krusgraph takes over from there.
 - Planning, checking and building: created live in Fabric on synthetic data; the data agent is experimental.
 - Bringing in a source: planned, on the roadmap; designed, not built.
 - Asking the data agent in Microsoft 365 Copilot: Microsoft's, as Learn documents it; not yet tested with Krusgraph.
+- Copilot as an MCP client: GitHub Copilot in VS Code, in agent mode, works with Krusgraph (tried 8 December 2026);
+  Microsoft 365 Copilot, Copilot in Teams and Copilot Studio have not yet been tried.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft or SAP. Microsoft, Microsoft
 Fabric and Microsoft 365 Copilot are trademarks of the Microsoft group of companies. SAP is a trademark or registered
