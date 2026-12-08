@@ -1349,7 +1349,7 @@ def test_the_data_line_is_said_the_same_way(client, path):
 
 def test_pricing_and_terms_are_linked_and_listed(client):
     html = client.get("/").text
-    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Preview terms</a>' in html
+    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Terms</a>' in html
     sitemap, llms = client.get("/sitemap.xml").text, client.get("/llms.txt").text
     assert "/pricing</loc>" in sitemap and "/terms</loc>" in sitemap and "/pricing)" in llms and "/terms)" in llms
 
@@ -1367,7 +1367,7 @@ def test_it_says_where_the_data_goes_and_who_publishes_the_app(client):
 def test_terms_are_marked_as_a_preview_and_invent_nothing(client):
     from fabric_backend.pages import TERMS_UPDATED
     html = client.get("/terms").text
-    assert f"Preview terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
+    assert f"Terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
     assert 'href="/privacy"' in html and 'href="/it"' in html and "MIT licence" in html
     for word in ("liability", "governing law", "jurisdiction", "notice period", "SLA", "uptime", "warranty"):
         assert word.lower() not in html.lower(), word
