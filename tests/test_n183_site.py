@@ -104,7 +104,7 @@ def test_the_vs_code_row_never_claims_more_than_the_hosted_service_signs_in(monk
     if pages._registration_on():
         assert suffix == " (VS Code and Cursor sign in at /mcp/connect)"
     else:
-        assert "cannot sign VS Code or Cursor in today" in suffix
+        assert suffix == " (VS Code and Cursor cannot sign in to this server: its client registration is switched off)"
     assert "any MCP client" not in suffix                   # n216: never more than the hosted service signs in
     assert offering.decide_suffix("I already use Claude") == ""
 

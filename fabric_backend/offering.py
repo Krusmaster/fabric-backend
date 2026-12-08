@@ -51,14 +51,17 @@ def _or(names: list[str]) -> str:
 # n216: what the Claude card says about other MCP clients follows one fact, whether client registration (/mcp/connect)
 # is switched on on this server (pages._registration_on, the same switch /start, /docs and tool_status read). Off: only
 # Claude signs in to the hosted service. On: the clients tool_status records as tested there are named, and nothing is
-# said about "any MCP client".
+# said about "any MCP client". CH2 (8 December 2026): the switch belongs to the server that renders the page, so the off
+# text says "this server", not "the hosted service" (krusgraph.com has it on since 27 October 2026, docs/OPERATIONS.md
+# section 6); with it on, VS Code is named with GitHub Copilot in agent mode, as the docs say since PR #330.
 def _claude_who() -> str:
     names = _mcp_clients()
     if names:
+        copilot = "; in VS Code, GitHub Copilot in agent mode" if "VS Code" in names else ""
         return (f"People who use Claude, or {_or(names)} (they sign in at /mcp/connect, which is switched on on this "
-                "service), and want to ask about their Fabric tables in a chat.")
+                f"service{copilot}), and want to ask about their Fabric tables in a chat.")
     return ("People who use Claude and want to ask about their Fabric tables in a chat. Other MCP clients cannot sign in "
-            "to the hosted service today; they work when you host Krusgraph yourself (not tested).")
+            "to this server: its client registration is switched off.")
 
 
 def _claude_short() -> str:
@@ -69,7 +72,7 @@ def _claude_short() -> str:
 def _claude_needs() -> list[str]:
     names = _mcp_clients()
     first = (f"Claude with a custom connector, or {_or(names)} signing in at /mcp/connect" if names else
-             "Claude with a custom connector (other MCP clients cannot sign in to the hosted service today)")
+             "Claude with a custom connector (other MCP clients cannot sign in to this server: client registration is off)")
     return [first, "A Microsoft work account and a Fabric workspace on a capacity",
             "Your Entra admin's consent for the Krusgraph app, once"]
 
@@ -226,13 +229,14 @@ DECIDE = (("I already use Claude", "claude"),
 
 def decide_suffix(q: str) -> str:
     """What follows the product's name in a row of the guide. VS Code and Cursor sign in to the hosted service only through
-    client registration (/mcp/connect), so the row says so, or that the hosted service cannot sign them in today."""
+    client registration (/mcp/connect), so the row says so, or that this server cannot sign them in (CH2: the switch is
+    this server's, so the text speaks of this server, not of the hosted service)."""
     if q != "We code in VS Code or Cursor":
         return ""
     names = [n for n in _mcp_clients() if n in ("VS Code", "Cursor")]
     if names:                                          # client registration on (n216: named, not "any MCP client")
         return f" ({' and '.join(names)} sign in at /mcp/connect)"
-    return " (the hosted service cannot sign VS Code or Cursor in today: host your own Krusgraph)"
+    return " (VS Code and Cursor cannot sign in to this server: its client registration is switched off)"
 
 # Not products: how to try it, the features, and where to buy (the founder, 9 November 2026, evening).
 NOT_PRODUCTS = ("The chat demo on this site and Check my tables (/check) are ways to try Krusgraph, not products. The drift "
