@@ -17,6 +17,7 @@ CONCEPTS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concept
 HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/how-relationships-are-inferred",
                 "/docs/concepts/how-krusgraph-uses-graph-theory", "/docs/concepts/ontologies", "/docs/concepts/data-products",
                 "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/concepts/sources",
+                "/docs/concepts/in-a-move-to-microsoft-fabric",   # DX1
                 "/docs/concepts/sap-on-fabric", "/docs/concepts/business-process-solutions-and-krusgraph",
                 "/docs/concepts/monitor-erp-and-krusgraph",
                "/docs/concepts/intent-driven-design"]   # DOC-BPS, DOC-MON, DOC-ID
@@ -49,7 +50,8 @@ def _plain(s: str) -> str:
 def test_the_concepts_group_sits_after_get_started_with_its_pages_in_the_menu(client):
     ps = pages.docs_pages()
     assert [x["path"] for x in ps if x["path"].startswith("/docs/concepts")] == HOW_IT_WORKS
-    assert pages.DOCS_GROUPS.index("How it works") == pages.DOCS_GROUPS.index("Get started") + 1
+    # TT1: the Tutorials group sits between Get started and How it works
+    assert pages.DOCS_GROUPS.index("How it works") == pages.DOCS_GROUPS.index("Tutorials") + 1 == pages.DOCS_GROUPS.index("Get started") + 2
     assert next(x for x in ps if x["path"] == "/docs/why/vision")["group"] == "Why"
     menu = re.search(r'<nav class="docs-menu"[^>]*>(.*?)</nav>', client.get("/docs").text, re.S).group(1)
     for path in CONCEPTS + HOW_IT_WORKS:

@@ -19,9 +19,12 @@ const fs = require('fs');
     await p.waitForTimeout(200);
     out.push(await p.evaluate(([w, scheme, external]) => {
       const boxes = [...document.querySelectorAll('.hs-scroll')].map(box => {
-        const svg = box.querySelector('.hs-svg'), t = svg.querySelector('text.hs-t');
+        // MB2: the wide sketch or, on a phone, its tall variant (.hs-svg-p): the one on screen
+        const svg = [...box.querySelectorAll('.hs-svg')].find(s => s.getBoundingClientRect().width > 0);
+        const t = svg.querySelector('text.hs-t');
         const vw = svg.viewBox.baseVal.width;
-        return { right: box.getBoundingClientRect().right,
+        return { right: box.getBoundingClientRect().right, scroll: box.scrollWidth - box.clientWidth,
+                 tall: svg.classList.contains('hs-svg-p'),
                  font: parseFloat(getComputedStyle(t).fontSize) * svg.getBoundingClientRect().width / vw };
       });
       const teal = document.querySelector('.hs-h-teal'), halo = document.querySelector('.hs-halo');

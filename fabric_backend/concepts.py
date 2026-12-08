@@ -784,7 +784,8 @@ WHERE_AS_OF = "6 November 2026"
 WHERE_NOT_IN_CODE = {
     "check_live": "/check is live",
     "tenant_not_run": "not yet run by a customer",
-    "clients_not_tried": "Copilot Studio and Azure AI Foundry have not been tried as clients",
+    "clients_not_tried": ("Microsoft 365 Copilot, Copilot in Teams, Copilot Studio and Azure AI Foundry have not been "
+                          "tried as clients"),
     "no_packaging": "there is no packaging per region and none per agent tier",
 }
 WHERE_COLS = (("browser", "In the browser"), ("computer", "On your own computer"), ("tenant", "In your own Azure tenant"),
