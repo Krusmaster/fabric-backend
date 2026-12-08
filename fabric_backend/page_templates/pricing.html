@@ -1,10 +1,10 @@
 <div data-page="pricing">
 <article class="wrap pricing-page">
   <p class="eyebrow">Pricing</p>
-  <h1>Free to check. Paid when you want our help.</h1>
-  <p class="lede">{{PRODUCT}} has three ways in. The check and the connector cost nothing; a pilot and ongoing work for a team are agreed with you and invoiced.</p>
+  <h1>Free to check. A plan when you create.</h1>
+  <p class="lede">{{PRODUCT}} is sold through Microsoft Marketplace in two plans, Team and Business, and every plan starts with a one-month free trial. The check, reading and dry runs are free; a plan adds creating items in Microsoft Fabric. A pilot with our help is agreed with you and invoiced.</p>
   <p class="data-stays" id="data-stays">{{PRODUCT}} stores no table contents. Names, counts and the sample rows you ask for pass through the service in memory and reach your AI client; the hosted service runs in the EU, and you can run it in your own Azure, so that nothing passes through Kruse Consulting. Either way, your AI client and its AI provider receive the tools’ answers. <a href="/it#data-goes">Where your data goes</a> · <a href="/trust">Security and data</a>.</p>
-  <p class="pricing-today" id="free-today">Free today: <a href="/check">{{LABEL_CHECK}}</a> in your browser, the {{PRODUCT}} connector for Claude and other MCP clients, and the open-source code. The open code stays under the MIT licence. A paid team plan through Microsoft Marketplace is planned; it has no price yet.</p>
+  <p class="pricing-today" id="free-today">Free without a plan: <a href="/check">{{LABEL_CHECK}}</a> in your browser, and in the {{PRODUCT}} connector for Claude and other MCP clients and in Microsoft Fabric, reading, checks, drafts and dry runs (lineage and the drift monitor come with a plan). The open-source code stays under the MIT licence, and the copy you run yourself is never limited.</p>
 
   <div class="grid-3 pricing-cols">
     <section class="card soft" aria-labelledby="plan-check">
@@ -12,10 +12,48 @@
       <p class="pricing-price">Free</p>
       <ul class="muted plain-list">
         <li><a href="/check">{{DOMAIN}}/check</a>: drop exports or a list of columns, read in your browser. No account.</li>
-        <li>{{PRODUCT}} in Claude (MCP): Free, open source (MIT). Your organisation’s admin approves the Entra app once (<a href="/start">set-up</a>).</li>
+        <li>{{PRODUCT}} in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan. Your organisation’s admin approves the Entra app once (<a href="/start">set-up</a>).</li>
+        <li>The open-source code (MIT), run by you.</li>
       </ul>
       <p class="ctas"><a class="btn primary small" href="/check">{{LABEL_CHECK}}</a><a class="btn secondary small" href="/start">{{LABEL_CONNECT}}</a></p>
     </section>
+    <section class="card soft" aria-labelledby="plan-team">
+      <h2 class="h3" id="plan-team">Team</h2>
+      <p class="pricing-price">In Microsoft Marketplace</p>
+      <p class="muted">1 to 5 users, one organisation. One-month free trial.</p>
+      <ul class="muted plain-list">
+        <li>Adds creating items in Microsoft Fabric, lineage and the drift monitor.</li>
+      </ul>
+    </section>
+    <section class="card soft" aria-labelledby="plan-business">
+      <h2 class="h3" id="plan-business">Business</h2>
+      <p class="pricing-price">In Microsoft Marketplace</p>
+      <p class="muted">6 to 25 users, one organisation. One-month free trial.</p>
+      <ul class="muted plain-list">
+        <li>The same as Team, for more users.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="pricing-marketplace" id="prices-in-marketplace">Prices and plans are shown in Microsoft Marketplace.</p>
+  <p class="ctas"><a class="btn primary" href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">See {{PRODUCT}} in Microsoft Marketplace</a><a class="btn ghost" href="#buy-marketplace">How to buy</a></p>
+  <p class="muted tiny" id="more-users">More than 25 users: <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}%20for%20more%20than%2025%20users">contact us</a>.</p>
+
+  <section class="card soft pricing-trial" id="buy-marketplace" aria-labelledby="buy-marketplace-h">
+    <h2 class="h3" id="buy-marketplace-h">Buying through Microsoft Marketplace</h2>
+    <ul class="muted plain-list">
+      <li><strong>How to buy.</strong> An administrator or purchaser in your organisation finds {{PRODUCT}} in Microsoft Marketplace (<a href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">the offer</a>), chooses Team or Business and a term, and subscribes once for the whole organisation. Microsoft then opens {{PRODUCT}}’s page for the subscription, where your administrator can approve the Entra app if that has not been done. The subscription is active from the purchase.</li>
+      <li id="trial"><strong>The free trial.</strong> Every plan starts with a one-month free trial in Microsoft Marketplace. During the trial the plan works in full and nothing is billed.</li>
+      <li><strong>When the trial ends.</strong> The trial turns into a paid subscription on the plan and term you chose, unless you cancel it before the trial ends.</li>
+      <li><strong>Billing.</strong> Microsoft bills the subscription; you pay Microsoft, not Kruse Consulting.</li>
+      <li><strong>Cancelling.</strong> You cancel the subscription where you bought it. Cancellation and refunds follow Microsoft’s terms and its <a href="https://learn.microsoft.com/en-us/marketplace/refund-policies" rel="noopener">refund policies</a>.</li>
+      <li><strong>Without a plan.</strong> Reading, checks, drafts and dry runs keep working. Creating items in Fabric, lineage and the drift monitor answer with a message that links to the offer. Items already created stay in your Fabric; {{PRODUCT}} deletes none.</li>
+      <li><strong>Through a Cloud Solution Provider (CSP).</strong> If your organisation buys from Microsoft through a CSP, it can buy {{PRODUCT}} through that provider. The provider sets the price it charges you; ask it about the trial and its terms.</li>
+      <li><strong>The contract.</strong> A purchase through Microsoft Marketplace is under Microsoft’s <a href="https://learn.microsoft.com/en-us/legal/marketplace/standard-contract" rel="noopener">Standard Contract for the Microsoft Marketplace</a>, with {{PRODUCT}}’s <a href="/terms#marketplace">terms</a> as they apply.</li>
+    </ul>
+    <p class="muted tiny">What the service keeps of a subscription: <a href="/privacy#trial-and-subscription">Privacy</a>.</p>
+  </section>
+
+  <div class="grid-2 pricing-blocks">
     <section class="card soft" aria-labelledby="plan-pilot">
       <h2 class="h3" id="plan-pilot">Pilot</h2>
       <p class="pricing-price">Contact us</p>
@@ -29,30 +67,17 @@
         <li>a walk-through with your team</li>
       </ul>
       <p class="muted tiny">Quoted after a 30-minute scoping call; invoiced. Contracts and domain proposals are delivered as drafts and marked as drafts. <a href="/partners">What a pilot covers</a>.</p>
+      <p class="ctas"><a class="btn primary small" href="mailto:{{CONTACT}}?subject=Pilot%20with%20{{PRODUCT_URL}}">Contact us</a><a class="btn ghost small" href="/partners">See what a pilot covers</a></p>
     </section>
-    <section class="card soft" aria-labelledby="plan-team">
-      <h2 class="h3" id="plan-team">Team</h2>
+    <section class="card soft" aria-labelledby="plan-help">
+      <h2 class="h3" id="plan-help">Help with your own copy</h2>
       <p class="pricing-price">Contact us</p>
       <ul class="muted plain-list">
-        <li>Ongoing work on your data with {{PRODUCT}}.</li>
-        <li>Hosted by us (Azure, Sweden Central), or in your own Azure with the same open-source code.</li>
-        <li>Invoiced.</li>
+        <li>Help with running {{PRODUCT}} in your own Azure with the same open-source code.</li>
+        <li>Agreed with you and invoiced.</li>
       </ul>
     </section>
   </div>
-  <p class="ctas"><a class="btn primary" href="mailto:{{CONTACT}}?subject=Pilot%20with%20{{PRODUCT_URL}}">Contact us</a><a class="btn ghost" href="/partners">See what a pilot covers</a></p>
-
-  <section class="card soft pricing-trial" id="trial" aria-labelledby="trial-h">
-    <h2 class="h3" id="trial-h">Planned: a 30-day trial, then a subscription through Microsoft Marketplace</h2>
-    <p class="muted">Not switched on yet; until it is, nothing on this page changes. When it is:</p>
-    <ul class="muted plain-list">
-      <li>Your organisation’s first use of the hosted service, in Claude or in Microsoft Fabric, starts one 30-day trial for the whole organisation.</li>
-      <li>After 30 days without a subscription, reading, checks and dry runs keep working. Creating or changing anything in Fabric needs a subscription; the message says so and links to the offer.</li>
-      <li>An administrator or purchaser subscribes once for the organisation through Microsoft Marketplace, and Microsoft bills. Plans by number of users (draft: up to 5 users, 6 to 25 users). No prices yet.</li>
-      <li>The open-source code you run yourself stays free and is never limited.</li>
-    </ul>
-    <p class="muted tiny">What is kept to run the trial: <a href="/privacy#trial-and-subscription">Privacy</a>. Terms for the trial and the subscription are not written yet; the <a href="/terms">preview terms</a> apply.</p>
-  </section>
 
   <div class="grid-2 pricing-blocks">
     <section class="card" aria-labelledby="trust-h">
@@ -68,12 +93,11 @@
     <section class="card" aria-labelledby="buy-h">
       <h2 class="h3" id="buy-h">Buying</h2>
       <ul class="plain-list">
-        <li>Seller: Kruse Consulting AB{{ORGNR_PAREN}}.</li>
-        <li>Invoice in SEK or EUR.</li>
+        <li>Team and Business: through Microsoft Marketplace or a Cloud Solution Provider. Publisher: Kruse Consulting AB{{ORGNR_PAREN}}.</li>
+        <li>A pilot or help, directly from Kruse Consulting AB: invoice in SEK or EUR.</li>
         <li>VAT is charged as Swedish rules require; within the EU, B2B invoices use the reverse charge.</li>
         <li>A purchase order from your side is fine.</li>
-        <li>Azure Marketplace: planned.</li>
-        <li>Terms of the preview: <a href="/terms">Preview terms</a>.</li>
+        <li>Terms: <a href="/terms">Terms</a>.</li>
       </ul>
     </section>
   </div>

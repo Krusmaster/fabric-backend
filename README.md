@@ -743,8 +743,6 @@ What comes next. Each item is planned: none is built or promised for a date.
   with another organisation, and someone who wants to avoid lock-in. What exists today: the Ossie export and import
   ([docs/OSSIE.md](docs/OSSIE.md)), `ontology_draft` (OWL in Turtle), the ODCS contract
   ([docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md)), `dbt_schema`, `export_item_definitions` and the API for GraphQL.
-- **Microsoft Marketplace offer** (planned): a paid team plan through Microsoft Marketplace; no price yet
-  ([krusgraph.com/pricing](https://krusgraph.com/pricing)).
 
 Security, data and what is and is not in place: [krusgraph.com/trust](https://krusgraph.com/trust).
 

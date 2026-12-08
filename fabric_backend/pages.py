@@ -77,9 +77,9 @@ PAGES = {
     "/it": ("it.html", "For your IT department — {{PRODUCT}}",
             "For a BI lead to forward to IT: the delegated permissions the {{PRODUCT}} Entra app asks for and why, what is stored where and for how long, how to revoke access, and who stands behind it.", ""),
     "/pricing": ("pricing.html", "Pricing — {{PRODUCT}}",
-                 "Check and the connector in Claude are free and open source (MIT); a pilot with named deliveries and ongoing work for a team are on request and invoiced. What is stored, permissions and how to buy.", "pricing"),
-    "/terms": ("terms.html", "Preview terms — {{PRODUCT}}",
-               "Preview terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
+                 "The check, reading and dry runs are free; Team and Business plans add creating in Fabric, each with a one-month free trial. Prices and plans are shown in Microsoft Marketplace. What is stored and how to buy.", "pricing"),
+    "/terms": ("terms.html", "Terms — {{PRODUCT}}",
+               "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
     "/cookies": ("cookies.html", "Cookies and storage — {{PRODUCT}}",
                  "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites, so no consent banner.", ""),
@@ -107,7 +107,7 @@ PAGES = {
 # Only these phrasings: tests/test_site.py keeps "partner", "certified", "endorsed" and "offices" off the site otherwise.
 BEHIND = ("Member of the Microsoft AI Cloud Partner Program", "Based in Uppsala, Sweden, and Bern, Switzerland")
 # n58: the date on /terms, changed by hand with the text
-TERMS_UPDATED = "15 November 2026"
+TERMS_UPDATED = "7 December 2026"
 BUILT = ("Built for Microsoft Fabric", "Sign in with Microsoft Entra ID", "Hosted in Azure, Sweden Central")
 
 
@@ -122,6 +122,14 @@ def mcp_base(url: str, suffix: str = "/mcp") -> str:
     if path.endswith(suffix):                        # suffix starts with "/", so only a whole segment matches
         path = path[: len(path) - len(suffix)]
     return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
+
+
+def marketplace_url() -> str:
+    """Where the site links to buy: KRUSGRAPH_MARKETPLACE_OFFER_URL when it is a plain https URL, else the listing
+    (offering.MARKETPLACE_LISTING_URL). The site shows no prices; Microsoft Marketplace does."""
+    from .offering import MARKETPLACE_LISTING_URL
+    url = os.environ.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip()
+    return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else MARKETPLACE_LISTING_URL
 
 
 def _vars() -> dict[str, str]:
@@ -143,6 +151,9 @@ def _vars() -> dict[str, str]:
         "CLIENT_ID": os.environ.get("ENTRA_CLIENT_ID", "<client id>"),
         "GITHUB": GITHUB,
         "TERMS_UPDATED": TERMS_UPDATED,
+        # PT1: the Marketplace offer's page for /pricing, from the same setting as the upgrade link
+        # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); unset, the listing (offering.py)
+        "MARKETPLACE_OFFER_URL": marketplace_url(),
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)
@@ -1551,7 +1562,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
       <p class="muted tiny">Microsoft Fabric and Fabric IQ are trademarks of Microsoft Corporation. {html.escape(v['PRODUCT'])} is an independent product, not made by Microsoft.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Preview terms</a><a href="/accessibility">Accessibility</a>
+      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
       <a href="{GITHUB}" rel="noopener">GitHub</a><a href="mailto:{html.escape(v['CONTACT'])}">{html.escape(v['CONTACT'])}</a>
     </nav>
     <div class="footer-controls">

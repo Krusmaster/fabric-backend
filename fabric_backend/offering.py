@@ -29,6 +29,10 @@ CHOOSE = "/choose"
 # PP1 (2 December 2026, the founder: "ja till public preview"): the label and the call to action the films and posts use.
 PREVIEW = "Krusgraph for Fabric is in public preview."
 CTA = "Ask at krusgraph.com, or your Microsoft sales representative."
+# PT1 (the founder, 8 December 2026: no prices on the website, link to Marketplace): Krusgraph's listing in Microsoft
+# Marketplace, where the plans and their prices are shown (confirmed by the founder, 8 December 2026). Env
+# KRUSGRAPH_MARKETPLACE_OFFER_URL overrides (pages.marketplace_url).
+MARKETPLACE_LISTING_URL = "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
 
 
 def _mcp_clients() -> list[str]:
@@ -138,7 +142,7 @@ WAYS = (
      "data": "Krusgraph's engine (Azure, Sweden Central) and your Fabric. It uses no AI model, so nothing goes to an AI "
              "provider.",
      "data_short": "Krusgraph (Sweden Central) only; no AI",
-     "price": "Not on /pricing yet. " + CTA,
+     "price": "Reading, checks and dry runs are free; creating needs a Team or Business plan through Microsoft Marketplace, with a one-month free trial (/pricing).",
      "status": lambda: _status_fabric(),
      "lacks": ["No questions in your own words: there is no chat",
                "Public preview; published to an organisation's tenant on request, and not yet listed in Fabric's "
@@ -156,7 +160,7 @@ WAYS = (
      "data": "Krusgraph's service (Azure, Sweden Central), then your client and its AI provider (Anthropic for Claude): "
              "names, counts and the rows you ask for.",
      "data_short": "Krusgraph (Sweden Central) and your client's AI provider",
-     "price": "Free; open source (MIT), as /pricing says.",
+     "price": "Free for reading, checks, drafts and dry runs; open source (MIT). Creating needs a Team or Business plan, as /pricing says.",
      "status": _status_claude,
      "lacks": ["Needs an AI chat licence and your admin's consent",
                "Cannot run or schedule a notebook or pipeline on the hosted service"]},
@@ -172,7 +176,7 @@ WAYS = (
      "data": "Krusgraph's service (Azure, Sweden Central), then Lovable and its AI provider; your app reads the API in "
              "Fabric.",
      "data_short": "Krusgraph (Sweden Central) and Lovable's AI provider",
-     "price": "/pricing names the connector in Claude as free; Lovable reaches the same hosted service.",
+     "price": "The same as the connector in Claude on /pricing; Lovable reaches the same hosted service.",
      "status": _status_lovable,
      "lacks": ["No cards: text answers in Lovable's chat",
                "Three settings in Entra and the Fabric portal stay manual (introspection and permissions have no API)"]},
@@ -188,7 +192,7 @@ WAYS = (
      "data": "Only your environment: your Azure or your machine. An AI agent you connect still gets the answers; the "
              "command line and Python use no AI.",
      "data_short": "Only your environment, and the AI provider of an agent you connect",
-     "price": "The code is free under the MIT licence; your Azure costs are yours. Help with running it is the Team offer on /pricing (contact us).",
+     "price": "The code is free under the MIT licence; your Azure costs are yours. Help with running it is on /pricing (contact us).",
      "status": _status_self,
      "lacks": ["You install, update and watch it yourself",
                "Krusgraph for Fabric is not part of it"]},
@@ -240,8 +244,8 @@ def decide_suffix(q: str) -> str:
 
 # Not products: how to try it, the features, and where to buy (the founder, 9 November 2026, evening).
 NOT_PRODUCTS = ("The chat demo on this site and Check my tables (/check) are ways to try Krusgraph, not products. The drift "
-                "monitor, the SAP pack and the dbt export are features of the products. Buying through Microsoft "
-                "Marketplace is planned (/pricing).")
+                "monitor, the SAP pack and the dbt export are features of the products. You buy through Microsoft "
+                "Marketplace (/pricing).")
 
 
 def val(w: dict, key: str):

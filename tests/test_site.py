@@ -1309,13 +1309,99 @@ DATA_STAYS = ("Krusgraph stores no table contents. Names, counts and the sample 
               "passes through Kruse Consulting. Either way, your AI client and its AI provider receive the tools’ answers.")
 
 
-def test_pricing_has_three_columns_without_amounts(client):
+def test_pricing_shows_the_marketplace_plans_and_no_prices(client, monkeypatch):
+    """PT1: Check, Team and Business in three columns and a one-month free trial in Microsoft Marketplace. The founder,
+    8 December 2026: "Vi har inga priser på hemsidan, utan länka till marketplace." So no amount, no currency table
+    and no list-price note; the page says Marketplace shows the prices and links the listing even without
+    KRUSGRAPH_MARKETPLACE_OFFER_URL (offering.MARKETPLACE_LISTING_URL)."""
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
     html = client.get("/pricing").text
-    for h in ('id="plan-check">Check', 'id="plan-pilot">Pilot', 'id="plan-team">Team'):
+    for h in ('id="plan-check">Check', 'id="plan-team">Team', 'id="plan-business">Business', 'id="plan-pilot">Pilot'):
         assert h in html
-    assert "Krusgraph in Claude (MCP): Free, open source (MIT)" in html and html.count("Contact us</p>") == 2
-    assert "Azure Marketplace: planned." in html and "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html
-    assert not re.search(r"(€|\$|\bSEK\s*\d|\d\s*(SEK|EUR|kr)\b|per month|/month|response time)", html, re.I)
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in html
+    for line in ("1 to 5 users, one organisation. One-month free trial.", "6 to 25 users, one organisation. One-month free trial.",
+                 "Prices and plans are shown in Microsoft Marketplace."):
+        assert line in html, line
+    assert "Every plan starts with a one-month free trial in Microsoft Marketplace" in html
+    assert "More than 25 users: <a href=\"mailto:" in html and "for%20more%20than%2025%20users\">contact us</a>" in html
+    for gone in ("USD", "EUR 590", "SEK 6,300", "6,300", "7,600", "12,900", "15,500", "690", "830", "1,390", "1,670", "590",
+                 "1,190", "1,430", "a month.", "List prices", "price-notes", "1-year term", "1-month term"):
+        assert gone not in html, gone
+    assert "Planned: a 30-day trial" not in html and "No prices yet" not in html and "Azure Marketplace: planned." not in html
+    assert "https://learn.microsoft.com/en-us/legal/marketplace/standard-contract" in html and 'href="/terms#marketplace"' in html
+    assert "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html and html.count("Contact us</p>") == 2
+    low = html.lower()
+    for word in ("discount", "40%", "40 %", "measure killer", "3 months free", "three months free", "launch offer", "certified", "endorsed"):
+        assert word not in low, word
+    assert MARKETPLACE_LISTING_URL == "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
+    assert f'<a class="btn primary" href="{MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+    assert html.count(f'href="{MARKETPLACE_LISTING_URL}"') == 2
+
+
+def test_pricing_links_the_offer_from_the_setting(monkeypatch):
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    offer = "https://marketplace.microsoft.com/en-us/product/saas/krusconsultingab.krusgraph-example"
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", offer)
+    from fabric_backend import pages
+    html = pages.render("/pricing")
+    assert f'<a class="btn primary" href="{offer}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+    assert html.count(f'href="{offer}"') == 2 and MARKETPLACE_LISTING_URL not in html
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", "javascript:alert(1)")
+    html = pages.render("/pricing")
+    assert "javascript:" not in html
+    assert f'<a class="btn primary" href="{MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+
+
+# PT1 (the founder, 8 December 2026): no prices on the website. An amount with a currency, either way round.
+_PRICE = re.compile(r"\b\d{1,3}(?:[ ,.\u00a0\u202f]\d{3})+(?:[.,]\d+)?\s?(?:SEK|kr|USD|EUR|CHF|DKK|€|\$)"
+                    r"|(?:\b(?:SEK|USD|EUR|CHF|DKK)|€|\$)\s?\d[\d ,.]*\d?"
+                    r"|\b\d+(?:[.,]\d+)?\s?(?:SEK|kr|USD|EUR|CHF|DKK|€)(?![A-Za-z])", re.I)
+
+
+def _price_hits(text: str) -> list[str]:
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text).replace("&nbsp;", " ")
+    return [m.group(0) for m in _PRICE.finditer(text)]
+
+
+def test_no_prices_on_the_public_pages(client, monkeypatch):
+    """No amount with a currency on any page in the sitemap (the locale pages and the docs included), on llms.txt and
+    llms-full.txt; /pricing links Microsoft Marketplace instead, so prices cannot come back by accident."""
+    from fabric_backend import pages
+    monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
+    locs = [re.sub(r"^https?://[^/]+", "", u) for u in re.findall(r"<loc>([^<]+)</loc>", client.get("/sitemap.xml").text)]
+    paths = sorted(set(locs) | {p for p in pages.PAGES if not p.startswith("/demo")} | {"/llms.txt", "/llms-full.txt"})
+    assert len(paths) > 50 and "/pricing" in paths and "/sv" in paths
+    found = {}
+    for path in paths:
+        r = client.get(path)
+        if r.status_code == 200 and (hits := _price_hits(r.text)):
+            found[path] = hits[:5]
+    assert not found, found
+
+
+@pytest.mark.parametrize("env_offer", [None, "https://marketplace.microsoft.com/en-us/product/saas/krusconsultingab.krusgraph-example"])
+def test_pricing_and_llms_show_no_prices_with_or_without_the_offer_setting(client, monkeypatch, env_offer):
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    if env_offer:
+        monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", env_offer)
+    else:
+        monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
+    for path in ("/pricing", "/it", "/terms", "/llms.txt", "/llms-full.txt"):
+        assert not _price_hits(client.get(path).text), path
+    pricing = client.get("/pricing").text
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing
+    assert f'href="{env_offer or MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in pricing
+    assert "Prices and plans are shown in Microsoft Marketplace" in client.get("/llms.txt").text
+
+
+def test_the_price_pattern_catches_the_old_list_prices():
+    for s in ("USD 690 a month", "SEK 6,300 a month", "6 300 kr", "EUR 1,190", "$690", "€590", "12,900 SEK", "690 USD"):
+        assert _PRICE.search(s), s
+    for s in ("Team and Business", "one-month free trial", "1 to 5 users", "6 to 25 users", "a 30-minute scoping call"):
+        assert not _PRICE.search(s), s
 
 
 @pytest.mark.parametrize("path", ["/docs", "/pricing", "/it"])        # n196: the home page's data line moved to /docs
@@ -1325,7 +1411,7 @@ def test_the_data_line_is_said_the_same_way(client, path):
 
 def test_pricing_and_terms_are_linked_and_listed(client):
     html = client.get("/").text
-    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Preview terms</a>' in html
+    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Terms</a>' in html
     sitemap, llms = client.get("/sitemap.xml").text, client.get("/llms.txt").text
     assert "/pricing</loc>" in sitemap and "/terms</loc>" in sitemap and "/pricing)" in llms and "/terms)" in llms
 
@@ -1343,7 +1429,7 @@ def test_it_says_where_the_data_goes_and_who_publishes_the_app(client):
 def test_terms_are_marked_as_a_preview_and_invent_nothing(client):
     from fabric_backend.pages import TERMS_UPDATED
     html = client.get("/terms").text
-    assert f"Preview terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
+    assert f"Terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
     assert 'href="/privacy"' in html and 'href="/it"' in html and "MIT licence" in html
     for word in ("liability", "governing law", "jurisdiction", "notice period", "SLA", "uptime", "warranty"):
         assert word.lower() not in html.lower(), word
