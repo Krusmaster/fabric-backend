@@ -72,9 +72,16 @@ az ad sp show --id 20e940b3-4c77-4b0b-9a53-9e16a1b010a7 --query appId -o tsv \
   || az ad sp create --id 20e940b3-4c77-4b0b-9a53-9e16a1b010a7          # once per tenant (MARKETPLACE-SETUP.md 2b)
 az ad app show --id "$FULFIL" --query "{name:displayName, audience:signInAudience, publicClient:isFallbackPublicClient}"
 #   expect audience AzureADMyOrg (single tenant), publicClient null or false
+az ad sp show --id "$FULFIL" --query appId -o tsv || az ad sp create --id "$FULFIL"   # the fulfilment app's own service principal
 az ad app show --id "$SIGNIN" --query "{name:displayName, audience:signInAudience, web:web.redirectUris}"
 #   expect audience AzureADandPersonalMicrosoftAccount and web ["https://krusgraph.com/marketplace/callback"]
 ```
+
+The fulfilment app needs a service principal (an enterprise application) in this tenant, not only an app
+registration: without one Entra answers every token request with AADSTS7000229 ("missing service principal in the
+tenant"), and the landing page (shown as "Microsoft Entra refused the fulfilment app's token request
+(invalid_client)") and the webhook's confirmation both fail. `--doctor` checks it in the row
+**Fulfilment-appens tjänsthuvudnamn**.
 
 ### A2. A client secret for each app, straight into Key Vault
 
@@ -126,7 +133,7 @@ Optional: check that Entra accepts the fulfilment secret (prints only an HTTP st
 through a pipe, not the command line):
 
 ```bash
-az keyvault secret show --vault-name "$VAULT" --name marketplace-client-secret --query value -o tsv \
+az keyvault secret show --vault-name "$VAULT" --name marketplace-client-secret --query value -o tsv | tr -d '\n' \
   | curl -s -o /dev/null -w "%{http_code}\n" "https://login.microsoftonline.com/$TENANT/oauth2/v2.0/token" \
       -d grant_type=client_credentials -d "client_id=$FULFIL" \
       --data-urlencode "scope=20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default" --data-urlencode "client_secret@-"
@@ -214,8 +221,24 @@ bash deploy/krusgraph.sh --doctor                 # exits 1 on any FEL row
 
 In the `--doctor` table: **Marketplace** `OK` with "licenskontroll av; provperiod av", the fulfilment app
 `d190280c-…` and the sign-in app `0e15b2b1-…` each "(hemlighet i Key Vault)", the table, "erbjudande-URL saknas";
-**Fulfilment-apphemlighet** and **Inloggningsapphemlighet** `OK` with the end dates you chose. (These rows exist from
-the version of the deploy script that ships with this page.)
+**Fulfilment-apphemlighet** and **Inloggningsapphemlighet** `OK` with the end dates you chose;
+**Fulfilment-appens tjänsthuvudnamn** `OK` (if `FEL`, run the `az ad sp create` command the row names; A1). (These rows
+exist from the version of the deploy script that ships with this page.)
+
+Optional: check that the fulfilment app gets a token, the way the server asks for one. The secret goes through a pipe,
+never onto the command line or the screen, and the last step prints only `OK` or Entra's error code (for example
+`AADSTS7000229 invalid_client`: no service principal, A1; `AADSTS7000215`: wrong secret, A2):
+
+```bash
+az keyvault secret show --vault-name "$VAULT" --name marketplace-client-secret --query value -o tsv | tr -d '\n' \
+  | curl -s "https://login.microsoftonline.com/$TENANT/oauth2/v2.0/token" \
+      -d grant_type=client_credentials -d "client_id=$FULFIL" \
+      --data-urlencode "scope=20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default" --data-urlencode "client_secret@-" \
+  | python3 -c 'import json,sys; r=json.load(sys.stdin); print("OK" if r.get("access_token") else "AADSTS%s %s" % ((r.get("error_codes") or ["?"])[0], r.get("error","")))'
+```
+
+With the secret as a container-app secret instead (the alternative at the end of this page), the first line is
+`az containerapp secret show -n "$APP" -g "$RG" --secret-name marketplace-secret --query value -o tsv | tr -d '\n' \`.
 
 Then from any machine:
 
@@ -365,6 +388,8 @@ az containerapp secret set -n "$APP" -g "$RG" --secrets marketplace-signin-secre
 
 Leave `marketplace_secret_keyvault_uri` and `marketplace_signin_secret_keyvault_uri` empty in A4; `--update` finds the
 two secrets and points `KRUSGRAPH_MARKETPLACE_CLIENT_SECRET` and `KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_SECRET` at them,
-and `--doctor` shows "(hemlighet i container-app)". A **full run** of the deploy script (no flag) removes both
+and `--doctor` shows "(hemlighet i container-app)". To use a stored value in a check (A2, A6), read it with
+`az containerapp secret show -n "$APP" -g "$RG" --secret-name marketplace-secret --query value -o tsv | tr -d '\n'`
+straight into a pipe, never into a variable you echo. A **full run** of the deploy script (no flag) removes both
 secrets: it then sets `KRUSGRAPH_MARKETPLACE=0`, drops the sign-in app, and prints these commands to run again before
 the next `--update`.
