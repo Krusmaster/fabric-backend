@@ -3,7 +3,7 @@ heading", with its hand-drawn sketch as a static inline SVG (fabric_backend/head
 
 The page renders, is in the docs menu and linked from the docs start page and the get-started page, says the honest
 status line near the top, uses none of the forbidden words, loads nothing from another host, and at 390 px the page
-does not scroll sideways (only the sketch's own box does)."""
+does not scroll sideways, nor does the sketch's box: a phone gets the sketch's tall variant (MB2)."""
 import json
 import re
 import shutil
@@ -158,8 +158,10 @@ def test_390_px_has_no_page_level_sideways_scroll(client, tmp_path):
     runs = json.loads(p.stdout.strip().splitlines()[-1])
     for x in runs:
         assert x["page"] <= x["inner"], x                              # the page itself never scrolls sideways
-        assert x["box"] <= x["inner"], x                               # the sketch's box fits; the sketch scrolls in it
-        assert x["font"] >= 12, x                                      # the sketch's body text stays legible
+        assert x["box"] <= x["inner"], x                               # the sketch's box fits
+        assert x["boxScroll"] <= 0, x                                  # MB2: and nothing scrolls sideways in it either
+        assert x["tall"] == (x["w"] < 640), x                          # MB2: the tall variant on a phone, the wide one else
+        assert x["font"] >= (14 if x["tall"] else 12), x               # the sketch's body text stays legible
         assert not x["external"], x
     dark = next(x for x in runs if x["scheme"] == "dark")
     light = next(x for x in runs if x["scheme"] == "light")
