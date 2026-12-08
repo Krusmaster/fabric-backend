@@ -1391,7 +1391,8 @@ def app_env(app: dict) -> dict:
 def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
     """--doctor: the state of the running service as (check, status, detail) rows, from reads only: /healthz over
     HTTPS, the served certificate over TLS, `az ad app credential list` (dates only, never a hint or a value),
-    `az containerapp show`, `az containerapp env show`, `az consumption budget list` and `az containerapp replica list`.
+    `az containerapp show`, `az containerapp env show`, `az consumption budget list`, `az containerapp replica list` and,
+    with Marketplace on, `az ad sp show` for the fulfilment app.
     Every check runs even when an earlier one fails, so the table is complete; a failed check is a FEL row."""
     now = time.time() if now is None else now
     rg, domain = config["resource_group"], config["domain"]
@@ -1509,7 +1510,30 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
                  "inloggningsappen har ingen klienthemlighet; köpare kan inte logga in på landningssidan")):
             if env.get(variable, "").strip():
                 attempt(check, lambda c=check, v=variable, m=missing: expiry(c, env[v].strip(), m))
+        fulfil_id = env.get("KRUSGRAPH_MARKETPLACE_CLIENT_ID", "").strip()
+        if fulfil_id:                                  # DP2: without the app's service principal Entra refuses its token
+            attempt(FULFIL_SP_CHECK, lambda: row(FULFIL_SP_CHECK, *fulfilment_service_principal(az, fulfil_id)))
     return rows
+
+
+FULFIL_SP_CHECK = "Fulfilment-appens tjänsthuvudnamn"
+SP_MISSING = ("does not exist", "doesn't exist", "Request_ResourceNotFound", "ResourceNotFound", "was not found")
+
+
+def fulfilment_service_principal(az, app_id: str) -> tuple[str, str]:
+    """DP2: does the fulfilment app have a service principal (enterprise application) in this tenant? Found live on
+    8 December 2026: an app registration without one gets AADSTS7000229 on every client-credentials token request, so the
+    landing page cannot resolve a purchase and the webhook cannot confirm one. Reads only `az ad sp show`; no secret."""
+    try:
+        found = az.run("ad", "sp", "show", "--id", app_id)
+    except DeploymentError as exc:
+        if not any(code in str(exc) for code in SP_MISSING):
+            raise
+        found = None
+    if found and str(found.get("appId", "")).lower() == app_id.lower():
+        return "OK", f"fulfilment-appen {app_id} har ett tjänsthuvudnamn i katalogen"
+    return "FEL", (f"fulfilment-appen {app_id} saknar tjänsthuvudnamn i katalogen: Entra nekar dess token (AADSTS7000229) och "
+                   f"landningssidan och webhooken fungerar inte; rätta med az ad sp create --id {app_id}")
 
 
 def marketplace_rows(app: dict) -> list[tuple[str, str, str]]:
