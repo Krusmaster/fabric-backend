@@ -3314,8 +3314,6 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 
 #### December 2026
 
-- After a purchase in Microsoft Marketplace, the subscription page now shows a short getting-started list: approve the
-  app, choose your way in, check your own tables. It stays at `/marketplace/welcome` for later.
 - New pages for business readers: [Business value](/docs/why/business-value), [Business first](/docs/why/business-first)
   and [Intent-driven design](/docs/concepts/intent-driven-design), which says what is built and what is planned.
 - New pages on {{PRODUCT}} beside other products, each saying what is tried and what is not:
@@ -3325,6 +3323,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 - A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.
 - New pages: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan) and
   [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts.
+  After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
+  app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
