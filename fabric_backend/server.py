@@ -6796,7 +6796,14 @@ def build_app(host: str = "0.0.0.0"):
 
     async def consent_done(request):
         headers = {"Cache-Control": "no-store", **PAGE_HEADERS, "X-Robots-Tag": "noindex, nofollow"}
-        return compressed(request, consent_done_html(request.query_params).encode("utf-8"), "text/html; charset=utf-8", headers)
+        guide = False
+        if "state" in request.query_params:           # OB1: the consent link of the Marketplace guide marks its step 1
+            from . import marketplace as _mp
+            if _mp.enabled():
+                from starlette.concurrency import run_in_threadpool
+                guide = await run_in_threadpool(_mp.consent_returned, request.query_params)
+        return compressed(request, consent_done_html(request.query_params, guide=guide).encode("utf-8"),
+                          "text/html; charset=utf-8", headers)
     app.router.routes.append(Route(CONSENT_PATH, consent_done))
 
     # CG1: "Connect an app or agent" at /mcp/connect, for a browser only (connect_guide.py). The address is the MCP

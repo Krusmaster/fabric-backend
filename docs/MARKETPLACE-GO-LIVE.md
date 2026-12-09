@@ -31,6 +31,48 @@ one-month free trial is Partner Center's, not the server's.
 These are application and tenant ids, not secrets. The two **client secrets** never go into chat, an e-mail, a file
 in a repository or a command line: they go from Entra straight into Key Vault, as below.
 
+## What the buyer sees (round OB1, 9 December 2026)
+
+The landing page URL in Partner Center stays `https://krusgraph.com/marketplace/landing`; nothing changes there.
+
+1. **Marketplace sends the buyer to the landing page** (`/marketplace/landing?token=…`). The buyer signs in with
+   Microsoft (the sign-in app above) and sees the offer, plan, quantity, status and the organisation's tenant id.
+2. **Activation.** With auto activation (`team`, `business`) the page says "This subscription is active; there is
+   nothing to activate." With manual activation it shows **Activate the subscription**, and after the click
+   "Activated. Your organisation can now create items in Fabric with Krusgraph."
+3. **The getting-started list**, on the same page, once the subscription is `Subscribed` and only for an account of
+   the beneficiary's or the purchaser's organisation, or a personal Microsoft account that came with the purchase
+   token (a third organisation sees the details only). Heading **Get started**, "Three steps from here to a check on
+   your own tables", one primary button per step:
+   - **Approve the app for your organisation**: who may approve (a Global Administrator, Privileged Role
+     Administrator, Cloud Application Administrator or Application Administrator), "Skip this step if your
+     organisation has approved Krusgraph before", button **Approve as administrator** (the admin consent link for the
+     site's app, `ENTRA_CLIENT_ID`, in the beneficiary tenant, returning to `/consent/done`), and "Not an
+     administrator? Send this link to your administrator:" with the link in a field and **Copy the link**. "Copying
+     sends nothing; you send the link yourself." A second button, **Already approved? Mark this step done**.
+   - **Choose your way in**, two cards: **In Microsoft Fabric** ("+ New item, then Krusgraph", public preview,
+     published on request, with the administrators' tutorial) with **Add the Krusgraph item** (to
+     `/docs/tutorials/first-item`), and **With your AI assistant** (the connect address with **Copy the address**,
+     "Tried with Claude and with GitHub Copilot in VS Code", `/choose`) with **Connect your assistant** (to
+     `/mcp/connect`; `/start#step-3` while client registration is off).
+   - **Check your own tables**: in the item, a source, then **Check**; in the assistant, type `Start Krusgraph`, with
+     **Copy the words**. "Or try it on the sample data first" (`/check?example=sample`, or
+     `start Krusgraph with the sample`). "Reading, checks, drafts and dry runs never change anything in Fabric. Create
+     runs only after you have seen the dry run and said yes; nothing is deleted."
+4. **Later**: `https://krusgraph.com/marketplace/welcome`, linked from the list. The person signs in (the same sign-in
+   app and redirect URI, `/marketplace/callback`; no purchase token), the tenant comes from the ID token, and the page
+   shows the list with each step marked **Done** (with its date) or **To do**. A personal Microsoft account is asked
+   for a work account; a tenant without a row is told no subscription was found and pointed to `/start`.
+
+What marks a step done: the administrator's return to `/consent/done` with `admin_consent=True`, the tenant Microsoft
+names and the link's signed `state` for the same tenant (step 1); the tick button (step 1); a click on either card's
+button (step 2). Stored: two flags and two dates in the tenant's existing row ([MARKETPLACE-SETUP.md](MARKETPLACE-SETUP.md),
+What the store keeps), nothing about who. No new setting, no new Entra permission and no new redirect URI: the guide
+uses `/marketplace/callback` (already on the sign-in app) and `/consent/done` (on the site's app since round n68; if
+Microsoft shows AADSTS50011 after an administrator approves, add `https://krusgraph.com/consent/done` under the site
+app's Authentication → Web → Redirect URIs). The copy buttons are `/static/guide.js` (the page allows scripts from the
+site only); the app sends no e-mail and posts nothing.
+
 ## Before you start (once)
 
 On the operator's own machine, with the Azure CLI, `git` and `python3`:

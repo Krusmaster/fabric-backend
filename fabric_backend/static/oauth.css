@@ -9,3 +9,22 @@
 /* n80: the note for the admin after a sign-in stopped for want of admin consent: plain text to select and copy */
 .oauth .oauth-note { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; line-height: 1.45; padding: .75rem;
   border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical; }
+/* OB1: the getting-started guide after a Marketplace purchase (marketplace.guide_html): one column on a phone, two
+   cards side by side where there is room; a step's state is written in words, not shown by colour alone. */
+.oauth .guide { margin-top: 2rem; }
+.oauth .guide-steps { padding-left: 1.25rem; }
+.oauth .guide-steps > li { margin: 0 0 2rem; }
+.oauth .guide-steps h3 { margin: 0 0 .25rem; }
+.oauth .guide-state { font-size: .9rem; color: var(--muted); margin: 0 0 .5rem; }
+.oauth .guide-state.done strong { color: var(--ink); }
+.oauth .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.oauth .guide-card { border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 1rem; min-width: 0; }
+.oauth .guide-card h4 { margin: 0 0 .5rem; }
+.oauth .guide-copy { margin: .75rem 0; }
+.oauth .guide-copy label { display: block; font-size: .95rem; margin-bottom: .25rem; }
+.oauth .guide-copy-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oauth .guide-copy-row input { flex: 1 1 12rem; min-width: 0; box-sizing: border-box; font: inherit; font-size: .9rem; padding: .5rem .6rem;
+  border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); }
+.oauth .guide-copied { display: block; font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+.oauth .guide-tick { margin: .5rem 0 0; }
+.oauth .guide code { overflow-wrap: anywhere; }
