@@ -1,6 +1,6 @@
 # Vendor attestation: Krusgraph.Modeler
 
-**Draft.** Not yet signed, sent to Microsoft or accepted by anyone. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Kruse Consulting AB removes this paragraph when the document is final.
+Last updated 9 December 2026. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Not yet done: a run of Microsoft's validator with the Preview stage from a second tenant (planned before 15 December 2026), Microsoft's Preview review of the workload, and a public listing in Workload Hub.
 
 This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 3 December 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
 
@@ -12,9 +12,9 @@ We, the vendor, Kruse Consulting AB, have reviewed the Publish Workload Requirem
 
 | Description | Value |
 | --- | --- |
-| Workload Version | 1.0.1987 (uploaded on 3 December 2026 and active in the publisher's tenant; the version in the publishing request is the one published then) |
-| Workload Name | Krusgraph.Modeler (registered on 3 December 2026, with the upload of version 1.0.1987) |
-| Release Date | Not yet released. To confirm at the publishing request. |
+| Workload Version | 1.0.1987 (uploaded on 3 December 2026 and active in the publishing tenant; published to selected pilot tenants and to Microsoft's Fabric test tenant) |
+| Workload Name | Krusgraph.Modeler (registered on 3 December 2026, with the upload of version 1.0.1987, and active in the publishing tenant; shown in Workload Hub as "Krusgraph (preview)") |
+| Release Date | Not yet publicly released. Published to selected pilot tenants and Microsoft's Fabric test tenant; not yet reviewed by Microsoft for Preview, and not yet listed publicly in Workload Hub. |
 | Publisher | Kruse Consulting AB, Sweden |
 | Item | Krusgraph item (item type `Krusgraph.Modeler.Model`) |
 
@@ -38,10 +38,10 @@ Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are fre
 
 ### Monetization
 
-- [ ] Yes
-- [x] No
+- [x] Yes
+- [ ] No
 
-Not yet: Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial. The offer is not live yet. The Marketplace link goes here once it is live.
+Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, `krusgraph`, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial. The offer has been live since 8 December 2026, and a purchase is activated automatically. Marketplace listing: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph.
 
 ## Technical Requirements
 
@@ -55,7 +55,7 @@ The editor gets every token from the Fabric host through the JavaScript APIs of 
 - Entra app (multitenant): application (client) ID `853a0cf0-7d35-42b7-b384-26178755a72a`, registered in tenant `d2fcf72a-9b80-451d-868b-8d47af30d8ae`.
 - Engine endpoint: `https://workload.krusgraph.com/workload/v1/`, scope `https://krusgraph.com/workload/workload/Krusgraph.Modeler/user_impersonation`.
 - Delegated permissions only; the app has no application permissions. Power BI Service (Fabric): `Fabric.Extend`; `Workspace.Read.All` and `Lakehouse.Read.All` for reading; `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All` and `DataAgent.ReadWrite.All`, for creating the items the person chooses. Optional, each only if the customer's administrator wants that choice: `Dataset.ReadWrite.All` (one refresh of the new semantic model), `DataPipeline.Execute.All` (Run once or Schedule for the new pipeline), `Tenant.Read.All` (a preflight read of tenant settings; see Admin REST API), `Capacity.Read.All` (a preflight read of the capacity's SKU before publishing a data agent). Azure SQL Database: `user_impersonation`, for reading column metadata and the counts of the check from the SQL analytics endpoint.
-- Not yet: publisher verification of the Entra app, and its name matching the workload. To confirm before the publishing request.
+- The Entra app's publisher verification: done. To confirm: the app's name matching the workload.
 
 ### OneLake
 
@@ -101,7 +101,7 @@ Not yet tested. The engine answers only the tenants on its allow-list; how a B2B
 
 ### Business Continuity and disaster recovery
 
-Not yet: there is no written business continuity and disaster recovery plan, recovery time objective or recovery point objective. What exists: the service is one Azure Container App in Sweden Central, rebuilt from the public repository with one script. The workload keeps no customer state of its own (the item's state is in the customer's Fabric workspace), so a rebuild restores the service. Terms: https://krusgraph.com/terms.
+A written business continuity and disaster recovery plan exists in the public source (`docs/BCDR.md`, 4 December 2026): what runs where, what state exists, the redeploy steps, and recovery time and recovery point objectives stated as targets. Not yet: no step of the plan has been rehearsed as a recovery, and the targets are not measurements. The service is one Azure Container App in Sweden Central, rebuilt from the public repository with one script. The workload keeps no customer state of its own (the item's state is in the customer's Fabric workspace), so a rebuild restores the service. Terms: https://krusgraph.com/terms.
 
 ### Performance
 
@@ -163,7 +163,7 @@ Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are fre
 - [ ] Free / Freemium
 - [ ] Other
 
-Marketplace: Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. Microsoft handles the purchase and the billing; the offer is not live yet. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
+Marketplace: Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. Microsoft handles the purchase and the billing; the offer has been live in Microsoft Marketplace since 8 December 2026: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
 
 ### Accessibility
 
@@ -259,7 +259,7 @@ Microsoft direct vendor outreach:
 
 - [ ] Vendor attests that support information is published to the marketplace offering and available to user/customers directly via the workload
 
-Not yet: there is no service level agreement and no Marketplace offer. The workload page links help (https://krusgraph.com/support) and documentation (https://krusgraph.com/docs). Support is by email, best effort, from one person; no fixed response time.
+Not yet: there is no service level agreement during Preview. The workload page links help (https://krusgraph.com/support) and documentation (https://krusgraph.com/docs). Support is by email, best effort, from one person; no fixed response time.
 
 ### Service Health and Availability
 
@@ -327,5 +327,5 @@ The workload is open source under the MIT licence: https://github.com/Krusmaster
 - Privacy policy: https://krusgraph.com/privacy
 - Terms: https://krusgraph.com/terms
 - Source code: https://github.com/Krusmaster/fabric-backend
-- Marketplace offer: not yet
+- Marketplace offer: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph
 - Service health dashboard: not yet
