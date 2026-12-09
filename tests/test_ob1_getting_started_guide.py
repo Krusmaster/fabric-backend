@@ -68,7 +68,7 @@ def test_guide_after_activation(api, subs, monkeypatch):
                   "Or try it on the sample data first", 'href="/marketplace/welcome"'):
         assert words in done.text, words
     assert mp.GUIDE_COOKIE in done.headers.get("set-cookie", "")
-    assert done.text.count('class="btn primary"') == 4                             # one primary button per step (two cards)
+    assert done.text.count('class="btn primary"') == 3      # one primary button per step (CF1: the assistant's in step 2)
 
 
 def test_guide_at_once_when_already_subscribed(api, subs, monkeypatch):
@@ -129,7 +129,8 @@ def test_consent_done_page_says_step_one_is_done(monkeypatch):
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_CLIENT_ID", APP_ID)
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_CLIENT_SECRET", "x")
     seen = []
-    monkeypatch.setattr(mp, "consent_returned", lambda params: seen.append(dict(params)) or True)
+    monkeypatch.setattr(mp, "consent_return", lambda params, cookies: seen.append(dict(params))      # CF1
+                        or {"list": "/marketplace/welcome", "marked": True})
     c = TestClient(server.build_app())
     r = c.get("/consent/done", params={"admin_consent": "True", "tenant": BUYER_TID, "state": "mp.x.y"})
     assert r.status_code == 200 and "Step 1 of your getting-started list is marked done" in r.text

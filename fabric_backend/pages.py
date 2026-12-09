@@ -2163,31 +2163,57 @@ CONSENT_PATH = "/consent/done"
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
-def consent_done_html(params, guide: bool | str = False) -> str:
+def consent_done_html(params, guide: bool | str = False, marked: bool = True) -> str:
     """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly.
     OB1: `guide` when the consent came from the Marketplace getting-started guide and its step 1 is now marked done.
-    OT1: `guide` may be the list's own address instead (/welcome for an organisation without a purchase)."""
+    OT1: `guide` may be the list's own address instead (/welcome for an organisation without a purchase).
+    CF1: granted only with admin_consent=True and no error (Microsoft's error answer carries admin_consent=True too);
+    a refusal names the code and offers to try again. From the guide, `marked` False says step 1 could not be marked,
+    and the next step is the AI assistant, with Microsoft Fabric after it in one plain line."""
     v = _vars()
     e = html.escape
     p = e(v["PRODUCT"])
     get = lambda k: str(params.get(k, "") or "")
-    granted = get("admin_consent").strip().lower() == "true"
     code = re.sub(r"[^A-Za-z0-9_.-]", "", get("error"))[:60]
     desc = " ".join(get("error_description").split())[:400]
+    granted = get("admin_consent").strip().lower() == "true" and not (get("error").strip() or desc)
     tenant = get("tenant").strip()
     tenant_line = f'<p class="muted tiny">Tenant: <code>{e(tenant)}</code>.</p>' if _GUID.match(tenant) else ""
-    if granted:
+    to = guide if isinstance(guide, str) and guide in ("/marketplace/welcome", "/welcome") else "/marketplace/welcome"
+    if granted and guide:
+        # CF1, the founder's decision of 9 December 2026: while Krusgraph for Fabric is published per tenant on request,
+        # the assistant is the way in after the consent; Fabric is the next step, said plainly, with the admin tutorial
+        from .marketplace import FABRIC_ADMIN_TUTORIAL, _ways
+        from .start_guide import SAMPLE_PHRASE, START_PHRASE
+        title, kicker, h1 = "Admin consent granted — {{PRODUCT}}", "Admin consent", "Admin consent granted for your organisation."
+        back = (f'<p id="guide-back"><strong>Step 1 of your getting-started list is marked done.</strong> '
+                f'<a href="{to}">Back to the list</a>.</p>' if marked else
+                f'<p id="guide-back">Step 1 could not be marked just now: mark it on <a href="{to}#step-1">your '
+                f'getting-started list</a> (<strong>Already approved? Mark this step done</strong>).</p>')
+        w = _ways()
+        where = ("in Claude or GitHub Copilot in VS Code" if w["registration"] else f"in Claude ({CLAUDE_PATH})")
+        start = e(START_PHRASE)
+        body = f"""<p class="lede">Nothing more to do here: your colleagues can now sign in to {p}.</p>
+{back}
+<h2 class="h3" id="next">Next step: connect your AI assistant, then check your own tables</h2>
+<p>Add <code>{e(w["address"])}</code> {where} and sign in with your Microsoft work account. Then type
+<code>{start}</code>: it leads you through the workspace, the source, the map of keys and links, and the check against
+your rows. Or try it on the sample data first: type <code>{e(SAMPLE_PHRASE)}</code>.</p>
+<div class="ctas"><a class="btn primary" href="{w["assistant"]}">Connect your AI assistant</a><button type="button" class="btn secondary" data-copy-text="{start}">Copy the words</button></div>
+<p id="fabric-next"><strong>Then, in Microsoft Fabric:</strong> {p} for Fabric is in public preview and is published to an
+organisation's tenant on request; once it is published to yours, choose <strong>+ New item</strong>, then
+<strong>{p}</strong>. <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on {p} for your organisation</a>.</p>
+<p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. The permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
+{tenant_line}"""
+        pose = "celebrate"
+    elif granted:
         title, kicker, h1 = "Admin consent granted — {{PRODUCT}}", "Admin consent", f"Admin consent granted for your organisation."
         q = e(FIRST_QUESTION)
         claude_add = (f"<p>Add {p} to Claude: <strong>{CLAUDE_PATH}</strong>, paste "
                       f"<code>{e(v['CLAUDE_URL'])}</code>, {CLAUDE_STEP}. {e(CLAUDE_WHY)} Then paste this question in a new chat; it only reads:</p>"
                       if _registration_on() else
                       f"<p>Add {p} to Claude (step 3 of the set-up guide) and sign in with your Microsoft work account. Then paste this question in a new chat; it only reads:</p>")
-        to = guide if isinstance(guide, str) and guide in ("/marketplace/welcome", "/welcome") else "/marketplace/welcome"
-        back = ('<p id="guide-back"><strong>Step 1 of your getting-started list is marked done.</strong> '
-                f'<a href="{to}">Back to the list</a>.</p>' if guide else "")
         body = f"""<p class="lede">Nothing more to do: your colleagues can now connect.</p>
-{back}
 <h2 class="h3" id="next">Next step: connect, then ask a first question</h2>
 {claude_add}
 <blockquote class="consent-question"><p>{q}</p></blockquote>
@@ -2195,22 +2221,28 @@ def consent_done_html(params, guide: bool | str = False) -> str:
 <p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. The steps are on <a href="/start#step-3">the set-up page</a>; the permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
 {tenant_line}"""
         pose = "celebrate"
-    elif code or desc:
+    elif code or desc or get("admin_consent"):
         title, kicker, h1 = "Admin consent not granted — {{PRODUCT}}", "Admin consent", "Admin consent was not granted."
         why = {"access_denied": "The person who opened the link declined, or is not an administrator who may consent to applications for the organisation.",
                "invalid_client": f"Microsoft Entra did not recognise the {p} app in this tenant.",
                "invalid_request": "Microsoft Entra could not use the request as sent.",
+               "consent_required": "Microsoft Entra did not record the consent; nothing was approved.",
                "interaction_required": "Microsoft Entra needs the administrator to sign in again, or with another account."}.get(code, "")
+        from .marketplace import CONSENT_ROLES as roles
+        # CF1: try again where the link came from: the getting-started list's step 1, else /start's consent link
+        retry = (f'<a class="btn primary" href="{to}#step-1">Try again from your list</a>' if guide else
+                 f'<a class="btn primary" href="{e(consent_link())}">Try again</a>')
         body = (f'<p class="lede">Microsoft Entra answered <code>{e(code) or "an error"}</code>.</p>'
                 + (f"<p>{e(desc)}</p>" if desc else "") + (f"<p>{why}</p>" if why else "") + f"""
+<p>Nothing was approved, so {p} is not yet listed under Enterprise applications in your tenant.</p>
 <h2 class="h3">Next step</h2>
 <ol>
-<li>Send <a href="/it">the page for your IT department</a> to an administrator of your Microsoft Entra tenant: it lists each permission {p} asks for and why, what is stored, and how to revoke the approval.</li>
-<li>The administrator opens <a href="/start#step-1">Grant admin consent in Entra</a> on the set-up page and signs in with the administrator account.</li>
+<li>An administrator of your Microsoft Entra tenant ({roles}) opens the consent link again and signs in with the administrator account: <strong>Try again</strong> below.</li>
+<li>Not an administrator? Send <a href="/it">the page for your IT department</a> to one: it lists each permission {p} asks for and why, what is stored, and how to revoke the approval.</li>
 <li>If it fails again, <a href="/support">get help</a> with the code above; nothing about this attempt is kept on our side.</li>
 </ol>
 {tenant_line}
-<div class="ctas"><a class="btn primary" href="/it">For your IT department</a><a class="btn ghost" href="/start#step-1">The set-up guide</a></div>""")
+<div class="ctas">{retry}<a class="btn secondary" href="/it">For your IT department</a><a class="btn ghost" href="/start#step-1">The set-up guide</a></div>""")
         pose = "aside"
     else:
         title, kicker, h1 = "Admin consent — {{PRODUCT}}", "Admin consent", "Nothing to show yet."

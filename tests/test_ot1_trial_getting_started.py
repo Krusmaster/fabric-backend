@@ -291,6 +291,6 @@ def test_consent_done_route_links_back_to_the_list_it_was_given(monkeypatch):
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_TENANT_ID", OUR_TID)
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_CLIENT_ID", APP_ID)
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_CLIENT_SECRET", "x")
-    monkeypatch.setattr(mp, "consent_returned", lambda params: "/welcome")
+    monkeypatch.setattr(mp, "consent_return", lambda params, cookies: {"list": "/welcome", "marked": True})   # CF1
     r = TestClient(server.build_app()).get("/consent/done", params={"admin_consent": "True", "tenant": TRIER, "state": "mp.x"})
     assert r.status_code == 200 and 'href="/welcome">Back to the list' in r.text

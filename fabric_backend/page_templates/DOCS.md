@@ -3516,7 +3516,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`. The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
+  the same list is at `/welcome`. After an administrator approves the app from that list, the page Microsoft returns
+  to marks the step done and leads on to your AI assistant, with Microsoft Fabric as the step after; when Microsoft did
+  not grant the consent, the page says so, with its code and a way to try again.
+  The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
   one-year term, paid monthly, is the usual choice and a 12-month commitment, and the one-month term is the flexible
   one. The [privacy policy](/privacy) describes the activity dates per organisation that the
   service can keep once they are switched on.
