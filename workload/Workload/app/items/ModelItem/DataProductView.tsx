@@ -19,6 +19,8 @@ import {
   typedNameOk,
 } from "./productWords";
 import { SaveStatus, savedWords } from "./saveState";
+import { SinceLastPanel } from "./SinceLastPanel";
+import { SinceShown } from "./sinceLast";
 
 /** F1: how many people and groups Fabric lists with a role in the workspace; one is "1 person or group has". */
 export function roleLine(n: number): string {
@@ -115,6 +117,8 @@ export interface DataProductProps {
   /** the typed name and the chosen rows, for a rendering of a given moment (tests); the page keeps its own otherwise */
   initialTyped?: string;
   initialChosen?: string[];
+  /** CS1: what has changed since the saved plan (sinceLast.ts); its button is a dry run of the update (onCheckUpdates) */
+  sinceLast?: SinceShown;
 }
 
 export function DataProductView(props: DataProductProps) {
@@ -152,6 +156,7 @@ export function DataProductView(props: DataProductProps) {
         : <p className="kg-dp-muted" aria-live="polite">{props.busy ? `${props.busy}` : summary(rows)}</p>}
       {props.problem && <p className="kg-dp-note" role="alert">{props.problem}</p>}
       {adoptedLine(props.adopted ?? []) && <p className="kg-dp-note" role="status">{adoptedLine(props.adopted ?? [])}</p>}
+      {props.sinceLast && <SinceLastPanel since={props.sinceLast} busy={busy} onDryRunUpdate={props.onCheckUpdates} />}
       {/* ED3: read when the page opens and after every action; this small button is the manual refresh. A11Y1: its name
           starts with the word it shows (WCAG 2.5.3, label in name) */}
       <div className="kg-dp-actions">

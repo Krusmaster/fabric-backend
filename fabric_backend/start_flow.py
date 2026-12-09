@@ -437,11 +437,13 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
           create: list | None = None, confirm: bool = False, sample: bool = False, options: dict | None = None,
           review: dict | None = None, picked: list | None = None, suggested: dict | None = None,
           targets: dict | None = None, combine: dict | None = None, taken: list | None = None,
-          taken_error: str | None = None, flat: bool = False) -> dict:
+          taken_error: str | None = None, flat: bool = False, since: dict | None = None) -> dict:
     """The stepper's answer (see the module docstring). Pure: no Fabric, no SQL. `options` (WB12, #76) is what the
     start tool read for a choosing stage: {step, items: [{name, hint?, tables?}]} or {step, error}. `review` (WB13, #66)
     is review_plan's file with the checks counted, built by the start tool for Check and Decide, or {error}. `picked`
-    (SM2) names the stages the start tool chose on its own because each had one usable option."""
+    (SM2) names the stages the start tool chose on its own because each had one usable option. `since` (CS1) is what
+    changed since the saved plan (since_last.compare), read by the start tool on Check, with the workspace's item names
+    under `taken` when something changed."""
     c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
          "schema": (schema or "").strip() or None, "keys": keys or None, "confirmed": confirmed or None,
          "decisions": decisions or None, "sample": bool(sample)}
@@ -525,6 +527,7 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
     elif now == "check":
         out.update(_check(c, review))
         actions += out.pop("actions")
+        _since_check(out, actions, since, c)
         _combine_check(out, combine, c)
     elif now == "decide":
         out["say"] = "Some links need you. The count supports it, and you decide."
@@ -708,6 +711,67 @@ def _check(c: dict, review: dict | None) -> dict:
                        "doubled_totals": bad},
             "found": found,
             "actions": more}
+
+
+# CS1: what changed since the saved plan, on Check. The update is a dry run of the creating tools under the names an
+# earlier path built (base_name's <stem>_pipeline, _model, ...), when the workspace has items of those names: a creating
+# tool given an existing name updates it in place, and its dry run shows what would change (the semantic model's diff,
+# #333). Nothing is built without that dry run and the user's yes on step 5 or on the creating tool's own answer.
+UPDATE_ORDER = ("create_pipeline", "create_silver_notebook", "create_semantic_model", "create_data_agent", "create_backend",
+                "create_ontology")
+UPDATE_LABEL = "Dry run the update"
+
+
+def update_targets(c: dict, taken) -> list[dict]:
+    """[{tool, name}]: the outputs an earlier path built under the usual names, found in the workspace's item names."""
+    if not taken:
+        return []
+    stem, have = base_name(c.get("source"), c.get("schema")), {str(t) for t in taken}
+    suffix = {t: s_ for t, s_, _ in BUILDS + BUILDS_FLAT}
+    return [{"tool": t, "name": f"{stem}_{suffix[t]}"} for t in UPDATE_ORDER if f"{stem}_{suffix[t]}" in have]
+
+
+def _since_check(out: dict, actions: list, since: dict | None, c: dict) -> None:
+    """CS1: the Check step on a source with a saved plan: what changed since then first, in counts and names, and one
+    action, a dry run of the update. No saved plan: said in the block, the step as before."""
+    if not isinstance(since, dict) or c.get("sample"):
+        return
+    taken, taken_error = since.get("taken"), since.get("taken_error")
+    block = {k: v for k, v in since.items() if k not in ("taken", "taken_error")}
+    out["since_last"] = block
+    state = block.get("state")
+    if state == "not_compared":                          # a file the user passed is said on the card; a table not
+        if (block.get("saved") or {}).get("from") == "your saved review file":    # read stays in the block
+            out["lines"] = [block["say"]] + list(out.get("lines") or [])
+        return
+    if state != "compared":
+        return
+    out["say"] = f"{block['say']} {out.get('say', '')}".strip()
+    out["lines"] = list(block.get("lines") or [])[:6] + list(out.get("lines") or [])
+    if not block.get("changed"):
+        return
+    targets = update_targets(c, taken)
+    if not targets:
+        why = (f"The workspace's item names could not be read ({taken_error}), so the items to update are not known."
+               if taken_error else "No item under the names this path builds is in the workspace, so there is nothing to "
+               "update here; step 4's dry run shows what would be built.")
+        block["update"] = {"targets": [], "why": why}
+        out["lines"].append(why)
+        return
+    runs = []
+    for x in targets:
+        a = _call(f"Dry run the update: {x['name']}", x["tool"], {**_build_args(c, x["tool"]), "name": x["name"]}, kind="dry_run")
+        runs.append({k: a[k] for k in ("label", "tool", "arguments", "name") if k in a})
+    names = ", ".join(x["name"] for x in targets)
+    first = runs[0]
+    action = _call(UPDATE_LABEL, first["tool"], first["arguments"], kind="dry_run")
+    action.update({"kind": "dry_run_all", "primary": True, "runs": runs,
+                   "say": f"{UPDATE_LABEL}: " + "; ".join(f"{r['tool']} as a dry run with {_shown(r['arguments'])}" for r in runs) + ".",
+                   "ask": f"Dry run the update of {names}. Nothing is changed until I confirm."})
+    block["update"] = {"targets": targets, "why": "A creating tool given an existing name updates that item in place; "
+                                                  "its dry run shows what would change, and nothing is written without "
+                                                  "dry_run=false and your yes."}
+    actions.insert(0, action)
 
 
 def sample_products() -> dict | None:

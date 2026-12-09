@@ -23,6 +23,7 @@ import { getWorkloadName } from "../../controller/ConfigurationController";
 import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
 import type { SharedCustomerAnswer } from "./matchWords";
+import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
   error: string;
@@ -49,6 +50,8 @@ export function newCorrelationId(): string {
 
 export interface ReviewAnswer {
   review: ReviewFile;
+  /** CS1: what changed since the item's saved review.json (fabric_backend/since_last.py); absent from an older engine */
+  since_last?: SinceLast;
   summary: string;
   attention: string[];
   counts: { keys: number; relationships: number; review: Record<string, number>; open_questions: number };
@@ -853,12 +856,13 @@ export function review(
   corrections: Corrections = {},
   opts: CallOptions = {}
 ): Promise<ReviewAnswer> {
-  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections }, REQUEST_WAIT_MS, undefined, opts);
+  // CS1: since_last asks for what changed since the saved review.json (absent from the answer without a saved one)
+  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections, ...(previous ? { since_last: true } : {}) }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 /** Counts the review's keys and relationships in the rows (validate_plan's queries). Read-only; changes nothing. */
 export function check(workloadClient: WorkloadClientAPI, source: SourceRequest, reviewFile: ReviewFile, opts: CallOptions = {}): Promise<CheckAnswer> {
-  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile }, REQUEST_WAIT_MS, undefined, opts);
+  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile, since_last: true }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 export function build(

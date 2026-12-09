@@ -946,7 +946,11 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
         kept = _flow_state.record(_flow_who(ctx), workspace, source, schema, None, plan.get("decisions"),
                                   plan.get("confirmed"), False)
         plan["decisions"], plan["confirmed"] = kept["decisions"], kept["confirmed"]
+    saved = _start_saved(workspace, source, schema, step, plan, bool(sample), ctx)     # CS1: the saved plan, on Check
+    if saved and saved.get("carried") and not plan.get("keys") and not plan.get("confirmed"):
+        plan["keys"], plan["confirmed"] = saved["carried"].get("keys") or None, saved["carried"].get("confirmed") or None
     review = _start_review(workspace, source, schema, step, plan, bool(sample), ctx)
+    since = _start_since(saved, review, workspace, ctx)
     combined = _start_combine(workspace, source, schema, step, plan, bool(sample), ctx)
     taken, taken_error = _start_taken(workspace, source, schema, step, bool(sample), ctx)
     out = _start_flow.guide(workspace=workspace, source=source, schema=schema, step=step,
@@ -955,9 +959,70 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
                             sample=sample, options=options, review=review, picked=picked, suggested=suggested,
                             targets=_start_targets(workspace, source, schema, step, bool(sample), ctx),
                             combine=combined, taken=taken, taken_error=taken_error,
-                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx))
+                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx), since=since)
     out["seq"] = kept.get("seq") or 0
     return json.dumps(out, indent=2)
+
+
+def _start_saved(workspace: str, source: str, schema: str, step: str, plan: dict, sample: bool, ctx) -> dict | None:
+    """CS1: on Check, the plan this source was saved with: review_plan's file when the user passes it as plan.previous
+    (the file they keep in their repository), else the drift monitor's latest snapshot in krusgraph.plans on the
+    source lakehouse, read through its SQL analytics endpoint as the user. None elsewhere and on the sample;
+    {previous, origin, saved_at, carried} when found; {none} when there is none; {error, origin} when it cannot be read."""
+    from . import review as _review, since_last as _since
+    c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
+         "schema": (schema or "").strip() or None}
+    if sample or not all(c.values()) or _start_flow.current((step or "").strip().lower() or None, c) != "check":
+        return None
+    given = plan.get("previous")
+    if given is not None:
+        try:
+            prev = _review.read(given)
+        except _review.ReviewFileError as e:
+            return {"error": f"the review file passed as previous cannot be read ({e})", "origin": "review_file"}
+        return {"previous": prev, "origin": "review_file", "saved_at": _since.saved_at(prev),
+                "carried": _review.carried_arguments(prev)}
+    if _multi_schema.SEP in c["schema"]:
+        return {"none": "A plan over several schemas has no saved plan in krusgraph.plans; pass review_plan's file as "
+                        "plan.previous to compare with it."}
+    try:
+        headers = _headers(ctx)
+        item = _resolve_source(_workspace_id(c["workspace"], headers), c["source"], headers)
+        if item.get("type", "Lakehouse") != "Lakehouse":
+            return {"none": _since.NO_SAVED}
+        execute = _execute_factory(item, auth.sql(ctx))
+        try:
+            got = _since.read_saved(execute, bool(item.get("schemas_enabled", True)), f"{item.get('id')}/{c['schema']}")
+        finally:
+            getattr(execute, "close", lambda: None)()
+    except Exception as e:                                       # noqa: BLE001 - said in the block, never guessed
+        return {"error": "the drift monitor's saved plan (krusgraph.plans) could not be read ("
+                         + (str(e) or type(e).__name__).splitlines()[0][:160] + ")", "origin": "plans_table"}
+    if not got:
+        return {"none": _since.NO_SAVED}
+    return {"previous": _since.from_snapshot(got, {"source": c["source"]}), "origin": "plans_table", "saved_at": got.get("saved_at")}
+
+
+def _start_since(saved: dict | None, review: dict | None, workspace: str, ctx) -> dict | None:
+    """CS1: since_last.compare of the saved plan with Check's review (counted against the rows just now); with the
+    workspace's item names when something changed, for the dry run of the update."""
+    from . import since_last as _since
+    if saved is None:
+        return None
+    if saved.get("error"):
+        return _since.not_compared(saved["error"], saved.get("origin"))
+    if saved.get("none"):
+        return _since.no_saved_plan(saved["none"])
+    if not isinstance(review, dict) or not isinstance(review.get("items"), list):
+        return _since.not_compared("today's plan could not be read" + (f" ({review['error']})" if isinstance(review, dict)
+                                                                       and review.get("error") else ""), saved.get("origin"))
+    out = _since.compare(saved["previous"], review, origin=saved["origin"], saved_at=saved.get("saved_at"), counted=True)
+    if out.get("changed"):
+        try:
+            out["taken"] = list(_item_names(workspace, ctx))
+        except Exception as e:                                   # noqa: BLE001 - said on the card; no update offered
+            out["taken_error"] = (str(e) or type(e).__name__).splitlines()[0][:200]
+    return out
 
 
 def _start_taken(workspace: str, source: str, schema: str, step: str, sample: bool, ctx) -> tuple[list | None, str | None]:

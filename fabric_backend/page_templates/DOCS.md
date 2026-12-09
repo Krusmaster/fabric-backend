@@ -3527,7 +3527,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   you accept them, Create builds one shared customer table in gold.
 - The dry run of an update of a semantic model now shows a diff against the model in Fabric: what would be added,
   changed and removed, with what was added outside the plan (a measure made by hand, for example) called out. The Data
-  product page's **Update** lists the same. Tested with a stand-in for Fabric; not yet run against Fabric.
+  product page's **Update** lists the same. When you come back to a source with a saved plan, the Data product page and
+  the Check step of *Start Krusgraph* first say what has changed since then (new and removed tables and columns, keys
+  that no longer hold, checks that now fail), with a dry run of the update. Tested with a stand-in for Fabric; not yet
+  run against Fabric.
 
 #### November 2026
 
