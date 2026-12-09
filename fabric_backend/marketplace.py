@@ -26,6 +26,10 @@ date read):
                                    OB1: the getting-started guide's progress in the same row, flags and dates only
                                    (consented, consented_at, way_chosen, way_chosen_at). RT1: with
                                    KRUSGRAPH_ACTIVITY_DATES=1, four days of use in the same row (activity.py).
+                                   AR1: the current term's end day and unit per subscription (term_end, term_unit,
+                                   from the subscription's `term` that the resolve, Get subscription and the webhook
+                                   already carry [M1][M2]), and the best subscription's term_end in the row, for the
+                                   operator's list of terms that end within 60 days (activity.py). No new call.
   /marketplace/welcome             OB1: the getting-started guide, a stable address the buyer can bookmark: three steps
                                    (approve the app, choose a way in, check your own tables) with the tenant's progress.
                                    The landing page shows the same list after activation (or at once when the
@@ -104,6 +108,9 @@ GUIDE_FLAGS = ("consented", "way_chosen")                       # OB1: the guide
 GUIDE_KEYS = tuple(k for f in GUIDE_FLAGS for k in (f, f + "_at"))
 ACTIVITY_KEYS = ("first_check_at", "first_create_at", "last_activity_at", "last_create_at")   # RT1: activity.py, days only
 KEPT_KEYS = GUIDE_KEYS + ACTIVITY_KEYS   # what a rewrite of the tenant's row carries over from the row before
+TERM_KEYS = ("term_end", "term_unit")   # AR1: per subscription, kept by record()'s merge; the row's term_end is the best's
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TERM_UNIT = re.compile(r"^P\d{1,2}[MY]$")
 CONSENT_STATE_PREFIX = "mp."
 
 ACTIONS = ("Subscribe", "ChangePlan", "ChangeQuantity", "Renew", "Suspend", "Reinstate", "Unsubscribe")
@@ -370,9 +377,10 @@ def tenant_row(tid: str, subs: dict, guide: dict | None = None) -> dict:
     best = _best(subs)
     sid, b = best if best else ("", {})
     kept = {k: (bool(v) if k in GUIDE_FLAGS else str(v)[:40]) for k, v in (guide or {}).items() if k in KEPT_KEYS}
+    term = {"term_end": str(b["term_end"])[:10]} if b.get("term_end") else {}   # AR1: only when Microsoft gave one
     return {"PartitionKey": PARTITION, "RowKey": tid.lower(), "subscription_id": sid, "offer": b.get("offer", ""),
             "plan": b.get("plan", ""), "status": b.get("status", ""), "active": b.get("status") in ACTIVE,
-            "updated_at": _now_iso(), "subscriptions": json.dumps(subs, sort_keys=True), **kept}
+            "updated_at": _now_iso(), "subscriptions": json.dumps(subs, sort_keys=True), **term, **kept}
 
 
 def _subs_of(row: dict | None) -> dict:
@@ -617,13 +625,26 @@ def features(tid: str | None) -> set[str]:
     return {"*"} if store().active(tid) else set()
 
 
+def term_fields(sub: dict) -> dict:
+    """AR1: the current term of a subscription as the fulfilment API gives it (`term`: startDate, endDate, termUnit
+    [M1][M2]): the end as a day (YYYY-MM-DD) and the unit (P1M, P1Y, ...). Empty strings when absent or malformed, so
+    record() keeps what the row already had."""
+    term = sub.get("term") if isinstance(sub.get("term"), dict) else {}
+    end, unit = str(term.get("endDate") or "").strip()[:10], str(term.get("termUnit") or "").strip()
+    try:
+        end = end if _DAY.match(end) and time.strptime(end, "%Y-%m-%d") else ""
+    except ValueError:
+        end = ""
+    return {"term_end": end, "term_unit": unit if _TERM_UNIT.match(unit) else ""}
+
+
 def subscription_fields(sub: dict) -> dict:
-    """What is kept of a subscription: ids, offer, plan, quantity, status, trial and test flags. Never the beneficiary's
-    or purchaser's e-mail address, object id or puid."""
+    """What is kept of a subscription: ids, offer, plan, quantity, status, trial and test flags, and (AR1) the current
+    term's end day and unit. Never the beneficiary's or purchaser's e-mail address, object id or puid."""
     return {"offer": str(sub.get("offerId") or "")[:100], "plan": str(sub.get("planId") or "")[:100],
             "quantity": sub.get("quantity") if isinstance(sub.get("quantity"), int) else None,
             "status": str(sub.get("saasSubscriptionStatus") or "").strip()[:40],
-            "free_trial": bool(sub.get("isFreeTrial")), "test": bool(sub.get("isTest"))}
+            "free_trial": bool(sub.get("isFreeTrial")), "test": bool(sub.get("isTest")), **term_fields(sub)}
 
 
 def _tenant_of(sub: dict, who: str = "beneficiary") -> str:
@@ -663,7 +684,7 @@ def handle_webhook(body: dict, fulfilment: Fulfilment, subs: Subscriptions, run_
         if not tid:
             return 503, {"error": "the subscription names no beneficiary tenant yet"}
         fields = {"offer": str(body.get("offerId") or sub.get("offerId") or "")[:100],
-                  "free_trial": bool(sub.get("isFreeTrial")), "test": bool(sub.get("isTest"))}
+                  "free_trial": bool(sub.get("isFreeTrial")), "test": bool(sub.get("isTest")), **term_fields(sub)}
         if action == "ChangePlan":
             fields["plan"] = str(op.get("planId") or body.get("planId") or "")[:100]
         elif action == "ChangeQuantity":

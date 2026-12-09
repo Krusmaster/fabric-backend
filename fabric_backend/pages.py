@@ -77,7 +77,7 @@ PAGES = {
     "/it": ("it.html", "For your IT department — {{PRODUCT}}",
             "For a BI lead to forward to IT: the delegated permissions the {{PRODUCT}} Entra app asks for and why, what is stored where and for how long, how to revoke access, and who stands behind it.", ""),
     "/pricing": ("pricing.html", "Pricing — {{PRODUCT}}",
-                 "The check, reading and dry runs are free; Team and Business plans add creating in Fabric, each with a one-month free trial. Prices and plans are shown in Microsoft Marketplace. What is stored and how to buy.", "pricing"),
+                 "The check, reading and dry runs are free; Team and Business plans add creating in Fabric, each with a one-month free trial and a one-year term (paid monthly) or a one-month term. Prices and plans are shown in Microsoft Marketplace. What is stored and how to buy.", "pricing"),
     "/terms": ("terms.html", "Terms — {{PRODUCT}}",
                "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
