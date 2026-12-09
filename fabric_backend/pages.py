@@ -132,6 +132,11 @@ def marketplace_url() -> str:
     return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else MARKETPLACE_LISTING_URL
 
 
+def _marketplace_on() -> bool:
+    from .marketplace import enabled
+    return enabled()
+
+
 def _vars() -> dict[str, str]:
     from urllib.parse import quote
     from . import tool_status as ts
@@ -154,6 +159,8 @@ def _vars() -> dict[str, str]:
         # PT1: the Marketplace offer's page for /pricing, from the same setting as the upgrade link
         # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); unset, the listing (offering.py)
         "MARKETPLACE_OFFER_URL": marketplace_url(),
+        # OT1: /welcome, the getting-started list for a work account without a purchase, exists with the Marketplace routes
+        "WELCOME_LIST": "1" if _marketplace_on() else "",
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)
@@ -2149,9 +2156,10 @@ CONSENT_PATH = "/consent/done"
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
-def consent_done_html(params, guide: bool = False) -> str:
+def consent_done_html(params, guide: bool | str = False) -> str:
     """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly.
-    OB1: `guide` when the consent came from the Marketplace getting-started guide and its step 1 is now marked done."""
+    OB1: `guide` when the consent came from the Marketplace getting-started guide and its step 1 is now marked done.
+    OT1: `guide` may be the list's own address instead (/welcome for an organisation without a purchase)."""
     v = _vars()
     e = html.escape
     p = e(v["PRODUCT"])
@@ -2168,8 +2176,9 @@ def consent_done_html(params, guide: bool = False) -> str:
                       f"<code>{e(v['CLAUDE_URL'])}</code>, {CLAUDE_STEP}. {e(CLAUDE_WHY)} Then paste this question in a new chat; it only reads:</p>"
                       if _registration_on() else
                       f"<p>Add {p} to Claude (step 3 of the set-up guide) and sign in with your Microsoft work account. Then paste this question in a new chat; it only reads:</p>")
+        to = guide if isinstance(guide, str) and guide in ("/marketplace/welcome", "/welcome") else "/marketplace/welcome"
         back = ('<p id="guide-back"><strong>Step 1 of your getting-started list is marked done.</strong> '
-                '<a href="/marketplace/welcome">Back to the list</a>.</p>' if guide else "")
+                f'<a href="{to}">Back to the list</a>.</p>' if guide else "")
         body = f"""<p class="lede">Nothing more to do: your colleagues can now connect.</p>
 {back}
 <h2 class="h3" id="next">Next step: connect, then ask a first question</h2>
