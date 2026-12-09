@@ -233,6 +233,16 @@ curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/metrics | head -20
 
 With two replicas each one has its own totals; the Log Analytics query above is the complete picture.
 
+**Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
+customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
+`last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is
+kept. Switch it on after `/privacy` with its *Activity dates* section is live. `/admin/customers` lists, by tenant id and
+plan, active subscriptions without a check or Create in 30 days, purchases without the administrator's approval, a free
+month without a first check, and `Suspended` subscriptions. It takes the same token as `/metrics` (404 without the
+setting, 403 without the token): in a browser, type the token into its form; otherwise
+`curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
+decision.
+
 ## 4. Health and alerts
 
 `/health` answers `{"status":"ok"}` without sign-in and says nothing else about the server (no version, no build, no
@@ -721,6 +731,7 @@ each line says where one lives.
 | `KRUSGRAPH_USAGE_LOG` | on | `0` turns the usage line off |
 | `KRUSGRAPH_USAGE_SALT` | unset | counts organisations as salted hashes |
 | `KRUSGRAPH_METRICS_TOKEN` | unset (404) | enables `/metrics` for this bearer token (32+ characters) |
+| `KRUSGRAPH_ACTIVITY_DATES` | `0` | RT1: four activity days per customer organisation in its existing row; the list at `/admin/customers` |
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
