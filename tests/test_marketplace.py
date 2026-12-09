@@ -300,11 +300,16 @@ def test_landing_flow_signs_in_resolves_shows_and_activates(api, subs, monkeypat
     csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
     assert c.post("/marketplace/activate", data={"csrf": "wrong"}).status_code == 400
     done = c.post("/marketplace/activate", data={"csrf": csrf}, headers={"Origin": "https://testserver"})
-    assert done.status_code == 200 and "Activated" in done.text and "Open Fabric" in done.text and "Connect Claude" in done.text
+    assert done.status_code == 200 and "Activated" in done.text and "Approve the app for your organisation" in done.text \
+        and "Choose your way in" in done.text and "Check your own tables" in done.text           # OB1: the guide
     assert any(m == "POST" and u.split("?")[0].endswith(f"/subscriptions/{SUB}/activate") for m, u, _ in api.calls)
     assert subs.active(BUYER_TID)
-    assert "<script" not in done.text.lower()                                          # a plain page, no scripts
-    assert done.headers["content-security-policy"].startswith("default-src 'none'") and done.headers["cache-control"] == "no-store"
+    # OB1: no inline script; only the guide's copy buttons from this site
+    assert done.text.lower().count("<script") == 1 and '<script src="/static/guide.js" defer></script>' in done.text
+    assert "<script" not in page.text.lower()                                          # the details page: no scripts
+    assert done.headers["content-security-policy"].startswith("default-src 'none'; script-src 'self';") \
+        and done.headers["cache-control"] == "no-store"
+    assert "script-src" not in page.headers["content-security-policy"]
 
 
 def test_landing_auto_activation_shows_nothing_to_activate(api, subs, monkeypatch):
@@ -313,7 +318,7 @@ def test_landing_auto_activation_shows_nothing_to_activate(api, subs, monkeypatc
     loc = c.get("/marketplace/landing", params={"token": "mt-2"}, follow_redirects=False).headers["location"]
     state = dict(p.split("=", 1) for p in loc.split("?", 1)[1].split("&"))["state"]
     page = c.get("/marketplace/callback", params={"code": "x", "state": state})
-    assert "nothing to activate" in page.text and "Activate the subscription" not in page.text and "Open Fabric" in page.text
+    assert "nothing to activate" in page.text and "Activate the subscription" not in page.text and "Choose your way in" in page.text
     assert not any(u.split("?")[0].endswith("/activate") for _, u, _ in api.calls)
 
 

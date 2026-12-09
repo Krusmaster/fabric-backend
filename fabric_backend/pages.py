@@ -2141,8 +2141,9 @@ CONSENT_PATH = "/consent/done"
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
-def consent_done_html(params) -> str:
-    """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly."""
+def consent_done_html(params, guide: bool = False) -> str:
+    """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly.
+    OB1: `guide` when the consent came from the Marketplace getting-started guide and its step 1 is now marked done."""
     v = _vars()
     e = html.escape
     p = e(v["PRODUCT"])
@@ -2159,7 +2160,10 @@ def consent_done_html(params) -> str:
                       f"<code>{e(v['CLAUDE_URL'])}</code>, {CLAUDE_STEP}. {e(CLAUDE_WHY)} Then paste this question in a new chat; it only reads:</p>"
                       if _registration_on() else
                       f"<p>Add {p} to Claude (step 3 of the set-up guide) and sign in with your Microsoft work account. Then paste this question in a new chat; it only reads:</p>")
+        back = ('<p id="guide-back"><strong>Step 1 of your getting-started list is marked done.</strong> '
+                '<a href="/marketplace/welcome">Back to the list</a>.</p>' if guide else "")
         body = f"""<p class="lede">Nothing more to do: your colleagues can now connect.</p>
+{back}
 <h2 class="h3" id="next">Next step: connect, then ask a first question</h2>
 {claude_add}
 <blockquote class="consent-question"><p>{q}</p></blockquote>

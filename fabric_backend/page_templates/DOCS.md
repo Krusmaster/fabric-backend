@@ -680,6 +680,13 @@ New to a Fabric lakehouse? Start with how its tables fit together. Connect the h
 
 The start card's five steps are today's path; [Where Krusgraph is heading](#where-krusgraph-is-heading) sketches where it is going.
 
+**Bought {{PRODUCT}} in Microsoft Marketplace?** The page Microsoft opens after the purchase (**Configure Account**)
+shows a getting-started list for your organisation, with one button per step: approve the app for your organisation
+(an administrator's admin consent, once), choose your way in (the Krusgraph item in Fabric or your AI assistant), and
+check your own tables, or the sample data first. The same list, with the steps your organisation has done, stays at
+`/marketplace/welcome`; sign in with your work account to open it. How buying works:
+[Pricing](/pricing#buy-marketplace).
+
 > “Krusgraph har förändrat hur mitt team jobbar med data engineering. Det som tidigare tog lång tid kan vi nu bygga på en eftermiddag: hela flöden och ett ekosystem för vår data. Jag rekommenderar deras MCP-server till alla som jobbar med data engineering.”
 >
 > “Krusgraph has changed how my team works with data engineering. What used to take a long time we can now build in an afternoon: whole flows and an ecosystem for our data. I recommend their MCP server to anyone who works with data engineering.” (English translation)
@@ -3306,6 +3313,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 
 #### December 2026
 
+- After a purchase in Microsoft Marketplace, the subscription page now shows a short getting-started list: approve the
+  app, choose your way in, check your own tables. It stays at `/marketplace/welcome` for later.
 - New pages for business readers: [Business value](/docs/why/business-value), [Business first](/docs/why/business-first)
   and [Intent-driven design](/docs/concepts/intent-driven-design), which says what is built and what is planned.
 - New pages on {{PRODUCT}} beside other products, each saying what is tried and what is not:
