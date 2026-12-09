@@ -11,6 +11,7 @@
 import { BuildCard } from "./engineClient";
 import { CreatedItem, OutputsDefinition, ProductDefinition, RemovedItem } from "./ModelItemDefinition";
 import { itemTypeLabel, readLastCreate } from "./createWords";
+import { DiffShown, diffShown } from "./modelDiff";
 
 export type ItemState = "built" | "pending" | "failed" | "changed_outside" | "missing" | "removed";
 
@@ -299,6 +300,8 @@ export interface OutOfDate {
   /** what the person can do: Update (a dry run, then confirm_update) or a new name (an App, a report) */
   actions: ("update" | "confirm_update" | "new_name")[];
   card: BuildCard;
+  /** SD1: a semantic model's Update dry run: what it would add, change and remove in the live model */
+  diff?: DiffShown;
 }
 
 /** The dry run's cards after Check against the rows again, as the page lists them. */
@@ -310,8 +313,10 @@ export function outOfDate(cards: BuildCard[]): OutOfDate[] {
       return { ...base, kind: "stopped", words: [r?.error, r?.hint].filter(Boolean).join(" "), actions: [] };
     }
     if (c.confirm_update) {
-      return { ...base, kind: "differs", words: `${c.built_from?.words ?? "built from another plan"}. The Update's dry run is above; nothing was written yet.`,
-        actions: ["confirm_update"] };
+      const diff = diffShown(c.answer);                     // SD1: the model's diff, listed under the row
+      return { ...base, kind: "differs", words: `${c.built_from?.words ?? "built from another plan"}. ` +
+        (diff ? "The Update's dry run, compared with the model in Fabric, is below; nothing was written yet." : "The Update's dry run is above; nothing was written yet."),
+        actions: ["confirm_update"], ...(diff ? { diff } : {}) };
     }
     if (c.built_from && c.choices?.length) {
       const inPlace = c.choices.includes("update");
