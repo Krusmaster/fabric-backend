@@ -65,7 +65,7 @@
         "contact": ["Id", "contactid", "fullname", "parentcustomerid", "parentcustomeridtype", "IsDelete", "SinkCreatedOn", "SinkModifiedOn", "versionnumber"],
         "salesorder": ["Id", "salesorderid", "name", "customerid", "customeridtype", "totalamount", "IsDelete", "SinkCreatedOn", "SinkModifiedOn", "versionnumber"]
       },
-      "expect": {"words": "These look like Dataverse tables landed by Link to Microsoft Fabric", "shapes": ["dataverse"], "pack": "dynamics365", "metadata": "Dataverse $metadata", "ambiguous": false}
+      "expect": {"words": "These look like Dataverse tables landed by Link to Microsoft Fabric", "shapes": ["dataverse"], "pack": "dynamics365", "metadata": "Dataverse $metadata", "ambiguous": false, "applied": true}
     },
     "mirrored_unknown_system": {
       "item_type": "MirroredDatabase",

@@ -1476,7 +1476,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     p, item, _ = _plan(workspace, source, schema, keys, confirmed, ctx, rows=True, **({"csn_path": csn_path} if csn_path else {}))
     schema = p.schema.schema                                   # n175: the name the metadata returns
     from . import landing as _landing
-    landed = _landing.for_plan(p, (item or {}).get("type"))   # AM1 (I-41): what landed the tables, a hint only
+    landed = _landing.for_plan(p, (item or {}).get("type"))   # AM1 (I-41): what landed the tables, a hint (DV1: applied for Link to Fabric)
     from . import csn_onelake as _csn_onelake
     csn_digest = _csn_onelake.digest(p)                        # CSN2: which file each CSN key and link came from
     keep = _compact.match_tables(p.schema, tables)

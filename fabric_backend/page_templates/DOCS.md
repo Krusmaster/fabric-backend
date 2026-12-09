@@ -3317,6 +3317,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
+- Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
+  when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
+  (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.
 - In the Krusgraph item: the links between the customer lists of different systems are found and counted, and after
   you accept them, Create builds one shared customer table in gold.
 - The dry run of an update of a semantic model now shows a diff against the model in Fabric: what would be added,

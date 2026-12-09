@@ -88,6 +88,17 @@ The benchmark table in `examples/benchmark/README.md` is unchanged by the manife
    Mark a table `common_name` in the module file when its name is an ordinary word another system's table can carry
    (`ACCOUNTS`, `INVOICES`, `Contact`): tables of that kind alone never light the pack. A manifest does not change
    what the engine reads.
+   One exception since round DV1 (9 December 2026), rule `Link to Fabric landing` (`sap_pack.landing_evidence`): the
+   dynamics365 pack also counts when its matched tables are all ordinary words (`account`, `contact`, `salesorder`)
+   but the landing shows they came from Dataverse through Link to Microsoft Fabric: `IsDelete` and `SinkCreatedOn` or
+   `SinkModifiedOn` on at least two of the matched Dataverse tables, and on at least half of the matched tables. `Id`
+   and `versionnumber` alone are not enough (other landings and the Web API carry them). Such a match never wins over a
+   pack that counts by its own names: it has to recognise more tables, and a tie goes to the other pack. The plan says
+   why in `plan.pack.lit_by` and in its summary ("dynamics365 pack: 6 tables, by Link to Fabric landing evidence
+   (system columns on 6 of 6 tables)"). The lakehouse's name is never read (Microsoft says not to depend on it), and a
+   OneLake shortcut's target type is not read either: what the shortcuts API reports for a Dataverse-linked table has
+   not been seen on a real landing (Unverified). Unit-tested on synthetic fixtures
+   (`tests/test_dv1_dataverse_landing_pack.py`), not run on a real Link to Fabric landing.
 
 ## A view over a table (round n230)
 
