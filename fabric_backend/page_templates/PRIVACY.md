@@ -157,7 +157,12 @@ Microsoft Marketplace handles the purchase and billing; the service keeps of the
 the subscription id, offer, plan and status per tenant, the end day and unit of its current term (a calendar day such
 as 2027-12-08 and a unit such as one year, as Microsoft gives them), and no user data. Kruse Consulting reads the term
 end on the same protected page as the activity dates below, to see the terms that end within 60 days and contact the
-organisation itself before then; the service sends nothing on the basis of it.
+organisation itself before then; the service sends nothing on the basis of it. The same row also holds the day the
+subscription was first recorded and, once Kruse Consulting has added your organisation to the workload's publish list in Fabric (so
+that the Krusgraph item appears in your tenant), the day it marked that on the same protected page. Both are calendar
+days about your organisation's tenant, not about a person, and nothing is sent on the basis of them. While the
+subscription is active, the service answers your organisation's sign-ins on the basis of this row, without a manual
+step.
 
 ### Activity dates
 
@@ -281,4 +286,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-11-16 (campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-09 (the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).

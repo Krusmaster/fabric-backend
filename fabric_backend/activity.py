@@ -37,11 +37,21 @@ The list (GET or POST /admin/customers, server.py) is for the operator only, beh
                  Microsoft gives in the subscription's `term` (marketplace.term_fields); one-month terms renew every
                  month and are left out. Whether a customer is on an introductory private offer is not known here:
                  the founder checks that in Partner Center and gives notice himself, 60 and 30 days before.
+  needs_publishing  AU1: active subscriptions (status Subscribed) that the operator has not yet marked as added to the
+                 workload's publish list in Fabric (Govern, Workloads, the Publish tab, Selected tenants), with the day the
+                 subscription was first recorded (`since`). The engine already answers these tenants
+                 (tenant_access.py); Fabric shows them the Krusgraph item only once their tenant is on that publish
+                 list, which the app cannot read. The operator marks a tenant with a button on the page (POST
+                 /admin/customers with `publish_key`, a value derived from the metrics token and the day, so a page
+                 from another site cannot post it), which writes one day, `fabric_published_at`, into the tenant's
+                 Marketplace row; the same page can clear it again. Marked tenants are listed as `published`.
 
 The service sends nothing from this list: no e-mail, no notification, no event.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import os
 import threading
@@ -291,6 +301,7 @@ def report(store, now: float | None = None) -> dict:
     bought = {str(r.get("RowKey") or "").lower(): r for r in store.query(marketplace.PARTITION)}
     trials = {str(r.get("RowKey") or "").lower(): r for r in store.query(billing.PARTITION)}
     quiet, no_consent, free_month, suspended, term_ends = [], [], [], [], []
+    needs_publishing, published = [], []
     for tid, row in sorted(bought.items()):
         if not marketplace.GUID.match(tid):
             continue
@@ -304,6 +315,11 @@ def report(store, now: float | None = None) -> dict:
                               "last_create_at": days.get("last_create_at")})
             if _free_trial(row) and not days.get("first_check_at"):
                 free_month.append({**base, "free_trial": "Microsoft Marketplace", "first_check_at": None})
+            since = str(_best_sub(row).get("since") or "")[:10] or None
+            if row.get("fabric_published_at"):
+                published.append({**base, "since": since, "fabric_published_at": str(row["fabric_published_at"])[:10]})
+            else:
+                needs_publishing.append({**base, "since": since})
         if status in ("Subscribed", "PendingFulfillmentStart") and not row.get("consented"):
             no_consent.append({**base, "consented": False})
         if status == "Suspended":
@@ -327,15 +343,17 @@ def report(store, now: float | None = None) -> dict:
                                "trial_ends": ends[:10], "days_left": billing.days_left(ends, now), "first_check_at": None})
     quiet.sort(key=lambda e: e["last_activity_at"] or "")
     term_ends.sort(key=lambda e: (e["term_end"], e["tenant"]))
+    needs_publishing.sort(key=lambda e: (e["since"] or "", e["tenant"]))
     return {"what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
                     "addresses or contact details are kept, and nothing is sent from this list.",
             "today": today, "quiet_days": QUIET_DAYS,
             "recording": "on" if enabled() else f"off ({FLAG} is not set: no activity days are written)",
             "counts": {"customers": len(bought), "trials": len(trials), "quiet": len(quiet), "no_consent": len(no_consent),
-                       "free_month": len(free_month), "suspended": len(suspended), "term_ends": len(term_ends)},
-            "term_notice": TERM_NOTICE,
+                       "free_month": len(free_month), "suspended": len(suspended), "term_ends": len(term_ends),
+                       "needs_publishing": len(needs_publishing), "published": len(published)},
+            "term_notice": TERM_NOTICE, "publish_notice": PUBLISH_NOTICE,
             "quiet": quiet, "no_consent": no_consent, "free_month": free_month, "suspended": suspended,
-            "term_ends": term_ends}
+            "term_ends": term_ends, "needs_publishing": needs_publishing, "published": published}
 
 
 def report_from_store() -> dict:
@@ -348,8 +366,46 @@ def report_from_store() -> dict:
         return {"what": "Quiet and stuck customers.", "error": f"the table could not be read ({type(e).__name__})",
                 "today": day_of(time.time()), "quiet_days": QUIET_DAYS,
                 "recording": "on" if enabled() else f"off ({FLAG} is not set)", "counts": {},
-                "term_notice": TERM_NOTICE, "quiet": [], "no_consent": [], "free_month": [], "suspended": [],
-                "term_ends": []}
+                "term_notice": TERM_NOTICE, "publish_notice": PUBLISH_NOTICE, "quiet": [], "no_consent": [],
+                "free_month": [], "suspended": [], "term_ends": [], "needs_publishing": [], "published": []}
+
+
+# ------------------------------------------------------------------ AU1: marked published in Fabric ---------------
+
+def publish_key(token: str, day: str) -> str:
+    """The value the page's buttons post instead of the metrics token: an HMAC of the day with the token, so the page
+    never carries the token, a page from another site cannot know it, and it stops working after a day."""
+    return hmac.new(token.encode(), f"au1-publish|{day}".encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def publish_key_ok(token: str, given: str, now: float | None = None) -> bool:
+    """True for today's key or yesterday's (a page opened just before midnight UTC)."""
+    now = time.time() if now is None else now
+    given = (given or "").strip()
+    if len(token) < 32 or not given:
+        return False
+    return any(hmac.compare_digest(given.encode(), publish_key(token, day_of(now - n * DAY)).encode()) for n in (0, 1))
+
+
+def mark_published(store, tid: str, on: bool = True, now: float | None = None) -> bool:
+    """Write (on) or clear the day the operator added the tenant to the workload's publish list in Fabric, in the
+    tenant's Marketplace row. False when the tenant has no Marketplace row; nothing else is created or changed."""
+    from . import marketplace
+    tid = str(tid or "").strip().lower()
+    if not marketplace.GUID.match(tid):
+        return False
+    day = day_of(time.time() if now is None else now)
+    for _ in range(5):
+        row, etag = store.get(marketplace.PARTITION, tid)
+        if row is None:
+            return False
+        kept = {k: row[k] for k in marketplace.KEPT_KEYS if k in row and k != "fabric_published_at"}
+        if on:
+            kept["fabric_published_at"] = str(row.get("fabric_published_at") or day)[:10]
+        out = marketplace.tenant_row(tid, marketplace._subs_of(row), kept)
+        if store.put(out, etag):
+            return True
+    raise RuntimeError("the tenant's row kept changing while it was written")
 
 
 # ------------------------------------------------------------------ the page -------------------------------------------
@@ -377,34 +433,66 @@ SECTIONS = (
     ("term_ends", "Term ends within {t} days",
      (("tenant", "tenant id"), ("plan", "plan"), ("term_unit", "term"), ("term_end", "term ends"),
       ("days_left", "days left"), ("notice", "notice"))),
+    ("needs_publishing", "Needs Fabric publishing",
+     (("tenant", "tenant id"), ("plan", "plan"), ("since", "subscribed since"))),
+    ("published", "Marked published in Fabric",
+     (("tenant", "tenant id"), ("plan", "plan"), ("since", "subscribed since"), ("fabric_published_at", "marked"))),
 )
+BUTTONS = {"needs_publishing": ("1", "Marked published"), "published": ("0", "Clear the mark")}
+PUBLISH_NOTICE = ("These organisations have an active subscription, and the engine already answers them. Fabric shows them "
+                  "the Krusgraph item only when their tenant id is on the workload's publish list: in Fabric, OneLake "
+                  "catalog, Govern, Workloads, Krusgraph.Modeler, the Publish tab, Selected tenants (up to 20 tenants "
+                  "in all). The app cannot read that list. Add the tenant there, publish, then mark it here. The app "
+                  "sends nothing.")
 TERM_NOTICE = ("The term end is the one Microsoft gives for the subscription's current term; one-month terms renew every "
                "month and are not listed. Whether a customer is on an introductory private offer is not known to the "
                "app: check that in Partner Center (the offer's private offers) before you give notice. Give notice "
                "yourself, 60 and 30 days before the term ends; the app sends nothing.")
 
 
-def report_html(rep: dict) -> str:
+def report_html(rep: dict, key: str = "") -> str:
+    """The list as a page. With `key` (publish_key), the two publishing sections get a button per tenant."""
     from .usage_metrics import _esc, _page
     parts = ["<h1>Quiet and stuck customers</h1>",
              f'<p class="note">Today {_esc(rep["today"])} (UTC). Activity days: {_esc(rep["recording"])}. '
              "Read customer by customer; nothing is sent from this page.</p>"]
     if rep.get("error"):
         parts.append(f'<p class="warn">{_esc(rep["error"])}.</p>')
-    for key, title, cols in SECTIONS:
-        items = rep.get(key) or []
+    if rep.get("marked"):
+        parts.append(f'<p class="note">Marked published in Fabric: {_esc(rep["marked"])}.</p>')
+    for section, title, cols in SECTIONS:
+        items = rep.get(section) or []
         parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days'], t=TERM_NOTICE_DAYS))} ({len(items)})</h2>")
-        if key == "term_ends":
+        if section == "term_ends":
             parts.append(f'<p class="note">{_esc(rep.get("term_notice") or TERM_NOTICE)}</p>')
+        if section == "needs_publishing":
+            parts.append(f'<p class="note">{_esc(rep.get("publish_notice") or PUBLISH_NOTICE)}</p>')
         if not items:
             parts.append('<p class="note">None.</p>')
             continue
-        head = "".join(f"<th>{_esc(label)}</th>" for _, label in cols)
+        button = BUTTONS.get(section) if key else None
+        head = "".join(f"<th>{_esc(label)}</th>" for _, label in cols) + ("<th></th>" if button else "")
         body = "".join("<tr>" + "".join(
-            f"<td>{_esc('none recorded' if (k == 'last_activity_at' and not i.get(k)) else ('' if i.get(k) is None else i.get(k)))}"
-            f"{' (test)' if k == 'tenant' and i.get('test') else ''}</td>" for k, _ in cols) + "</tr>" for i in items)
+            f"<td>{_esc(_cell(k, i.get(k)))}"
+            f"{' (test)' if k == 'tenant' and i.get('test') else ''}</td>" for k, _ in cols)
+            + (_button(key, i["tenant"], *button) if button else "") + "</tr>" for i in items)
         parts.append(f'<div class="wrap"><table><tr>{head}</tr>{body}</table></div>')
     parts.append('<p class="note">"None recorded" can also mean that the activity days were switched on less than '
                  f"{_esc(rep['quiet_days'])} days ago.</p>")
     return _page("Krusgraph customers", "".join(parts))
+
+
+def _cell(k: str, v) -> str:
+    if v is None or v == "":
+        return {"last_activity_at": "none recorded", "since": "not recorded"}.get(k, "")
+    return v
+
+
+def _button(key: str, tid: str, value: str, label: str) -> str:
+    from .usage_metrics import _esc
+    return ('<td><form method="post" action="/admin/customers">'
+            f'<input type="hidden" name="publish_key" value="{_esc(key)}">'
+            f'<input type="hidden" name="tenant" value="{_esc(tid)}">'
+            f'<input type="hidden" name="published" value="{value}">'
+            f'<button type="submit">{_esc(label)}</button></form></td>')
 
