@@ -12,7 +12,25 @@ Nothing here was run by a build round. No round uploads a package, creates or ch
 Center or calls Fabric. Every step marked **founder only** needs the founder's own sign-in. Anything the sources below do
 not show is marked **Unverified**; write down what the screen actually shows and correct this page.
 
-Where things stand on 7 December 2026 (round PV3). The two points below are what **the founder reported on 7 December
+Where things stand on 9 December 2026 (round TR1, the same facts as the attestation's update in round AT1):
+
+- **The Marketplace SaaS offer `krusgraph` has been live since 8 December 2026.** It is transactable from the start
+  (the founder's decision PUB-2), with a Team and a Business plan, each with a one-month free trial, and auto
+  activation. Listing: `https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph` (`fabric_backend/offering.py`, `MARKETPLACE_LISTING_URL`). So 1.3.1 needs no listing-only
+  ("Contact me") exception. What is left for 1.3.1 and 1.3.2 is the package: build with `--offer-url` set to that
+  listing, upload the new version and publish it to the selected tenants (step 8, item 1); not recorded as done.
+- **Publisher verification of the workload's Entra app is done** (step 2). Still to confirm: whether the app's name
+  matches the workload (4.1.4).
+- **A written BCDR plan exists**: `docs/BCDR.md` (4 December 2026), not rehearsed; its targets are not measurements.
+- `Krusgraph.Modeler` **1.0.1987** is registered and active in the publishing tenant, published to selected pilot
+  tenants and to Microsoft's Fabric test tenant, and shown in Workload Hub as **Krusgraph (preview)**.
+- The hosted attestation no longer says **Draft.**: it is dated "Last updated 9 December 2026" (round AT1, step 6).
+- No service level agreement during Preview.
+- **Not done yet:** the validator run with the Preview stage from a second tenant (step 7); Microsoft's Preview review;
+  a public listing in Workload Hub.
+- For general availability, Microsoft has said it expects a few onboarded customers and adoption feedback.
+
+Where things stood on 7 December 2026 (round PV3). The two points below are what **the founder reported on 7 December
 2026**; neither is backed by a file, a ticket answer or a screenshot in this repository, and Microsoft has confirmed
 neither in writing that we hold:
 
@@ -59,13 +77,15 @@ Where things stood on 10 November 2026:
 ## Step 0. Redeploy, then build Krusgraph.Modeler again
 
 1. Cloud Shell, `~/fabric-backend`: `git pull --rebase origin main`, then `bash deploy/krusgraph.sh --from-azure --update`.
-2. Open `https://krusgraph.com/workload/attestation`: it shows the attestation with **Draft.** at the top. The Markdown
-   twin is `https://krusgraph.com/workload/attestation.md`. Neither is linked from the home page or the navigation, and
-   the page is `noindex` while it says Draft.
+2. Open `https://krusgraph.com/workload/attestation`: since round AT1 (9 December 2026) it is dated "Last updated 9
+   December 2026" and has no **Draft.** marker. The Markdown twin is `https://krusgraph.com/workload/attestation.md`.
+   Neither is linked from the home page or the navigation, and the page is not in the sitemap; it would be `noindex`
+   again only if a **Draft.** marker came back.
 3. Build the package again:
    `workload/scripts/build-package --name Krusgraph.Modeler --frontend-app-id 853a0cf0-7d35-42b7-b384-26178755a72a`.
    It prints the attestation link and one line **Not ready for Microsoft's publishing review yet** for the Marketplace
-   offer (step 8). Keep the file for step 3; do not upload it until step 1 is solved.
+   offer (step 8) unless `--offer-url` is given. The offer is live since 8 December 2026, so add
+   `--offer-url https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph`; the line then disappears.
 
 ## Step 1. The name-registration blocker (founder only)
 
@@ -118,6 +138,9 @@ Next, by the founder: (1) write down, from Govern → Workloads, the active vers
 closing date here; (3) if support says what changed on Microsoft's side, write it here.
 
 ## Step 2. Publisher verification of the Entra app (founder only)
+
+**Status, 9 December 2026: publisher verification is done.** Still to confirm: whether the app's name matches the
+workload (4.1.4; the rename in point 4 below). The steps stay here for reference.
 
 Microsoft's requirement: "All workloads must use a verified Microsoft Entra application", with "verified publisher
 status", completed "before workload publishing" [P3]; requirement 2.1.1 "Verified Microsoft Entra App ID" and 4.1.4
@@ -219,7 +242,8 @@ Each later upload needs a version never uploaded before [P6]; the build numbers 
   no `AttestationUrl` element in `WorkloadManifest.xml` (**Unverified**: whether the form's "Attestation URL that must
   also be in the manifest" means this field; ask in the review if it is questioned). `Org.Krusgraph` keeps `/it`.
 - **Final**: when every point is answered, delete the paragraph that starts with `**Draft.**` in the source file and
-  redeploy. The page then drops `noindex`. Template rule: tell Microsoft before releasing a change that materially
+  redeploy. The page then drops `noindex`. **Done 9 December 2026 (round AT1):** the page is dated "Last updated 9
+  December 2026" and lists what is not done yet; the points it marks Not yet or To confirm stay open. Template rule: tell Microsoft before releasing a change that materially
   affects the attestation [P7].
 - Sections I and II go to Microsoft, not on the site. Our answers:
 
@@ -257,7 +281,8 @@ at-a-glance material, or icons and banner at the validator's sizes (the `workloa
 `.github/workflows/hub-readiness.yml` runs the validator's own test-case list against the manifest and the n178 draft;
 `tests/test_n195_attestation.py` checks the hosted page for every term the validator's attestation tests search for.
 The offline run on 10 November 2026 (validator `78e17c3`): every automated manifest, link and image check met except
-**1.3.1 and 1.3.2, the Marketplace offer link** (step 8). Not ours to settle offline: requirement 3.1.2.1 says the product
+**1.3.1 and 1.3.2, the Marketplace offer link** (step 8; the offer is live since 8 December 2026, and a build with
+`--offer-url` fills the link). Not ours to settle offline: requirement 3.1.2.1 says the product
 icon is 240x240, while the validator's image check accepts 16 to 64 px only; the icon stays 64x64, which the validator
 passes (**Unverified** which one the review applies).
 
@@ -274,7 +299,7 @@ founder's reading. Other pages: **Unverified**; note their questions here on fir
 | Publishing Tenant ID | `d2fcf72a-9b80-451d-868b-8d47af30d8ae` | nothing |
 | Workload ID (max 32 characters) | `Krusgraph.Modeler` (17 characters). If the form means only the workload part, `Modeler` (**Unverified** which; both fit) | step 1 (the name registered) and step 3 |
 | Version Number | the version uploaded and published in steps 3 and 4, e.g. `1.0.937` for the package built on 10 November 2026; if the field takes only one number, ask (**Unverified**) | step 3 |
-| Attestation URL (must also be in the manifest) | `https://krusgraph.com/workload/attestation` | step 0 (redeploy) and the Draft marker removed (step 6) |
+| Attestation URL (must also be in the manifest) | `https://krusgraph.com/workload/attestation` | nothing: the Draft marker was removed on 9 December 2026 (step 6) |
 
 **Submitted, as the founder reported on 7 December 2026.** No reference number came back. Write here what the form was
 sent with, as far as the founder can tell (any confirmation e-mail helps): the stage, the workload id, the version, the
@@ -284,10 +309,12 @@ sending the form again, unless Microsoft asks for a new submission. Write each r
 
 **What the review asks that is not met yet** (requirements marked required at Preview [P5]):
 
-1. **Marketplace offer (1.3.1, 1.3.2)**: `productDetail.supportLink.license.url` must be an Azure Marketplace or AppSource
-   offer. There is none; today it points at the MIT licence on GitHub. Waits for the production SaaS offer
-   (`docs/MARKETPLACE-SETUP.md`); then change that one URL in `Product.json` and rebuild.
-2. **Verified Entra app, name aligned (2.1.1, 4.1.4)**: step 2.
+1. **Marketplace offer link (1.3.1, 1.3.2)**: `productDetail.supportLink.license.url` must be an Azure Marketplace or
+   AppSource offer. The production SaaS offer `krusgraph` is live since 8 December 2026; the template in the repository
+   still points at the MIT licence on GitHub, and `build-package --offer-url <the listing>` replaces it (step 0).
+   Left: that build, its upload and its publish to the selected tenants; not recorded as done.
+2. **Verified Entra app, name aligned (2.1.1, 4.1.4)**: publisher verification done (step 2); the app's name matching
+   the workload is still to confirm.
 3. **The attestation's open points (2.3, 2.4, 4.1, 4.2)**: Conditional Access not tested; 30-day retention not confirmed live, and a
    correlation id per request in place of the Fabric activity id (WB8; not yet seen live); no independent security assessment or penetration test; no privacy review. Required at Preview as an
    attestation; the hosted page says "Not yet" for each.
@@ -297,8 +324,8 @@ sending the form again, unless Microsoft asks for a new submission. Write each r
 | # | What | Why | Blocks |
 | --- | --- | --- | --- |
 | 1 | Support ticket for the name registration (step 1) | upload refused. **Done 3 Dec 2026:** 1.0.1987 uploaded, name registered. 7 Dec 2026: the founder reported the blocker resolved; ask support to close the ticket | nothing now |
-| 2 | Publisher verification and rename of the Entra app (step 2) | 2.1.1, 4.1.4 | the request |
-| 3 | Production Marketplace SaaS offer, then its URL as the license link | 1.3.1, 1.3.2 | the request |
+| 2 | Publisher verification and rename of the Entra app (step 2). **Publisher verification done** (9 Dec 2026); the app's name matching the workload still to confirm | 2.1.1, 4.1.4 | 4.1.4 only |
+| 3 | Production Marketplace SaaS offer, then its URL as the license link. **Offer live since 8 Dec 2026** (transactable from the start, decision PUB-2; Team and Business, one-month free trial, auto activation); left: build with `--offer-url`, upload, publish | 1.3.1, 1.3.2 | the new package version |
 | 4 | Trial and monetization model. **Decided 7 Dec 2026** (replacing "free to use while in Preview" of 3 Dec): reading, checks, drafts and dry runs are free; creating items needs a Team or Business plan, each with a one-month free trial; stated in the attestation | attestation: Trial, Monetization | done |
 | 5 | Independent security assessment / penetration test: who and when. **3 Dec 2026:** the attestation states the variance; a penetration test is planned, no date fixed yet | 4.1 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
 | 6 | Privacy review. **3 Dec 2026:** the attestation states the variance; a review by a lawyer is planned, no date fixed yet | 4.2 | GA (and Microsoft's view of the variance at Preview, **Unverified**) |
@@ -306,12 +333,12 @@ sending the form again, unless Microsoft asks for a new submission. Write each r
 | 8 | Log retention at 30 days or more, confirmed live on /it; one request found by its Reference for support. (The per-request correlation id is in the code since WB8, 23 Nov 2026; whether Microsoft counts it as the activity id is **Unverified**) | 2.4 | final attestation |
 | 9 | SLA and support terms; a support alias if wanted | 5.1, 5.2 (required at GA) | GA |
 | 10 | Service health page | 5.3 (optional) | none |
-| 11 | Business continuity and disaster recovery plan | 2.6 (optional at Preview) | GA |
+| 11 | Business continuity and disaster recovery plan. **Written** (`docs/BCDR.md`, 4 Dec 2026), not rehearsed; the targets are not measurements | 2.6 (optional at Preview) | a rehearsal, before GA |
 | 12 | Accessibility check (contrast in Fabric themes, screen-reader names, focus order) | 2.9 | final attestation |
 | 13 | Section I: contact name and title (company details and hello@krusgraph.com filled in by W11), and the Section II signature | template | the request |
-| 14 | Remove the Draft paragraph and redeploy | step 6 | the request |
+| 14 | Remove the Draft paragraph and redeploy. **Done 9 Dec 2026** (round AT1) | step 6 | done |
 | 15 | Test B2B guests and `*.powerbi.com` creation | 2.5, item 2.7 | final attestation |
-| 16 | Run Microsoft's validator after publishing to selected tenants (step 7) | validation | the request |
+| 16 | Run Microsoft's validator with the Preview stage from a second tenant, after publishing to selected tenants (step 7). Not done yet | validation | the request |
 | 17 | Record what the publishing request form (submitted, as reported on 7 Dec 2026) was sent with, and each reply from Microsoft (step 8) | the request | knowing what Microsoft reviews |
 
 ## Sources

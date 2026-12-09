@@ -62,9 +62,9 @@ def test_trust_renders_with_every_part_the_brief_names(client):
                  "Sweden Central", "Sub-processors", "Sign-in and delegated permissions", "How to revoke access",
                  "What is and is not in place", "Answers to a standard security questionnaire"):
         assert part in text, part
-    # the status table: no certification held, the attestation a draft, no penetration test
+    # the status table: no certification held, the attestation published (TR1, 9 Dec 2026), no penetration test
     assert "holds no certification" in text and "Not held" in text
-    assert re.search(r"vendor attestation \(Krusgraph\.Modeler\) Draft", text)
+    assert re.search(r"vendor attestation \(Krusgraph\.Modeler\) Published at /workload/attestation", text)
     assert re.search(r"Penetration test or independent security assessment Not done", text)
     # the thirty questionnaire rows
     rows = re.findall(r"<tr><td>(\d+)</td>", _main(r.text))
