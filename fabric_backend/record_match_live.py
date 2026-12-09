@@ -124,8 +124,8 @@ def expected_md() -> str:
     a = e["all_sides"]
     lines += ["", "| All three (`all_sides`) | keys_total | in_all | in_some | in_one_only | duplicated | conflicts |",
               "| --- | --- | --- | --- | --- | --- | --- |",
-              f"| CRM, ERP, MDM | {a['keys_total']} | {a['in_all']} | {a['in_some']} | {a['in_one_only']} | {a['duplicated']} | "
-              f"{a['conflicts']} |"]
+              (f"| CRM, ERP, MDM | {a['keys_total']} | {a['in_all']} | {a['in_some']} | {a['in_one_only']} | {a['duplicated']} | "
+               f"{a['conflicts']} |")]
     lines += ["", "| CRM + ERP example keys | Expected |", "| --- | --- |"]
     for bucket, keys in e["examples"]["CRM + ERP"].items():
         lines.append(f"| {bucket} | {_cell(keys)} |")

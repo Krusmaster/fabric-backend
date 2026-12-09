@@ -13,7 +13,9 @@ from pathlib import Path
 import pytest
 
 from deploy import azure_containerapp as d
-from fabric_backend import pages, record_match as rm, record_match_live as live, server, tool_listing
+from fabric_backend import record_match as rm
+from fabric_backend import record_match_live as live
+from fabric_backend import server, tool_listing
 from fabric_backend.seed import RECORDS
 from tests import test_deploy_from_azure as fa
 from tests.test_n159_operator_flags import BASE, Cloud, existing_app, manifest_env
@@ -73,7 +75,7 @@ class _Spark:
 
 
 def _run(lakehouse, spark):
-    exec(compile(live.notebook(lakehouse), f"load_{lakehouse}.py", "exec"), {"spark": spark, "print": lambda *a, **k: None})
+    exec(compile(live.notebook(lakehouse), f"load_{lakehouse}.py", "exec"), {"spark": spark, "print": lambda *a, **k: None})  # noqa: S102 (the generated notebook, against a fake Spark)
 
 
 def test_the_committed_notebooks_are_the_generated_ones():
