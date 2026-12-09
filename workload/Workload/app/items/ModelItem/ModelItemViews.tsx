@@ -16,6 +16,8 @@ import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSt
 import { CsnUpload } from "./csnUpload";
 import { SEVERAL_LINE } from "./lakehouseWords";
 import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaChoiceLines, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine, tickedSchemas } from "./sourceWords";
+import { ModelDiffList } from "./ModelDiffList";
+import { diffShown } from "./modelDiff";
 import React, { useState } from "react";
 import {
   Badge,
@@ -1324,6 +1326,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const refresh = refreshWords(c);
   const refused = !!(c.refusal || c.answer?.error) && !isWaiting(c);
   const retry = retryState(c);                                  // ED2: Try again only where a retry can work
+  const modelDiff = diffShown(c.answer);
   const factList = facts.length > 0 && (
     <ul className="krusgraph-list">
       {facts.map((f) => (
@@ -1340,6 +1343,8 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const middle = (
     <>
       {c.reads && <Body1 data-ed2="reads">{c.reads}</Body1>}
+      {/* SD1: a model's dry run says what it would add, change and remove in the model of that name in Fabric */}
+      {c.output === "semantic_model" && c.dry_run && modelDiff && <ModelDiffList diff={modelDiff} name={c.name} />}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}
       {c.output === "pipeline" && <JobsPanel card={c} />}
       {/* W3: Onto cheers once per Create when the run this Create started succeeded */}
