@@ -3496,25 +3496,40 @@ def _finish_create(out: dict, result: dict, scope: str, where: str, tool: str | 
     return json.dumps(out, indent=2, default=str)
 
 
-def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], headers: dict) -> dict | None:
-    """n87: a semantic model of this name exists: an update replaces its whole definition. What it has that the new
-    definition lacks (tables, relationships, measures), read with getDefinition; if it cannot be read, that is said."""
-    from . import model_compare as _mc
+def _live_model(workspace_id: str, name: str, headers: dict) -> dict:
+    """SD1: the semantic model of this name in the workspace, read once for both `replaces` (n87) and `diff`:
+    {item: the listed item or None, parts: its TMDL definition or None, listed: False when the items could not be
+    listed, error: the exception getDefinition raised}. getDefinition needs the permission verify_build's read needs."""
     try:
         item = find_item_by_name(workspace_id, name, headers, ("SemanticModel",))
-    except Exception:                                                      # noqa: BLE001 - the dry run still answers
-        return None
+    except Exception as e:                                                 # noqa: BLE001 - the dry run still answers
+        return {"item": None, "parts": None, "listed": False, "error": e}
+    if not item:
+        return {"item": None, "parts": None, "listed": True, "error": None}
+    try:
+        return {"item": item, "parts": _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"),
+                "listed": True, "error": None}
+    except Exception as e:                                                 # noqa: BLE001
+        return {"item": item, "parts": None, "listed": True, "error": e}
+
+
+def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], headers: dict, live: dict | None = None) -> dict | None:
+    """n87: a semantic model of this name exists: an update replaces its whole definition. What it has that the new
+    definition lacks (tables, relationships, measures), read with getDefinition; if it cannot be read, that is said.
+    `live`: _live_model's answer when the caller has read it already (SD1: one read for this and the diff)."""
+    from . import model_compare as _mc
+    live = live if live is not None else _live_model(workspace_id, name, headers)
+    item = live["item"]
     if not item:
         return None
     said = (f"A semantic model named {name!r} exists in the workspace; with dry_run=false its whole definition is replaced "
             "(updateDefinition), so what it has and this definition lacks disappears from it")
-    try:
-        old = _mc.from_tmdl(_item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"))
-    except Exception as e:                                                 # noqa: BLE001
-        status = getattr(getattr(e, "response", None), "status_code", None)
+    if live["parts"] is None:
+        status = getattr(getattr(live["error"], "response", None), "status_code", None)
         return {"existing": True, "id": item["id"], "said": said + ". Its definition could not be read"
                 + (f" (HTTP {status}" + ("; reading it needs " + MODEL_READ_SCOPE + ")" if status in (401, 403) else ")") if status else "")
                 + ", so what would disappear is not listed; compare_semantic_model with tmdl shows the model's contents."}
+    old = _mc.from_tmdl(live["parts"])
     new = _mc.from_tmdl(parts)
 
     def rel(r):
@@ -3532,6 +3547,28 @@ def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], head
         said += "; nothing it has is missing from this definition"
     return {"existing": True, "id": item["id"], "said": said + ".", "tables_gone": gone_tables, "relationships_gone": gone_rels,
             "measures_gone": gone_measures}
+
+
+def _model_diff(live: dict, name: str, parts: dict[str, str], combined: list[dict] | None = None) -> dict:
+    """SD1: the fields the dry run adds: `diff` (verify_build.semantic_model_diff of the live model against this
+    definition, or None), `diff_state` (new_item, compared, not_compared), `diff_summary` (one line) and, when compared,
+    `changes_nothing`. A model that could not be read or listed is "not compared", with the reason; never a guess."""
+    if live["parts"] is not None:
+        d = _verify.semantic_model_diff(live["parts"], parts, combined, model_name=name)
+        return {"diff_state": "compared", "diff_summary": d["summary"], "changes_nothing": d["changes_nothing"], "diff": d}
+    if live["item"] is None and live["listed"]:
+        return {"diff_state": "new_item", "diff": None,
+                "diff_summary": f"New item: no semantic model named {name!r} is in the workspace, so there is nothing to compare."}
+    e = live["error"]
+    status = getattr(getattr(e, "response", None), "status_code", None)
+    if not live["listed"]:
+        why = f"the workspace's items could not be listed ({_verify._why(e)}), so whether {name!r} exists is not known"
+    elif status in (401, 403):
+        why = f"reading its definition (getDefinition) was refused (HTTP {status}): it needs {MODEL_READ_SCOPE}, the permission verify_build's read needs"
+    else:
+        why = f"its definition could not be read ({_verify._why(e)})"
+    return {"diff_state": "not_compared", "diff": None, "diff_summary": f"Not compared: {why}.",
+            **({"diff_scope": MODEL_READ_SCOPE} if status in (401, 403) else {})}
 
 
 def _model_reads(workspace, source, schema, p, tables, ctx) -> dict:
@@ -3706,7 +3743,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                                       roles=accepted or None, on_silver=on_silver)
     _model_layers(draft, lay)
     body = _semantic_model.envelope(draft["parts"], name, description=_marked(f"Created by Krusgraph from {source} ({schema})", p, schema))
-    replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx))   # n221: where it is built
+    live = _live_model(_out_ws(info["workspace_id"]), name, _headers(ctx))      # SD1: read once, for replaces and diff
+    replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx), live=live)   # n221: where it is built
     out = {"replaces": replaces} if replaces else {}
     if no_gold:
         out["gold_left_out"] = no_gold
@@ -3759,6 +3797,11 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                                         _silver_there(workspace, source, draft["summary"], ctx), name)
         if gate:                                                   # n229: said first, and Create is no longer the first button
             out = {"gate": gate, **out}
+        if refresh and replaces and replaces.get("id"):            # SD1: refresh only sends no definition, so nothing to diff
+            out |= {"diff_state": "refresh_only", "diff": None,
+                    "diff_summary": f"Not compared: refresh=true only refreshes {name}; its definition is not sent, so nothing in it changes."}
+        else:
+            out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)

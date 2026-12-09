@@ -10,6 +10,7 @@ import React, { useState } from "react";
 import { BuildCard } from "./engineClient";
 import { itemTypeLabel } from "./createWords";
 import { KIND_TYPE } from "./fabricIcons";
+import { ModelDiffList } from "./ModelDiffList";
 import { TypeName } from "./itemIcons";
 import { OutputsDefinition } from "./ModelItemDefinition";
 import {
@@ -218,6 +219,7 @@ export function DataProductView(props: DataProductProps) {
                   </span>
                   <span>{u.label}</span><span className="kg-dp-name">{u.name}</span>
                   <span className="kg-dp-why">{u.words}</span>
+                  {u.diff && <ModelDiffList diff={u.diff} name={u.name} />}
                   {u.actions.length > 0 && (
                     <span className="kg-dp-actions">
                       {u.actions.includes("update") && <button type="button" onClick={() => props.onUpdate?.(u.card)} disabled={busy}>Update {u.name}: see the dry run</button>}
