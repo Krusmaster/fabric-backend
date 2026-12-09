@@ -194,10 +194,13 @@ def test_the_items_review_and_check_answers_carry_since_last(fabric):
     old = copy.deepcopy(today)
     old["snapshot"]["tables"]["returns"] = {"columns": {"return_id": "int"}, "key": ["return_id"], "key_rule": "K1"}
     req = {"workspace": "demo", "source": "demo_lh", "source_name": "demo_lh", "schema": "shop"}
-    a = workload_api.run_review({**req, "previous": old, "decisions": [], "keys": None, "confirmed": None})
+    plain = workload_api.run_review({**req, "previous": old, "decisions": [], "keys": None, "confirmed": None})
+    assert "since_last" not in plain                       # asked for with since_last: true; the answer is as before without
+    assert workload_api.review_request({**req, "previous": old, "since_last": True})["since_last"] is True
+    a = workload_api.run_review({**req, "previous": old, "decisions": [], "keys": None, "confirmed": None, "since_last": True})
     assert a["since_last"]["state"] == "compared" and a["since_last"]["tables_removed"] == ["returns"]
     assert any("not counted against the rows again" in x for x in a["since_last"]["not_compared"])
-    b = workload_api.run_review({**req, "previous": None, "decisions": [], "keys": None, "confirmed": None})
+    b = workload_api.run_review({**req, "previous": None, "decisions": [], "keys": None, "confirmed": None, "since_last": True})
     assert b["since_last"]["state"] == "no_saved_plan"
-    c = workload_api.run_check({**req, "review": old, "max_items": 60})
+    c = workload_api.run_check({**req, "review": old, "max_items": 60, "since_last": True})
     assert c["since_last"]["state"] == "compared" and c["since_last"]["not_compared"] == []

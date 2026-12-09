@@ -323,7 +323,16 @@ def review_request(body) -> dict:
         raise BadRequest("'previous' must be the saved review.json object or null")
     if not isinstance(decisions, list) or not all(isinstance(d, dict) and isinstance(d.get("item"), str) for d in decisions):
         raise BadRequest("'decisions' must be a list of {item, review, reason}")
-    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body)}
+    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body)}
+
+
+def _since_flag(body: dict) -> dict:
+    """CS1: the editor asks for since_last (what changed since the saved review.json) with since_last: true; an answer
+    without the flag is as before."""
+    v = body.get("since_last", False)
+    if not isinstance(v, bool):
+        raise BadRequest("'since_last' must be true or false")
+    return {"since_last": True} if v else {}
 
 
 def _keys_and_confirmed(body: dict) -> dict:
@@ -349,7 +358,7 @@ def check_request(body) -> dict:
     n = body.get("max_items", 60)
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 200:
         raise BadRequest("'max_items' must be a whole number from 1 to 200 (default 60)")
-    return {**req, "review": body["review"], "max_items": n}
+    return {**req, "review": body["review"], "max_items": n, **_since_flag(body)}
 
 
 def _item_name(v, what: str) -> str:
@@ -1031,7 +1040,8 @@ def run_review(req: dict) -> dict:
     with_matches(rv, (prev or {}).get("matches"), match_taps)
     out = _with_source(_answer(rv), p, execute)
     out["suggested_products"] = _suggested(p, rv)                  # n222
-    out["since_last"] = _since_last(prev, rv, counted=False)       # CS1: what changed since the saved review.json
+    if req.get("since_last"):                                       # CS1: what changed since the saved review.json
+        out["since_last"] = _since_last(prev, rv, counted=False)
     return _with_schema(_with_csn(out, p), req)
 
 
@@ -1209,7 +1219,8 @@ def run_check(req: dict) -> dict:
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
-    out["since_last"] = _since_last(prev, rv, counted=True)        # CS1: the checks counted just now, next to the file's
+    if req.get("since_last"):                                       # CS1: the checks counted just now, next to the file's
+        out["since_last"] = _since_last(prev, rv, counted=True)
     return _with_schema(_with_csn(out, p), req)
 
 

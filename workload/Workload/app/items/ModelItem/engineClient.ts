@@ -856,12 +856,13 @@ export function review(
   corrections: Corrections = {},
   opts: CallOptions = {}
 ): Promise<ReviewAnswer> {
-  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections }, REQUEST_WAIT_MS, undefined, opts);
+  // CS1: since_last asks for what changed since the saved review.json (absent from the answer without a saved one)
+  return call<ReviewAnswer>(workloadClient, "review", { ...source, previous: previous ?? null, ...corrections, ...(previous ? { since_last: true } : {}) }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 /** Counts the review's keys and relationships in the rows (validate_plan's queries). Read-only; changes nothing. */
 export function check(workloadClient: WorkloadClientAPI, source: SourceRequest, reviewFile: ReviewFile, opts: CallOptions = {}): Promise<CheckAnswer> {
-  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile }, REQUEST_WAIT_MS, undefined, opts);
+  return call<CheckAnswer>(workloadClient, "check", { ...source, review: reviewFile, since_last: true }, REQUEST_WAIT_MS, undefined, opts);
 }
 
 export function build(
