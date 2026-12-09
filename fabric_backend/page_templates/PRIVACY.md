@@ -106,6 +106,7 @@ record is deleted.{{/IF}} Each token, per client:
 {{/IF}}{{#IF RATE_LIMITS}}| Your user id and organisation id from the sign-in (`oid`, `tid`), as salted hashes | fair-use limits: how many calls per user and per organisation in the last minute and hour | in memory only, until about an hour after your last call; never written anywhere |
 {{/IF}}| A usage record per tool call: the tool's name, the outcome (`ok` or the error kind), the duration, and for the creating tools whether it was a dry run{{#IF USAGE_ORG}}; plus a salted hash of your organisation's tenant id, so organisations can be counted{{/IF}} | counting use, errors and response times per tool | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; totals in memory until the server restarts{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only; totals in memory until the server restarts{{/IF}} |
 | A page-view record when one of the pages `/`, `/check`, `/start` or `/partners` is served: the path and nothing else (no IP address, referrer, browser or query string, except on `/check` the campaign tags `utm_source`, `utm_medium` and `utm_campaign`); on `/check`, a record that the engine loaded and one that a check finished (on an example or on your own input), without any file, file name, table or column name | counting visits to the site and how often /check is used | {{#IF LOGS_KEPT_DAYS}}in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}not stored: the console stream only{{/IF}} |
+| Activity dates per organisation, when switched on: the day of the first and the latest check and Create, with the tenant id | seeing which organisations have stopped using the service or have not got started (see *Activity dates* below) | in the trial or subscription row, as long as that row |
 {{#IF LOGS_NOT_KEPT}}| Technical console log: time, method, path, HTTP status and the connection's IP address — no headers, no tokens, no query text | operating and securing the service | not forwarded or stored by us; see *Technical logs* below |
 {{/IF}}{{#IF LOGS_KEPT_DAYS}}| Technical console log: the usage records above, server errors and the platform's start/stop messages — no IP addresses, headers, tokens or query text | operating and securing the service | in our Log Analytics workspace for {{LOGS_KEPT_DAYS}} days; see *Technical logs* below |
 {{/IF}}
@@ -154,6 +155,22 @@ compared; without it, the hashes say nothing. Kruse Consulting receives a notice
 starts a trial, 7 days before it ends, and when an organisation uses more people than its plan covers. If you subscribe,
 Microsoft Marketplace handles the purchase and billing; the service keeps of the subscription
 the subscription id, offer, plan and status per tenant, and no user data.
+
+### Activity dates
+
+{{#IF NO_ACTIVITY_DATES}}This is not switched on yet. {{/IF}}{{#IF ACTIVITY_DATES}}This is switched on. {{/IF}}When the
+operator switches it on, the service adds four dates to the row it already keeps for your organisation (the subscription
+row, or else the trial row described above, keyed by your organisation's Microsoft Entra tenant id): the day of the
+first check (`validate_plan`, or Check in the Krusgraph item in Fabric), the day of the first Create that succeeded (a
+creating tool called with `dry_run=false`, or Create in the item), the day of the latest check or Create, and the day
+of the latest Create. Each is a calendar day (year, month and day, in UTC): no time of day, no user id, name or e-mail
+address, no workspace, item, table or column names, and nothing about what was checked or created. The tenant id comes
+from the sign-in token. The day of the latest check or Create is written at most once a day per organisation. An
+organisation with neither a subscription row nor a trial row gets no dates, and no row is created for them. Kruse
+Consulting reads these dates on a protected page that needs the operator's token, to see which organisations have not
+used the service for 30 days, have bought without an administrator's approval of the app, are in a free month without
+a first check, or have a suspended subscription, so that it can offer help. The service sends nothing on the basis of
+these dates: no e-mail and no notification. The dates are kept as long as the row they are in.
 
 ## Technical logs
 
@@ -207,6 +224,7 @@ Where the tools' answers go, hosted and self-hosted:
 | Access tokens, sign-in records, rate-limit hashes | signing you in as yourself and keeping the service available and secure | (b) contract, and (f) our legitimate interest in a secure service |
 | Usage records, page-view records, technical logs | running, fixing and securing the service, counting use | (f) legitimate interest; the records carry no user id, name or e-mail |
 | Trial and subscription records (when switched on) | trials, plans, billing through Microsoft Marketplace | (b) contract, and (c) legal obligation for bookkeeping |
+| Activity dates per organisation (when switched on) | seeing which organisations have stopped using the service or have not got started, to offer help | (f) legitimate interest; dates per organisation, no user id, name or e-mail |
 | E-mail you send us | answering you | (f) legitimate interest, or (b) when it concerns a contract |
 
 You can object to processing based on legitimate interest by writing to {{CONTACT}}.
@@ -236,7 +254,7 @@ relies on them).
 In short: what Fabric returns, only for the request; access tokens, in memory until shortly before they expire;
 sign-in records, 10 minutes to 90 days and approvals 180 days (see the table above); usage records, page-view records
 and logs{{#IF LOGS_KEPT_DAYS}} {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, not stored{{/IF}}; trial and subscription records while the subscription lasts and then as long as
-bookkeeping rules require; e-mail, as long as needed for the matter.
+bookkeeping rules require; activity dates, as long as the row they are in; e-mail, as long as needed for the matter.
 
 ## Data processing for organisations
 

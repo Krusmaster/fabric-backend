@@ -24,7 +24,8 @@ date read):
                                    that tenant in `subscriptions` (JSON), so a tenant with several resolves to the best
                                    active one. No user ids, names or e-mail addresses, nothing from the customer's data.
                                    OB1: the getting-started guide's progress in the same row, flags and dates only
-                                   (consented, consented_at, way_chosen, way_chosen_at).
+                                   (consented, consented_at, way_chosen, way_chosen_at). RT1: with
+                                   KRUSGRAPH_ACTIVITY_DATES=1, four days of use in the same row (activity.py).
   /marketplace/welcome             OB1: the getting-started guide, a stable address the buyer can bookmark: three steps
                                    (approve the app, choose a way in, check your own tables) with the tenant's progress.
                                    The landing page shows the same list after activation (or at once when the
@@ -101,6 +102,8 @@ FLOW_TTL = 600
 GUIDE_TTL = 3600
 GUIDE_FLAGS = ("consented", "way_chosen")                       # OB1: the guide's progress, per tenant
 GUIDE_KEYS = tuple(k for f in GUIDE_FLAGS for k in (f, f + "_at"))
+ACTIVITY_KEYS = ("first_check_at", "first_create_at", "last_activity_at", "last_create_at")   # RT1: activity.py, days only
+KEPT_KEYS = GUIDE_KEYS + ACTIVITY_KEYS   # what a rewrite of the tenant's row carries over from the row before
 CONSENT_STATE_PREFIX = "mp."
 
 ACTIONS = ("Subscribe", "ChangePlan", "ChangeQuantity", "Renew", "Suspend", "Reinstate", "Unsubscribe")
@@ -362,10 +365,11 @@ def _best(subs: dict) -> tuple[str, dict] | None:
 
 def tenant_row(tid: str, subs: dict, guide: dict | None = None) -> dict:
     """The row for one beneficiary tenant: the best subscription's fields, and all of them as JSON. OB1: `guide` carries
-    the getting-started guide's flags and dates (GUIDE_KEYS) over from the row before; nothing else is kept."""
+    the getting-started guide's flags and dates (GUIDE_KEYS) over from the row before; RT1: and the four activity days
+    (ACTIVITY_KEYS, activity.py); nothing else is kept."""
     best = _best(subs)
     sid, b = best if best else ("", {})
-    kept = {k: (bool(v) if k in GUIDE_FLAGS else str(v)[:40]) for k, v in (guide or {}).items() if k in GUIDE_KEYS}
+    kept = {k: (bool(v) if k in GUIDE_FLAGS else str(v)[:40]) for k, v in (guide or {}).items() if k in KEPT_KEYS}
     return {"PartitionKey": PARTITION, "RowKey": tid.lower(), "subscription_id": sid, "offer": b.get("offer", ""),
             "plan": b.get("plan", ""), "status": b.get("status", ""), "active": b.get("status") in ACTIVE,
             "updated_at": _now_iso(), "subscriptions": json.dumps(subs, sort_keys=True), **kept}
@@ -520,7 +524,7 @@ class Subscriptions:
                 return None
             if row.get(flag):
                 return row
-            out = tenant_row(tid, _subs_of(row), {**{k: row[k] for k in GUIDE_KEYS if k in row},
+            out = tenant_row(tid, _subs_of(row), {**{k: row[k] for k in KEPT_KEYS if k in row},
                                                   flag: True, flag + "_at": _now_iso()})
             if self.store.put(out, etag):
                 with self._lock:

@@ -30,6 +30,9 @@ trial) and billing.decide replaces the licence check: after the trial, without a
 /product retire with dry_run=false answer `kind: upgrade` (HTTP 402) with the days and the offer's link; every read,
 check and dry run still runs. POST /workload/v1/access gives the editor its one quiet line. Off, nothing changes.
 
+RT1: with KRUSGRAPH_ACTIVITY_DATES=1 (activity.py) a /check without an error and a Create that made an item write the
+day into the tenant's existing row (first and latest check and Create), the token's tid and the day, nothing else.
+
 n173: /review takes the person's own `keys` and `confirmed` (the editor's inline answers to Thinker's questions: a key
 for a table the rules found none for, the table an ambiguous column points at); every answer carries `map`, the MCP
 Apps cards' map data (mcp_apps_pictures.map_from_review) with each key's check state added, which the editor draws
@@ -4304,6 +4307,14 @@ def routes(cfg, validator=None, obo=None) -> list:
 
             def answered(out: dict) -> tuple[dict, int]:
                 out = for_editor(out)                  # AT1 (2.3): the editor's words, not the MCP client's
+                try:                                   # RT1: the day of a check or a Create, per tenant (activity.py)
+                    from . import activity
+                    if activity.enabled():
+                        kind = activity.route_kind(where, req, out)
+                        if kind:
+                            activity.note(str(claims.get("tid") or ""), kind)
+                except Exception:  # noqa: BLE001 — recording never changes the answer
+                    pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
             if "respond-async" in request.headers.get("prefer", "").lower():
                 # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
