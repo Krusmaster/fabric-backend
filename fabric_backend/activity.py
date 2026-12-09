@@ -1,0 +1,360 @@
+"""RT1 (9 December 2026): four days of use per customer organisation, and a list of quiet and stuck customers that
+the operator reads. Off unless KRUSGRAPH_ACTIVITY_DATES=1; with the switch off nothing here writes, and the list
+shows what the rows already hold (its quiet section then says that no days are recorded).
+
+What is kept, per organisation (the Microsoft Entra tenant id, `tid`, of the signed-in token), in the row the service
+already keeps for it, and nothing else:
+
+  first_check_at     the day (YYYY-MM-DD, UTC) of the first check: validate_plan on the hosted MCP server, or
+                     POST /workload/v1/check in the Krusgraph item, that answered without an error
+  first_create_at    the day of the first Create that succeeded: a creating tool with dry_run=false, or a workload
+                     route that writes to Fabric (/build and billing.CREATE_ROUTES) with dry_run=false, that answered
+                     without an error (and, on the workload, created at least one item)
+  last_activity_at   the day of the latest check or Create
+  last_create_at     the day of the latest Create
+
+Days only: never a time of day, a user id, a name, an e-mail address, a workspace, item, table or column name, or
+what was checked or created. The row is the tenant's Marketplace row (marketplace.py, PartitionKey "marketplace")
+when it has one, else its trial row (billing.py, PartitionKey "trial"); an organisation with neither gets no days,
+and no row is ever created here. The list reads both rows and takes the earliest first day and the latest last day.
+
+Cheap: each replica remembers which (tenant, kind) it has handled today, so a tenant costs at most one read and at
+most one write per kind and day (last_activity_at is written at most once a day); the write runs in a background
+thread and a failure is logged by its type, never with the tenant id, and never breaks the call.
+
+The list (GET or POST /admin/customers, server.py) is for the operator only, behind KRUSGRAPH_METRICS_TOKEN like
+/metrics: 404 without the setting, 403 without the token. It shows, by tenant id and plan, never a name or address:
+
+  quiet          active subscriptions (status Subscribed) without a check or Create in the last QUIET_DAYS days,
+                 or with none recorded
+  no_consent     purchases (Subscribed or PendingFulfillmentStart) whose administrator has not approved the app
+                 (OB1's `consented` flag)
+  free_month     a free month without a first check: an active subscription whose plan is Microsoft Marketplace's
+                 free trial, or a running n213 trial (when KRUSGRAPH_TRIAL=1) without a subscription
+  suspended      subscriptions with status Suspended
+
+The service sends nothing from this list: no e-mail, no notification, no event.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import time
+
+FLAG = "KRUSGRAPH_ACTIVITY_DATES"
+KINDS = ("check", "create")
+KEYS = ("first_check_at", "first_create_at", "last_activity_at", "last_create_at")
+QUIET_DAYS = 30
+CHECK_TOOLS = frozenset({"validate_plan"})          # the MCP tool that counts keys and links against the rows
+RETRY_AFTER = 600                                   # seconds before a replica tries a failed write again
+MAX_REMEMBERED = 20000                              # (tenant, kind) pairs a replica remembers for today
+DAY = 86400
+_ON = {"1", "true", "yes", "on"}
+
+log = logging.getLogger("krusgraph.activity")
+
+
+def enabled(environ=None) -> bool:
+    return (os.environ if environ is None else environ).get(FLAG, "0").strip().lower() in _ON
+
+
+def day_of(t: float) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(t))
+
+
+def changes(row: dict, kind: str, day: str) -> dict:
+    """The keys to write for one check or Create on `day`: a first day that is not there yet, and a last day that is
+    earlier. Empty when the row already says it."""
+    out = {}
+    if not row.get(f"first_{kind}_at"):
+        out[f"first_{kind}_at"] = day
+    if str(row.get("last_activity_at") or "") < day:
+        out["last_activity_at"] = day
+    if kind == "create" and str(row.get("last_create_at") or "") < day:
+        out["last_create_at"] = day
+    return out
+
+
+class Activity:
+    """Writes the days into the tenant's row in the Marketplace store (marketplace.MemoryStore or TableStore)."""
+
+    def __init__(self, store, clock=time.time) -> None:
+        self.store, self.clock = store, clock
+        self._done: dict[tuple[str, str], str] = {}
+        self._failed: dict[tuple[str, str], float] = {}
+        self._lock = threading.Lock()
+
+    def due(self, tid: str, kind: str) -> bool:
+        """Whether this replica still has to look at the row for (tenant, kind) today."""
+        key, now = (tid, kind), self.clock()
+        with self._lock:
+            if self._done.get(key) == day_of(now):
+                return False
+            failed = self._failed.get(key)
+            return not (failed and now - failed < RETRY_AFTER)
+
+    def _remember(self, tid: str, kind: str, day: str) -> None:
+        with self._lock:
+            if len(self._done) >= MAX_REMEMBERED:
+                self._done = {k: v for k, v in self._done.items() if v == day}
+            self._done[(tid, kind)] = day
+            self._failed.pop((tid, kind), None)
+
+    def failed(self, tid: str, kind: str) -> None:
+        with self._lock:
+            self._failed[(tid, kind)] = self.clock()
+
+    def record(self, tid: str, kind: str) -> str:
+        """One check or Create for a tenant -> "written", "unchanged", "no_row" or "skipped" (not a tenant id, or
+        already handled today). Writes with the row's etag; another write first means read and try again."""
+        from . import billing, marketplace
+        if kind not in KINDS:
+            raise ValueError(f"unknown kind {kind!r}")
+        tid = str(tid or "").strip().lower()
+        if not marketplace.GUID.match(tid) or not self.due(tid, kind):
+            return "skipped"
+        day = day_of(self.clock())
+        for _ in range(5):
+            row, etag = None, ""
+            for partition in (marketplace.PARTITION, billing.PARTITION):
+                row, etag = self.store.get(partition, tid)
+                if row is not None:
+                    break
+            if row is None:
+                self._remember(tid, kind, day)
+                return "no_row"
+            change = changes(row, kind, day)
+            if not change:
+                self._remember(tid, kind, day)
+                return "unchanged"
+            new = {**{k: v for k, v in row.items() if not k.startswith("_")}, **change}
+            if self.store.put(new, etag):
+                self._remember(tid, kind, day)
+                return "written"
+        raise RuntimeError("the tenant's row kept changing while it was written")
+
+
+_activity: Activity | None = None
+_activity_lock = threading.Lock()
+
+
+def activity() -> Activity:
+    global _activity
+    with _activity_lock:
+        if _activity is None:
+            from . import marketplace
+            _activity = Activity(marketplace.store().store)
+        return _activity
+
+
+def set_activity(a: Activity | None) -> None:
+    global _activity
+    with _activity_lock:
+        _activity = a
+
+
+def _background(fn) -> None:
+    threading.Thread(target=fn, daemon=True, name="krusgraph-activity").start()
+
+
+def note(tid: str | None, kind: str) -> None:
+    """A check or a Create that succeeded, for the tenant of the signed-in token. Does nothing with the switch off,
+    without a tenant id, or when this replica already handled the tenant and kind today; else the row is read and
+    written in a background thread. Never raises."""
+    try:
+        if not enabled() or not tid or kind not in KINDS:
+            return
+        a = activity()
+        t = str(tid).strip().lower()
+        if not a.due(t, kind):
+            return
+
+        def run():
+            try:
+                a.record(t, kind)
+            except Exception as e:  # noqa: BLE001 — logged by type only; the call it came from has already answered
+                a.failed(t, kind)
+                log.warning("activity day not written (%s)", type(e).__name__)
+        _background(run)
+    except Exception as e:  # noqa: BLE001 — recording never breaks a call
+        log.warning("activity day not written (%s)", type(e).__name__)
+
+
+# ------------------------------------------------------------------ what counts ----------------------------------------
+
+def tool_kind(name: str, dry_run: bool | None, outcome: str) -> str | None:
+    """An MCP tool call -> "check", "create" or None. A check is validate_plan; a Create is a creating tool
+    (billing.tool_writes) with dry_run=false. Both only when the answer carried no error (usage.outcome_of: "ok"); a
+    Create that answered `started` (kind timeout) is counted when a later call with check set sees it succeed."""
+    if outcome != "ok":
+        return None
+    if name in CHECK_TOOLS:
+        return "check"
+    from . import billing
+    return "create" if billing.tool_writes(name, dry_run) else None
+
+
+def route_kind(where: str, req: dict, out: dict) -> str | None:
+    """A workload route's answer -> "check", "create" or None: /check without an error; a writing route
+    (billing.route_writes, /product retire excepted: it removes) with dry_run=false, without an error, and with at
+    least one item in `created` when the answer lists them."""
+    if not isinstance(out, dict) or "error" in out:
+        return None
+    if where == "check":
+        return "check"
+    from . import billing
+    if where == "product" or not billing.route_writes(where, req or {}):
+        return None
+    created = out.get("created")
+    if isinstance(created, list) and not created:
+        return None
+    return "create"
+
+
+# ------------------------------------------------------------------ the operator's list --------------------------------
+
+def _minus(day: str, n: int) -> str:
+    import calendar
+    t = calendar.timegm(time.strptime(day, "%Y-%m-%d"))
+    return day_of(t - n * DAY)
+
+
+def _days_between(a: str, b: str) -> int:
+    import calendar
+    return int((calendar.timegm(time.strptime(b, "%Y-%m-%d")) - calendar.timegm(time.strptime(a, "%Y-%m-%d"))) // DAY)
+
+
+def merged_days(*rows) -> dict:
+    """The four days of a tenant from its rows: the earliest first day and the latest last day."""
+    out = {}
+    for k in KEYS:
+        found = sorted(str(r[k])[:10] for r in rows if r and r.get(k))
+        if found:
+            out[k] = found[0] if k.startswith("first_") else found[-1]
+    return out
+
+
+def _free_trial(row: dict) -> bool:
+    from . import marketplace
+    best = marketplace._best(marketplace._subs_of(row))
+    return bool(best and best[1].get("free_trial"))
+
+
+def _test(row: dict) -> bool:
+    from . import marketplace
+    best = marketplace._best(marketplace._subs_of(row))
+    return bool(best and best[1].get("test"))
+
+
+def report(store, now: float | None = None) -> dict:
+    """The operator's list from the Marketplace and trial rows: tenant ids, plans, statuses and days, nothing else."""
+    from . import billing, marketplace
+    now = time.time() if now is None else now
+    today = day_of(now)
+    cutoff = _minus(today, QUIET_DAYS)
+    bought = {str(r.get("RowKey") or "").lower(): r for r in store.query(marketplace.PARTITION)}
+    trials = {str(r.get("RowKey") or "").lower(): r for r in store.query(billing.PARTITION)}
+    quiet, no_consent, free_month, suspended = [], [], [], []
+    for tid, row in sorted(bought.items()):
+        if not marketplace.GUID.match(tid):
+            continue
+        days = merged_days(row, trials.get(tid))
+        status = str(row.get("status") or "")
+        base = {"tenant": tid, "plan": str(row.get("plan") or ""), "status": status, "test": _test(row)}
+        if status in marketplace.ACTIVE:
+            last = days.get("last_activity_at")
+            if not last or last < cutoff:
+                quiet.append({**base, "last_activity_at": last, "days_since": _days_between(last, today) if last else None,
+                              "last_create_at": days.get("last_create_at")})
+            if _free_trial(row) and not days.get("first_check_at"):
+                free_month.append({**base, "free_trial": "Microsoft Marketplace", "first_check_at": None})
+        if status in ("Subscribed", "PendingFulfillmentStart") and not row.get("consented"):
+            no_consent.append({**base, "consented": False})
+        if status == "Suspended":
+            suspended.append({**base, "updated_at": str(row.get("updated_at") or "")[:10]})
+    for tid, row in sorted(trials.items()):
+        if not marketplace.GUID.match(tid) or billing.exempt(tid):
+            continue
+        if tid in bought and str(bought[tid].get("status") or "") in marketplace.ACTIVE:
+            continue
+        ends = str(row.get("trial_ends") or "")
+        try:
+            running = bool(ends) and now < billing._parse(ends)
+        except ValueError:
+            running = False
+        days = merged_days(row, bought.get(tid))
+        if running and not days.get("first_check_at"):
+            free_month.append({"tenant": tid, "plan": "", "status": "trial", "test": False,
+                               "free_trial": "Krusgraph trial", "first_seen": str(row.get("first_seen") or "")[:10],
+                               "trial_ends": ends[:10], "days_left": billing.days_left(ends, now), "first_check_at": None})
+    quiet.sort(key=lambda e: e["last_activity_at"] or "")
+    return {"what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
+                    "addresses or contact details are kept, and nothing is sent from this list.",
+            "today": today, "quiet_days": QUIET_DAYS,
+            "recording": "on" if enabled() else f"off ({FLAG} is not set: no activity days are written)",
+            "counts": {"customers": len(bought), "trials": len(trials), "quiet": len(quiet), "no_consent": len(no_consent),
+                       "free_month": len(free_month), "suspended": len(suspended)},
+            "quiet": quiet, "no_consent": no_consent, "free_month": free_month, "suspended": suspended}
+
+
+def report_from_store() -> dict:
+    """The list from the process's store; a store that cannot be read gives an empty list that says so (the error's
+    type only)."""
+    from . import marketplace
+    try:
+        return report(marketplace.store().store)
+    except Exception as e:  # noqa: BLE001
+        return {"what": "Quiet and stuck customers.", "error": f"the table could not be read ({type(e).__name__})",
+                "today": day_of(time.time()), "quiet_days": QUIET_DAYS,
+                "recording": "on" if enabled() else f"off ({FLAG} is not set)", "counts": {},
+                "quiet": [], "no_consent": [], "free_month": [], "suspended": []}
+
+
+# ------------------------------------------------------------------ the page -------------------------------------------
+
+def login_html(wrong: bool = False) -> str:
+    """The form a browser gets instead of the list: the token goes in a POST body, never in the address."""
+    from .usage_metrics import _page
+    msg = '<p class="warn">That token was not right.</p>' if wrong else ""
+    return _page("Krusgraph customers", "<h1>Quiet and stuck customers</h1>" + msg +
+                 '<form method="post" action="/admin/customers"><label for="t">Metrics token</label><br>'
+                 '<input id="t" name="token" type="password" autocomplete="current-password" size="40" required><br>'
+                 '<button type="submit">Show</button></form>')
+
+
+SECTIONS = (
+    ("quiet", "Active, no check or Create in {n} days",
+     (("tenant", "tenant id"), ("plan", "plan"), ("last_activity_at", "last activity"), ("days_since", "days"),
+      ("last_create_at", "last Create"))),
+    ("no_consent", "Bought, the app not approved by an administrator",
+     (("tenant", "tenant id"), ("plan", "plan"), ("status", "status"))),
+    ("free_month", "Free month, no first check",
+     (("tenant", "tenant id"), ("free_trial", "free month"), ("plan", "plan"), ("trial_ends", "trial ends"))),
+    ("suspended", "Suspended",
+     (("tenant", "tenant id"), ("plan", "plan"), ("updated_at", "since"))),
+)
+
+
+def report_html(rep: dict) -> str:
+    from .usage_metrics import _esc, _page
+    parts = ["<h1>Quiet and stuck customers</h1>",
+             f'<p class="note">Today {_esc(rep["today"])} (UTC). Activity days: {_esc(rep["recording"])}. '
+             "Read customer by customer; nothing is sent from this page.</p>"]
+    if rep.get("error"):
+        parts.append(f'<p class="warn">{_esc(rep["error"])}.</p>')
+    for key, title, cols in SECTIONS:
+        items = rep.get(key) or []
+        parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days']))} ({len(items)})</h2>")
+        if not items:
+            parts.append('<p class="note">None.</p>')
+            continue
+        head = "".join(f"<th>{_esc(label)}</th>" for _, label in cols)
+        body = "".join("<tr>" + "".join(
+            f"<td>{_esc('none recorded' if (k == 'last_activity_at' and not i.get(k)) else ('' if i.get(k) is None else i.get(k)))}"
+            f"{' (test)' if k == 'tenant' and i.get('test') else ''}</td>" for k, _ in cols) + "</tr>" for i in items)
+        parts.append(f'<div class="wrap"><table><tr>{head}</tr>{body}</table></div>')
+    parts.append('<p class="note">"None recorded" can also mean that the activity days were switched on less than '
+                 f"{_esc(rep['quiet_days'])} days ago.</p>")
+    return _page("Krusgraph customers", "".join(parts))
+

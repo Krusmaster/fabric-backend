@@ -50,6 +50,7 @@ from . import combine as _combine  # SM7: several sources in one data product, m
 from . import domains as _domains
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
+from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import billing as _billing
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
@@ -570,8 +571,26 @@ def _instrumented(fn, name: str):
                 _usage_metrics.counts.tool_call(name, outcome, (who or {}).get("tid"), (who or {}).get("oid"))
         except Exception:  # noqa: BLE001 — counting must never break a call
             pass
+        if refusal is None and _activity.enabled():        # RT1: the day of a check or a Create, per tenant (activity.py)
+            try:
+                kind = _activity.tool_kind(name, dry_run, _usage.outcome_of(text))
+                if kind:
+                    _activity.note(_activity_tenant(who), kind)
+            except Exception:  # noqa: BLE001 — recording must never break a call
+                pass
         return text
     return wrapper
+
+
+def _activity_tenant(who) -> str | None:
+    """RT1: whose day a tool call is: the tenant of the MCP sign-in; inside the /app page's call (AP1) the session's
+    tenant. The Fabric workload's own calls carry no `who` and are recorded by their route (workload_api), not here."""
+    if who and who.get("tid"):
+        return who["tid"]
+    w = _WORKLOAD_TOKENS.get()
+    if w is not None and isinstance(getattr(w, "who", None), str) and w.who:
+        return getattr(w, "tenant", None)
+    return None
 
 
 # SC2: a card's button runs a tool through the host (tools/call); Claude does not see that answer, and the cards may not
@@ -6691,6 +6710,42 @@ def build_app(host: str = "0.0.0.0"):
             return refused
         return JSONResponse(_usage.campaigns.report(), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     app.router.routes.append(Route("/admin/campaigns", admin_campaigns))
+
+    async def admin_customers(request):
+        """RT1: the operator's list of quiet and stuck customers (activity.py), by tenant id: HTML for a browser, JSON
+        with ?format=json or for anything else. The /metrics token as a bearer token, or typed into the form, which
+        POSTs it in the body, never in the address. 404 without the token setting; 403 for anyone without the token,
+        a customer's own sign-in included. Read-only: nothing is sent from it."""
+        from starlette.responses import HTMLResponse
+        from starlette.concurrency import run_in_threadpool
+        from urllib.parse import parse_qs
+        import hmac
+        expected = os.environ.get("KRUSGRAPH_METRICS_TOKEN", "").strip()
+        if len(expected) < 32:
+            return PlainTextResponse("not found", status_code=404)
+        fmt = request.query_params.get("format", "")
+        browser = "text/html" in request.headers.get("accept", "")
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+        page_headers = {**nostore, "Content-Security-Policy": _usage_metrics.PAGE_CSP, "Referrer-Policy": "no-referrer",
+                        "X-Frame-Options": "DENY"}
+        a = request.headers.get("authorization", "")
+        given = a[7:].strip() if a.lower().startswith("bearer ") else ""
+        from_form = False
+        if not given and request.method == "POST":
+            body = await request.body()
+            form = parse_qs(body[:4096].decode("utf-8", "replace")) if len(body) <= 4096 else {}
+            given = (form.get("token") or [""])[0].strip()
+            fmt = (form.get("format") or [fmt])[0]
+            from_form = True
+        if not given or not hmac.compare_digest(given.encode(), expected.encode()):
+            if browser or from_form:
+                return HTMLResponse(_activity.login_html(wrong=bool(given)), status_code=403, headers=page_headers)
+            return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
+        rep = await run_in_threadpool(_activity.report_from_store)
+        if fmt == "json" or not (browser or from_form):
+            return JSONResponse(rep, headers=nostore)
+        return HTMLResponse(_activity.report_html(rep), headers=page_headers)
+    app.router.routes.append(Route("/admin/customers", admin_customers, methods=["GET", "POST"]))
 
     from starlette.responses import FileResponse, HTMLResponse
     from .pages import (PAGES, STATIC_TYPES, THEME_HASH, docs_html, docs_md, lovable_html, lovable_md, local_html, local_md, not_found_html, privacy_html,
