@@ -557,6 +557,11 @@ def test_local_page_registry_line_and_plugin_coming_soon(client):
 STATUS_WORDS = ("Tested end to end", "Tried live", "Experimental", "Draft only", "Available when enabled by the operator", "Planned")
 
 
+def _match_on() -> int:
+    from fabric_backend.record_match import on
+    return int(on())
+
+
 def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     """n146: the status word, then the fields: the last operation tried live (date, what, result) and what is still open.
     Experimental only for a tool never tried live; no tool needs a permission the hosted app lacks (access.GRANTED)."""
@@ -564,7 +569,7 @@ def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     rows = [r for r in md.splitlines() if r.startswith("| `") and r.count("|") >= 6]
     assert "| Tool | Status | What it changes | Does | Arguments |" in md                      # status visible without scrolling
     shown = {r.split("|")[1].strip().strip("`"): r.split("|")[2].strip() for r in rows}
-    assert len(shown) == 49, sorted(shown)        # n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft
+    assert len(shown) == 49 + _match_on(), sorted(shown)        # MR1: match_records when KRUSGRAPH_MATCH_RECORDS is on; n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft
     # n234 (the founder, 12 November 2026): the docs page says plain words only; the record below stays in tool_status,
     # docs/LIVE-TEST.md and these tests
     for tool, status in shown.items():

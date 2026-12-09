@@ -196,9 +196,17 @@ def _vars() -> dict[str, str]:
         # the sources with their status, as the hub and the docs' "Why" section give it (tool_status.SOURCES)
         # DOCS2: the tools the hosted server's tools/list holds by default (tool_listing.DEFAULT, SM4), for the tool table
         "DEFAULT_TOOL_COUNT": str(len(_default_tools())), "DEFAULT_TOOLS": ", ".join(f"`{n}`" for n in _default_tools()),
+        # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
+        # says "not switched on" while it is on, nor the reverse
+        **_match_records_vars(),
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _match_records_vars() -> dict[str, str]:
+    from .record_match import on
+    return {"MATCH_RECORDS_ON": "1" if on() else "", "MATCH_RECORDS_OFF": "" if on() else "1"}
 
 
 def _default_tools() -> tuple[str, ...]:
