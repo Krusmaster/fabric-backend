@@ -21,6 +21,7 @@
   "read_only": false,
   "no_row_values": false,
   "pipeline_execute": false,
+  "match_records": false,
   "key_vault": "",
   "log_retention_days": 0,
   "log_analytics_workspace": "",

@@ -589,6 +589,14 @@ Remove `KRUSGRAPH_MCP_APPS` the same way only if it was off before the demo (not
 connector lists neither `propose_change` nor `apply_change` (16 tools by default). The items in `lfd_lh` and `demo`
 stay; nothing deletes them.
 
+## match_records live run
+
+*Written by round MR1, 9 December 2026. Not run yet.* The checklist is its own file,
+[LIVE-TEST-MATCH-RECORDS.md](LIVE-TEST-MATCH-RECORDS.md): two lakehouses `crm_lh` and `erp_lh` in one test workspace
+loaded with the synthetic customers of `seed.RECORDS`, the switch `KRUSGRAPH_MATCH_RECORDS` on through
+`deploy/krusgraph.json`, the calls with three-part names, the expected count per bucket, the cross-workspace refusal
+and the OneLake shortcut. Its result is recorded here, in a section of its own, once it has run.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with

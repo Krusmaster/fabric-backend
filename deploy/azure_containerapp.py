@@ -236,7 +236,11 @@ REGISTRATION_ENV = ("KRUSGRAPH_CLIENT_REGISTRATION", "KRUSGRAPH_CLIENT_REGISTRAT
 # hand on the app whose key is missing from the config is carried over by the full run (the manifest replaces the whole
 # list) and kept by --update, with one line asking the operator to add the key; an explicit false leaves it out.
 OPERATOR_FLAGS = {"mcp_apps": "KRUSGRAPH_MCP_APPS", "read_only": "KRUSGRAPH_READ_ONLY", "no_row_values": "KRUSGRAPH_NO_ROW_VALUES",
-                  "pipeline_execute": "KRUSGRAPH_PIPELINE_EXECUTE"}     # n220: the app holds DataPipeline.Execute.All
+                  "pipeline_execute": "KRUSGRAPH_PIPELINE_EXECUTE",     # n220: the app holds DataPipeline.Execute.All
+                  "match_records": "KRUSGRAPH_MATCH_RECORDS"}           # MR1: registers match_records (fabric_backend/record_match.py)
+# MR1: switches that "false" in deploy/krusgraph.json switches off on --update (KEY=0), like the Marketplace switches, so
+# the rollback is one edit and one --update. The other operator switches keep n159's rule: false only leaves them out.
+OFF_WHEN_FALSE = ("match_records",)
 # W3: operator settings that hold a value rather than a switch. KRUSGRAPH_CATALOG_WRITE_WORKSPACES is the comma-separated
 # list of workspace ids where "Publish to OneLake catalog" may write (fabric_backend/catalog_publish/writes.py); it is set
 # by hand on the app, so a full run carries it over like a hand-set switch (the manifest replaces the whole list) and
@@ -776,6 +780,7 @@ def report(az, config, verify=True, first_run=True, build=None):
         print(f"\nKLART: {url} svarar{served}; domänen {config['domain']} är oförändrad. DNS-värdena finns i azure-result.json.")
         if not build:
             print(build_status(url))
+        print(switches_line(app_env(app)), flush=True)        # MR1: which operator switches the running app has on
     return result
 
 
@@ -893,6 +898,11 @@ def update(az, config, keep_settings=False, workload_host=None, dry_run=False):
         env.update(carried_flags(config, old_env))
         env.update(carried_workload(config, old_env))
         env.update(carried_marketplace(config, old_env))
+        for key in OFF_WHEN_FALSE:                          # MR1: false switches off what the app has on
+            variable = OPERATOR_FLAGS[key]
+            if config.get(key) is False and flag_on(variable, old_env.get(variable)):
+                env[variable] = "0"
+                print(f"Stänger av {variable} (\"{key}\": false i deploy/krusgraph.json).", flush=True)
         for key, variable in MARKETPLACE_FLAGS.items():     # false in the config switches off what the app has on
             if config.get(key) is False and flag_on(variable, old_env.get(variable)):
                 env[variable] = "0"
@@ -1474,6 +1484,8 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
             row("Registreringslager", "OK", "inget Table Storage (klientregistrering av eller i minnet); inget att säkerhetskopiera")
         for check, status, detail in marketplace_rows(app):
             row(check, status, detail)
+        for check, status, detail in switch_rows(config, app_env(app)):
+            row(check, status, detail)
 
     def logs():
         environment = az.run("containerapp", "env", "show", "--name", config["environment"], "--resource-group", rg, missing_ok=True)
@@ -1514,6 +1526,32 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
         if fulfil_id:                                  # DP2: without the app's service principal Entra refuses its token
             attempt(FULFIL_SP_CHECK, lambda: row(FULFIL_SP_CHECK, *fulfilment_service_principal(az, fulfil_id)))
     return rows
+
+
+def switch_rows(config, env: dict) -> list[tuple[str, str, str]]:
+    """MR1: --doctor's row for each switch in OFF_WHEN_FALSE that is on in the app or true in the config (no row when
+    both are off, so the table stays as it was). OK when the two agree, VARNING when they differ: --update closes it."""
+    rows = []
+    for key in OFF_WHEN_FALSE:
+        variable = OPERATOR_FLAGS[key]
+        live, wanted = flag_on(variable, env.get(variable)), config.get(key) is True
+        if not (live or wanted):
+            continue
+        if live and wanted:
+            rows.append((f"Brytare {key}", "OK", f"{variable}=1 i appen och \"{key}\": true i konfigurationen"))
+        elif live:
+            rows.append((f"Brytare {key}", "VARNING", f"{variable} är på i appen men inte true i konfigurationen; "
+                         f"\"{key}\": false och --update stänger av den, \"{key}\": true behåller den"))
+        else:
+            rows.append((f"Brytare {key}", "VARNING", f"\"{key}\": true i konfigurationen men {variable} är inte på i appen; "
+                         "--update slår på den"))
+    return rows
+
+
+def switches_line(env: dict) -> str:
+    """MR1: --status's line on the operator switches, from the app's environment (names only)."""
+    on = [key for key, variable in OPERATOR_FLAGS.items() if flag_on(variable, env.get(variable))]
+    return "Operatörsbrytare på: " + (", ".join(on) if on else "inga") + "."
 
 
 FULFIL_SP_CHECK = "Fulfilment-appens tjänsthuvudnamn"
