@@ -66,8 +66,15 @@ mirrored, with the signed-in person's own Fabric permissions.
 
 `plan_backend` and the Model item's review and check carry `landing` when the names say how the tables arrived. It is
 read from the source item's type and the table and column names only (`fabric_backend/landing.py`): no rows, no vendor
-page, no call. It is a hint that is shown, never applied (`applied: false`); the plan's keys and links are the same
+page, no call. It is a hint that is shown, not applied (`applied: false`); the plan's keys and links are the same
 without it, and the pack the plan reads is still the one the engine picks.
+
+One case is applied (round DV1, 9 December 2026): Dataverse tables landed by Link to Microsoft Fabric whose names are
+ordinary words (`account`, `contact`). The engine itself reads that landing (rule `Link to Fabric landing`: `IsDelete`
+and `SinkCreatedOn` or `SinkModifiedOn` on at least two of the matched tables and on at least half of them; see
+`docs/PACKS.md`, step 6) and reads the dynamics365 pack; `landing` then says `applied: true`, the Dataverse shape is
+marked applied, and the note says so. Every other landing stays a hint. Unit-tested on synthetic fixtures, not run on a
+real Link to Fabric landing.
 
 | Shape | Read from | Said as |
 | --- | --- | --- |

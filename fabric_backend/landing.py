@@ -6,9 +6,12 @@ the table and column names, nothing else: no rows, no vendor page, no call. It n
 look like mirrored SAP tables without MANDT"), says which knowledge pack and which metadata file (CSN, Dataverse
 `$metadata`, open mirroring's `_metadata.json`) fit it, and reports a shape it cannot tell apart as ambiguous.
 
-It is a hint that is shown, never applied: the plan is the same with or without it (`applied` is always False), and the
-pack the engine reads is still the one `sap_pack.match_any` picks. Where the hint and the engine's pack differ, both are
-said.
+It is a hint that is shown, not applied: the plan is the same with or without it, and the pack the engine reads is the
+one `sap_pack.match_any` picks. Where the hint and the engine's pack differ, both are said. One case is applied (round
+DV1): Dataverse tables landed by Link to Microsoft Fabric whose names are ordinary words (account, contact). There the
+engine itself reads the landing (sap_pack.landing_evidence, rule "Link to Fabric landing": IsDelete and SinkCreatedOn or
+SinkModifiedOn on the tables) and lights the dynamics365 pack, and this answer says `applied: True` with NOTE_APPLIED.
+Every other landing stays a hint (`applied` False).
 
 The signals, each from a page or a file this repository already cites:
 
@@ -35,7 +38,7 @@ The signals, each from a page or a file this repository already cites:
   `_<name>_value`.
 
     detect(schema, item_type=None, pack=None, csn=None) -> {"words", "shapes", "pack", "metadata", "ambiguous",
-                                                            "applied": False, "note", "unverified"} or None
+                                                            "applied", "note", "unverified"} or None
 """
 from __future__ import annotations
 
@@ -49,6 +52,9 @@ ROW_MARKER = "__rowMarker__"
 LAYER_WORDS = ("dim", "fact", "gold", "mart", "d", "f")
 NOTE = ("A hint from the item type and the table and column names only; it was shown, not applied: the plan's keys and "
         "links are the same without it. Check against the rows decides.")
+NOTE_APPLIED = ("Applied for the Dataverse tables only (rule Link to Fabric landing): the columns Link to Microsoft Fabric "
+                "adds let the plan read the dynamics365 pack although the table names are ordinary words. Everything else "
+                "here is a hint from the names, shown, not applied. Check against the rows decides.")
 TABLES_LAYOUT = ("How a mirrored database lays out its Tables folder per schema is not documented by Microsoft and has "
                  "not been read on a real mirror (Unverified).")
 _GENERIC_KEYS = {"MANDT", "RCLNT", "CLIENT", "PARTNER", "PARTNER1", "PARTNER2", "NATION", "DATE_FROM", "DATE_TO",
@@ -203,7 +209,12 @@ def _pick(shapes: list[dict], pack: dict | None) -> dict | None:
     if not want and not used:
         return None
     out = {"suggested": want[0] if len(want) == 1 else None, "engine": used}
-    if len(want) == 1 and used == want[0]:
+    lit = (pack or {}).get("lit_by")
+    if len(want) == 1 and used == want[0] and lit:
+        out["words"] = (f"The {used} pack fits these tables, and the plan reads it by Link to Fabric landing evidence "
+                        f"(system columns on {len(lit['tables'])} of {lit['of']} tables), not by their names.")
+        out["applied"] = True
+    elif len(want) == 1 and used == want[0]:
         out["words"] = f"The {used} pack fits these tables, and it is the one the plan reads."
     elif len(want) == 1 and used is None:
         why = ("it knows fewer than two of them by name (their key columns are the pack's: a suggestion only)" if want[0] == "sap"
@@ -274,6 +285,12 @@ def detect(schema, item_type: str | None = None, pack: dict | None = None, csn: 
     picked = _pick(shapes, pack)
     if picked:
         out["pack"] = picked
+    if picked and picked.get("applied"):                     # DV1: the engine read the landing; only the Dataverse shape
+        out["applied"], out["note"] = True, NOTE_APPLIED
+        for s in shapes:
+            if s["shape"] == "dataverse":
+                s["applied"] = True
+                s["evidence"].append((pack or {})["lit_by"]["words"])
     meta = [m for s in shapes for m in [_metadata(s, csn, mirrored)] if m]
     if open_mirror:
         meta.append({"kind": "_metadata.json keyColumns", "state": "optional",
