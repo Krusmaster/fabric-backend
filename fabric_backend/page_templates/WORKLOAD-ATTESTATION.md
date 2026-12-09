@@ -41,7 +41,7 @@ Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are fre
 - [x] Yes
 - [ ] No
 
-Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, `krusgraph`, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial. The offer has been live since 8 December 2026, and a purchase is activated automatically. Marketplace listing: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph.
+Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, `krusgraph`, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial and two terms: one year, paid monthly (the usual choice, a 12-month commitment), and one month. The offer has been live since 8 December 2026, and a purchase is activated automatically. Marketplace listing: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph.
 
 ## Technical Requirements
 
