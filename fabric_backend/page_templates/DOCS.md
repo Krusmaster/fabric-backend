@@ -2582,6 +2582,195 @@ The API for GraphQL has no row-level security of its own. Restrict rows at the s
 expose only views that hold the rows the app may show. `app_readiness` lists what it can read about an API and marks the
 permissions as "unknown" with the portal path, because the Fabric API does not return them.
 
+### One source for dashboards, board tools and agents
+
+**Feeding a KPI board, a dashboard or an operations tool straight from ERP exports or Excel files, one tool at a
+time?** That works for one board. With several tools, each one holds its own copy of the logic, and the numbers start
+to differ. The alternative is to keep the data in one analytics platform, such as Microsoft Fabric, Snowflake or
+Databricks, and let each tool read the same checked layer.
+
+Below: why one layer is better, when a direct feed is fine, what {{PRODUCT}} builds in your own Fabric that such tools
+can read, how data in Snowflake or Databricks fits in, why this matters for AI agents, and a short example.
+
+#### The pattern: one checked layer, many readers
+
+- **One definition per measure.** "Orders per week" is written once, in a view or a semantic model, and each tool
+  reads that. With a feed per tool, each tool has its own filter and its own idea of where a week starts.
+- **Keys and relationships checked against the rows.** A join that repeats an order amount on every order line doubles
+  a total. In one layer, the keys and links are counted once (duplicates, empty values, references with no matching
+  row), and every reader gets the result of that check.
+- **History and lineage.** A platform holds the tables over time and can show what builds on what. An export file
+  shows one moment, and not where its numbers came from.
+- **Access managed in one place.** Who may see which rows is decided on the platform, not again in each tool's own
+  user list.
+- **Source changes noticed once.** When the ERP system gains, loses or retypes a column (drift), one layer has to
+  notice it. With a feed per tool, each feed breaks on its own, or keeps running on a column that changed meaning.
+- **No copy of the business logic in each tool.** The tool shows the numbers. It does not compute them its own way.
+
+**When a direct feed is fine.** One small board, one source, one team and a definition nobody else needs: an export or
+a direct connection is less to set up and less to look after, and a platform would be more than the job asks for. The
+pattern starts to matter when a second tool wants the same number, or when a second source has to be joined in.
+
+**Which platform is a separate choice.** The point is one platform instead of logic scattered across tools. Fabric,
+Snowflake and Databricks can each be that platform. {{PRODUCT}} builds in Fabric, so the next section describes Fabric.
+
+#### What {{PRODUCT}} builds that a tool can read
+
+Each piece below is an ordinary Fabric item in your own workspace. All of them come from one plan: the keys and
+relationships {{PRODUCT}} proposes by named rules and counts against your rows when you run the check
+([Review, check, then create](/docs/explore-and-check/review-check-then-create)). Each is built after a dry run and
+your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+
+- **Gold views.** One wide view per fact table over the silver tables, as materialized lake views in a `gold` schema
+  of the lakehouse, with the plan's keys and relationships as data quality rules. `gold_views_draft` writes them as a
+  draft; `create_gold_views` creates the notebook, and the views exist once that notebook has run. The notebook has
+  been created live on synthetic data, and the same notebook ran in Fabric as a step of the pipeline.
+- **Wide T-SQL views on the SQL analytics endpoint.** `create_views` writes them in a schema you name. Creating them is
+  experimental: the dry run has run live, the creation is covered by unit tests.
+- **An API for GraphQL** with the relationships nested, from `create_backend`. Updating an existing API in place has
+  run live; creating a new item is experimental (one was created live and read back, and has not been queried yet).
+- **A Power BI semantic model** in Direct Lake mode with the same relationships, from `create_semantic_model`
+  (created live on synthetic data).
+- **A data dictionary.** `data_dictionary` writes the tables, columns, keys and relationships with their rules as a
+  Markdown document to hand over. It is a draft: it creates nothing in Fabric.
+- **Drift monitoring.** `create_drift_monitor` creates a notebook and a pipeline that compare the plan with the last
+  saved one and report tables and columns that were added or removed, changed types and changed keys. Both items have
+  been created live on synthetic data and have not been run in Fabric; the daily schedule is off by default.
+- **A count of the same record across systems.** `match_records` counts how one customer lines up in two or three
+  tables on a key you name. It reads and counts, and merges nothing. It sits behind a switch, and its availability is
+  stated on [Match records across systems](/docs/explore-and-check/match-records-across-systems). It has unit tests on
+  synthetic data and has not run against Fabric.
+
+An external tool gets this data in one of two ways.
+
+**The tool reads.** Most dashboard and board tools can read at least one of these:
+
+- **SQL**: the lakehouse's SQL analytics endpoint, where the gold views and the wide views are queried with T-SQL.
+  Microsoft documents that a materialized lake view is stored as a Delta table in the lakehouse and is queried like
+  the lakehouse's other tables
+  ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view)).
+- **GraphQL**: the API for GraphQL item, over HTTPS. Two steps in the Fabric portal stay manual, and what a caller can
+  read depends on how the API connects to its source: [App access](/docs/build-from-a-plan/app-access).
+- **Power BI**: the semantic model, for tools that read Power BI models.
+
+The tool reads with an identity you give it, and Fabric decides what that identity may read. {{PRODUCT}} sets no
+permissions on the items it builds and creates no security policies.
+
+**Something pushes rows to the tool.** Some tools read nothing and take rows through their own API or a file import.
+Then a job has to send the rows: a pipeline or a notebook in Fabric that reads the gold view and calls the tool's API,
+or writes the file the tool imports. This part is yours to build and run. {{PRODUCT}} builds no connector to any
+third-party tool. The pipeline it creates (`create_pipeline`) runs the silver, gold and check notebooks in order and
+stops on a failed check; it sends nothing to another tool. As an MCP tool it neither runs nor schedules that pipeline,
+and in Krusgraph for Fabric a pipeline runs or is scheduled only when you tick **Run once** or **Schedule**. A push job
+of your own can still start from the same gold view, so the tool is fed from the checked layer and not from a new
+export.
+
+#### Data in Snowflake or Databricks
+
+The hosted service and Krusgraph for Fabric read sources through Fabric: a lakehouse, and, as experimental source types,
+a warehouse, a SQL database and a mirrored database. They do not connect to Snowflake or Databricks. Data that lives in
+one of those reaches {{PRODUCT}} through an item in Fabric, set up once in the Fabric portal by you
+([Sources](/docs/concepts/sources)):
+
+- **Snowflake.** Microsoft documents mirroring for Snowflake: the data is replicated into OneLake, and the mirrored
+  database gets a SQL analytics endpoint
+  ([Mirroring Snowflake, Microsoft Learn](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake)). The same page
+  says that granular security set in the Snowflake warehouse has to be configured again in the mirrored database.
+- **Azure Databricks (Unity Catalog).** Microsoft documents a mirrored Azure Databricks catalog: the catalog structure
+  is mirrored to Fabric, the data stays where it is and is read through shortcuts, and the item gets a SQL analytics
+  endpoint ([Mirroring Azure Databricks, Microsoft Learn](https://learn.microsoft.com/en-us/fabric/mirroring/azure-databricks)).
+- **OneLake shortcuts.** A table that a lakehouse holds as a shortcut is listed by the lakehouse's SQL analytics
+  endpoint like its own tables, so {{PRODUCT}} plans it with them
+  ([OneLake shortcuts, Microsoft Learn](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts)).
+
+Microsoft's [mirroring overview](https://learn.microsoft.com/en-us/fabric/mirroring/overview) lists both Snowflake and
+Azure Databricks among its sources, neither marked as preview when these pages were read on 9 December 2026. On
+{{PRODUCT}}'s side, reading a mirrored database, a Snowflake database item or a mirrored Azure Databricks catalog is
+experimental: unit-tested, and not yet run against a live item of those types.
+
+If your data and your tools stay in Snowflake or Databricks, the pattern above holds there as well: one checked layer,
+many readers. The items {{PRODUCT}} creates are Fabric items, so it does not build that layer in Snowflake or
+Databricks. The local server has a Databricks adapter that only drafts and has not run against a Databricks workspace
+([Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only)).
+
+#### Why this matters for agents
+
+An AI assistant or a data agent answers from what it is given. Given five exports with five column spellings and no
+stated keys, it has to guess how they join, and a wrong join gives a wrong number in a confident sentence. Given one
+layer with keys, relationships, measures with definitions, a data dictionary and an ontology, it has the joins and the
+names written down, each with the rule and the count behind it.
+
+- **Two ways in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same
+  rules, the same plan and the same checks ([Two ways in, one plan](/docs/get-started/two-ways-in-one-plan)). In an
+  assistant, the AI model writes the conversation; the keys, the links and the counts come from the rules.
+- **The Fabric data agent.** `create_data_agent` writes the plan into a data agent's instructions and examples: the
+  business names, which joins the check counted as safe, and which amounts must not be summed over lines. Columns that
+  look like personal data are left out unless you ask for them. Creating it is experimental: one was created live and
+  has not been read back.
+- **The Fabric IQ ontology.** `create_ontology` creates a Fabric IQ ontology (a preview item in Fabric) from the same
+  plan: entity types with keys, relationship types and bindings. It has been created live on synthetic data.
+  Microsoft documents that data agents can use an ontology as a source; a data agent that {{PRODUCT}} builds is not
+  connected to the ontology item, and uses the same business names and the same checked joins
+  ([Fabric IQ: the same graph as an ontology](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology)).
+- **Access applies to the agent as well.** Through the MCP server, every call runs as the signed-in person with that
+  person's own Fabric permissions, so an assistant reaches the workspaces and tables that person can reach. For the
+  Fabric data agent, Microsoft documents that it reads its sources with the asking user's identity and permissions,
+  that it is read-only, and that row-level and column-level security still apply
+  ([Fabric data agent, Microsoft Learn](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)).
+  The API for GraphQL is the exception to check: it has no row-level security of its own
+  ([App access](/docs/build-from-a-plan/app-access)).
+- **A dry run before any build.** Every creating tool first answers with what it would create or change. An agent
+  that calls one gets the dry run, not a new item.
+- **A person's yes before Create.** Nothing is created until a person has seen the dry run and said yes, in the
+  assistant or with the Create button in the item. {{PRODUCT}}'s tools delete nothing.
+
+What an assistant is told does leave Fabric: the names, the counts and the rows you ask for pass through the MCP server
+to your AI client and its AI provider ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+
+#### A short example: weekly orders on a board
+
+The synthetic shop sample has customers, products, orders and order lines. It has no stores and no returns, so this
+example shows weekly orders per customer country. A returns table would be a second fact table with a gold view of its
+own, and a store would be one more table the orders point at.
+
+1. **Plan and check.** The plan gives `orders` the key `order_id` and the link from `orders.customer_id` to
+   `customers`. `validate_plan` counts both on the rows.
+2. **Build the gold view.** `gold_views_draft` drafts `gold.orders`: one row per order, with the customer's country
+   joined in as `customers_country`. The dry run of `create_gold_views` shows the notebook; after your yes it is
+   created, and the view exists once the notebook has run.
+3. **The board reads it.** A board that reads SQL asks the SQL analytics endpoint:
+
+```sql
+SELECT customers_country AS country,
+       DATEPART(ISO_WEEK, order_date) AS iso_week,
+       COUNT(*) AS orders
+FROM gold.orders
+GROUP BY customers_country, DATEPART(ISO_WEEK, order_date);
+```
+
+4. **Or it reads GraphQL.** A board that reads GraphQL asks the API for the orders, for example
+   `{ orders(first: 100) { items { order_id order_date customer_id } } }`, and groups them by week itself;
+   `describe_backend` gives the exact field names, the relationship to the customer included.
+5. **Or rows are pushed.** A board with an import API and no way to read gets the result of the same SQL from a job you
+   write and run.
+
+A second board, a report and a data agent can then read the same `gold.orders`. The week boundary and the join to the
+customer are written once. This example is a sketch on synthetic data: the SQL above has not been run against Fabric,
+and no board tool has been connected to an item {{PRODUCT}} built.
+
+#### Status
+
+- Krusgraph for Fabric is in public preview ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)).
+- Experimental today: creating a data agent, creating a new item for an API for GraphQL, creating the wide T-SQL
+  views, and reading a warehouse, a SQL database or a mirrored source. `match_records` is behind a switch.
+- {{PRODUCT}} builds no connector to a dashboard or board tool, and none has been tried against its output.
+- The Microsoft Learn pages cited here were read on 9 December 2026. Fabric changes; Microsoft's pages are the
+  reference.
+
+*{{PRODUCT}} is independent and not affiliated with Microsoft, Snowflake or Databricks. Microsoft, Microsoft Fabric,
+Fabric IQ, OneLake, Power BI and Excel are trademarks of the Microsoft group of companies. Snowflake and Databricks are
+trademarks of their owners.*
+
 ### Databricks (Draft only)
 
 The same engine reads Databricks too, in the local server only (`KRUSGRAPH_PLATFORM=databricks`): a Unity Catalog
@@ -3322,8 +3511,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   [Business Process Solutions](/docs/concepts/business-process-solutions-and-krusgraph),
   [Monitor ERP](/docs/concepts/monitor-erp-and-krusgraph) and [Measure Killer](/docs/build-from-a-plan/measure-killer-and-krusgraph).
 - A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.
-- New pages: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan) and
-  [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts.
+- New pages: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan),
+  [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts,
+  and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
   the same list is at `/welcome`.
