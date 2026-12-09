@@ -23,6 +23,7 @@ import { getWorkloadName } from "../../controller/ConfigurationController";
 import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
 import type { SharedCustomerAnswer } from "./matchWords";
+import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
   error: string;
@@ -49,6 +50,8 @@ export function newCorrelationId(): string {
 
 export interface ReviewAnswer {
   review: ReviewFile;
+  /** CS1: what changed since the item's saved review.json (fabric_backend/since_last.py); absent from an older engine */
+  since_last?: SinceLast;
   summary: string;
   attention: string[];
   counts: { keys: number; relationships: number; review: Record<string, number>; open_questions: number };

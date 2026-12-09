@@ -1031,6 +1031,7 @@ def run_review(req: dict) -> dict:
     with_matches(rv, (prev or {}).get("matches"), match_taps)
     out = _with_source(_answer(rv), p, execute)
     out["suggested_products"] = _suggested(p, rv)                  # n222
+    out["since_last"] = _since_last(prev, rv, counted=False)       # CS1: what changed since the saved review.json
     return _with_schema(_with_csn(out, p), req)
 
 
@@ -1208,7 +1209,16 @@ def run_check(req: dict) -> dict:
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
+    out["since_last"] = _since_last(prev, rv, counted=True)        # CS1: the checks counted just now, next to the file's
     return _with_schema(_with_csn(out, p), req)
+
+
+def _since_last(prev: dict | None, rv: dict, counted: bool) -> dict:
+    """CS1: since_last.compare of the item's saved review.json with today's review (names and counts, no row value)."""
+    from . import since_last as L
+    if not prev:
+        return L.no_saved_plan("This Krusgraph item has no saved review yet, so there is nothing to compare with.")
+    return L.compare(prev, rv, origin="item", saved_at=L.saved_at(prev), counted=counted)
 
 
 
