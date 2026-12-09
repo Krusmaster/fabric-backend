@@ -10,10 +10,7 @@ whenever admin_consent was True. Now: granted only without an error; the step is
 when Microsoft brings no usable state back, from the browser's signed guide cookie; a reason code is logged when nothing
 is marked. Fakes only: nothing here calls Entra, Azure or Fabric."""
 import logging
-import os
 import re
-import shutil
-import subprocess
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -23,7 +20,7 @@ pytest.importorskip("jwt")
 from starlette.testclient import TestClient  # noqa: E402
 
 from fabric_backend import marketplace as mp, pages, server  # noqa: E402
-from test_marketplace import APP_ID, BUYER_TID, OTHER_TID, OUR_TID, SITE_APP, FakeAPI  # noqa: E402
+from test_marketplace import APP_ID, BUYER_TID, OTHER_TID, OUR_TID, FakeAPI  # noqa: E402
 from test_ob1_getting_started_guide import _consent_link, subscribed_landing  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,7 +179,8 @@ def test_step_two_puts_the_assistant_first_and_says_how_fabric_is_published(api,
 
 def test_guide_css_overrides_the_sites_step_picker_grid():
     """site.css styles .guide-steps as the chat's four-column step picker; on the Marketplace pages (site.css, then
-    oauth.css) the guide's steps are one list, one step under the other."""
+    oauth.css) the guide's steps are one list, one step under the other. CI has no browser, so the rules are asserted
+    here; the browser check (Chromium at 1400, 1024 and 390 px, deviceScaleFactor 1) is a manual step in PR #345."""
     site = (STATIC / "site.css").read_text(encoding="utf-8")
     oauth = (STATIC / "oauth.css").read_text(encoding="utf-8")
     assert ".guide-steps{" in site and "grid-template-columns:repeat(4" in site      # the collision this guards
@@ -191,61 +189,3 @@ def test_guide_css_overrides_the_sites_step_picker_grid():
     assert re.search(r"\.oauth \.guide \{[^}]*background: none", oauth)
     assert "minmax(min(15rem, 100%), 1fr)" in oauth
     assert "/static/site.css" in mp._page("x", "").body.decode().split("/static/oauth.css")[0]   # oauth.css comes last
-
-
-CHROMIUM = os.environ.get("PLAYWRIGHT_CHROMIUM") or ""
-
-
-def _playwright() -> bool:
-    if not shutil.which("node"):
-        return False
-    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
-
-
-@pytest.mark.skipif(not _playwright(), reason="node + playwright not available")
-def test_guide_steps_do_not_overlap_in_a_browser(tmp_path):
-    """The founder's window: about 1400 px wide, deviceScaleFactor 1; also a laptop and a phone width."""
-    body = mp.guide_html(BUYER_TID, {"way_chosen": True}, "c", SITE_APP, "mp.s")
-    doc = tmp_path / "guide.html"
-    doc.write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="{(STATIC / 'site.css').as_uri()}"><link rel="stylesheet" href="{(STATIC / 'oauth.css').as_uri()}">
-</head><body class="oauth"><main class="wrap"><h1>Get started</h1>{body}</main></body></html>""", encoding="utf-8")
-    script = tmp_path / "measure.js"
-    script.write_text("""const { chromium } = require('playwright');
-(async () => {
-  const [file, exe] = process.argv.slice(2);
-  const b = await chromium.launch(exe ? { executablePath: exe } : {});
-  const out = {};
-  for (const w of [1400, 1024, 390]) {
-    const p = await b.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 });
-    await p.goto(file);
-    out[w] = await p.evaluate(() => {
-      const r = e => e.getBoundingClientRect();
-      const steps = [...document.querySelectorAll('.guide-steps > li')].map(r);
-      const cards = [...document.querySelectorAll('.guide-card')].map(c => [r(c), r(c.closest('li'))]);
-      return { steps: steps.map(s => [s.left, s.top, s.right, s.bottom]),
-               cardsInside: cards.every(([c, li]) => c.left >= li.left - 1 && c.right <= li.right + 1),
-               scroll: document.documentElement.scrollWidth <= window.innerWidth };
-    });
-    await p.close();
-  }
-  await b.close();
-  console.log(JSON.stringify(out));
-})();""", encoding="utf-8")
-    env = os.environ.copy()
-    npm_root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip() if shutil.which("npm") else ""
-    if npm_root:
-        env["NODE_PATH"] = os.pathsep.join(x for x in (env.get("NODE_PATH", ""), npm_root) if x)
-    out = subprocess.run(["node", str(script), doc.as_uri()] + ([CHROMIUM] if CHROMIUM else []),
-                         capture_output=True, text=True, timeout=120, env=env)
-    if out.returncode != 0 and "Executable doesn't exist" in out.stderr:
-        pytest.skip("no Chromium for Playwright")
-    assert out.returncode == 0, out.stderr[-2000:]
-    import json
-    for width, got in json.loads(out.stdout.strip().splitlines()[-1]).items():
-        steps = got["steps"]
-        assert len(steps) == 3, width
-        for (l1, t1, r1, b1), (l2, t2, r2, b2) in zip(steps, steps[1:]):
-            assert b1 <= t2 + 0.5, (width, steps)                     # each step starts below the one before
-        assert got["cardsInside"] and got["scroll"], (width, got)
