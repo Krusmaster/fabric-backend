@@ -4,7 +4,6 @@ the live code path against a fake workspace whose SQL endpoint is SQLite, and th
 tests/test_deploy_from_azure.py. Every row is seed.RECORDS, synthetic."""
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import subprocess
@@ -201,34 +200,47 @@ def test_a_side_in_another_workspace_is_refused_before_anything_is_read(monkeypa
 
 
 # ------------------------------------------------------------------------------------------------ the switch
-def test_off_by_default_nothing_changes():
+_PROBE = (
+    "import asyncio, json\n"
+    "from fabric_backend import server, pages, tool_listing, tool_status as ts\n"
+    "every = asyncio.run(server._list_every_tool())\n"
+    "listed = asyncio.run(server.mcp.list_tools())\n"
+    "md = pages.docs_md()\n"
+    "print(json.dumps({'every': len(every), 'ro': sum(1 for t in every if t.annotations.read_only_hint),\n"
+    "  'listed': [t.name for t in listed], 'default': list(tool_listing.default_names()), 'status': 'match_records' in ts.STATUS,\n"
+    "  'on': 'Switched on in the hosted service' in md, 'off': 'Not yet switched on' in md, 'left': '{{#IF' in md,\n"
+    "  'row': any(l.startswith('| `match_records` | ') and 'counting queries' in l for l in md.splitlines()),\n"
+    "  'count': pages._vars()['DEFAULT_TOOL_COUNT']}))\n")
+
+
+def _probe(on: bool) -> dict:
+    """The server, its listing and /docs in a fresh interpreter, because registration and tool_status are read at
+    import; the switch set or removed, so the test does not depend on the environment it runs in."""
+    env = {k: v for k, v in os.environ.items() if k not in ("KRUSGRAPH_ADVANCED_TOOLS", rm.FLAG)}
+    if on:
+        env[rm.FLAG] = "1"
+    out = subprocess.run([sys.executable, "-c", _PROBE], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+@pytest.fixture(scope="module")
+def probes():
+    return _probe(False), _probe(True)
+
+
+def test_off_by_default_nothing_changes(probes):
+    off, _ = probes
     assert not rm.on({}) and "match_records" not in tool_listing.default_names({})
-    md = pages.docs_md()
-    assert "Not yet switched on in the hosted service" in md and "| `match_records` |" not in md and "{{#IF" not in md
+    assert not off["status"] and "match_records" not in off["listed"] and "match_records" not in off["default"]
+    assert off["off"] and not off["on"] and not off["row"] and not off["left"]
 
 
-def test_on_it_is_registered_listed_and_the_docs_say_so():
-    """In a fresh interpreter, because registration and tool_status are read at import."""
-    code = (
-        "import asyncio, json\n"
-        "from fabric_backend import server, pages, tool_listing, tool_status as ts\n"
-        "every = asyncio.run(server._list_every_tool())\n"
-        "listed = asyncio.run(server.mcp.list_tools())\n"
-        "md = pages.docs_md()\n"
-        "print(json.dumps({'every': len(every), 'ro': sum(1 for t in every if t.annotations.read_only_hint),\n"
-        "  'listed': [t.name for t in listed], 'default': list(tool_listing.default_names()), 'status': 'match_records' in ts.STATUS,\n"
-        "  'on': 'Switched on in the hosted service' in md, 'off': 'Not yet switched on' in md,\n"
-        "  'row': any(l.startswith('| `match_records` | ') and 'counting queries' in l for l in md.splitlines()),\n"
-        "  'count': pages._vars()['DEFAULT_TOOL_COUNT']}))\n")
-    env = {**os.environ, "KRUSGRAPH_MATCH_RECORDS": "1"}
-    env.pop("KRUSGRAPH_ADVANCED_TOOLS", None)
-    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
-    got = json.loads(out.stdout.strip().splitlines()[-1])
-    off_every = asyncio.run(server._list_every_tool())
-    assert got["every"] == len(off_every) + 1 and got["ro"] == sum(1 for t in off_every if t.annotations.read_only_hint) + 1
-    assert "match_records" in got["listed"] and got["default"][-1] == "match_records" and got["status"]
-    assert got["on"] and not got["off"] and got["row"]
-    assert got["count"] == str(len(tool_listing.default_names({})) + 1)
+def test_on_it_is_registered_listed_and_the_docs_say_so(probes):
+    off, on = probes
+    assert on["every"] == off["every"] + 1 and on["ro"] == off["ro"] + 1
+    assert "match_records" in on["listed"] and on["default"][-1] == "match_records" and on["status"]
+    assert on["on"] and not on["off"] and on["row"] and not on["left"]
+    assert int(on["count"]) == int(off["count"]) + 1
 
 
 # ------------------------------------------------------------------------------------------------ deploy/
