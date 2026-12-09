@@ -320,6 +320,8 @@ OPEN = {
                        "refused because the signed-in token lacks it (only the dry run happened, nothing changed); without "
                        "it someone runs the pipeline in Fabric",
     "compare_semantic_model": "comparing with a live model, and comparing from `tmdl` files, have not run live",
+    "create_semantic_model": "the dry run's diff against a model of the same name (round SD1, December 2026) is unit-tested "
+                             "with a test double for Fabric's getDefinition and has not run against a live workspace",
     "review_plan": "reading a file back is unit-tested only",
 }
 

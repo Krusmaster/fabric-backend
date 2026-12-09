@@ -7681,6 +7681,9 @@
     "tables": 7,
     "unlinked_reference_columns": 0
    },
+   "diff": null,
+   "diff_state": "new_item",
+   "diff_summary": "New item: no semantic model named 'shop_model_v2' is in the workspace, so there is nothing to compare.",
    "dry_run": true,
    "note": "Unit-tested against Microsoft's sample definitions. On 29 October 2026 it created the semantic model shop_model_live live against a Fabric workspace with synthetic data; it was refreshed and reviewed in the Fabric portal the same day, and a model was updated in place on 30 October 2026. The counts in this answer are today's draft's. Without the permission the create answers kind=consent naming it, see docs/SCOPES.md.",
    "parts": {

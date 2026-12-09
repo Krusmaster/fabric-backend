@@ -145,6 +145,205 @@ def compare_model(expected_parts: dict[str, str], actual_parts: dict[str, str], 
                         "combined_key_columns": len(combined_of)}}
 
 
+# ------------------------------------------------------------------ SD1: the diff an update would make --------------
+#
+# A public question (December 2026): "Does the dry run show a diff of the model, or just row counts?" An update of a
+# semantic model replaces its definition (updateDefinition), so the dry run of create_semantic_model, and the data
+# product page's Update, now say what it would add, change and remove, read with the same TMDL reader (from_tmdl) and
+# compared by the same keys as compare_model above. By rules: no AI, no row values, a deterministic order.
+
+DIFF_KINDS = ("tables", "columns", "relationships", "measures")
+_ONE = {"tables": "table", "columns": "column", "relationships": "relationship", "measures": "measure"}
+DIFF_NAMES_SHOWN = 5                    # names in the one-line summary per group; the lists below hold all of them
+OUTSIDE_SAID = ("In the live model and not in the plan: the update removes these. Items added outside Krusgraph (by hand "
+                "in Power BI or the portal) are marked; build under another name, or add them to the plan, to keep them.")
+
+
+def _model_of(definition) -> dict:
+    """A TMDL definition ({path: text}) or a model shape from_tmdl already read."""
+    from . import model_compare as mc
+    if isinstance(definition, dict) and isinstance(definition.get("tables"), dict) and "relationships" in definition:
+        return definition
+    return mc.from_tmdl(definition or {})
+
+
+def _krusgraph_tag(model_name: str | None, *parts: str) -> str | None:
+    """The lineageTag Krusgraph gives an object of a model of this name (semantic_model._tag); None without a name."""
+    if not model_name:
+        return None
+    from . import semantic_model as sm
+    return sm._tag(model_name, *parts)
+
+
+def _cardinality(r: dict) -> str:
+    return f"{r.get('from_cardinality') or 'many'}-to-{r.get('to_cardinality') or 'one'}"
+
+
+def _rel_entry(r: dict) -> dict:
+    return {"from": f"{r.get('from_table')}.{r.get('from_column')}", "to": f"{r.get('to_table')}.{r.get('to_column')}",
+            "active": bool(r.get("active", True)), "cardinality": _cardinality(r), "cross_filter": r.get("cross_filter") or "oneDirection"}
+
+
+def _col_entry(table: str, c: dict, combined_of: dict) -> dict:
+    out = {"table": table, "column": c["name"], "data_type": c.get("data_type"), "key": bool(c.get("is_key"))}
+    comb = combined_of.get((table.lower(), c["name"].lower()))
+    if comb:
+        out["combined_key"] = list(comb.get("combines") or [])
+    return out
+
+
+def _changes(pairs: list[tuple[str, object, object]]) -> list[dict]:
+    return [{"what": what, "from": a, "to": b} for what, a, b in pairs if a != b]
+
+
+def _plural(n: int, kind: str) -> str:
+    one = _ONE[kind]
+    return f"{n} {one}" if n == 1 else f"{n} {kind}"
+
+
+def _and(pieces: list[str]) -> str:
+    if len(pieces) <= 1:
+        return "".join(pieces)
+    if len(pieces) == 2:
+        return f"{pieces[0]}, and {pieces[1]}" if any(" and " in x for x in pieces) else f"{pieces[0]} and {pieces[1]}"
+    return ", ".join(pieces[:-1]) + ", and " + pieces[-1]
+
+
+def _named(item: dict, kind: str) -> str:
+    if kind == "tables":
+        return item["table"]
+    if kind == "columns":
+        return f"{item['table']}[{item['column']}]"
+    if kind == "measures":
+        return f"[{item['measure']}]"
+    return f"{item['from']} -> {item['to']}"
+
+
+def _counted(groups: dict[str, list]) -> str:
+    """"2 tables, 1 column and 3 measures" (no comma before "and": the line's own parts are joined with ", and")."""
+    parts = [_plural(len(groups[k]), k) for k in DIFF_KINDS if groups.get(k)]
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _names(items: list[tuple[str, dict]]) -> str:
+    shown = [_named(i, k) for k, i in items[:DIFF_NAMES_SHOWN]]
+    more = len(items) - len(shown)
+    return ", ".join(shown) + (f" and {more} more" if more > 0 else "")
+
+
+def semantic_model_diff(live_definition, planned_definition, combined: list[dict] | None = None,
+                        model_name: str | None = None) -> dict:
+    """What an update of the live semantic model with the planned definition would add, change and remove.
+
+    Both sides are TMDL definitions ({path: text}, as getDefinition returns them and semantic_model.draft makes them),
+    or model shapes model_compare.from_tmdl read. Compared per kind, names matched without regard to case:
+      tables         added, removed, changed (the source table it reads)
+      columns        of the tables on both sides: added, removed, changed (data type, key, the combined key it holds)
+      relationships  by both ends: added, removed, changed (active or inactive, cardinality, cross-filter)
+      measures       by name: added, removed, changed (expression, or moved to another table: its level)
+    Everything removed is in the live model and not in the plan; `outside_plan` lists it once more, and with
+    `model_name` each item says whether Krusgraph made it (its lineageTag is the one semantic_model gives that object
+    in a model of that name) or it was added outside Krusgraph. `combined`: the plan's combined key columns
+    ([{table, column, combines}]). Pure: no Fabric, no rows, no AI; every list in a fixed order."""
+    live, plan = _model_of(live_definition), _model_of(planned_definition)
+    combined_of = {(c["table"].lower(), c["column"].lower()): c for c in combined or []}
+    groups = {verb: {k: [] for k in DIFF_KINDS} for verb in ("added", "changed", "removed")}
+    lt, pt = {t.lower(): t for t in live["tables"]}, {t.lower(): t for t in plan["tables"]}
+
+    def outside(tag: str | None, *parts: str) -> bool:
+        want = _krusgraph_tag(model_name, *parts)
+        return not (want and tag and str(tag).strip().lower() == want.lower())
+
+    for low in sorted(set(pt) - set(lt)):
+        groups["added"]["tables"].append({"table": pt[low]})
+    for low in sorted(set(lt) - set(pt)):
+        t = live["tables"][lt[low]]
+        groups["removed"]["tables"].append({"table": lt[low], "added_outside_krusgraph": outside(t.get("lineage_tag"), "table", lt[low])})
+    for low in sorted(set(lt) & set(pt)):
+        a, b = live["tables"][lt[low]], plan["tables"][pt[low]]
+        src = lambda t: f"{t.get('source_schema')}.{t.get('source')}" if t.get("source_schema") else t.get("source")
+        ch = _changes([("source", src(a), src(b))]) if b.get("source") else []
+        if ch:
+            groups["changed"]["tables"].append({"table": pt[low], "changes": ch})
+        ac, bc = {c.lower(): c for c in a["columns"]}, {c.lower(): c for c in b["columns"]}
+        for c in sorted(set(bc) - set(ac)):
+            groups["added"]["columns"].append(_col_entry(pt[low], b["columns"][bc[c]], combined_of))
+        for c in sorted(set(ac) - set(bc)):
+            col = a["columns"][ac[c]]
+            groups["removed"]["columns"].append({**_col_entry(lt[low], col, {}),
+                                                 "added_outside_krusgraph": outside(col.get("lineage_tag"), "column", lt[low], ac[c])})
+        for c in sorted(set(ac) & set(bc)):
+            x, y = a["columns"][ac[c]], b["columns"][bc[c]]
+            comb = combined_of.get((low, c))
+            ch = _changes([("data_type", x.get("data_type"), y.get("data_type")), ("key", bool(x.get("is_key")), bool(y.get("is_key")))])
+            if ch:
+                entry = {"table": pt[low], "column": bc[c], "changes": ch}
+                if comb:
+                    entry["combined_key"] = list(comb.get("combines") or [])
+                groups["changed"]["columns"].append(entry)
+    lr, pr = {_rel_key(r): r for r in live["relationships"]}, {_rel_key(r): r for r in plan["relationships"]}
+    for k in sorted(set(pr) - set(lr)):
+        groups["added"]["relationships"].append(_rel_entry(pr[k]))
+    for k in sorted(set(lr) - set(pr)):
+        r = lr[k]
+        groups["removed"]["relationships"].append({**_rel_entry(r), "added_outside_krusgraph": outside(
+            r.get("name"), "relationship", str(r.get("from_table")), str(r.get("from_column")), str(r.get("to_table")))})
+    for k in sorted(set(lr) & set(pr)):
+        a, b = lr[k], pr[k]
+        ch = _changes([("active", bool(a.get("active", True)), bool(b.get("active", True))), ("cardinality", _cardinality(a), _cardinality(b)),
+                       ("cross_filter", str(a.get("cross_filter") or "oneDirection"), str(b.get("cross_filter") or "oneDirection"))])
+        if ch:
+            groups["changed"]["relationships"].append({**_rel_entry(b), "changes": ch})
+    lm = {m.lower(): (t, m, mm) for t, tt in live["tables"].items() for m, mm in (tt.get("measures") or {}).items()}
+    pm = {m.lower(): (t, m, mm) for t, tt in plan["tables"].items() for m, mm in (tt.get("measures") or {}).items()}
+    for low in sorted(set(pm) - set(lm)):
+        t, m, _mm = pm[low]
+        groups["added"]["measures"].append({"table": t, "measure": m})
+    for low in sorted(set(lm) - set(pm)):
+        t, m, mm = lm[low]
+        groups["removed"]["measures"].append({"table": t, "measure": m, "added_outside_krusgraph": outside(mm.get("lineage_tag"), "measure", t, m)})
+    for low in sorted(set(lm) & set(pm)):
+        (ta, m, ma), (tb, _m, mb) = lm[low], pm[low]
+        ch = []
+        if ta.lower() != tb.lower():
+            ch.append({"what": "table", "from": ta, "to": tb})
+        if _norm_expr(ma.get("expression")) != _norm_expr(mb.get("expression")):
+            ch.append({"what": "expression", "from": _norm_expr(ma.get("expression")), "to": _norm_expr(mb.get("expression"))})
+        if ch:
+            groups["changed"]["measures"].append({"table": tb, "measure": _m, "changes": ch})
+
+    outside_items = [{"kind": _ONE[k], "name": _named(i, k), "added_outside_krusgraph": i["added_outside_krusgraph"]}
+                     for k in DIFF_KINDS for i in groups["removed"][k]]
+    counts = {verb: sum(len(v) for v in groups[verb].values()) for verb in groups}
+    nothing = not any(counts.values())
+    return {"added": groups["added"], "changed": groups["changed"], "removed": groups["removed"],
+            "outside_plan": {"said": OUTSIDE_SAID, "items": outside_items},
+            "counts": counts, "changes_nothing": nothing, "summary": diff_summary(groups),
+            "compared": {"live": {"tables": len(live["tables"]), "relationships": len(live["relationships"]), "measures": len(lm)},
+                         "plan": {"tables": len(plan["tables"]), "relationships": len(plan["relationships"]), "measures": len(pm)}},
+            "by": "rules: both definitions read with the same TMDL reader verify_build uses; no AI model, no row values"}
+
+
+def diff_summary(groups: dict) -> str:
+    """One line: "Update would add 2 measures, change 1 relationship, and remove 1 measure added outside the plan: [Margin %]"."""
+    pieces = []
+    if any(groups["added"].values()):
+        pieces.append("add " + _counted(groups["added"]))
+    if any(groups["changed"].values()):
+        pieces.append("change " + _counted(groups["changed"]))
+    ours = {k: [i for i in groups["removed"][k] if not i.get("added_outside_krusgraph")] for k in DIFF_KINDS}
+    theirs = {k: [i for i in groups["removed"][k] if i.get("added_outside_krusgraph")] for k in DIFF_KINDS}
+    if any(ours.values()):
+        pieces.append("remove " + _counted(ours) + " no longer in the plan: "
+                      + _names([(k, i) for k in DIFF_KINDS for i in ours[k]]))
+    if any(theirs.values()):
+        pieces.append("remove " + _counted(theirs) + " added outside the plan: "
+                      + _names([(k, i) for k in DIFF_KINDS for i in theirs[k]]))
+    if not pieces:
+        return "Update would change nothing: the live model already has this definition's tables, columns, relationships and measures."
+    return "Update would " + _and(pieces) + "."
+
+
 # ------------------------------------------------------------------ the report ----------------------------------------
 
 def _literal(node) -> str | None:

@@ -1074,7 +1074,11 @@ own CSS with Fluent's tokens), `productWords.ts` (the words and rules), the engi
   (when, by whom).
 - **Update.** *Check against the rows again* runs `/check`, then a dry run of every output, and lists each as up to
   date, out of date (Update: the dry run, then `confirm_update`, as n180), not in the workspace, or not checked. An App
-  is never updated in place: a new name, as today.
+  is never updated in place: a new name, as today. Round SD1: a semantic model's Update dry run lists, under its row and
+  above *Update … in Fabric*, the diff against the model in Fabric (`create_semantic_model`'s `diff`, `diff_summary`,
+  `diff_state`): its one line, then added, changed and removed, with what the update removes marked and items added
+  outside Krusgraph called out (`modelDiff.ts`, `ModelDiffList.tsx`; the same list on a model's output card). Unit-tested
+  with a test double for Fabric; not run against Fabric yet.
 - **Retire.** Per chosen item, or the whole data product when none is chosen. *Turn off* removes only the schedules
   Krusgraph made (ids in outputs.json and the pipeline's description; Delete schedule, `DataPipeline.ReadWrite.All` or
   `Item.ReadWrite.All`) and says that no API unpublishes a data agent. *Delete from Fabric* is a dry run listing exactly
@@ -1087,7 +1091,8 @@ own CSS with Fluent's tokens), `productWords.ts` (the words and rules), the engi
   offered for deletion). Adopt (same plan id only; recorded with `adopted_at`, `adopted_by`) or Delete (the same dry run
   and typed name).
 - **Tests.** `tests/test_n198_product_page.py` (engine and route), `productWords.test.ts`, `dataProductPage.test.ts`
-  (renders the page in nine states into `tests/fixtures/n198/`; stale files fail it: `N198_WRITE=1 npm test`), and
+  (renders the page in ten states into `tests/fixtures/n198/`, `update-diff` added by SD1; stale files fail it:
+  `N198_WRITE=1 npm test`), `sd1ModelDiff.test.tsx`, and
   `tests/test_n198_browser.py` (Chromium at 375 and 1280 px, light and dark, by keyboard).
 - **Not verified against Fabric.** None of the calls has run against a live workspace yet (fake Fabric only). The editor
   changed: a new workload package is needed.
