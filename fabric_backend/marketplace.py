@@ -32,6 +32,13 @@ date read):
                                    comes from the ID token; /marketplace/guide (POST) marks a step done for that tenant.
                                    The admin consent link carries a signed `state`, so /consent/done (pages.py) marks
                                    step 1 done when Microsoft brings the administrator back with admin_consent=True.
+  /welcome                         OT1: the same three steps for anyone who signs in with a work account, without a
+                                   purchase (a trial, or reading and checks only): the same sign-in, cookie and
+                                   /marketplace/guide. A tenant with an active subscription is sent to
+                                   /marketplace/welcome. A tenant without a marketplace row keeps its progress in a row of
+                                   its own (PartitionKey "guide", RowKey the tenant id): the same flags and dates, nothing
+                                   else, and nothing at all until a step is marked. A quiet "Buy through Microsoft
+                                   Marketplace" link (pages.marketplace_url()); no prices.
 
 The fulfilment API is called as a separate single-tenant Entra app of the publisher (Microsoft's recommendation [M3][M5]),
 with the client credentials flow and the scope 20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default [M5]:
@@ -85,6 +92,7 @@ SIGNIN_SCOPE_SITE = "openid profile"                             # even User.Rea
 LANDING_PATH, CALLBACK_PATH, ACTIVATE_PATH, WEBHOOK_PATH = (
     "/marketplace/landing", "/marketplace/callback", "/marketplace/activate", "/marketplace/webhook")
 WELCOME_PATH, GUIDE_PATH = "/marketplace/welcome", "/marketplace/guide"     # OB1: the getting-started guide
+TRIAL_WELCOME_PATH = "/welcome"          # OT1: the same guide for a work account without a purchase
 CONSENT_RETURN_PATH = "/consent/done"    # pages.CONSENT_PATH: the admin consent's registered return address (n68)
 FLOW_COOKIE = "__Host-kg_mp_flow"        # the sign-in in progress: state, PKCE verifier, nonce, the purchase token
 SESSION_COOKIE = "__Host-kg_mp_sub"      # after sign-in: the subscription the buyer may activate, and a CSRF value
@@ -102,6 +110,7 @@ STATUS_AFTER = {"Subscribe": "Subscribed", "Renew": "Subscribed", "Reinstate": "
 RANK = {"Subscribed": 3, "Suspended": 2, "PendingFulfillmentStart": 1, "Unsubscribed": 0}
 ACTIVE = {"Subscribed"}
 PARTITION, OP_PARTITION = "marketplace", "marketplace-op"
+GUIDE_PARTITION = "guide"                # OT1: the guide's progress of a tenant without a marketplace row
 GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 SUBSCRIPTION_TTL = 60                    # how long a tenant's row is cached for the licence check
 
@@ -519,6 +528,48 @@ class Subscriptions:
                 return out
         raise MarketplaceError("the tenant's row kept changing while it was written")
 
+    def guide_row(self, tid: str) -> dict | None:
+        """OT1: the guide's progress of a tenant without a marketplace row (PartitionKey "guide"), or None."""
+        row, _ = self.store.get(GUIDE_PARTITION, tid.lower())
+        return row
+
+    def progress(self, tid: str) -> tuple[dict | None, bool]:
+        """OT1: where a tenant's guide progress is read from, and whether its subscription is active: the marketplace
+        row when the tenant has one (OB1), else the row of its own (or None before any step is marked)."""
+        row = self.tenant(tid, cached=False)
+        if row is not None:
+            return row, row.get("status") in ACTIVE
+        return self.guide_row(tid), False
+
+    def mark_guide(self, tid: str, flag: str) -> dict:
+        """OT1: one step done for a tenant without a purchase: its own row in GUIDE_PARTITION, created on the first
+        step, holding the tenant id as the key and the flags and dates (GUIDE_KEYS) only, nothing about who. A step
+        already done keeps its first date."""
+        if flag not in GUIDE_FLAGS:
+            raise ValueError(f"unknown step {flag!r}")
+        tid = tid.lower()
+        if not GUID.match(tid):
+            raise ValueError("not a tenant id")
+        for _ in range(5):
+            row, etag = self.store.get(GUIDE_PARTITION, tid)
+            if row is not None and row.get(flag):
+                return row
+            kept = {k: (bool(v) if k in GUIDE_FLAGS else str(v)[:40]) for k, v in (row or {}).items() if k in GUIDE_KEYS}
+            out = {"PartitionKey": GUIDE_PARTITION, "RowKey": tid, **kept, flag: True, flag + "_at": _now_iso()}
+            if self.store.put(out, etag if row is not None else ""):
+                return out
+        raise MarketplaceError("the tenant's guide row kept changing while it was written")
+
+    def mark_progress(self, tid: str, flag: str) -> bool:
+        """OT1: mark a step where progress() reads it: the marketplace row when there is one (OB1's mark_step), else
+        the tenant's guide row. True when the tenant has an active subscription (the list it belongs to is
+        /marketplace/welcome), False otherwise (/welcome)."""
+        row = self.mark_step(tid, flag)
+        if row is not None:
+            return row.get("status") in ACTIVE
+        self.mark_guide(tid, flag)
+        return False
+
     def seen(self, operation_id: str) -> bool:
         row, _ = self.store.get(OP_PARTITION, operation_id.lower())
         return row is not None
@@ -830,9 +881,11 @@ def _done(row: dict, flag: str) -> str:
             if row.get(flag) else '<p class="guide-state">To do.</p>')
 
 
-def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "", state: str = "") -> str:
+def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "", state: str = "",
+               welcome: str = WELCOME_PATH) -> str:
     """The three steps for one beneficiary tenant, with its progress from the row. `csrf` goes into the forms that mark
-    a step done (POST /marketplace/guide). Nothing here holds a token or a secret; the tenant id is the organisation's."""
+    a step done (POST /marketplace/guide). Nothing here holds a token or a secret; the tenant id is the organisation's.
+    OT1: `welcome` is the list's own address, /marketplace/welcome after a purchase, /welcome without one."""
     from .start_guide import CLAUDE_PATH, SAMPLE_PHRASE, START_PHRASE
     e, row = html.escape, row or {}
     w = _ways()
@@ -860,7 +913,7 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
     return f"""<section class="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Get started</h2>
 <p>Three steps from here to a check on your own tables. You can come back to this list later at
-<a href="{WELCOME_PATH}">{e(WELCOME_PATH)}</a>; bookmark it, and sign in with your work account when you open it.</p>
+<a href="{e(welcome)}">{e(welcome)}</a>; bookmark it, and sign in with your work account when you open it.</p>
 <ol class="guide-steps">
 <li id="step-1"><h3>Approve the app for your organisation</h3>
 {_done(row, "consented")}
@@ -998,18 +1051,19 @@ def hide_query_in_access_log() -> None:
 _consent_hook = None
 
 
-def consent_returned(params) -> bool:
-    """Microsoft brought an administrator back from admin consent to /consent/done. True when the consent was granted,
-    the `state` is one the guide signed (CONSENT_STATE_PREFIX) and names the same tenant Microsoft returned, and step 1
-    was marked done for it. Blocking (the store); call it in a thread. Never raises."""
+def consent_returned(params) -> str:
+    """Microsoft brought an administrator back from admin consent to /consent/done. When the consent was granted, the
+    `state` is one the guide signed (CONSENT_STATE_PREFIX) and names the same tenant Microsoft returned, and step 1 was
+    marked done for it: the address of the tenant's list (OB1's /marketplace/welcome, or OT1's /welcome for a tenant
+    without a purchase); otherwise "". Blocking (the store); call it in a thread. Never raises."""
     hook = _consent_hook
     if hook is None:
-        return False
+        return ""
     try:
-        return bool(hook(params))
+        return str(hook(params) or "")
     except Exception as e:  # noqa: BLE001 — the consent page must render whatever the store does
         log.warning("marketplace guide: marking the consent failed (%s)", type(e).__name__)
-        return False
+        return ""
 
 
 def _welcome_page(body: str, status: int = 200, cookies=(), delete=(), script: bool = False):
@@ -1017,9 +1071,51 @@ def _welcome_page(body: str, status: int = 200, cookies=(), delete=(), script: b
 <h1>Get started with Krusgraph</h1>{body}""", status, cookies=cookies, delete=delete, script=script)
 
 
+# ------------------------------------------------------------------ OT1: the guide without a purchase ---------------
+
+def _trial_page(body: str, status: int = 200, cookies=(), delete=(), script: bool = False):
+    return _page("Get started", f"""<span class="kicker">Get started</span>
+<h1>Get started with Krusgraph</h1>{body}""", status, cookies=cookies, delete=delete, script=script)
+
+
+def trial_line(tid: str, store) -> str:
+    """OT1: one quiet line on the organisation's trial when the trial is switched on (billing.py, KRUSGRAPH_TRIAL=1),
+    read from its row and never written: opening the list starts no trial. Empty with the switch off, for an exempt
+    tenant, or when the row cannot be read."""
+    from . import billing
+    if not billing.enabled() or billing.exempt(tid):
+        return ""
+    try:
+        row = billing.Trials(store).row(tid, cached=False)
+    except Exception as e:  # noqa: BLE001 — the list renders whatever the store does
+        log.warning("welcome: reading the trial failed (%s)", type(e).__name__)
+        return ""
+    ends = str((row or {}).get("trial_ends") or "")
+    if not ends:
+        return ('<p class="muted">Your organisation\'s trial starts with its first sign-in in your assistant or in the '
+                'Krusgraph item.</p>')
+    try:
+        running, when = time.time() < billing._parse(ends), billing.date_words(ends)
+    except ValueError:
+        return ""
+    if running:
+        return f'<p class="muted">Your organisation\'s trial runs until {html.escape(when)}.</p>'
+    return (f'<p class="muted">Your organisation\'s trial ended on {html.escape(when)}. Reading, checks, drafts and dry runs '
+            f'still work; creating in Fabric needs a subscription.</p>')
+
+
+def buy_pointer() -> str:
+    """OT1: the quiet way to buy, under the list: the offer's page (pages.marketplace_url()). No prices; Microsoft
+    Marketplace shows them."""
+    from .pages import marketplace_url
+    return (f'<p class="muted tiny guide-buy">When your organisation wants a subscription: '
+            f'<a href="{html.escape(marketplace_url())}">Buy through Microsoft Marketplace</a>. Microsoft handles billing.</p>')
+
+
 def routes(entra_cfg, fulfilment: Fulfilment | None = None, validator: WebhookValidator | None = None,
            subs: Subscriptions | None = None, signin: SignIn | None = None, run_later=None) -> list:
-    """The routes: landing, callback, activate and webhook, and (OB1) the getting-started guide's welcome and guide.
+    """The routes: landing, callback, activate and webhook, (OB1) the getting-started guide's welcome and guide, and
+    (OT1) /welcome, the same guide without a purchase.
     Built only when KRUSGRAPH_MARKETPLACE=1 (server.build_app); every dependency can be a double."""
     global _consent_hook
     from starlette.concurrency import run_in_threadpool
@@ -1046,8 +1142,8 @@ def routes(entra_cfg, fulfilment: Fulfilment | None = None, validator: WebhookVa
         return csrf, ((GUIDE_COOKIE, _seal({"tid": tid.lower(), "csrf": csrf, "at": int(time.time())}, cookie_key()),
                        GUIDE_TTL),)
 
-    def guide_for(tid: str, row: dict | None, csrf: str) -> str:
-        return guide_html(tid, row, csrf, consent_client_id, consent_state(tid, cookie_key()))
+    def guide_for(tid: str, row: dict | None, csrf: str, welcome: str = WELCOME_PATH) -> str:
+        return guide_html(tid, row, csrf, consent_client_id, consent_state(tid, cookie_key()), welcome)
 
     def guide_session(request) -> dict:
         sess = _unseal(request.cookies.get(GUIDE_COOKIE, ""), cookie_key())
@@ -1055,17 +1151,16 @@ def routes(entra_cfg, fulfilment: Fulfilment | None = None, validator: WebhookVa
             return {}
         return sess
 
-    def consent_hook(params) -> bool:
+    def consent_hook(params) -> str:
         state = str(params.get("state", "") or "")
         if str(params.get("admin_consent", "")).strip().lower() != "true" or not state.startswith(CONSENT_STATE_PREFIX):
-            return False
+            return ""
         tid = str(_unseal(state[len(CONSENT_STATE_PREFIX):], cookie_key()).get("t", "")).lower()
         if not GUID.match(tid) or tid != str(params.get("tenant", "") or "").strip().lower():
-            return False
-        done = get_subs().mark_step(tid, "consented") is not None
-        if done:
-            log.info("marketplace guide: admin consent returned, step 1 marked")
-        return done
+            return ""
+        subscribed = get_subs().mark_progress(tid, "consented")      # OT1: the guide row when there is no purchase
+        log.info("marketplace guide: admin consent returned, step 1 marked")
+        return WELCOME_PATH if subscribed else TRIAL_WELCOME_PATH
     _consent_hook = consent_hook
 
     async def landing(request):
@@ -1100,13 +1195,20 @@ Opened directly, there is no purchase to show.</p><div class="ctas"><a class="bt
                 log.warning("marketplace welcome: %s", e)
                 return _problem_page(str(e))
             tid = str(claims.get("tid", "")).lower()
+            to = TRIAL_WELCOME_PATH if flow.get("w") == 2 else WELCOME_PATH     # OT1: /welcome's own sign-in
+            if (tid == MSA_TENANT or not GUID.match(tid)) and to == TRIAL_WELCOME_PATH:
+                return _trial_page(f"""<p class="lede">You signed in with a personal Microsoft account.</p>
+<p>This list belongs to your organisation: Krusgraph works with the Microsoft Fabric of a work or school account.</p>
+<div class="ctas"><a class="btn primary" href="{TRIAL_WELCOME_PATH}">Sign in with a work account</a></div>
+<p>Or try it on the sample data first: <a href="{SAMPLE_CHECK}">the check on a synthetic shop</a> in your browser, with no
+account.</p>""", delete=[FLOW_COOKIE])
             if tid == MSA_TENANT or not GUID.match(tid):
                 return _welcome_page(f"""<p class="lede">You signed in with a personal Microsoft account.</p>
 <p>This list belongs to your organisation, so it needs a work account of the organisation the subscription is for. Right
 after the purchase, the page Microsoft opens (<strong>Configure Account</strong>) shows the same list.</p>
 <div class="ctas"><a class="btn primary" href="{WELCOME_PATH}">Sign in with a work account</a></div>""", delete=[FLOW_COOKIE])
             _, cookies = guide_cookie(tid)
-            resp = RedirectResponse(WELCOME_PATH, status_code=303, headers={"Cache-Control": "no-store"})
+            resp = RedirectResponse(to, status_code=303, headers={"Cache-Control": "no-store"})
             for name, value, age in cookies:
                 resp.set_cookie(name, value, max_age=age, path="/", secure=True, httponly=True, samesite="lax")
             resp.delete_cookie(FLOW_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
@@ -1188,19 +1290,24 @@ after the purchase, the page Microsoft opens (<strong>Configure Account</strong>
             log.warning("marketplace guide: reading the progress failed: %s", e)
             return None
 
+    def sign_in_for(request, which: int):
+        """The sign-in of a list (the same app and PKCE flow as the landing page, without a purchase token): `which` 1
+        comes back to /marketplace/welcome (OB1), 2 to /welcome (OT1)."""
+        if signin is None:
+            return _problem_page("Sign-in with Microsoft is not configured on this server.", 503)
+        state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
+        flow = _seal({"s": state, "v": verifier, "n": nonce, "w": which, "at": int(time.time())}, cookie_key())
+        resp = RedirectResponse(signin.authorize_url(origin_of(request), state, verifier, nonce), status_code=302,
+                                headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+        resp.set_cookie(FLOW_COOKIE, flow, max_age=FLOW_TTL, path="/", secure=True, httponly=True, samesite="lax")
+        return resp
+
     async def welcome(request):
         """OB1: the guide at a stable address. With this browser's guide cookie the tenant's list; otherwise a sign-in
         (the same app and PKCE flow as the landing page, without a purchase token), and the tenant from the ID token."""
         sess = guide_session(request)
         if not sess:
-            if signin is None:
-                return _problem_page("Sign-in with Microsoft is not configured on this server.", 503)
-            state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
-            flow = _seal({"s": state, "v": verifier, "n": nonce, "w": 1, "at": int(time.time())}, cookie_key())
-            resp = RedirectResponse(signin.authorize_url(origin_of(request), state, verifier, nonce), status_code=302,
-                                    headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
-            resp.set_cookie(FLOW_COOKIE, flow, max_age=FLOW_TTL, path="/", secure=True, httponly=True, samesite="lax")
-            return resp
+            return sign_in_for(request, 1)
         tid = str(sess["tid"])
         try:
             row = await run_in_threadpool(lambda: get_subs().tenant(tid, cached=False))
@@ -1211,8 +1318,9 @@ after the purchase, the page Microsoft opens (<strong>Configure Account</strong>
         if not row or not _subs_of(row):
             return _welcome_page(f"""<p class="lede">We found no Krusgraph subscription for your organisation (tenant id
 <code>{e(tid)}</code>).</p><p>If it was bought in Microsoft Marketplace for another organisation, sign in with a work
-account of that one. To use Krusgraph without a subscription, follow the set-up guide.</p>
-<div class="ctas"><a class="btn primary" href="/start">The set-up guide</a><a class="btn ghost" href="/pricing">Pricing</a></div>""")
+account of that one. To try Krusgraph without a subscription, the same getting-started list is at
+<a href="{TRIAL_WELCOME_PATH}">{TRIAL_WELCOME_PATH}</a>.</p>
+<div class="ctas"><a class="btn primary" href="{TRIAL_WELCOME_PATH}">The getting-started list</a><a class="btn ghost" href="/start">The set-up guide</a></div>""")
         status = str(row.get("status") or "")
         if status not in ACTIVE:
             return _welcome_page(f"""<p class="lede">Your organisation's Krusgraph subscription is {e(status or 'not active')}.</p>
@@ -1223,6 +1331,30 @@ account of that one. To use Krusgraph without a subscription, follow the set-up 
 <p class="muted tiny">Krusgraph keeps which steps of this list are done for your organisation and when, nothing about
 who did them.</p>""", script=True)
 
+    async def trial_welcome(request):
+        """OT1: the same three steps for a work account without a purchase. With this browser's guide cookie the
+        tenant's list; otherwise the sign-in. A tenant with an active subscription goes to /marketplace/welcome. Opening
+        the list writes nothing; the progress is read from the marketplace row when there is one, else the guide row."""
+        sess = guide_session(request)
+        if not sess:
+            return sign_in_for(request, 2)
+        tid = str(sess["tid"])
+        try:
+            row, subscribed = await run_in_threadpool(lambda: get_subs().progress(tid))
+        except MarketplaceError as e:
+            log.warning("welcome: %s", e)
+            return _problem_page("The list could not be read just now. Reload the page in a moment.", 503)
+        if subscribed:
+            return RedirectResponse(WELCOME_PATH, status_code=303, headers={"Cache-Control": "no-store"})
+        trial = await run_in_threadpool(trial_line, tid, get_subs().store)
+        e = html.escape
+        return _trial_page(f"""<p class="lede">For your organisation (tenant id <code>{e(tid)}</code>). No purchase is needed for
+this list.</p>
+{trial}{guide_for(tid, row, str(sess.get("csrf", "")), TRIAL_WELCOME_PATH)}
+{buy_pointer()}
+<p class="muted tiny">Krusgraph keeps which steps of this list are done for your organisation and when, nothing about
+who did them, and nothing until a step is marked.</p>""", script=True)
+
     async def guide_step(request):
         """OB1: mark a step of the guide done for the tenant of this browser's guide cookie (CSRF and Origin checked),
         then go back to the list, or for a way in, on to where that way starts (both on this site)."""
@@ -1230,20 +1362,22 @@ who did them.</p>""", script=True)
         form = await request.form()
         if request.headers.get("origin") not in (None, origin_of(request)) or not sess or not hmac.compare_digest(
                 str(sess.get("csrf", "")), str(form.get("csrf", ""))):
-            return _problem_page("This page has expired. Open the list again at " + WELCOME_PATH + ".", 400)
+            return _problem_page("This page has expired. Open the list again at " + WELCOME_PATH + " or "
+                                 + TRIAL_WELCOME_PATH + ".", 400)
         step, way = str(form.get("step", "")), str(form.get("way", ""))
         ways = _ways()
-        if step == "consented":
-            target = WELCOME_PATH + "#step-1"
-        elif step == "way_chosen" and way in ("fabric", "assistant"):
-            target = ways[way]
-        else:
+        if step not in GUIDE_FLAGS or (step == "way_chosen" and way not in ("fabric", "assistant")):
             return _problem_page("This step is not on the list.", 400)
-        try:
-            await run_in_threadpool(lambda: get_subs().mark_step(str(sess["tid"]), step))
+        subscribed = None
+        try:          # OT1: the marketplace row when there is one (OB1), else the tenant's guide row
+            subscribed = await run_in_threadpool(lambda: get_subs().mark_progress(str(sess["tid"]), step))
             log.info("marketplace guide: %s marked", step)
         except MarketplaceError as e:
             log.warning("marketplace guide: marking %s failed: %s", step, e)
+        if step == "consented":
+            target = (TRIAL_WELCOME_PATH if subscribed is False else WELCOME_PATH) + "#step-1"
+        else:
+            target = ways[way]
         return RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
 
     async def webhook(request):
@@ -1272,4 +1406,5 @@ who did them.</p>""", script=True)
 
     return [Route(LANDING_PATH, landing, methods=["GET"]), Route(CALLBACK_PATH, callback, methods=["GET"]),
             Route(ACTIVATE_PATH, activate, methods=["POST"]), Route(WEBHOOK_PATH, webhook, methods=["POST"]),
-            Route(WELCOME_PATH, welcome, methods=["GET"]), Route(GUIDE_PATH, guide_step, methods=["POST"])]
+            Route(WELCOME_PATH, welcome, methods=["GET"]), Route(GUIDE_PATH, guide_step, methods=["POST"]),
+            Route(TRIAL_WELCOME_PATH, trial_welcome, methods=["GET"])]

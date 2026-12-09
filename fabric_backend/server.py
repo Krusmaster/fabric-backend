@@ -6797,7 +6797,7 @@ def build_app(host: str = "0.0.0.0"):
     async def consent_done(request):
         headers = {"Cache-Control": "no-store", **PAGE_HEADERS, "X-Robots-Tag": "noindex, nofollow"}
         guide = False
-        if "state" in request.query_params:           # OB1: the consent link of the Marketplace guide marks its step 1
+        if "state" in request.query_params:           # OB1/OT1: the consent link of the getting-started guide marks its step 1
             from . import marketplace as _mp
             if _mp.enabled():
                 from starlette.concurrency import run_in_threadpool

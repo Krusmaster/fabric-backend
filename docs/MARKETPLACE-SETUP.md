@@ -81,6 +81,7 @@ The Azure Table the entitlement check already reads (`KRUSGRAPH_ENTITLEMENTS_TAB
 | --- | --- | --- |
 | `marketplace` | the **beneficiary** tenant id (lower case) | `subscription_id`, `offer`, `plan`, `status`, `active`, `updated_at` of the tenant's best subscription, and `subscriptions`: every subscription of that tenant as JSON (id → offer, plan, quantity, status, free trial, test, updated_at) |
 | | | OB1 (9 December 2026), the getting-started guide's progress: `consented`, `consented_at`, `way_chosen`, `way_chosen_at` (true and the UTC time the step was first marked; absent until then). Carried over when a webhook or the landing page rewrites the row |
+| `guide` | the tenant id (lower case) of an organisation **without** a `marketplace` row | OT1 (9 December 2026), the same guide's progress at `/welcome`, without a purchase: `consented`, `consented_at`, `way_chosen`, `way_chosen_at` only. Written on the first marked step; opening the list writes nothing |
 | `marketplace-op` | the webhook's operation id | `action`, `subscription_id`, `at` (so a retried call is applied once) |
 
 "Best" is `Subscribed` before `Suspended` before `PendingFulfillmentStart` before `Unsubscribed`, then the latest change;

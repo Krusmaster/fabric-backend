@@ -62,7 +62,7 @@ The landing page URL in Partner Center stays `https://krusgraph.com/marketplace/
 4. **Later**: `https://krusgraph.com/marketplace/welcome`, linked from the list. The person signs in (the same sign-in
    app and redirect URI, `/marketplace/callback`; no purchase token), the tenant comes from the ID token, and the page
    shows the list with each step marked **Done** (with its date) or **To do**. A personal Microsoft account is asked
-   for a work account; a tenant without a row is told no subscription was found and pointed to `/start`.
+   for a work account; a tenant without a row is told no subscription was found and pointed to `/welcome` (below).
 
 What marks a step done: the administrator's return to `/consent/done` with `admin_consent=True`, the tenant Microsoft
 names and the link's signed `state` for the same tenant (step 1); the tick button (step 1); a click on either card's
@@ -72,6 +72,26 @@ uses `/marketplace/callback` (already on the sign-in app) and `/consent/done` (o
 Microsoft shows AADSTS50011 after an administrator approves, add `https://krusgraph.com/consent/done` under the site
 app's Authentication → Web → Redirect URIs). The copy buttons are `/static/guide.js` (the page allows scripts from the
 site only); the app sends no e-mail and posts nothing.
+
+### Without a purchase: `/welcome` (round OT1, 9 December 2026)
+
+Someone who tries Krusgraph without buying (a trial with `KRUSGRAPH_TRIAL=1`, or reading, checks and dry runs only)
+gets the same three steps at `https://krusgraph.com/welcome`, linked from `/start` ("Prefer a checklist for your
+organisation?") and from `/marketplace/welcome` when no subscription is found. It exists while
+`KRUSGRAPH_MARKETPLACE=1`, like the other guide routes, and uses the same sign-in app, redirect URI
+(`/marketplace/callback`), cookie and `/marketplace/guide`: nothing new to register.
+
+1. Opened without the guide cookie, it signs the person in; a work account of any organisation comes back to
+   `/welcome`, a personal Microsoft account is asked for a work account (and offered the sample check).
+2. A tenant with an active subscription is sent on to `/marketplace/welcome`. Otherwise the page shows "Get started with
+   Krusgraph", the tenant id, "No purchase is needed for this list", the trial's state when `KRUSGRAPH_TRIAL=1` (runs
+   until, or ended on, a date; read from the trial row, never written, so opening the list starts no trial), the same
+   three steps, and under them a quiet "Buy through Microsoft Marketplace" link (`KRUSGRAPH_MARKETPLACE_OFFER_URL`, else
+   the listing). No prices.
+3. Steps are marked the same ways as above. Stored for a tenant without a marketplace row: one row in the same table,
+   PartitionKey `guide`, RowKey the tenant id, with `consented`, `consented_at`, `way_chosen`, `way_chosen_at` only,
+   written on the first marked step (nothing when the list is only opened). A tenant that has a marketplace row
+   (bought before, even if not active now) keeps its progress in that row, as OB1 does.
 
 ## Before you start (once)
 
