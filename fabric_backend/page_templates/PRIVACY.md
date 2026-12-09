@@ -154,7 +154,10 @@ seen. Entries older than 30 days are deleted at the next use. With the salt, a k
 compared; without it, the hashes say nothing. Kruse Consulting receives a notice with the tenant id when an organisation
 starts a trial, 7 days before it ends, and when an organisation uses more people than its plan covers. If you subscribe,
 Microsoft Marketplace handles the purchase and billing; the service keeps of the subscription
-the subscription id, offer, plan and status per tenant, and no user data.
+the subscription id, offer, plan and status per tenant, the end day and unit of its current term (a calendar day such
+as 2027-12-08 and a unit such as one year, as Microsoft gives them), and no user data. Kruse Consulting reads the term
+end on the same protected page as the activity dates below, to see the terms that end within 60 days and contact the
+organisation itself before then; the service sends nothing on the basis of it.
 
 ### Activity dates
 

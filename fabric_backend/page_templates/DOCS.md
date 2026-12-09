@@ -3516,7 +3516,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`. The [privacy policy](/privacy) describes the activity dates per organisation that the
+  the same list is at `/welcome`. The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
+  one-year term, paid monthly, is the usual choice and a 12-month commitment, and the one-month term is the flexible
+  one. The [privacy policy](/privacy) describes the activity dates per organisation that the
   service can keep once they are switched on.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.

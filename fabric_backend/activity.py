@@ -32,6 +32,11 @@ The list (GET or POST /admin/customers, server.py) is for the operator only, beh
   free_month     a free month without a first check: an active subscription whose plan is Microsoft Marketplace's
                  free trial, or a running n213 trial (when KRUSGRAPH_TRIAL=1) without a subscription
   suspended      subscriptions with status Suspended
+  term_ends      AR1: active subscriptions whose current term ends within TERM_NOTICE_DAYS (60) days, with the term's
+                 unit, end day and days left, marked "≤30 days" from TERM_SOON_DAYS (30) on. The end day is the one
+                 Microsoft gives in the subscription's `term` (marketplace.term_fields); one-month terms renew every
+                 month and are left out. Whether a customer is on an introductory private offer is not known here:
+                 the founder checks that in Partner Center and gives notice himself, 60 and 30 days before.
 
 The service sends nothing from this list: no e-mail, no notification, no event.
 """
@@ -46,6 +51,8 @@ FLAG = "KRUSGRAPH_ACTIVITY_DATES"
 KINDS = ("check", "create")
 KEYS = ("first_check_at", "first_create_at", "last_activity_at", "last_create_at")
 QUIET_DAYS = 30
+TERM_NOTICE_DAYS, TERM_SOON_DAYS = 60, 30         # AR1: the founder's notice before a term ends (PR-4)
+TERM_UNITS = {"P1M": "1 month", "P1Y": "1 year", "P2Y": "2 years", "P3Y": "3 years"}
 CHECK_TOOLS = frozenset({"validate_plan"})          # the MCP tool that counts keys and links against the rows
 RETRY_AFTER = 600                                   # seconds before a replica tries a failed write again
 MAX_REMEMBERED = 20000                              # (tenant, kind) pairs a replica remembers for today
@@ -247,6 +254,34 @@ def _test(row: dict) -> bool:
     return bool(best and best[1].get("test"))
 
 
+def _best_sub(row: dict) -> dict:
+    from . import marketplace
+    best = marketplace._best(marketplace._subs_of(row))
+    return best[1] if best else {}
+
+
+def term_entry(row: dict, today: str) -> dict | None:
+    """AR1: the row's entry for "Term ends within 60 days", or None: an active subscription whose term (not a one-month
+    term) ends in TERM_NOTICE_DAYS days or fewer, counted from `today`. A term end already passed stays listed (the
+    renewal has not reached the row yet) as "passed"."""
+    from . import marketplace
+    end = str(row.get("term_end") or "")[:10]
+    if str(row.get("status") or "") not in marketplace.ACTIVE or not marketplace._DAY.match(end):
+        return None
+    unit = str(_best_sub(row).get("term_unit") or "")
+    if unit == "P1M":
+        return None
+    try:
+        left = _days_between(today, end)
+    except ValueError:
+        return None
+    if left > TERM_NOTICE_DAYS:
+        return None
+    return {"tenant": str(row.get("RowKey") or "").lower(), "plan": str(row.get("plan") or ""), "test": _test(row),
+            "term_unit": TERM_UNITS.get(unit, unit or "not given"), "term_end": end, "days_left": left,
+            "notice": "passed" if left < 0 else (f"≤{TERM_SOON_DAYS} days" if left <= TERM_SOON_DAYS else "")}
+
+
 def report(store, now: float | None = None) -> dict:
     """The operator's list from the Marketplace and trial rows: tenant ids, plans, statuses and days, nothing else."""
     from . import billing, marketplace
@@ -255,7 +290,7 @@ def report(store, now: float | None = None) -> dict:
     cutoff = _minus(today, QUIET_DAYS)
     bought = {str(r.get("RowKey") or "").lower(): r for r in store.query(marketplace.PARTITION)}
     trials = {str(r.get("RowKey") or "").lower(): r for r in store.query(billing.PARTITION)}
-    quiet, no_consent, free_month, suspended = [], [], [], []
+    quiet, no_consent, free_month, suspended, term_ends = [], [], [], [], []
     for tid, row in sorted(bought.items()):
         if not marketplace.GUID.match(tid):
             continue
@@ -273,6 +308,8 @@ def report(store, now: float | None = None) -> dict:
             no_consent.append({**base, "consented": False})
         if status == "Suspended":
             suspended.append({**base, "updated_at": str(row.get("updated_at") or "")[:10]})
+        if (term := term_entry(row, today)) is not None:
+            term_ends.append(term)
     for tid, row in sorted(trials.items()):
         if not marketplace.GUID.match(tid) or billing.exempt(tid):
             continue
@@ -289,13 +326,16 @@ def report(store, now: float | None = None) -> dict:
                                "free_trial": "Krusgraph trial", "first_seen": str(row.get("first_seen") or "")[:10],
                                "trial_ends": ends[:10], "days_left": billing.days_left(ends, now), "first_check_at": None})
     quiet.sort(key=lambda e: e["last_activity_at"] or "")
+    term_ends.sort(key=lambda e: (e["term_end"], e["tenant"]))
     return {"what": "Quiet and stuck customers, by Microsoft Entra tenant id. Days and statuses only: no names, e-mail "
                     "addresses or contact details are kept, and nothing is sent from this list.",
             "today": today, "quiet_days": QUIET_DAYS,
             "recording": "on" if enabled() else f"off ({FLAG} is not set: no activity days are written)",
             "counts": {"customers": len(bought), "trials": len(trials), "quiet": len(quiet), "no_consent": len(no_consent),
-                       "free_month": len(free_month), "suspended": len(suspended)},
-            "quiet": quiet, "no_consent": no_consent, "free_month": free_month, "suspended": suspended}
+                       "free_month": len(free_month), "suspended": len(suspended), "term_ends": len(term_ends)},
+            "term_notice": TERM_NOTICE,
+            "quiet": quiet, "no_consent": no_consent, "free_month": free_month, "suspended": suspended,
+            "term_ends": term_ends}
 
 
 def report_from_store() -> dict:
@@ -308,7 +348,8 @@ def report_from_store() -> dict:
         return {"what": "Quiet and stuck customers.", "error": f"the table could not be read ({type(e).__name__})",
                 "today": day_of(time.time()), "quiet_days": QUIET_DAYS,
                 "recording": "on" if enabled() else f"off ({FLAG} is not set)", "counts": {},
-                "quiet": [], "no_consent": [], "free_month": [], "suspended": []}
+                "term_notice": TERM_NOTICE, "quiet": [], "no_consent": [], "free_month": [], "suspended": [],
+                "term_ends": []}
 
 
 # ------------------------------------------------------------------ the page -------------------------------------------
@@ -333,7 +374,14 @@ SECTIONS = (
      (("tenant", "tenant id"), ("free_trial", "free month"), ("plan", "plan"), ("trial_ends", "trial ends"))),
     ("suspended", "Suspended",
      (("tenant", "tenant id"), ("plan", "plan"), ("updated_at", "since"))),
+    ("term_ends", "Term ends within {t} days",
+     (("tenant", "tenant id"), ("plan", "plan"), ("term_unit", "term"), ("term_end", "term ends"),
+      ("days_left", "days left"), ("notice", "notice"))),
 )
+TERM_NOTICE = ("The term end is the one Microsoft gives for the subscription's current term; one-month terms renew every "
+               "month and are not listed. Whether a customer is on an introductory private offer is not known to the "
+               "app: check that in Partner Center (the offer's private offers) before you give notice. Give notice "
+               "yourself, 60 and 30 days before the term ends; the app sends nothing.")
 
 
 def report_html(rep: dict) -> str:
@@ -345,7 +393,9 @@ def report_html(rep: dict) -> str:
         parts.append(f'<p class="warn">{_esc(rep["error"])}.</p>')
     for key, title, cols in SECTIONS:
         items = rep.get(key) or []
-        parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days']))} ({len(items)})</h2>")
+        parts.append(f"<h2>{_esc(title.format(n=rep['quiet_days'], t=TERM_NOTICE_DAYS))} ({len(items)})</h2>")
+        if key == "term_ends":
+            parts.append(f'<p class="note">{_esc(rep.get("term_notice") or TERM_NOTICE)}</p>')
         if not items:
             parts.append('<p class="note">None.</p>')
             continue

@@ -243,6 +243,15 @@ setting, 403 without the token): in a browser, type the token into its form; oth
 `curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
 decision.
 
+**Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's
+current term (`term_end`, `term_unit`), read from the `term` that the resolve, Get subscription and the webhook already
+carry; no new call or permission. `/admin/customers` lists active subscriptions whose term ends within 60 days, with
+the tenant id, plan, term, end day and days left, marked "≤30 days" from 30 days on. One-month terms renew every month
+and are not listed; with no end day from Microsoft, nothing is listed. The app does not know whether a customer is on
+an introductory private offer: check that in Partner Center. The founder gives notice himself, 60 and 30 days before;
+the app sends nothing. Rows written before AR1 get the end day at the next webhook for the subscription (`Renew` at the
+latest).
+
 ## 4. Health and alerts
 
 `/health` answers `{"status":"ok"}` without sign-in and says nothing else about the server (no version, no build, no
