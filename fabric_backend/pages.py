@@ -171,6 +171,8 @@ def _vars() -> dict[str, str]:
         "LOGS_KEPT_DAYS": _days(os.environ.get("KRUSGRAPH_LOG_RETENTION_DAYS", "")),
         "LOGS_NOT_KEPT": "" if _days(os.environ.get("KRUSGRAPH_LOG_RETENTION_DAYS", "")) else "1",
         "USAGE_ORG": "1" if os.environ.get("KRUSGRAPH_USAGE_SALT", "").strip() else "",
+        # RT1: the privacy page says whether the four activity days per organisation are recorded (activity.py)
+        "ACTIVITY_DATES": "1" if _activity_on() else "", "NO_ACTIVITY_DATES": "" if _activity_on() else "1",
         "RATE_LIMITS": "" if os.environ.get("KRUSGRAPH_RATE_LIMITS", "1").strip().lower() in {"0", "off", "false", "no"} else "1",
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
@@ -275,6 +277,11 @@ def _client_status(name: str, where: str) -> str:
     from .tool_status import CLIENTS
     c = next(c for c in CLIENTS if c.name == name and c.where.startswith(where))
     return "experimental" if c.status == "Experimental" else ""
+
+
+def _activity_on() -> bool:
+    from .activity import enabled
+    return enabled()
 
 
 def _registration_on() -> bool:

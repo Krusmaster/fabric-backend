@@ -3326,7 +3326,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts.
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`.
+  the same list is at `/welcome`. The [privacy policy](/privacy) describes the activity dates per organisation that the
+  service can keep once they are switched on.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
