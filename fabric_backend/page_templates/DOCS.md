@@ -831,11 +831,11 @@ Learn's page for this is
 1. Open your agent in Copilot Studio and check that generative orchestration is on.
 2. Go to the agent's **Tools** page, select **Add a tool**, then **New tool**, and under **Create new** select
    **Model Context Protocol**. Learn calls what opens the MCP onboarding wizard.
-3. Fill in **Server name** (`{{PRODUCT}}`), **Server description** and **Server URL**: `{{CONNECT_URL}}`. Learn: "The
+3. Fill in **Server name** (`{{PRODUCT}}`), **Server description** and **Server URL**: {{#IF CLIENT_REGISTRATION}}`{{CONNECT_URL}}`{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}the connect address of a server with client registration on{{/IF}}. Learn: "The
    agent orchestrator uses this information to identify whether to call your server at runtime." A description that
    works: *Reads tables in Microsoft Fabric, proposes their keys and relationships by rule, checks them against the
-   rows, and builds Fabric items after a dry run.* Use the address that ends in `/mcp/connect`: the one ending in
-   `/mcp` is for Claude's connector and does not let a client register itself.
+   rows, and builds Fabric items after a dry run.*{{#IF CLIENT_REGISTRATION}} Use the address that ends in `/mcp/connect`: the one ending in
+   `/mcp` is for Claude's connector and does not let a client register itself.{{/IF}}
 4. Under authentication, select **OAuth 2.0**, and as its **Type** select **Dynamic discovery**. Learn: with it, "the
    client can use a discovery endpoint to automatically discover the necessary endpoints and register itself with the
    identity provider." {{PRODUCT}} publishes that discovery information and lets a client register itself (dynamic
@@ -909,8 +909,8 @@ Learn names conditions that may matter here. We have not checked any of them wit
 | --- | --- |
 | Microsoft says an administrator's approval is needed | Your Entra admin approves {{PRODUCT}} once for the organisation: [for your IT admin](/start#it-admin). Then connect again. |
 | {{PRODUCT}}'s page says the redirect address is not registered or that PKCE was not sent, or Copilot Studio says the registration failed | Copilot Studio's registration does not fit {{PRODUCT}}'s rules. That is what our test is to find out; tell us what the page said ({{CONTACT}}). |
-| Discovery finds no endpoints | Try **Dynamic** instead of **Dynamic discovery**, with `{{CONNECT_URL_OAUTH}}/authorize` as the authorization URL and `{{CONNECT_URL_OAUTH}}/token` as the token URL. Learn describes its authorization URL as where "the client registration and authorization endpoints can be accessed", which leaves open whether it wants that address or `{{CONNECT_URL_OAUTH}}`. Not tried. |
-| **Connection failed** on the connection card | Select **Try again**. The approval page and Microsoft's sign-in open in your browser, and a web filter on a company network can stop them; sign in from another network or ask IT to allow {{DOMAIN}}. |
+{{#IF CLIENT_REGISTRATION}}| Discovery finds no endpoints | Try **Dynamic** instead of **Dynamic discovery**, with `{{CONNECT_URL_OAUTH}}/authorize` as the authorization URL and `{{CONNECT_URL_OAUTH}}/token` as the token URL. Learn describes its authorization URL as where "the client registration and authorization endpoints can be accessed", which leaves open whether it wants that address or `{{CONNECT_URL_OAUTH}}`. Not tried. |
+{{/IF}}| **Connection failed** on the connection card | Select **Try again**. The approval page and Microsoft's sign-in open in your browser, and a web filter on a company network can stop them; sign in from another network or ask IT to allow {{DOMAIN}}. |
 | {{PRODUCT}}'s tools do not show | Check that generative orchestration is on and that no data policy blocks the connector. Learn: a tool can be unavailable "when an organization policy limits the tool to specific users or groups"; a Microsoft 365 administrator reviews that under **Agents** > **Tools** > **Requests** in the Microsoft 365 admin center. Learn also says a changed tool list can take "approximately 12–24 hours" to show. |
 | A long answer is cut, or the agent reports a token limit | Learn lists "A large MCP tool result is shortened or causes a token-limit error". Ask for one schema or fewer tables at a time. |
 | A tool answers with `kind` `consent`, `no_access` or `capacity` | See [First-time errors](/docs/get-started/first-time-errors). |
@@ -922,8 +922,8 @@ type is a list of several types is cut. {{PRODUCT}}'s tool inputs use neither (a
 #### What Krusgraph does with your sign-in
 
 Every call runs on behalf of the signed-in user, with delegated permissions only, so the agent can read and change in
-Fabric only what that person can. Access tokens are kept in memory only; for MCP clients other than Claude,
-Microsoft's refresh token is kept encrypted for at most 90 days. Nothing is created before a
+Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude,
+Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} Nothing is created before a
 dry run and the user's yes, and the MCP tools never delete. The layers that decide what an agent can do, from your
 Entra sign-in to Fabric's workspace roles, are in [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph#sign-in-and-permissions).
 

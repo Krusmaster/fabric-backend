@@ -96,11 +96,12 @@ def test_the_sections_in_order(site):
                      "Troubleshooting", "What Krusgraph does with your sign-in", "Sources"]
 
 
-def test_the_steps_name_the_connect_address_oauth_and_dynamic_discovery(site):
-    art = _main(site.get(PATH).text)
+def test_the_steps_name_the_connect_address_oauth_and_dynamic_discovery(env):  # noqa: F811
+    with client(env=env) as c:                                                             # client registration on
+        art = _main(c.get(PATH, headers=BROWSER).text)
+        connect = pages._vars()["CONNECT_URL"]
     text = _plain(art)
-    connect = pages._vars()["CONNECT_URL"]
-    assert connect in text and connect.endswith("/mcp/connect")
+    assert connect in text and connect.endswith("/mcp/connect") and "at most 90 days" in text
     for words in ("Tools", "Add a tool", "New tool", "Model Context Protocol", "OAuth 2.0", "Dynamic discovery",
                   "Create a new connection", "Add to agent", "User authentication", "Agent author authentication",
                   "Start Krusgraph", "start Krusgraph with the sample", "Channels",
