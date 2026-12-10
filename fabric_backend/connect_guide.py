@@ -18,6 +18,10 @@ Which clients, and why only these (facts from this repository, not from memory):
   the skill-only plugin is offered next to the command.
 - Cursor and VS Code: the JSON and one-click links of /start (start_guide.py, pages.connect_links); tested end to end.
 - Lovable: Connectors → Custom MCP (pages.connect_menu_html); tested end to end over MCP on 30 October 2026.
+- Copilot Studio (round CS2, 10 December 2026, the founder's request): Tools → Add a tool → New tool → Model Context
+  Protocol, OAuth 2.0 with Dynamic discovery, as Microsoft Learn describes it (the docs page "Krusgraph in Copilot
+  Studio" cites the pages and their dates). Not tried end to end, and not a row in tool_status.CLIENTS, so the panel
+  says "not tried" in words and carries no status chip; the guide's steps are Learn's, not a test record.
 - Any other client with remote MCP (Streamable HTTP) and OAuth: the JSON config. Codex, ChatGPT and others have no
   instructions or test record in this repository, so they are not listed by name (LEFT_OUT).
 """
@@ -91,6 +95,7 @@ CLIENTS = (
     Client("cursor", "Cursor", "One click, or a JSON entry"),
     Client("vscode", "VS Code", "One click, or a JSON entry"),
     Client("lovable", "Lovable", "Add a custom MCP connector"),
+    Client("copilot-studio", "Copilot Studio", "Add an MCP tool to an agent"),
     Client("other", "Other MCP clients", "Any client with remote MCP and OAuth"),
 )
 
@@ -219,7 +224,26 @@ def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
         _step(3, "Check it works", _check_body("In Lovable’s chat"), SEE_START),
     ], '<p class="muted">To build an app on the GraphQL API that {{PRODUCT}} creates, see <a href="/lovable">Use with Lovable</a>.</p>'))
 
-    other = CLIENTS[5]
+    studio = CLIENTS[5]
+    out.append(_panel(studio, [
+        _step(1, "Add it",
+              '<p>In Copilot Studio, open your agent (generative orchestration on), go to <strong>Tools → Add a tool → New '
+              'tool → Model Context Protocol</strong>. Name it <strong>' + p + '</strong>, give a short description, paste '
+              'this address as the <strong>Server URL</strong>, choose <strong>OAuth 2.0</strong> with the type '
+              '<strong>Dynamic discovery</strong> (no client ID or secret) and select <strong>Create</strong>.</p>' + url_row +
+              '<p>Then <strong>Next</strong>, <strong>Create a new connection</strong> and <strong>Add to agent</strong>.</p>',
+              f"{p} on the agent’s <strong>Tools</strong> page."),
+        _step(2, "Sign in with Microsoft",
+              _signin_body("Creating the connection signs you in.", p) +
+              '<p class="muted tiny">For the people who chat with the agent, use <strong>User authentication</strong>, so '
+              'each of them signs in and works with their own permissions.</p>',
+              f"{p}’s tools listed on its settings page in the agent."),
+        _step(3, "Check it works", _check_body("In the agent’s test chat"), SEE_START),
+    ], '<p class="muted">Not tried with Copilot Studio yet: these steps follow Microsoft Learn. Licences, publishing to '
+       'Teams and Microsoft 365 Copilot, and what to do when it fails: '
+       '<a href="/docs/get-started/krusgraph-in-copilot-studio">Krusgraph in Copilot Studio</a>.</p>'))
+
+    other = CLIENTS[6]
     out.append(_panel(other, [
         _step(1, "Add it",
               '<p>Any client with remote MCP over <strong>Streamable HTTP</strong> and <strong>OAuth</strong> that registers '
@@ -335,6 +359,14 @@ Then *MCP: List Servers* → `{SERVER_NAME}` → Start, and sign in.
 ## Lovable
 
 Not a terminal step: in Lovable, Connectors → Custom MCP, paste `{connect_url}`, then Add & authorize and sign in.
+
+## Microsoft Copilot Studio
+
+Not a terminal step, and not tried end to end yet: the steps follow Microsoft Learn. In the agent (generative
+orchestration on): Tools → Add a tool → New tool → Model Context Protocol. Server URL `{connect_url}`,
+authentication OAuth 2.0 with the type Dynamic discovery (no client ID or secret), then Create, Create a new
+connection, Add to agent, and sign in with Microsoft. For the agent's users, choose user authentication so each signs
+in with their own account. Licences, publishing and troubleshooting: {site}/docs/get-started/krusgraph-in-copilot-studio
 
 ## Any other agent
 
