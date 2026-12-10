@@ -93,7 +93,7 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
 
 def test_home_introduces_the_developer_without_a_story(client):
     html = client.get("/").text
-    assert "Work through one schema with Gustav" in html and "I’m Gustav, the developer behind Krusgraph at Kruse Consulting AB" in html
+    assert "One schema, with Gustav" in html and "I’m Gustav, the developer behind Krusgraph." in html      # HC1: shorter
     note = html[html.index('id="developer"'):html.index("</section>", html.index('id="developer"'))]
     assert 'href="/partners">Try a pilot' in note and 'href="/support">Get help' in note
     assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email Gustav</a>' in note and "/issues" in note   # feedback: the other ways
@@ -1177,7 +1177,7 @@ def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_sta
     assert "report" not in box.lower() and "visual" not in box.lower()
     cap = re.search(r"<figcaption.*?</figcaption>", box, re.S).group(0)
     # n165: questions 1 and 2 are the engine's answers on the synthetic shop data, run on 8 November 2026
-    assert "plan_backend and validate_plan run read only on that data (8 November 2026)" in cap
+    assert "Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026)" in cap      # HC1: shorter
     assert "ontology (28 October 2026)" in cap and "semantic model (29 October 2026)" in cap
 
 
@@ -1476,7 +1476,7 @@ def test_the_home_page_offers_two_paths_after_the_demo(client):
     html = client.get("/").text
     assert html.index('id="demo"') < html.index('id="paths"') < html.index('id="how"')
     paths = html[html.index('id="paths"'):html.index("</section>", html.index('id="paths"'))]
-    assert "<h3>Try it yourself</h3>" in paths and "<h3>Get help with one number</h3>" in paths
+    assert "<h3>Try it yourself</h3>" in paths and "<h3>Help with one number</h3>" in paths
     assert '<a href="/check">the check page</a>' in paths and '<a href="/start">connect Krusgraph to your AI client</a>' in paths and 'href="/partners">Try a pilot</a>' in paths
     assert "Check my tables" not in paths and "Connect to my Fabric" not in paths
     for card in re.findall(r'<div class="card soft">(.*?)</div>', paths, re.S):

@@ -82,8 +82,8 @@ def test_turns_one_and_two_are_what_the_engine_answers_on_the_shop_data(client, 
     head_text = re.search(r'<p class="session-head">(.*?)</p>', box).group(1)
     assert head_text == "A replay of Krusgraph's answers" and "Claude" not in head_text
     cap = re.search(r"<figcaption[^>]*>(.*?)</figcaption>", box, re.S).group(1)
-    assert cap.startswith("Answers shortened from Krusgraph's checks on synthetic shop data.")
-    assert "Questions 1 and 2: plan_backend and validate_plan run read only on that data (8 November 2026)." in cap
+    assert cap.startswith("Shortened answers on synthetic shop data.")                       # HC1: the caption, shorter
+    assert "Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026)." in cap
     # turns 3 and 4 keep the runs in Claude that created the items, with their dates
     assert "Questions 3 and 4: real runs in Claude" in cap and "ontology (28 October 2026)" in cap and "semantic model (29 October 2026)" in cap
     assert cap.count("2026") == 3

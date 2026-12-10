@@ -32,37 +32,34 @@ def points() -> list[dict]:
     evidence links (href, text)."""
     return [
         dict(id="no-guessing", title="Nothing is guessed",
-             short=("No AI model decides: keys and links come from named rules, the check counts them in your rows, and "
-                   "an unclear column is reported."),
+             short="Named rules decide, not an AI model. The check counts in your rows; an unclear column is reported.",
              line=(f"No AI model decides a key or a relationship: each comes from a named, fixed rule ({_rule_names()}, "
                    "or the SAP pack), the check counts it against your rows, and a column that could mean two things is "
                    "reported, not guessed."),
              links=[("/docs/explore-and-check/how-relationships-are-inferred", "How relationships are inferred"),
                     (GITHUB + "/blob/main/fabric_backend/infer.py", "the rules in the code")]),
         dict(id="a-person-decides", title="A person decides, and owns the result",
-             short=("Each link shows its rule and, once checked, its counts; a person settles the open questions, and a data "
-                   "product gets the owner you name."),
+             short="Each link shows its rule and, once checked, its counts. You settle open questions and name the data product's owner.",
              line=("Every key and relationship shows its rule, and its counts once you run the check; open questions wait "
                    "for a person, the review keeps each decision with its reason, and a data product gets the owner you "
                    "name."),
              links=[("/docs/explore-and-check/keep-your-review", "Keep your review"),
                     ("/docs/concepts/data-products", "Data products")]),
         dict(id="fabric-building-blocks", title="Built from Fabric's own pieces",
-             short=("Raw tables stay as they are; silver, gold, a pipeline and a Direct Lake semantic model are written from "
-                   "one reviewed plan."),
+             short="Raw tables stay as they are; silver, gold, a pipeline and a Direct Lake semantic model come from one reviewed plan.",
              line=("The raw tables stay as they are (bronze); from the reviewed plan, {{PRODUCT}} writes a silver notebook "
                    "that removes duplicates and checks every reference, gold views on top, a pipeline that runs them in order, and a Power BI semantic "
                    "model in Direct Lake mode."),
              links=[("/docs/build-from-a-plan/one-plan-five-fabric-pieces", "One plan, five Fabric pieces"),
                     (DIRECT_LAKE, "Microsoft Learn: Direct Lake overview")]),
         dict(id="light-on-resources", title="No tokens of its own",
-             short="No language model inside, so no AI tokens of its own; the checks are SQL counts in your own Fabric capacity.",
+             short="No language model inside. The checks are SQL counts in your own Fabric capacity.",
              line=("{{PRODUCT}} calls no language model, so it spends no AI tokens itself; the checks run as counting SQL "
                    "queries in your own Fabric capacity, with your own sign-in, and return counts, not rows."),
              links=[("/docs/concepts/where-it-runs", "Where it runs"),
                     ("/docs/hosting-and-permissions/what-it-accesses", "What it accesses")]),
         dict(id="run-it-yourself", title="Runs on your own machines too",
-             short="Open source (MIT): a local server, your own Azure subscription, or the browser check, where files are not uploaded.",
+             short="Open source (MIT): a local server, your own Azure, or the browser check, where files are not uploaded.",
              line=("Open source under the MIT licence: run the local server or the command line on your own machine "
                    "(experimental), host the whole service in your own Azure subscription with `deploy/krusgraph.sh`, or "
                    "check exports in the browser, where the files are not uploaded."),
@@ -115,7 +112,6 @@ def home_html() -> str:
                      f'<p class="why-ev tiny"><a href="{html.escape(href, quote=True)}"{ext}>{html.escape(text)}</a></p></li>')
     return (f'<section class="wrap why" id="why" aria-labelledby="why-h" style="padding-top:0">\n'
             f'  <h2 id="why-h">Why {{{{PRODUCT}}}}</h2>\n'
-            f'  <p class="muted why-lede">Eight points, each with the page that backs it.</p>\n'
             f'  <ol class="why-list">{"".join(items)}</ol>\n'
             f'  <p class="why-more"><a href="{PAGE}">All eight, with the evidence →</a></p>\n'
             f'</section>')

@@ -355,10 +355,16 @@ def sources() -> list[tuple[str, str]]:
 ENGINE_SUB = "Keys and links, checked against your rows"
 
 
-def diagram_html(heading: str = "One engine, four products", level: int = 2, hid: str = "offering-h") -> str:
+DIAGRAM_INTRO = ("Your tables in Fabric go into one Krusgraph engine, which proposes keys and links with the rule behind each "
+                 "and checks them against your rows. What it builds lands in Fabric. Four products are the ways to drive it.")
+
+
+def diagram_html(heading: str = "One engine, four products", level: int = 2, hid: str = "offering-h",
+                 intro: str = DIAGRAM_INTRO) -> str:
     """The product offering as a data flow: your tables in Fabric -> one Krusgraph engine -> built in Fabric, the four
     products above the engine as the ways to drive it. Each product is a link to its docs (keyboard focus, a visible ring).
-    The words under it, in a collapsed <details>, say the same for screen readers and anyone who prefers text."""
+    The words under it, in a collapsed <details>, say the same for screen readers and anyone who prefers text.
+    HC1: `intro` is the line over the diagram; the home page passes a shorter one (pages.HOME_DIAGRAM_INTRO)."""
     ways = "".join(
         f'<li class="off-way {w["colour"]}" data-way="{w["key"]}"><a href="{val(w, "docs")}" class="off-way-a">'
         f'{picture_html(w["key"])}'
@@ -376,7 +382,7 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
     built_words = ", ".join((b if b.startswith(("API", "App")) else b.lower()) + f" ({built_status(b).lower()})" for b in BUILT)
     return f"""<section class="wrap offering" id="offering" aria-labelledby="{hid}">
   <h{level} id="{hid}">{_e(heading)}</h{level}>
-  <p class="intro">Your tables in Fabric go into one Krusgraph engine, which proposes keys and links with the rule behind each and checks them against your rows. What it builds lands in Fabric. Four products are the ways to drive it.</p>
+  <p class="intro">{_e(intro)}</p>
   <figure class="off-fig" aria-describedby="offering-words">
     <div class="off-flow">
       <div class="off-in"><p class="off-in-h">Choose how you work</p>
