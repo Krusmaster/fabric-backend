@@ -11,13 +11,16 @@
   border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical; }
 /* OB1: the getting-started guide after a Marketplace purchase (marketplace.guide_html): one column on a phone, two
    cards side by side where there is room; a step's state is written in words, not shown by colour alone. */
-.oauth .guide { margin-top: 2rem; }
-.oauth .guide-steps { padding-left: 1.25rem; }
-.oauth .guide-steps > li { margin: 0 0 2rem; }
+/* CF1: site.css also styles .guide and .guide-steps (the chat's step picker: a card, and a grid of four columns), which
+   squeezed these three steps into narrow columns whose cards ran under the next step. Here the steps are one numbered
+   list, one step under the other at every width, and a card never grows wider than its step. */
+.oauth .guide { margin: 2rem 0 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.oauth .guide-steps { display: block; list-style: decimal; margin: 0; padding-left: 1.25rem; }
+.oauth .guide-steps > li { margin: 0 0 2rem; min-width: 0; }
 .oauth .guide-steps h3 { margin: 0 0 .25rem; }
 .oauth .guide-state { font-size: .9rem; color: var(--muted); margin: 0 0 .5rem; }
 .oauth .guide-state.done strong { color: var(--ink); }
-.oauth .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.oauth .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
 .oauth .guide-card { border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 1rem; min-width: 0; }
 .oauth .guide-card h4 { margin: 0 0 .5rem; }
 .oauth .guide-copy { margin: .75rem 0; }

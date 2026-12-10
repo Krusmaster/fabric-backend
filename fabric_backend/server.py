@@ -6936,13 +6936,15 @@ def build_app(host: str = "0.0.0.0"):
 
     async def consent_done(request):
         headers = {"Cache-Control": "no-store", **PAGE_HEADERS, "X-Robots-Tag": "noindex, nofollow"}
-        guide = False
-        if "state" in request.query_params:           # OB1/OT1: the consent link of the getting-started guide marks its step 1
-            from . import marketplace as _mp
-            if _mp.enabled():
-                from starlette.concurrency import run_in_threadpool
-                guide = await run_in_threadpool(_mp.consent_returned, request.query_params)
-        return compressed(request, consent_done_html(request.query_params, guide=guide).encode("utf-8"),
+        guide, marked = False, False
+        from . import marketplace as _mp
+        # OB1/OT1: the consent link of the getting-started guide marks its step 1. CF1: known from the link's signed
+        # state, or, when Microsoft brings none back, from this browser's guide cookie (marketplace.consent_return)
+        if _mp.enabled() and ("state" in request.query_params or _mp.GUIDE_COOKIE in request.cookies):
+            from starlette.concurrency import run_in_threadpool
+            got = await run_in_threadpool(_mp.consent_return, request.query_params, request.cookies)
+            guide, marked = got["list"] or False, got["marked"]
+        return compressed(request, consent_done_html(request.query_params, guide=guide, marked=marked).encode("utf-8"),
                           "text/html; charset=utf-8", headers)
     app.router.routes.append(Route(CONSENT_PATH, consent_done))
 

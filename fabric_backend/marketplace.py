@@ -935,9 +935,10 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
                "sign in with Microsoft use the same address; the connect page has the steps for each.")
     else:
         who = f"In Claude: <strong>{e(CLAUDE_PATH)}</strong>, with this address."
-    way_form = lambda way, label: (f'<form method="post" action="{GUIDE_PATH}" class="ctas">{hidden}'   # noqa: E731
-                                   f'<input type="hidden" name="step" value="way_chosen"><input type="hidden" name="way" '
-                                   f'value="{way}"><button type="submit" class="btn primary">{label}</button></form>')
+    way_form = lambda way, label, kind="primary": (                                                       # noqa: E731
+        f'<form method="post" action="{GUIDE_PATH}" class="ctas">{hidden}<input type="hidden" name="step" '
+        f'value="way_chosen"><input type="hidden" name="way" value="{way}"><button type="submit" class="btn {kind}">'
+        f'{label}</button></form>')
     return f"""<section class="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Get started</h2>
 <p>Three steps from here to a check on your own tables. You can come back to this list later at
@@ -953,17 +954,17 @@ permissions only: every call runs as the signed-in person, with that person's ow
 <li id="step-2"><h3>Choose your way in</h3>
 {_done(row, "way_chosen")}
 <div class="guide-cards">
-<div class="guide-card"><h4>In Microsoft Fabric</h4>
-<p>In a workspace on a Fabric capacity, choose <strong>+ New item</strong>, then <strong>Krusgraph</strong>. Krusgraph
-for Fabric is in public preview and is published to an organisation's tenant on request; if it is not under
-<strong>+ New item</strong>, your administrator follows <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on
-Krusgraph for your organisation</a> first.</p>
-{way_form("fabric", "Add the Krusgraph item")}</div>
 <div class="guide-card"><h4>With your AI assistant</h4>
 <p>Add Krusgraph to your assistant and sign in with your Microsoft work account. {who}</p>
 {_copy("guide-connect", w["address"], "The address to add:", "Copy the address")}
 {way_form("assistant", "Connect your assistant")}
 <p class="muted tiny">Not sure which way suits you? <a href="/choose">Which Krusgraph should I use?</a></p></div>
+<div class="guide-card"><h4>In Microsoft Fabric</h4>
+<p>Krusgraph for Fabric is in public preview and is published to an organisation's tenant on request. Once it is
+published to yours, choose <strong>+ New item</strong>, then <strong>Krusgraph</strong>, in a workspace on a Fabric
+capacity; until then, your administrator follows <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on Krusgraph
+for your organisation</a>.</p>
+{way_form("fabric", "Add the Krusgraph item", "secondary")}</div>
 </div></li>
 <li id="step-3"><h3>Check your own tables</h3>
 <p>In the Krusgraph item: choose a source, then <strong>Check</strong>. In your assistant: type
@@ -1075,23 +1076,42 @@ def hide_query_in_access_log() -> None:
         access.addFilter(_HideQuery())
 
 
-# OB1: set by routes(); /consent/done (server.py) calls consent_returned() to mark step 1 of the guide
+# OB1: set by routes(); /consent/done (server.py) calls consent_return() to mark step 1 of the guide
 _consent_hook = None
 
 
-def consent_returned(params) -> str:
-    """Microsoft brought an administrator back from admin consent to /consent/done. When the consent was granted, the
-    `state` is one the guide signed (CONSENT_STATE_PREFIX) and names the same tenant Microsoft returned, and step 1 was
-    marked done for it: the address of the tenant's list (OB1's /marketplace/welcome, or OT1's /welcome for a tenant
-    without a purchase); otherwise "". Blocking (the store); call it in a thread. Never raises."""
+def consent_granted(params) -> bool:
+    """CF1: Microsoft's answer is a grant only with admin_consent=True and no error: its documented error answer carries
+    admin_consent=True as well (Microsoft Learn, "Admin consent on the Microsoft identity platform", the error response)."""
+    return (str(params.get("admin_consent", "") or "").strip().lower() == "true"
+            and not str(params.get("error", "") or "").strip() and not str(params.get("error_description", "") or "").strip())
+
+
+def consent_return(params, cookies=None) -> dict:
+    """Microsoft brought an administrator back from admin consent to /consent/done. `list` is the address of the
+    tenant's getting-started list when the consent came from that list (OB1's /marketplace/welcome, or OT1's /welcome),
+    else ""; `marked` says whether step 1 is now marked done for it.
+
+    CF1: the list is known from the signed `state` the guide put in the consent link (it names the tenant in the link's
+    path, where Entra granted the consent), or, when Microsoft brings no usable state back, from this browser's signed
+    guide cookie. When Microsoft names a `tenant`, it must be that tenant (compared without case). The step is marked only
+    when Microsoft answered a grant (consent_granted). When nothing is marked, one log line names the reason as a code,
+    never a tenant id. Blocking (the store); call it in a thread. Never raises."""
     hook = _consent_hook
     if hook is None:
-        return ""
+        return {"list": "", "marked": False}
     try:
-        return str(hook(params) or "")
+        out = hook(params, cookies or {})
+        return {"list": str(out.get("list") or ""), "marked": bool(out.get("marked"))}
     except Exception as e:  # noqa: BLE001 — the consent page must render whatever the store does
         log.warning("marketplace guide: marking the consent failed (%s)", type(e).__name__)
-        return ""
+        return {"list": "", "marked": False}
+
+
+def consent_returned(params, cookies=None) -> str:
+    """OB1's answer: the list's address when step 1 was marked done, else ""."""
+    out = consent_return(params, cookies)
+    return out["list"] if out["marked"] else ""
 
 
 def _welcome_page(body: str, status: int = 200, cookies=(), delete=(), script: bool = False):
@@ -1174,21 +1194,47 @@ def routes(entra_cfg, fulfilment: Fulfilment | None = None, validator: WebhookVa
         return guide_html(tid, row, csrf, consent_client_id, consent_state(tid, cookie_key()), welcome)
 
     def guide_session(request) -> dict:
-        sess = _unseal(request.cookies.get(GUIDE_COOKIE, ""), cookie_key())
+        return guide_cookie_session(request.cookies)
+
+    def guide_cookie_session(cookies) -> dict:
+        sess = _unseal((cookies or {}).get(GUIDE_COOKIE, ""), cookie_key())
         if not sess or time.time() - int(sess.get("at") or 0) > GUIDE_TTL or not GUID.match(str(sess.get("tid", ""))):
             return {}
         return sess
 
-    def consent_hook(params) -> str:
-        state = str(params.get("state", "") or "")
-        if str(params.get("admin_consent", "")).strip().lower() != "true" or not state.startswith(CONSENT_STATE_PREFIX):
-            return ""
-        tid = str(_unseal(state[len(CONSENT_STATE_PREFIX):], cookie_key()).get("t", "")).lower()
-        if not GUID.match(tid) or tid != str(params.get("tenant", "") or "").strip().lower():
-            return ""
-        subscribed = get_subs().mark_progress(tid, "consented")      # OT1: the guide row when there is no purchase
-        log.info("marketplace guide: admin consent returned, step 1 marked")
-        return WELCOME_PATH if subscribed else TRIAL_WELCOME_PATH
+    def consent_hook(params, cookies) -> dict:
+        """CF1: see consent_return(). The reason codes in the log: no_state (neither a state of the guide nor a guide
+        cookie), state_invalid (a state of the guide that does not verify), cookie_other_tenant (no usable state, and
+        Microsoft names another tenant than the cookie's), tenant_differs (Microsoft names another tenant than the
+        state's), not_granted, store_failed. A tenant Microsoft does not name at all is no reason to refuse."""
+        def skip(reason: str, listed: str = "") -> dict:
+            log.info("marketplace guide: admin consent returned, step 1 not marked (%s)", reason)
+            return {"list": listed, "marked": False}
+        state = str(params.get("state", "") or "").strip()
+        named = str(params.get("tenant", "") or "").strip().lower()
+        tid, reason, source = "", "no_state", "state"
+        if state.startswith(CONSENT_STATE_PREFIX):
+            tid = str(_unseal(state[len(CONSENT_STATE_PREFIX):], cookie_key()).get("t", "")).lower()
+            if not GUID.match(tid):
+                tid, reason = "", "state_invalid"
+        if not tid:
+            sess_tid = str(guide_cookie_session(cookies).get("tid", "")).lower()
+            if sess_tid and named and named != sess_tid:
+                return skip("cookie_other_tenant")
+            tid, source = sess_tid, "cookie"
+        if not tid:
+            return skip(reason)
+        if not consent_granted(params):
+            return skip("not_granted", TRIAL_WELCOME_PATH)
+        if named and named != tid:
+            return skip("tenant_differs")
+        try:
+            subscribed = get_subs().mark_progress(tid, "consented")      # OT1: the guide row when there is no purchase
+        except Exception as e:  # noqa: BLE001 — the page still renders; the list keeps its own "Mark this step done"
+            log.warning("marketplace guide: marking the consent failed (%s)", type(e).__name__)
+            return skip("store_failed", TRIAL_WELCOME_PATH)     # /welcome sends a subscribed tenant on to its list
+        log.info("marketplace guide: admin consent returned, step 1 marked (%s)", source)
+        return {"list": WELCOME_PATH if subscribed else TRIAL_WELCOME_PATH, "marked": True}
     _consent_hook = consent_hook
 
     async def landing(request):
