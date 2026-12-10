@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is design only. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -263,6 +263,46 @@ The dry run only; no shortcut is created. As planned, with these differences:
   `requests` entry point fails on anything but GET) and `mlbLakehouses.test.tsx`.
 - Not done: the new product's name is not checked against the workspace's item names (Create, MLB2, does that);
   nothing was run in Fabric.
+
+### What MLB2 built (10 December 2026)
+
+As planned, with these differences:
+
+- **The route.** `POST /workload/v1/shortcuts/create` (`workload_api.run_shortcuts_create`) takes MLB1's request with
+  `dry_run` (true by default) and `confirm`. It always reads everything again as the dry run does
+  (`run_shortcuts_plan`); the dry run now answers `confirm` (`shortcut_plan.confirm_code`, over the product and the
+  exact bodies) when Create can go ahead, and `create.ready` is true then. Create refuses, writing nothing, without
+  `OneLake.ReadWrite.All` on the token's `scp` (`kind: consent`, the scope and the Entra steps), with another confirm
+  code, or while the dry run names a clash, a refused lakehouse, more than 10 or a product without schemas.
+- **The calls.** A new product first (`POST .../lakehouses`, `creationPayload.enableSchemas: true`), then one
+  `POST .../items/{product}/shortcuts?shortcutConflictPolicy=Abort` per shortcut to make (`shortcut_plan.create_body`);
+  reused shortcuts get no call. A failed one stops the rest: those made stay, the answer names them and what was not
+  sent; nothing is deleted. A 403 that names a scope is answered as `consent` too (when the token's scopes cannot be
+  read). The wait polls the SQL endpoint's schemas every 5 seconds for up to 90; when they are not listed by then the
+  shortcuts stay and the answer says to choose Find keys in a minute. Then `server._plan` over `a+b` on the product.
+- **The new product's name** is checked against the workspace's items in the dry run: a lakehouse of that name is used
+  as the product (an earlier Create may have made it), another item of that name turns Create off.
+- **Check before Create is still not built** (MLB1's reason holds: the lakehouses are separate items until the shortcuts
+  exist). So the editor's order is: dry run the shortcuts, **Create the shortcuts**, then the item reads the product
+  lakehouse with the shortcuts' schemas and Find keys runs at once; Check, Decide, the dry run and Create of the outputs
+  follow as in MLA. The plan's fingerprint check of step 5 is therefore not needed: Decide happens on the product.
+- **The definition.** After the shortcuts exist, `source.json` describes the product (`itemId`, `schema` `a+b`,
+  `schemas`) and `sources` and `product` go: keeping them would make the editor treat the product as the first of
+  several lakehouses again. Each shortcut is kept in `outputs.json`'s new optional `shortcuts` (type `Shortcut`, path,
+  name, target; never a token), not in `created`: a shortcut is not an output, and an entry in `created` would change
+  how the item opens and what Create sends. Retire never deletes one either way.
+- **The permission.** `OneLake.ReadWrite.All` (Power BI Service, delegated) is in `WORKLOAD-DEV.md`'s table (step 7.1);
+  the editor's sign-in takes `.default`, so no code or manifest change asks for it: an administrator adds it to the
+  workload's Entra app and consents.
+- **Tests.** `tests/test_mlb_shortcut_create.py` with a recording fake Fabric on the fixture: the dry run writes
+  nothing; exactly 2 shortcut POSTs with these bodies, `Abort` on each, no DELETE, PUT or PATCH; a new product made
+  first; the name check; a 409 on the second keeps the first; consent without the scope (and from a 403); a clash keeps
+  Create off; a second Create reuses and sends nothing; the wait; then the plan over
+  `sap_lh_sap_silver+crm_lh_crm_silver` on `sales_product_lh` (38 tables, 17 and 21), and the review route over the same.
+  `mlb2ShortcutCreate.test.tsx`: the confirm code sent back, the item then reading the product and Find keys on it,
+  the consent with its steps, Create off with its reasons, the definition.
+- Not done: the `verify_build` line that reads each shortcut back; the Data product page does not list the shortcuts;
+  nothing was run in Fabric (the 10-per-path cap, the minute's wait and a shortcut across workspaces wait for SM8).
 
 ### Out of scope
 

@@ -2243,14 +2243,20 @@ def run_shortcuts_plan(req: dict) -> dict:
         sources.append({**got, "chosen": ref["schemas"]})
     ref = req.get("product")
     suggested = False
-    if ref == "new":                           # the person chose a new lakehouse: no suggestion
-        ref = None
-    elif ref is None:
+    taken = None
+    if ref in (None, "new"):
         ws = S._workspace_id(req["workspace"], headers)
-        ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
-        suggested = ref is not None
+        if ref is None:
+            ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
+            suggested = ref is not None
+        else:                                  # the person chose a new lakehouse: no suggestion
+            ref = None
+        if ref is None:                        # MLB2: a new product's name, checked against the workspace's items
+            ref, taken = _new_product_name_taken(ws, shortcut_plan.new_product_name(req.get("item_name")), headers)
     product = None
-    if ref is not None:
+    if taken is not None:
+        product = taken
+    elif ref is not None:
         product = _read_lakehouse(ref, headers, names)
         if suggested and product.get("schemas_enabled") is not True:
             product = None                     # a suggestion without schemas is not offered: a new one instead
@@ -2265,6 +2271,189 @@ def run_shortcuts_plan(req: dict) -> dict:
     out = shortcut_plan.plan(sources, product, req.get("item_name"), token_scopes())
     out["note"] = NOTHING_CHANGED
     return out
+
+
+def _new_product_name_taken(workspace_id: str, name: str, headers: dict) -> tuple[dict | None, dict | None]:
+    """MLB2: `<item>_product` is checked against the workspace's items before Create would make it. A lakehouse of that
+    name is used as the product (an earlier Create may have made it; the plan then refuses it if it has no schemas);
+    another item of that name refuses the new product. (ref, None), (None, refused product) or (None, None): free."""
+    from . import shortcut_plan
+    try:
+        items = _fabric_list(f"/v1/workspaces/{workspace_id}/items", headers)
+    except Exception:  # noqa: BLE001 — not listed: Create's own POST answers a name already taken
+        return None, None
+    hit = next((x for x in items if str(x.get("displayName") or "").lower() == name.lower()), None)
+    if hit is None:
+        return None, None
+    if hit.get("type") == "Lakehouse" and hit.get("id"):
+        return {"workspace": workspace_id, "source": hit["id"], "source_name": hit.get("displayName") or name}, None
+    return None, {"name": name, "workspace_id": workspace_id, "error": shortcut_plan.LINES["new_name_taken"],
+                  "schemas_enabled": False, "shortcuts": [], "schemas": []}
+
+
+# ------------------------------------------------------------------ MLB2: the schema shortcuts, created ----------------
+# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2 (Gustav's yes of 10 December 2026). POST /shortcuts/create takes the
+# dry run's request with dry_run (true by default) and the dry run's confirm code. It reads everything again (as the dry
+# run), and only with dry_run=false, the same confirm code and OneLake.ReadWrite.All on the sign-in: makes the new
+# product lakehouse when one was chosen (enableSchemas true), sends one POST per shortcut with conflict policy Abort,
+# waits until the SQL analytics endpoint lists the schemas, and plans them as one (round MLA, multi_schema). Never a
+# DELETE; never CreateOrOverwrite, OverwriteOnly or GenerateUniqueName. A failed shortcut leaves those made before it.
+
+SHORTCUT_WAIT_SECONDS = 90          # Learn: "It might take up to a minute for the Table API to recognize new shortcuts"
+SHORTCUT_POLL_SECONDS = 5
+
+
+def _pause(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def shortcuts_create_request(body) -> dict:
+    """The dry run's request (shortcuts_plan_request) with dry_run (default true) and confirm (the dry run's code)."""
+    req = shortcuts_plan_request(body)
+    dry = body.get("dry_run", True)
+    if not isinstance(dry, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    confirm = body.get("confirm")
+    if confirm is not None and (not isinstance(confirm, str) or len(confirm) > 40):
+        raise BadRequest("'confirm' is the dry run's confirm value")
+    return {**req, "dry_run": dry, "confirm": confirm}
+
+
+def shortcuts_consent(app_id: str | None) -> dict:
+    from .shortcut_plan import SCOPE
+    return {"error": f"Your sign-in does not carry {SCOPE}, which creating schema shortcuts needs; nothing was created.",
+            "kind": "consent", "scope": SCOPE, "missing": [SCOPE], "entra_steps": entra_steps(SCOPE, app_id),
+            "hint": f"An administrator adds {SCOPE} to the workload's Entra app and consents; the steps are below. "
+                    "The dry run still works without it."}
+
+
+def _schemas_listed(ws: str, item_id: str, names: list[str]) -> bool:
+    from . import server as S
+    try:
+        got = {str(x.get("schema") or "").lower() for x in S._source_schemas(ws, item_id, None)}
+    except Exception:  # noqa: BLE001 — not listed yet
+        return False
+    return all(n.lower() in got for n in names)
+
+
+def run_shortcuts_create(req: dict) -> dict:
+    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed."""
+    from . import server as S, shortcut_plan as SP
+    from .deploy import send, write_and_wait
+    from .errors import classify_http, explain
+    dry = run_shortcuts_plan(req)
+    if req["dry_run"]:
+        return dry
+    app_id = getattr(S._WORKLOAD_TOKENS.get(), "app_id", None)
+    scopes = token_scopes()
+    if scopes is not None and SP.SCOPE not in scopes:
+        log("shortcuts_create", outcome="consent")
+        return {**shortcuts_consent(app_id), "dry": dry}
+    if not req.get("confirm") or req["confirm"] != dry.get("confirm"):
+        return {"error": "Send back the confirm value of the dry run, so the shortcuts made are the ones you saw.",
+                "kind": "not_allowed", "dry": dry,
+                "hint": "Nothing was created. Dry run the shortcuts again and confirm what it shows."}
+    if not dry["create"]["ready"]:
+        return {"error": "Create is off: " + " ".join(dry["create"]["why"]), "kind": "not_allowed", "dry": dry,
+                "hint": "Nothing was created. Change what the dry run names, then dry run again."}
+    headers = S._headers(None)
+    product = dry["product"]
+    made = False
+    if product.get("create"):                  # a new product lakehouse, with schemas (Items - Create Lakehouse)
+        ws = S._workspace_id(req["workspace"], headers)
+        body = {"displayName": product["name"], "creationPayload": {"enableSchemas": True},
+                "description": "Made by Krusgraph: the lakehouse where several lakehouses meet as schemas, through shortcuts."}
+        r = write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/lakehouses", body, headers, mode="created", item_type="Lakehouse")
+        if r.get("status") != "Succeeded" or not r.get("id"):
+            got = (classify_http(int(r["http"]), r.get("body", ""), f"creating the lakehouse {product['name']!r}") if r.get("http")
+                   else {"error": f"Fabric did not confirm the lakehouse {product['name']!r} in time.", "kind": "timeout",
+                         "hint": "Dry run the shortcuts again in a minute: a lakehouse of that name is then used, not made twice."})
+            log("shortcuts_create", outcome="product_" + str(got.get("kind")))
+            return {**got, "created": [], "not_sent": [e["name"] for e in dry["shortcuts"] if e["state"] == "create"],
+                    "deletes": 0, "dry": dry}
+        product = {**product, "workspace_id": ws, "item_id": r["id"]}
+        made = True
+    pws, pid = product["workspace_id"], product["item_id"]
+    todo = [e for e in dry["shortcuts"] if e["state"] == "create"]
+    created: list[dict] = []
+    failed: dict | None = None
+    for i, e in enumerate(todo):
+        try:
+            r = send("post", SP.create_url(S.FABRIC, pws, pid), headers, write=True, json=SP.create_body(e), timeout=60)
+        except Exception as exc:  # noqa: BLE001 — sent, maybe carried out: never sent again; said in plain words
+            failed = {"name": e["name"], **explain(exc, f"the shortcut {e['name']!r}")}
+            todo = todo[i + 1:]
+            break
+        status = getattr(r, "status_code", 0)
+        if status in (200, 201):
+            created.append({"type": "Shortcut", "id": f"{pid}/{SP.PATH}/{e['name']}", "name": e["name"], "workspace": pws,
+                            "output": "shortcut", "path": SP.PATH, "target": e["target"]})
+            continue
+        text = getattr(r, "text", "") or ""
+        if status == 409:
+            failed = {"name": e["name"], "http": 409, "kind": "already_exists",
+                      "error": f"Fabric refused {e['name']}: the name is taken in {product['name']} (conflict policy Abort). "
+                               "Nothing was overwritten."}
+        elif status == 403 and "scope" in text.lower():
+            failed = {"name": e["name"], "http": 403, **shortcuts_consent(app_id)}
+        else:
+            failed = {"name": e["name"], "http": status, **classify_http(status, text, f"the shortcut {e['name']!r}")}
+        todo = todo[i + 1:]
+        break
+    else:
+        todo = []
+    exists = [x["name"] for x in created] + [e["name"] for e in dry["shortcuts"] if e["state"] != "create"]
+    out = {"product": {"workspace_id": pws, "item_id": pid, "name": product["name"], "made": made},
+           "created": created, "exists": exists, "conflict_policy": SP.CONFLICT_POLICY, "deletes": 0}
+    log("shortcuts_create", outcome="failed" if failed else "ok", created=len(created), product_made=made)
+    if failed:
+        kept = (f" {len(created)} made before it stay: {', '.join(x['name'] for x in created)}." if created
+                else " None was made.")
+        return {**out, "error": failed["error"] + kept + (f" Not sent: {', '.join(e['name'] for e in todo)}." if todo else ""),
+                "kind": failed.get("kind") or "fabric", "failed": failed, "not_sent": [e["name"] for e in todo],
+                "hint": failed.get("hint") or "Nothing was deleted. Dry run the shortcuts again: those made are then reused.",
+                "lines": shortcut_lines(out, failed=failed)}
+    names = [e["name"] for e in dry["shortcuts"] if not e.get("clash")]
+    schema = "+".join(names)
+    waited = 0.0
+    while not _schemas_listed(pws, pid, names):
+        if waited >= SHORTCUT_WAIT_SECONDS:
+            out.update(schema=schema, plan={"possible": False, "why": SP.LINES["wait"] + " Not listed yet: choose Find keys in a minute."})
+            out["lines"] = shortcut_lines(out)
+            return out
+        _pause(SHORTCUT_POLL_SECONDS)
+        waited += SHORTCUT_POLL_SECONDS
+    try:                                       # round MLA: one plan over the product's schemas, on one connection
+        from . import multi_schema
+        p, _item, _ = S._plan(pws, pid, schema, None, None, None)
+        out["plan"] = {"possible": True, "schema": schema, "tables": len(p.schema.tables),
+                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(schema) else {schema: len(p.schema.tables)}}
+    except Exception as exc:  # noqa: BLE001 — the shortcuts stay; the plan is said in plain words
+        out["plan"] = {"possible": False, **explain(exc, f"the plan over {schema}")}
+    out["schema"] = schema
+    out["source"] = {"workspace": pws, "source": pid, "source_name": product["name"], "schema": schema}
+    out["lines"] = shortcut_lines(out)
+    return out
+
+
+def shortcut_lines(out: dict, failed: dict | None = None) -> list[dict]:
+    """The Create's answer in the editor's words, each at most 25 words."""
+    p = out["product"]
+    lines = []
+    if p.get("made"):
+        lines.append({"kind": "product", "text": f"Made the lakehouse {p['name']}, with schemas."})
+    n = len(out["created"])
+    lines.append({"kind": "created", "text": f"Made {n} schema shortcut{'s' if n != 1 else ''} in {p['name']}"
+                  + (f": {', '.join(x['name'] for x in out['created'])}." if n else ".") + " Nothing copied, nothing deleted."})
+    if failed:
+        lines.append({"kind": "failed", "text": f"{failed['name']} was not made: {failed.get('kind') or 'fabric'} (HTTP {failed.get('http', '?')})."})
+        return lines
+    plan = out.get("plan") or {}
+    if plan.get("possible"):
+        lines.append({"kind": "plan", "text": f"One plan over {plan['schema'].replace('+', ', ')}: {plan['tables']} tables. Find keys next."})
+    else:
+        lines.append({"kind": "plan", "text": plan.get("why") or plan.get("error") or "No plan yet."})
+    return lines
 
 
 def run_build_background(req: dict) -> dict:
@@ -4356,6 +4545,8 @@ def routes(cfg, validator=None, obo=None) -> list:
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/shortcuts/plan", endpoint(shortcuts_plan_request, run_shortcuts_plan, "shortcuts-plan"),
                   methods=["POST", "OPTIONS"]),   # MLB1: read-only
+            Route(f"{PREFIX}/shortcuts/create", endpoint(shortcuts_create_request, run_shortcuts_create, "shortcuts-create",
+                                                         gate=licence), methods=["POST", "OPTIONS"]),   # MLB2
             Route(f"{PREFIX}/review", endpoint(review_request, run_review, "review"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/check", endpoint(check_request, run_check, "check"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/build", endpoint(build_request, run_build, "build", gate=licence), methods=["POST", "OPTIONS"]),

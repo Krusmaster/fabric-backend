@@ -48,9 +48,11 @@ import {
   emptyDefinition,
   fromParts,
   addedLakehouses,
+  combinedSource,
   schemaParts,
   schemaSlug,
   toParts,
+  withShortcuts,
 } from "./ModelItemDefinition";
 import { LakehousesView } from "./LakehousesView";
 import {
@@ -1574,7 +1576,18 @@ export function ModelItemEditor(props: PageProps) {
             // MLB1: several lakehouses, gathered by schema shortcuts; the dry run only
             <LakehousesView workloadClient={workloadClient} source={def.source} itemName={itemMeta?.displayName}
               itemWorkspaceId={itemMeta?.workspaceId}
-              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }} />
+              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }}
+              onCombined={(a) => {
+                // MLB2: the shortcuts exist; the item now reads the product lakehouse with their schemas, and Find keys
+                // plans them as one (round MLA). The shortcuts are kept in outputs.json's `shortcuts`.
+                const d = defRef.current;
+                if (!d.source || !a.source) return;
+                const next: ModelDefinition = { ...d, source: combinedSource(d.source, a.source), outputs: withShortcuts(d.outputs, a.created), review: undefined };
+                setDef(next);
+                setDirty(true);
+                void listSchemas(a.source.workspace, a.source.source, a.source.source_name, a.source.schema);
+                void plan(next);
+              }} />
           ) : undefined}
         />
       ),

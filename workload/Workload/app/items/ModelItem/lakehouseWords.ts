@@ -1,6 +1,6 @@
 /**
- * MLB1 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decision of 1 December 2026): the words of several
- * lakehouses on Choose a source. Each line is at most 25 words (PRINCIPLES.md). The shortcuts' own lines come from the
+ * MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decisions of 1 and 10 December 2026): the
+ * words of several lakehouses on Choose a source. Each line is at most 25 words (PRINCIPLES.md). The shortcuts' own lines come from the
  * engine (fabric_backend/shortcut_plan.py) and are shown as they are.
  */
 import type { ShortcutPlanAnswer } from "./engineClient";
@@ -10,11 +10,19 @@ export const ADD_LAKEHOUSE = "Add a lakehouse";
 export const ADD_TITLE = "Choose lakehouses to combine with this one. Any workspace you can read; lakehouses with schemas only.";
 export const PRODUCT_TITLE = "Choose the lakehouse, with schemas, where the lakehouses meet as schemas";
 export const DRY_RUN_SHORTCUTS = "Dry run the shortcuts";
+/** MLB2: the dry run's Create, offered only when the engine says it can go ahead (create.ready, with a confirm code). */
+export const CREATE_SHORTCUTS = "Create the shortcuts";
+export const CREATING_SHORTCUTS = "Creating the shortcuts, then waiting until Fabric lists them (up to a minute) before one plan over them…";
+export const CREATE_OFF = "Create the shortcuts is off:";
+/** MLB2: after the shortcuts exist, the item's source is the product lakehouse with their schemas. */
+export function combinedLine(product: string, schemas: number): string {
+  return `This item now reads ${product}: ${schemas} ${schemas === 1 ? "schema" : "schemas"}, one plan. Find keys next.`;
+}
 export const NEW_PRODUCT = "Use a new lakehouse";
 export const CHANGE = "Change";
 export const REMOVE = "Remove";
-/** Find keys waits while several lakehouses are chosen: the plan over them needs the shortcuts (round MLB2). */
-export const SEVERAL_LINE = "Several lakehouses: keys are found once the shortcuts exist. Dry run the shortcuts to see what Create would make.";
+/** Find keys waits while several lakehouses are chosen: the plan over them needs the shortcuts (round MLB2 makes them). */
+export const SEVERAL_LINE = "Several lakehouses: keys are found once the shortcuts exist. Dry run the shortcuts, then Create them.";
 /** A lakehouse without schemas: Learn documents no schema shortcut from one (the engine's LINES.source_flat). */
 export const FLAT_SOURCE = "No schemas: Fabric documents no schema shortcut from a lakehouse without schemas. Choose one with schemas.";
 export const NOT_LAKEHOUSE = "Only a lakehouse can be added: schema shortcuts point at lakehouse schemas.";
