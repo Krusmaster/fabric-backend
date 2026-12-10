@@ -1,4 +1,4 @@
-"""MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decisions of 1 and 10 December 2026):
+"""MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; the founder's decisions of 1 and 10 December 2026):
 several lakehouses in one Model item.
 
 The sources become schemas of one schema-enabled *product lakehouse* through schema shortcuts; after that the plan is

@@ -2292,7 +2292,7 @@ def _new_product_name_taken(workspace_id: str, name: str, headers: dict) -> tupl
 
 
 # ------------------------------------------------------------------ MLB2: the schema shortcuts, created ----------------
-# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2 (Gustav's yes of 10 December 2026). POST /shortcuts/create takes the
+# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2 (the founder's yes of 10 December 2026). POST /shortcuts/create takes the
 # dry run's request with dry_run (true by default) and the dry run's confirm code. It reads everything again (as the dry
 # run), and only with dry_run=false, the same confirm code and OneLake.ReadWrite.All on the sign-in: makes the new
 # product lakehouse when one was chosen (enableSchemas true), sends one POST per shortcut with conflict policy Abort,

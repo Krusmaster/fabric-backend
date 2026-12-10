@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2; Gustav's yes of 10 December 2026): Create the shortcuts. When
+// MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2; the founder's yes of 10 December 2026): Create the shortcuts. When
 // the dry run says Create can go ahead (create.ready with a confirm code), Create the shortcuts sends that code back; the
 // item then reads the product lakehouse with the shortcuts' schemas as one plan (round MLA) and Find keys runs on it. A
 // refusal (consent, naming the scope, with the Entra steps) leaves the item as it was. Create is off while the dry run

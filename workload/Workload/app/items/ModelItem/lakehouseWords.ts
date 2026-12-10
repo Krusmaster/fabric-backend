@@ -1,5 +1,5 @@
 /**
- * MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decisions of 1 and 10 December 2026): the
+ * MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; the founder's decisions of 1 and 10 December 2026): the
  * words of several lakehouses on Choose a source. Each line is at most 25 words (PRINCIPLES.md). The shortcuts' own lines come from the
  * engine (fabric_backend/shortcut_plan.py) and are shown as they are.
  */
