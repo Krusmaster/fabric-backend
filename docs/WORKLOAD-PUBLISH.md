@@ -213,7 +213,8 @@ Each later upload needs a version never uploaded before [P6]; the build numbers 
    - each pilot's tenant id.
 3. Choose the version → **Publish**. "It might take up to 10 minutes" before target tenants see it [P1].
 4. On our server, add each pilot's tenant id to `workload_allowed_tenants` in `deploy/krusgraph.json` and run
-   `bash deploy/krusgraph.sh --update` (A2 below). Microsoft's test tenant: add it too, or its
+   `bash deploy/krusgraph.sh --update` (A2 below). A tenant that has bought Krusgraph in Microsoft Marketplace needs no
+   entry while `KRUSGRAPH_MARKETPLACE=1` (A2, "Marketplace buyers need no entry here"). Microsoft's test tenant: add it too, or its
    reviewers see "Krusgraph is not turned on for your organisation yet" on the first call (**to decide**: allowing it
    is needed for the review to try the editor).
 
@@ -463,6 +464,32 @@ here **and** on Fabric's Publish tab (A4); the two lists are separate, and a pil
 - An empty `workload_allowed_tenants` means every tenant whose administrator consented. Do not leave it empty while
   publishing to selected tenants.
 
+**Marketplace buyers need no entry here (AU1, 9 December 2026).** With `KRUSGRAPH_MARKETPLACE=1` the engine also answers
+a tenant that is not on `workload_allowed_tenants` while it has an active Marketplace subscription: its row in the
+Marketplace table (written from Microsoft's resolve and webhook calls, `fabric_backend/marketplace.py`) has the status
+`Subscribed`, which includes Marketplace's free trial. It is the same rule the paid features use (`docs/ENTITLEMENTS.md`),
+and the same rule applies on the hosted MCP server when `ENTRA_ALLOWED_TENANTS` is set.
+
+- *Not answered:* `Suspended` (Microsoft suspends a subscription whose payment failed; the paid features are refused for
+  it too), `PendingFulfillmentStart` (a purchase not yet activated on the landing page) and `Unsubscribed`. They get the
+  usual *"not turned on for your organisation yet"* answer.
+- *How fast:* each replica keeps a tenant's row, or the fact that it has none, for 60 seconds. A new purchase is
+  answered within a minute of its row being written (at once on the replica that wrote it); an Unsubscribe or Suspend
+  stops it within the same minute. The table is read at most once a minute per tenant outside the list.
+- *If the table cannot be read:* a tenant outside the list is refused (fail closed) and the table is not asked again for
+  that tenant for 30 seconds; the log says `subscribed tenant lookup failed` with the error's type, never the tenant id.
+  A tenant on `workload_allowed_tenants` never reads the table, so an outage does not lock the company tenant or a
+  pilot out.
+- *With `KRUSGRAPH_MARKETPLACE` off* nothing is read, and only `workload_allowed_tenants` counts, as before.
+- The code: `fabric_backend/tenant_access.py`, asked by `entra.Validator` only for a tenant outside the static list and
+  only after the token's signature, audience and issuer have been checked.
+
+What stays manual per purchase is Fabric's own list: a buyer sees the Krusgraph item only once its tenant id is on the
+Publish tab (A4), which the app cannot read or change. The operator's page `/admin/customers` lists the active
+subscriptions under **Needs Fabric publishing** (tenant id, plan, the day the subscription was first recorded). Add the
+tenant on the Publish tab, publish, then press **Marked published** on that row; the mark (one day, in the tenant's
+Marketplace row) moves it to **Marked published in Fabric**, where **Clear the mark** undoes it. The page sends nothing.
+
 ## A3. Upload Krusgraph.Modeler
 
 1. Build the package. In Cloud Shell:
@@ -524,8 +551,10 @@ tokens, including name and email, are sent to the publisher" [L8]; `/it` says wh
 
 ## Adding the next pilot
 
-1. Their tenant id: add it to `workload_allowed_tenants` and run `bash deploy/krusgraph.sh --update` (A2).
-2. The Publish tab → Selected tenants → add the id → Publish (A4). Twenty at most.
+1. Their tenant id: add it to `workload_allowed_tenants` and run `bash deploy/krusgraph.sh --update` (A2). Not needed
+   for a Marketplace buyer while `KRUSGRAPH_MARKETPLACE=1`: an active subscription is enough (A2).
+2. The Publish tab → Selected tenants → add the id → Publish (A4). Twenty at most. For a Marketplace buyer, then press
+   **Marked published** on its row under **Needs Fabric publishing** in `/admin/customers`.
 3. Send them `/pilot/fabric`.
 
 The package is not rebuilt for a new pilot.
@@ -534,6 +563,8 @@ The package is not rebuilt for a new pilot.
 
 - **One pilot**: remove their id from the Publish tab and publish again, and remove it from `workload_allowed_tenants`
   (`--update`). Removing it from the server's list stops the engine for them at once; the Fabric list hides the workload.
+  A tenant with an active Marketplace subscription stays answered until the subscription is cancelled or suspended
+  (within a minute of Microsoft's webhook), whatever the server's list says.
   **Check on first run** whether Fabric removes the pilot's existing Krusgraph items or only hides them. Their
   administrator can also remove the app's consent under **Enterprise applications**.
 - **Everyone**: unpublish on the Publish tab (**check on first run** for the exact action), and empty the server's list

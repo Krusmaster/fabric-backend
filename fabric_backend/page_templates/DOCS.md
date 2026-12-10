@@ -1274,7 +1274,9 @@ the Workload Hub is planned and not available; when it comes, steps 1 to 3 on th
 
 1. **Send us your tenant ID.** In the Microsoft Entra admin centre, open **Overview** and copy the **Tenant ID**. Send
    it to {{CONTACT}}. We publish the workload to your tenant, add your tenant to the organisations our server answers,
-   and reply when both are done.
+   and reply when both are done. If your organisation subscribed in Microsoft Marketplace, our server already answers
+   your tenant while the subscription is active, and we have its tenant ID from the subscription: we publish the
+   workload to your tenant and reply.
 2. **Turn on additional workloads.** In the Fabric admin portal, open **Tenant settings**, then **Additional
    workloads**. Turn on **Users can see and work with additional workloads not validated by Microsoft**, for the whole
    organisation or for a security group of the people who will use Krusgraph. Microsoft notes that with this setting on,
@@ -3518,8 +3520,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
   the same list is at `/welcome`. After an administrator approves the app from that list, the page Microsoft returns
   to marks the step done and leads on to your AI assistant, with Microsoft Fabric as the step after; when Microsoft did
-  not grant the consent, the page says so, with its code and a way to try again.
-  The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
+  not grant the consent, the page says so, with its code and a way to try again. While the subscription is active,
+  Krusgraph for Fabric answers your organisation without a manual step on our side; we still publish the workload to
+  your tenant. The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
   one-year term, paid monthly, is the usual choice and a 12-month commitment, and the one-month term is the flexible
   one. The [privacy policy](/privacy) describes the activity dates per organisation that the
   service can keep once they are switched on.

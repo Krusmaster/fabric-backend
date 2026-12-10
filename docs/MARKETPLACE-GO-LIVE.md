@@ -64,6 +64,16 @@ The landing page URL in Partner Center stays `https://krusgraph.com/marketplace/
    shows the list with each step marked **Done** (with its date) or **To do**. A personal Microsoft account is asked
    for a work account; a tenant without a row is told no subscription was found and pointed to `/welcome` (below).
 
+**The engine answers the buyer without a manual step (round AU1, 9 December 2026).** While `KRUSGRAPH_MARKETPLACE=1`,
+a tenant whose Marketplace row is `Subscribed` (free trial included) is answered by the Fabric workload's backend and
+the hosted MCP server even when it is not on `workload_allowed_tenants` (or `ENTRA_ALLOWED_TENANTS`); `Suspended`,
+`PendingFulfillmentStart` and `Unsubscribed` are not. A purchase is answered within a minute of its row being written,
+and a table that cannot be read refuses the tenants outside the static list, never those on it
+([WORKLOAD-PUBLISH.md](WORKLOAD-PUBLISH.md), A2, "Marketplace buyers need no entry here"). What stays manual is
+Fabric's publish list: the operator's `/admin/customers` lists each active subscription under **Needs Fabric
+publishing** until the operator has added the tenant on the workload's Publish tab and pressed **Marked published**.
+The Claude path needs no publishing.
+
 What marks a step done: the administrator's return to `/consent/done` with `admin_consent=True`, the tenant Microsoft
 names and the link's signed `state` for the same tenant (step 1); the tick button (step 1); a click on either card's
 button (step 2). Stored: two flags and two dates in the tenant's existing row ([MARKETPLACE-SETUP.md](MARKETPLACE-SETUP.md),
@@ -342,7 +352,9 @@ az containerapp update -n "$APP" -g "$RG" --set-env-vars KRUSGRAPH_MARKETPLACE=0
 ```
 
 Then make the file agree, so the next `--update` does not switch it back on: set `"marketplace": false` in
-`deploy/krusgraph.json` (and `~/krusgraph.json`). The `/marketplace` routes are gone at once (404); the table, its rows,
+`deploy/krusgraph.json` (and `~/krusgraph.json`). The `/marketplace` routes are gone at once (404), and so is AU1's
+answer to subscribed tenants that are not on `workload_allowed_tenants`: add any such buyer there before switching off.
+The table, its rows,
 the Key Vault secrets and the Entra secrets stay and do no harm. Switching off during certification makes
 certification fail; press **Review and publish** again after switching back on. If a secret may have leaked: delete it
 in Entra (App registrations → the app → Certificates & secrets), make a new one with A2, and run `--update`.

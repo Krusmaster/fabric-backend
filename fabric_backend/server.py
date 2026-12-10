@@ -6780,7 +6780,8 @@ def build_app(host: str = "0.0.0.0"):
         """RT1: the operator's list of quiet and stuck customers (activity.py), by tenant id: HTML for a browser, JSON
         with ?format=json or for anything else. The /metrics token as a bearer token, or typed into the form, which
         POSTs it in the body, never in the address. 404 without the token setting; 403 for anyone without the token,
-        a customer's own sign-in included. Read-only: nothing is sent from it."""
+        a customer's own sign-in included. AU1: one write, the operator's "marked published in Fabric" day per tenant
+        (activity.mark_published), from a POST with the token or the page's publish_key. Nothing is sent from it."""
         from starlette.responses import HTMLResponse
         from starlette.concurrency import run_in_threadpool
         from urllib.parse import parse_qs
@@ -6795,21 +6796,40 @@ def build_app(host: str = "0.0.0.0"):
                         "X-Frame-Options": "DENY"}
         a = request.headers.get("authorization", "")
         given = a[7:].strip() if a.lower().startswith("bearer ") else ""
-        from_form = False
-        if not given and request.method == "POST":
+        from_form, form = False, {}
+        if request.method == "POST":
             body = await request.body()
             form = parse_qs(body[:4096].decode("utf-8", "replace")) if len(body) <= 4096 else {}
-            given = (form.get("token") or [""])[0].strip()
+        field = lambda name: (form.get(name) or [""])[0].strip()  # noqa: E731
+        if not given and request.method == "POST":
+            given = field("token")
             fmt = (form.get("format") or [fmt])[0]
             from_form = True
-        if not given or not hmac.compare_digest(given.encode(), expected.encode()):
+        # AU1: the page's "marked published" buttons post publish_key (activity.publish_key, derived from the token and
+        # the day) instead of the token, so the page never holds the token and another site's page cannot post it.
+        by_key = from_form and not given and _activity.publish_key_ok(expected, field("publish_key"))
+        if not by_key and (not given or not hmac.compare_digest(given.encode(), expected.encode())):
             if browser or from_form:
-                return HTMLResponse(_activity.login_html(wrong=bool(given)), status_code=403, headers=page_headers)
+                return HTMLResponse(_activity.login_html(wrong=bool(given or field("publish_key"))), status_code=403,
+                                    headers=page_headers)
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
+        marked = None
+        if request.method == "POST" and field("tenant") and field("published") in ("0", "1"):
+            def mark():
+                from . import marketplace as _mp
+                return _activity.mark_published(_mp.store().store, field("tenant"), on=field("published") == "1")
+            try:
+                marked = await run_in_threadpool(mark)
+            except Exception as e:  # noqa: BLE001 — answered on the page by the error's type; nothing else was changed
+                marked = type(e).__name__
         rep = await run_in_threadpool(_activity.report_from_store)
+        if marked is not None:
+            rep["marked"] = ("saved" if marked is True else "no Marketplace row for that tenant id" if marked is False
+                             else f"not saved ({marked})")
         if fmt == "json" or not (browser or from_form):
             return JSONResponse(rep, headers=nostore)
-        return HTMLResponse(_activity.report_html(rep), headers=page_headers)
+        return HTMLResponse(_activity.report_html(rep, key=_activity.publish_key(expected, _activity.day_of(time.time()))),
+                            headers=page_headers)
     app.router.routes.append(Route("/admin/customers", admin_customers, methods=["GET", "POST"]))
 
     from starlette.responses import FileResponse, HTMLResponse

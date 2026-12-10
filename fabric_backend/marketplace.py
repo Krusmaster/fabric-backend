@@ -107,7 +107,8 @@ GUIDE_TTL = 3600
 GUIDE_FLAGS = ("consented", "way_chosen")                       # OB1: the guide's progress, per tenant
 GUIDE_KEYS = tuple(k for f in GUIDE_FLAGS for k in (f, f + "_at"))
 ACTIVITY_KEYS = ("first_check_at", "first_create_at", "last_activity_at", "last_create_at")   # RT1: activity.py, days only
-KEPT_KEYS = GUIDE_KEYS + ACTIVITY_KEYS   # what a rewrite of the tenant's row carries over from the row before
+PUBLISH_KEYS = ("fabric_published_at",)  # AU1: the day the operator marked the tenant as added to Fabric's publish list
+KEPT_KEYS = GUIDE_KEYS + ACTIVITY_KEYS + PUBLISH_KEYS   # what a rewrite of the tenant's row carries over
 TERM_KEYS = ("term_end", "term_unit")   # AR1: per subscription, kept by record()'s merge; the row's term_end is the best's
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _TERM_UNIT = re.compile(r"^P\d{1,2}[MY]$")
@@ -510,6 +511,8 @@ class Subscriptions:
             if at and old.get("op_at") and old["op_at"] > at:
                 return row or {}
             new = {**old, **{k: v for k, v in fields.items() if v not in (None, "")}, "updated_at": _now_iso()}
+            if not old:
+                new["since"] = new["updated_at"][:10]      # AU1: the day the subscription was first recorded
             if at:
                 new["op_at"] = at
             subs[subscription_id] = new
