@@ -1274,7 +1274,9 @@ the Workload Hub is planned and not available; when it comes, steps 1 to 3 on th
 
 1. **Send us your tenant ID.** In the Microsoft Entra admin centre, open **Overview** and copy the **Tenant ID**. Send
    it to {{CONTACT}}. We publish the workload to your tenant, add your tenant to the organisations our server answers,
-   and reply when both are done.
+   and reply when both are done. If your organisation subscribed in Microsoft Marketplace, our server already answers
+   your tenant while the subscription is active, and we have its tenant ID from the subscription: we publish the
+   workload to your tenant and reply.
 2. **Turn on additional workloads.** In the Fabric admin portal, open **Tenant settings**, then **Additional
    workloads**. Turn on **Users can see and work with additional workloads not validated by Microsoft**, for the whole
    organisation or for a security group of the people who will use Krusgraph. Microsoft notes that with this setting on,
@@ -3516,7 +3518,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`. The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
+  the same list is at `/welcome`. While the subscription is active, Krusgraph for Fabric answers your organisation
+  without a manual step on our side; we still publish the workload to your tenant. The [pricing page](/pricing#plan-terms) names the two terms of each plan: the
   one-year term, paid monthly, is the usual choice and a 12-month commitment, and the one-month term is the flexible
   one. The [privacy policy](/privacy) describes the activity dates per organisation that the
   service can keep once they are switched on.

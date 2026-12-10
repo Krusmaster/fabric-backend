@@ -252,6 +252,16 @@ an introductory private offer: check that in Partner Center. The founder gives n
 the app sends nothing. Rows written before AR1 get the end day at the next webhook for the subscription (`Renew` at the
 latest).
 
+**Needs Fabric publishing (AU1).** With `KRUSGRAPH_MARKETPLACE=1` the engine answers a tenant with an active (`Subscribed`)
+Marketplace subscription even when it is not on `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md`, A2). What stays
+manual is Fabric's publish list, which the app cannot read: `/admin/customers` lists active subscriptions under *Needs
+Fabric publishing* with the tenant id, plan and the day the subscription was first recorded (`since`, "not recorded" for
+subscriptions recorded before AU1). Add the tenant on the workload's Publish tab, publish, then press **Marked
+published** on its row; the day goes into the tenant's Marketplace row as `fabric_published_at` and the row moves to
+*Marked published in Fabric* (**Clear the mark** undoes it). The buttons post a key derived from the token and the day,
+never the token; with the bearer token, `curl -s -X POST -H "Authorization: Bearer $TOKEN" -d "tenant=<id>&published=1"
+https://$DOMAIN/admin/customers` does the same. The app sends nothing.
+
 ## 4. Health and alerts
 
 `/health` answers `{"status":"ok"}` without sign-in and says nothing else about the server (no version, no build, no
