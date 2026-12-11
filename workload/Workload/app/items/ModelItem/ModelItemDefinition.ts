@@ -255,6 +255,8 @@ export interface ShortcutRecord {
   workspace: string;
   path: string;
   target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+  /** MLF: the source's names, so the Data product page says where the shortcut points; absent in older records */
+  source?: { workspace: string; lakehouse: string; schema: string };
 }
 
 /** n184: as createWords.LastCreate; read through createWords.readLastCreate, which checks its shape. */
@@ -524,11 +526,19 @@ function isShortcutRecord(x: unknown): x is ShortcutRecord {
     && typeof r.workspace === "string" && !!r.target?.oneLake && typeof r.target.oneLake.itemId === "string";
 }
 
+/** MLF: a shortcut's source names, kept only when all three are non-empty text. */
+function cleanShortcutSource(x: unknown): ShortcutRecord["source"] {
+  const s = x as ShortcutRecord["source"];
+  return s && typeof s === "object" && [s.workspace, s.lakehouse, s.schema].every((v) => typeof v === "string" && v)
+    ? { workspace: s.workspace, lakehouse: s.lakehouse, schema: s.schema } : undefined;
+}
+
 /** MLB2: the shortcuts made, added to those recorded (one per id; never a token, only path, name and target). */
 export function withShortcuts(outputs: OutputsDefinition, made: ShortcutRecord[]): OutputsDefinition {
   const kept = (outputs.shortcuts ?? []).filter((x) => !made.some((m) => m.id.toLowerCase() === x.id.toLowerCase()));
   const clean = made.filter(isShortcutRecord).map((m) => ({ type: "Shortcut" as const, id: m.id, name: m.name, workspace: m.workspace,
-    path: m.path, target: { oneLake: { workspaceId: m.target.oneLake.workspaceId, itemId: m.target.oneLake.itemId, path: m.target.oneLake.path } } }));
+    path: m.path, target: { oneLake: { workspaceId: m.target.oneLake.workspaceId, itemId: m.target.oneLake.itemId, path: m.target.oneLake.path } },
+    ...(cleanShortcutSource(m.source) ? { source: cleanShortcutSource(m.source) } : {}) }));
   return { ...outputs, shortcuts: [...kept, ...clean] };
 }
 

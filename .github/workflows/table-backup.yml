@@ -1,0 +1,94 @@
+# BCDR2 (4 December 2026): a daily copy of Krusgraph's Table Storage records (tools/table_backup.py) into a blob
+# container in another Azure region, and optionally of deploy/krusgraph.json. Dormant until the repository variables
+# exist and KRUSGRAPH_BACKUP is "on" (docs/BCDR-REHEARSAL.md, part A); without them every run ends in the gate job with
+# one line in the summary and no Azure call.
+#
+# Least privilege: its own identity (AZURE_BACKUP_CLIENT_ID, not the deploy identity), GitHub's OIDC token instead of
+# a secret, "Storage Table Data Reader" on the tables and "Storage Blob Data Contributor" on the one backup container,
+# plus "Reader" on the app's resource group only when the configuration is copied. This repository is public: the data
+# goes straight to the container and is never an Actions artifact, and the log shows settings, table names and counts.
+name: Table backup
+on:
+  schedule:
+    - cron: "23 2 * * *"            # every day 02:23 UTC
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: table-backup, cancel-in-progress: false }
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      go: ${{ steps.switch.outputs.go }}
+      client_id: ${{ steps.switch.outputs.client_id }}
+      tenant_id: ${{ steps.switch.outputs.tenant_id }}
+      subscription_id: ${{ steps.switch.outputs.subscription_id }}
+      account: ${{ steps.switch.outputs.account }}
+      container: ${{ steps.switch.outputs.container }}
+      config: ${{ steps.switch.outputs.config }}
+      app: ${{ steps.switch.outputs.app }}
+      resource_group: ${{ steps.switch.outputs.resource_group }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: switch
+        env:
+          KRUSGRAPH_BACKUP: ${{ vars.KRUSGRAPH_BACKUP }}
+          AZURE_BACKUP_CLIENT_ID: ${{ vars.AZURE_BACKUP_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          KRUSGRAPH_BACKUP_ACCOUNT: ${{ vars.KRUSGRAPH_BACKUP_ACCOUNT }}
+          KRUSGRAPH_BACKUP_CONTAINER: ${{ vars.KRUSGRAPH_BACKUP_CONTAINER }}
+          KRUSGRAPH_REGISTRATION_STORE: ${{ vars.KRUSGRAPH_REGISTRATION_STORE }}
+          KRUSGRAPH_BACKUP_CONFIG: ${{ vars.KRUSGRAPH_BACKUP_CONFIG }}
+          KRUSGRAPH_RESOURCE_GROUP: ${{ vars.KRUSGRAPH_RESOURCE_GROUP }}
+          KRUSGRAPH_APP: ${{ vars.KRUSGRAPH_APP }}
+        shell: bash
+        run: python3 tools/table_backup.py gate | tee -a "$GITHUB_STEP_SUMMARY"
+  backup:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, id-token: write }
+    env:
+      OUT: ${{ runner.temp }}/table-backup
+      ACCOUNT: ${{ needs.gate.outputs.account }}
+      CONTAINER: ${{ needs.gate.outputs.container }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ needs.gate.outputs.client_id }}
+          tenant-id: ${{ needs.gate.outputs.tenant_id }}
+          subscription-id: ${{ needs.gate.outputs.subscription_id }}
+      # The table addresses under the same names the container app has; the tool reads which names from the code.
+      - id: export
+        env:
+          KRUSGRAPH_REGISTRATION_STORE: ${{ vars.KRUSGRAPH_REGISTRATION_STORE }}
+          KRUSGRAPH_ENTITLEMENTS_TABLE: ${{ vars.KRUSGRAPH_ENTITLEMENTS_TABLE }}
+          KRUSGRAPH_MARKETPLACE_TABLE: ${{ vars.KRUSGRAPH_MARKETPLACE_TABLE }}
+        shell: bash
+        run: python3 tools/table_backup.py export --out "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      # deploy/krusgraph.json, rebuilt from the running app by the same code as `--from-azure`. Its printout holds the
+      # subscription and tenant ids, so it goes to /dev/null, not to this public log.
+      - id: config
+        if: needs.gate.outputs.config == 'true'
+        env:
+          APP: ${{ needs.gate.outputs.app }}
+          RG: ${{ needs.gate.outputs.resource_group }}
+        shell: bash
+        run: |
+          az extension add --name containerapp --upgrade --yes --only-show-errors
+          bash deploy/krusgraph.sh --from-azure --app "$APP" --resource-group "$RG" --config "$OUT/krusgraph.json" > /dev/null
+          echo "deploy/krusgraph.json copied." | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: upload
+        shell: bash
+        run: |
+          stamp=$(date -u +%Y-%m-%dT%H%M%SZ)
+          az storage blob upload-batch --auth-mode login --account-name "$ACCOUNT" --destination "$CONTAINER" \
+            --destination-path "krusgraph/$stamp" --source "$OUT" --only-show-errors --output none
+          echo "Uploaded to the backup container as krusgraph/$stamp." | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -rf "$OUT"

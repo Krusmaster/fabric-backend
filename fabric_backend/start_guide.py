@@ -312,6 +312,17 @@ def it_email() -> tuple[str, str]:
     return EMAIL_SUBJECT.format(p=p), body
 
 
+def _admin_steps_line() -> str:
+    """EN3: where every administrator's steps are (Entra, Fabric, capacity and workspace), while the page exists (it is
+    served with the Marketplace routes)."""
+    from . import pages
+    from .admin_steps import TRIAL_PATH
+    if not pages._marketplace_on():
+        return ""
+    return (f'<p>Every administrator\'s steps, by role (Entra, Fabric, capacity and workspace), with each setting\'s '
+            f'name and where to click: <a href="{TRIAL_PATH}">Administrator steps</a>.</p>')
+
+
 def it_box() -> str:
     from . import pages
     v = _v()
@@ -340,6 +351,7 @@ def it_box() -> str:
     Microsoft then returns to <a href="/consent/done">{dom}/consent/done</a>, which says whether the consent was
     granted and, if not, what to do next. The admin can revoke it at any time under Enterprise applications in Entra.
     <a href="/it">A page to send to your IT department</a>.</p>
+    {_admin_steps_line()}
     <h3>An e-mail to send to IT</h3>
     <p class="muted">Fill in the parts in brackets. Copying sends nothing.</p>
     <p class="cg-mail-label"><strong>Subject</strong></p>

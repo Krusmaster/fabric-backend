@@ -390,3 +390,27 @@ export function leftoverWords(x: Leftover): string {
   const plan = x.same_plan ? "built from this data product's plan" : `built from another plan (${x.plan_id})`;
   return `${itemTypeLabel(x.type)} ${x.name}: carries Krusgraph's plan marker, ${plan}, and no Krusgraph item lists it.`;
 }
+
+/** MLF: the schema shortcuts this data product reads (outputs.json's `shortcuts`, round MLB2), one row each, read-only.
+ * `from` is the source as workspace / lakehouse / schema (its ids when an older record has no names); `to` the schema it
+ * is in the product lakehouse. Nothing here reads Fabric: Verify what was built reads each one back. */
+export interface ShortcutRow {
+  key: string;
+  name: string;
+  from: string;
+  to: string;
+}
+
+export const SHORTCUTS_HEADING = "Shortcuts it reads";
+export const SHORTCUTS_WHY =
+  "Schema shortcuts Create the shortcuts made in the product lakehouse: the data stays in its source. Retire leaves them alone; Krusgraph never deletes a shortcut.";
+
+export function shortcutRows(outputs: OutputsDefinition): ShortcutRow[] {
+  return (outputs.shortcuts ?? []).map((s) => {
+    const t = s.target.oneLake;
+    const from = s.source
+      ? `${s.source.workspace} / ${s.source.lakehouse} / ${s.source.schema}`
+      : `workspace ${t.workspaceId} / item ${t.itemId} / ${t.path.replace(/^\/?Tables\//i, "")}`;
+    return { key: s.id, name: s.name, from, to: `schema ${s.name}` };
+  });
+}
