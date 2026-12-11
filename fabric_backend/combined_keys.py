@@ -33,6 +33,8 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 
+from .prefixed_names import in_schema
+
 SEPARATOR = "\x1f"
 SUFFIX = "_key"
 DEFAULT_LAYER = "silver"
@@ -91,7 +93,8 @@ def columns(plan, tables: list[str] | None = None) -> dict[str, list[Combined]]:
                     c.why.append(why)
                 return c
         taken = {c.name for c in plan.schema[table].columns} | {c.name for c in have}
-        c = Combined(table, column_name(parts, taken), list(parts), [why])
+        # TB3: the name is built from the parts' safe names (VBAK~VBELN -> VBELN), so no `~` reaches the combined column
+        c = Combined(table, column_name([in_schema(plan.schema, table, x) for x in parts], taken), list(parts), [why])
         have.append(c)
         return c
     for t in plan.schema:                                       # every composite key, in plan order

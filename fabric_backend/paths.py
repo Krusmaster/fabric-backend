@@ -7,6 +7,7 @@ from collections import deque
 
 from .dialects import TSQL, Dialect
 from .infer import Plan, Relationship, _ref_candidates, _norm, _stem, _words
+from .prefixed_names import in_schema
 
 
 def _edges(plan: Plan) -> dict[str, list[tuple[str, Relationship, bool]]]:
@@ -68,10 +69,11 @@ def sql_for(plan: Plan, start: str, path: list[tuple[Relationship, bool]], top: 
         joins.append(f"JOIN {dialect.table(schema, nxt)} AS {alias[nxt]} ON {on}")
     end = tables[-1]
     start_key = plan.keys.get(start, ([plan.schema[start].column_names[0]], ""))[0]
-    select = [f"t0.{qi(c)} AS {qi(f'{start}_{c}')}" for c in start_key]
+    safe = lambda t, c: in_schema(plan.schema, t, c)            # noqa: E731  TB3: VBAK~VBELN is output as VBELN
+    select = [f"t0.{qi(c)} AS {qi(f'{start}_{safe(start, c)}')}" for c in start_key]
     leave_out = leave_out or set()
     end_cols = [c for c in plan.schema[end].column_names if (end, c) not in leave_out] or plan.keys.get(end, ([], ""))[0]
-    select += [f"{alias[end]}.{qi(c)}" for c in end_cols]
+    select += [f"{alias[end]}.{qi(c)}" + (f" AS {qi(safe(end, c))}" if safe(end, c) != c else "") for c in end_cols]
     return dialect.select(", ".join(select), f"\nFROM {dialect.table(schema, start)} AS t0\n" + "\n".join(joins), top)
 
 

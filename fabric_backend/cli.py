@@ -477,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--format", choices=("csv", "parquet"), default="csv", help="mirror: the data file format (parquet needs pyarrow)")
     s.add_argument("--no-changes", action="store_true", help="mirror: no change files (by default KNA1 and VBAK get one)")
     s.add_argument("--schema-folder", help="mirror: put the tables in <name>.schema/ (a schema in the mirrored database)")
-    s.add_argument("--tilde-names", action="store_true", help="mirror, iceberg: columns as TABLE~FIELD (VBAK~VBELN); the SAP pack does not match them")
+    s.add_argument("--tilde-names", action="store_true", help="mirror, iceberg: columns as TABLE~FIELD (VBAK~VBELN); read as VBELN since round TB3")
     s.add_argument("--landing-zone", help="mirror: the landing zone URL from the mirrored database's Home page (a dry run unless --upload)")
     s.add_argument("--upload", action="store_true", help="mirror: send the files with your own OneLake token; never deletes or overwrites")
     s.add_argument("--workspace-id", help="iceberg: the workspace GUID")

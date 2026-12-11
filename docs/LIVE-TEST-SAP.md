@@ -117,13 +117,19 @@ Learn page and tested on local files and a fake upload (`tests/test_tb2_sap_land
    does not replicate; resume before the next run. Delete `sap_mirror_demo` and `sap_mirror_api` yourself when they are
    no longer needed: the loader and Krusgraph never delete an item.
 
-**`TABLE~FIELD` names, a known limitation.** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`).
-`fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too). The SAP pack does not
-recognise them: `sap_pack_draft` on such a mirror is expected to answer "no SAP tables recognised", and `plan_backend`
-finds no key (`tests/test_tb2_sap_landing.py` shows it on the same tables). Krusgraph does not strip `VBAK~` when it
-reads, by choice: the name would still reach every item it builds (views, the GraphQL schema, the semantic model,
-notebooks), and `~` is not allowed in a GraphQL name, so a safe fix is a rename in all of them, not one line in the pack's
-matcher. If you try it, use a second mirrored database (`sap_mirror_tilde`): `keyColumns` cannot be changed once set.
+**`TABLE~FIELD` names (round TB3).** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`; Theobald-style
+`PrefixedCode` names). `fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too).
+Since round TB3 Krusgraph reads a column as its field when the part before the tilde is the table's own SAP name
+(without case, after the usual prefix or suffix: `VBAK~VBELN` in `VBAK` or `sap_vbak`); keys, pack links and the name
+rules match on the field. A foreign `X~Y` (`KNA1~NAME1` in `VBAK`) is left as it is and listed under `prefixed_names`
+in `plan_backend` and `sap_pack_draft`. The source column is never renamed: every query reads `[VBAK~VBELN]` (backticks
+in Spark), and what Krusgraph builds names it `VBELN` (`VBAK_VBELN` when the table also has a `VBELN`): the GraphQL
+fields, the semantic model's columns (their `sourceColumn` stays `VBAK~VBELN`), the ontology's properties, the views'
+and gold views' columns and the combined key columns the silver notebook writes (`MANDT_VBELN_key`). The silver tables
+keep the source's column names. **Tried on our synthetic data only** (`tests/test_tb3_tilde_names.py`, and
+`tests/test_spark_notebooks.py` on a local Spark): the 17 tables with tilde names give the same keys, links and counts
+as with plain names. To try it in Fabric, use a second mirrored database (`sap_mirror_tilde`; `keyColumns` cannot be
+changed once set) and expect the answers of 0c.1 to 0c.6 with `VBAK~VBELN` where 0c says `VBELN`.
 
 ### 0d. The same tables as Iceberg tables in a lakehouse (round TB2)
 
@@ -156,6 +162,10 @@ answers with a fixed `dbo`; the shortcut route converts only "directly under the
 lakehouse", and Learn does not say whether a native table created through the catalog in a schema-enabled lakehouse is
 converted the same way. Use a lakehouse without schemas first; a schema-enabled one (`--namespace sap`) is a second,
 separate test.
+
+`--tilde-names` writes the Iceberg columns as `TABLE~FIELD` too. Krusgraph reads them as in 0c (round TB3), **tried
+only on our synthetic data**: nothing has run against Iceberg tables with such names in Fabric, and whether OneLake's
+Delta conversion keeps a `~` in a column name is Unverified; use a separate lakehouse for that test.
 
 ## 1. What the pack recognises
 

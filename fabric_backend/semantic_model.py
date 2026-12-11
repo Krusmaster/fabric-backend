@@ -716,6 +716,11 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     the model read the silver tables the pipeline writes (info["silver_schema"], else silver; on a lakehouse without
     schemas the prefixed tables), so a filter_rows reaches it after a run. Off, the output is exactly as before."""
     from . import combined_keys as _combined, graphs
+    from .prefixed_names import safe_plan
+    # TB3: a source column VBAK~VBELN is the model column VBELN; its sourceColumn stays VBAK~VBELN (source_of)
+    plan, source_of = safe_plan(plan)
+    if source_of:
+        whole_quantities = {(t, next((s for (tt, s), o in source_of.items() if tt == t and o == c), c)) for t, c in whole_quantities}
     original = plan
     plan, carried = _combined.carry(original, tables) if combined is not False else (original, {})
     layer = _combined.layer(info, carried)
@@ -870,8 +875,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 lines.append("\t\tisKey")
             if dt == "int64":
                 lines.append("\t\tformatString: 0")
-            lines += [f"\t\tlineageTag: {_tag(name, 'column', t.name, c.name)}", f"\t\tsourceLineageTag: {c.name}",
-                      f"\t\tsummarizeBy: {summarize}", f"\t\tsourceColumn: {c.name}", "",
+            src = source_of.get((t.name, c.name), c.name)
+            lines += [f"\t\tlineageTag: {_tag(name, 'column', t.name, c.name)}", f"\t\tsourceLineageTag: {src}",
+                      f"\t\tsummarizeBy: {summarize}", f"\t\tsourceColumn: {src}", "",
                       "\t\tannotation SummarizationSetBy = Automatic", ""]
         # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
         in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")

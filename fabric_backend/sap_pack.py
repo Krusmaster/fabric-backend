@@ -391,15 +391,21 @@ def initial_columns(source: str, source_cols: list[str], target: str, pack: str 
     The client column is left out. [] when the pack does not mark the relationship (or does not know the tables): then
     only NULL and blank count as no reference, and a value of zeros is a value that must find its row."""
     s, t = pack_table(source, pack), pack_table(target, pack)
-    if not s or not t or (s, tuple(_norm(c) for c in source_cols), t) not in _optional_links(pack):
+    from .prefixed_names import plain                # TB3: VBPA~KUNNR in VBPA is KUNNR
+    if not s or not t or (s, tuple(_norm(plain(source, c)) for c in source_cols), t) not in _optional_links(pack):
         return []
-    return [c for c in source_cols if c.upper() not in _BLANK_EXEMPT]
+    return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
 
 
 def blank_columns(source_cols: list[str]) -> list[str]:
     """AP2: the columns of a reference whose blank ('' or spaces, SAP's initial value) means no reference, as validate_plan
-    has counted SAP pack links since it began: every column but the client."""
-    return [c for c in source_cols if c.upper() not in _BLANK_EXEMPT]
+    has counted SAP pack links since it began: every column but the client (TB3: `VBAK~MANDT` is the client too)."""
+    return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
+
+
+def _field(column: str) -> str:
+    """TB3: the field of a TABLE~FIELD name (`VBAK~MANDT` -> MANDT), the name itself otherwise; for the client test only."""
+    return column.split("~", 1)[1] if column.count("~") == 1 else column
 
 
 @dataclass
@@ -456,6 +462,12 @@ def _cols(table) -> dict[str, str]:
         bc = _BC_SUFFIX.match(c)                     # bc2adls fields: `No-3` is No.
         for other in ((lookup.group(1),) if lookup else ()) + ((bc.group(1),) if bc else ()):
             out.setdefault(_norm(other), c)
+    if any("~" in c for c in table.column_names):  # round TB3: the table's own TABLE~FIELD is matched as FIELD (VBAK~VBELN
+        from .prefixed_names import own_field       # in VBAK); a foreign X~Y keeps its full name (prefixed_names)
+        for c in table.column_names:
+            f = own_field(table.name, c)
+            if f:
+                out.setdefault(_norm(f), c)
     return out
 
 
@@ -789,6 +801,10 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
                "mirror_rule": f"{MIRROR_RULE}: keys and descriptions the mirrored source declares win over the pack and the name rules; "
                               "see each table's key_rule and description_rule and each relationship's decided_by"} if mirror is not None else {}),
            "pack_manifest": pack_manifest.header("sap")}          # n77: id, version and review status of packs/sap/manifest.yaml
+    from .prefixed_names import report                     # TB3: TABLE~FIELD columns read as FIELD; foreign X~Y reported
+    tilde = report(plan.schema)
+    if tilde:
+        out["prefixed_names"] = tilde
     if export != "none":
         from . import exports
         if export == "krusgraph":

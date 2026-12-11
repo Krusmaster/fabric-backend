@@ -35,9 +35,9 @@ What the loader does and never does:
   one for VBAK (CHANGES: an update, an upsert, an insert and the delete of that insert). Applied in order the change
   files leave every key, relationship and amount of `sap_demo.EXPECTED` as it was (final_tables() shows the end state),
   so the counts of docs/LIVE-TEST-SAP.md part 0 hold after replication too.
-- `--tilde-names` writes the columns as `TABLE~FIELD` (`VBAK~VBELN`), a naming style some SAP extractions use. The SAP
-  pack does not recognise it (a known limitation, docs/LIVE-TEST-SAP.md part 0c); the loader writes it so that the
-  limitation can be seen in Fabric.
+- `--tilde-names` writes the columns as `TABLE~FIELD` (`VBAK~VBELN`), a naming style some SAP extractions use. Since
+  round TB3 Krusgraph reads the table's own TABLE~FIELD as FIELD (prefixed_names.py, docs/LIVE-TEST-SAP.md part 0c);
+  the loader writes it so that this can be tried in Fabric.
 - Upload: only with `upload=True` (`--upload`); without it the same plan is printed as a dry run. Every file is created
   with `If-None-Match: *`, so a file that is already there is never overwritten: the upload stops at the first one. It
   sends PUT and PATCH only, never DELETE, and never prints the token.
