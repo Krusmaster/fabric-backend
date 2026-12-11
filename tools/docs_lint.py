@@ -111,6 +111,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
 
     # --- env: variables named on purpose that the code does not read ---------------------------------------------
     ("env", "docs/CLIENT-REGISTRATION.md", r"KRUSGRAPH_DCR", "History: the line says the setting was removed."),
+    ("env", "docs/REVIEW-2026-12-04.md", r"KRUSGRAPH_DEMO_CAPACITY_TENANT",
+     "Review finding S2 proposes it as a fix (not built, the maintainer's decision); the line says 'a new setting'."),
     ("env", "docs/SCOPE-REVIEW.md", r"KRUSGRAPH_TOOLS",
      "A dated review's proposal ('would go'); it shipped as KRUSGRAPH_ADVANCED_TOOLS (SM4)."),
 

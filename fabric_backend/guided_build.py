@@ -362,11 +362,13 @@ def create_item(tokens, sid: str, run_id: str, kind: str, owner: str) -> dict:
     if not run or not isinstance(run_id, str) or run_id != run["id"]:
         return {"error": "This Create is not the one confirmed; nothing was written.", "kind": "stale",
                 "hint": "Run the dry run again and confirm the names."}
-    nxt = next((k for k in run["todo"] if k not in run["started"]), None)
+    with _LOCK:                                             # REV: two requests at once never both start the same item
+        nxt = next((k for k in run["todo"] if k not in run["started"]), None)
+        if kind == nxt:
+            run["started"][kind] = time.time()
     if kind != nxt:
         return {"error": "Not the next item of the confirmed list; nothing was written.", "kind": "bad_request",
                 "hint": "Create writes the items in the order the dry run showed, each once."}
-    run["started"][kind] = time.time()
     model = None
     basis = run.get("basis")
     names = (basis or {}).get("names")

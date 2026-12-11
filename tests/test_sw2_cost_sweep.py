@@ -200,6 +200,15 @@ def test_command_shapes_mask_every_literal():
     assert sw.command_shape(None) == "" and len(sw.command_shape("SELECT " + "x, " * 200)) == 201
 
 
+def test_command_shape_masks_a_literal_cut_off_by_the_command_limit():
+    # REV: Query Insights' command is read as LEFT(command, COMMAND_CHARS), so a literal can be cut before its closing
+    # quote; the rest of the statement after its opening quote is a value and is masked too
+    cut = ("SELECT * FROM dbo.customers WHERE name = 'Alpha AB Holding" )
+    assert sw.command_shape(cut) == "SELECT * FROM dbo.customers WHERE name = ?"
+    assert sw.command_shape("SELECT 1 WHERE a = 'x' AND b = N'Beta AB") == "SELECT ? WHERE a = ? AND b = ?"
+    assert "Alpha" not in sw.command_shape("SELECT 1\n WHERE a = 'it''s Alpha\n AB")
+
+
 # ------------------------------------------------------------------ the tool ---------------------------------------------
 
 @pytest.fixture()
