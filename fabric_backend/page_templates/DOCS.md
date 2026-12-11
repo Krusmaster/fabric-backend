@@ -3685,7 +3685,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one. Lakehouses apart can be
   brought together too: after a dry run you confirm, **Create the shortcuts** makes one schema shortcut per lakehouse in
   one lakehouse with schemas (never overwriting or deleting one) and plans them as one. It needs the OneLake permission
-  an administrator grants first; tested with a stand-in for Fabric, not yet run in Fabric.
+  an administrator grants first; tested with a stand-in for Fabric, not yet run in Fabric. Links between the ticked
+  schemas (an order in one, its customer in another) are now proposed by name and counted on the rows; Accept is offered
+  only where 95 % of the values are found and the key is unique, and only the links you accept are built. Tested on
+  synthetic tables, not yet run in Fabric.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
   when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
   (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.

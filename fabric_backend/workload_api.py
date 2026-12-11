@@ -850,7 +850,12 @@ def apply_review(plan, review: dict):
                          "because": f"the key of {r.target} was rejected"})
         else:
             keep.append(r)
-    return replace(plan, keys={t: v for t, v in plan.keys.items() if t not in no_key}, relationships=keep), left
+    out = replace(plan, keys={t: v for t, v in plan.keys.items() if t not in no_key}, relationships=keep)
+    if review.get("cross_links"):                                    # MLD: the links between schemas a person accepted
+        from . import cross_links as XL
+        live = [m for m in review["cross_links"] if isinstance(m, dict) and m.get("to", {}).get("table") not in no_key]
+        out = XL.relationships(out, live)[0]
+    return out, left
 
 
 def _counts(rv: dict) -> dict:
@@ -1028,7 +1033,8 @@ def run_review(req: dict) -> dict:
     from . import server as S, review as R
     prev = R.read(req["previous"]) if req["previous"] else None
     match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
-    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps]}
+    link_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("xlink:")]    # MLD: cross_links.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
     s, execute = _connect(req)
@@ -1041,7 +1047,10 @@ def run_review(req: dict) -> dict:
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]},
                  decisions=req["decisions"], previous=prev)
     with_matches(rv, (prev or {}).get("matches"), match_taps)
+    with_links(rv, (prev or {}).get("cross_links"), link_taps)
     out = _with_source(_answer(rv), p, execute)
+    if rv.get("cross_links"):
+        out["cross_links"] = link_view(rv)
     out["suggested_products"] = _suggested(p, rv)                  # n222
     if req.get("since_last"):                                       # CS1: what changed since the saved review.json
         out["since_last"] = _since_last(prev, rv, counted=False)
@@ -1195,6 +1204,66 @@ def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
     return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold"}
 
 
+# ------------------------------------------------------------------ MLD: links between the schemas of one plan ------
+# On a plan of several schemas, Check also counts the cross_links.py candidates (X2 by name and key, X3 once counted:
+# the inclusion of the values in the target key and whether that key is unique), one statement each on the same
+# connection, within what is left of max_items (at most cross_links.MAX_COUNTED). The review file keeps them as
+# `cross_links`, beside `items` and `matches`. A tap (`xlink:...`) is applied by cross_links.decide, which refuses Accept
+# for a link that does not hold; apply_review adds the accepted ones to the plan every build reads, as rule X3.
+
+def count_links(p, execute, budget: int) -> dict | None:
+    """cross_links.count on a plan of several schemas with at least one candidate; None otherwise."""
+    from . import cross_links as XL, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema):
+        return None
+    r = XL.count(p, execute, of(execute), limit=max(0, min(XL.MAX_COUNTED, budget)))
+    if not r["candidates"] and not r["not_same_type"]:
+        return None
+    return {"cards": [XL.card(c) for c in r["candidates"]], "not_same_type": [XL.card(c) for c in r["not_same_type"]],
+            "summary": XL.summary(r), "queries": r["queries"]}
+
+
+def with_links(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `cross_links`: fresh counts merged with the earlier decisions, or the previous file's carried;
+    then the person's taps. A tap with no counted link says Check comes first."""
+    from . import cross_links as XL
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = XL.merge(fresh["cards"] if fresh else old, old)
+    if taps and not items:
+        raise BadRequest("there are no counted links between schemas to decide on yet: run Check against the rows first")
+    try:
+        items = XL.decide(items, taps) if taps else items
+    except XL.LinkDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        rv["cross_links"] = items
+    return rv
+
+
+def link_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each link's card and decision, and what is accepted."""
+    from . import cross_links as XL
+    items = rv.get("cross_links") or []
+    return {"summary": summary, "wording": XL.WORDING, "items": items,
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"],
+            "accepted": [m["id"] for m in XL.accepted(items)]}
+
+
+def links_dry_run(rv: dict) -> dict | None:
+    """MLD: the build's word on the links between schemas, from the review file's accepted links only; None without."""
+    from . import cross_links as XL, multi_schema
+    if not rv.get("cross_links"):
+        return None
+    acc = XL.accepted(rv["cross_links"])
+    names = [f"{multi_schema.flat(m['from']['table'])}.{m['from']['column']} -> {multi_schema.flat(m['to']['table'])}" for m in acc]
+    if not acc:
+        return {"built": [], "line": "No link between schemas is accepted: none is built."}
+    return {"built": [m["id"] for m in acc], "links": names,
+            "line": (f"{len(acc)} accepted {'link' if len(acc) == 1 else 'links'} between schemas built as rule X3: the "
+                     "semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL.")}
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1210,15 +1279,20 @@ def run_check(req: dict) -> dict:
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
+        counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
     finally:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]}, previous=prev,
                  checks=checks, checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     if counted_matches is not None:
         with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
+    if counted_links is not None:
+        with_links(rv, prev.get("cross_links"), [], fresh=counted_links)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
     if counted_matches is not None:
         out["matches"] = match_view(rv, counted_matches["summary"])
+    if counted_links is not None:
+        out["cross_links"] = link_view(rv, counted_links["summary"])
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
@@ -2530,6 +2604,8 @@ def _run_graphql(req: dict) -> dict:
                                                  False, req["dry_run"], token_provider=lambda: S.auth.fabric(None)))
     out["output"] = "graphql"
     out["left_out_by_review"] = left_out
+    if (xl := links_dry_run(rv)) is not None:                      # MLD
+        out["cross_links"] = xl
     if _schema_used(req):
         out["schema_used"] = _schema_used(req)
     totals = check_totals(rv)                        # n173: the review's own check, so the dry run says what passed
@@ -3753,6 +3829,9 @@ def run_build_many(req: dict) -> dict:
         shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # MLC: the shared customer, from accepted matches only
         if shared is not None:
             out["shared_customer"] = shared
+        xl = links_dry_run(rv)                                     # MLD: the accepted links between schemas
+        if xl is not None:
+            out["cross_links"] = xl
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):

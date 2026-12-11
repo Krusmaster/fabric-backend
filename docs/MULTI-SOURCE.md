@@ -1,7 +1,10 @@
 # A graph over several sources in one workspace: design note
 
-Status: design only, nothing implemented (see *What the code does today*). A plan covers one schema of one source item; `lineage` (added with
-this note) reads which objects build on that source. This note is about the next step: relationships *between*
+Status: X2 and X3 are built for a plan over several schemas of one item (round MLD, 11 December 2026; see *What MLD
+built* at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse.
+X0, X1 and links across items that share no SQL endpoint are still design only. Not run in Fabric. The rest of this
+note is the design as written on 26 October 2026 (see *What the code does today*). A plan covers one schema of one
+source item; `lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships *between*
 lakehouses, warehouses and SQL databases in the same workspace, how they would be derived, labelled and validated.
 
 ## What the code does today (checked 26 October 2026, round n12)
@@ -78,3 +81,33 @@ Do not build the general case now. Two narrow steps give most of the value: (1) 
 (done with this change, read-only), (2) X0 from semantic models and APIs that already relate tables across items,
 surfaced in `analyze_schema` as "related in model M" without any inference. X2/X3 only if a user asks for a join
 across items that neither a model nor an API already has.
+
+## What MLD built (11 December 2026)
+
+Rules X2 and X3 for a plan over several schemas of one item (`sales+crm`), in `fabric_backend/cross_links.py`, as
+designed above with these choices:
+
+- **Across schemas, not items.** Both schemas are in one item (or, after MLB2, shortcuts in one product lakehouse), so
+  every count is one statement on the one SQL endpoint with two-part names. Three-part names across items and the
+  two-list comparison for items on different hosts are not built.
+- **X2** proposes a column of schema A whose name matches the single key of a table in schema B as R1 does inside a
+  schema (`<table>_id`, singular forms, the suffixes) or as R2 does (the key's own name, not `id`), and the SAP pack's
+  plain key links between tables that landed in two schemas (VBAP.MATNR -> MARA.MATNR with SD and MM apart), of the
+  same type family. A column that is its table's own key, already linked or left ambiguous inside its schema is not
+  proposed. R3/R4 shapes are never used across schemas, as above.
+- **X3** counts each candidate in one statement (the source's rows, filled rows and distinct values; how many of the
+  values and the rows find the target key; the target's rows, distinct keys and keys on more than one row), at most 20
+  per check within what is left of `max_items`. A blank text value (SAP's initial value) counts as empty, as in
+  `validate_plan`.
+- **The offer.** Accept is offered at 95 % or more of the distinct values and of the filled rows found, a unique target
+  key and at least two distinct values (one for a pack link, whose evidence is SAP's documentation). Below that it is a
+  finding with its counts. A column that holds in two schemas' tables is offered in neither. Why 95 % and not 100 %:
+  two schemas come from two loads, and rows added between them leave a few values unfound on a true link; they show as
+  blank in a model and are counted on the card. A key on two rows is never offered: a join on it repeats rows.
+- **Nothing by a rule.** A person accepts, in the editor's Decide (MLC's cards) or in the chat by passing the
+  candidate's `confirmed` entry; only accepted links whose offer still holds are built, as rule X3, with the
+  certainty 0.9 above. Measured on synthetic fixtures (`tests/fixtures/cross_schema.py`): the shop split over five
+  schemas, 5 of 5 true links offered and 0 of 4 planted false ones; the 45-table SAP demo split into SD, MM and FI,
+  20 of 20 of the pack's links across the split proposed and 19 offered (the 20th has no value in the demo rows); the
+  fixtures of MLA, MLB and MLC, no candidate. Not run in Fabric.
+
