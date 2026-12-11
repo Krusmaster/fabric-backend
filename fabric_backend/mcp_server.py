@@ -439,6 +439,10 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
             out["confirmed_without_match"] = warned
         if (decided := _graphs.r3_targets(p, full)):            # E5 (XB1): several R3 targets, the counts decide
             out["r3_targets"] = {"rule": _graphs.R3_TARGETS_RULE, "groups": decided}
+        from . import sap_flow as _sap_flow                            # SR3: the SAP process flow, F1 to F8, counted
+        if not resume_from and _sap_flow.applies(p):
+            flow = _sap_flow.check(p, execute)
+            out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
         return json.dumps(out, indent=2, default=str)
 
 

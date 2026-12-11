@@ -73,7 +73,7 @@ def test_the_sap_page_gives_every_layer_a_status(site):
     status = {l.split(".")[0]: _plain(re.findall(r"<td>(.*?)</td>", r, flags=re.S)[3]) for l, r in zip(layers, rows)}
     assert status["2"] == "Designed, not built"                 # SR2 built layer 1's keys and foreign keys
     assert status["1"].startswith("Keys and foreign keys built, tested on synthetic data") and "designed, not built" in status["1"]
-    assert status["4"].startswith("Built, tested on synthetic data") and "designed, not built" in status["4"]
+    assert status["4"].startswith("Built, tested on synthetic data") and "flow from step to step included" in status["4"]   # SR3
     assert "does not read code" in status["5"] and "does not parse BW" in status["6"]
 
 

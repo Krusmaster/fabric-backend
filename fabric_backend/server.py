@@ -1787,6 +1787,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
+        from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
+        flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -1822,6 +1824,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     from . import csn_onelake as _csn_onelake
     if (csn_digest := _csn_onelake.digest(p)):                         # CSN2: the CSN's keys and links, and their files
         out["csn"] = csn_digest
+    if flow:                                                            # SR3: only on a plan with VBAP and VBFA
+        out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
     if sql_sums:
         out["sql_sums"] = sums
     if fixes:
@@ -4810,6 +4814,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
     out = {"summary": p.summary().splitlines()[0] + f"; {len(spec['views'])} materialized lake view(s) in {spec['gold_schema']} over the "
                       f"silver tables in {spec['silver_schema']} of {spec.get('silver_lakehouse') or info['item_name']}"
                       + (f", written to {info['item_name']}" if spec.get("silver_lakehouse") else "")
+                      + (f", and the SAP process flow view {spec['sap_flow']['name']} (one row per order item)" if spec.get("sap_flow") else "")
                       + "; source and silver tables are only read",
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6

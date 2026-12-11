@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import csv
 import json
+from decimal import Decimal
 from pathlib import Path
 
 from . import notebook as _nb
@@ -344,7 +345,23 @@ _SAP_KEYS = {"T001": ["MANDT", "BUKRS"], "TVKO": ["MANDT", "VKORG"], "KNA1": ["M
              "VBRK": ["MANDT", "VBELN"], "VBRP": ["MANDT", "VBELN", "POSNR"],
              "VBFA": ["MANDT", "VBELV", "POSNV", "VBELN", "POSNN", "VBTYP_N"], "VBPA": ["MANDT", "VBELN", "POSNR", "PARVW"],
              "KNVK": ["MANDT", "PARNR"], "ADRC": ["CLIENT", "ADDRNUMBER", "DATE_FROM", "NATION"],
-             "ADR6": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], Z_TABLE: ["MANDT", "VBELN"]}
+             "ADR6": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], Z_TABLE: ["MANDT", "VBELN"],
+             "BKPF": ["MANDT", "BUKRS", "BELNR", "GJAHR"]}
+
+# Round SR3: the process flow (fabric_backend/sap_flow.py, rules F1 to F8). VBFA gets the delivery-to-invoice rows the
+# plain demo leaves out, VBRK the accounting document it was posted to (BELNR, GJAHR) and BKPF one row per posted
+# invoice. Planted, each found by flow_planted():
+FLOW_PLANTED = {
+    "only_in_references": "the first invoice item's delivery item has no delivery-to-invoice row in VBFA; VBRP.VGBEL says it was invoiced",
+    "only_in_flow": "one delivery item (LIPS) whose VGBEL/VGPOS are blank; VBFA still records its order item",
+    "partial_delivery": "one order item delivered with one unit less than ordered (LIPS.LFIMG and VBFA.RFMNG)",
+    "unit_differs": "one order item whose sales unit (VBAP.VRKME) differs from its delivery's (LIPS.VRKME)",
+    "unknown_category": "one VBFA row with a document category (VBTYP_N) that is not in the SAP pack's lists",
+    "credit_memo": "one credit memo (VBTYP_N 'O') after an invoice, with its VBRK, VBRP and BKPF rows",
+    "not_posted": "the last invoice by billing date has no accounting document (VBRK.BELNR blank)",
+}
+FLOW_UNKNOWN_CATEGORY = "Y"
+FLOW_CREDIT = "0095000001"
 
 
 def rules_tables(seed: int = SEED) -> dict[str, tuple[list[str], list[str], list[tuple]]]:
@@ -382,8 +399,69 @@ def rules_tables(seed: int = SEED) -> dict[str, tuple[list[str], list[str], list
     # the Z table: an extension row for every tenth order of client 100
     z = [("100", r[1], str(1 + i % 3), ("WEB", "SHOP", "EDI")[i % 3]) for i, r in enumerate(t["VBAK"][2][:600:10])]
     t[Z_TABLE] = (list(Z_COLUMNS), ["string"] * len(Z_COLUMNS), z)
+    _flow(t)
     t.update(_dictionary(t))
     return t
+
+
+def _flow(t: dict) -> None:
+    """Round SR3: the delivery-to-invoice rows of VBFA, the accounting documents, and the gaps of FLOW_PLANTED."""
+    def col(name, c):
+        return t[name][0].index(c)
+
+    def put(name, rows):
+        c, k, _ = t[name]
+        t[name] = (c, k, rows)
+    vbrp, lips, vbfa, vbap = list(t["VBRP"][2]), list(t["LIPS"][2]), list(t["VBFA"][2]), list(t["VBAP"][2])
+    # VBFA: delivery item -> invoice item for every delivery-related invoice item, except the first (planted)
+    vg, vp, fk = col("VBRP", "VGBEL"), col("VBRP", "VGPOS"), col("VBRP", "FKIMG")
+    for i, r in enumerate(r for r in vbrp if r[0] == "100" and r[vg]):
+        if i == 0:
+            continue                                                          # planted: only in the reference fields
+        vbfa.append(("100", r[vg], r[vp], r[1], r[2], "M", "J", r[fk]))
+    # planted: a delivery item without its reference fields (the 6th), still in the flow
+    lv, lp, lq = col("LIPS", "VGBEL"), col("LIPS", "VGPOS"), col("LIPS", "LFIMG")
+    blank = 5
+    lips[blank] = lips[blank][:lv] + ("", "") + lips[blank][lp + 1:]
+    # planted: a partial delivery (the first delivery item with at least two units, after the one above)
+    part = next(i for i, r in enumerate(lips) if i > blank and r[lq] >= 2)
+    order, pos = lips[part][lv], lips[part][lp]
+    less = lips[part][lq] - 1
+    lips[part] = lips[part][:lq] + (less,) + lips[part][lq + 1:]
+    vbfa = [r[:7] + (less,) if (r[1], r[2], r[3], r[4], r[5]) == (order, pos, lips[part][1], lips[part][2], "J") else r
+            for r in vbfa]
+    # planted: an order item whose sales unit differs from its delivery's (the next delivered item of another order)
+    other = next(r for i, r in enumerate(lips) if i > part and r[lv] and r[lv] != order)
+    ku = col("VBAP", "VRKME")
+    vbap = [r[:ku] + ("KAR",) + r[ku + 1:] if (r[0], r[1], r[2]) == ("100", other[lv], other[lp]) else r for r in vbap]
+    # planted: a document category no list knows, after the first order item
+    first = vbap[0]
+    vbfa.append(("100", first[1], first[2], "0070000001", "000010", FLOW_UNKNOWN_CATEGORY, "C", Decimal(1)))
+    # VBRK: the accounting document of each invoice, BKPF one row per posted invoice; the last by date not posted
+    vbrk_c = t["VBRK"][0]
+    bu, fd = vbrk_c.index("BUKRS"), vbrk_c.index("FKDAT")
+    vbrk = list(t["VBRK"][2])
+    # planted: a credit memo after the first invoice's first item, with its billing rows
+    inv = next(r for r in vbrp if r[0] == "100" and r[vg])
+    head = next(r for r in vbrk if r[1] == inv[1])
+    vbrk.append(head[:1] + (FLOW_CREDIT, "G2") + head[3:])
+    vbrp.append(inv[:1] + (FLOW_CREDIT, "000010") + inv[3:vg] + ("", "") + inv[vp + 1:])
+    vbfa.append(("100", inv[1], inv[2], FLOW_CREDIT, "000010", "O", "M", inv[fk]))
+    last = max(range(len(vbrk)), key=lambda i: (vbrk[i][fd], vbrk[i][1]) if vbrk[i][1] != FLOW_CREDIT else ("", ""))
+    with_doc, bkpf = [], []
+    for i, r in enumerate(vbrk):
+        if i == last:
+            with_doc.append(r + ("", ""))
+            continue
+        belnr, gjahr = f"{9000000000 + i + 1:010d}", r[fd][:4]
+        with_doc.append(r + (belnr, gjahr))
+        bkpf.append((r[0], r[bu], belnr, gjahr, "VBRK", r[1]))
+    t["VBRK"] = (vbrk_c + ["BELNR", "GJAHR"], t["VBRK"][1] + ["string", "string"], with_doc)
+    t["BKPF"] = (["MANDT", "BUKRS", "BELNR", "GJAHR", "AWTYP", "AWKEY"], ["string"] * 6, bkpf)
+    put("VBRP", vbrp)
+    put("LIPS", lips)
+    put("VBFA", vbfa)
+    put("VBAP", vbap)
 
 
 def _dictionary(t: dict) -> dict:
@@ -433,6 +511,62 @@ def rules_planted(seed: int = SEED) -> dict:
         "z_key": list(_SAP_KEYS[Z_TABLE]),
         **{k: v for k, v in RULES_PLANTED.items() if k in ("not_in_dictionary", "not_landed", "include_row", "inactive")},
     }
+
+
+def flow_planted(seed: int = SEED) -> dict:
+    """The facit of the flow rules (round SR3), worked out in Python from the rows, not by sap_flow's SQL: per client the
+    order items with a delivery (F1), the delivery items with an invoice (F2), the invoices with an accounting document
+    (F3), the pairs only in the flow or only in the reference fields (F4), the quantities (F5), the unknown category
+    (F7) and the credits (F8). Categories: order C, delivery J, invoice M, credit O (the only ones the demo writes)."""
+    t = rules_tables(seed)
+    flow = t["VBFA"][2]
+    step = lambda v, n: {(r[0], r[1], r[2]) for r in flow if r[6] == v and r[5] == n}          # noqa: E731
+    delivered, invoiced = step("C", "J"), step("J", "M")
+    vbap, lips = t["VBAP"][2], t["LIPS"][2]
+
+    def stair(rows, with_next):
+        per = {}
+        for r in rows:
+            c = per.setdefault(r[0], {"rows": 0, "with_next": 0})
+            c["rows"] += 1
+            c["with_next"] += (r[0], r[1], r[2]) in with_next
+        return per
+    vbrk_c = t["VBRK"][0]
+    bel = vbrk_c.index("BELNR")
+    credit_docs = {(r[0], r[3]) for r in flow if r[5] == "O"}
+    bkpf = {(r[0], r[1], r[2], r[3]) for r in t["BKPF"][2]}
+    bu, gj = vbrk_c.index("BUKRS"), vbrk_c.index("GJAHR")
+    invoices = [r for r in t["VBRK"][2] if (r[0], r[1]) not in credit_docs]
+    posted = {(r[0], r[1], "") for r in invoices if r[bel] and (r[0], r[bu], r[bel], r[gj]) in bkpf}
+    l_pairs = {(r[0], r[4], r[5], r[1], r[2]) for r in lips if r[4]}
+    f_pairs = {(r[0], r[1], r[2], r[3], r[4]) for r in flow if r[6] == "C" and r[5] == "J"}
+    vbrp = t["VBRP"][2]
+    credit_items = {(r[0], r[3]) for r in flow if r[5] == "O"}
+    p_pairs = {(r[0], r[6], r[7], r[1], r[2]) for r in vbrp if r[6] and (r[0], r[1]) not in credit_items}
+    i_pairs = {(r[0], r[1], r[2], r[3], r[4]) for r in flow if r[6] == "J" and r[5] == "M"}
+    qty, unit = {}, {}
+    lips_unit = {(r[0], r[1], r[2]): r[7] for r in lips}
+    for r in flow:
+        if r[6] == "C" and r[5] == "J":
+            k = (r[0], r[1], r[2])
+            qty[k] = qty.get(k, 0) + r[7]
+            unit.setdefault(k, set()).add(lips_unit.get((r[0], r[3], r[4])))
+    kw, vr = t["VBAP"][0].index("KWMENG"), t["VBAP"][0].index("VRKME")
+    f5 = {"partly": 0, "fully": 0, "over": 0, "not_counted_unit_differs": 0}
+    for r in vbap:
+        k = (r[0], r[1], r[2])
+        if k not in qty:
+            continue
+        if unit[k] != {r[vr]}:
+            f5["not_counted_unit_differs"] += 1
+        else:
+            f5["partly" if qty[k] < r[kw] else "fully" if qty[k] == r[kw] else "over"] += 1
+    return {"F1": stair(vbap, delivered), "F2": stair(lips, invoiced),
+            "F3": stair([(r[0], r[1], "") for r in invoices], posted),
+            "F4": {"delivery": {"only_in_flow": len(f_pairs - l_pairs), "only_in_reference_fields": len(l_pairs - f_pairs)},
+                   "invoice": {"only_in_flow": len(i_pairs - p_pairs), "only_in_reference_fields": len(p_pairs - i_pairs)}},
+            "F5": f5, "F7": {FLOW_UNKNOWN_CATEGORY: sum(1 for r in flow if r[5] == FLOW_UNKNOWN_CATEGORY)},
+            "F8": {"O": sum(1 for r in flow if r[5] == "O")}, "planted": dict(FLOW_PLANTED)}
 
 
 def rules_sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: dict | None = None):

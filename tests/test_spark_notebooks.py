@@ -650,6 +650,31 @@ def test_wb1_sap_gold_keeps_one_row_per_silver_row_in_pyspark(tmp_path):
         spark.stop()
 
 
+def test_sr3_sap_flow_view_runs_in_pyspark_with_one_row_per_order_item(tmp_path):
+    """SR3: the gold view of the SAP process flow (gold.spec's sap_flow, sap_flow.view) runs as a Spark SELECT over the
+    silver tables of the synthetic SAP demo, on both CI lines, with one row per order item (VBAP) and 0/1 flags."""
+    pytest.importorskip("pyspark")
+    from fabric_backend import gold, sap_demo
+    spark = _spark(tmp_path, "krusgraph-sr3-sap-flow")
+    try:
+        spark.sql("CREATE SCHEMA IF NOT EXISTS sap")
+        spark.catalog.setCurrentDatabase("sap")
+        exec(compile(sap_demo.notebook_inline().replace('.format("delta")', '.format("parquet")'), "load_sap_demo.py", "exec"),
+             {"spark": spark})
+        spark.catalog.setCurrentDatabase("default")
+        p = plan(sap_demo.sqlite()[0])
+        info = dict(INFO, item_name="demo_lh", schema="sap")
+        s = silver.spec(p, info, silver_schema="sap_silver")
+        _run_cells(spark, silver.cells(s), 'TABLE_FORMAT = "parquet"')
+        g = gold.spec(p, info, silver_schema="sap_silver", gold_schema="sap_gold")
+        rows = spark.sql(g["sap_flow"]["select"]).collect()
+        assert len(rows) == spark.table("sap_silver.sap_vbap").count() > 0
+        assert len({(r["MANDT"], r["VBELN"], r["POSNR"]) for r in rows}) == len(rows)
+        assert all(r["has_delivery"] in (0, 1) and r["has_invoice"] in (0, 1) for r in rows)
+    finally:
+        spark.stop()
+
+
 def test_lfd3_the_change_lists_filter_runs_in_pyspark_as_simulated_and_gold_carries_the_region(tmp_path):
     """LFD3: scenario A on shop_lfd. The silver notebook with filter_rows (test customers, with a cascade) leaves LFD1's
     numbers in silver, agrees with silver.simulate table by table and in the quarantine, and leaves the source as it was;
