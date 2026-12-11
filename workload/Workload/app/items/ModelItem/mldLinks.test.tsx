@@ -99,6 +99,24 @@ describe("MLD: Decide's cards and the dry run", () => {
     expect(buttons(HOLDS)).toContain("Undo");
   });
 
+  it("MLE: a weaker-name link (X4) is shown with its rule; Accept only where it holds", () => {
+    const weak: LinkItem = { ...link("xlink:sales.invoices.kund_nr>crm.customers", "accept", "sales.invoices.kund_nr",
+      "crm.customers.customer_id", "10 of 10 distinct sales.invoices.kund_nr values found in crm.customers (100 %), unique key. Accept is offered."),
+      rule: "X4", rule_name: "weaker name, counted", shape: "R4" };
+    const few: LinkItem = { ...link("xlink:sales.tickets.ticket_status_id>ops.status", "finding", "sales.tickets.ticket_status_id",
+      "ops.status.status_id", "4 of 4 distinct sales.tickets.ticket_status_id values found in ops.status (100 %), unique key. A finding, not a link."),
+      rule: "X4", rule_name: "weaker name, counted", shape: "R4" };
+    let r: ReviewFile = { ...review(), cross_links: [weak, few] };
+    const render = () => act(() => root.render(<LinkCards review={r} onDecide={(id, s) => { r = decideLink(r, id, s); render(); }} />));
+    render();
+    const card = (id: string) => el.querySelector(`[data-mld-link="${id}"]`)!;
+    expect(card(weak.id).textContent).toContain("sales.invoices → crm.customers (X4)");
+    expect(Array.from(card(weak.id).querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Accept the link", "Leave it out"]);
+    expect(Array.from(card(few.id).querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Leave it out"]);
+    expect(decideLink(r, few.id, "accepted")).toEqual(r);
+    expect(LINK_WORDING).toContain("A weaker name also needs 10 or more values.");
+  });
+
   it("the dry run names the accepted links Create builds", () => {
     const html = renderToStaticMarkup(<CrossLinksLine links={{ built: [HOLDS], links: ["sales_orders.customer_id -> crm_customers"],
       line: "1 accepted link between schemas built as rule X3: the semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL." }} />);

@@ -350,7 +350,11 @@ _CLIENT = ("MANDT", "RCLNT")
 # MLD: the rule of a link between two schemas a person accepted (cross_links.py, docs/MULTI-SOURCE.md). Not in RULES, as
 # PACK_RULES: the rule tables a plan renders stay as they were; the texts that name a link's rule look it up here too.
 CROSS_RULES = {"X3": "a link between two schemas accepted in the review, its values counted in the target's key (95 % or more "
-                     "found, the key unique)"}
+                     "found, the key unique)",
+               # MLE: the same, found by a weaker name (the R3, R4 or R5 shape across two schemas) and held to 10 or more values
+               "X4": "a link between two schemas by a weaker name (a synonym, a role, an abbreviation, a code word or a composite "
+                     "key), accepted in the review, its values counted in the target's key (95 % or more found, 10 or more "
+                     "values, the key unique)"}
 
 
 def rule_label(rule: str, pack=None) -> str:

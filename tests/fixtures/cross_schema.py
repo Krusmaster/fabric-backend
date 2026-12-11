@@ -5,8 +5,9 @@ Two lakehouses, each one SQLite file per schema ATTACHed under the schema's name
 tests/fixtures/same_name_schemas.py), so `[sales].[orders]` is a two-part name and one statement reads two schemas:
 
 **`shop_lh`, schemas `sales+crm+catalog+legacy+ops`.** The synthetic shop of fabric_backend/seed.py split over three
-schemas (sales: orders, order_items, audit_log; crm: customers, addresses; catalog: products, categories), so the links
-the engine makes when the shop is one schema and that now cross two schemas are the truth, plus planted tables:
+schemas (sales: orders, order_items, audit_log; crm: customers, addresses; catalog: products, categories, with 30
+products since round MLE), so the links the engine makes when the shop is one schema and that now cross two schemas are
+the truth, plus planted tables:
 
 | Planted | What | Truth |
 |---|---|---|
@@ -17,8 +18,16 @@ the engine makes when the shop is one schema and that now cross two schemas are 
 | ops.suppliers, sales.returns.supplier_id | the suppliers' key is on two rows for three suppliers | not acceptable: a key that is not unique |
 | crm.campaigns, sales.leads.campaign_id | campaigns 1-50; the leads hold 41-100 | not a link (17 % found) |
 | ops.regions (text key), crm.addresses.region_id (a number) | the same name, another type | never compared |
-| sales.returns.prod_id | an abbreviation of products (an R4 shape) | a link the rules do not propose across schemas, by design |
-| sales.orders.ship_to_id | the seed's role name for an address (no name rule links it in one schema either) | a link not proposed, by design |
+| sales.returns.prod_id | an abbreviation of products (an R4 shape), 12 values | a link: rule X4 since round MLE (MLD missed it by design) |
+| sales.orders.ship_to_id | the seed's role name for an address (an R5 role shape), 15 values | a link: rule X4 since round MLE |
+| MLE: sales.invoices.kund_nr | a Swedish name for the customer (the synonym table), 10 values | a link to crm.customers (X4); not to legacy.customers (0 %) |
+| MLE: ops.stock (declared key werks+product_id), sales.shipments.werks+product_id | every column of a composite key (R3 shape) | a link (X4); shipments.product_id and stock.product_id are links by name too |
+| MLE: ops.sources (declared key `code`), sales.tickets.code | a bare `code` (a priority A-D) named like the key | not a link: X2 never matches a bare generic name |
+| MLE: ops.status, sales.tickets.ticket_status_id | a status 1-4 against states 1-5 (R4 role shape), all found | not a link: 4 values, X4 needs 10 |
+| MLE: sales.leads.lead_source_code | letters A-D against sources A-F (R4/R5 shape), all found | not a link: 4 values |
+| MLE: crm.employees, ops.employees, sales.leads.emp_id | an abbreviation both employee tables answer to, both hold | not offered: two tables answer |
+| MLE: ops.capacity (declared key year+week), sales.leads.year+week | a composite of generic words (R3 shape), all found | not a link: never proposed |
+| MLE: sales.leads.cat_id | the synonym `cat` -> category, values 50-59 against categories 1-3 | not a link (0 % found) |
 
 **`sap_lh`, schemas `sd+mm+fi`.** fabric_backend/sap_demo.py's 45 synthetic SAP tables split by area (sales and
 distribution, materials management with purchasing, finance with the masters). The truth is the SAP pack's plain key
@@ -63,11 +72,30 @@ SHOP_TRUE = {("sales.orders", ("customer_id",), "crm.customers"),
              ("sales.order_items", ("product_id",), "catalog.products"),
              ("sales.audit_log", ("customer_id",), "crm.customers"),
              ("sales.tickets", ("contact_id",), "crm.contacts"),
-             ("sales.shipments", ("werks",), "ops.plants")}
-SHOP_BY_DESIGN = {("sales.returns", ("prod_id",), "catalog.products"): "an abbreviation (R4 shape): not used across schemas",
-                  ("sales.orders", ("ship_to_id",), "crm.addresses"): "a role name (R4/R6 shape): not used across schemas"}
+             ("sales.shipments", ("werks",), "ops.plants"),
+             ("sales.shipments", ("product_id",), "catalog.products"),       # MLE's planted stock brings two more by name
+             ("ops.stock", ("product_id",), "catalog.products")}
+# MLE: true links whose column name does not resemble the target by R1/R2 (rule X4: the R3, R4 and R5 shapes, counted)
+SHOP_WEAK_TRUE = {("sales.returns", ("prod_id",), "catalog.products"),               # R4: an abbreviation (prod -> product)
+                  ("sales.orders", ("ship_to_id",), "crm.addresses"),                # R5: a role name (ship to -> an address)
+                  ("sales.invoices", ("kund_nr",), "crm.customers"),                 # R4: the synonym table (kund -> customer)
+                  ("sales.shipments", ("werks", "product_id"), "ops.stock")}         # R3: every column of a composite key
+SHOP_ALL_TRUE = SHOP_TRUE | SHOP_WEAK_TRUE
+SHOP_BY_DESIGN: dict = {}            # MLD's two misses by design (prod_id, ship_to_id) are rule X4's since round MLE
 SHOP_FALSE = {("sales.orders", ("customer_id",), "legacy.customers"), ("sales.returns", ("warehouse_id",), "ops.warehouses"),
               ("sales.returns", ("supplier_id",), "ops.suppliers"), ("sales.leads", ("campaign_id",), "crm.campaigns")}
+# MLE: planted look-alikes of the R1/R2 and R3/R4/R5 shapes that must never be offered for Accept
+SHOP_WEAK_FALSE = {
+    ("sales.tickets", ("code",), "ops.sources"),                # a bare `code` (a priority A-D) named like the key `code`, all found
+    ("sales.tickets", ("ticket_status_id",), "ops.status"),     # R4 role shape, a status 1-4 against states 1-5: all found, 4 values
+    ("sales.leads", ("lead_source_code",), "ops.sources"),      # R5 code shape, 4 letters all found
+    ("sales.leads", ("emp_id",), "crm.employees"),              # R4 synonym shape, two employee tables both hold: ambiguous
+    ("sales.leads", ("emp_id",), "ops.employees"),
+    ("sales.leads", ("year", "week"), "ops.capacity"),          # R3 shape on a composite of generic words, all found
+    ("sales.leads", ("cat_id",), "catalog.categories"),         # R4 synonym shape, 0 % found
+    ("sales.invoices", ("kund_nr",), "legacy.customers"),       # R4 synonym shape, the old system's customers: 0 % found
+}
+SHOP_ALL_FALSE = SHOP_FALSE | SHOP_WEAK_FALSE
 SHOP_NOT_SAME_TYPE = {("crm.addresses", ("region_id",), "ops.regions")}
 
 
@@ -96,12 +124,23 @@ def shop_tables() -> dict[str, dict[str, tuple]]:
     t["crm"]["campaigns"] = (["campaign_id", "title"], ["INT", "TEXT"], [], [(i, f"Campaign {i}") for i in range(1, 51)])
     t["sales"]["tickets"] = (["ticket_id", "contact_id", "opened"], ["INT", "INT", "TEXT"], [],
                              [(i, 1 + (i * 7) % 200, "2026-11-01") for i in range(1, 401)] + [(400 + k, 200 + k, "2026-11-02") for k in (1, 2, 3)])
-    t["sales"]["shipments"] = (["shipment_id", "order_id", "werks"], ["INT", "INT", "INT"], [],
-                               [(9000 + i, 100 + i % 60, 1000 + i % 4) for i in range(1, 81)])
+    t["sales"]["shipments"] = (["shipment_id", "order_id", "werks", "product_id"], ["INT", "INT", "INT", "INT"], [],
+                               [(9000 + i, 100 + i % 60, 1000 + i % 4, 1 + i % 20) for i in range(1, 81)])
     t["sales"]["returns"] = (["return_id", "order_id", "prod_id", "warehouse_id", "supplier_id", "qty"],
                              ["INT", "INT", "INT", "INT", "INT", "REAL"], [],
-                             [(i, 100 + i % 60, 1 + i % 8, 1 + i % 9, 1 + i % 3, 1.0) for i in range(1, 46)])
-    t["sales"]["leads"] = (["lead_id", "campaign_id"], ["INT", "INT"], [], [(i, 41 + i % 60) for i in range(1, 121)])
+                             [(i, 100 + i % 60, 1 + i % 12, 1 + i % 9, 1 + i % 3, 1.0) for i in range(1, 46)])
+    t["sales"]["leads"] = (["lead_id", "campaign_id", "lead_source_code", "emp_id", "cat_id", "year", "week"],
+                           ["INT", "INT", "TEXT", "INT", "INT", "INT", "INT"], [],
+                           [(i, 41 + i % 60, "ABCD"[i % 4], 1 + i % 30, 50 + i % 10, 2026, 1 + i % 30) for i in range(1, 121)])
+    # MLE: the tickets carry a bare `code` (a priority A-D) and a status 1-4; the invoices name the customer in Swedish
+    cols, kinds, key, rows = t["sales"]["tickets"]
+    t["sales"]["tickets"] = (cols + ["code", "ticket_status_id"], kinds + ["TEXT", "INT"], key,
+                             [r + ("ABCD"[r[0] % 4], 1 + r[0] % 4) for r in rows])
+    t["sales"]["invoices"] = (["invoice_id", "kund_nr", "amount"], ["INT", "INT", "REAL"], [],
+                              [(7000 + i, 1 + i % 10, 10.0 * i) for i in range(1, 41)])
+    cols, kinds, key, rows = t["catalog"]["products"]                  # MLE: 30 products, so a weaker name has 10+ values
+    t["catalog"]["products"] = (cols, kinds, key, rows + [(i, f"Product {i}", 1 + i % 3, 5.0 + i) for i in range(len(rows) + 1, 31)])
+    t["crm"]["employees"] = (["employee_id", "name"], ["INT", "TEXT"], [], [(i, f"Person {i}") for i in range(1, 41)])
     t["legacy"] = {"customers": (["customer_id", "name"], ["INT", "TEXT"], [], [(500 + i, f"Old customer {i}") for i in range(1, 21)])}
     t["ops"] = {
         "plants": (["werks", "city"], ["INT", "TEXT"], ["werks"], [(1000 + i, f"Plant {i}") for i in range(4)]),
@@ -109,6 +148,13 @@ def shop_tables() -> dict[str, dict[str, tuple]]:
         "suppliers": (["supplier_id", "name"], ["INT", "TEXT"], [], [(1, "Alpha AB"), (1, "Alpha AB (old)"), (2, "Beta AB"), (2, "Beta Oy"),
                                                                      (3, "Gamma AS")]),
         "regions": (["region_id", "name"], ["TEXT", "TEXT"], [], [("N", "North"), ("S", "South"), ("E", "East")]),
+        # MLE's planted tables
+        "stock": (["werks", "product_id", "on_hand"], ["INT", "INT", "REAL"], ["werks", "product_id"],
+                  [(1000 + w, p, 5.0) for w in range(4) for p in range(1, 21)]),
+        "sources": (["code", "title"], ["TEXT", "TEXT"], ["code"], [(c, f"Source {c}") for c in "ABCDEF"]),
+        "status": (["status_id", "label"], ["INT", "TEXT"], [], [(i, f"State {i}") for i in range(1, 6)]),
+        "employees": (["employee_id", "name"], ["INT", "TEXT"], [], [(i, f"Person {i}") for i in range(1, 41)]),
+        "capacity": (["year", "week", "hours"], ["INT", "INT", "REAL"], ["year", "week"], [(2026, w, 40.0) for w in range(1, 53)]),
     }
     return t
 

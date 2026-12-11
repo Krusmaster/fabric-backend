@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Round MLD is built: links between the schemas of one plan, found by name and key (X2), counted on the rows (X3) and built once accepted (11 December 2026; see "Round MLD" at the end); not run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Round MLD is built: links between the schemas of one plan, found by name and key (X2), counted on the rows (X3) and built once accepted (11 December 2026; see "Round MLD"); not run in Fabric. Round MLE is built: the weaker name shapes across schemas (X4), counted the same way with a higher bar (11 December 2026; see "Round MLE" at the end); not run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -36,6 +36,7 @@ matching (G6) and three-part T-SQL (G8) are as in MULTI-LAKEHOUSE.md.
 | **MLB2** | Shortcuts created on Create, then the plan as in MLA | M (about 2 days) | MLB1, the `OneLake.ReadWrite.All` permission | A fake Fabric records exactly 2 shortcut POSTs with conflict policy `Abort`, no DELETE, then a plan over `sap+crm` on the product lakehouse |
 | **MLC** | Match keys across sources by rules, with counted overlap, in the editor | M (about 2-3 days) | MLA (MLB for (b)) | On the fixture, Check shows SM7's match line; one shared `dim_customer` only after Accept and only when the overlap holds |
 | **MLD** | Links between schemas by name and key (X2), counted on the rows (X3), in the editor and the MCP tools | M (one PR) | MLA, MLC's cards | On a fixture with a ground truth, every true link across schemas offered for Accept, no planted false one; only accepted links built |
+| **MLE** | Links between schemas by a weaker name (X4: the R3, R4 and R5 shapes), counted, same surfaces as MLD | M (one PR) | MLD | MLD's two misses by design offered, no planted look-alike offered, precision and recall before and after |
 
 Order: MLA first, after SC1 (SC1 edits the same editor files now). MLC can go before MLB: it needs only MLA on a
 lakehouse that already has the sources as schemas (layout (c)).
@@ -530,6 +531,58 @@ compared. Not run in Fabric.
 ### Out of scope
 
 X0 (relationships an existing model or API declares) and X1 (lineage); links across items without schema shortcuts
-(three-part names, two value lists compared); R3/R4 shapes across schemas; a link whose target key is composite and
-not the pack's.
+(three-part names, two value lists compared); R3/R4 shapes across schemas (round MLE added them as X4); a link whose
+target key is composite and not the pack's (round MLE: X4's R3 shape).
 
+---
+
+## Round MLE: links between schemas by a weaker name, counted on the rows (11 December 2026)
+
+The founder approved MLE on 11 December 2026. MLD's X2 read only the R1/R2 shapes across schemas, so a column whose name
+does not resemble the other table (`kund_nr` -> `crm.customers`, `prod_id` -> `catalog.products`, `ship_to_id` ->
+`crm.addresses`) was missed by design. MLE adds rule X4 to `fabric_backend/cross_links.py`; the shapes, the guards and
+the threshold are in that module's docstring and in `../MULTI-SOURCE.md`, "What MLE built".
+
+### UI, in the five steps
+
+1. **Your data.** Nothing new.
+2. **Check.** MLD's line counts the X4 links with the rest ("Between sales, crm and catalog: 11 links to accept, 11
+   findings."); the engine's wording adds "A weaker name also needs 10 or more values."
+3. **Decide.** MLC's card per link, as in MLD, with the rule X4 on it, the shape in the counts ("kund_nr points at
+   crm.customers through the synonym table: kund -> customer"), Accept the link only where the engine offers it.
+4. **Dry run.** MLD's line names the rule each accepted link is built as ("built as rule X3 or X4").
+5. **Create.** As in MLD: accepted X4 links are relationships of rule X4 in the plan every output reads.
+
+### API and engine
+
+- `cross_links.candidates` adds X4 after X2 (`weak_candidates`); `count` counts at most `MAX_WEAK` (10) X4 candidates
+  besides `MAX_COUNTED` (20) X2 ones, and `budget` in all (the check's `max_items` left); `judge` needs
+  `MIN_DISTINCT_WEAK` (10) distinct values for the R3, R4 and R5 shapes; `_rivals` holds X2 and X4 together.
+- `decide` refuses Accept for an X4 finding as for X2; `accepted` and `relationships` build X3 and X4; the dry run's
+  line says which rule. `summary` has `weaker` (X4 candidates and those offered).
+- `infer.CROSS_RULES` and `graphs.CROSS_WEIGHTS` gain X4 (0.7); `coverage`, `agent_context` and `start_flow` read it as
+  X3 (given by a person). Single-schema plans and the goldens are unchanged.
+
+### Measured (tests/test_mle_cross_weak.py, tests/fixtures/cross_schema.py)
+
+The shop fixture gains four true links of the weaker shapes (an abbreviation, a role name, a synonym, a composite key),
+two more true links by name that the planted stock table brings (`shipments.product_id`, `stock.product_id`), and eight
+planted look-alikes that must not be offered. Offered for Accept means `offer: accept` after counting.
+
+| Fixture | Truth | Before (MLD's rules): offered, true, false | Precision / recall before | After (X2 + X4): offered, true, false | Precision / recall after |
+|---|---|---|---|---|---|
+| Shop split over `sales+crm+catalog+legacy+ops` | 11 true links (7 by R1/R2, 4 by weaker shapes); 12 planted false | 8, 7, 1 (the bare `code`) | 0.88 / 0.64 | 11, 11, 0 | 1.00 / 1.00 |
+| `sap_demo` split into `sd+mm+fi` | 20 SAP pack links | 19, 19, 0 | 1.00 / 0.95 | 19, 19, 0 (no X4 candidate) | 1.00 / 0.95 |
+| MLA, MLB and MLC fixtures, `sap_sample` sd+mm | none | 0 | - | 0 (no candidate) | - |
+
+The planted look-alikes, and what stops each: a bare `code` (A-D) against a code list keyed `code` (X2 no longer
+matches a bare generic name); `ticket_status_id` 1-4 against states 1-5 and `lead_source_code` A-D against sources
+A-F (all values found, 4 distinct: below 10); `emp_id` against two employee tables that both hold (offered in
+neither); `year` + `week` against a capacity table keyed by them (a composite of generic words is not proposed);
+`cat_id` and `kund_nr` against tables where no value is found (0 %). Not run in Fabric.
+
+### Out of scope
+
+R6's value overlap without a name across schemas (whole numbers fit any surrogate key); links across items without
+schema shortcuts; learning the threshold from data. Left: a false link with ten or more values that all happen to be
+in a unique key of a table a weaker name points at would be offered; a person decides.

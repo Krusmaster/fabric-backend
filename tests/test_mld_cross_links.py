@@ -55,21 +55,22 @@ def accuracy(result: dict, true: set, false: set = frozenset()) -> dict:
 
 # ------------------------------------------------------------------------------------------------ the rules, measured
 def test_the_shop_split_over_five_schemas_ground_truth(ws):
-    r = _measure(ws, F.SHOP, F.SHOP_SCHEMA)
+    full = _measure(ws, F.SHOP, F.SHOP_SCHEMA)
+    r = {**full, "candidates": [c for c in full["candidates"] if c["rule"] != "X4"]}   # MLE's X4 is measured in test_mle_*
     acc = accuracy(r, F.SHOP_TRUE, F.SHOP_FALSE)
-    # X2 proposes the 5 true links and the 5 planted look-alikes (legacy twice: orders and audit_log answer to it by name)
-    assert acc == {"x2": {"found": 5, "missed": 0, "other": 5, "planted_false_proposed": 4},
-                   "x3": {"found": 5, "missed": 0, "false": 0}}
+    # X2 proposes the 7 true links and the 5 planted look-alikes (legacy twice: orders and audit_log answer to it by name)
+    assert acc == {"x2": {"found": 7, "missed": 0, "other": 5, "planted_false_proposed": 4},
+                   "x3": {"found": 7, "missed": 0, "false": 0}}
     by = {_key(c): c for c in r["candidates"]}
     assert {k for k, c in by.items() if c["rule"] == "X3"} == F.SHOP_TRUE    # X3 only where it holds; the rest stay X2
     assert by[("sales.tickets", ("contact_id",), "crm.contacts")]["counts"]["not_found_values"] == 3   # orphans counted, still offered
     assert by[("sales.returns", ("supplier_id",), "ops.suppliers")]["counts"]["share_values"] == 1.0   # all found, but
     assert not by[("sales.returns", ("supplier_id",), "ops.suppliers")]["counts"]["unique"]            # the key repeats
     assert by[("sales.shipments", ("werks",), "ops.plants")]["shape"] == "R2"
-    for k in F.SHOP_BY_DESIGN:                                                 # R4 and role shapes: never across schemas
-        assert k not in by
+    assert not set(F.SHOP_WEAK_TRUE) & set(by)                                 # R3/R4/R5 shapes: X4's (round MLE), not X2's
+    assert ("sales.tickets", ("code",), "ops.sources") not in by               # MLE: a bare `code` is never matched by R2
     assert {_key(c) for c in r["not_same_type"]} == F.SHOP_NOT_SAME_TYPE      # int against text: never compared
-    assert r["queries"] == len(r["candidates"]) == 10                          # one statement per candidate
+    assert full["queries"] == len(full["candidates"]) == 22 and len(r["candidates"]) == 12   # one statement per candidate
 
 
 def test_the_sap_demo_split_into_sd_mm_and_fi_finds_the_packs_links_across(ws):
@@ -128,7 +129,7 @@ def test_one_statement_per_candidate_capped_and_said(ws):
     s, ex = ws.connect(F.SHOP, F.SHOP_SCHEMA)
     p = infer.plan(s)
     before = len(ex.queries)
-    r = XL.count(p, ex, TSQL, limit=3)
+    r = XL.count(p, ex, TSQL, limit=3, weak_limit=0)                          # MLE's X4 has a cap of its own
     assert r["queries"] == 3 and len(ex.queries) - before == 3
     nc = [c for c in r["candidates"] if c.get("not_counted")]
     assert len(nc) == len(r["candidates"]) - 3 and "more than 3 candidates" in nc[0]["not_counted"]
@@ -182,8 +183,8 @@ def _checked() -> dict:
 def test_check_counts_the_links_and_decide_accepts_only_what_holds(tools):
     c = _checked()
     xl = c["cross_links"]
-    assert xl["summary"]["line"] == "Between schemas: 5 links to accept, 5 findings."
-    assert {i for i in xl["accept"]} == {XL.link_id(s, list(cols), t) for s, cols, t in F.SHOP_TRUE}
+    assert xl["summary"]["line"] == "Between schemas: 11 links to accept, 11 findings."   # X2/X3 7 and 5, X4 4 and 6 (MLE)
+    assert {i for i in xl["accept"]} == {XL.link_id(s, list(cols), t) for s, cols, t in F.SHOP_ALL_TRUE}
     assert xl["accepted"] == [] and all(m["review"] == "proposed" for m in c["review"]["cross_links"])
     card = next(m for m in xl["items"] if m["id"] == "xlink:sales.orders.customer_id>crm.customers")
     assert card["from"]["schema"] == "sales" and card["to"]["schema"] == "crm" and card["rule"] == "X3"
@@ -240,11 +241,11 @@ def test_a_review_without_links_is_as_before(tools):
 def test_plan_backend_lists_and_validate_plan_counts_and_hands_the_confirmed_entry(tools):
     p = json.loads(server.plan_backend(workspace=F.WORKSPACE, source=F.SHOP, schema=F.SHOP_SCHEMA, detail="summary"))
     xs = p["cross_schema"]
-    assert len(xs["candidates"]) == 10 and all("offer" not in c for c in xs["candidates"])
+    assert len(xs["candidates"]) == 22 and all("offer" not in c for c in xs["candidates"])
     assert "validate_plan" in xs["hint"]
     v = json.loads(server.validate_plan(workspace=F.WORKSPACE, source=F.SHOP, schema=F.SHOP_SCHEMA, max_items=200))
     holds = [c for c in v["cross_schema"]["candidates"] if c["offer"] == "accept"]
-    assert len(holds) == 5 and all(c["confirmed"]["source"].startswith("sales.") for c in holds)
+    assert len(holds) == 11 and all(c["confirmed"]["source"].startswith(("sales.", "ops.stock")) for c in holds)
     assert not [c for c in v["cross_schema"]["candidates"] if c["offer"] != "accept" and "confirmed" in c]
     entry = next(c["confirmed"] for c in holds if c["id"] == "xlink:sales.orders.customer_id>crm.customers")
     p2 = json.loads(server.plan_backend(workspace=F.WORKSPACE, source=F.SHOP, schema=F.SHOP_SCHEMA, detail="full",
