@@ -1040,7 +1040,7 @@
     "read_only_hint": false,
     "title": "Create or update the nightly drift monitor in Fabric (dry run by default)"
    },
-   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the two items' definitions are replaced, existing schedules are kept, nothing is\ndeleted and no secret is written. Errors: {error, kind, hint}.",
+   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. health_model=true builds\ninstead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data\nproduct (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is\ndeleted and no secret is written. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "at": {
@@ -1053,6 +1053,12 @@
       "default": true,
       "description": "true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.",
       "title": "Dry Run",
+      "type": "boolean"
+     },
+     "health_model": {
+      "default": false,
+      "description": "true builds the health model and report instead of the monitor: a Direct Lake semantic model <name>_health and a one-page report <name>_health_report on the lakehouse's krusgraph.health table, for one data product. Default false.",
+      "title": "Health Model",
       "type": "boolean"
      },
      "library_ref": {
@@ -1071,6 +1077,18 @@
      "name": {
       "description": "Base name of the notebook and pipeline; existing items with these names are updated in place. Example: \"drift_shop\".",
       "title": "Name",
+      "type": "string"
+     },
+     "plan_id": {
+      "default": "",
+      "description": "With health_model: the data product's plan id, plan-<hex> (create_pipeline's health.plan_id). Default \"\": the plan of source and schema.",
+      "title": "Plan Id",
+      "type": "string"
+     },
+     "product": {
+      "default": "",
+      "description": "With health_model: the data product's name for titles. Default \"\" (the schema).",
+      "title": "Product",
       "type": "string"
      },
      "schedule": {
