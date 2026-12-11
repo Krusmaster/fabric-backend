@@ -172,6 +172,15 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
 
 ## Trying it without SAP
 
+**Open mirroring with the synthetic SAP tables (round TB2).** `fabric-backend sap-demo mirror` writes the 17 tables of
+the SAP demo (every value made up) in the open mirroring landing-zone format, `_metadata.json` with the SAP pack's
+`keyColumns` and sequentially numbered data files, with one change file each for `KNA1` and `VBAK`; with
+`--landing-zone <URL>` it shows what it would send to a mirrored database's landing zone, and only with `--upload`
+sends it with your own OneLake token (it never overwrites or deletes a file). `fabric-backend sap-demo iceberg` writes
+the same tables as Iceberg tables in a lakehouse through OneLake's Iceberg REST catalog (PyIceberg, installed by hand).
+The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md), parts 0c and 0d.
+Neither has run in Fabric yet. Columns named `TABLE~FIELD` (`VBAK~VBELN`) are not recognised by the SAP pack (part 0c).
+
 An Azure SQL mirror of the mill sample (`docs/SAMPLE-MILL.md`, sixteen synthetic tables) needs no SAP: load the mill
 tables into an Azure SQL Database, mirror it into Fabric (Learn: Tutorial: Azure SQL Database), add a lakehouse to the
 same workspace, and run the steps above from step 4. The review plans it like any other source, with no SAP pack.

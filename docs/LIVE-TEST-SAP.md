@@ -66,6 +66,97 @@ The same chain on 45 tables: the 17 above plus 28 of procure to pay (`LFA1`, `LF
 | 0b.3 | (same answer) `amount_levels` | also `sap_rbkp.RMWWR`, `WMWST1` over `sap_rseg` (up to 2 items) and `sap_ekpo.NETWR` over `sap_ekbe` (goods and invoice receipt per item) | not run yet | remains |
 | 0b.4 | `domain_draft` | five data products: procure-to-pay, order-to-cash, finance, customer master, pricing | not run yet | remains |
 
+### 0c. The same tables through open mirroring (round TB2, 11 December 2026)
+
+Krusgraph has read a mirrored database only through a fake in the tests. This part lands the same 17 synthetic tables
+in a real **open mirrored database** in the demo workspace, the way SAP extraction tools that use open mirroring land
+SAP tables, without an SAP system and without any such tool. The loader (`fabric_backend/sap_landing.py`) writes
+Microsoft's landing-zone format as Learn describes it ("Open mirroring landing zone requirements and formats",
+learn.microsoft.com/fabric/mirroring/open-mirroring-landing-zone-format, ms.date 2025-09-09, updated 2026-02-03): per
+table a folder with `_metadata.json` (`keyColumns`: the SAP pack's key, `MANDT` first) and the data files
+`00000000000000000001` (every row, no `__rowMarker__`) and, for `KNA1` and `VBAK`, `00000000000000000002` with
+`__rowMarker__` as the last column: an update (1), an upsert (4), an insert (0) and the delete (2) of that insert.
+Applied in order they change two values and nothing else (`TELF1` of customer 0000000011, `AEDAT` of order 0000000002),
+so the expected counts are those of part 0. **Nothing of this has run in Fabric yet**: the format is written from the
+Learn page and tested on local files and a fake upload (`tests/test_tb2_sap_landing.py`).
+
+1. In the demo workspace (F2): **+ New item → Mirrored database (open mirroring)** ("Tutorial: Configure open
+   mirroring", learn.microsoft.com/fabric/mirroring/open-mirroring-tutorial). Name it `sap_mirror_demo`. Copy the
+   **Landing zone** URL from its Home page (`https://onelake.dfs.fabric.microsoft.com/<workspace id>/<mirrored database
+   id>/Files/LandingZone`). Use a new, empty mirrored database: the loader never overwrites or deletes a file, and stops
+   at the first one that is already there.
+2. On your machine: `fabric-backend sap-demo mirror --out sap_demo_landing` writes the files (CSV by default, no
+   dependency; `--format parquet` needs `pip install pyarrow`). Look at `VBAK/_metadata.json` and
+   `VBAK/00000000000000000002.csv`.
+3. `az login` (the tenant of the workspace), then a dry run:
+   `fabric-backend sap-demo mirror --landing-zone <URL>` (the same files, built in memory). It prints every call it would send
+   (PUT to create a file, PATCH to append and flush), 108 for 36 files, and sends nothing. The token is for the Azure
+   Storage audience (`az account get-access-token --resource https://storage.azure.com`, or `ONELAKE_TOKEN`) and is never
+   printed.
+4. The same command with `--upload`. It answers "sent 108 calls for 36 files", or names the
+   call it stopped at and why.
+5. Wait until the mirrored database's **Monitor replication** shows the 17 tables running and rows replicated (Learn: the
+   number is cumulative, inserts, updates and deletes together, not a row count). Then in its SQL analytics endpoint:
+   `SELECT COUNT(*) FROM dbo.VBAK` is 3, `SELECT AEDAT FROM dbo.VBAK WHERE MANDT = '100' AND VBELN = '0000000002'` is
+   `20261005`, and order `0000000003` is not there. If the endpoint shows columns the files do not have, or an empty
+   SAP field as `NULL`, write it down: the checks treat both as no value.
+6. In Claude, against `sap_mirror_demo`, schema `dbo`:
+
+| # | Question in Claude | Expected | Result | Date |
+| --- | --- | --- | --- | --- |
+| 0c.1 | *"Which SAP tables does the SAP pack recognise in sap_mirror_demo?"* (`sap_pack_draft`) | 17 tables, `T001` to `ADR6`, under their plain SAP names; keys with `MANDT` (`CLIENT` for `ADRC`, `ADR6`) | not run yet | remains |
+| 0c.2 | *"Plan sap_mirror_demo, schema dbo."* (`plan_backend`) | keys and relationships with rule `SAP pack`, `MANDT` in every key and join | not run yet | remains |
+| 0c.3 | *"Check the plan against the data, max_items 200."* (`validate_plan`) | as 0.2: "17 of 17 keys unique, 32 of 34 relationships hold without orphans"; `VBAP` → `VBAK` 1 orphan; `KNA1` → `ADRC` 3 rows with a value, 0 orphans, 0 matching twice | not run yet | remains |
+| 0c.4 | *"Show five rows of ADR6."* (`sample_rows`) | `SMTP_ADDR` as `***`, the reason naming the SAP pack | not run yet | remains |
+| 0c.5 | *"Create an API for GraphQL sap_mirror_api from sap_mirror_demo, schema dbo. Dry run first."* (`create_backend`) | the dry run: the tables, keys and relationships it would build, nothing created | not run yet | remains |
+| 0c.6 | the same with `dry_run=false`, then *"Verify the build of sap_mirror_api."* (`verify_build`) | created; `verify_build` compares what was built with the dry run, rule by rule | not run yet | remains |
+| 0c.7 | The Krusgraph item: **+ New item → Krusgraph → After mirroring: choose a mirrored database** → `sap_mirror_demo`, `dbo` → Find keys and relationships → Check → one output → Dry run → Create (the workspace needs a lakehouse to write to) | the pack's keys and links marked "from the SAP pack"; the same check numbers as 0c.3; the dry run names the target lakehouse | not run yet | remains |
+
+7. Afterwards: pause the F2 capacity (Azure portal → the Fabric capacity → **Pause**, or `az fabric capacity suspend
+   --resource-group <group> --capacity-name <name>`). While it is paused nothing in the workspace answers and mirroring
+   does not replicate; resume before the next run. Delete `sap_mirror_demo` and `sap_mirror_api` yourself when they are
+   no longer needed: the loader and Krusgraph never delete an item.
+
+**`TABLE~FIELD` names, a known limitation.** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`).
+`fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too). The SAP pack does not
+recognise them: `sap_pack_draft` on such a mirror is expected to answer "no SAP tables recognised", and `plan_backend`
+finds no key (`tests/test_tb2_sap_landing.py` shows it on the same tables). Krusgraph does not strip `VBAK~` when it
+reads, by choice: the name would still reach every item it builds (views, the GraphQL schema, the semantic model,
+notebooks), and `~` is not allowed in a GraphQL name, so a safe fix is a rename in all of them, not one line in the pack's
+matcher. If you try it, use a second mirrored database (`sap_mirror_tilde`): `keyColumns` cannot be changed once set.
+
+### 0d. The same tables as Iceberg tables in a lakehouse (round TB2)
+
+The other route: native Iceberg tables written through OneLake's Iceberg REST catalog, which OneLake shows as Delta
+tables. `fabric-backend sap-demo iceberg` (`fabric_backend/sap_iceberg.py`) follows Learn's PyIceberg sample ("Iceberg
+table API samples", learn.microsoft.com/fabric/onelake/table-apis/iceberg-table-apis-get-started, ms.date 2026-10-09):
+endpoint `https://onelake.table.fabric.microsoft.com/iceberg`, `warehouse` = `<workspace id>/<lakehouse id>`, a token for
+`https://storage.azure.com/.default`, vended credentials. Status: Learn's overview (ms.date 2026-10-09) marks the
+additional table metadata API and the table read API as preview and the Iceberg metadata API without a preview mark;
+read it again before the run. PyIceberg is not a dependency of Krusgraph. **Not run in Fabric**: the table definitions,
+the catalog settings and the order of calls are tested with a fake catalog only.
+
+1. A new lakehouse **without** schemas in the demo workspace, `sap_iceberg_lh`. The tenant setting "Users can access
+   data stored in OneLake with apps external to Fabric" must be on.
+2. `pip install "pyiceberg[pyarrow]>=0.12.0" adlfs` (Learn's line), `az login`.
+3. Dry run: `fabric-backend sap-demo iceberg --workspace-id <guid> --lakehouse-id <guid>`: 17 tables `dbo.T001` …
+   `dbo.ADR6`, the catalog settings without a token, nothing created.
+4. The same with `--write`: per table create and append; a table that exists is skipped and named, never dropped or
+   replaced (Learn's sample ends with `drop_table`, which deletes the table's folder; the loader never calls it).
+5. Wait 5 seconds to 2 minutes, then check `Tables/<table>/_delta_log/latest_conversion_log.txt` (**View files**) for
+   each table. Then run 0c.1 to 0c.6 against `sap_iceberg_lh`, schema `dbo`; the expected numbers are those of part 0
+   (no change files here). Pause the capacity afterwards as in 0c step 7.
+
+Known traps (Learn, "Use Iceberg tables with OneLake", learn.microsoft.com/fabric/onelake/onelake-iceberg-tables, ms.date
+2026-07-30): the Delta metadata takes **5 seconds to 2 minutes**, and writes more often than every 2 minutes can show
+an inconsistent table; **equality deletes make the conversion fail** (the loader only appends); **column renames are not
+supported**, recreate the table instead; **not supported with private links**; not yet in Qatar Central and Norway West.
+**Schema-enabled lakehouses:** the table API has one namespace level, the schema, and a lakehouse without schemas
+answers with a fixed `dbo`; the shortcut route converts only "directly under the Tables folder of a non-schema-enabled
+lakehouse", and Learn does not say whether a native table created through the catalog in a schema-enabled lakehouse is
+converted the same way. Use a lakehouse without schemas first; a schema-enabled one (`--namespace sap`) is a second,
+separate test.
+
 ## 1. What the pack recognises
 
 | # | Tool | Question in Claude | Expected | Result | Date |
