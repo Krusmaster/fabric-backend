@@ -236,6 +236,9 @@ the notebooks the creating tools below made on 28 October have not been run in F
   last one, save it in `krusgraph.plans`, and send a short summary of what changed and which APIs, models and views it
   reaches to a webhook set as a pipeline parameter in Fabric; plus the daily schedule. The pipeline needs `DataPipeline.ReadWrite.All` (granted since 28 October 2026); the
   schedule needs `DataPipeline.Execute.All`, opt-in on the hosted app (`pipeline_execute`, round n220), so `schedule=false` is the default.
+  With `health_model=true` (round HL1) it builds instead, for one data product, a Direct Lake semantic model and a one-page
+  report on the lakehouse's `krusgraph.health` table: the proven rules by check run, orphan rows by relationship, doubled
+  totals and the last check ([docs/HEALTH.md](docs/HEALTH.md), section 7). Built, not run in Fabric.
 - `answer_query_draft` — a question in Swedish or English about some tables as T-SQL over the safest join path (each
   step with its rule) and, for an existing API, as GraphQL; `query_graphql` with `question` runs the GraphQL version.
 - `gold_views_draft` / `create_gold_views` — materialized lake views in Spark SQL over the silver tables: one wide view

@@ -4952,16 +4952,21 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
 @_lifecycle("drift_monitor")
 def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.MonitorName, schema: _p.Schema = "dbo", at: _p.At = "02:00",
                          time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, schedule: _p.Schedule = False,
-                         dry_run: _p.DryRun = True, ctx: Context = None) -> str:
+                         dry_run: _p.DryRun = True, health_model: _p.HealthModel = False, product: _p.HealthProduct = "",
+                         plan_id: _p.HealthPlanId = "", ctx: Context = None) -> str:
     """Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with
     schedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and
     name; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is
-    false by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
-    Fabric only with dry_run=false: the two items' definitions are replaced, existing schedules are kept, nothing is
+    false by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. health_model=true builds
+    instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
+    product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
+    Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
     deleted and no secret is written. Errors: {error, kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
+    if health_model:                                           # HL1 (P-30 step 1): the health model and report
+        return _health_model_create(workspace, source, name, schema, product, plan_id, dry_run, ctx)
     _check_at(at)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
     if refusal:
@@ -5021,6 +5026,80 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
                                     f"scheduling the pipeline {name + '_nightly'!r}")
             body = r.json() if getattr(r, "text", "") else {}
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "created", "id": (body or {}).get("id")}
+    out["result"]["status"] = "Succeeded"
+    return json.dumps(out, indent=2, default=str)
+
+
+def _health_model_create(workspace, source, name: str, schema: str, product: str, plan_id: str, dry_run: bool, ctx) -> str:
+    """HL1 (backlog P-30 step 1): create_drift_monitor(health_model=true). A Direct Lake semantic model on the
+    lakehouse's health table and a one-page report on it, for one data product (health_model.py). The plan id is the
+    one given, else the plan of source and schema (pipeline.plan_mark_of, as create_pipeline records it without keys or
+    confirmed). Nothing is created without dry_run=false; nothing is deleted."""
+    from . import health_model as _hm, pipeline as _pipeline
+    from .deploy import create_item_with_definition
+    from .infer import PlanInputError
+    if (plan_id or "").strip():
+        try:
+            plan_id = _hm.check_plan_id(plan_id)
+        except ValueError as e:
+            raise PlanInputError(str(e)) from None
+        headers = _headers(ctx)
+        ws = _workspace_id(workspace, headers)
+        item = _resolve_source(ws, source, headers)
+        info = dict(workspace_id=ws, item_name=item.get("displayName") or source, item_kind=item.get("type", "Lakehouse"),
+                    sql_endpoint=item.get("sql_host") or "", sql_db=item.get("sql_db") or item.get("displayName") or source,
+                    schemas_enabled=item.get("schemas_enabled", True))
+        plan_from = "given"
+    else:
+        p, info = _source_inputs(workspace, source, schema, None, None, ctx)
+        schema = p.schema.schema
+        plan_id = _pipeline.plan_mark_of(p)["plan_id"]
+        plan_from = (f"the plan of {info['item_name']}.{schema} without keys or confirmed, as create_pipeline records it; pass "
+                     "plan_id (create_pipeline's health.plan_id) when the pipeline was made with keys or confirmed")
+    if info.get("item_kind") != "Lakehouse":
+        return json.dumps({"error": f"The health table is written by Krusgraph's notebooks into a lakehouse; {info.get('item_name')!r} is a "
+                                    f"{info.get('item_kind')}.", "kind": "unsupported",
+                           "hint": "Name the lakehouse the pipeline writes to (for a mirrored source, its target lakehouse)."}, indent=2)
+    product = (product or "").strip() or schema
+    ws = info["workspace_id"]
+    n = _hm.names(name)
+    model = _hm.draft(info, n["model"], product, plan_id)
+    description = _hm.MODEL_DESCRIPTION.format(product=product, plan_id=plan_id)[:256]
+    placeholder = "<the model's id, filled in when it is created>"
+    drawn = _hm.report_parts(placeholder, n["model"], plan_id, product)
+    out = {"dry_run": dry_run, "health_model": True, "product": product, "plan_id": plan_id, "plan_id_from": plan_from,
+           "summary": (f"A Direct Lake semantic model {n['model']} on {model['summary']['reads']} in {info['item_name']} and a one-page "
+                       f"report {n['report']}: the proven rules of {product} by check run, orphan rows by relationship, doubled "
+                       "totals and the last check"),
+           "semantic_model": {"name": n["model"], "summary": model["summary"], "parts": model["parts"]},
+           "report": {"name": n["report"], "pages": 1, "visuals": drawn["visuals"], "bound_to": n["model"]},
+           "rest": [{"step": "semantic_model", "method": "POST", "url": f"{FABRIC}/v1/workspaces/{ws}/semanticModels",
+                     "or_update": ".../semanticModels/{id}/updateDefinition", "delegated_scope": MODEL_READ_SCOPE},
+                    {"step": "report", "method": "POST", "url": f"{FABRIC}/v1/workspaces/{ws}/{_report.ROUTE}",
+                     "or_update": ".../reports/{id}/updateDefinition", "delegated_scope": _report.SCOPE}],
+           "set_up_in_fabric": ["The model reads the health table, which exists after the pipeline's first run (create_pipeline) or "
+                                "the daily rules notebook's first run; until then the model has nothing to show.",
+                                "Open the report in the workspace; the page reads the table through Direct Lake, no refresh schedule "
+                                "is needed for new rows."],
+           "status": _hm.STATUS,
+           "note": "Without the permission the create answers kind=consent naming it, see docs/SCOPES.md. "
+                   + _tool_status.answer_note("create_drift_monitor")}
+    if dry_run:
+        out["report"]["parts"] = drawn["parts"]
+        return _bounded(out, MAX_RESULT_CHARS)
+    token = lambda: auth.fabric(ctx)  # noqa: E731
+    out["result"] = {}
+    out["semantic_model"].pop("parts", None)
+    sm = _create_semantic_model(_semantic_model.envelope(model["parts"], n["model"], description), ws, token_provider=token)
+    out["result"]["semantic_model"] = {k: v for k, v in sm.items() if k != "body"}
+    if sm.get("status") != "Succeeded":
+        return _step_failed(out, "semantic_model", sm, MODEL_READ_SCOPE, f"creating the semantic model {n['model']!r}")
+    drawn = _hm.report_parts(sm["id"], n["model"], plan_id, product)
+    body = _report.definition_payload(n["report"], drawn["parts"], _report.description_for(n["model"]))
+    rp = create_item_with_definition(_report.ROUTE, _report.ITEM_TYPE, body, ws, token_provider=token)
+    out["result"]["report"] = {k: v for k, v in rp.items() if k != "body"}
+    if rp.get("status") != "Succeeded":
+        return _step_failed(out, "report", rp, _report.SCOPE, f"creating the report {n['report']!r}")
     out["result"]["status"] = "Succeeded"
     return json.dumps(out, indent=2, default=str)
 
