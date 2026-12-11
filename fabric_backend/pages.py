@@ -2870,8 +2870,8 @@ INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words 
 INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
                    "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
                    "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
-                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
-                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, the data agent's "
+                   "example queries tagged with the request id; created live on synthetic data, the data agent experimental. 5: the answer in "
                    "Microsoft 365 Copilot, not yet tested end to end.")
 
 
