@@ -157,6 +157,12 @@ MonitorDraftName = Annotated[str, _d('Base name of the notebook and pipeline. De
                                      'Example: "drift_shop".')]
 MonitorName = Annotated[str, _d('Base name of the notebook and pipeline; existing items with these names are updated '
                                 'in place. Example: "drift_shop".')]
+HealthModel = Annotated[bool, _d('true builds the health model and report instead of the monitor: a Direct Lake semantic '
+                                 'model <name>_health and a one-page report <name>_health_report on the lakehouse\'s '
+                                 'krusgraph.health table, for one data product. Default false.')]
+HealthProduct = Annotated[str, _d('With health_model: the data product\'s name for titles. Default "" (the schema).')]
+HealthPlanId = Annotated[str, _d('With health_model: the data product\'s plan id, plan-<hex> (create_pipeline\'s '
+                                 'health.plan_id). Default "": the plan of source and schema.')]
 PipelineName = Annotated[str, _d('Display name of the pipeline; its check notebook is <name>_check. Existing items with '
                                  'these names are updated in place. Example: "pipeline_shop".')]
 PipelineSilverName = Annotated[str, _d('Display name of the silver notebook the pipeline runs, updated in place if it exists. '
