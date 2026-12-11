@@ -672,7 +672,7 @@ def daily_rules(plan, validation: dict, plan_mark: dict, schemas_enabled: bool =
             skipped.append({"id": rid, "why": "not proven: a conditional relationship, not a key join" if "kind" in r else
                             "not proven: not counted"})
             continue
-        sap = r.get("rule") == "SAP pack"
+        sap = r.get("rule") in ("SAP pack", "SAP DDIC")
         initial = initial_columns(r["source"], r["columns"], r["target"]) if sap else []
         rel = evidence.relationship_sql(schema, r["source"], list(r["columns"]), r["target"], list(r["target_columns"]),
                                         DATABRICKS, blank_is_none=sap, target_unique=evidence.target_key_unique(

@@ -2097,7 +2097,7 @@ built, and what {{PRODUCT}} does not do.
 
 | Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
 | --- | --- | --- | --- |
-| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | Does not read the dictionary tables. Keys and links come from the SAP pack, or from a CSN file when you have one | Designed, not built |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. Field texts and domains are not read yet | Keys and foreign keys built, tested on synthetic data. Field texts and fixed values designed, not built |
 | 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). No code is turned into a business word | Designed, not built |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
 | 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check | Built, tested on synthetic data. Counting the flow from step to step is designed, not built |
@@ -2119,6 +2119,24 @@ reports **say**. {{PRODUCT}} counts the middle one.
 - **The document flow as filtered links.** `VBFA` ties any document to any other, so the pack carries its links with a
   filter on the document category and does not apply them as plain relationships. The category values are as
   documented for SAP ECC; that SAP S/4HANA uses the same values is not verified.
+- **The Data Dictionary as declared candidates.** When the dictionary tables have been mirrored into the same
+  schema as the business tables, `plan_backend` reads them over the same connection, with your own permissions: the
+  key fields of each table (`DD03L`, active version only) and its foreign keys with their check tables and field pairs
+  (`DD08L`, `DD05S`). They come into the plan with the rule `SAP DDIC`, marked as declared by the SAP Data Dictionary,
+  not counted, and `validate_plan` counts them like any other key and link. This is what helps customer tables (Z
+  tables): the pack does not know them, and the dictionary does. Where the dictionary and the SAP pack say the same,
+  the pack's entry stays and both are shown; where they differ, the dictionary's goes into the plan and both are
+  shown. Keys and links you give still win. `sap_pack_draft` lists what was read under `ddic`:
+  - the declared cardinality next to the counted one, for example a foreign key declared as one or more orders per
+    customer where the count finds customers with no order;
+  - check tables the dictionary names that have not landed, with the number of rows that have a value in the field
+    (for the missing data in `requirements_draft`);
+  - fields the dictionary names that have not landed, rows it skips (inactive versions, include rows) and foreign keys
+    it could not apply, each with the reason.
+
+  Without `DD03L` the plan is the one you got before. Tested on the synthetic demo's dictionary rows
+  ([the sample]({{GITHUB}}/tree/main/examples/sap_demo36/rules)), not run on dictionary tables mirrored from an SAP
+  system.
 - **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
   names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
 - **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
@@ -2130,15 +2148,12 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-Three steps, in this order. Each takes tables that have been mirrored into Fabric as its input, reads them with your
-own permissions, and follows the same pattern: declared, counted, accepted by a person. Nothing of it is built, and no
-date is set.
+The first step, the Data Dictionary's keys and foreign keys, is built (above). The rest, in this order, takes tables
+that have been mirrored into Fabric as its input, reads them with your own permissions, and follows the same pattern:
+declared, counted, accepted by a person. None of it is built, and no date is set.
 
-1. **The Data Dictionary as declared candidates.** When the dictionary tables are mirrored next to the business
-   tables, the keys and foreign keys they declare would come into the plan as candidates, each marked as declared by
-   the dictionary and counted against the rows like any other. This is the step that would help customer tables (Z
-   tables): the pack does not know them, and the dictionary does. Field texts would become display names, marked as
-   declared, because a name cannot be counted.
+1. **The rest of the Data Dictionary.** Field texts would become display names, marked as declared, because a name
+   cannot be counted. A domain's fixed values would be counted against the rows.
 2. **The process flow, counted across the layers.** Through `VBFA`: how many order items have a delivery, how many
    delivery items have an invoice, how many invoices are posted to accounting, and which rows have no next step. The
    counts say whether a next document exists. No amount is summed through the document flow, because it is many to
@@ -2174,11 +2189,18 @@ rows, and what could not be counted, with the reason. The file format is not dec
 - The SAP pack, the check and `requirements_draft` for order to cash: built; unit tests and synthetic, SAP-shaped data;
   not run on an SAP extract, mirrored or otherwise.
 - Reading a CSN file and a Dataverse `$metadata` file as declared candidates: built; tested on synthetic samples.
-- The three steps above and rules from a file: designed, not built.
+- The Data Dictionary's keys and foreign keys as declared candidates: built; tested on synthetic dictionary rows, not
+  run on dictionary tables from an SAP system.
+- The steps above that are marked designed, and rules from a file: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
-- The table names on this page that the SAP pack does not carry (`DD03L`, `DD08L`, `DD04T`, `TVAK`, `TVAP`, `JEST`,
-  `TJ30`) were not checked against SAP's own documentation when this page was written, 11 December 2026: SAP's help
-  pages could not be opened from where it was written. They will be checked before anything is built on them.
+- The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
+  table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
+  of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of `DD05S`, were found there.
+  **Not checked against SAP documentation**, because no public page we could open names them: `DD03L.KEYFLAG`; the
+  fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`, `CARD`); and
+  `DD05S.CHECKTABLE` and `CHECKFIELD`. They are used because the rules need them; if your mirrored tables name them
+  differently, the answer says which column was not found and the rule reads nothing. `JEST` and `TJ30` were not
+  checked; nothing is built on them.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.

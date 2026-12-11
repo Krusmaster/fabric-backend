@@ -8,3 +8,12 @@ in a second, and the Fabric notebook writes it into a schema of its own (`docs/A
 
     python -m fabric_backend.sap_demo36 --sample examples/sap_demo36     # write these files again
     python -m fabric_backend.sap_demo36 --ipynb sap_demo36.ipynb         # the notebook to import in Fabric
+
+`rules/` holds the business-rules extension (round SR2, `sap_demo36.rules_tables`): synthetic rows of the Data
+Dictionary tables `DD02L`, `DD03L`, `DD08L` and `DD05S` for the demo's tables, and a customer table `ZORDER_EXT` that
+the SAP pack does not know. The extension also adds a second client (`200`) and gaps planted on purpose (a field the
+dictionary names that has not landed, an include row, an inactive version, check tables that have not landed, a
+customer with no order); `sap_demo36.rules_planted()` gives the counts the check should find. `tests/test_sr2_ddic.py`
+checks that these files are what the generator writes. The notebook above does not write the extension.
+
+    python -m fabric_backend.sap_demo36 --rules-sample examples/sap_demo36/rules     # write these files again

@@ -40,6 +40,7 @@ from pathlib import Path
 
 PACKS = Path(__file__).parent / "packs"
 RULE = "SAP pack"
+BLANK_RULES = (RULE, "SAP DDIC")          # SR2: rules whose links read SAP's blank as no reference (the pack, the dictionary)
 MIRROR_RULE = "SAP mirror metadata"       # n129: keys (and descriptions) a mirrored source declares; see sap_mirror.py
 LANDING_RULE = "Link to Fabric landing"   # DV1: landing evidence that lights the dynamics365 pack; see landing_evidence
 LANDING_PACK = "dynamics365"               # DV1: the one pack landing evidence can light, through its dataverse module
@@ -766,7 +767,9 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
     m = match(plan.schema, "sap", variant, mirror=mirror)
     if m is None:
         near = [t.name for t in plan.schema if pack_table(t.name)]
-        return {"summary": "no SAP tables recognised (the pack needs two or more of its tables with their key columns); the plan "
+        from . import ddic
+        declared = ddic.digest(plan)                       # SR2: a dictionary can describe tables the pack does not know
+        return {**({"ddic": declared} if declared else {}),"summary": "no SAP tables recognised (the pack needs two or more of its tables with their key columns); the plan "
                            "is the name rules' alone" + (f". Names the pack knows but without their key columns: {', '.join(near)}" if near else ""),
                 "pack_tables": sorted(p["tables"]), "modules": p["modules"], "pack_manifest": pack_manifest.header("sap")}
     srcs = lambda ids: [{"title": p["sources"][i]["title"], "url": p["sources"][i]["url"], "fetched": p["sources"][i]["fetched"]} for i in ids]
@@ -801,6 +804,10 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
                "mirror_rule": f"{MIRROR_RULE}: keys and descriptions the mirrored source declares win over the pack and the name rules; "
                               "see each table's key_rule and description_rule and each relationship's decided_by"} if mirror is not None else {}),
            "pack_manifest": pack_manifest.header("sap")}          # n77: id, version and review status of packs/sap/manifest.yaml
+    from . import ddic                                     # SR2: the SAP Data Dictionary's keys and links, and D7 against the pack
+    declared = ddic.digest(plan)
+    if declared:
+        out["ddic"] = declared
     from .prefixed_names import report                     # TB3: TABLE~FIELD columns read as FIELD; foreign X~Y reported
     tilde = report(plan.schema)
     if tilde:
