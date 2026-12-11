@@ -93,11 +93,16 @@ def test_status_lines_say_no_more_than_tool_status_and_live_test():
 
 def test_prices_say_only_what_pricing_says(client):
     pricing = _plain(client.get("/pricing").text)
-    assert "Free, open source (MIT)" in pricing                                    # the connector in Claude
-    assert offering.way("claude")["price"].startswith("Free; open source (MIT)")
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in pricing
+    assert offering.way("claude")["price"].startswith("Free for reading, checks, drafts and dry runs; open source (MIT)")
     assert "workload" not in pricing.lower() and "Krusgraph item" not in pricing
-    assert offering.way("fabric")["price"] == "Not on /pricing yet. Ask at krusgraph.com, or your Microsoft sales representative."
-    assert "Team offer on /pricing" in offering.way("self")["price"] and "Team" in pricing
+    assert "Team or Business plan" in offering.way("fabric")["price"] and "one-month free trial" in offering.way("fabric")["price"]
+    assert "Team" in pricing and "Business" in pricing and "one-month free trial" in pricing
+    assert "contact us" in offering.way("self")["price"] and "Help with your own copy" in pricing
+    # the founder, 8 December 2026: no prices on the website; Microsoft Marketplace shows them
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing
+    for w in offering.WAYS:
+        assert not re.search(r"\d\s?(?:USD|EUR|SEK|kr)\b|\b(?:USD|EUR|SEK)\s?\d|[$€]\s?\d", w["price"]), w["price"]
 
 
 # ------------------------------------------------------------------ the pages -------------------------------------------
@@ -111,7 +116,7 @@ def test_choose_page_has_the_guide_the_diagram_and_the_comparison(client):
         assert f"“{q}”" in h
     assert 'id="offering"' in h and 'class="table-wrap choose-table"' in h and "No AI in Krusgraph for Fabric." in h
     table = h[h.index("choose-table"):]
-    for _key, label in offering.ROWS:
+    for _key, label in offering.TABLE_ROWS:      # HC2: "who it is for" is on the diagram's cards above the table
         assert f'<th scope="row">{label}</th>' in table
     md = client.get("/choose.md")
     assert md.status_code == 200 and md.text.startswith("# Which Krusgraph should I use?") and "<" not in md.text.replace("<-", "")
@@ -309,7 +314,7 @@ def test_browser_the_diagram_renders_stacks_on_a_phone_and_every_way_is_a_focusa
         assert d["bg"] == ("rgb(31, 27, 25)" if scheme == "dark" else "rgb(251, 248, 245)"), key
     assert set(browser_site["linkStatus"].values()) == {200}, browser_site["linkStatus"]
     c = browser_site["choose"]
-    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.ROWS]
+    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.TABLE_ROWS]
     assert c["decide"][1] == "“We work in Fabric and do not want an AI chat” → Krusgraph for Fabric"
 
 

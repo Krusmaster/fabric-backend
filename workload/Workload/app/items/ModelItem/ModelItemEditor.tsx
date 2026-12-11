@@ -48,9 +48,11 @@ import {
   emptyDefinition,
   fromParts,
   addedLakehouses,
+  combinedSource,
   schemaParts,
   schemaSlug,
   toParts,
+  withShortcuts,
 } from "./ModelItemDefinition";
 import { LakehousesView } from "./LakehousesView";
 import {
@@ -80,6 +82,7 @@ import { AppChoices } from "./engineClient";
 import { PICKER_TYPES, ReadOnlySource, SapOffer, editorError, everySchemaEmpty, restType, targetProblem } from "./sourceWords";
 import { BuildIn, buildWorkspace, crossWorkspace, keptTarget, lakehouseProblem, productWorkspace, targetRequest } from "./buildPlace";
 import { autoAdopt } from "./ed3Product";
+import { SinceLast, sinceShown } from "./sinceLast";
 import { DataProductPage, preloadParts } from "./lazyParts";   // n223: the Data product page loads when first shown
 import { OntoWait } from "./OntoWait";
 import { FlowSteps } from "./FlowSteps";
@@ -119,6 +122,7 @@ import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
 import { decideMatch } from "./matchWords";
+import { decideLink } from "./linkWords";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -201,6 +205,8 @@ export function ModelItemEditor(props: PageProps) {
   /** n198: the Data product page's state (productWords.ts, DataProductView.tsx) */
   const [dp, setDp] = useState<{ status?: StatusAnswer; health?: string; updates?: OutOfDate[]; retire?: RetireAnswer;
     leftovers?: LeftoversAnswer; busy?: string; problem?: string; wait?: Wait; adopted?: string[] }>({});
+  /** CS1: what changed since the saved review.json: the review read on opening, then the check of "Dry run the update" */
+  const [since, setSince] = useState<{ opened?: SinceLast; checked?: SinceLast }>({});
   const view = def.item.view;
   /** U2 (backlog U-04): the review's two screens, Check (the map) and Decide (Accept next to the evidence). Not saved: an
    * item reopened with a review lands on Decide, where its decisions are; Find keys lands on the map. */
@@ -316,6 +322,7 @@ export function ModelItemEditor(props: PageProps) {
   async function replanQuietly(d: ModelDefinition) {
     try {
       const a = await engine.review(workloadClient, sourceRequest(d), d.review, {});
+      setSince({ opened: a.since_last });                     // CS1: against the review.json the item was saved with
       setMap(a.map);
       setSuggested(a.suggested_products);                     // n222
       // ED2: a re-read of the saved review never replaces a check the person ran meanwhile (the fresher one stays)
@@ -336,6 +343,7 @@ export function ModelItemEditor(props: PageProps) {
     try {
       const a = await engine.review(workloadClient, sourceRequest(d), d.review, {}, opts);
       const again = whileQuiet.current ?? [];
+      setSince({ opened: a.since_last });                     // CS1: against the review.json the item was saved with
       setMap(a.map);
       setSuggested(a.suggested_products);                     // n222
       announceSchema(a.schema_used);
@@ -554,6 +562,13 @@ export function ModelItemEditor(props: PageProps) {
   function onMatch(id: string, status: "accepted" | "rejected" | "proposed") {
     setDef((d) => (d.review ? { ...d, review: decideMatch(d.review, id, status) } : d));
     whileQuiet.current?.push((r) => decideMatch(r, id, status));
+    setDirty(true);
+  }
+
+  /** MLD: a tap on a link between schemas; the review file keeps it (the engine checks the offer again on every read) */
+  function onLink(id: string, status: "accepted" | "rejected" | "proposed") {
+    setDef((d) => (d.review ? { ...d, review: decideLink(d.review, id, status) } : d));
+    whileQuiet.current?.push((r) => decideLink(r, id, status));
     setDirty(true);
   }
 
@@ -1353,6 +1368,7 @@ export function ModelItemEditor(props: PageProps) {
     const step2 = "Step 2 of 2: a dry run of every output…";
     const a = await productStep("Step 1 of 2: counting the rows…", async (o) => {
       const c = await engine.check(workloadClient, sourceRequest(d), d.review!, o);
+      setSince((x) => ({ ...x, checked: c.since_last }));    // CS1: the checks that now fail, counted just now
       setMap(c.map);
       setDp((x) => (x.wait ? { ...x, busy: step2, wait: { ...x.wait, label: step2, kind: "starting", progress: undefined, words: undefined,
         doing: "building", steps: [...x.wait.steps, { at: Math.round((Date.now() - x.wait.startedAt) / 1000), text: "The rows were counted." }] } } : x));
@@ -1568,7 +1584,18 @@ export function ModelItemEditor(props: PageProps) {
             // MLB1: several lakehouses, gathered by schema shortcuts; the dry run only
             <LakehousesView workloadClient={workloadClient} source={def.source} itemName={itemMeta?.displayName}
               itemWorkspaceId={itemMeta?.workspaceId}
-              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }} />
+              onSource={(fn) => { setDef((d) => (d.source ? { ...d, source: fn(d.source) } : d)); setDirty(true); }}
+              onCombined={(a) => {
+                // MLB2: the shortcuts exist; the item now reads the product lakehouse with their schemas, and Find keys
+                // plans them as one (round MLA). The shortcuts are kept in outputs.json's `shortcuts`.
+                const d = defRef.current;
+                if (!d.source || !a.source) return;
+                const next: ModelDefinition = { ...d, source: combinedSource(d.source, a.source), outputs: withShortcuts(d.outputs, a.created), review: undefined };
+                setDef(next);
+                setDirty(true);
+                void listSchemas(a.source.workspace, a.source.source, a.source.source_name, a.source.schema);
+                void plan(next);
+              }} />
           ) : undefined}
         />
       ),
@@ -1602,6 +1629,7 @@ export function ModelItemEditor(props: PageProps) {
             onSapDemo={(dryRun, confirm) => engine.sapDemo<SapDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
             onMatch={onMatch}
+            onLink={onLink}
             onMultiDemo={(dryRun, confirm) => engine.multiDemo<MultiDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
           />
@@ -1669,6 +1697,7 @@ export function ModelItemEditor(props: PageProps) {
         onOpen={openRow}
         onOwner={(n) => void saveOwner(n)}
         onCheckUpdates={() => void checkUpdates()}
+        sinceLast={sinceShown(since.opened, since.checked)}
         onUpdate={(c) => void updateFromPage(c)}
         onNewName={newNameForCard}
         onRetire={(s, ids, o) => void retireFromPage(s, ids, o)}

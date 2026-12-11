@@ -24,7 +24,16 @@ QUESTIONS = ["/docs/answers/why-is-my-power-bi-total-doubled",
              "/docs/answers/how-do-i-find-primary-and-foreign-keys-in-a-fabric-lakehouse",
              "/docs/answers/how-do-i-create-a-fabric-iq-ontology-from-my-tables",
              "/docs/answers/what-is-an-mcp-server-for-microsoft-fabric"]
-NEW = ["/docs/answers", "/docs/facts"] + QUESTIONS
+# DISC (4 December 2026): question pages with steps instead of a worked example: a short answer, the steps, what
+# Krusgraph does, each part's status word and links to the longer pages
+HOW_TO = ["/docs/answers/how-do-i-build-a-power-bi-semantic-model-from-sap-tables-in-fabric",
+          "/docs/answers/how-do-i-check-my-lakehouse-relationships-before-building-a-report",
+          "/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables",
+          "/docs/answers/what-is-a-dry-run-in-krusgraph",
+          "/docs/answers/how-do-i-give-business-users-trustworthy-numbers-in-fabric",
+          "/docs/answers/how-do-i-find-tables-that-should-join-but-have-no-foreign-keys",
+          "/docs/answers/how-do-i-keep-a-semantic-model-correct-when-the-source-changes"]
+NEW = ["/docs/answers", "/docs/facts"] + QUESTIONS + HOW_TO
 
 
 @pytest.fixture(scope="module", params=["1", ""], ids=["registration", "no-registration"])
@@ -57,7 +66,11 @@ def test_the_new_pages_answer_with_title_description_og_canonical_and_md_twin(cl
     title = _html.unescape(re.search(r"<title>(.*?)</title>", h).group(1))
     assert title.endswith(" — Krusgraph docs") and len(title) < 90
     desc = _html.unescape(re.search(r'<meta name="description" content="([^"]*)"', h).group(1))
-    assert 50 <= len(desc) <= 220 and desc != pages.DOCS_DESC, (path, desc)
+    generic = pages.DOCS_DESC.replace("{{PRODUCT}}", "Krusgraph")          # DISC: the filled text, not the template
+    assert 50 <= len(desc) <= 220 and desc != generic, (path, desc)
+    if path in QUESTIONS + HOW_TO:                                         # DISC: the question's own short answer
+        pg = next(x for x in pages.docs_pages() if x["path"] == path)
+        assert desc == answers.description(pg["md"]) and desc[:40].lower() == answers.short_answer(pg["md"])[:40].lower()
     assert f'<link rel="canonical" href="https://krusgraph.test{path}">' in h
     assert f'<meta property="og:url" content="https://krusgraph.test{path}">' in h
     assert '<meta property="og:title"' in h and '<meta property="og:description"' in h and "noindex" not in h
@@ -160,7 +173,34 @@ def test_a_question_page_has_one_short_answer_an_example_with_sql_and_with_krusg
     assert "Short answer:" in text and "With Krusgraph:" in text
 
 
-@pytest.mark.parametrize("path", QUESTIONS + ["/docs/facts"])
+STATUS_LINE = re.compile(r"^- `(\w+)`: (built|draft|experimental|planned)\b", re.M)
+
+
+@pytest.mark.parametrize("path", HOW_TO)
+def test_a_how_to_page_has_a_short_answer_steps_status_words_and_links(client, path):
+    """DISC: short answer first, then numbered steps, then what Krusgraph does, then the status of each part (a tool's
+    word from tool_status: built when it has no word, else its own), then links that answer."""
+    pg = next(x for x in pages.docs_pages() if x["path"] == path)
+    md = pg["md"]
+    assert pg["title"].endswith("?") and md.count(answers.SHORT) == 1
+    order = [md.index(answers.SHORT), md.index("**Steps:**"), md.index("\n1. "), md.index("**With Krusgraph:**"),
+             md.index("**Status:**"), md.index("**More:**")]
+    assert order == sorted(order), path
+    status = md[md.index("**Status:**"):md.index("**More:**")]
+    lines = STATUS_LINE.findall(status)
+    assert lines, path
+    for tool, word in lines:
+        assert tool in ts.STATUS, tool
+        assert word == (ts.plain(tool) or "built"), (path, tool, word, ts.plain(tool))
+    links = re.findall(r"\]\((/[^)#\s]*)", md)
+    assert len(links) >= 2, path
+    for link in links:
+        assert client.get(link).status_code == 200, (path, link)
+    text = _visible(client.get(path).text)
+    assert "Short answer:" in text and "Steps:" in text and "Status:" in text
+
+
+@pytest.mark.parametrize("path", QUESTIONS + HOW_TO + ["/docs/facts"])
 def test_the_json_ld_parses_and_says_what_the_page_says(client, path):
     h = client.get(path).text
     blocks = _ld(h)
@@ -216,9 +256,12 @@ def test_the_example_numbers_are_what_the_sql_returns():
     md4 = next(x for x in pages.docs_pages() if x["path"] == QUESTIONS[3])["md"]
     sql = re.findall(r"```sql\n(.*?)```", md4, re.S)[0]
     assert len(db.execute(sql).fetchall()) == 3 and "4 orders, 3 with a customer, 1 orphan" in md4
+    md5 = next(x for x in pages.docs_pages() if x["path"] == HOW_TO[5])["md"]          # DISC: the inclusion count
+    sql = re.findall(r"```sql\n(.*?)```", md5, re.S)[0]
+    assert db.execute(sql).fetchall() == [(3, 2)] and "of the 3 distinct `customer_id` values in `orders`, 2 are found" in md5
 
 
-@pytest.mark.parametrize("path", NEW + ["/llms-full.txt", "/docs/facts.md"] + [q + ".md" for q in QUESTIONS])
+@pytest.mark.parametrize("path", NEW + ["/llms-full.txt", "/docs/facts.md"] + [q + ".md" for q in QUESTIONS + HOW_TO])
 def test_the_new_text_passes_the_sales_word_test(client, path):
     low = client.get(path).text.lower()
     for word in SALES:

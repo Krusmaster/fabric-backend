@@ -52,7 +52,7 @@ currency.
 
 | Route | Table names | Columns | Read by the pack |
 | --- | --- | --- | --- |
-| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes |
+| Dataverse: Link to Microsoft Fabric (or Azure Synapse Link for Dataverse, Delta) | logical names (`salesorderdetail`) | logical names; system columns `Id`, `IsDelete`, `SinkCreatedOn`, `SinkModifiedOn`, `versionnumber`; choice labels in `OptionsetMetadata` and friends | yes; since round DV1 also when every table is an ordinary word (`account`, `contact`), by the system columns (rule `Link to Fabric landing`, docs/PACKS.md step 6) |
 | Dataverse Web API (a pipeline of your own) | as the pipeline names them | lookups as `_<name>_value` | yes: `_parentaccountid_value` is read as `parentaccountid` |
 | Business Central: SQL database copy (on premises) | `<company>$<table>$<app id>`, dots as underscores (`Cust_ Ledger Entry`) | `Document No_` | yes, without a company column |
 | Business Central: bc2adls (unsupported, archived) | `<Table>-<id>` (`SalesHeader-36`) | `<Field>-<id>` (`DocumentNo-3`), `$Company` | yes |

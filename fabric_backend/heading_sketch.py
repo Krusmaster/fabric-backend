@@ -346,6 +346,224 @@ def build_loop_svg() -> str:
     return _wrap("\n".join(out), LOOP_W, LOOP_H, "hs3", LOOP_TITLE, LOOP_DESC)
 
 
+# MB2 (Gustav, 7 December 2026, "kör mobilrundan"): on a phone each sketch keeps its format: the same boxes, fills,
+# order and arrows, stacked top to bottom where the wide sketch runs left to right, with the arrows pointing down. The
+# tall variants are drawn by the same pen at 400 wide, so at a phone's 340 px the text stays at 14 px or more and nothing
+# scrolls sideways. The page shows one or the other by the screen's width (site.css, .hs-svg-p).
+PW = 400
+
+
+def build_svg_portrait() -> str:
+    p = _Pen(7122026)
+    out: list[str] = []
+    add = out.append
+    x0, pw = 44, 312
+    add(_t(30, 50, "Your Fabric tenant ·", "hs-t hs-label"))
+    add(_t(30, 76, "your data stays here", "hs-t hs-label"))
+    add(p.hachure(30, 92, 210, 44, "hs-h-sage"))
+    add(p.rect(30, 92, 210, 44, r=22))
+    add(_t(135, 121, "Sign in with Entra", "hs-t hs-b", "middle"))
+
+    # the app window, its three panes one under the other
+    add(p.rect(26, 156, 348, 1190, r=14))
+    add(p.line(26, 202, 374, 202))
+    for i, cls in enumerate(("hs-dot-coral", "hs-dot-mustard", "hs-dot-sage")):
+        add(f'<circle class="{cls}" cx="{50 + 22 * i}" cy="179" r="6"/>')
+    add(_t(200, 187, "Krusgraph", "hs-t hs-title", "middle"))
+    pys = (222, 586, 982)
+    for y in pys:
+        add(p.rect(x0, y, pw, 344, r=10))
+
+    y0 = pys[0]
+    x = x0 + 18
+    add(_t(x, y0 + 32, "1  Your estate", "hs-t hs-h"))
+    rows = [("bronze", "✓", "hs-ok", ""), ("silver", "✓", "hs-ok", "keys 6/6"), ("gold", "–", "hs-miss", "missing"),
+            ("model", "–", "hs-miss", "missing"), ("catalog", "–", "hs-miss", "missing")]
+    for i, (name, mark, cls, note) in enumerate(rows):
+        y = y0 + 74 + i * 46
+        add(_t(x, y, name))
+        add(_t(x + 100, y, mark, f"hs-t hs-b {cls}"))
+        if note:
+            add(_t(x + 124, y, note, f"hs-t {'hs-miss' if cls == 'hs-miss' else 'hs-muted'}"))
+        if i < len(rows) - 1:
+            add(p.line(x, y + 16, x + pw - 36, y + 16, "hs-faint", twice=False, wob=2))
+    add(_t(x, y0 + 326, "desired vs actual", "hs-t hs-note"))
+
+    y0 = pys[1]
+    add(_t(x, y0 + 32, "2  The mascots suggest", "hs-t hs-h"))
+    add(p.hachure(x, y0 + 48, pw - 36, 66, "hs-h-sage", gap=12))
+    add(p.rect(x, y0 + 48, pw - 36, 66, r=16))
+    add(p.line(x + 30, y0 + 114, x + 18, y0 + 132, wob=1))
+    add(_t(x + 16, y0 + 76, "“You have no gold", "hs-t hs-q"))
+    add(_t(x + 16, y0 + 100, "for orders.”", "hs-t hs-q"))
+    for i, label in enumerate(("Build gold + model", "Add a key check", "Show why")):
+        y = y0 + 150 + i * 52
+        add(p.rect(x, y, pw - 36, 40, r=20))
+        add(_t(x + (pw - 36) / 2, y + 26, label, "hs-t hs-b", "middle"))
+    add(_t(x, y0 + 326, "one tap = a dry run", "hs-t hs-note"))
+    add(p.arrow(200, y0 + 348, 200, pys[2] - 6))
+
+    y0 = pys[2]
+    add(_t(x, y0 + 32, "3  Plan", "hs-t hs-h"))
+    for i, s in enumerate(("+ 4 gold views", "+ model on gold", "+ 12 tests")):
+        add(_t(x, y0 + 74 + i * 40, s))
+    add(_t(x, y0 + 196, "the rest: defaults", "hs-t hs-muted"))
+    add(p.hachure(x, y0 + 234, pw - 36, 48, "hs-h-mustard", gap=8))
+    add(p.rect(x, y0 + 234, pw - 36, 48, "hs-ink hs-strong", r=24))
+    add(_t(x + (pw - 36) / 2, y0 + 265, "Approve", "hs-t hs-b hs-big", "middle"))
+
+    # the pull request, under the window
+    cx = x + (pw - 36) / 2
+    add(p.arrow(cx, y0 + 286, cx, 1404))
+    add(p.rect(cx - 123, 1410, 246, 50, r=8))
+    add(_t(cx, 1442, "PR in Fabric Git", "hs-t hs-b", "middle"))
+
+    add(_t(30, 1512, "One sign-in + one approval.", "hs-t hs-big"))
+    add(_t(30, 1544, "Everything else is a default.", "hs-t hs-big"))
+    add(p.line(30, 1556, 358, 1558, "hs-under", twice=False, wob=3))
+
+    # behind the scenes, top to bottom
+    add(p.line(20, 1590, 380, 1590, "hs-faint", twice=False, wob=2))
+    add(_t(30, 1626, "Behind the scenes", "hs-t hs-h"))
+    steps = [("Find", "rules"), ("Ask", "model"), ("Build", "rules"), ("Approve", "you"), ("Run", "model"),
+             ("Use", "model"), ("Improve", "rules")]
+    fill = {"rules": "hs-h-gray", "model": "hs-h-lav", "you": "hs-h-mustard"}
+    bw, bh, gap, y0 = 200, 46, 28, 1646
+    for i, (name, kind) in enumerate(steps):
+        y = y0 + i * (bh + gap)
+        add(p.hachure(100, y, bw, bh, fill[kind], gap=8))
+        add(p.rect(100, y, bw, bh, r=10))
+        add(_t(200, y + 30, name, "hs-t hs-b", "middle"))
+        if i < len(steps) - 1:
+            add(p.arrow(200, y + bh + 3, 200, y + bh + gap - 3))
+
+    # the legend, one line each
+    for i, (kind, label) in enumerate((("rules", "gray = rules"), ("model", "purple = a model proposes"),
+                                       ("you", "amber = you approve"))):
+        y = 2170 + i * 36
+        add(p.hachure(30, y, 30, 22, fill[kind], gap=6, pad=2))
+        add(p.rect(30, y, 30, 22, r=5, twice=False))
+        add(_t(70, y + 17, label, "hs-t hs-small"))
+    add(_t(30, 2310, "data rows are read only inside Fabric", "hs-t hs-small hs-muted"))
+    h = 2346
+    add(p.rect(10, 10, PW - 20, h - 20, "hs-ink hs-dash", r=18, twice=False))
+    return _wrap("\n".join(out), PW, h, "hs-p", TITLE, DESC)
+
+
+def build_fabric_svg_portrait() -> str:
+    p = _Pen(7122027)
+    out: list[str] = []
+    add = out.append
+    add(_t(30, 52, "Your Fabric tenant", "hs-t hs-label"))
+
+    add(_t(30, 98, "Sources", "hs-t hs-h"))
+    for i, name in enumerate(("SAP", "Salesforce", "Dynamics", "More sources …")):
+        r, c = divmod(i, 2)
+        _box(p, add, 30 + c * 176, 112 + r * 66, 164, 52, name, fill="hs-h-coral", gap=11)
+    add(p.arrow(112, 248, 112, 318))
+    add(_t(132, 290, "mirroring · shortcuts", "hs-t hs-note"))
+
+    layers = [("Bronze", ("lakehouse · raw",), "hs-h-coral"), ("Silver", ("notebook · keys checked",), "hs-h-mustard"),
+              ("Gold", ("views · star schema",), "hs-h-mustard")]
+    for i, (name, sub, fill) in enumerate(layers):
+        y = 324 + i * 128
+        _box(p, add, 60, y, 280, 84, name, sub, fill)
+        if i < 2:
+            add(p.arrow(200, y + 88, 200, y + 124))
+
+    # data products: Customer and Order lead into Product
+    add(p.arrow(200, 664, 200, 712))
+    add(p.rect(24, 718, 352, 486, "hs-ink hs-dash", r=14, twice=False))
+    add(_t(44, 754, "Data products ·", "hs-t hs-h"))
+    add(_t(44, 780, "domain: Sales", "hs-t hs-h"))
+    for i, name in enumerate(("Customer", "Product", "Order")):
+        _box(p, add, 80, 800 + i * 128, 240, 100, name, ("key · owner · contract",), "hs-h-lav", gap=12)
+    add(p.arrow(200, 902, 200, 924))
+    add(p.arrow(200, 1054, 200, 1032))
+    add(_t(200, 1184, "interfaces lead into Product", "hs-t hs-note", "middle"))
+
+    add(p.arrow(200, 1208, 200, 1252))
+    add(_t(30, 1282, "What people use", "hs-t hs-h"))
+    for i, name in enumerate(("Semantic model", "Ontology", "Data agent", "Report", "GraphQL API")):
+        r, c = divmod(i, 2)
+        _box(p, add, 30 + c * 176, 1298 + r * 70, 164, 56, name, fill="hs-h-teal", gap=10)
+
+    add(_t(30, 1544, "Around it", "hs-t hs-h"))
+    for i, name in enumerate(("Pipeline", "dbt tests", "Catalog", "Domains", "Alerts", "Fabric Git")):
+        r, c = divmod(i, 2)
+        _box(p, add, 30 + c * 176, 1560 + r * 64, 164, 50, name, fill="hs-h-gray", gap=8)
+
+    add(_t(30, 1788, "Same plan, same items ·", "hs-t hs-big"))
+    add(_t(30, 1820, "every change is a PR", "hs-t hs-big"))
+    add(p.line(30, 1832, 300, 1834, "hs-under", twice=False, wob=3))
+
+    for i, (fill, label) in enumerate((("hs-h-coral", "raw"), ("hs-h-mustard", "refined"), ("hs-h-lav", "data product"),
+                                       ("hs-h-teal", "what people use"), ("hs-h-gray", "run and govern"))):
+        y = 1862 + i * 36
+        add(p.hachure(30, y, 30, 22, fill, gap=6, pad=2))
+        add(p.rect(30, y, 30, 22, r=5, twice=False))
+        add(_t(70, y + 17, label, "hs-t hs-small"))
+    h = 2072
+    add(p.rect(10, 10, PW - 20, h - 20, "hs-ink hs-dash", r=18, twice=False))
+    return _wrap("\n".join(out), PW, h, "hs2-p", FABRIC_TITLE, FABRIC_DESC)
+
+
+def _box2(p: _Pen, add, x, y, w, h, names, subs, fill, gap) -> None:
+    """_box with the name on two lines, for a branch box half the width of the tall sketch."""
+    add(p.hachure(x, y, w, h, fill, gap=gap))
+    add(p.rect(x, y, w, h, r=10))
+    for i, s in enumerate(names):
+        add(_t(x + w / 2, y + 30 + 24 * i, s, "hs-t hs-b hs-halo", "middle"))
+    for i, s in enumerate(subs):
+        add(_t(x + w / 2, y + 30 + 24 * len(names) + 4 + 22 * i, s, "hs-t hs-small hs-halo", "middle"))
+
+
+def build_loop_svg_portrait() -> str:
+    p = _Pen(7122028)
+    out: list[str] = []
+    add = out.append
+
+    add(p.rect(20, 20, 360, 270, r=14))
+    add(_t(40, 58, "It watches", "hs-t hs-h"))
+    watched = ("new column in a source", "new table", "key no longer unique", "data not fresh", "broken relationship",
+               "unused items", "cost running away")
+    for i, s in enumerate(watched):
+        add(_t(52, 94 + i * 28, "· " + s))
+
+    # watch, compare, classify, one under the other; the loop comes back into Watch from the left
+    add(p.arrow(215, 294, 215, 330))
+    steps = [("Watch", ("every night + on change",)), ("Compare", ("desired vs actual = plan",)),
+             ("Classify", ("rules decide the risk",))]
+    for i, (name, sub) in enumerate(steps):
+        y = 336 + i * 126
+        _box(p, add, 70, y, 290, 84, name, sub, "hs-h-gray", gap=10)
+        if i < 2:
+            add(p.arrow(215, y + 88, 215, y + 122))
+
+    # the two branches, side by side as on the wide sketch
+    add(p.arrow(180, 676, 130, 726))
+    add(p.arrow(250, 676, 300, 726))
+    _box2(p, add, 28, 732, 172, 140, ("Safe:", "done on its own"), ("catalog · tests", "a new column"), "hs-h-sage", 11)
+    _box2(p, add, 210, 732, 178, 140, ("Risky:", "draft PR"), ("a mascot explains", "you approve"), "hs-h-mustard", 9)
+
+    # rebuild, learn, and round again
+    add(p.arrow(125, 876, 185, 926))
+    add(p.arrow(300, 876, 245, 926))
+    _box(p, add, 70, 932, 290, 84, "Rebuild + test", ("dbt tests · rows prove",), "hs-h-gray", gap=10)
+    add(p.arrow(215, 1020, 215, 1056))
+    _box(p, add, 50, 1062, 330, 84, "Learn from the decision", ("the same choice becomes the default",), "hs-h-lav",
+         gap=10)
+    add(p.line(50, 1104, 30, 1104, wob=1))
+    add(p.line(30, 1104, 30, 378, wob=4))
+    add(p.arrow(30, 378, 66, 378))
+    add(f'<g transform="translate(22 720) rotate(-90)">{_t(0, 0, "round after round", "hs-t hs-note", "middle")}</g>')
+
+    add(_t(30, 1210, "Today: watching and dry runs.", "hs-t hs-big"))
+    add(_t(30, 1246, "Next: fixing on its own.", "hs-t hs-big"))
+    add(p.line(30, 1260, 300, 1262, "hs-under", twice=False, wob=3))
+    return _wrap("\n".join(out), PW, 1290, "hs3-p", LOOP_TITLE, LOOP_DESC)
+
+
 # every sketch on the page: its docs figure name, its file, how it is drawn and its accessible name
 SKETCHES = {
     "heading-sketch": (SVG_PATH, build_svg, TITLE),
@@ -354,18 +572,33 @@ SKETCHES = {
 }
 
 
+# MB2: the tall variant of each sketch, for a phone, checked in next to it
+PORTRAITS = {
+    "heading-sketch": (SVG_PATH.with_name("heading-sketch-portrait.svg"), build_svg_portrait),
+    "heading-sketch-fabric": (SVG_PATH.with_name("heading-sketch-fabric-portrait.svg"), build_fabric_svg_portrait),
+    "heading-sketch-loop": (SVG_PATH.with_name("heading-sketch-loop-portrait.svg"), build_loop_svg_portrait),
+}
+
+
 def svg(name: str = "heading-sketch") -> str:
     """A checked-in sketch (never drawn at request time)."""
     return SKETCHES[name][0].read_text(encoding="utf-8")
 
 
+def svg_portrait(name: str = "heading-sketch") -> str:
+    """A checked-in sketch's tall variant (MB2)."""
+    return PORTRAITS[name][0].read_text(encoding="utf-8")
+
+
 def _figure(name: str, inner: str) -> str:
-    """The docs figure: the sketch in its own box, which scrolls sideways on a narrow screen while the page does not,
-    and the same content in words under it (the Markdown between the figure markers, also what /docs.md shows)."""
+    """The docs figure: the sketch in its own box, the wide sketch on a wide screen and its tall variant on a phone
+    (MB2: the same boxes top to bottom; nothing scrolls sideways), and the same content in words under it (the Markdown
+    between the figure markers, also what /docs.md shows)."""
     title = SKETCHES[name][2]
     inline = svg(name).replace(f' xmlns="{XMLNS}"', "")
+    tall = svg_portrait(name).replace(f' xmlns="{XMLNS}"', "").replace('<svg class="hs-svg"', '<svg class="hs-svg hs-svg-p"', 1)
     return (f'<figure class="hs-figure">\n<div class="hs-scroll" tabindex="0" role="group" aria-label="{html.escape(title)}">\n'
-            f'{inline}</div>\n<figcaption class="hs-cap"><details><summary>The sketch in words</summary>\n{inner}\n'
+            f'{inline}{tall}</div>\n<figcaption class="hs-cap"><details><summary>The sketch in words</summary>\n{inner}\n'
             f'</details></figcaption>\n</figure>')
 
 
@@ -379,6 +612,6 @@ def figures() -> dict:
 
 
 if __name__ == "__main__":
-    for _path, _build, _title in SKETCHES.values():
+    for _path, _build, *_rest in (*SKETCHES.values(), *PORTRAITS.values()):
         _path.write_text(_build(), encoding="utf-8")
         print(f"wrote {_path}")

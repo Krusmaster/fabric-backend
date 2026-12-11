@@ -188,7 +188,17 @@ def start(route: str, owner: str, work, *, tokens=None, item: str | None = None,
             if _now() - live.last >= HEARTBEAT - 1:
                 live.progress()
 
+    from .workload_api import _CID                  # AT1 (2.4): the request's correlation id; a new thread has none of its own
+    cid = _CID.get()
+
     def run() -> None:
+        cid_mark = _CID.set(cid)                        # every line this operation logs carries the request's cid
+        try:
+            _run()
+        finally:
+            _CID.reset(cid_mark)
+
+    def _run() -> None:
         stop = threading.Event()
         beat = threading.Thread(target=heartbeat, args=(stop,), daemon=True)
         with _slots:
@@ -205,6 +215,8 @@ def start(route: str, owner: str, work, *, tokens=None, item: str | None = None,
             finally:
                 _CURRENT.reset(token)
                 stop.set()
+            if cid and isinstance(answer, dict) and "error" in answer:   # AT1 (2.4): the editor shows it as Reference for support
+                answer = {**answer, "correlation_id": cid}
             finish(live, answer, status, round(time.monotonic() - started, 1))
 
     answer_now = public(dict(op))     # n204: taken before the thread starts, which may already change op (a CI race)

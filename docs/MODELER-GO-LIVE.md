@@ -8,7 +8,7 @@ Nothing here has been run by a build round. No round registers, uploads, publish
 
 ## Where we are (3 December 2026)
 
-- **3 December 2026:** Gustav uploaded `Krusgraph.Modeler` **1.0.1987** and confirmed the name. Its status is
+- **3 December 2026:** the founder uploaded `Krusgraph.Modeler` **1.0.1987** and confirmed the name. Its status is
   **Active in tenant** in the publishing tenant, and the Workload Hub there shows it as **Krusgraph (preview)**,
   publisher Kruse Consulting AB. The name `Krusgraph.Modeler` is now registered for good (step 6 is done).
 - `Org.Krusgraph` **1.0.1395** is still active next to it. It is deactivated only after the new workload has been
@@ -18,6 +18,10 @@ Nothing here has been run by a build round. No round registers, uploads, publish
 - Not done yet, all by the founder: try 1.0.1987 in the company tenant (step 7) and write down the result; the pilots'
   tenants (`docs/WORKLOAD-PUBLISH.md` step 4); then Microsoft's validator and the Preview request (steps 7 and 8
   there). Nothing is listed for everyone or validated by Microsoft yet.
+- **7 December 2026**, as the founder reported (not confirmed in writing here): the registration blocker is resolved,
+  other tenants can be added by hand on the Publish tab, and Microsoft's publishing request form was submitted (no
+  reference number; stage and contents **Unverified**). What is left, in order: `docs/PUBLISHING-READINESS.md`,
+  **Next steps to Preview**.
 
 ### Before that (20 November 2026)
 

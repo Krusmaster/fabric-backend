@@ -38,6 +38,7 @@ USP_SAP = ("SAP tables: keys with MANDT and the order-to-cash links, each citing
 # The public pages, in sitemap order. /mascots is a review page and stays out (noindex, disallowed).
 PUBLIC_PAGES = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility", "/blog"]
 PUBLIC_PAGES += ["/blog/" + x["slug"] for x in _BLOG_POSTS]                             # n145: the blog and its posts
+PUBLIC_PAGES += ["/de", "/ch", "/dk", "/sv"]                                             # LANG1: German, Swiss, Danish and Swedish pages
 
 
 def package_version() -> str:
@@ -282,8 +283,8 @@ It reads table and column names, infers keys and relationships from names (decla
 - [Run it locally]({o}/local.md): the same engine on your own machine over ODBC (SQL Server with Windows sign-in, or a Fabric SQL endpoint), and exactly what leaves the machine
 - [Use cases]({o}/use-cases.md): three tasks to start from (an undocumented lakehouse, a join to check, an app to build), then nine illustrative schemas from different industries (retail, manufacturing, SaaS, professional services, AML, financial crime prevention, pharmaceutical research, environment and sustainability, property): typical tables, the keys and links found in them with their rules, what you build
 - [For your IT department]({o}/it): the Entra app's delegated permissions in plain words, what is stored, where and for how long, that /check runs in the browser, how to revoke access, the MIT source, and who stands behind it
-- [Pricing]({o}/pricing): Check (free, in the browser, no account) and {p} in Claude (MCP; free, open source, MIT); a pilot with named deliveries and Team, both on request and invoiced; where your data goes on {o}/it#data-goes
-- [Preview terms]({o}/terms): the draft terms of the preview
+- [Pricing]({o}/pricing): Check (free, in the browser, no account); reading, checks, drafts and dry runs free in {p} in Claude (MCP) and in Microsoft Fabric; the code open source (MIT); the Team and Business plans add creating items and are bought through Microsoft Marketplace, each with a one-month free trial; the one-year term, paid monthly, is the usual choice (a 12-month commitment after the first 72 hours) and the one-month term the flexible one. Prices and plans are shown in Microsoft Marketplace. A pilot with named deliveries is on request and invoiced; where your data goes on {o}/it#data-goes
+- [Terms]({o}/terms): the draft terms of the preview
 - [Blog]({o}/blog): articles by Gustav Kruse, Kruse Consulting AB: {blog_line}
 - [Privacy policy]({o}/privacy.md): sign-in, metadata, sample rows and query results, access tokens, usage records and technical logs
 - [Security and data]({o}/trust.md): what passes through and what is stored (no table contents), region, sub-processors, delegated permissions, how to revoke access, what is and is not in place (no certification held), and answers to a security questionnaire

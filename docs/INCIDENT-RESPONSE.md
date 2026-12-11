@@ -58,7 +58,7 @@ The switches that exist today, from the narrowest to the widest. All are in the 
 
 | Switch | Effect | How |
 | --- | --- | --- |
-| Remove one tenant from the workload allow-list | The engine stops answering that tenant at once | `workload_allowed_tenants` in `deploy/krusgraph.json`, then `bash deploy/krusgraph.sh --update` (`docs/WORKLOAD-PUBLISH.md`, "Withdrawing a pilot") |
+| Remove one tenant from the workload allow-list | The engine stops answering that tenant at once, unless it has an active Marketplace subscription (AU1: then it is answered until Microsoft suspends or cancels the subscription; for an urgent stop, `KRUSGRAPH_MARKETPLACE=0` stops every subscribed tenant outside the list) | `workload_allowed_tenants` in `deploy/krusgraph.json`, then `bash deploy/krusgraph.sh --update` (`docs/WORKLOAD-PUBLISH.md`, "Withdrawing a pilot") |
 | Turn off sign-in for MCP clients other than Claude | `/mcp/connect` and its refresh tokens stop | `KRUSGRAPH_CLIENT_REGISTRATION=0` (`docs/OPERATIONS.md` §6) |
 | Rotate the registration key | Every stored MCP sign-in record becomes unreadable; those users sign in again | Replace `KRUSGRAPH_REGISTRATION_KEY` (or its Key Vault secret); a new key ends the stored sign-ins (`docs/CLIENT-REGISTRATION.md`) |
 | Rotate the Entra client secret | A leaked secret stops working | Entra → App registrations → Certificates & secrets; update Key Vault or the setting (`docs/OPERATIONS.md` §2) |

@@ -65,7 +65,10 @@ fabric_backend/packs/sap/, and since round n78 packs/younium_salesforce/), with 
 recognises most of them (sap_pack.match_any), with the rule "SAP pack" for every pack and the pack's name and public
 source on the relationship's note. A pack whose table names are ordinary words (accounts, invoices, Contact) is taken
 only when one of the tables it recognises has a name of the system's own (subscription_versions,
-OpportunityLineItem). Name rules add nothing between two such tables (`LIPS.VBELN` is a delivery, not an order).
+OpportunityLineItem), or, for the dynamics365 pack since round DV1, when the landing shows the tables came from Dataverse
+through Link to Microsoft Fabric (rule "Link to Fabric landing", sap_pack.landing_evidence: its system columns on the
+tables; plan.pack.lit_by says so, and such a pack never wins over one that counts by its own names). Name rules add
+nothing between two such tables (`LIPS.VBELN` is a delivery, not an order).
 Declared keys (K0), the caller's keys (K1) and confirmed relationships still win. A schema without such tables gets
 exactly the plan it got before. The pack is a suggestion with a source; validate_plan checks it against the rows.
 A pack join that is not an equality on the target's key goes to plan.extended (ExtendedRelationship), never to
@@ -208,6 +211,8 @@ class Plan:
             lines.append(f"{len(failed)} candidate link(s) could not be counted because the counting query could not run: "
                          + ", ".join(f"{x['source']}.{'+'.join(x['source_cols'])} -> {x['target']}" for x in failed)
                          + "; not counted, neither confirmed nor rejected: planning again counts it; a confirmed link is counted by validate_plan")
+        if self.pack and self.pack.get("lit_by"):                      # DV1: why the pack was read
+            lines.append(self.pack["lit_by"]["words"])
         if self.keyless:
             lines.append("no key (query only; can reference others, cannot be referenced): " + ", ".join(self.keyless))
         if self.ambiguous:
@@ -342,6 +347,14 @@ PACK_RULES = {PACK_RULE: "keys and relationships of tables a knowledge pack desc
                          "VBRK…; packs/younium_salesforce/ since round n78), recognised with or without a prefix; each "
                          "relationship names its pack and public source; name rules add nothing between two such tables"}
 _CLIENT = ("MANDT", "RCLNT")
+# MLD: the rule of a link between two schemas a person accepted (cross_links.py, docs/MULTI-SOURCE.md). Not in RULES, as
+# PACK_RULES: the rule tables a plan renders stay as they were; the texts that name a link's rule look it up here too.
+CROSS_RULES = {"X3": "a link between two schemas accepted in the review, its values counted in the target's key (95 % or more "
+                     "found, the key unique)",
+               # MLE: the same, found by a weaker name (the R3, R4 or R5 shape across two schemas) and held to 10 or more values
+               "X4": "a link between two schemas by a weaker name (a synonym, a role, an abbreviation, a code word or a composite "
+                     "key), accepted in the review, its values counted in the target's key (95 % or more found, 10 or more "
+                     "values, the key unique)"}
 
 
 def rule_label(rule: str, pack=None) -> str:
@@ -378,9 +391,16 @@ def _canon(words: list[str]) -> str:
     return "".join(SYNONYMS.get(w, w) for w in words)
 
 
+def _own_name(table: str) -> str:
+    """MLD: a combined plan's table key without its schema (`crm.customers` -> `customers`): the name rules read the
+    table's own name, so K2, R1 and R4 work inside each schema of a plan over several schemas as in a plan over one. A
+    table name of a one-schema plan has no dot and comes back unchanged."""
+    return table.split(".", 1)[1] if "." in table else table
+
+
 def _content_words(table: str) -> list[str]:
     """The words of a table name without a leading kind prefix: dim_customer -> [customer], tbl_orders -> [orders]."""
-    w = _words(table)
+    w = _words(_own_name(table))
     return w[1:] if len(w) > 1 and w[0] in TABLE_PREFIXES else w
 
 
@@ -403,6 +423,7 @@ def _bases(table: str) -> set[str]:
     """The normalised names a key or reference may use for `table`: its singular forms, the same without a
     trailing `header` (SalesOrderHeader is keyed by SalesOrderID and referenced as SalesOrderID), and the same
     without a leading kind prefix (dim_customer answers to customer)."""
+    table = _own_name(table)
     out = {_norm(x) for x in _singulars(table)}
     n = table.lower()
     for h in _HEADER:
@@ -489,7 +510,7 @@ def _stem(col: str) -> tuple[list[str], str]:
 
 
 def _first_word(table: str) -> str:
-    w = _words(table)
+    w = _words(_own_name(table))
     return w[0] if w else ""
 
 
@@ -1081,6 +1102,8 @@ def _pack(schema: Schema, keys: dict[str, list[str]] | None) -> tuple[dict | Non
                "amounts": sap_pack.amounts(m),
                "sources": sorted({i for r in m.relationships for i in r["sources"]} | {i for n in m.tables.values() for i in p["tables"][n]["sources"]}),
                "traps": [{"id": t["id"], "title": t["title"]} for t in p["traps"]]}
+    if m.lit_by:                                   # DV1: ordinary-word Dataverse tables, counted by Link to Fabric landing evidence
+        summary["lit_by"] = dict(m.lit_by)
     if by_signature:
         summary["by_signature"] = {t: {"pack_table": n, "why": f"after the client column its first columns are the key of {n} "
                                                               f"({', '.join(c for c in p['tables'][n]['key'] if c not in sap_pack.CLIENT_COLUMNS)}) "

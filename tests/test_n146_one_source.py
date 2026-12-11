@@ -150,7 +150,8 @@ def _visitor(tool, phrase):
     """n234: a visitor page may say the tool's plain word (tool_status.plain) instead of the record; that word is
     "experimental" only for a tool experimental() calls so, never "tested end to end" or "tried live"."""
     word = ts.plain(tool)
-    return bool(word) and phrase.strip().lower().rstrip(".;") == word
+    first = re.split(r"[.;]\s", phrase.strip() + " ", maxsplit=1)[0]   # DISC: the plain text runs on into the next item
+    return bool(word) and first.strip().lower().rstrip(".;") == word
 
 
 def _wrong(tool, phrase):

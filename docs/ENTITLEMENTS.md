@@ -55,3 +55,10 @@ offer (`KRUSGRAPH_MARKETPLACE_OFFER_URL`, also returned as `upgrade_url`), and `
 paid too (the Fabric editor's Create is that call, and the free tier's count of APIs per workspace does not exist).
 Dry runs and the read-only tools stay free. Prices live in Partner Center only. Setup, the fields to fill in and the
 DEV offer test: `docs/MARKETPLACE-SETUP.md`.
+
+The same row decides who the engine answers at all (round AU1, 9 December 2026): with `KRUSGRAPH_MARKETPLACE=1`, a
+tenant whose best subscription is `Subscribed` (free trial included) is answered even when the operator's static list
+(`workload_allowed_tenants`, `ENTRA_ALLOWED_TENANTS`) is set and does not name it. `Suspended` is treated as here: not
+active, so neither the paid features nor, for a tenant outside the static list, the engine. The row is cached for 60
+seconds per replica, and a table that cannot be read refuses (`fabric_backend/tenant_access.py`; `docs/WORKLOAD-PUBLISH.md`,
+A2).

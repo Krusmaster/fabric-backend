@@ -61,14 +61,15 @@ def test_the_film_comes_first_and_the_image_after_it(tmp_path, name):
 
 
 @pytest.mark.parametrize("name", ["Org.Krusgraph", "Krusgraph.Modeler"])
-def test_the_certification_link_opens_the_attestation_page_that_says_draft(tmp_path, name):
+def test_the_certification_link_opens_the_dated_attestation_page(tmp_path, name):
     from fabric_backend.pages import ATTESTATION_DRAFT_MARKER, ATTESTATION_PATH, attestation_md
     product = json.loads(_package(name, tmp_path)["FE/Product.json"])
     link = product["productDetail"]["supportLink"]["certification"]
     assert set(link) == {"url"}                                   # no label field is documented, so none is sent
     assert link["url"] == "https://krusgraph.com" + ATTESTATION_PATH
     first = [line for line in attestation_md().splitlines() if line.strip()][:2]
-    assert first[1].startswith(ATTESTATION_DRAFT_MARKER)          # "Draft." right under the title
+    assert first[1].startswith("Last updated ")                    # AT1: dated right under the title, no "Draft." any more
+    assert ATTESTATION_DRAFT_MARKER not in attestation_md()
 
 
 @pytest.mark.parametrize("slide, message", [

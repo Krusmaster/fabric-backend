@@ -145,8 +145,9 @@ Said plainly, so a customer can weigh it:
 - **No service level agreement.** Support by email, best effort, one person.
 - **No certification**: no ISO/IEC 27001, no SOC 2. A self-assessment against ISO 27001 Annex A exists
   (`docs/ISO27001-SELF-ASSESSMENT.md`); it is not a certification.
-- **No written business continuity or disaster recovery plan**, no RTO or RPO. `docs/OPERATIONS.md` §9 says what someone
-  else needs if the maintainer is unavailable.
+- **The business continuity and disaster recovery plan is not rehearsed.** It is written (`docs/BCDR.md`); its RTO and
+  RPO are targets, not measurements. `docs/OPERATIONS.md` §9 says what someone else needs if the maintainer is
+  unavailable.
 - **Alerts and Log Analytics not yet switched on** on the live service (`docs/SECURITY.md`, open question 11).
 - **One person.** No separation of duties, no deputy, no on-call rota.
 - **Incident notification target not yet confirmed** (`docs/INCIDENT-RESPONSE.md`).
@@ -160,7 +161,7 @@ something is in place for Krusgraph's own service; it does not say the customer'
 | --- | --- | --- |
 | (a) Risk analysis and information system security policies | A risk register (`docs/RISK-REGISTER.md`), a sign-in security review (`docs/SECURITY.md`), an ISO 27001 Annex A self-assessment | A formal, approved security policy document |
 | (b) Incident handling | A reporting address, `security.txt`, a written process (`docs/INCIDENT-RESPONSE.md`) | A confirmed notification time; alerts switched on; a test of the process |
-| (c) Business continuity, backup, disaster recovery | Customer state lives in the customer's Fabric; built items run without Krusgraph; the service rebuilds from the public repo with one script; `--backup` for the sign-in table | A written BC/DR plan with RTO/RPO; a backup run against the live subscription |
+| (c) Business continuity, backup, disaster recovery | Customer state lives in the customer's Fabric; built items run without Krusgraph; the service rebuilds from the public repo with one script; `--backup` for the sign-in table | A rehearsal of the written BC/DR plan (`docs/BCDR.md`; RTO/RPO are targets, not measurements); a backup run against the live subscription |
 | (d) Supply chain security | Subcontractors listed (section 5); exact dependency pins, `pip-audit`, Dependabot, SBOM; this pack | Supplier assessment beyond Microsoft's own material; Dependabot for the editor's npm packages |
 | (e) Secure acquisition, development, maintenance; vulnerability handling and disclosure | Open source, tests in CI on every push, token validation tested, error text scrubbed of tokens; disclosure policy and `security.txt` | External penetration test; a coordinated-disclosure time limit agreed with reporters |
 | (f) Assessing effectiveness | Tests; the self-assessment; the trust pack kept true commit by commit | A periodic review or external audit |

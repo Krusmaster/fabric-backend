@@ -1,0 +1,61 @@
+DRAFT, 2026-12-05, round FV5-DE. Not approved. Do not post before Gustav says yes. Gustav kontrollerar tyskan.
+
+
+LINKEDIN, DEUTSCH
+
+Welchem Kunden wurde welcher Liefertermin zugesagt? Die Kunden stehen im CRM, die Aufträge im ERP, und beide liegen schon in Microsoft Fabric.
+
+Bitten Sie Krusgraph um einen Power-BI-Bericht. Krusgraph findet die Tabellen, prüft die Verknüpfung an den Zeilen und zeigt zuerst einen Probelauf mit allen Namen. Sie sagen Ja, machen Kaffeepause und finden danach eine Datenpipeline, ein semantisches Modell und einen Power-BI-Bericht vor, zurückgelesen und mit dem Probelauf verglichen.
+
+Krusgraph liest Ihre Tabellen in Fabric, mit Ihrer eigenen Anmeldung; es holt nichts direkt aus dem CRM oder dem ERP.
+
+Für Daten- und BI-Teams in Heidelberg, München und überall sonst, deren Daten schon in Fabric liegen.
+
+Nicht mehr Klicks als nötig. Passt.
+
+Demo mit synthetischen Daten; die Alpha GmbH und ihre Kunden sind erfunden. Krusgraph ist unabhängig und steht in keiner Verbindung zu Microsoft. Stimme KI-generiert.
+
+krusgraph.com
+
+#Heidelberg #München #MicrosoftFabric #PowerBI #Datenmanagement #BusinessIntelligence #Krusgraph
+
+
+INSTAGRAM REELS / YOUTUBE SHORTS, DEUTSCH
+
+Kunden im CRM, Aufträge im ERP, beides schon in Fabric. Fragen Sie nach einem Power-BI-Bericht, prüfen Sie die Namen im Probelauf, sagen Sie Ja. Dann Kaffeepause. Passt.
+
+Demo mit synthetischen Daten; die Alpha GmbH ist erfunden. Krusgraph ist unabhängig und steht in keiner Verbindung zu Microsoft. Stimme KI-generiert.
+
+krusgraph.com
+
+#Heidelberg #München #MicrosoftFabric #PowerBI #Datenmanagement #Krusgraph
+
+
+LINKEDIN, ENGLISH
+
+Which customer was promised which delivery date? The customers are in the CRM, the orders in the ERP, and both are already in Microsoft Fabric.
+
+Ask Krusgraph for a Power BI report. It finds the tables, checks the link on the rows and shows a dry run with every name first. Say yes, take a coffee break, and come back to a data pipeline, a semantic model and a Power BI report, read back and compared with the dry run.
+
+Krusgraph reads your tables in Fabric, with your own sign-in; it does not fetch from the CRM or the ERP.
+
+For data and BI teams in Heidelberg, Munich and anywhere else whose data is already in Fabric.
+
+No more clicks than needed. Passt. (South German for "that fits".)
+
+Shown on synthetic demo data; Alpha GmbH and its customers are invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.
+
+krusgraph.com
+
+#Heidelberg #Munich #MicrosoftFabric #PowerBI #DataManagement #BusinessIntelligence #Krusgraph
+
+
+INSTAGRAM REELS / YOUTUBE SHORTS, ENGLISH
+
+Customers in the CRM, orders in the ERP, both already in Fabric. Ask for a Power BI report, check the names in the dry run, say yes. Then a coffee break. Passt.
+
+Shown on synthetic demo data; Alpha GmbH is invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.
+
+krusgraph.com
+
+#Heidelberg #Munich #MicrosoftFabric #PowerBI #DataManagement #Krusgraph

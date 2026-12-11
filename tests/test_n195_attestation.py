@@ -7,8 +7,8 @@
 - The build refuses a Krusgraph.Modeler package that lacks what the review reads and we can fill truthfully, and prints
   what we cannot fill yet (the Marketplace offer).
 - The attestation page: renders, has a Markdown twin, follows the template's Section III headings, carries the terms the
-  validator searches for, says "Draft" until the founder removes it, is not linked from the home page or the navigation,
-  and claims no certification, compliance or endorsement.
+  validator searches for, said "Draft" until the founder had it removed (AT1, 9 December 2026), is not linked from the
+  home page or the navigation, and claims no certification, compliance or endorsement.
 Nothing here uploads anything or calls Fabric, Entra or Azure."""
 import importlib.util
 import json
@@ -142,12 +142,15 @@ def test_page_and_markdown_twin_render(client):
     assert f'href="{ATTESTATION_PATH}.md"' in r.text                # the Markdown twin is announced
 
 
-def test_draft_marker_is_there_and_keeps_the_page_out_of_search(client):
+def test_page_is_dated_no_longer_a_draft_and_stays_out_of_the_sitemap(client):
+    # AT1 (9 December 2026, the founder: "ja, uppdatera attesteringssidan"): the "Draft." paragraph is removed and the
+    # page is dated instead; without the marker the page is no longer noindex, and it stays out of the sitemap.
     md = attestation_md()
-    assert md.splitlines()[2].startswith(ATTESTATION_DRAFT_MARKER)
+    assert md.splitlines()[2].startswith("Last updated 9 December 2026.")
+    assert ATTESTATION_DRAFT_MARKER not in md
     page = client.get(ATTESTATION_PATH).text
-    assert "<strong>Draft.</strong>" in _article(page)
-    assert 'name="robots" content="noindex,nofollow"' in page
+    assert "<strong>Draft.</strong>" not in _article(page)
+    assert 'name="robots" content="noindex,nofollow"' not in page
     from fabric_backend import discovery
     assert ATTESTATION_PATH not in discovery.sitemap_xml()
 

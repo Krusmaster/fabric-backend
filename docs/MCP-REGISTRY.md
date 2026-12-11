@@ -1,13 +1,34 @@
 # The GitHub MCP Registry (github.com/mcp) and other directories
 
-Round R1, 12 November 2026. Nothing in this round was published, submitted or emailed; every step below is the
-founder's, on his **private laptop** (never the work computer).
+Round R1, 12 November 2026; refreshed by round DISC, 4 December 2026 ("State on 4 December 2026" and "Gustav's
+steps" at the end). Nothing in either round was published, submitted or emailed; every step below is the founder's,
+on his **private laptop** (never the work computer).
+
+## State on 4 December 2026 (round DISC)
+
+- **Official registry.** Read through `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`
+  on 4 December 2026: 0.6.0, 0.7.0 and 0.8.0, with 0.8.0 latest. All three still carry the old description ("Turn
+  Microsoft Fabric tables into an explainable graph and a GraphQL API.") and the remote `https://krusgraph.com/mcp`.
+- **server.json** is prepared as **0.8.1** (round SE1, 29 November 2026): the remote `https://krusgraph.com/mcp/connect`
+  and the description "See how your tables connect: the rule behind every proposed link, and the counts from the
+  check." `pyproject.toml` and `fabric_backend/__init__.py` say 0.8.1 too. 0.8.1 is not published, so the next step is
+  to publish it, not to raise the version again. DISC changed tool descriptions and docs pages only; `server.json`
+  holds neither, so they need no registry version of their own.
+- **github.com/mcp** could not be read from this session on 4 December 2026 (the session's network refused the host).
+  The last reading is R1's: not listed. Check it first (step 4 below).
+- **The product the listing points at** has grown since R1: a docs page starts from the business need
+  ([Business first](https://krusgraph.com/docs/why/business-first)); **Krusgraph for Fabric**, the same engine as an
+  item in Fabric with no chat, is in public preview (it runs only in Kruse Consulting AB's own tenant until Microsoft
+  registers its name; the Workload Hub listing is planned); the hosted server registers 49 tools and lists the 16 of the
+  guided path by default (round SM4, [DIRECTORY-READINESS.md](DIRECTORY-READINESS.md)); and eleven question pages under
+  https://krusgraph.com/docs/answers answer the questions people ask an assistant. The workload is a Fabric item, not an
+  MCP server, so it has no registry entry.
 
 ## The short version
 
 - Krusgraph **is** in the official MCP Registry: `com.krusgraph/krusgraph`, versions 0.6.0, 0.7.0 and 0.8.0, 0.8.0
   marked latest, status active (read from `https://registry.modelcontextprotocol.io/v0.1/servers?search=krusgraph`
-  on 12 November 2026). The steps that got it there are in [PUBLISHING.md](PUBLISHING.md).
+  on 12 November 2026, and the same on 4 December 2026). The steps that got it there are in [PUBLISHING.md](PUBLISHING.md).
 - Krusgraph is **not** on github.com/mcp: `https://github.com/mcp?search=krusgraph` answered "No MCPs found matching
   "krusgraph"" on 12 November 2026.
 - github.com/mcp is not a full copy of the official registry. It showed 770 servers that day; the official registry
@@ -194,10 +215,10 @@ line rests on the DEV Community post named above (3 November 2026) and must be c
 
 | Directory | State for Krusgraph | What it asks for |
 | --- | --- | --- |
-| Official MCP Registry, registry.modelcontextprotocol.io | published, 0.8.0 latest | `server.json`, a verified namespace, `mcp-publisher publish`. No review, no fee. |
+| Official MCP Registry, registry.modelcontextprotocol.io | published, 0.8.0 latest (4 Dec 2026); 0.8.1 prepared | `server.json`, a verified namespace, `mcp-publisher publish`. No review, no fee. |
 | GitHub MCP Registry, github.com/mcp (feeds the VS Code gallery) | not listed | The official registry entry with a public GitHub repository, and GitHub's choice; steps 3 to 5. |
 | Glama, glama.ai | listed since 27 October 2026 (`deploy/SUBMISSION.md`) | Imports the official registry. Ownership through `/.well-known/glama.json`, which the site serves. |
-| Claude Connectors Directory, https://claude.com/docs/connectors/building/submission (read 12 November 2026) | pack in `deploy/SUBMISSION.md` | Portal claude.ai/directory/manage, "MCP connector". A remote HTTPS server, OAuth 2.0, a `title` and `readOnlyHint` or `destructiveHint` on every tool, documentation URL, privacy policy URL, support contact, icon, a test account for reviewers with a filled workspace, any paid Claude plan, ten portal steps with seven policy acknowledgments. Listed as a Community connector after an automatic scan; some get a person's review. |
+| Claude Connectors Directory, https://claude.com/docs/connectors/building/submission (read 12 November 2026) | not submitted; the pack is [DIRECTORY-SUBMISSION.md](DIRECTORY-SUBMISSION.md) (refreshed 4 Dec 2026) | Portal claude.ai/directory/manage, "MCP connector". A remote HTTPS server, OAuth 2.0, a `title` and `readOnlyHint` or `destructiveHint` on every tool, documentation URL, privacy policy URL, support contact, icon, a test account for reviewers with a filled workspace, any paid Claude plan, ten portal steps with seven policy acknowledgments. Listed as a Community connector after an automatic scan; some get a person's review. |
 | Claude plugin directory | not submitted ([PUBLISHING.md](PUBLISHING.md)) | The folder `plugin/krusgraph` as a plugin bundle, submitted after the connector and paired with it. |
 | Microsoft: Azure API Center's partner MCP list, https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server (page dated 29 May 2026) | not listed | "A curated list of partner MCP servers"; the page gives no way for a third party to apply. A customer can register `https://krusgraph.com/mcp/connect` in their own API Center by hand (title, summary, runtime URL, environment), and from there into their Microsoft Foundry tool catalog. Worth one sentence in `/docs`; nothing to submit. |
 | Microsoft: Marketplace | separate work ([MARKETPLACE-SETUP.md](MARKETPLACE-SETUP.md)) | The Fabric workload offer, not an MCP list. |
@@ -209,3 +230,27 @@ line rests on the DEV Community post named above (3 November 2026) and must be c
 
 Order of value, as a recommendation: GitHub (VS Code and Copilot are where Fabric developers are), then the Claude
 Connectors Directory (the pack is ready), then a look at PulseMCP and Smithery. The rest can wait.
+
+## Gustav's steps (round DISC, 4 December 2026)
+
+The short list; the details are in the steps above, in [INDEXING.md](INDEXING.md) and in
+[DIRECTORY-SUBMISSION.md](DIRECTORY-SUBMISSION.md), section 11. On the private laptop, with the Krusmaster account.
+
+1. **Before 6 December 2026:** https://github.com/settings/security, **Enable two-factor authentication**.
+2. **Deploy main** and check that `https://krusgraph.com/mcp/server-card` says 0.8.1.
+3. **Registry publish (0.8.1).** In a terminal at the repository root: `git tag v0.8.1 && git push origin v0.8.1`,
+   then `mcp-publisher login dns --domain krusgraph.com --private-key "${PRIVATE_KEY}"` (the key from `key.pem`, step 2
+   above), `mcp-publisher validate`, `mcp-publisher publish`. Open
+   https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph: 0.8.1 should be
+   `"isLatest":true` with `https://krusgraph.com/mcp/connect`.
+4. **github.com/mcp.** Open https://github.com/mcp?search=krusgraph. Not listed: look on docs.github.com for a
+   nomination route ("GitHub MCP Registry"); if there is none, send the email of step 4 above to
+   partnerships@github.com from the GitHub account's address.
+5. **Claude Connectors Directory.** https://claude.ai/directory/manage, **Submit**, **MCP connector**, the ten steps of
+   [DIRECTORY-SUBMISSION.md](DIRECTORY-SUBMISSION.md), section 3, with the URL `https://krusgraph.com/mcp`.
+6. **Google Search Console.** https://search.google.com/search-console, **Add property**, **Domain**, `krusgraph.com`,
+   add the `google-site-verification=…` TXT record on the apex beside the `v=MCPv1` record, **Verify**; then
+   **Sitemaps**, `sitemap.xml`, **Submit**.
+7. **Bing Webmaster Tools.** https://www.bing.com/webmasters, **Add site** `https://krusgraph.com/` (or **Import** from
+   Google Search Console), **Verify** (the XML file and the meta tag are already served), then **Sitemaps**,
+   **Submit sitemap**, `https://krusgraph.com/sitemap.xml`.

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DataProductProps, DataProductView } from "./DataProductView";
 import {
-  DELETED, DELETE_DRY_RUN, FRESH, LEFTOVERS, LEFTOVERS_UNREAD, OUTPUTS, SOFT_DRY_RUN, STATUS, UPDATES,
+  DELETED, DELETE_DRY_RUN, FRESH, LEFTOVERS, LEFTOVERS_UNREAD, OUTPUTS, SOFT_DRY_RUN, STATUS, UPDATES, UPDATES_DIFF,
 } from "./productPage.fixture";
 import { NOT_CHECKED } from "./productWords";
 
@@ -19,6 +19,7 @@ export const PAGES: Record<string, DataProductProps> = {
   states: base,
   fresh: { productName: "demo_model", outputs: FRESH },
   update: { ...base, updates: UPDATES },
+  "update-diff": { ...base, updates: UPDATES_DIFF },
   soft: { ...base, retire: SOFT_DRY_RUN },
   "delete-dry-run": { ...base, retire: DELETE_DRY_RUN, initialTyped: "shop sales" },
   "delete-typed": { ...base, retire: DELETE_DRY_RUN, initialTyped: "Shop sales", initialChosen: [] },

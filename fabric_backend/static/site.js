@@ -3,6 +3,14 @@
   'use strict';
   var M = window.Mascots;
 
+  /* ------------------------------------------------------------------ CL1: the page says when its start-up is done
+     html[data-ready] is set once this script has run, each /demo/plan.json its graphs start from has been drawn or has
+     failed, and a chat that was open on the previous page is back (or could not come back). The browser tests wait for
+     it (tests/page_ready.js) instead of a quiet network: the film and /check's engine, fetched ahead, can keep a request
+     open for longer than a test should wait, and say nothing about whether the page is drawn. */
+  var starting = 1;
+  var started = function () { if (--starting === 0) document.documentElement.dataset.ready = '1'; };
+
   /* ------------------------------------------------------------------ the guided demo's old anchors on the start page */
   // The guided demo moved from the start page to /demo (round n17). Links into it there (#guide from the old "Try the
   // guided demo" button, #demo, a step's heading, the graph) go on to the same anchor on /demo. Without JavaScript, #demo
@@ -408,9 +416,10 @@
   Graph.prototype.reset = function () { var self = this; this.clearSelection(); this.edges.forEach(function (e) { if (e.kind === 'suggested') self.setAccepted(e, false); }); this.fit(); };
 
   function loadPlan(cb) {
+    starting++;
     fetch('/demo/plan.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(cb).catch(function (err) {
       document.querySelectorAll('[data-plan-error]').forEach(function (x) { x.hidden = false; }); console.error(err);
-    });
+    }).then(started);
   }
   function suggestions(data) {
     // Dashed wires: what suggest_relationships proposes, on the demo's rows, for a column no naming rule links, with its data
@@ -732,7 +741,8 @@
       kgcWasOpen = !!kgcWas && typeof kgcWas === 'object' && kgcWas.open === true && Array.isArray(kgcWas.steps);
     } catch (e) { kgcWasOpen = false; }
     if (kgcWasOpen && !window.matchMedia('(max-width: 560px)').matches) {
-      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc); });
+      starting++;                                    // CL1: a chat restored at start-up is part of the start-up
+      kgcLoad(function (ok) { if (ok) window.KrusgraphChat.restore(kgc, started); else started(); });
     }
   }
 
@@ -861,4 +871,5 @@
   }
 
   window.KrusGraph = { Graph: Graph, loadPlan: loadPlan };
+  started();
 })();

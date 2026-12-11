@@ -30,6 +30,9 @@ trial) and billing.decide replaces the licence check: after the trial, without a
 /product retire with dry_run=false answer `kind: upgrade` (HTTP 402) with the days and the offer's link; every read,
 check and dry run still runs. POST /workload/v1/access gives the editor its one quiet line. Off, nothing changes.
 
+RT1: with KRUSGRAPH_ACTIVITY_DATES=1 (activity.py) a /check without an error and a Create that made an item write the
+day into the tenant's existing row (first and latest check and Create), the token's tid and the day, nothing else.
+
 n173: /review takes the person's own `keys` and `confirmed` (the editor's inline answers to Thinker's questions: a key
 for a table the rules found none for, the table an ambiguous column points at); every answer carries `map`, the MCP
 Apps cards' map data (mcp_apps_pictures.map_from_review) with each key's check state added, which the editor draws
@@ -145,6 +148,36 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
+# AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
+# editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
+# so these kinds get the editor's own words. The engine does not hand an Entra claims challenge back to the editor, and
+# the editor cannot ask Fabric for a step-up sign-in: the mfa hint says so instead of promising that a retry fixes it.
+EDITOR_HINTS = {
+    "mfa": ("Your organisation's sign-in policy (Conditional Access, for example multifactor authentication) asked for a "
+            "sign-in step that the Krusgraph editor cannot ask Fabric for. Sign out of Fabric, sign in again and complete "
+            "every step Microsoft asks for, then open this item again. If the same message comes back, ask your Microsoft "
+            "Entra administrator which Conditional Access policy applies to Krusgraph; give them the reference below."),
+    "sign_in": ("The sign-in Fabric gave the Krusgraph editor has expired or was not accepted. Reload the page in Fabric, "
+                "or sign out of Fabric and sign in again, then open this item again."),
+    "sql_sign_in": ("The source's SQL analytics endpoint did not accept your sign-in. Reload the page in Fabric and try "
+                    "again; if it repeats, your account may lack access to the source: open it in Fabric to check."),
+}
+
+
+def for_editor(answer, depth: int = 0):
+    """The answer with the editor's own hint on every error of a kind in EDITOR_HINTS, also on an output's card inside
+    a build's answer (the tools' safe() answers carry the MCP hint). Everything else is returned as it was."""
+    if depth > 6:
+        return answer
+    if isinstance(answer, list):
+        return [for_editor(x, depth + 1) for x in answer]
+    if not isinstance(answer, dict):
+        return answer
+    out = {k: (for_editor(v, depth + 1) if isinstance(v, (dict, list)) else v) for k, v in answer.items()}
+    hint = EDITOR_HINTS.get(out.get("kind")) if "error" in out and isinstance(out.get("kind"), str) else None
+    if hint:
+        out["hint"] = hint
+    return out
 _NAME = re.compile(r"^[A-Za-z0-9_]{1,123}$")
 
 
@@ -293,7 +326,16 @@ def review_request(body) -> dict:
         raise BadRequest("'previous' must be the saved review.json object or null")
     if not isinstance(decisions, list) or not all(isinstance(d, dict) and isinstance(d.get("item"), str) for d in decisions):
         raise BadRequest("'decisions' must be a list of {item, review, reason}")
-    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body)}
+    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body)}
+
+
+def _since_flag(body: dict) -> dict:
+    """CS1: the editor asks for since_last (what changed since the saved review.json) with since_last: true; an answer
+    without the flag is as before."""
+    v = body.get("since_last", False)
+    if not isinstance(v, bool):
+        raise BadRequest("'since_last' must be true or false")
+    return {"since_last": True} if v else {}
 
 
 def _keys_and_confirmed(body: dict) -> dict:
@@ -319,7 +361,7 @@ def check_request(body) -> dict:
     n = body.get("max_items", 60)
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 200:
         raise BadRequest("'max_items' must be a whole number from 1 to 200 (default 60)")
-    return {**req, "review": body["review"], "max_items": n}
+    return {**req, "review": body["review"], "max_items": n, **_since_flag(body)}
 
 
 def _item_name(v, what: str) -> str:
@@ -808,7 +850,12 @@ def apply_review(plan, review: dict):
                          "because": f"the key of {r.target} was rejected"})
         else:
             keep.append(r)
-    return replace(plan, keys={t: v for t, v in plan.keys.items() if t not in no_key}, relationships=keep), left
+    out = replace(plan, keys={t: v for t, v in plan.keys.items() if t not in no_key}, relationships=keep)
+    if review.get("cross_links"):                                    # MLD: the links between schemas a person accepted
+        from . import cross_links as XL
+        live = [m for m in review["cross_links"] if isinstance(m, dict) and m.get("to", {}).get("table") not in no_key]
+        out = XL.relationships(out, live)[0]
+    return out, left
 
 
 def _counts(rv: dict) -> dict:
@@ -986,7 +1033,8 @@ def run_review(req: dict) -> dict:
     from . import server as S, review as R
     prev = R.read(req["previous"]) if req["previous"] else None
     match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
-    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps]}
+    link_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("xlink:")]    # MLD: cross_links.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
     s, execute = _connect(req)
@@ -999,8 +1047,13 @@ def run_review(req: dict) -> dict:
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]},
                  decisions=req["decisions"], previous=prev)
     with_matches(rv, (prev or {}).get("matches"), match_taps)
+    with_links(rv, (prev or {}).get("cross_links"), link_taps)
     out = _with_source(_answer(rv), p, execute)
+    if rv.get("cross_links"):
+        out["cross_links"] = link_view(rv)
     out["suggested_products"] = _suggested(p, rv)                  # n222
+    if req.get("since_last"):                                       # CS1: what changed since the saved review.json
+        out["since_last"] = _since_last(prev, rv, counted=False)
     return _with_schema(_with_csn(out, p), req)
 
 
@@ -1029,7 +1082,7 @@ def _with_source(out: dict, p, execute) -> dict:
     if sap:
         out["sap"] = sap
     from . import landing
-    landed = landing.for_plan(p, kind)                             # AM1 (I-41): what landed the tables, shown, not applied
+    landed = landing.for_plan(p, kind)                             # AM1 (I-41): what landed the tables; DV1: applied only for Link to Fabric
     if landed:
         out["landing"] = landed
     return out
@@ -1151,6 +1204,68 @@ def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
     return {"matches": acc, "gold_schema": req.get("gold_schema") or "gold"}
 
 
+# ------------------------------------------------------------------ MLD: links between the schemas of one plan ------
+# On a plan of several schemas, Check also counts the cross_links.py candidates (X2 by name and key, X3 once counted, and
+# since round MLE X4 by a weaker name, counted the same way with at most cross_links.MAX_WEAK statements of its own:
+# the inclusion of the values in the target key and whether that key is unique), one statement each on the same
+# connection, within what is left of max_items (at most cross_links.MAX_COUNTED). The review file keeps them as
+# `cross_links`, beside `items` and `matches`. A tap (`xlink:...`) is applied by cross_links.decide, which refuses Accept
+# for a link that does not hold; apply_review adds the accepted ones to the plan every build reads, as rule X3 (or X4).
+
+def count_links(p, execute, budget: int) -> dict | None:
+    """cross_links.count on a plan of several schemas with at least one candidate; None otherwise."""
+    from . import cross_links as XL, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema):
+        return None
+    r = XL.count(p, execute, of(execute), limit=max(0, min(XL.MAX_COUNTED, budget)), budget=max(0, budget))
+    if not r["candidates"] and not r["not_same_type"]:
+        return None
+    return {"cards": [XL.card(c) for c in r["candidates"]], "not_same_type": [XL.card(c) for c in r["not_same_type"]],
+            "summary": XL.summary(r), "queries": r["queries"]}
+
+
+def with_links(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `cross_links`: fresh counts merged with the earlier decisions, or the previous file's carried;
+    then the person's taps. A tap with no counted link says Check comes first."""
+    from . import cross_links as XL
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = XL.merge(fresh["cards"] if fresh else old, old)
+    if taps and not items:
+        raise BadRequest("there are no counted links between schemas to decide on yet: run Check against the rows first")
+    try:
+        items = XL.decide(items, taps) if taps else items
+    except XL.LinkDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        rv["cross_links"] = items
+    return rv
+
+
+def link_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each link's card and decision, and what is accepted."""
+    from . import cross_links as XL
+    items = rv.get("cross_links") or []
+    return {"summary": summary, "wording": XL.WORDING, "items": items,
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"],
+            "accepted": [m["id"] for m in XL.accepted(items)]}
+
+
+def links_dry_run(rv: dict) -> dict | None:
+    """MLD: the build's word on the links between schemas, from the review file's accepted links only; None without."""
+    from . import cross_links as XL, multi_schema
+    if not rv.get("cross_links"):
+        return None
+    acc = XL.accepted(rv["cross_links"])
+    names = [f"{multi_schema.flat(m['from']['table'])}.{m['from']['column']} -> {multi_schema.flat(m['to']['table'])}" for m in acc]
+    if not acc:
+        return {"built": [], "line": "No link between schemas is accepted: none is built."}
+    rules = " or ".join(sorted({m["rule"] for m in acc}))             # MLE: X4 for a weaker name, X3 otherwise
+    return {"built": [m["id"] for m in acc], "links": names,
+            "line": (f"{len(acc)} accepted {'link' if len(acc) == 1 else 'links'} between schemas built as rule {rules}: the "
+                     "semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL.")}
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1166,19 +1281,34 @@ def run_check(req: dict) -> dict:
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
+        counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
     finally:
         getattr(execute, "close", lambda: None)()
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]}, previous=prev,
                  checks=checks, checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     if counted_matches is not None:
         with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
+    if counted_links is not None:
+        with_links(rv, prev.get("cross_links"), [], fresh=counted_links)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
     if counted_matches is not None:
         out["matches"] = match_view(rv, counted_matches["summary"])
+    if counted_links is not None:
+        out["cross_links"] = link_view(rv, counted_links["summary"])
     out["check"] = check_totals(rv)
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
+    if req.get("since_last"):                                       # CS1: the checks counted just now, next to the file's
+        out["since_last"] = _since_last(prev, rv, counted=True)
     return _with_schema(_with_csn(out, p), req)
+
+
+def _since_last(prev: dict | None, rv: dict, counted: bool) -> dict:
+    """CS1: since_last.compare of the item's saved review.json with today's review (names and counts, no row value)."""
+    from . import since_last as L
+    if not prev:
+        return L.no_saved_plan("This Krusgraph item has no saved review yet, so there is nothing to compare with.")
+    return L.compare(prev, rv, origin="item", saved_at=L.saved_at(prev), counted=counted)
 
 
 
@@ -2189,14 +2319,20 @@ def run_shortcuts_plan(req: dict) -> dict:
         sources.append({**got, "chosen": ref["schemas"]})
     ref = req.get("product")
     suggested = False
-    if ref == "new":                           # the person chose a new lakehouse: no suggestion
-        ref = None
-    elif ref is None:
+    taken = None
+    if ref in (None, "new"):
         ws = S._workspace_id(req["workspace"], headers)
-        ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
-        suggested = ref is not None
+        if ref is None:
+            ref = _suggest_product(ws, headers, {str(s.get("item_id", "")).lower() for s in sources})
+            suggested = ref is not None
+        else:                                  # the person chose a new lakehouse: no suggestion
+            ref = None
+        if ref is None:                        # MLB2: a new product's name, checked against the workspace's items
+            ref, taken = _new_product_name_taken(ws, shortcut_plan.new_product_name(req.get("item_name")), headers)
     product = None
-    if ref is not None:
+    if taken is not None:
+        product = taken
+    elif ref is not None:
         product = _read_lakehouse(ref, headers, names)
         if suggested and product.get("schemas_enabled") is not True:
             product = None                     # a suggestion without schemas is not offered: a new one instead
@@ -2211,6 +2347,189 @@ def run_shortcuts_plan(req: dict) -> dict:
     out = shortcut_plan.plan(sources, product, req.get("item_name"), token_scopes())
     out["note"] = NOTHING_CHANGED
     return out
+
+
+def _new_product_name_taken(workspace_id: str, name: str, headers: dict) -> tuple[dict | None, dict | None]:
+    """MLB2: `<item>_product` is checked against the workspace's items before Create would make it. A lakehouse of that
+    name is used as the product (an earlier Create may have made it; the plan then refuses it if it has no schemas);
+    another item of that name refuses the new product. (ref, None), (None, refused product) or (None, None): free."""
+    from . import shortcut_plan
+    try:
+        items = _fabric_list(f"/v1/workspaces/{workspace_id}/items", headers)
+    except Exception:  # noqa: BLE001 — not listed: Create's own POST answers a name already taken
+        return None, None
+    hit = next((x for x in items if str(x.get("displayName") or "").lower() == name.lower()), None)
+    if hit is None:
+        return None, None
+    if hit.get("type") == "Lakehouse" and hit.get("id"):
+        return {"workspace": workspace_id, "source": hit["id"], "source_name": hit.get("displayName") or name}, None
+    return None, {"name": name, "workspace_id": workspace_id, "error": shortcut_plan.LINES["new_name_taken"],
+                  "schemas_enabled": False, "shortcuts": [], "schemas": []}
+
+
+# ------------------------------------------------------------------ MLB2: the schema shortcuts, created ----------------
+# docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB2 (the founder's yes of 10 December 2026). POST /shortcuts/create takes the
+# dry run's request with dry_run (true by default) and the dry run's confirm code. It reads everything again (as the dry
+# run), and only with dry_run=false, the same confirm code and OneLake.ReadWrite.All on the sign-in: makes the new
+# product lakehouse when one was chosen (enableSchemas true), sends one POST per shortcut with conflict policy Abort,
+# waits until the SQL analytics endpoint lists the schemas, and plans them as one (round MLA, multi_schema). Never a
+# DELETE; never CreateOrOverwrite, OverwriteOnly or GenerateUniqueName. A failed shortcut leaves those made before it.
+
+SHORTCUT_WAIT_SECONDS = 90          # Learn: "It might take up to a minute for the Table API to recognize new shortcuts"
+SHORTCUT_POLL_SECONDS = 5
+
+
+def _pause(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def shortcuts_create_request(body) -> dict:
+    """The dry run's request (shortcuts_plan_request) with dry_run (default true) and confirm (the dry run's code)."""
+    req = shortcuts_plan_request(body)
+    dry = body.get("dry_run", True)
+    if not isinstance(dry, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    confirm = body.get("confirm")
+    if confirm is not None and (not isinstance(confirm, str) or len(confirm) > 40):
+        raise BadRequest("'confirm' is the dry run's confirm value")
+    return {**req, "dry_run": dry, "confirm": confirm}
+
+
+def shortcuts_consent(app_id: str | None) -> dict:
+    from .shortcut_plan import SCOPE
+    return {"error": f"Your sign-in does not carry {SCOPE}, which creating schema shortcuts needs; nothing was created.",
+            "kind": "consent", "scope": SCOPE, "missing": [SCOPE], "entra_steps": entra_steps(SCOPE, app_id),
+            "hint": f"An administrator adds {SCOPE} to the workload's Entra app and consents; the steps are below. "
+                    "The dry run still works without it."}
+
+
+def _schemas_listed(ws: str, item_id: str, names: list[str]) -> bool:
+    from . import server as S
+    try:
+        got = {str(x.get("schema") or "").lower() for x in S._source_schemas(ws, item_id, None)}
+    except Exception:  # noqa: BLE001 — not listed yet
+        return False
+    return all(n.lower() in got for n in names)
+
+
+def run_shortcuts_create(req: dict) -> dict:
+    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed."""
+    from . import server as S, shortcut_plan as SP
+    from .deploy import send, write_and_wait
+    from .errors import classify_http, explain
+    dry = run_shortcuts_plan(req)
+    if req["dry_run"]:
+        return dry
+    app_id = getattr(S._WORKLOAD_TOKENS.get(), "app_id", None)
+    scopes = token_scopes()
+    if scopes is not None and SP.SCOPE not in scopes:
+        log("shortcuts_create", outcome="consent")
+        return {**shortcuts_consent(app_id), "dry": dry}
+    if not req.get("confirm") or req["confirm"] != dry.get("confirm"):
+        return {"error": "Send back the confirm value of the dry run, so the shortcuts made are the ones you saw.",
+                "kind": "not_allowed", "dry": dry,
+                "hint": "Nothing was created. Dry run the shortcuts again and confirm what it shows."}
+    if not dry["create"]["ready"]:
+        return {"error": "Create is off: " + " ".join(dry["create"]["why"]), "kind": "not_allowed", "dry": dry,
+                "hint": "Nothing was created. Change what the dry run names, then dry run again."}
+    headers = S._headers(None)
+    product = dry["product"]
+    made = False
+    if product.get("create"):                  # a new product lakehouse, with schemas (Items - Create Lakehouse)
+        ws = S._workspace_id(req["workspace"], headers)
+        body = {"displayName": product["name"], "creationPayload": {"enableSchemas": True},
+                "description": "Made by Krusgraph: the lakehouse where several lakehouses meet as schemas, through shortcuts."}
+        r = write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/lakehouses", body, headers, mode="created", item_type="Lakehouse")
+        if r.get("status") != "Succeeded" or not r.get("id"):
+            got = (classify_http(int(r["http"]), r.get("body", ""), f"creating the lakehouse {product['name']!r}") if r.get("http")
+                   else {"error": f"Fabric did not confirm the lakehouse {product['name']!r} in time.", "kind": "timeout",
+                         "hint": "Dry run the shortcuts again in a minute: a lakehouse of that name is then used, not made twice."})
+            log("shortcuts_create", outcome="product_" + str(got.get("kind")))
+            return {**got, "created": [], "not_sent": [e["name"] for e in dry["shortcuts"] if e["state"] == "create"],
+                    "deletes": 0, "dry": dry}
+        product = {**product, "workspace_id": ws, "item_id": r["id"]}
+        made = True
+    pws, pid = product["workspace_id"], product["item_id"]
+    todo = [e for e in dry["shortcuts"] if e["state"] == "create"]
+    created: list[dict] = []
+    failed: dict | None = None
+    for i, e in enumerate(todo):
+        try:
+            r = send("post", SP.create_url(S.FABRIC, pws, pid), headers, write=True, json=SP.create_body(e), timeout=60)
+        except Exception as exc:  # noqa: BLE001 — sent, maybe carried out: never sent again; said in plain words
+            failed = {"name": e["name"], **explain(exc, f"the shortcut {e['name']!r}")}
+            todo = todo[i + 1:]
+            break
+        status = getattr(r, "status_code", 0)
+        if status in (200, 201):
+            created.append({"type": "Shortcut", "id": f"{pid}/{SP.PATH}/{e['name']}", "name": e["name"], "workspace": pws,
+                            "output": "shortcut", "path": SP.PATH, "target": e["target"]})
+            continue
+        text = getattr(r, "text", "") or ""
+        if status == 409:
+            failed = {"name": e["name"], "http": 409, "kind": "already_exists",
+                      "error": f"Fabric refused {e['name']}: the name is taken in {product['name']} (conflict policy Abort). "
+                               "Nothing was overwritten."}
+        elif status == 403 and "scope" in text.lower():
+            failed = {"name": e["name"], "http": 403, **shortcuts_consent(app_id)}
+        else:
+            failed = {"name": e["name"], "http": status, **classify_http(status, text, f"the shortcut {e['name']!r}")}
+        todo = todo[i + 1:]
+        break
+    else:
+        todo = []
+    exists = [x["name"] for x in created] + [e["name"] for e in dry["shortcuts"] if e["state"] != "create"]
+    out = {"product": {"workspace_id": pws, "item_id": pid, "name": product["name"], "made": made},
+           "created": created, "exists": exists, "conflict_policy": SP.CONFLICT_POLICY, "deletes": 0}
+    log("shortcuts_create", outcome="failed" if failed else "ok", created=len(created), product_made=made)
+    if failed:
+        kept = (f" {len(created)} made before it stay: {', '.join(x['name'] for x in created)}." if created
+                else " None was made.")
+        return {**out, "error": failed["error"] + kept + (f" Not sent: {', '.join(e['name'] for e in todo)}." if todo else ""),
+                "kind": failed.get("kind") or "fabric", "failed": failed, "not_sent": [e["name"] for e in todo],
+                "hint": failed.get("hint") or "Nothing was deleted. Dry run the shortcuts again: those made are then reused.",
+                "lines": shortcut_lines(out, failed=failed)}
+    names = [e["name"] for e in dry["shortcuts"] if not e.get("clash")]
+    schema = "+".join(names)
+    waited = 0.0
+    while not _schemas_listed(pws, pid, names):
+        if waited >= SHORTCUT_WAIT_SECONDS:
+            out.update(schema=schema, plan={"possible": False, "why": SP.LINES["wait"] + " Not listed yet: choose Find keys in a minute."})
+            out["lines"] = shortcut_lines(out)
+            return out
+        _pause(SHORTCUT_POLL_SECONDS)
+        waited += SHORTCUT_POLL_SECONDS
+    try:                                       # round MLA: one plan over the product's schemas, on one connection
+        from . import multi_schema
+        p, _item, _ = S._plan(pws, pid, schema, None, None, None)
+        out["plan"] = {"possible": True, "schema": schema, "tables": len(p.schema.tables),
+                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(schema) else {schema: len(p.schema.tables)}}
+    except Exception as exc:  # noqa: BLE001 — the shortcuts stay; the plan is said in plain words
+        out["plan"] = {"possible": False, **explain(exc, f"the plan over {schema}")}
+    out["schema"] = schema
+    out["source"] = {"workspace": pws, "source": pid, "source_name": product["name"], "schema": schema}
+    out["lines"] = shortcut_lines(out)
+    return out
+
+
+def shortcut_lines(out: dict, failed: dict | None = None) -> list[dict]:
+    """The Create's answer in the editor's words, each at most 25 words."""
+    p = out["product"]
+    lines = []
+    if p.get("made"):
+        lines.append({"kind": "product", "text": f"Made the lakehouse {p['name']}, with schemas."})
+    n = len(out["created"])
+    lines.append({"kind": "created", "text": f"Made {n} schema shortcut{'s' if n != 1 else ''} in {p['name']}"
+                  + (f": {', '.join(x['name'] for x in out['created'])}." if n else ".") + " Nothing copied, nothing deleted."})
+    if failed:
+        lines.append({"kind": "failed", "text": f"{failed['name']} was not made: {failed.get('kind') or 'fabric'} (HTTP {failed.get('http', '?')})."})
+        return lines
+    plan = out.get("plan") or {}
+    if plan.get("possible"):
+        lines.append({"kind": "plan", "text": f"One plan over {plan['schema'].replace('+', ', ')}: {plan['tables']} tables. Find keys next."})
+    else:
+        lines.append({"kind": "plan", "text": plan.get("why") or plan.get("error") or "No plan yet."})
+    return lines
 
 
 def run_build_background(req: dict) -> dict:
@@ -2287,6 +2606,8 @@ def _run_graphql(req: dict) -> dict:
                                                  False, req["dry_run"], token_provider=lambda: S.auth.fabric(None)))
     out["output"] = "graphql"
     out["left_out_by_review"] = left_out
+    if (xl := links_dry_run(rv)) is not None:                      # MLD
+        out["cross_links"] = xl
     if _schema_used(req):
         out["schema_used"] = _schema_used(req)
     totals = check_totals(rv)                        # n173: the review's own check, so the dry run says what passed
@@ -3510,6 +3831,9 @@ def run_build_many(req: dict) -> dict:
         shared = shared_dry_run(rv, chosen, req.get("gold_schema") or "gold")   # MLC: the shared customer, from accepted matches only
         if shared is not None:
             out["shared_customer"] = shared
+        xl = links_dry_run(rv)                                     # MLD: the accepted links between schemas
+        if xl is not None:
+            out["cross_links"] = xl
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
@@ -4273,6 +4597,15 @@ def routes(cfg, validator=None, obo=None) -> list:
                         return answer
 
             def answered(out: dict) -> tuple[dict, int]:
+                out = for_editor(out)                  # AT1 (2.3): the editor's words, not the MCP client's
+                try:                                   # RT1: the day of a check or a Create, per tenant (activity.py)
+                    from . import activity
+                    if activity.enabled():
+                        kind = activity.route_kind(where, req, out)
+                        if kind:
+                            activity.note(str(claims.get("tid") or ""), kind)
+                except Exception:  # noqa: BLE001 — recording never changes the answer
+                    pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
             if "respond-async" in request.headers.get("prefer", "").lower():
                 # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
@@ -4293,6 +4626,8 @@ def routes(cfg, validator=None, obo=None) -> list:
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/shortcuts/plan", endpoint(shortcuts_plan_request, run_shortcuts_plan, "shortcuts-plan"),
                   methods=["POST", "OPTIONS"]),   # MLB1: read-only
+            Route(f"{PREFIX}/shortcuts/create", endpoint(shortcuts_create_request, run_shortcuts_create, "shortcuts-create",
+                                                         gate=licence), methods=["POST", "OPTIONS"]),   # MLB2
             Route(f"{PREFIX}/review", endpoint(review_request, run_review, "review"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/check", endpoint(check_request, run_check, "check"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/build", endpoint(build_request, run_build, "build", gate=licence), methods=["POST", "OPTIONS"]),

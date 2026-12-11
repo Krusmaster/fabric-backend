@@ -351,8 +351,10 @@ def test_a_file_over_the_answers_limit_is_left_out_with_how_to_get_a_part():
 def test_the_listing_keeps_its_tool_count_and_plan_backend_describes_the_parameter():
     import asyncio
     from fabric_backend import server
+    from fabric_backend.record_match import on as match_on
     tools = asyncio.run(server.mcp.list_tools())
-    assert len(tools) == 49 and sum(1 for t in tools if t.annotations.read_only_hint) == 38      # no tool added by n228 (n229 added verify_build, CA1 publish_catalog, Q2 the three Qlik tools, AP2 analysis_plan and analysis_notebook_draft, RQ1 requirements_draft, BL64 semantic_view_draft)
+    on = int(match_on())                       # MR1: match_records, read-only, is one more when KRUSGRAPH_MATCH_RECORDS is on
+    assert len(tools) == 49 + on and sum(1 for t in tools if t.annotations.read_only_hint) == 38 + on      # no tool added by n228 (n229 added verify_build, CA1 publish_catalog, Q2 the three Qlik tools, AP2 analysis_plan and analysis_notebook_draft, RQ1 requirements_draft, BL64 semantic_view_draft)
     prop = next(t for t in tools if t.name == "plan_backend").input_schema["properties"]["drawio"]
     assert prop["default"] == "" and "draw.io file" in prop["description"]
     assert not any("drawio" in t.input_schema.get("properties", {}) for t in tools if t.name != "plan_backend")

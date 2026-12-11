@@ -78,6 +78,9 @@ let el: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   vi.useFakeTimers();
+  // The drafts below are dated 2026-11-30 20:22 UTC and a draft older than DRAFT_MAX_AGE_MS (7 days) is dropped,
+  // so the clock is pinned a few minutes after the draft instead of following the real date.
+  vi.setSystemTime(new Date("2026-11-30T20:25:00.000Z"));
   vi.mocked(engine.review).mockClear();
   localStorage.clear();
   el = document.createElement("div");

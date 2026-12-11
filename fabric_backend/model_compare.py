@@ -153,7 +153,9 @@ def from_tmdl(parts: dict[str, str]) -> dict:
             if not p or current is None:
                 continue
             prop, value = p.group(2), (p.group(3) or "").strip()
-            if kind == "relationship":
+            if prop == "lineageTag" and kind in ("table", "column", "measure"):   # SD1: whose it is (semantic_model._tag)
+                current["lineage_tag"] = value
+            elif kind == "relationship":
                 if prop == "fromColumn":
                     current["from_table"], current["from_column"] = split_column_ref(value)
                 elif prop == "toColumn":

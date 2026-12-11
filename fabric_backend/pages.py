@@ -77,9 +77,9 @@ PAGES = {
     "/it": ("it.html", "For your IT department — {{PRODUCT}}",
             "For a BI lead to forward to IT: the delegated permissions the {{PRODUCT}} Entra app asks for and why, what is stored where and for how long, how to revoke access, and who stands behind it.", ""),
     "/pricing": ("pricing.html", "Pricing — {{PRODUCT}}",
-                 "Check and the connector in Claude are free and open source (MIT); a pilot with named deliveries and ongoing work for a team are on request and invoiced. What is stored, permissions and how to buy.", "pricing"),
-    "/terms": ("terms.html", "Preview terms — {{PRODUCT}}",
-               "Preview terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
+                 "The check, reading and dry runs are free; Team and Business plans add creating in Fabric, each with a one-month free trial and a one-year term (paid monthly) or a one-month term. Prices and plans are shown in Microsoft Marketplace. What is stored and how to buy.", "pricing"),
+    "/terms": ("terms.html", "Terms — {{PRODUCT}}",
+               "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
     "/cookies": ("cookies.html", "Cookies and storage — {{PRODUCT}}",
                  "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites, so no consent banner.", ""),
@@ -88,6 +88,16 @@ PAGES = {
     # BL30: the regression corpus's scores, read from docs/scores.json at request time (scores_html)
     "/scores": ("scores.html", "Scores on the regression corpus — {{PRODUCT}}",
                 "Keys and links found, missed and wrong on synthetic and public schemas whose true keys and links are known, read from docs/scores.json, with the commit of the numbers.", ""),
+    # LANG1: the first pages in another language than English (German, Swiss Standard German, Danish, Swedish): a short page each
+    # with the voiced "fika" film; in the sitemap, not in the menu (LANG_PAGES below)
+    "/de": ("de.html", "{{PRODUCT}} auf Deutsch: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/ch": ("ch.html", "{{PRODUCT}} für die Schweiz: ein Power-BI-Bericht aus Ihren Fabric-Tabellen",
+            "Sie fragen nach einem Power-BI-Bericht über Ihre Tabellen in Microsoft Fabric. {{PRODUCT}} zeigt zuerst einen Probelauf, Sie prüfen die Namen und sagen Ja. Mit Film.", ""),
+    "/dk": ("dk.html", "{{PRODUCT}} på dansk: en Power BI-rapport ud fra dine Fabric-tabeller",
+            "Du beder om en Power BI-rapport over dine tabeller i Microsoft Fabric. {{PRODUCT}} viser først en prøvekørsel, du tjekker navnene og siger ja. Med film.", ""),
+    "/sv": ("sv.html", "{{PRODUCT}} på svenska: en Power BI-rapport av dina Fabric-tabeller",
+            "Du ber om en Power BI-rapport över dina tabeller i Microsoft Fabric. {{PRODUCT}} visar först en provkörning, du kollar namnen och säger ja. Med film.", ""),
     "/mascots": ("mascots.html", "Mascot review — {{PRODUCT}}",
                  "Review page for the three mascots: every pose and demo state.", ""),
 }
@@ -97,7 +107,7 @@ PAGES = {
 # Only these phrasings: tests/test_site.py keeps "partner", "certified", "endorsed" and "offices" off the site otherwise.
 BEHIND = ("Member of the Microsoft AI Cloud Partner Program", "Based in Uppsala, Sweden, and Bern, Switzerland")
 # n58: the date on /terms, changed by hand with the text
-TERMS_UPDATED = "15 November 2026"
+TERMS_UPDATED = "7 December 2026"
 BUILT = ("Built for Microsoft Fabric", "Sign in with Microsoft Entra ID", "Hosted in Azure, Sweden Central")
 
 
@@ -112,6 +122,19 @@ def mcp_base(url: str, suffix: str = "/mcp") -> str:
     if path.endswith(suffix):                        # suffix starts with "/", so only a whole segment matches
         path = path[: len(path) - len(suffix)]
     return urlunsplit((parts.scheme, parts.netloc, path.rstrip("/"), "", ""))
+
+
+def marketplace_url() -> str:
+    """Where the site links to buy: KRUSGRAPH_MARKETPLACE_OFFER_URL when it is a plain https URL, else the listing
+    (offering.MARKETPLACE_LISTING_URL). The site shows no prices; Microsoft Marketplace does."""
+    from .offering import MARKETPLACE_LISTING_URL
+    url = os.environ.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip()
+    return url if re.fullmatch(r"https://[^\s\"'<>]+", url) else MARKETPLACE_LISTING_URL
+
+
+def _marketplace_on() -> bool:
+    from .marketplace import enabled
+    return enabled()
 
 
 def _vars() -> dict[str, str]:
@@ -133,6 +156,11 @@ def _vars() -> dict[str, str]:
         "CLIENT_ID": os.environ.get("ENTRA_CLIENT_ID", "<client id>"),
         "GITHUB": GITHUB,
         "TERMS_UPDATED": TERMS_UPDATED,
+        # PT1: the Marketplace offer's page for /pricing, from the same setting as the upgrade link
+        # (KRUSGRAPH_MARKETPLACE_OFFER_URL, docs/MARKETPLACE-GO-LIVE.md B2); unset, the listing (offering.py)
+        "MARKETPLACE_OFFER_URL": marketplace_url(),
+        # OT1: /welcome, the getting-started list for a work account without a purchase, exists with the Marketplace routes
+        "WELCOME_LIST": "1" if _marketplace_on() else "",
         **_legal().company_vars(),                                        # G1: company details, placeholders where unset
         "LABEL_CHECK": CHECK_LABEL, "LABEL_CONNECT": CONNECT_LABEL,          # n149: the two ways in, one label each
         # n75: how much the hosted tools count, read from server.py (R5's sample and query budget, validate_plan's default)
@@ -143,6 +171,8 @@ def _vars() -> dict[str, str]:
         "LOGS_KEPT_DAYS": _days(os.environ.get("KRUSGRAPH_LOG_RETENTION_DAYS", "")),
         "LOGS_NOT_KEPT": "" if _days(os.environ.get("KRUSGRAPH_LOG_RETENTION_DAYS", "")) else "1",
         "USAGE_ORG": "1" if os.environ.get("KRUSGRAPH_USAGE_SALT", "").strip() else "",
+        # RT1: the privacy page says whether the four activity days per organisation are recorded (activity.py)
+        "ACTIVITY_DATES": "1" if _activity_on() else "", "NO_ACTIVITY_DATES": "" if _activity_on() else "1",
         "RATE_LIMITS": "" if os.environ.get("KRUSGRAPH_RATE_LIMITS", "1").strip().lower() in {"0", "off", "false", "no"} else "1",
         # client registration for MCP clients other than Claude (registration.py) keeps a few sign-in records; the page says which
         "CLIENT_REGISTRATION": "1" if _registration_on() else "", "NO_CLIENT_REGISTRATION": "" if _registration_on() else "1",
@@ -173,9 +203,25 @@ def _vars() -> dict[str, str]:
         **{f"STATUS_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         **{f"SHORT_{name.upper()}": ts.plain(name) for name in ts.STATUS},
         # the sources with their status, as the hub and the docs' "Why" section give it (tool_status.SOURCES)
+        # DOCS2: the tools the hosted server's tools/list holds by default (tool_listing.DEFAULT, SM4), for the tool table
+        "DEFAULT_TOOL_COUNT": str(len(_default_tools())), "DEFAULT_TOOLS": ", ".join(f"`{n}`" for n in _default_tools()),
+        # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
+        # says "not switched on" while it is on, nor the reverse
+        **_match_records_vars(),
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _match_records_vars() -> dict[str, str]:
+    from .record_match import on
+    return {"MATCH_RECORDS_ON": "1" if on() else "", "MATCH_RECORDS_OFF": "" if on() else "1"}
+
+
+def _default_tools() -> tuple[str, ...]:
+    """DOCS2: the default tools/list of the hosted server (SM4); the others answer when called by name."""
+    from .tool_listing import default_names
+    return default_names()
 
 
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
@@ -231,6 +277,11 @@ def _client_status(name: str, where: str) -> str:
     from .tool_status import CLIENTS
     c = next(c for c in CLIENTS if c.name == name and c.where.startswith(where))
     return "experimental" if c.status == "Experimental" else ""
+
+
+def _activity_on() -> bool:
+    from .activity import enabled
+    return enabled()
 
 
 def _registration_on() -> bool:
@@ -533,6 +584,125 @@ def film_html(heading: bool = True, hero: bool = False) -> str:
         return (f'<section class="wrap film" id="film" aria-labelledby="film-h">\n  <h2 id="film-h">See how it works</h2>\n'
                 f'  {video}\n</section>')
     return f'<div class="film film-docs" id="film">\n  {video}\n</div>'
+
+
+# LANG1: the pages in German (/de), Swiss Standard German (/ch, no sharp s), Danish (/dk) and Swedish (/sv). Each has the voiced 9:16
+# "fika" film of its language (static/media/krusgraph-fika-<key>.mp4, a poster and captions in the page's language, the
+# spoken sentences of the film's script). The menu, the footer and the pages they link to stay English and are marked
+# lang="en"; <html lang> is the page's own, and the pages and the English home page name each other as hreflang
+# alternates. Path: (BCP 47 language, media key, captions file's language, captions label, skip link, the <video>'s
+# name, the fallback sentence and its link).
+LANG_PAGES = {
+    "/de": ("de", "de", "de", "Deutsch", "Zum Inhalt springen",
+            "Kaffeepause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/ch": ("de-CH", "ch", "de", "Deutsch", "Zum Inhalt springen",
+            "Kafipause: ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+            "Ihr Browser kann diesen Film nicht abspielen.", "Als MP4 herunterladen"),
+    "/dk": ("da", "dk", "da", "Dansk", "Spring til indhold",
+            "Kaffepause: en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+            "Din browser kan ikke afspille filmen.", "Hent den som MP4"),
+    "/sv": ("sv", "sv", "sv", "Svenska", "Hoppa till innehållet",
+            "Fika: en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad",
+            "Din webbläsare kan inte spela upp filmen.", "Ladda ner den som MP4"),
+}
+# the small Dannebrog of the Danish film (its script, "The flag": #C8102E with a white cross, 8.5 x 7), drawn, no file
+DANNEBROG_SVG = ('<svg class="lang-flag" width="26" height="21" viewBox="0 0 8.5 7" role="img" aria-label="Dannebrog">'
+                 '<rect width="8.5" height="7" fill="#C8102E"/><rect x="3" width="1" height="7" fill="#fff"/>'
+                 '<rect y="3" width="8.5" height="1" fill="#fff"/></svg>')
+# the Swiss flag for /ch, as small as the Dannebrog: a red square with the white cross in the federal proportions (the
+# cross 20/32 of the side, each arm one sixth longer than it is wide), drawn, no file
+SWISS_FLAG_SVG = ('<svg class="lang-flag" width="21" height="21" viewBox="0 0 32 32" role="img" aria-label="Schweizer Flagge">'
+                  '<rect width="32" height="32" fill="#DA291C"/><rect x="13" y="6" width="6" height="20" fill="#fff"/>'
+                  '<rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>')
+LANG_FLAGS = {"/dk": DANNEBROG_SVG, "/ch": SWISS_FLAG_SVG}
+LANG_STYLE = """<style>
+.lang-hero{padding-bottom:8px}
+.lang-flag{vertical-align:-3px;margin-right:8px;border-radius:2px}
+.lang-film{padding-top:0;padding-bottom:8px;text-align:center}
+.lang-film-frame{margin:0 auto;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.lang-film-frame video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:var(--card-2)}
+.lang-film-frame video:fullscreen{aspect-ratio:auto;object-fit:contain;background:#000}
+.lang-film-note{max-width:560px;margin:10px auto 0}
+.lang-text{max-width:720px}
+.lang-steps{max-width:720px;padding-left:1.3em}
+.lang-steps li{margin:0 0 10px}
+.lang-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.lang-vis{padding-top:8px;padding-bottom:8px}
+.lang-vis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;margin-top:12px}
+.lang-vis-item{max-width:360px;width:100%;margin:0 auto;min-width:0}
+.lang-vis-item h3{margin:14px 0 6px;font-size:1.05rem}
+.lang-vis-item p{margin:0 0 6px}
+.lang-vis-pill{display:inline-block;margin:12px 0 0;padding:2px 10px;border:1px dashed var(--line);border-radius:999px;font-size:.85rem}
+.lang-vis-note{max-width:720px;margin:16px auto 0;text-align:center}
+@media (max-width:820px){.lang-vis-grid{grid-template-columns:minmax(0,1fr)}}
+</style>"""
+
+
+def lang_film_video(path: str) -> str:
+    """The film of a language page: native controls, playsinline, no autoplay, nothing loads before play, a poster, and
+    captions in the page's language on by default (what is said, for a viewer with the sound off)."""
+    lang, key, vtt, label, _skip, name, cannot, download = LANG_PAGES[path]
+    mp4 = f"/static/media/krusgraph-fika-{key}.mp4"
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="/static/media/krusgraph-fika-{key}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{mp4}" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="/static/media/krusgraph-fika-{key}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{mp4}">{download}</a>.</p>\n'
+            f'    </video>')
+
+
+# LANG2: the three voiced VIS1 films (social/films/2026-12-05-vis1-*, round VIS1) on /de, /ch and /dk (and /sv), after the fika
+# film: vision (from the question to the receipt), why (where reports go wrong) and open (not tied to one platform, a
+# direction: planned, not built). Copies in static/media/krusgraph-vis1-<film>-<key>.mp4 (re-encoded with the index at
+# the front), a poster from the film's cover and the film's own captions. VIS2-SV: the Swedish versions
+# (social/films/2026-12-05-vis1-*-sv) on /sv in the same way.
+# Film: the <video>'s name per page language. The headings and sentences are in the templates, from each film's manus.md.
+LANG_VIS_FILMS = ("vision", "why", "open")
+LANG_VIS_NAMES = {
+    "de": {"vision": "Vision: vom Bericht zum Beleg", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "ch": {"vision": "Vision: vom Bericht zur Quittung", "why": "Warum: wo Berichte falsch werden",
+           "open": "Offen: nicht an eine Plattform gebunden, geplant, noch nicht gebaut"},
+    "dk": {"vision": "Vision: fra rapport til kvittering", "why": "Hvorfor: hvor rapporter går galt",
+           "open": "Åben: ikke bundet til én platform, planlagt, ikke bygget endnu"},
+    "sv": {"vision": "Vision: från rapport till kvitto", "why": "Varför: där rapporter blir fel",
+           "open": "Öppen: inte bunden till en plattform, planerad, inte byggd än"},
+}
+LANG_VIS_SUFFIX = {"de": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "ch": ", ein Film mit einem erfundenen Beispiel und synthetischen Daten, Stimme KI-generiert",
+                   "dk": ", en film med et opdigtet eksempel og syntetiske data, AI-genereret stemme",
+                   "sv": ", en film med ett påhittat exempel och syntetiska data, rösten är AI-genererad"}
+
+
+def lang_vis_video(path: str, film: str) -> str:
+    """A VIS1 film on a language page: the same element as the fika film (controls, playsinline, preload="none", a
+    poster, captions in the page's language on by default, no autoplay)."""
+    lang, key, vtt, label, _skip, _name, cannot, download = LANG_PAGES[path]
+    base = f"/static/media/krusgraph-vis1-{film}-{key}"
+    name = LANG_VIS_NAMES[key][film] + LANG_VIS_SUFFIX[key]
+    return (f'<video controls playsinline preload="none" width="1080" height="1920" poster="{base}-poster.webp"\n'
+            f'      aria-label="{html.escape(name, quote=True)}">\n'
+            f'      <source src="{base}.mp4" type="video/mp4">\n'
+            f'      <track kind="captions" srclang="{lang}" label="{label}" src="{base}.{vtt}.vtt" default>\n'
+            f'      <p>{cannot} <a href="{base}.mp4">{download}</a>.</p>\n'
+            f'    </video>')
+
+
+def lang_vars(path: str) -> dict[str, str]:
+    lv = {"LANG_STYLE": LANG_STYLE, "LANG_FLAG": LANG_FLAGS.get(path, ""),
+          "LANG_FILM": f'<figure class="lang-film-frame">\n    {lang_film_video(path)}\n  </figure>'}
+    if LANG_PAGES[path][1] in LANG_VIS_NAMES:
+        for name, film in (("LANG_VIS_VISION", "vision"), ("LANG_VIS_WHY", "why"), ("LANG_VIS_OPEN", "open")):
+            lv[name] = f'<figure class="lang-film-frame">\n      {lang_vis_video(path, film)}\n    </figure>'
+    return lv
+
+
+def hreflang_links() -> str:
+    """<link rel="alternate" hreflang> for the English home page and the language pages, the same set on each."""
+    origin = site_url()
+    alts = [("en", "/")] + [(v[0], p) for p, v in LANG_PAGES.items()] + [("x-default", "/")]
+    return "\n".join(f'<link rel="alternate" hreflang="{code}" href="{html.escape(origin + p, quote=True)}">' for code, p in alts)
 
 
 # W7: the approved SAP film of /sap (n242: page_templates/sap.html, the files static/media/krusgraph-sap-to-report*),
@@ -1133,7 +1303,7 @@ def _md_to_html(md: str, figures: dict | None = None) -> str:
         s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         s = re.sub(r"\[([^\]]+)\]\(((?:https?://|/|mailto:|#)[^)]+)\)", lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}"{NEW_TAB if m.group(2).startswith(DEMO_APP_URL) else ""}>{m.group(1)}</a>', s)
-        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,)])", r'<a href="\1">\1</a>', s)
+        s = re.sub(r"(?<![\"'>])(https://[^\s<]+[^\s<.,;:!?)])", r'<a href="\1">\1</a>', s)   # DOCS4: not a closing ; : ! ?
         return s
 
     out, para, i = [], [], 0
@@ -1300,14 +1470,14 @@ def before_after_html() -> str:
     return f"""<section class="wrap before-after" id="example" aria-labelledby="example-h">
   <div class="card">
     <div class="ba-head"><div><p class="eyebrow">Before and after, on sample data</p>
-    <h2 id="example-h">Why is the order total twice what finance says?</h2>
-    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Join the order to its lines and sum the order amount, and every line repeats it.</p></div>
+    <h2 id="example-h">The order total, doubled</h2>
+    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Joined to its lines, the amount repeats on each.</p></div>
     <span class="ba-figure" aria-hidden="true"><span data-mascot="thinker" data-pose="look" data-label=""></span></span></div>
     <dl class="ba">
-      <div class="ba-before"><dt>Before: summed over the joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
-      <div class="ba-after"><dt>After: once per order, as the plan says</dt><dd>{n(amount)}</dd></div>
+      <div class="ba-before"><dt>Before: summed over joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
+      <div class="ba-after"><dt>After: once per order</dt><dd>{n(amount)}</dd></div>
     </dl>
-    <p class="muted tiny"><code>validate_plan</code> points out the order amount as a header amount and counts the lines per order: order amount and line amount are different levels. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
+    <p class="muted tiny"><code>validate_plan</code> flags the order amount as a header amount and counts lines per order. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
     <p class="ba-more"><a href="{BLOG_TOTALS}">Read the full walkthrough →</a></p>
   </div>
 </section>"""
@@ -1324,6 +1494,9 @@ def _tips_json() -> str:
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
            path: str = "", chat: bool = False, og_type: str = "website") -> str:
     v = _vars()
+    # LANG1: a language page says its own language; the English menu and footer around it are marked as English
+    lang, skip = (LANG_PAGES[path][0], LANG_PAGES[path][4]) if path in LANG_PAGES else ("en", "Skip to content")
+    en = "" if lang == "en" else ' lang="en"'
     # A11Y1: the brand link's name holds the words it shows, wordmark then tagline, with a space between them (not drawn
     # in the flex column), so axe-core reads them as words (WCAG 2.5.3, label in name; tests/test_a11y1_axe.py)
     links = [("product", "/", "Product"), ("check", "/check", CHECK_LABEL), ("usecases", "/use-cases", "Use cases"), ("docs", "/docs", "Docs"), ("blog", "/blog", "Blog"), ("support", "/support", "Get help"), ("partners", "/partners", "Try a pilot"), ("pricing", "/pricing", "Pricing")]
@@ -1344,7 +1517,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
     toggle_note = ('<span class="muted tiny" id="mascot-toggle-note">Your choice applies across the site and is saved in this browser.</span>'
                    if mascots else "")
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1380,11 +1553,11 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {head}
 </head>
 <body class="page-{page}">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{skip}</a>
 <div class="deco deco-dots deco-tl" aria-hidden="true"></div>
 <div class="deco deco-arc deco-br" aria-hidden="true"></div>
 <header class="site-header">
-  <div class="wrap header-row">
+  <div class="wrap header-row"{en}>
     <a class="brand" href="/" aria-label="{html.escape(v['PRODUCT'])}, for Microsoft Fabric, home">
       {_LOGO}
       <span class="brand-text"><span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span> <span class="tagline">For Microsoft Fabric.</span></span>
@@ -1400,7 +1573,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 {body}
 </main>
 <footer class="site-footer">
-  <div class="wrap footer-grid">
+  <div class="wrap footer-grid"{en}>
     <div>
       <div class="brand small">{_LOGO}<span class="wordmark">{html.escape(v['PRODUCT_LOWER'])}</span></div>
       <p class="footer-social"><a href="{INSTAGRAM}" rel="noopener" aria-label="Krusgraph on Instagram">{_INSTAGRAM_ICON}<span>Instagram</span></a><a href="{TIKTOK}" rel="noopener" aria-label="Krusgraph on TikTok">{_TIKTOK_ICON}<span>TikTok</span></a><a href="{LINKEDIN}" rel="noopener" aria-label="Krusgraph on LinkedIn">{_LINKEDIN_ICON}<span>LinkedIn</span></a></p>
@@ -1411,7 +1584,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
       <p class="muted tiny">Microsoft Fabric and Fabric IQ are trademarks of Microsoft Corporation. {html.escape(v['PRODUCT'])} is an independent product, not made by Microsoft.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Preview terms</a><a href="/accessibility">Accessibility</a>
+      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
       <a href="{GITHUB}" rel="noopener">GitHub</a><a href="mailto:{html.escape(v['CONTACT'])}">{html.escape(v['CONTACT'])}</a>
     </nav>
     <div class="footer-controls">
@@ -1682,6 +1855,12 @@ def chat_plan_html() -> str:
             + demo_plan_json().replace("<", "\\u003c").replace("{{", "\\u007b\\u007b") + "</script>")
 
 
+# HC1: the home page's line over the diagram (decision MP-1, 10 December 2026). Six: silver and gold notebooks, a
+# pipeline, a semantic model, a report and an ontology, each created live (README.md); two experimental: a data agent
+# and a new API for GraphQL. The diagram under it keeps every item's own label.
+HOME_DIAGRAM_INTRO = "One plan. Six kinds of Fabric items built from it, and two more as experimental."
+
+
 def _home_vars() -> dict[str, str]:
     """The start page's server-rendered parts: the film, the before/after example and the four-products diagram."""
     # n196: the before/after chip, "Which Krusgraph should I use?" and "What Krusgraph reads" left the home page
@@ -1689,7 +1868,7 @@ def _home_vars() -> dict[str, str]:
     # four-products diagram (HOME_OFFERING) says. hub_html stays for anyone who needs it.
     return {"HOME_BEFORE_AFTER": before_after_html(),
             "HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
-            "HOME_OFFERING": _offering().diagram_html(),                         # n177
+            "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
 
 
@@ -1813,6 +1992,9 @@ def render(path: str) -> str:
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
+    if "{{LANG_" in body:                                                 # LANG1: /de, /ch, /dk, /sv (the film, the flag)
+        lv = lang_vars(path)
+        body = re.sub(r"\{\{(LANG_\w+)\}\}", lambda m: lv[m.group(1)], body)
     if "{{SRC_" in body:                                                  # SRC1: /sources, from the packs and the engine
         from .sources_page import page_vars as src_vars
         srv = src_vars(path)
@@ -1848,6 +2030,8 @@ def render(path: str) -> str:
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
+    if path == "/" or path in LANG_PAGES:                                  # LANG1: the language pages and the home page
+        head = hreflang_links() + ("\n" + head if head else "")
     out = _shell(title, description, body, page=template.split(".")[0], nav=nav, noindex=(path == "/mascots"), head=head, path=path,
                  chat=path not in CHAT_OFF)
     return out
@@ -2011,18 +2195,50 @@ CONSENT_PATH = "/consent/done"
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
-def consent_done_html(params) -> str:
-    """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly."""
+def consent_done_html(params, guide: bool | str = False, marked: bool = True) -> str:
+    """The page after Microsoft's admin consent: granted, refused (with the code and the next step), or opened directly.
+    OB1: `guide` when the consent came from the Marketplace getting-started guide and its step 1 is now marked done.
+    OT1: `guide` may be the list's own address instead (/welcome for an organisation without a purchase).
+    CF1: granted only with admin_consent=True and no error (Microsoft's error answer carries admin_consent=True too);
+    a refusal names the code and offers to try again. From the guide, `marked` False says step 1 could not be marked,
+    and the next step is the AI assistant, with Microsoft Fabric after it in one plain line."""
     v = _vars()
     e = html.escape
     p = e(v["PRODUCT"])
     get = lambda k: str(params.get(k, "") or "")
-    granted = get("admin_consent").strip().lower() == "true"
     code = re.sub(r"[^A-Za-z0-9_.-]", "", get("error"))[:60]
     desc = " ".join(get("error_description").split())[:400]
+    granted = get("admin_consent").strip().lower() == "true" and not (get("error").strip() or desc)
     tenant = get("tenant").strip()
     tenant_line = f'<p class="muted tiny">Tenant: <code>{e(tenant)}</code>.</p>' if _GUID.match(tenant) else ""
-    if granted:
+    to = guide if isinstance(guide, str) and guide in ("/marketplace/welcome", "/welcome") else "/marketplace/welcome"
+    if granted and guide:
+        # CF1, the founder's decision of 9 December 2026: while Krusgraph for Fabric is published per tenant on request,
+        # the assistant is the way in after the consent; Fabric is the next step, said plainly, with the admin tutorial
+        from .marketplace import FABRIC_ADMIN_TUTORIAL, _ways
+        from .start_guide import SAMPLE_PHRASE, START_PHRASE
+        title, kicker, h1 = "Admin consent granted — {{PRODUCT}}", "Admin consent", "Admin consent granted for your organisation."
+        back = (f'<p id="guide-back"><strong>Step 1 of your getting-started list is marked done.</strong> '
+                f'<a href="{to}">Back to the list</a>.</p>' if marked else
+                f'<p id="guide-back">Step 1 could not be marked just now: mark it on <a href="{to}#step-1">your '
+                f'getting-started list</a> (<strong>Already approved? Mark this step done</strong>).</p>')
+        w = _ways()
+        where = ("in Claude or GitHub Copilot in VS Code" if w["registration"] else f"in Claude ({CLAUDE_PATH})")
+        start = e(START_PHRASE)
+        body = f"""<p class="lede">Nothing more to do here: your colleagues can now sign in to {p}.</p>
+{back}
+<h2 class="h3" id="next">Next step: connect your AI assistant, then check your own tables</h2>
+<p>Add <code>{e(w["address"])}</code> {where} and sign in with your Microsoft work account. Then type
+<code>{start}</code>: it leads you through the workspace, the source, the map of keys and links, and the check against
+your rows. Or try it on the sample data first: type <code>{e(SAMPLE_PHRASE)}</code>.</p>
+<div class="ctas"><a class="btn primary" href="{w["assistant"]}">Connect your AI assistant</a><button type="button" class="btn secondary" data-copy-text="{start}">Copy the words</button></div>
+<p id="fabric-next"><strong>Then, in Microsoft Fabric:</strong> {p} for Fabric is in public preview and is published to an
+organisation's tenant on request; once it is published to yours, choose <strong>+ New item</strong>, then
+<strong>{p}</strong>. <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on {p} for your organisation</a>.</p>
+<p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. The permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
+{tenant_line}"""
+        pose = "celebrate"
+    elif granted:
         title, kicker, h1 = "Admin consent granted — {{PRODUCT}}", "Admin consent", f"Admin consent granted for your organisation."
         q = e(FIRST_QUESTION)
         claude_add = (f"<p>Add {p} to Claude: <strong>{CLAUDE_PATH}</strong>, paste "
@@ -2037,22 +2253,28 @@ def consent_done_html(params) -> str:
 <p class="muted">Each person signs in with their own account, and every call runs with that person’s own Fabric permissions; {p} reaches nothing they cannot already reach. The steps are on <a href="/start#step-3">the set-up page</a>; the permissions and how to revoke them (Enterprise applications in Entra) are on <a href="/it">the page for your IT department</a>.</p>
 {tenant_line}"""
         pose = "celebrate"
-    elif code or desc:
+    elif code or desc or get("admin_consent"):
         title, kicker, h1 = "Admin consent not granted — {{PRODUCT}}", "Admin consent", "Admin consent was not granted."
         why = {"access_denied": "The person who opened the link declined, or is not an administrator who may consent to applications for the organisation.",
                "invalid_client": f"Microsoft Entra did not recognise the {p} app in this tenant.",
                "invalid_request": "Microsoft Entra could not use the request as sent.",
+               "consent_required": "Microsoft Entra did not record the consent; nothing was approved.",
                "interaction_required": "Microsoft Entra needs the administrator to sign in again, or with another account."}.get(code, "")
+        from .marketplace import CONSENT_ROLES as roles
+        # CF1: try again where the link came from: the getting-started list's step 1, else /start's consent link
+        retry = (f'<a class="btn primary" href="{to}#step-1">Try again from your list</a>' if guide else
+                 f'<a class="btn primary" href="{e(consent_link())}">Try again</a>')
         body = (f'<p class="lede">Microsoft Entra answered <code>{e(code) or "an error"}</code>.</p>'
                 + (f"<p>{e(desc)}</p>" if desc else "") + (f"<p>{why}</p>" if why else "") + f"""
+<p>Nothing was approved, so {p} is not yet listed under Enterprise applications in your tenant.</p>
 <h2 class="h3">Next step</h2>
 <ol>
-<li>Send <a href="/it">the page for your IT department</a> to an administrator of your Microsoft Entra tenant: it lists each permission {p} asks for and why, what is stored, and how to revoke the approval.</li>
-<li>The administrator opens <a href="/start#step-1">Grant admin consent in Entra</a> on the set-up page and signs in with the administrator account.</li>
+<li>An administrator of your Microsoft Entra tenant ({roles}) opens the consent link again and signs in with the administrator account: <strong>Try again</strong> below.</li>
+<li>Not an administrator? Send <a href="/it">the page for your IT department</a> to one: it lists each permission {p} asks for and why, what is stored, and how to revoke the approval.</li>
 <li>If it fails again, <a href="/support">get help</a> with the code above; nothing about this attempt is kept on our side.</li>
 </ol>
 {tenant_line}
-<div class="ctas"><a class="btn primary" href="/it">For your IT department</a><a class="btn ghost" href="/start#step-1">The set-up guide</a></div>""")
+<div class="ctas">{retry}<a class="btn secondary" href="/it">For your IT department</a><a class="btn ghost" href="/start#step-1">The set-up guide</a></div>""")
         pose = "aside"
     else:
         title, kicker, h1 = "Admin consent — {{PRODUCT}}", "Admin consent", "Nothing to show yet."
@@ -2176,7 +2398,7 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
@@ -2188,7 +2410,12 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "krusgraph-in-brief": "/docs/facts",            # AI1: the facts page (answer_pages.py) has a short address
                    # IR1: the item is called "Krusgraph" now; its page keeps the address it had as "Krusgraph Model"
                    # (the workload package's Product.json links to it)
-                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"}
+                   "what-the-krusgraph-item-does": "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does",
+                   # TT1: the tutorials have short addresses that stay when a title is reworded (the Workload Hub's
+                   # Get started card can point at /docs/tutorials)
+                   "for-administrators-turn-on-krusgraph-for-your-organisation": "/docs/tutorials/turn-on-krusgraph",
+                   "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
+                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -2751,10 +2978,12 @@ def docs_page_html(path: str) -> str:
     first = re.search(r"<p>(.*?)</p>", re.sub(r"<video\b.*?</video>", "", body, flags=re.S), flags=re.S)   # W7: not a film's fallback
     desc = re.sub(r"<[^>]+>", "", first.group(1)) if pg["depth"] and first else DOCS_DESC
     desc = html.unescape(desc) if len(desc) <= 220 else DOCS_DESC
+    from . import answer_pages
+    if pg["group"] == answer_pages.GROUP and pg["depth"] == 2 and answer_pages.description(pg["md"]):
+        desc = answer_pages.description(pg["md"])                          # DISC: the question page's short answer
     head = f'<script src="/static/docs.js?v={_vars()["ASSET_V"]}" defer></script>' if pg["depth"] == 0 else ""
     if pg["depth"]:                                                         # AI1: every docs page has its Markdown twin
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
-    from . import answer_pages
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 

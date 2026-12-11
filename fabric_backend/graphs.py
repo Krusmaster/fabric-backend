@@ -23,6 +23,8 @@ from collections import deque
 from .infer import Plan, Relationship, _abbreviates, _stem, _singulars, _words
 
 WEIGHTS = {"R0": 1.0, "confirmed": 1.0, "verified": 0.9, "R1": 0.8, "R2": 0.6, "R3": 0.5, "R4": 0.5}
+CROSS_WEIGHTS = {"X3": 0.9,            # MLD: an accepted link between schemas (MULTI-SOURCE.md); apart, so `weights` reads as before
+                 "X4": 0.7}            # MLE: accepted by a weaker name (R3/R4/R5 shapes), counted: below X3, above R4 inside a schema
 DEFAULT_WEIGHT = 0.5
 PAGERANK_DAMPING = 0.85
 PAGERANK_ROUNDS = 100
@@ -40,7 +42,7 @@ def _verified(validation: dict | None) -> set[tuple]:
 
 
 def certainty(r: Relationship, verified: set[tuple] = frozenset()) -> float:
-    base = WEIGHTS.get(r.rule, DEFAULT_WEIGHT)
+    base = WEIGHTS.get(r.rule, CROSS_WEIGHTS.get(r.rule, DEFAULT_WEIGHT))
     if base < WEIGHTS["verified"] and r.key in verified:
         return WEIGHTS["verified"]
     return base

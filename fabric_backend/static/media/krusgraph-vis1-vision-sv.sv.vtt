@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:01.864
+Du ber om en rapport.
+
+00:00:03.550 --> 00:00:06.319
+Krusgraph läser dina tabeller i OneLake.
+
+00:00:07.550 --> 00:00:12.793
+Nycklar och kopplingar föreslås efter
+fasta regler och räknas efter på raderna.
+
+00:00:13.750 --> 00:00:17.933
+Sedan en provkörning: du
+ser vad som skulle skapas.
+
+00:00:17.933 --> 00:00:19.278
+Inget har skapats än.
+
+00:00:20.250 --> 00:00:21.499
+Du säger ja.
+
+00:00:23.250 --> 00:00:28.319
+Pipeline, semantisk modell och rapport
+byggs och jämförs med provkörningen.
+
+00:00:28.319 --> 00:00:29.669
+Det är ditt kvitto.

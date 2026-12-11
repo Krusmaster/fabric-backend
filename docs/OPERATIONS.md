@@ -188,6 +188,7 @@ To keep all of them in Log Analytics (n39):
 
    The table and column names are those of Container Apps' Log Analytics destination; if the workspace shows the
    newer `ContainerAppConsoleLogs` table instead, use it with its `Log` column.
+   What to read in the result, and what to do when nothing comes back: section 4.1.
 
 3. Optional, to count organisations: a salt the server keeps as a container-app secret.
 
@@ -231,6 +232,35 @@ curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/metrics | head -20
 ```
 
 With two replicas each one has its own totals; the Log Analytics query above is the complete picture.
+
+**Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
+customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
+`last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is
+kept. Switch it on after `/privacy` with its *Activity dates* section is live. `/admin/customers` lists, by tenant id and
+plan, active subscriptions without a check or Create in 30 days, purchases without the administrator's approval, a free
+month without a first check, and `Suspended` subscriptions. It takes the same token as `/metrics` (404 without the
+setting, 403 without the token): in a browser, type the token into its form; otherwise
+`curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/admin/customers`. It sends nothing; a contact is a person's
+decision.
+
+**Terms that end within 60 days (AR1).** The Marketplace row also keeps the end day and unit of each subscription's
+current term (`term_end`, `term_unit`), read from the `term` that the resolve, Get subscription and the webhook already
+carry; no new call or permission. `/admin/customers` lists active subscriptions whose term ends within 60 days, with
+the tenant id, plan, term, end day and days left, marked "≤30 days" from 30 days on. One-month terms renew every month
+and are not listed; with no end day from Microsoft, nothing is listed. The app does not know whether a customer is on
+an introductory private offer: check that in Partner Center. The founder gives notice himself, 60 and 30 days before;
+the app sends nothing. Rows written before AR1 get the end day at the next webhook for the subscription (`Renew` at the
+latest).
+
+**Needs Fabric publishing (AU1).** With `KRUSGRAPH_MARKETPLACE=1` the engine answers a tenant with an active (`Subscribed`)
+Marketplace subscription even when it is not on `workload_allowed_tenants` (`docs/WORKLOAD-PUBLISH.md`, A2). What stays
+manual is Fabric's publish list, which the app cannot read: `/admin/customers` lists active subscriptions under *Needs
+Fabric publishing* with the tenant id, plan and the day the subscription was first recorded (`since`, "not recorded" for
+subscriptions recorded before AU1). Add the tenant on the workload's Publish tab, publish, then press **Marked
+published** on its row; the day goes into the tenant's Marketplace row as `fabric_published_at` and the row moves to
+*Marked published in Fabric* (**Clear the mark** undoes it). The buttons post a key derived from the token and the day,
+never the token; with the bearer token, `curl -s -X POST -H "Authorization: Bearer $TOKEN" -d "tenant=<id>&published=1"
+https://$DOMAIN/admin/customers` does the same. The app sends nothing.
 
 ## 4. Health and alerts
 
@@ -308,6 +338,46 @@ shows it once made. The e-mail says that the rule fired; the rows (the event, th
 alert's "View query results". Optional, as in n200: the container-app secret `founder-webhook` (a Teams workflow or
 Power Automate HTTP trigger; `bash deploy/krusgraph.sh --update --dry-run` prints the command) makes the server post the
 same event as an Adaptive Card; the address is never logged.
+
+### 4.1 Support: look up a Reference for support (requirement 2.4)
+
+A person who writes to support from the Krusgraph editor in Fabric gives the id after *Reference for support* (the
+editor's error bar, a Create card, or the line above the cards when several cards have the same error). It is the
+request's correlation id: the engine writes it as `cid` on every line of that request, also on the lines a background
+operation writes in its own thread, and puts it as `correlation_id` in every error answer (round AT1;
+`tests/test_at1_support_reference.py`, `at1Reference.test.tsx`). Tested in code only; not yet looked up in the live
+workspace.
+
+1. Ask for the reference, roughly when it happened, and the error text as shown. The log has no table names, tokens or
+   user names, and not Entra's AADSTS code: that code is only in the text the person saw.
+2. In the Log Analytics workspace (Logs, KQL), with the reference in place of `<reference>`:
+
+   ```kusto
+   ContainerAppConsoleLogs_CL
+   | where TimeGenerated > ago(30d) and Log_s has "<reference>"
+   | extend e = parse_json(Log_s)
+   | project TimeGenerated, ["event"] = tostring(e.event), ["route"] = tostring(e.route), ["error"] = tostring(e.error),
+             ["error_kind"] = tostring(e.kind), ["status"] = tostring(e.status), ["http"] = tostring(e.http), Log_s
+   | order by ["TimeGenerated"] asc
+   ```
+
+   If the workspace has the newer `ContainerAppConsoleLogs` table (without `_CL`), use it with its `Log` column.
+3. Read the cause on one line:
+   - `run_failed`: the route's work failed; `error` is the exception's type and `error_kind` the kind the editor showed
+     (`mfa` means Microsoft Entra refused the on-behalf-of exchange for a multifactor or Conditional Access policy;
+     `sign_in`, `consent`, `no_access` and the others as in `fabric_backend/errors.py`). One line per failed request.
+   - `route_failed` or `op_failed`: the engine stopped on something it did not expect (the synchronous route or a
+     background operation). The type is on the line; the message is not logged.
+   - `route_answer` with `status` and no `run_failed`: the request was refused before any work (sign-in, origin, bad
+     request, organisation not allowed, licence).
+   - `op_done` with `http`: how a background operation ended. `fabric_ids`: Fabric's own `ActivityId` and `RequestId`,
+     only on calls Fabric itself made.
+4. No rows: the request is older than the retention (`https://krusgraph.com/it` shows the days); the console logs do
+   not go to Log Analytics (the commands in section 3, step 2); or the request never reached the engine. The editor
+   also shows a reference when no answer came back ("Failed to fetch", no answer in time) or when a background
+   operation was lost; then the log may have no line, or only the lines written before the replica stopped.
+
+Nothing here changes Azure. Reading the workspace needs the operator's own Azure sign-in.
 
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
@@ -541,6 +611,9 @@ and exits with code 1 when a row is `FEL`. Every check runs even when an earlier
 | Registreringslager | the app's `KRUSGRAPH_REGISTRATION_STORE` | informational: which Table Storage `--backup` would export, or that there is none |
 | Log Analytics | `az containerapp env show` | the environment's console logs go to Log Analytics (`VARNING` says `--log-analytics`) |
 | Budgetlarm | `az consumption budget list --resource-group` | at least one budget on the resource group (`VARNING` says `--budget`) |
+| Marketplace (only with `KRUSGRAPH_MARKETPLACE` on in the app) | the app's environment and secret references | every setting the server needs to start and the webhook needs to write is there (`FEL` names what is missing); `VARNING` when no sign-in app is set (personal Microsoft accounts cannot sign in) or the licence check is on without an offer URL. Shows the switches, both apps' ids, where each secret is held and the table, never a value ([MARKETPLACE-GO-LIVE.md](MARKETPLACE-GO-LIVE.md)) |
+| Fulfilment-apphemlighet, Inloggningsapphemlighet (same condition) | `az ad app credential list --id <app id>` for the two Marketplace apps | as Entra-klienthemlighet: dates only, `VARNING` within 30 days |
+| Fulfilment-appens tjänsthuvudnamn (same condition, with a fulfilment app id set) | `az ad sp show --id <fulfilment app id>` | the fulfilment app has a service principal in the tenant; without one Entra refuses its token (AADSTS7000229), and `FEL` names the fix `az ad sp create --id <app id>` ([MARKETPLACE-GO-LIVE.md](MARKETPLACE-GO-LIVE.md) A1) |
 
 Nothing is changed and no secret is read. A row that cannot be read (the server down, `az` refused) is a `FEL` row
 with the first line of the error, and the other rows are still printed. Run it after every `--update`, when a
@@ -683,6 +756,7 @@ each line says where one lives.
 | `KRUSGRAPH_USAGE_LOG` | on | `0` turns the usage line off |
 | `KRUSGRAPH_USAGE_SALT` | unset | counts organisations as salted hashes |
 | `KRUSGRAPH_METRICS_TOKEN` | unset (404) | enables `/metrics` for this bearer token (32+ characters) |
+| `KRUSGRAPH_ACTIVITY_DATES` | `0` | RT1: four activity days per customer organisation in its existing row; the list at `/admin/customers` |
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |

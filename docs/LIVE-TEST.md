@@ -165,6 +165,7 @@ Through client registration instead (`docs/OPERATIONS.md` section 6, after `bash
 | VS Code: the *Add to VS Code* button | the button on the site's Connect menu (*Other clients*) | VS Code opens and offers to add the server | works in VS Code (Gustav) | 2 November 2026 |
 | Cursor: the *Add to Cursor* button | the button on the site's Connect menu (*Other clients*) | Cursor opens its install dialog for the server | works in Cursor (Gustav) | 2 November 2026 |
 | Lovable (custom MCP) | add `https://krusgraph.com/mcp/connect` as a custom MCP connector in Lovable (OAuth), from a phone | Microsoft sign-in through Krusgraph's OAuth (dynamic client registration), then the tools in Lovable's chat | works: signed in with Entra and ran `plan_backend`, `validate_plan`, `create_backend`, `create_semantic_model` and `create_report` against `demo` (section 6) | 30 October 2026 |
+| GitHub Copilot in VS Code (agent mode) | `.vscode/mcp.json` or user settings with `"type": "http"` and `"url": "https://krusgraph.com/mcp/connect"`; sign in when asked; ask in Copilot Chat in agent mode | Krusgraph's approval page, Microsoft sign-in, the tools in agent mode | works (the founder); which tools were run is not recorded here | 8 December 2026 |
 | Claude (custom connector) | in claude.ai: "+" → Plugins → Add → Add custom connector, named Krusgraph, URL `https://krusgraph.com/mcp/connect` | Krusgraph's page, then Microsoft's consent | works: Krusgraph's approval page ("Allow Claude to use Krusgraph as you?"), then Microsoft's consent screen showing the app Krusgraph by Kruse Consulting AB with the verified-publisher badge; then the runs of section *26 Nov 2026 LV1* | 26 November 2026 |
 
 28 October 2026: VS Code, Cursor and Glama work through `/mcp/connect` (the rows above); they stay *Experimental* for
@@ -587,6 +588,14 @@ az containerapp update -n krusgraph -g rg-krusgraph --remove-env-vars KRUSGRAPH_
 Remove `KRUSGRAPH_MCP_APPS` the same way only if it was off before the demo (note it in step 1). Check that the
 connector lists neither `propose_change` nor `apply_change` (16 tools by default). The items in `lfd_lh` and `demo`
 stay; nothing deletes them.
+
+## match_records live run
+
+*Written by round MR1, 9 December 2026. Not run yet.* The checklist is its own file,
+[LIVE-TEST-MATCH-RECORDS.md](LIVE-TEST-MATCH-RECORDS.md): two lakehouses `crm_lh` and `erp_lh` in one test workspace
+loaded with the synthetic customers of `seed.RECORDS`, the switch `KRUSGRAPH_MATCH_RECORDS` on through
+`deploy/krusgraph.json`, the calls with three-part names, the expected count per bucket, the cross-workspace refusal
+and the OneLake shortcut. Its result is recorded here, in a section of its own, once it has run.
 
 ## Databricks
 

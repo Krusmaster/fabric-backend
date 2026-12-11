@@ -1,0 +1,22 @@
+DRAFT, 2026-12-05, round VIS1. Not approved. Do not post before Gustav says yes. The German is to be checked by a native speaker first.
+
+LINKEDIN / INSTAGRAM REELS (9:16), DEUTSCH (SCHWEIZ)
+
+Sie fragen nach einem Bericht. Krusgraph liest Ihre Tabellen in OneLake, schlägt Schlüssel und Verknüpfungen nach festen Regeln vor und zählt sie an den Zeilen nach.
+
+Dann kommt ein Probelauf: Sie sehen, was entstehen würde, und noch wird nichts erstellt. Erst wenn Sie Ja sagen, werden Pipeline, semantisches Modell und Bericht gebaut und mit dem Probelauf verglichen. Das ist Ihr Quittung.
+
+Illustration mit synthetischen Daten; Alpha AG ist erfunden. Krusgraph ist unabhängig und nicht mit Microsoft verbunden. Stimme KI-generiert.
+
+#MicrosoftFabric #PowerBI #Daten #Schweiz #Krusgraph
+
+krusgraph.com
+
+
+ENGLISH (for review, not for posting)
+
+You ask for a report. Krusgraph reads your tables in OneLake, proposes keys and links by fixed rules and counts them on the rows.
+
+Then comes a dry run: you see what would be created, and nothing is created yet. Only when you say yes are the pipeline, the semantic model and the report built and compared with the dry run. That is your receipt.
+
+Illustration on synthetic data; Alpha AG is invented. Krusgraph is independent and not affiliated with Microsoft. AI-generated voice.

@@ -35,13 +35,17 @@ def _section(home: str) -> str:
 
 
 def test_eight_points_in_the_founders_order():
-    """Each point has a short line for the home page (one sentence or two, under 140 characters) and a line for the docs."""
+    """Each point has a line for the docs; HC1: the home page shows the title and, where a point has them, its status words."""
     ps = why.points()
     assert [p["id"] for p in ps] == ["no-guessing", "a-person-decides", "fabric-building-blocks", "light-on-resources",
                                      "run-it-yourself", "free-and-workload", "who-makes-it", "not-one-platform"]
     for p in ps:
         assert p["links"] and len(re.split(r"(?<=[.;])\s", p["line"])) <= 6, p["id"]      # one line, not a paragraph
-        assert len(p["short"]) <= 140, p["id"]
+        assert "short" not in p and len(p.get("qual", "")) <= 60, p["id"]
+    assert {p["id"]: p["qual"] for p in ps if "qual" in p} == {"run-it-yourself": "local server: experimental",
+                                                             "free-and-workload": "Marketplace: planned",
+                                                             "who-makes-it": "Based in Uppsala, Sweden, and Bern, Switzerland",
+                                                             "not-one-platform": "Databricks: draft only"}
 
 
 def test_the_docs_page_renders_second_in_the_menu(client):
@@ -67,7 +71,7 @@ def test_the_home_page_has_the_compact_section_and_links_the_page(client):
     sec = _section(main)
     assert f'href="{why.PAGE}"' in sec and sec.count("<li ") == 8
     for p in why.points():
-        assert _plain(p["short"]) in _plain(sec)
+        assert p.get("qual", "") in _plain(sec)
         assert f'id="why-{p["id"]}"' in sec and _plain(p["title"]).replace("'", "’") in _plain(sec).replace("'", "’")
     assert "{{" not in sec and 'class="btn' not in sec                     # the page keeps its four buttons
 

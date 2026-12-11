@@ -257,6 +257,15 @@ def cmd_migrate(a) -> int:
 def cmd_sap_demo(a) -> int:
     """Synthetic SAP-shaped tables as CSV files and the notebook that loads them into a lakehouse (run it yourself)."""
     from . import sap_demo
+    if a.mode == "mirror":
+        return _sap_demo_mirror(a)
+    if a.mode == "iceberg":
+        return _sap_demo_iceberg(a)
+    if a.tilde_names or a.upload or a.landing_zone or a.write:
+        print("fabric-backend: --tilde-names, --landing-zone, --upload and --write go with `sap-demo mirror` or `sap-demo iceberg`",
+              file=sys.stderr)
+        return 2
+    a.prefix = sap_demo.PREFIX if a.prefix is None else a.prefix
     if a.notebook:
         Path(a.notebook).write_text(sap_demo.notebook_inline(a.prefix, full=a.full), encoding="utf-8")
         print("wrote", a.notebook, "- paste it into one notebook cell attached to the lakehouse and run it; nothing to upload.")
@@ -265,6 +274,75 @@ def cmd_sap_demo(a) -> int:
         print("wrote", path)
     print("Upload the folder's files to the lakehouse under Files/sap_demo, open load_sap_demo.py as a notebook attached "
           "to that lakehouse, and run it. Every value is made up; see docs/LIVE-TEST-SAP.md, part 0.")
+    return 0
+
+
+def _sap_demo_mirror(a) -> int:
+    """TB2: the demo tables in the open mirroring landing-zone format; upload only with --upload (fabric_backend/sap_landing.py)."""
+    from . import sap_landing
+    if a.write or a.workspace_id or a.lakehouse_id:
+        print("fabric-backend: --write, --workspace-id and --lakehouse-id go with `sap-demo iceberg`; `sap-demo mirror` sends "
+              "with --landing-zone and --upload", file=sys.stderr)
+        return 2
+    if a.upload and not a.landing_zone:
+        print("fabric-backend: --upload needs --landing-zone (the URL on the mirrored database's Home page)", file=sys.stderr)
+        return 2
+    try:
+        kw = dict(prefix=a.prefix or "", tilde=a.tilde_names, fmt=a.format, changes=not a.no_changes, full=a.full,
+                  schema_folder=a.schema_folder)
+        if not a.landing_zone:                                  # local files only; sending builds the same files in memory
+            out = a.out if a.out != "sap_demo" else "sap_demo_landing"
+            written = sap_landing.write(out, **kw)
+            for path in written:
+                print("wrote", path)
+            print(f"The folder mirrors Files/LandingZone ({len(written)} files). To send the same files: --landing-zone <URL> "
+                  "for a dry run, then the same with --upload. Every value is made up; see docs/LIVE-TEST-SAP.md, part 0c.")
+            return 0
+        files = sap_landing.landing_files(**kw)
+        r = sap_landing.upload(files, a.landing_zone, upload=a.upload)
+    except (ValueError, RuntimeError, FileExistsError) as e:
+        print(f"fabric-backend: {e}", file=sys.stderr)
+        return 2
+    for line in r["calls"]:
+        print(("would send " if r["dry_run"] else "") + line)
+    if r["dry_run"]:
+        print(r["next"])
+        return 0
+    if r.get("stopped_at"):
+        print(f"stopped after {r['sent']} calls at {r['stopped_at']}: {r['why']}. Nothing was deleted or overwritten.", file=sys.stderr)
+        return 1
+    print(f"sent {r['sent']} calls for {r['files']} files. Wait for the mirrored database to show the rows replicated.")
+    return 0
+
+
+def _sap_demo_iceberg(a) -> int:
+    """TB2: the demo tables as native Iceberg tables through OneLake's Iceberg REST catalog; only with --write."""
+    from . import sap_iceberg
+    if a.upload or a.landing_zone or a.no_changes or a.schema_folder or a.format != "csv":
+        print("fabric-backend: --landing-zone, --upload, --format, --no-changes and --schema-folder go with `sap-demo mirror`",
+              file=sys.stderr)
+        return 2
+    if not (a.workspace_id and a.lakehouse_id):
+        print("fabric-backend: sap-demo iceberg needs --workspace-id and --lakehouse-id (GUIDs)", file=sys.stderr)
+        return 2
+    kw = dict(prefix=a.prefix or "", tilde=a.tilde_names, namespace=a.namespace, full=a.full)
+    try:
+        r = sap_iceberg.run(a.workspace_id, a.lakehouse_id, **kw) if a.write else sap_iceberg.plan(a.workspace_id, a.lakehouse_id, **kw)
+    except (ValueError, RuntimeError) as e:
+        print(f"fabric-backend: {e}", file=sys.stderr)
+        return 2
+    if r["dry_run"]:
+        print("catalog:", json.dumps(r["catalog"]))
+        for t in r["tables"]:
+            print(f"would create {t['identifier']} ({t['columns']} columns, {t['rows']} rows)")
+        print(r["status"])
+        print(r["next"])
+        return 0
+    for t in r["created"]:
+        print(f"created {t['identifier']} ({t['rows']} rows)")
+    for t in r["skipped_existing"]:
+        print(f"skipped {t}: it exists, left as it is")
+    print(r["next"])
     return 0
 
 
@@ -390,9 +468,22 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--report", help="write the before/after report (Markdown) to this file")
     s.add_argument("--json", help="write the whole plan as JSON"); s.set_defaults(fn=cmd_migrate)
 
-    s = sub.add_parser("sap-demo", help="write synthetic SAP-shaped tables as CSV files and a notebook to load them into Fabric")
-    s.add_argument("--out", default="sap_demo", help="the folder to write to")
-    s.add_argument("--prefix", default="sap_", help="table name prefix in the lakehouse (sap_vbak)")
+    s = sub.add_parser("sap-demo", help="write synthetic SAP-shaped tables as CSV files and a notebook to load them into Fabric; "
+                                        "`mirror`: as an open mirroring landing zone; `iceberg`: as Iceberg tables in a lakehouse")
+    s.add_argument("mode", nargs="?", choices=("mirror", "iceberg"), help="mirror: open mirroring landing-zone files (and, with "
+                   "--landing-zone and --upload, send them); iceberg: native Iceberg tables via OneLake's Iceberg REST catalog")
+    s.add_argument("--out", default="sap_demo", help="the folder to write to (mirror: sap_demo_landing)")
+    s.add_argument("--prefix", default=None, help="table name prefix (lakehouse: sap_, so sap_vbak; mirror and iceberg: none, so VBAK)")
+    s.add_argument("--format", choices=("csv", "parquet"), default="csv", help="mirror: the data file format (parquet needs pyarrow)")
+    s.add_argument("--no-changes", action="store_true", help="mirror: no change files (by default KNA1 and VBAK get one)")
+    s.add_argument("--schema-folder", help="mirror: put the tables in <name>.schema/ (a schema in the mirrored database)")
+    s.add_argument("--tilde-names", action="store_true", help="mirror, iceberg: columns as TABLE~FIELD (VBAK~VBELN); the SAP pack does not match them")
+    s.add_argument("--landing-zone", help="mirror: the landing zone URL from the mirrored database's Home page (a dry run unless --upload)")
+    s.add_argument("--upload", action="store_true", help="mirror: send the files with your own OneLake token; never deletes or overwrites")
+    s.add_argument("--workspace-id", help="iceberg: the workspace GUID")
+    s.add_argument("--lakehouse-id", help="iceberg: the lakehouse GUID (a lakehouse without schemas for the first run)")
+    s.add_argument("--namespace", default="dbo", help="iceberg: the schema (namespace); dbo in a lakehouse without schemas")
+    s.add_argument("--write", action="store_true", help="iceberg: create the tables (a dry run without it; needs PyIceberg)")
     s.add_argument("--notebook", help="write one self-contained notebook cell to this file instead (no CSV files to upload)")
     s.add_argument("--full", action="store_true", help="the SAP full demo: 45 tables, with procure to pay, finance and pricing")
     s.set_defaults(fn=cmd_sap_demo)

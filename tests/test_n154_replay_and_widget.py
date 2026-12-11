@@ -64,7 +64,7 @@ def test_the_hero_has_the_replay_under_the_buttons_and_keeps_n149(client):
     fig = hero[hero.index('<figure class="session"'):hero.index("</figure>", hero.index('<figure class="session"'))]
     # n165: questions 1 and 2 are the engine's checks run here, so the head and caption no longer claim a Claude session
     assert "A replay of Krusgraph's answers" in fig and "Create an ontology from my shop data." in fig
-    assert "Answers shortened from Krusgraph's checks on synthetic shop data" in fig
+    assert "Shortened answers on synthetic shop data" in fig
     assert re.findall(r'class="session-tool">(\w+)<', fig) == ["plan_backend", "validate_plan", "create_ontology", "create_semantic_model"]
     assert html.count('<figure class="session"') == 1 and ".replay{" not in CSS
     # what n149 kept: Blog in the navigation, /check's card after a result (n234 removed /start's line for people from /check)

@@ -125,8 +125,8 @@ QUESTIONS = {
 
 CROSS_NOT_BUILT = ("Not built: one plan across several lakehouses, warehouses or databases (a design note only), and any pack "
                    "that links SAP, Salesforce and Dynamics 365 records to each other, such as the same customer in SAP and in Salesforce.")
-CROSS_SHORTCUTS = ("Several sources in one lakehouse work today: tables a lakehouse holds as OneLake shortcuts are listed by its SQL "
-                   "analytics endpoint like its own, so they are planned, checked and joined as one source.")
+CROSS_SHORTCUTS = ("Several sources in one lakehouse work today: OneLake shortcuts are listed by its SQL "
+                   "analytics endpoint like its own tables, so they are planned, checked and joined as one source.")
 
 
 @lru_cache(maxsize=None)
@@ -317,8 +317,9 @@ def tables_html(key: str) -> str:
     return "".join(out)
 
 
-def honesty_html(key: str | None = None) -> str:
-    items = list(HONESTY)
+def honesty_html(key: str | None = None, lead: bool = True) -> str:
+    """HC2: lead=False leaves out the three HONESTY sentences where the same page already opens with them (/sources)."""
+    items = list(HONESTY) if lead else []
     for s in summary():
         if key and s["key"] != key:
             continue
@@ -354,8 +355,10 @@ def overview_html() -> tuple[str, str]:
                   f'<h3>{e(s["name"])}</h3><p class="muted">{e(manifest(pack)["title"])}</p>'
                   f'<p class="src-go"><a class="btn secondary small" href="{e(s["page"])}">{e(s["name"])} tables and products</a></p></li>')
         mods = "; ".join(e(module_name(m["module"])) + f' ({len(m["tables"])})' for m in modules(pack))
-        prods = "".join(f'<li><strong>{e(p["title"])}</strong>: {" ".join(_code(pack, t) for t in p["tables"])}'
-                        f'<br><span class="muted">{e(p["question"])}</span></li>' for p in s["products"])
+        # HC2: the overview names each product and its question; the tables it uses are in the source's own
+        # product table (#sap below, /sources/salesforce, /sources/dynamics365), one link away
+        prods = "".join(f'<li><strong>{e(p["title"])}</strong>: <span class="muted">{e(p["question"])}</span></li>'
+                        for p in s["products"])
         rows.append([f'<a href="{e(s["page"])}">{e(s["name"])}</a>',
                      f'<strong>{s["tables"]} tables</strong>, {s["relationships"]} applied links, {s["traps"]} traps. {mods}.',
                      f'<ul class="src-prods">{prods}</ul>'])
@@ -370,7 +373,7 @@ def cross_html() -> str:
     return ("<ul class=\"src-cross\">"
             f"<li><strong>Younium beside Salesforce.</strong> The <code>younium_salesforce</code> pack links a Younium account's "
             f"<code>{e(a[1])}</code> to the Salesforce <code>{e(b[0].title())}.{e(b[1].title())}</code>, and warns: {e(c['trap'])}. "
-            f"{c['younium_opened']} of its {c['younium_sources']} Younium sources could be opened, so the Younium side is unverified.</li>"
+            f"{c['younium_opened']} of its {c['younium_sources']} Younium sources could be opened: the Younium side is unverified.</li>"
             f"<li>{e(CROSS_SHORTCUTS)}</li><li>{e(CROSS_NOT_BUILT)}</li></ul>")
 
 
@@ -414,7 +417,7 @@ html[data-mascots="off"] .src-fig{display:none}
 
 def page_vars(path: str) -> dict[str, str]:
     cards, table = overview_html()
-    out = {"SRC_CARDS": cards, "SRC_TABLE": table, "SRC_CROSS": cross_html(), "SRC_HONEST": honesty_html(), "SRC_STYLE": STYLE,
+    out = {"SRC_CARDS": cards, "SRC_TABLE": table, "SRC_CROSS": cross_html(), "SRC_HONEST": honesty_html(lead=False), "SRC_STYLE": STYLE,
            "SRC_HONEST_TOP": " ".join(e(x) for x in HONESTY)}
     for s in SOURCES:
         k = s["key"].upper()

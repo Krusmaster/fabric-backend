@@ -10,6 +10,7 @@ import React, { useState } from "react";
 import { BuildCard } from "./engineClient";
 import { itemTypeLabel } from "./createWords";
 import { KIND_TYPE } from "./fabricIcons";
+import { ModelDiffList } from "./ModelDiffList";
 import { TypeName } from "./itemIcons";
 import { OutputsDefinition } from "./ModelItemDefinition";
 import {
@@ -18,6 +19,8 @@ import {
   typedNameOk,
 } from "./productWords";
 import { SaveStatus, savedWords } from "./saveState";
+import { SinceLastPanel } from "./SinceLastPanel";
+import { SinceShown } from "./sinceLast";
 
 /** F1: how many people and groups Fabric lists with a role in the workspace; one is "1 person or group has". */
 export function roleLine(n: number): string {
@@ -114,6 +117,8 @@ export interface DataProductProps {
   /** the typed name and the chosen rows, for a rendering of a given moment (tests); the page keeps its own otherwise */
   initialTyped?: string;
   initialChosen?: string[];
+  /** CS1: what has changed since the saved plan (sinceLast.ts); its button is a dry run of the update (onCheckUpdates) */
+  sinceLast?: SinceShown;
 }
 
 export function DataProductView(props: DataProductProps) {
@@ -151,6 +156,7 @@ export function DataProductView(props: DataProductProps) {
         : <p className="kg-dp-muted" aria-live="polite">{props.busy ? `${props.busy}` : summary(rows)}</p>}
       {props.problem && <p className="kg-dp-note" role="alert">{props.problem}</p>}
       {adoptedLine(props.adopted ?? []) && <p className="kg-dp-note" role="status">{adoptedLine(props.adopted ?? [])}</p>}
+      {props.sinceLast && <SinceLastPanel since={props.sinceLast} busy={busy} onDryRunUpdate={props.onCheckUpdates} />}
       {/* ED3: read when the page opens and after every action; this small button is the manual refresh. A11Y1: its name
           starts with the word it shows (WCAG 2.5.3, label in name) */}
       <div className="kg-dp-actions">
@@ -218,6 +224,7 @@ export function DataProductView(props: DataProductProps) {
                   </span>
                   <span>{u.label}</span><span className="kg-dp-name">{u.name}</span>
                   <span className="kg-dp-why">{u.words}</span>
+                  {u.diff && <ModelDiffList diff={u.diff} name={u.name} />}
                   {u.actions.length > 0 && (
                     <span className="kg-dp-actions">
                       {u.actions.includes("update") && <button type="button" onClick={() => props.onUpdate?.(u.card)} disabled={busy}>Update {u.name}: see the dry run</button>}
