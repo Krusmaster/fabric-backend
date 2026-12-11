@@ -1,0 +1,9 @@
+MANDT,SPRAS,AUART,BEZEI
+100,E,TA,Standard order
+100,D,TA,Normalauftrag
+100,E,RE,Return
+100,D,RE,Retoure
+200,E,TA,Standard order
+200,D,TA,Normalauftrag
+200,E,RE,Return
+200,D,RE,Retoure

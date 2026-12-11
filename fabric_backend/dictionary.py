@@ -3,6 +3,7 @@ keyless tables, ambiguous columns, the ER diagram, and — when given — the co
 No business meaning is written; a blank Description column is left for the owner."""
 from __future__ import annotations
 
+from . import sap_terms as _sap_terms
 from .infer import CROSS_RULES, PACK_RULE, PACK_RULES, Plan, RULES
 
 
@@ -21,6 +22,7 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
     a = graphs.analyze(whole, validation)
     keep = set(tables) if tables is not None else None
     plan = sub_plan(whole, keep)
+    terms = getattr(whole, "sap_terms", None)                           # SR4
 
     def touches(*names) -> bool:
         return keep is None or any(n in keep for n in names)
@@ -48,8 +50,9 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
                 f"Key: {'+'.join(key[0]) + ' (rule ' + L(key[1]) + ')' if key[0] else 'none (rule K3)'}", "",
                 "| Column | Type | Key | Refers to | Description |", "| --- | --- | --- | --- | --- |"]
         for c in t.columns:
+            said = _sap_terms.description(terms, t.name, c.name) or ""        # SR4: only what a landed SAP table declares
             out.append(f"| {_cell(c.name)} | {_cell(c.data_type)} | {'yes' if c.name in key[0] else ''} | "
-                       f"{_cell(', '.join(refs.get((t.name, c.name), [])))} |  |")
+                       f"{_cell(', '.join(refs.get((t.name, c.name), [])))} | {_cell(said)} |")
         out.append("")
     out += ["## Keys", "", "| Table | Columns | Rule | Meaning |", "| --- | --- | --- | --- |"]
     said: set[str] = set()                                              # n87: each rule's meaning once, not on every key
@@ -80,6 +83,12 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
                 f"({m['rule']}). {m['price_note']}" for m in oa["measures"]]
         out += [f"- {x['line']}: {x['why']}." for x in oa["own_amounts"]]
         out += [f"- {x['line']}.{x['quantity']} × a price ({', '.join(x['prices'])}): no measure, {x['why']}." for x in oa["not_created"]]
+    if terms:                                                            # SR4: what SAP's text and customizing tables declare
+        out += ["", "## SAP texts, codes and customizing rules (declared, then counted)", "",
+                f"Rule {_sap_terms.RULE} ({_sap_terms.RULE_VERSION}), {terms['provenance']}. A description above stands in a "
+                "landed SAP text table (DD04T, DD07T, TVAKT, TVAPT); a code without a text is shown as its code. Field names "
+                "not checked against SAP's documentation: " + ", ".join(terms["not_checked_names"]) + ".", ""]
+        out += [f"- {_cell(line)}" for line in terms.get("summary", [])]
     out += ["", "## Tables without a key", ""]
     out += [f"- {t}: can be queried and can point at other tables; nothing can point at it. Give `keys` to change that." for t in plan.keyless] or ["None."]
     out += ["", "## Ambiguous columns", ""]

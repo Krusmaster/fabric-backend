@@ -1826,6 +1826,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         out["csn"] = csn_digest
     if flow:                                                            # SR3: only on a plan with VBAP and VBFA
         out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
+    if getattr(p, "sap_terms", None):                                   # SR4: counted when the plan was made
+        from . import sap_terms as _sap_terms
+        out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
     if sql_sums:
         out["sql_sums"] = sums
     if fixes:

@@ -44,7 +44,7 @@ def test_plain_names_do_not_fire():
 def test_the_dictionary_tables_leave_the_plan_and_the_z_table_gets_its_key_from_d1(demo):
     s, ex, p, planted = demo
     assert not any(ddic._name(t.name).startswith("DD0") for t in p.schema)
-    assert len(p.schema) == len(s) - 4
+    assert len(p.schema) == len(s) - sum(1 for t in s if ddic._name(t.name).startswith("DD0"))   # SR4 adds DD04T, DD07T
     assert p.keys["sap_zorder_ext"] == (planted["z_key"], ddic.RULE)
     assert "sap_zorder_ext" in p.ddic["compared_with_pack"]["keys"]["dictionary_only"]
     without = plan(s)                                        # no rows to read the dictionary from: as before
@@ -94,7 +94,7 @@ def test_d6_check_tables_that_have_not_landed_with_their_rows(demo):
     gaps = p.ddic["missing_check_tables"]
     assert sorted(g["check_table"] for g in gaps) == planted["missing_check_tables"]
     t = sap_demo36.rules_tables()
-    assert next(g for g in gaps if g["check_table"] == "TVAK")["rows_with_value"] == len(t["VBAK"][2])
+    assert next(g for g in gaps if g["check_table"] == "T005")["rows_with_value"] == len(t["KNA1"][2])   # SR4: TVAK, TVAP landed
 
 
 def test_d3_counts_the_cardinality_and_the_count_decides(demo):
@@ -168,7 +168,8 @@ def test_a_client_column_that_has_not_landed_is_said():
 def test_sap_pack_draft_shows_the_comparison(demo):
     _, _, p, _ = demo
     out = sap_pack.draft(p)
-    assert out["ddic"]["compared_with_pack"]["keys"]["dictionary_only"] == ["sap_zorder_ext"]
+    assert out["ddic"]["compared_with_pack"]["keys"]["dictionary_only"] == ["sap_tvak", "sap_tvakt", "sap_tvap", "sap_tvapt",
+                                                                            "sap_zorder_ext"]   # SR4: customizing the pack lacks
     assert out["ddic"]["not_checked"]["DD08L"]
     assert "SAP Data Dictionary" in p.summary()
 
