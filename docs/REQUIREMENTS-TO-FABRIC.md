@@ -61,6 +61,41 @@ On the synthetic SAP demo, the list in the click script gives one of each state:
 | R4 | Unpaid invoices per customer | missing | `BSID` (open customer items), or `BSAD`/`BSEG.AUGDT`, or `ACDOCA`. Billing documents say what was invoiced, not what was paid. |
 | R5 | Show our best customers | unclear | "Best or top by which measure ...? And over which period?" |
 
+## General rules on any checked plan (round RQ2, 11 December 2026)
+
+On a plan with no SAP order-to-cash table, `requirements_draft` uses general rules (rule version `RQ2-1`). They are
+fixed rules, with no AI model:
+
+- **Tables.** The words name the tables and columns, through the plan's own names and the inference's synonyms
+  (the same lookups `answer_query_draft` uses: "customer" finds `customers`, "order date" finds `orders.order_date`).
+  For an order value, the catalog data product its measure needs (`data_product_match`, for example sales order:
+  `orders` and `order_items`) adds its tables. Revenue is invoiced, as on SAP: without an invoice table the
+  requirement is missing, with the product named (rule `RQ-G0`).
+- **The query.** `answer_query_draft` writes the T-SQL over the safest join path: a count (`RQ-G1`), a sum or a value
+  (`RQ-G2`) or an average (`RQ-G3`), per the table or column after "per". A period (per day, month or year) groups by
+  the date column the rules find on the tables, or one many-to-one step out (an order line's date is on its order);
+  two date columns get a question. A week or quarter gets a question (`RQ-G5`).
+- **Evidence.** Each join and the key of the counted table carry validate_plan's counts, as for SAP. A value computed
+  from quantity times a list price, or a join with rows that point at nothing, is a trap and says so.
+- **Words no rule reads are named.** A fixed list (`UNREAD`): a budget or a target, an earlier period ("last year"),
+  "why", a forecast, a change or trend, a share or ratio, a comparison, a date filter ("this year"). On the general
+  rules also every word that no rule, table or column of the plan reads ("in Sweden"). Each one is a line
+  `not read: ...` in the answer and in the card, and the requirement is unclear, without a query, so a query never
+  answers a different question than the one asked. On SAP plans the fixed list applies too (rule `RQ-U8`).
+- **Unchanged:** unpaid items, late deliveries and a margin have rules for SAP order to cash only; on other plans they
+  stay missing with rule `RQ-X0`, the catalog product named and a `not read:` line.
+
+On the synthetic shop (`fabric_backend/seed.py`), tested in `tests/test_rq2_requirements_general.py` with each query
+run in SQLite and compared with the same numbers counted in Python:
+
+| Requirement | State | Query |
+| --- | --- | --- |
+| Number of orders per customer | answerable (`RQ-G1`) | `COUNT_BIG(*)` over `orders` joined to `customers`, by `customer_id` (the name is personal data and left out) |
+| Total quantity per product | answerable (`RQ-G2`) | `SUM(order_items.quantity)` by product |
+| Number of orders per month | answerable (`RQ-G1`) | the count grouped by the month of `orders.order_date` |
+| Order value per customer | trap (`RQ-G2`) | quantity times `products.list_price`: a list price, not the price paid, said as the trap |
+| Number of orders per customer vs budget | unclear | `not read: vs budget (no rule reads a budget ...)` |
+
 ## What Microsoft Learn says (read 19 November 2026)
 
 Only learn.microsoft.com and microsoft.com were read. No undocumented or private endpoint was called.
@@ -131,5 +166,6 @@ Only learn.microsoft.com and microsoft.com were read. No undocumented or private
 - Not built:
   - `semantic_model_draft` does not take the requirement measures as input. They are listed in `feeds` to review.
   - `gold_views_draft` drafts the plan's views over the requirement tables, not one view per requirement.
-  - Requirements outside SAP order to cash get "missing" with rule `RQ-X0`.
+  - Outside SAP order to cash, only the general rules apply (RQ2): no rule there for traps such as a header amount
+    on lines, unpaid items, late deliveries or a margin.
   - The local stdio server does not have the tool.

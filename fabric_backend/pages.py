@@ -1950,6 +1950,30 @@ def sap_vars() -> dict[str, str]:
     }
 
 
+# BCDR2 (4 December 2026): a service notice the maintainer sets during an incident or planned work, shown on the home
+# page and /support. One environment variable on the container app, plain text, escaped, at most NOTICE_MAX characters;
+# unset or empty shows nothing. Changing it starts a new revision, so it takes effect within a minute or two
+# (docs/BCDR-REHEARSAL.md, part D). It is not a status page: with the whole service down nobody sees it.
+NOTICE_ENV = "KRUSGRAPH_SERVICE_NOTICE"
+NOTICE_MAX = 400
+NOTICE_PAGES = ("/", "/support")
+
+
+def service_notice() -> str:
+    text = " ".join((os.environ.get(NOTICE_ENV) or "").split())
+    return text[:NOTICE_MAX - 1].rstrip() + "…" if len(text) > NOTICE_MAX else text
+
+
+def service_notice_html() -> str:
+    text = service_notice()
+    if not text:
+        return ""
+    return ('<section class="wrap service-notice" style="padding-top:16px;padding-bottom:0">'
+            '<div class="card soft" role="status" style="padding:14px 18px;border-left:4px solid var(--mustard)">'
+            f'<strong>Service notice:</strong> {html.escape(text)} '
+            '<a href="/support">Get help</a></div></section>\n')
+
+
 def render(path: str) -> str:
     template, title, description, nav = PAGES[path]
     v = _vars()
@@ -1998,6 +2022,8 @@ def render(path: str) -> str:
         uv = page_vars()
         body = re.sub(r"\{\{(UC_\w+)\}\}", lambda m: uv.get(m.group(1), ""), body)
     body = _fill(_conditional(_access(body), v))
+    if path in NOTICE_PAGES:                                               # BCDR2: the maintainer's service notice, if set
+        body = service_notice_html() + body
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
@@ -2844,8 +2870,8 @@ INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words 
 INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
                    "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
                    "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
-                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
-                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, the data agent's "
+                   "example queries tagged with the request id; created live on synthetic data, the data agent experimental. 5: the answer in "
                    "Microsoft 365 Copilot, not yet tested end to end.")
 
 

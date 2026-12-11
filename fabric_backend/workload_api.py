@@ -146,7 +146,9 @@ _PRODUCT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}$")
 STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 401, "mfa": 401, "consent": 403,
           "no_access": 403, "feature_disabled": 403, "not_found": 404, "schema_not_found": 404, "table_not_found": 404,
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
-          "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402}
+          "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402,
+          # REV: refusals the editor's person fixes (a confirm that does not match, a permission, an owner), not a 502
+          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
 # AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
 # editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),

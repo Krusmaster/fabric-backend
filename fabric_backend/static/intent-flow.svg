@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1230" width="1600" height="1230" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Intent-driven design, left to right. 1: the intent, a KPI in plain words, such as revenue per customer and month. 2: Krusgraph matches it to data by rules: answerable, answerable with a trap, missing data, or unclear; built for SAP order-to-cash and tested on synthetic data. 3: bring in what is missing with Fabric's own tools: the missing table and field are named, which is built; setting up the route is planned, on the roadmap. 4: plan, check, build after your yes: gold views, semantic model, report and data agent, each tagged with its request id; created live on synthetic data, the data agent experimental. 5: the answer, the data agent in Microsoft 365 Copilot, not yet tested end to end. Connecting to source systems is on the roadmap, not built.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1230" width="1600" height="1230" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Intent-driven design, left to right. 1: the intent, a KPI in plain words, such as revenue per customer and month. 2: Krusgraph matches it to data by rules: answerable, answerable with a trap, missing data, or unclear; built for SAP order-to-cash and tested on synthetic data. 3: bring in what is missing with Fabric's own tools: the missing table and field are named, which is built; setting up the route is planned, on the roadmap. 4: plan, check, build after your yes: gold views, semantic model, report and data agent, the data agent's example queries tagged with the request id; created live on synthetic data, the data agent experimental. 5: the answer, the data agent in Microsoft 365 Copilot, not yet tested end to end. Connecting to source systems is on the roadmap, not built.">
 <title>Intent-driven design: from a KPI request to what the end user needs</title>
 <defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
 <rect width="1600" height="1230" fill="#F5F5F5"/>
@@ -59,9 +59,9 @@
 <text x="1020" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Keys and links counted on</text>
 <text x="1020" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">the rows. Gold views,</text>
 <text x="1020" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">semantic model, report</text>
-<text x="1020" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">and data agent, each</text>
-<text x="1020" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">tagged with its request</text>
-<text x="1020" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">id.</text>
+<text x="1020" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">and data agent; the</text>
+<text x="1020" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">agent's example queries</text>
+<text x="1020" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">carry the request id.</text>
 <rect x="1014" y="446" width="222" height="54" rx="6" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
 <text x="1024" y="470" font-size="14" font-weight="700" fill="#242424" text-anchor="start">Created live on synthetic</text>
 <text x="1024" y="490" font-size="14" font-weight="700" fill="#242424" text-anchor="start">data</text>
@@ -86,8 +86,8 @@
 <text x="68" y="714" font-size="17" font-weight="400" fill="#242424" text-anchor="start">The gap Krusgraph fills: from a request in plain words to the exact tables, fields and joins</text>
 <text x="68" y="738" font-size="17" font-weight="400" fill="#242424" text-anchor="start">it needs, with what is missing named.</text>
 <rect x="996" y="680" width="572" height="86" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
-<text x="1016" y="714" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Every item keeps the id of the request it answers, so you</text>
-<text x="1016" y="738" font-size="17" font-weight="400" fill="#242424" text-anchor="start">can see why it exists.</text>
+<text x="1016" y="714" font-size="17" font-weight="400" fill="#242424" text-anchor="start">The data agent's example queries keep the id of the request</text>
+<text x="1016" y="738" font-size="17" font-weight="400" fill="#242424" text-anchor="start">they answer, so you can see why each one exists.</text>
 <rect x="48" y="786" width="1520" height="62" rx="8" fill="#FFFFFF" stroke="#117865" stroke-width="2"/>
 <text x="68" y="812" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Intent first: the business says what it wants to know. Krusgraph works back to the data, and forward to what the end user needs.</text>
 <rect x="48" y="868" width="1520" height="62" rx="8" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
