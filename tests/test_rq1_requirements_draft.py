@@ -192,7 +192,8 @@ def test_a_schema_the_sap_pack_does_not_know_says_so():
     from fabric_backend import seed
     p = plan(seed.shop_schema() if hasattr(seed, "shop_schema") else seed.schema())
     [r] = rq.draft(p, "Revenue per customer", None, "shop")["requirements"]
-    assert r["state"] == "missing" and r["rule"] == "RQ-X0"
+    # RQ2: the general rules read it, and revenue is invoiced: the shop has no invoice table, so it is named as missing
+    assert r["state"] == "missing" and r["rule"] == "RQ-G0" and r["catalog"]["product"] == "invoice"
 
 
 # ------------------------------------------------------------------ unclear -------------------------------------------
