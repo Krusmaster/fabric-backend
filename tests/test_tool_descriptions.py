@@ -92,4 +92,6 @@ def test_read_only_listing_stays_small():
     # (84 596 after; the cap is not raised)
     # 84 700 since W4: source_workspace on verify_build (a source in another workspace than the build; one short phrase),
     # partly paid for by cutting verify_build's description: 84 682 after
-    assert size <= 84_700, f"read-only tools/list is {size} characters"
+    # 84 850 since AG1: query on validate_plan (an agent's SELECT checked against the plan; one short phrase), partly
+    # paid for by a shorter sql_sums text: 84 802 after
+    assert size <= 84_850, f"read-only tools/list is {size} characters"

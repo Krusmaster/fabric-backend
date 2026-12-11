@@ -38,9 +38,10 @@ MaxItems = Annotated[int, _d('Cap on counting queries (one per key and relations
 CsnPath = Annotated[str | None, _d('SAP CSN file or folder in Files. Default Files/krusgraph/csn/.')]
 CheckTables = Annotated[list[str] | None, _d('Names or globs: count only their keys and links. Default all.')]
 ResumeFrom = Annotated[int, _d('The resume_from of an answer cut by time or max_items. Default 0.')]
-SqlSums = Annotated[bool, _d('true also reads the SQL views\' definitions (no rows) and lists views that SUM a header '
-                             'amount after joining its line table, and views it could not read. Default false.')]
+SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amount over its line table (definitions '
+                             'only), and views not read. Default false.')]   # AG1: shorter, for CheckQuery
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
+CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(

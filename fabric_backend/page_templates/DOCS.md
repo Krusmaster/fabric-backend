@@ -2638,6 +2638,32 @@ stops the notebook before it writes anything. `create_silver_notebook` stays a d
 notebook runs only when you run it. Unit-tested on 8 November 2026 on the six datasets of /check and the shop example
 (tests/test_n155_fix_plan.py); `fixes=true` has not been run against a live workspace.
 
+### Check SQL from an agent
+
+A data agent or a notebook assistant writes a SELECT, and its numbers look plausible. `validate_plan` with `query` set
+to that SELECT reads it against the plan before anyone reads the numbers, and answers under the key "query_check". The query
+itself is never run. Without `tables`, the check counts the keys and relationships of the tables the query names, so
+each join comes with its counts from the same call.
+
+- **Each join.** The column equalities between two tables (in `ON`, or in `WHERE` for a comma join) are compared with
+  the plan's relationships. The answer says *matches* with the relationship, the rule that made it (a K or R rule, a
+  cross-schema rule, or the SAP pack) and its counts (rows with a value, orphans); *partial* when the join uses only
+  some of the relationship's columns (`VBAP.VBELN = VBAK.VBELN` without `MANDT`); or *not covered by the plan*, with
+  the relationships the plan does have between the two tables. A table joined by no column equality at all is listed too.
+- **The total that doubles.** `SUM` or `AVG` over a header amount (`SUM(products.list_price)`, `SUM(VBAK.NETWR)`) in a
+  SELECT that joins the header to its line table on the relationship's columns: the join repeats the amount once per
+  line row, so the sum is too large and the average is weighted by the number of lines. The warning carries the
+  lines per header that `validate_plan` counted.
+- **What the plan does not know.** Tables that are not in the plan (or are in another schema) and columns that no
+  table of the FROM has.
+
+What it reads: one SELECT in T-SQL or Spark SQL, with base and derived tables, `INNER`, `LEFT`, `RIGHT`, `FULL` and
+`CROSS` joins with `ON`, comma joins, `UNION` and subqueries, `[name]`, `"name"` and `` `name` `` quoting and a `LIMIT` at
+the end. A CTE (`WITH`), `JOIN ... USING`, `APPLY`, `PIVOT`, `LATERAL VIEW`, a nested join, more than one statement or
+anything but a SELECT is answered *could not read*, with the reason and the line, and nothing is judged. A join that
+matches a relationship says what the plan says about that join, not that the query answers the question; a join the plan
+has no relationship for is not covered by the plan, not judged wrong.
+
 ### Match records across systems
 
 <!-- figure:golden-record-film -->
@@ -3688,7 +3714,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `list_sources` | {{status}} | {{changes}} | lakehouses, warehouses, SQL databases, Snowflake databases, mirrored databases and catalogs in the workspace, plus existing API for GraphQL items | `workspace` |
 | `list_tables` | {{status}} | {{changes}} | tables and columns with types in one schema; `tables` narrows to names or patterns (`["sales_*"]`), `detail` is `auto` (full up to 60 tables, then the column count per table), `full` or `summary` | `workspace`, `source`, `schema`, `tables`, `detail` |
 | `plan_backend` | {{status}} | {{changes}} | inferred keys and relationships, each with its rule, ambiguous columns, keyless tables, suggested composite keys, the names read through the synonym table (`synonyms`), a Mermaid ER diagram; rule R5 counts code and role columns the names left unlinked against the rows (the first {{R5_SAMPLE}} distinct values per candidate, at most {{R5_MAX_QUERIES}} counting queries; `counted_in_rows` says what it took and what was left); `tables` narrows the answer to names or patterns while the plan is still made from the whole schema, `detail` is `auto` (full up to 60 tables, then one line per key and relationship without field names or diagram), `full` or `summary`, `mermaid=false` leaves the diagram out; every answer stays under 60 000 characters and says when it was cut | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail` |
-| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables` |
+| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query` |
 | `sample_rows` | {{status}} | {{changes}} | the first n rows (at most 20) of one table, long text shortened, to check what a column means; columns that look like personal data come back as `***` with the rule, and the source's sensitivity label is named | `workspace`, `source`, `table`, `schema`, `n`, `show_personal_data` |
 | `create_backend` | {{status}} | {{changes}} | creates the API for GraphQL item with nested relationships, or updates the item of that name in place, keeping the field names it has for the same relationships; refuses an update that would drop relationships the API has unless `allow_removals=true`, and names the `confirmed` entries (with `field_name` and `reverse_name`) that keep them; returns the endpoint and the two portal steps; `dry_run=true` (default) returns what would be created or updated instead; it does not run `validate_plan` | `workspace`, `source`, `name`, `schema`, `writable`, `keys`, `confirmed`, `tables`, `allow_removals`, `dry_run` |
 | `describe_backend` | {{status}} | {{changes}} | types, fields and relationships of an existing API for GraphQL item, in the names a query uses, read from its definition (no introspection needed) | `workspace`, `api` |
