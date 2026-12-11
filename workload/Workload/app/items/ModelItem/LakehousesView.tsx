@@ -5,24 +5,32 @@
  * navigation on. Each added lakehouse is one row with its schemas as MLA's checkboxes, and Remove; one without schemas
  * is shown with its reason and offers nothing to tick. With two or more, one line names where they meet (Change, or a
  * new lakehouse), and Dry run the shortcuts asks the engine (POST /workload/v1/shortcuts/plan, read-only) which schema
- * shortcuts Create would make. Nothing is created here: round MLB2 creates them.
+ * shortcuts Create would make.
+ *
+ * MLB2: when the dry run says Create can go ahead (create.ready, with its confirm code), Create the shortcuts sends that
+ * code back (POST /workload/v1/shortcuts/create, dry_run false): the engine makes the product lakehouse if new, the
+ * shortcuts with conflict policy Abort, waits until Fabric lists them and plans them as one. The item then reads the
+ * product (onCombined), and Find keys, Check, Decide and Create go on as for one lakehouse with several schemas.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Caption1, MessageBar, MessageBarBody, Subtitle2 } from "@fluentui/react-components";
 import { WorkloadClientAPI } from "@ms-fabric/workload-client";
 import { callDatahubOpen, callDatahubOpenMany } from "../../controller/DataHubController";
 import * as engine from "./engineClient";
-import { EngineError, SchemasAnswer, ShortcutPlanAnswer } from "./engineClient";
+import { EngineError, SchemasAnswer, ShortcutCreateAnswer, ShortcutPlanAnswer } from "./engineClient";
 import {
   LakehouseRef, MAX_LAKEHOUSES, SCHEMA_SEP, SourceDefinition, addedLakehouses, lakehouseSchemaCount, lakehousesOf, schemaParts, withLakehouses,
 } from "./ModelItemDefinition";
 import { ErrorBar, SchemaChoice } from "./ModelItemViews";
 import { schemaToUse } from "./buildWords";
 import {
-  ADD_LAKEHOUSE, ADD_TITLE, CHANGE, DRY_RUN_SHORTCUTS, FLAT_SOURCE, FULL, NEW_PRODUCT, NOT_LAKEHOUSE, PRODUCT_TITLE, REMOVE, countLine,
-  newProductName, productLine,
+  ADD_LAKEHOUSE, ADD_TITLE, CHANGE, CREATE_OFF, CREATE_SHORTCUTS, CREATING_SHORTCUTS, DRY_RUN_SHORTCUTS, FLAT_SOURCE, FULL, NEW_PRODUCT,
+  NOT_LAKEHOUSE, PRODUCT_TITLE, REMOVE, combinedLine, countLine, newProductName, productLine,
 } from "./lakehouseWords";
 import { restType } from "./sourceWords";
+
+/** MLB2: Create's refusal: consent names the scope with the Entra steps; a failed shortcut keeps the lines of what exists */
+type MadeError = EngineError & { entra_steps?: string[]; lines?: { kind: string; text: string }[] };
 
 type ListState = { loading: boolean; list?: SchemasAnswer; error?: EngineError; refused?: string };
 
@@ -33,11 +41,14 @@ export function LakehousesView(props: {
   itemName?: string;
   itemWorkspaceId?: string;
   onSource: (change: (s: SourceDefinition) => SourceDefinition) => void;
+  /** MLB2: the shortcuts exist and the engine planned them as one: the item now reads the product lakehouse */
+  onCombined?: (answer: ShortcutCreateAnswer) => void;
 }) {
   const { workloadClient, source } = props;
   const added = addedLakehouses(source);
   const [lists, setLists] = useState<Record<string, ListState>>({});
   const [plan, setPlan] = useState<{ loading: boolean; answer?: ShortcutPlanAnswer; error?: EngineError }>({ loading: false });
+  const [made, setMade] = useState<{ loading: boolean; answer?: ShortcutCreateAnswer; error?: MadeError }>({ loading: false });
   const asked = useRef(new Set<string>());
 
   // each added lakehouse's schemas, read once (with whether it has schemas at all)
@@ -62,6 +73,7 @@ export function LakehousesView(props: {
 
   function change(fn: (s: SourceDefinition) => SourceDefinition) {
     setPlan({ loading: false });                 // the last dry run was for other lakehouses
+    setMade({ loading: false });
     props.onSource(fn);
   }
 
@@ -96,19 +108,39 @@ export function LakehousesView(props: {
     change((s) => ({ ...s, product: { workspaceId: props.itemWorkspaceId ?? s.workspaceId, displayName: newProductName(props.itemName), create: true } }));
   }
 
-  async function dryRun(): Promise<void> {
+  function request(): engine.ShortcutPlanRequest {
     const all = lakehousesOf(source).filter((l) => !lists[l.itemId]?.refused);
     const p = source.product;
-    setPlan({ loading: true });
+    return {
+      workspace: props.itemWorkspaceId ?? source.workspaceId,
+      source: source.itemId,
+      source_name: source.displayName,
+      sources: all.map((l) => ({ workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, schemas: l.schemas })),
+      product: p?.create ? "new" : p?.itemId ? { workspace: p.workspaceId, source: p.itemId, source_name: p.displayName } : null,
+      item_name: props.itemName,
+    };
+  }
+
+  /** MLB2: the shortcuts the dry run showed, with its confirm code; nothing else is sent, and nothing is ever deleted. */
+  async function createShortcuts(): Promise<void> {
+    const confirm = plan.answer?.confirm;
+    if (!confirm) return;
+    setMade({ loading: true });
     try {
-      const answer = await engine.shortcutsPlan(workloadClient, {
-        workspace: props.itemWorkspaceId ?? source.workspaceId,
-        source: source.itemId,
-        source_name: source.displayName,
-        sources: all.map((l) => ({ workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, schemas: l.schemas })),
-        product: p?.create ? "new" : p?.itemId ? { workspace: p.workspaceId, source: p.itemId, source_name: p.displayName } : null,
-        item_name: props.itemName,
-      });
+      const answer = await engine.shortcutsCreate(workloadClient, { ...request(), confirm });
+      setMade({ loading: false, answer });
+      if (answer.source && answer.plan?.possible) props.onCombined?.(answer);
+    } catch (e) {
+      const error = e instanceof engine.EngineCallError ? e.answer : { error: String(e?.message ?? e), kind: "unexpected" };
+      setMade({ loading: false, error });
+    }
+  }
+
+  async function dryRun(): Promise<void> {
+    setPlan({ loading: true });
+    setMade({ loading: false });
+    try {
+      const answer = await engine.shortcutsPlan(workloadClient, request());
       setPlan({ loading: false, answer });
     } catch (e) {
       const error = e instanceof engine.EngineCallError ? e.answer : { error: String(e?.message ?? e), kind: "unexpected" };
@@ -119,7 +151,7 @@ export function LakehousesView(props: {
   const several = added.length > 0;
   const total = lakehouseSchemaCount(source);
   const usable = lakehousesOf(source).filter((l) => !lists[l.itemId]?.refused && l.schemas.length).length;
-  const busy = added.some((l) => lists[l.itemId]?.loading) || plan.loading;
+  const busy = added.some((l) => lists[l.itemId]?.loading) || plan.loading || made.loading;
   const full = added.length >= MAX_LAKEHOUSES - 1 || total >= MAX_LAKEHOUSES;
   return (
     <section className="kg-lakehouses" aria-label="Lakehouses" data-mlb="lakehouses">
@@ -158,7 +190,30 @@ export function LakehousesView(props: {
               </MessageBarBody>
             </MessageBar>
           )}
+          {plan.answer && (plan.answer.create.ready && plan.answer.confirm ? (
+            <Button appearance="primary" disabled={busy} onClick={(): void => void createShortcuts()} data-mlb="create">{CREATE_SHORTCUTS}</Button>
+          ) : plan.answer.create.why.length > 0 && (
+            <Caption1 as="p" role="status" data-mlb="create-off">{CREATE_OFF} {plan.answer.create.why.join(" ")}</Caption1>
+          ))}
+          {made.loading && <Caption1 as="p" role="status" data-mlb="creating">{CREATING_SHORTCUTS}</Caption1>}
+          {made.error && <ErrorBar error={made.error} />}
+          {made.error?.lines?.map((x, i) => <Caption1 as="p" key={`${x.kind}-${i}`} data-mlb={`made-${x.kind}`}>{x.text}</Caption1>)}
+          {made.error?.entra_steps && made.error.entra_steps.length > 0 && (
+            <ol className="kg-entra-steps" data-mlb="entra-steps">{made.error.entra_steps.map((t) => <li key={t}><Caption1>{t}</Caption1></li>)}</ol>
+          )}
+
         </>
+      )}
+      {/* MLB2: shown after the item reads the product too (then no lakehouse is added any more) */}
+      {made.answer && (
+        <MessageBar intent={made.answer.plan?.possible ? "success" : "info"} data-mlb="made">
+          <MessageBarBody>
+            {made.answer.lines.map((x, i) => <Caption1 as="p" key={`${x.kind}-${i}`} data-mlb={`made-${x.kind}`}>{x.text}</Caption1>)}
+            {made.answer.source && made.answer.plan?.possible && (
+              <Caption1 as="p" data-mlb="combined">{combinedLine(made.answer.source.source_name, schemaParts(made.answer.source.schema).length)}</Caption1>
+            )}
+          </MessageBarBody>
+        </MessageBar>
       )}
     </section>
   );
