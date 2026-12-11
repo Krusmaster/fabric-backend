@@ -5192,6 +5192,19 @@
       "description": "true adds per column of the checked tables: NULL share, distinct count, number min/max below/above zero; {\"numbers\": [lo, hi], \"dates\": [from, to]} states ranges. One query per table within max_items; never values. Default false.",
       "title": "Profile"
      },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A SELECT to check against the plan (not run).",
+      "title": "Query"
+     },
      "resume_from": {
       "default": 0,
       "description": "The resume_from of an answer cut by time or max_items. Default 0.",
@@ -5228,7 +5241,7 @@
      },
      "sql_sums": {
       "default": false,
-      "description": "true also reads the SQL views' definitions (no rows) and lists views that SUM a header amount after joining its line table, and views it could not read. Default false.",
+      "description": "true: also lists SQL views that SUM a header amount over its line table (definitions only), and views not read. Default false.",
       "title": "Sql Sums",
       "type": "boolean"
      },

@@ -1763,7 +1763,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   confirmed: _p.Confirmed = None, max_items: _p.MaxItems = 60, detail: _p.ValidateDetail = "summary",
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
-                  ctx: Context = None) -> str:
+                  query: _p.CheckQuery = None, ctx: Context = None) -> str:
     """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
@@ -1780,6 +1780,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     schema = s.schema                                   # n175: the name the metadata returns
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
+        if query and not tables:                                        # AG1: count the tables the query names
+            from . import query_check as _query_check
+            tables = _query_check.tables_named(p, query) or None
         keep = _compact.match_tables(p.schema, tables)                  # n226: tables= scopes the check
         out, prof = _profile.validate_with_profile(p, execute, max(1, min(int(max_items), 200)), profile,   # n132
                                                    tables=sorted(keep) if keep is not None else None,
@@ -1806,6 +1809,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                                 "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."}
     out["summary"] = _one_count_summary(p, out, keep)                  # BL39: the numbers are counts.summary's
     full_checks = out
+    if query:                                                           # AG1: the query against the plan and these counts
+        from . import query_check as _query_check
+        checked_query = _query_check.check(p, query, full_checks)
     if detail == "summary":
         out = _evidence.summarize(out, p)
     out = _coverage.attach(out, p, full_checks, first=_coverage.EVIDENCE_FIRST if detail == "summary" else None,
@@ -1824,6 +1830,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         out["csn"] = csn_digest
     if sql_sums:
         out["sql_sums"] = sums
+    if query:
+        out["query_check"] = checked_query
     if fixes:
         out["fix_plan"] = proposal
         text = json.dumps(out, indent=2, default=str)

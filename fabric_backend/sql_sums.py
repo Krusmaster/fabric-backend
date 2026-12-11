@@ -90,6 +90,8 @@ class Tok:
     def name(self) -> str:
         """The identifier without its quotes."""
         if self.kind == "qid":
+            if self.text[0] == "`":                                     # AG1: Spark SQL's `name` (check_query)
+                return self.text[1:-1].replace("``", "`")
             return self.text[1:-1].replace("]]", "]") if self.text[0] == "[" else self.text[1:-1].replace('""', '"')
         return self.text
 
@@ -143,8 +145,8 @@ def tokens(text: str) -> list[Tok]:
             out.append(Tok("str", text[i:k + 1], line))
             line += text.count("\n", i, k + 1)
             i = k + 1
-        elif c in '["':
-            close = "]" if c == "[" else '"'
+        elif c in '["`':                                                # AG1: `name` is Spark SQL's quoted name
+            close = {"[": "]", '"': '"', "`": "`"}[c]
             j = i + 1
             while True:
                 k = text.find(close, j)
@@ -262,6 +264,8 @@ class Block:
         self.top = False
         self.children: list[list[Block]] = []           # subqueries in expressions and derived tables
         self.joins: list[tuple[Source, list[Tok]]] = []  # source and its ON condition as written
+        self.on: list[tuple[Source, list[Tok]]] = []     # AG1: source and the tokens of its ON condition alone
+        self.parts: dict[str, list[Tok]] = {}            # AG1: the clauses after FROM (WHERE, GROUP, HAVING, ORDER, ...)
 
 
 def _strip_semicolons(toks: list[Tok]) -> list[Tok]:
@@ -371,6 +375,7 @@ def parse_block(toks: list[Tok]) -> Block:
             raise Unreadable(f"{w} twice in one SELECT", toks[j].line)
         skip = 2 if w in ("GROUP", "ORDER") else 1
         parts[w] = toks[j + skip:end]
+    b.parts = parts
     if "INTO" in parts:
         raise Unreadable("SELECT ... INTO", toks[0].line)
     if "WINDOW" in parts:
@@ -511,6 +516,7 @@ def _parse_from(b: Block, toks: list[Tok]) -> None:
             _conditions(b, cond)
             _subqueries(b, cond)
             b.joins.append((src, toks[start:end]))
+            b.on.append((src, cond))
             i = end
         else:
             b.joins.append((src, []))
