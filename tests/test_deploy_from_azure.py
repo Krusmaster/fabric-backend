@@ -152,7 +152,8 @@ def test_built_configuration_is_shown_and_written_when_the_file_is_missing(monke
     run_main(monkeypatch, tmp_path, cloud, "--from-azure")
     assert json.loads((tmp_path / "krusgraph.json").read_text(encoding="utf-8")) == EXPECTED
     out = capsys.readouterr().out
-    assert '"client_id": "%s"' % ENV["ENTRA_CLIENT_ID"] in out and "Sparade" in out
+    assert '"client_id": "%s"' % d.MASKED in out and "Sparade" in out       # REV (S1): shown as set, never the id
+    assert ENV["ENTRA_CLIENT_ID"] not in out
     # alone, --from-azure only reads: no build, no update, no secret command
     assert not any(a[:2] in {("acr", "build"), ("containerapp", "update")} or "secret" in a for a, _ in cloud.calls)
     assert SECRET_VALUE not in out and SECRET_VALUE not in (tmp_path / "krusgraph.json").read_text()
@@ -238,3 +239,22 @@ def test_a_line_break_inside_the_app_name_stops_before_any_azure_call(monkeypatc
     assert stop.value.code == 2 and cloud.calls == []
     err = capsys.readouterr().err
     assert "--app" in err and "inuti namnet" in err and "krus\ngraph" not in err
+
+
+def test_the_configuration_shown_names_no_tenant_subscription_or_client_id(monkeypatch, tmp_path, capsys):
+    # REV (S1): --from-azure --update runs in the public deploy workflow, so the configuration it prints shows the keys of
+    # the ids and tenant lists with their values masked; the file it writes keeps the values
+    allowed = "00000000-0000-4000-8000-0000000000d1,00000000-0000-4000-8000-0000000000d2"
+    cloud = FakeCloud(selected=APP_SUB)
+    container = cloud.app["properties"]["template"]["containers"][0]
+    container["env"].append({"name": "KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS", "value": allowed})
+    run_main(monkeypatch, tmp_path, cloud, "--from-azure", "--update")
+    got = capsys.readouterr()
+    shown = got.out + got.err
+    for value in (TENANT, APP_SUB, ENV["ENTRA_CLIENT_ID"], *allowed.split(",")):
+        assert value not in shown, value
+    for key in ("tenant_id", "subscription_id", "client_id", "workload_allowed_tenants"):
+        assert f'"{key}": "{d.MASKED}"' in shown, key
+    assert '"location": "swedencentral"' in shown                   # what is not an id is shown as before
+    saved = json.loads((tmp_path / "krusgraph.json").read_text(encoding="utf-8"))
+    assert saved["tenant_id"] == TENANT and saved["workload_allowed_tenants"] == allowed

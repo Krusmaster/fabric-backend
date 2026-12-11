@@ -8,6 +8,12 @@ of Microsoft's workload publishing requirements (`docs/PUBLISHING-READINESS.md`,
 not measurements and not a promise to a customer; nothing here is an SLA. Nothing was changed in Azure, Entra or
 Fabric by this round.
 
+**Round BCDR2 (4 December 2026)** added what can be built without touching Azure: a backup and restore tool for the
+Table Storage records (`tools/table_backup.py`), a scheduled workflow that copies them and `deploy/krusgraph.json` to a
+container in a second region (`.github/workflows/table-backup.yml`, dormant until Gustav sets it up), a rehearsal
+runbook with a timing sheet (`docs/BCDR-REHEARSAL.md`) and a service notice on the home page and `/support`. None of it
+has run against Azure; the status above still holds. Section 7 says, gap by gap, what is built and what is Gustav's.
+
 ## 1. What runs where
 
 Read from `deploy/azure_containerapp.py`, `deploy/krusgraph.example.json`, `Dockerfile` and
@@ -134,9 +140,10 @@ Then, by hand, what the full run does not bring back:
 | --- | --- | --- |
 | Code, workload manifest, deploy scripts | GitHub plus local clones; CI keeps each workload package 90 days | None for recovery |
 | Images | The registry in the same region; the image can be rebuilt from any commit with `--update` | No copy outside the region, and none is needed while a rebuild from the repository works |
-| The table's `consent` records | `bash deploy/krusgraph.sh --backup` writes them to a git-ignored JSON file; the restore is in `docs/OPERATIONS.md` §8.3 | **Gap:** never run against Azure; no backup has been taken, none is scheduled, and no copy is kept outside the region. A restore only helps while the registration key is the same. Losing them costs each such user one more approval click |
-| The table's other records | None, by design: they expire within minutes to days and a sign-in replaces them | None |
-| `deploy/krusgraph.json` | Git-ignored; rebuilt from the running app with `--from-azure` | **Gap:** with the region gone, `--from-azure` has nothing to read. Keep a copy outside the region (it holds ids and names, no secret) |
+| The table's `consent` records, and its `usage` and `democap` rows | **Built (BCDR2), not yet run:** `tools/table_backup.py export` writes every table the code names to JSON Lines with a manifest; `restore` writes them back, idempotently, leaving expired records out (`docs/BCDR-REHEARSAL.md`). `.github/workflows/table-backup.yml` runs it daily into a blob container in a second region once part A of the runbook is done. The older `bash deploy/krusgraph.sh --backup` (consent only, `docs/OPERATIONS.md` §8.3) still works | **Gap until Gustav does part A:** no backup has been taken and none is scheduled. A restore of consents only helps while the registration key is the same. Losing them means each such user approves their client once more |
+| The table's other records | None, by design: the sign-in records that carry Microsoft's tokens (`txn`, `code`, `used`, `family`) and the short-lived `op` and `flow` records are left out of the export (`SKIP` in the tool); they expire within minutes to days and a sign-in replaces them | None |
+| Marketplace, entitlement and trial tables | Exported by the same tool when their settings are set; off in the live configuration | None today |
+| `deploy/krusgraph.json` | Git-ignored; rebuilt from the running app with `--from-azure`. **Built (BCDR2), not yet run:** the backup workflow copies it with the same code when `KRUSGRAPH_BACKUP_CONFIG` is `on`; by hand, one `az storage blob upload` (runbook A5) | **Gap until Gustav does part A:** with the region gone, `--from-azure` has nothing to read and no copy is kept outside the region yet (it holds ids and names, no secret) |
 | Client secret, registration key, usage salt, metrics token | None, by design: each can be replaced with a new value | A new client secret also has to reach Anthropic for the Claude listing |
 | Log Analytics | None | Logs of the outage period may be lost with the region |
 | Customer plans, decisions and built items | Not Krusgraph's to back up: they are Fabric items and item definitions in the customer's workspace, under the customer's own Fabric backup, Git integration and retention | None on Krusgraph's side |
@@ -150,26 +157,30 @@ everything, so each assumes the founder is reachable. Outside working hours, add
 | --- | --- | --- |
 | A bad deployment | 30 minutes (the automatic rollback, or `--update` from the last good commit) | Nothing stored is lost |
 | The container app broken, region up | 4 hours (`--from-azure --update`, or a full run in the same resource group) | Nothing in the table is lost; memory state is lost |
-| The table lost, region up | 1 working day | Since the last `--backup` of consent records (today: none, so all of them); the other records are not restored |
+| The table lost, region up | 1 working day | Since the last backup (today: none, so all of them; with the daily workflow on, up to about 24 hours); the records left out of the backup are not restored |
 | Sweden Central lost | 2 working days (a full run in another region, DNS, a new client secret, client registration) | As the row above; Krusgraph holds no customer data whose loss needs a restore |
+
+Measured: nothing yet. `docs/BCDR-REHEARSAL.md` says how to measure RTO and RPO in a rehearsal, and what "done"
+means; the measured figures go here, next to the targets, with the date.
 
 Not stated: an uptime figure or SLA. Item 5.2 and the 99.9% general requirement are open decisions (D4 in
 `docs/PUBLISHING-READINESS.md`).
 
 ## 7. Gaps
 
-1. **Untested.** No recovery has been rehearsed; `--doctor` and `--backup` are unit-tested against a faked `az` and
-   have not run against the live subscription (`docs/OPERATIONS.md` §8). A full run in a second region has not been
-   tried.
-2. **One region, no zone redundancy, no standby.** A loss of Sweden Central stops the service until a redeploy.
-3. **No consent backup taken or scheduled,** and none kept outside the region.
-4. **No copy of `deploy/krusgraph.json` outside the region** is recorded as kept.
-5. **The client secret** may live only in the container app (`key_vault` is optional); with the region gone it is
-   replaced, and the new value also has to reach Anthropic.
-6. **One person.** No deputy is named (`docs/OPERATIONS.md` §9, `docs/INCIDENT-RESPONSE.md` §6).
-7. **Alerts** (5xx and `/health` from three locations) are written but not confirmed switched on
-   (`docs/INCIDENT-RESPONSE.md` §1), so an outage may be noticed by a user first.
-8. **No status page** (item 5.3, optional); `/health` only.
+Each gap with its state after round BCDR2. "Built" means code or a document in this repository; nothing in it has
+run against Azure.
+
+| # | Gap | State | What still needs Gustav |
+| --- | --- | --- | --- |
+| 1 | **Untested.** No recovery has been rehearsed; `--doctor` and `--backup` have not run against the live subscription (`docs/OPERATIONS.md` §8); a full run in a second region has not been tried | **Open.** The runbook is written (`docs/BCDR-REHEARSAL.md`): the steps, a timing sheet, and what "done" means (RTO and RPO measured, not promised) | Run the rehearsal (about half a day, parts B to F) and write the measured figures into section 6 |
+| 2 | **One region, no zone redundancy, no standby.** A loss of Sweden Central stops the service until a redeploy | **Open.** Unchanged; the rehearsal is the redeploy in a second region, written out step by step | Decide whether a standby or zone redundancy is wanted; until then, recovery is a redeploy |
+| 3 | **No consent backup taken or scheduled,** none kept outside the region | **Built, dormant.** `tools/table_backup.py` (export and idempotent restore, the tables taken from the code, `--dry-run`) and the daily workflow `.github/workflows/table-backup.yml` into a container in a second region, with its own least-privilege identity | Part A of the runbook (storage account, identity, three role assignments, six repository variables, one test run) |
+| 4 | **No copy of `deploy/krusgraph.json` outside the region** | **Built, dormant.** The backup workflow copies it with `KRUSGRAPH_BACKUP_CONFIG` on; or by hand (runbook A5) | The same part A, with the Reader role and the variable; or the manual upload after each change |
+| 5 | **The client secret** may live only in the container app (`key_vault` is optional); with the region gone it is replaced, and the new value also has to reach Anthropic | **Open.** Unchanged; the runbook names it (part G) | Nothing to build: replacing it is the plan. The registration key is the same question: consents restore usefully only if the old key survives somewhere outside the region |
+| 6 | **One person.** No deputy is named (`docs/OPERATIONS.md` §9, `docs/INCIDENT-RESPONSE.md` §6) | **Open.** Nothing to build in code | Name a deputy and give them the access in `docs/OPERATIONS.md` §9 item 1 |
+| 7 | **Alerts** (5xx and `/health` from three locations) written but not confirmed switched on (`docs/INCIDENT-RESPONSE.md` §1), so an outage may be noticed by a user first | **Open.** The runbook's part B lists the read-only commands that show whether they exist | Check in the portal or with those commands, and switch them on (`docs/OPERATIONS.md` §4) |
+| 8 | **No status page** (item 5.3, optional); `/health` only | **Partly built.** A service notice set by one setting, `KRUSGRAPH_SERVICE_NOTICE`, shows on the home page and `/support` (runbook part D). It cannot show when the whole service is down; an off-site status page is planned, no date | Decide whether an off-site status page is wanted, and where |
 
 ## 8. What a customer can rely on, and do
 

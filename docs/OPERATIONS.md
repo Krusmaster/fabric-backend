@@ -654,6 +654,11 @@ A budget sends mail; it stops nothing. The spending limits of the subscription i
 
 ### 8.3 `--backup`: the registration table to a file, and how to restore it
 
+BCDR2 (4 December 2026): `tools/table_backup.py` does the same for every table the code names, in JSON Lines with a
+manifest, with an idempotent `restore` and `--dry-run`, and `.github/workflows/table-backup.yml` can run it daily into
+a container in a second region. Setup and use: `docs/BCDR-REHEARSAL.md`, parts A and C10. Neither has run against
+Azure yet. The `--backup` below stays as it is.
+
 Client registration (section 6) keeps its records in the Table Storage table `krusgraphoauth`. Of its five kinds of
 record (`docs/CLIENT-REGISTRATION.md`, "What is stored"), only `consent` is worth keeping: a keyed hash of the user,
 the client id, the client name, the https redirect address and a date, with no expiry. The other four (`txn`, `code`,
@@ -744,6 +749,7 @@ each line says where one lives.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `KRUSGRAPH_SERVICE_NOTICE` | unset | BCDR2: a short plain-text notice on the home page and `/support` (`docs/BCDR-REHEARSAL.md` part D) |
 | `KRUSGRAPH_RATE_LIMITS` | on | `0` turns the per-user and per-organisation limits off |
 | `KRUSGRAPH_RATE_USER`, `KRUSGRAPH_RATE_ORG` | `30/minute,600/hour`, `120/minute,3000/hour` | the limits |
 | `ENTRA_CLIENT_SECRET_KEYVAULT_URI`, `AZURE_CLIENT_ID` | unset | read the client secret from Key Vault with this identity |
