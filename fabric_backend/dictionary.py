@@ -50,7 +50,7 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
                 f"Key: {'+'.join(key[0]) + ' (rule ' + L(key[1]) + ')' if key[0] else 'none (rule K3)'}", "",
                 "| Column | Type | Key | Refers to | Description |", "| --- | --- | --- | --- | --- |"]
         for c in t.columns:
-            said = _sap_terms.description(terms, t.name, c.name) or ""        # SR4: only what a landed SAP table declares
+            said = _sap_terms.describe(whole, t.name, c.name) or ""          # SR4/SR5: only what a landed table or a rules file declares
             out.append(f"| {_cell(c.name)} | {_cell(c.data_type)} | {'yes' if c.name in key[0] else ''} | "
                        f"{_cell(', '.join(refs.get((t.name, c.name), [])))} | {_cell(said)} |")
         out.append("")
@@ -89,6 +89,11 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
                 "landed SAP text table (DD04T, DD07T, TVAKT, TVAPT); a code without a text is shown as its code. Field names "
                 "not checked against SAP's documentation: " + ", ".join(terms["not_checked_names"]) + ".", ""]
         out += [f"- {_cell(line)}" for line in terms.get("summary", [])]
+    dr = getattr(whole, "declared_rules", None)
+    if dr:                                                               # SR5: a declared rules file, counted
+        out += ["", "## Declared rules file (counted)", "",
+                f"{dr['provenance']}; {dr['status']}." + (f" Written by: {_cell(dr['written_by'])}." if dr["written_by"] else ""), ""]
+        out += [f"- {_cell(line)}" for line in dr.get("summary", [])]
     out += ["", "## Tables without a key", ""]
     out += [f"- {t}: can be queried and can point at other tables; nothing can point at it. Give `keys` to change that." for t in plan.keyless] or ["None."]
     out += ["", "## Ambiguous columns", ""]

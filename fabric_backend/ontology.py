@@ -370,8 +370,8 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
                 f"    rdfs:comment {_ttl_str(f'Table {schema}.{prefix}{t.name}; {keytxt}.')} .", ""]
         for c in t.columns:
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
-            said = _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)     # SR4: declared texts only
-            alt = _sap_terms.text(getattr(plan, "sap_terms", None), t.name, c.name)
+            said = _sap_terms.describe(plan, t.name, c.name)     # SR4: declared texts only
+            alt = _sap_terms.alt_label(plan, t.name, c.name)
             out += [f":{e}__{_ident(c.name)} a owl:DatatypeProperty ;", f"    rdfs:label {_ttl_str(c.name)} ;", f"    rdfs:domain :{e} ;",
                     f"    rdfs:range {_XSD[prop_type(c.data_type)[0]]} ;"]
             out += [f"    skos:altLabel {_ttl_str(alt)} ;"] if alt else []
@@ -466,7 +466,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
         for c in t.columns:
             iri = mint(f"{cls[len(ns):]}__{_ident(c.name)}", False)
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
-            said = _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)     # SR4: declared texts only
+            said = _sap_terms.describe(plan, t.name, c.name)     # SR4: declared texts only
             comment += f" {said}." if said else ""
             out += [f'    <owl:DatatypeProperty rdf:about="{_xml(iri)}">',
                     f"        <rdfs:label>{_xml(c.name)}</rdfs:label>",

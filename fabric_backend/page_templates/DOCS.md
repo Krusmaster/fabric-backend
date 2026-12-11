@@ -2175,6 +2175,24 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
   Each count also goes into the data contract (`data_contract`) as a quality rule with its counted value. Tested on
   the synthetic demo's text and customizing rows, not run on an SAP system.
+- **The findings as decisions in the review file.** `review_plan` lists what the steps above found as `findings`:
+  one sentence in plain words each, with its number and two choices. Accepted: this is a rule here, and the rows that
+  do not follow it are to be looked at. Rejected: not a rule here, and the rows are as they should be. Every finding
+  starts as proposed, nothing is accepted on its own, and your choice is kept in the file and carried to the next one
+  like the decisions on keys and links. A finding you rejected is written into the data contract as "not a rule here",
+  with your reason, instead of as a rule. Only findings with a number to decide on are listed: a rule that held for
+  every row is not.
+- **Rules from code and BW as a file, counted.** Someone who can read the SAP system, such as your own SAP team, writes
+  down terms, KPI definitions and rules in a JSON file. {{PRODUCT}} marks every entry as declared by a rules file and:
+  - counts each rule against the rows, in one of three closed forms (always, never, follows), and reports back what
+    held, what did not, with the number of rows, and what could not be counted, with the reason;
+  - turns a KPI into a measure in `semantic_model_draft` only after its check: its table and column have landed, and
+    it does not sum an amount over rows of a lower level (an order's net value over its items, say);
+  - shows a term as the column's description, marked as declared.
+
+  Each counted rule goes into the data contract and into the review file's findings. Today the file is read through
+  the open-source library (`fabric_backend/declared_rules.py`, or the rules file argument of its plan function), not
+  through the hosted tools.
 - **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
   names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
 - **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
@@ -2186,12 +2204,13 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The Data Dictionary, a few customizing tables and the process flow are built (above). What is left follows the same
-pattern: declared, counted, accepted by a person. None of it is built, and no date is set.
+The Data Dictionary, a few customizing tables, the process flow, the review of their findings and a rules file are
+built (above). What is left follows the same pattern: declared, counted, accepted by a person. None of it is built, and
+no date is set.
 
-1. **A review step for these findings.** Each finding would be shown as a sentence with its number and a choice to
-   accept or reject it, with a dry run before anything is built.
-2. **Rules from a file** (below).
+1. **The findings on the Decide screen of Krusgraph for Fabric.** The review file holds them; the workload's screen
+   does not show them yet.
+2. **A rules file through the hosted tools.** Today only the open-source library reads it.
 
 What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
@@ -2209,10 +2228,10 @@ gives no licensing advice.
 - **It does not say who may approve what.** Release strategies and authorisations are not read, and nothing
   {{PRODUCT}} drafts is a statement about access in SAP.
 
-**Rules from code and BW can come in as a file: designed, not built.** Someone who can read the SAP system, such as
-your own SAP team, can write a rule or a KPI definition down. The design is that {{PRODUCT}} takes such a file, marks
-every entry as declared, counts each rule against the rows and returns what held, what did not, with the number of
-rows, and what could not be counted, with the reason. The file format is not decided.
+**Rules from code and BW come in as a file: built, with a provisional format.** Someone who can read the SAP system
+writes the rules down, and {{PRODUCT}} counts them (above). The file format is not decided. Version 0 is a first
+shape, made before a real example was seen, and it will change once one has been
+([the reader and its format]({{GITHUB}}/blob/main/fabric_backend/declared_rules.py)).
 
 #### Status
 
@@ -2225,7 +2244,10 @@ rows, and what could not be counted, with the reason. The file format is not dec
   demo, not run on an SAP system.
 - Field texts, fixed values, order types, item categories, the billing relevance rule and the company code check:
   built; tested on the synthetic demo, not run on an SAP system.
-- The review step above and rules from a file: designed, not built.
+- The findings as decisions in the review file, and rules from a file (provisional format version 0, read through
+  the open-source library): built; tested on the synthetic demo, not run on an SAP system or on a file written by
+  someone who reads one.
+- The findings on the workload's Decide screen and a rules file through the hosted tools: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
 - The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
   table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
