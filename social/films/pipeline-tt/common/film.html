@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 2026-12-01, round TT1 (Opus): a Krusgraph short tutorial film (9:16 first). The DF2 docs films' pipeline and brand
+     pieces (common/lib.js); common/steps.js the four shared connect steps drawn in our own style (no screenshots, no
+     Claude or Microsoft logo); scenes.js this film's hook and result; common/end.js the end card. Synthetic data only. -->
+<html><head><meta charset="utf-8"><title>Krusgraph short</title>
+<style>
+@font-face{font-family:Fredoka;src:url(../../common/fonts/fredoka-var.woff2) format("woff2");font-weight:300 700}
+@font-face{font-family:Nunito;src:url(../../common/fonts/nunito-var.woff2) format("woff2");font-weight:200 1000}
+:root{--bg:#FBF8F5;--ink:#1B1B1F;--muted:#5B5660;--coral:#F2735C;--sage:#9DB8A0;--lav:#A99AD8;--mus:#E3A93B;--line:#E7E1DA;--sageD:#5F8A66;--musD:#B9821C}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:Nunito,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:relative;overflow:hidden;background:var(--bg)}
+.o{position:absolute;left:0;top:0;will-change:transform,opacity}
+.h{font-family:Fredoka;font-weight:600;letter-spacing:-.3px}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+</style></head>
+<body><div id="stage"></div>
+<script src="timeline.js"></script>
+<script src="film.js"></script>
+<script src="../../common/lib.js"></script>
+<script src="../../common/ui.js"></script>
+<script src="../../common/steps.js"></script>
+<script src="scenes.js"></script>
+<script src="../../common/end.js"></script>
+</body></html>
