@@ -481,6 +481,10 @@ def review_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, c
         p, base = _plan_on(execute, schema, k, c), _plan_on(execute, schema)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
+        if checks is not None:                                         # SR5: the flow's findings for the review
+            from . import sap_flow as _sap_flow
+            if _sap_flow.applies(p):
+                checks["sap_flow"] = _sap_flow.check(p, execute)
     rv = _review.build(p, base, {"platform": _platform().name, "schema": schema}, decisions=decisions, checks=checks,
                        previous=prev, tables=sorted(keep) if keep is not None else None,
                        checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
