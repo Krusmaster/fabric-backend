@@ -46,6 +46,7 @@ import re
 
 from .codegen import one_line as _one_line
 from .infer import Plan, PlanInputError
+from .prefixed_names import in_schema
 
 _SAFE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -192,9 +193,9 @@ def renames(plan: Plan, table: str) -> dict[str, str]:
     (both keep the source's), or the name is the row-number column's."""
     from collections import Counter
     cols = plan.schema[table].column_names
-    want = {c: snake(c) for c in cols}
+    want = {c: snake(in_schema(plan.schema, table, c)) for c in cols}      # TB3: VBAK~VBELN -> vbeln
     seen = Counter(v.lower() for v in want.values())
-    return {c: (v if seen[v.lower()] == 1 and v != ROW else c) for c, v in want.items()}
+    return {c: (v if seen[v.lower()] == 1 and v != ROW else c if "~" not in c else snake(c)) for c, v in want.items()}
 
 
 def _business(plan: Plan) -> dict[str, str]:

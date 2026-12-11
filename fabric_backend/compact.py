@@ -91,7 +91,15 @@ def plan_summary(p: Plan, suggested_keys: list[dict], scope_note: str = "") -> d
         out["proposed"] = [f"{x['source']}.{'+'.join(x['source_cols'])} -> {x['target']} [{x['rule']}, proposed]: {x['reason']}" for x in p.proposed]
     if p.counted:
         out["counted_in_rows"] = p.counted
+    tilde = _prefixed_report(p.schema)                 # TB3: only when a column is named TABLE~FIELD
+    if tilde:
+        out["prefixed_names"] = tilde
     return out
+
+
+def _prefixed_report(schema):
+    from .prefixed_names import report
+    return report(schema)
 
 
 def _extended(r) -> dict:
@@ -130,6 +138,9 @@ def plan_full(p: Plan, suggested_keys: list[dict], mermaid: bool = True, states:
     if p.pack:
         out["pack"] = {k: p.pack[k] for k in ("pack", "rule", "status", "variant_hint", "not_applied", "missing_tables",
                                                "missing_columns", "client_dropped", "by_schema", "lit_by") if p.pack.get(k)}
+    tilde = _prefixed_report(p.schema)                 # TB3: only when a column is named TABLE~FIELD
+    if tilde:
+        out["prefixed_names"] = tilde
     if mermaid:
         out["mermaid"] = p.mermaid()
     return out

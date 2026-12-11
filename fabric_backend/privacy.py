@@ -28,6 +28,7 @@ reason then names the pack.
 from __future__ import annotations
 
 from .infer import SYNONYMS, _singulars, _words
+from .prefixed_names import plain
 
 MASK = "***"
 PARAMETER = "show_personal_data"
@@ -210,7 +211,8 @@ def personal_columns(schema, tables: list[str] | None = None) -> dict[tuple[str,
             continue
         tags = {k.lower(): v for k, v in (getattr(t, "tags", None) or {}).items()}
         for c in t.column_names:
-            f = classify(t.name, c) or classify_tags(tags.get(c.lower()))
+            # TB3: the table's own TABLE~FIELD is classified as FIELD (KNA1~TELF1 is a telephone number); the finding keeps c
+            f = classify(t.name, plain(t.name, c)) or classify_tags(tags.get(c.lower()))
             if f:
                 out[(t.name, c)] = f
     for key, f in _pack_columns(schema, wanted).items():                # SAP's names say nothing to the rules above
@@ -234,6 +236,9 @@ def _pack_columns(schema, wanted: set[str] | None) -> dict[tuple[str, str], dict
         have: dict[str, str] = {}
         for c in schema[table].column_names:
             have.setdefault(sap_pack._norm(c), c)
+        for c in schema[table].column_names:          # TB3: KNA1~TELF1 in KNA1 answers to TELF1, as in the pack's match
+            if "~" in c:
+                have.setdefault(sap_pack._norm(plain(table, c)), c)
         for p in sap_pack.table_info(name, m.pack).get("personal", []):
             col = have.get(sap_pack._norm(p["column"]))
             if col:

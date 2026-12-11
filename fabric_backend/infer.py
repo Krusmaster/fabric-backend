@@ -255,15 +255,17 @@ class Plan:
         return rule_label(rule, self.pack)
 
     def mermaid(self) -> str:
+        from .prefixed_names import in_schema       # TB3: a VBAK~VBELN column is drawn as VBELN
         out = ["erDiagram"]
         for t in self.schema:
             out.append(f"  {_m(t.name)} {{")
             for c in t.column_names:
                 mark = " PK" if c in self.keys.get(t.name, ([], ""))[0] else ""
-                out.append(f"    {_m(c)} {_m(_type_word(t, c))}{mark}")
+                out.append(f"    {_m(in_schema(self.schema, t.name, c))} {_m(_type_word(t, c))}{mark}")
             out.append("  }")
         for r in self.relationships:
-            out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{"+".join(r.source_cols)} {self.label(r.rule)}"')
+            cols = "+".join(in_schema(self.schema, r.source, c) for c in r.source_cols)
+            out.append(f'  {_m(r.target)} ||--o{{ {_m(r.source)} : "{cols} {self.label(r.rule)}"')
         return "\n".join(out)
 
 
@@ -474,7 +476,14 @@ def _canon_column(col: str) -> str:
 
 
 def _table_prefix(t: Table) -> str:
-    """`n_` when every column of NATION is N_…: a prefix shared by all columns is not part of the name."""
+    """`n_` when every column of NATION is N_…: a prefix shared by all columns is not part of the name. Round TB3:
+    `vbak~` when columns are the table's own TABLE~FIELD (`VBAK~VBELN` in VBAK; prefixed_names), so every name rule
+    reads them as their field; a foreign `KNA1~NAME1` is not stripped."""
+    if any("~" in c for c in t.column_names):
+        from .prefixed_names import own_field, split
+        own = next((c for c in t.column_names if own_field(t.name, c)), None)
+        if own:
+            return split(own)[0].lower() + "~"
     if len(t.columns) < 2:
         return ""
     found = set()
@@ -487,6 +496,8 @@ def _table_prefix(t: Table) -> str:
 
 
 def _strip_prefix(col: str, prefix: str) -> str:
+    if prefix.endswith("~"):                                   # TB3: the table's own TABLE~FIELD
+        return col[len(prefix):] if col.lower().startswith(prefix) else col
     return col[len(prefix) + 1:] if prefix and col.lower().startswith(prefix + "_") else col
 
 
@@ -626,7 +637,7 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
         if (r["source"], tuple(c.lower() for c in r["source_cols"])) in {(x.source, tuple(c.lower() for c in x.source_cols)) for x in rels if x.rule == "confirmed"}:
             continue
         add(rel)
-        pinned.update((r["source"], c) for c in r["source_cols"] if c.upper() not in _CLIENT)
+        pinned.update((r["source"], c) for c in r["source_cols"] if c.split("~")[-1].upper() not in _CLIENT)
 
     prefixes = {t.name: _table_prefix(t) for t in schema}
     bares = {t.name: _bare(t, prefixes[t.name]) for t in schema}
@@ -988,7 +999,9 @@ def _name_fields(rels: list[Relationship], prefixes: dict[str, str] | None = Non
         counts = Counter((getattr(r, owner), getattr(r, attr)) for r in rels)
         for r in rels:
             if counts[(getattr(r, owner), getattr(r, attr))] > 1 and r.rule != "confirmed":
-                setattr(r, attr, _gql(f"{getattr(r, attr)}_by_{'_'.join(r.source_cols)}"))
+                tilde = prefixes.get(r.source, "") if prefixes.get(r.source, "").endswith("~") else ""
+                cols = [_strip_prefix(c, tilde) for c in r.source_cols]    # TB3: VBELN, not VBAK~VBELN (n_ prefixes stay)
+                setattr(r, attr, _gql(f"{getattr(r, attr)}_by_{'_'.join(cols)}"))
 
 
 RESERVED_FIELDS = {"items", "edges", "nodes", "pageinfo", "endcursor", "hasnextpage"}
