@@ -3,7 +3,7 @@ keyless tables, ambiguous columns, the ER diagram, and — when given — the co
 No business meaning is written; a blank Description column is left for the owner."""
 from __future__ import annotations
 
-from .infer import PACK_RULE, PACK_RULES, Plan, RULES
+from .infer import CROSS_RULES, PACK_RULE, PACK_RULES, Plan, RULES
 
 
 def _cell(s) -> str:
@@ -55,7 +55,7 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
     said: set[str] = set()                                              # n87: each rule's meaning once, not on every key
     for t in plan.schema:
         cols, rule = plan.keys.get(t.name, ([], "K3"))
-        meaning = {**RULES, **PACK_RULES}.get(rule, "")
+        meaning = {**RULES, **PACK_RULES, **CROSS_RULES}.get(rule, "")
         if meaning and rule in said:
             meaning = f"as above ({L(rule)})"
         said.add(rule)

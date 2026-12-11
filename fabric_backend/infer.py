@@ -347,6 +347,10 @@ PACK_RULES = {PACK_RULE: "keys and relationships of tables a knowledge pack desc
                          "VBRK…; packs/younium_salesforce/ since round n78), recognised with or without a prefix; each "
                          "relationship names its pack and public source; name rules add nothing between two such tables"}
 _CLIENT = ("MANDT", "RCLNT")
+# MLD: the rule of a link between two schemas a person accepted (cross_links.py, docs/MULTI-SOURCE.md). Not in RULES, as
+# PACK_RULES: the rule tables a plan renders stay as they were; the texts that name a link's rule look it up here too.
+CROSS_RULES = {"X3": "a link between two schemas accepted in the review, its values counted in the target's key (95 % or more "
+                     "found, the key unique)"}
 
 
 def rule_label(rule: str, pack=None) -> str:
@@ -383,9 +387,16 @@ def _canon(words: list[str]) -> str:
     return "".join(SYNONYMS.get(w, w) for w in words)
 
 
+def _own_name(table: str) -> str:
+    """MLD: a combined plan's table key without its schema (`crm.customers` -> `customers`): the name rules read the
+    table's own name, so K2, R1 and R4 work inside each schema of a plan over several schemas as in a plan over one. A
+    table name of a one-schema plan has no dot and comes back unchanged."""
+    return table.split(".", 1)[1] if "." in table else table
+
+
 def _content_words(table: str) -> list[str]:
     """The words of a table name without a leading kind prefix: dim_customer -> [customer], tbl_orders -> [orders]."""
-    w = _words(table)
+    w = _words(_own_name(table))
     return w[1:] if len(w) > 1 and w[0] in TABLE_PREFIXES else w
 
 
@@ -408,6 +419,7 @@ def _bases(table: str) -> set[str]:
     """The normalised names a key or reference may use for `table`: its singular forms, the same without a
     trailing `header` (SalesOrderHeader is keyed by SalesOrderID and referenced as SalesOrderID), and the same
     without a leading kind prefix (dim_customer answers to customer)."""
+    table = _own_name(table)
     out = {_norm(x) for x in _singulars(table)}
     n = table.lower()
     for h in _HEADER:
@@ -494,7 +506,7 @@ def _stem(col: str) -> tuple[list[str], str]:
 
 
 def _first_word(table: str) -> str:
-    w = _words(table)
+    w = _words(_own_name(table))
     return w[0] if w else ""
 
 

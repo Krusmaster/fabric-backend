@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Round MLD is built: links between the schemas of one plan, found by name and key (X2), counted on the rows (X3) and built once accepted (11 December 2026; see "Round MLD" at the end); not run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -35,6 +35,7 @@ matching (G6) and three-part T-SQL (G8) are as in MULTI-LAKEHOUSE.md.
 | **MLB1** | Several lakehouses: the picker, the product lakehouse, shortcuts in the dry run | M (about 2-3 days) | MLA | On the fixture, layout (b): pick `sap_lh` and `crm_lh`, the dry run lists 2 schema shortcuts into the product lakehouse and writes nothing |
 | **MLB2** | Shortcuts created on Create, then the plan as in MLA | M (about 2 days) | MLB1, the `OneLake.ReadWrite.All` permission | A fake Fabric records exactly 2 shortcut POSTs with conflict policy `Abort`, no DELETE, then a plan over `sap+crm` on the product lakehouse |
 | **MLC** | Match keys across sources by rules, with counted overlap, in the editor | M (about 2-3 days) | MLA (MLB for (b)) | On the fixture, Check shows SM7's match line; one shared `dim_customer` only after Accept and only when the overlap holds |
+| **MLD** | Links between schemas by name and key (X2), counted on the rows (X3), in the editor and the MCP tools | M (one PR) | MLA, MLC's cards | On a fixture with a ground truth, every true link across schemas offered for Accept, no planted false one; only accepted links built |
 
 Order: MLA first, after SC1 (SC1 edits the same editor files now). MLC can go before MLB: it needs only MLA on a
 lakehouse that already has the sources as schemas (layout (c)).
@@ -474,3 +475,61 @@ choices beyond the default; the combined semantic model over ON2's gold (still `
 - The shared gold is Delta tables in the product lakehouse's `gold` schema, which the SQL endpoint and the ontology's
   binding read. Source: *What are lakehouse schemas?*, ms.date 2026-02-24,
   https://learn.microsoft.com/fabric/data-engineering/lakehouse-schemas
+
+---
+
+## Round MLD: links between schemas, by name and key, counted on the rows (11 December 2026)
+
+Gustav started MLD on 11 December 2026. MLA links by name only inside one schema; MLC matches only the systems'
+customer masters. MLD builds rules X2 and X3 of `../MULTI-SOURCE.md` for a plan over several schemas of one item (after
+MLB2, several lakehouses too), in `fabric_backend/cross_links.py`; the rules, the offer and the threshold are in that
+module's docstring and in `../MULTI-SOURCE.md`, "What MLD built".
+
+### UI, in the five steps
+
+1. **Your data.** Nothing new.
+2. **Check.** One line under MLC's: "Between sales, crm and catalog: 5 links to accept, 5 findings." and the engine's
+   wording (`LinkCheckLine`, `linkWords.ts`).
+3. **Decide.** MLC's card per link (`LinkCards` reuses `MatchCard`): both tables with their schemas and the rule (X3
+   where it holds, else X2), the line ("10 of 10 distinct sales.orders.customer_id values found in crm.customers
+   (100 %), unique key. Accept is offered."), The counts (both sides, the reason when not offered), **Accept the
+   link** only where the engine's offer is accept, **Leave it out** everywhere, Undo. One line says what Create builds
+   from the accepted links.
+4. **Dry run.** One line: the accepted links built as rule X3 (`CrossLinksLine`), with their built names
+   (`sales_orders.customer_id -> crm_customers`).
+5. **Create.** As before: the accepted links are relationships of the plan every output reads.
+
+### Item definition, API and engine
+
+- `review.json` keeps the links as `cross_links` beside `items` and `matches` (id `xlink:<table>.<columns>><table>`);
+  a tap `xlink:...` is applied by `cross_links.decide`, which refuses Accept for a link that does not hold (the API,
+  not only the editor). A carried Accept whose offer no longer holds goes back to proposed, said.
+- `workload_api.run_check` counts the candidates after the key and link checks and MLC's matches, within what is
+  left of `max_items`, at most `cross_links.MAX_COUNTED` (20) statements; the rest are named "not counted".
+- `workload_api.apply_review` adds the accepted X3 links to the plan, so the semantic model, the ontology, silver,
+  gold views and the pipeline, GraphQL and the data agent build them, named `<schema>_<table>` (MLA's `flatten`).
+- The MCP tools: `plan_backend` on `a+b` answers `cross_schema` with the X2 candidates (names only); `validate_plan`
+  counts them (X3) and gives each link that holds its `confirmed` entry. A plan over one schema answers as before.
+- Prerequisite fixed on the way: on a plan over several schemas the name rules read `crm.customers` as its own
+  name `customers` (`infer._own_name`), so K2 keys and R1 links now work inside each schema as in a plan over one;
+  before, a combined plan had no K2 key on `customer_id` in `customers`. Single-schema plans and the goldens are
+  unchanged.
+
+### Measured (tests/test_mld_cross_links.py, tests/fixtures/cross_schema.py)
+
+| Fixture | Truth | X2 proposed | X3 offered for Accept |
+|---|---|---|---|
+| The seed shop split over `sales+crm+catalog+legacy+ops` with planted traps | 5 true links across schemas | 5 found, 0 missed; also 5 look-alikes (4 planted false and a second legacy column) | 5 found, 0 missed, 0 false |
+| `sap_demo` (45 tables) split into `sd+mm+fi` | 20 SAP pack links across the split | 20 found, 0 missed, 0 other | 19 found, 1 missed (KNVK.LIFNR is blank in the demo), 0 false |
+| MLA, MLB and MLC fixtures, `sap_sample` sd+mm | none | 0 | 0 |
+
+Missed by design: an abbreviation (`returns.prod_id` -> `catalog.products`, an R4 shape) and a role name
+(`orders.ship_to_id` -> `crm.addresses`); a column of another type (int against text) is listed apart and never
+compared. Not run in Fabric.
+
+### Out of scope
+
+X0 (relationships an existing model or API declares) and X1 (lineage); links across items without schema shortcuts
+(three-part names, two value lists compared); R3/R4 shapes across schemas; a link whose target key is composite and
+not the pack's.
+

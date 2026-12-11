@@ -1569,6 +1569,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     _pictures.keep("words", lambda: _mcp_apps_words.plan_facts(p))              # n172: the card's summary in short sentences
     suggested = [s for s in _evidence.suggest_composite_keys(p) if keep is None or s["table"] in keep]
     products = _data_products(p)                                     # DP2: catalog data products, names and keys only
+    cross = _cross_schema(p)                                         # MLD: X2 candidates between the schemas, names only
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
@@ -1577,6 +1578,8 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
         if landed:
             body["landing"] = landed
         _with_products(body, products)
+        if cross:
+            body["cross_schema"] = cross
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
         body = _coverage.attach(_compact.plan_full(shown, suggested, mermaid=bool(mermaid), states=_coverage.entry_states(p)),
@@ -1586,8 +1589,29 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
         if landed:
             body["landing"] = landed
         _with_products(body, products)
+        if cross:
+            body["cross_schema"] = cross
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
+
+
+def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
+    """MLD: on a plan over several schemas, the links between them (cross_links.py): X2 candidates by name and key
+    (plan_backend), or with `execute` each counted on the rows as X3 (validate_plan, at most cross_links.MAX_COUNTED
+    statements). None for a plan over one schema, or with no candidate: its answer stays exactly as it was."""
+    from . import cross_links as _XL
+    if not _multi_schema.is_multi(p.schema.schema):
+        return None
+    if execute is None:
+        found = _XL.candidates(p)
+        counted = False
+    else:
+        from .dialects import of as _dialect
+        found = _XL.count(p, execute, _dialect(execute), limit=_XL.MAX_COUNTED if limit is None else limit)
+        counted = True
+    if not found["candidates"] and not found["not_same_type"]:
+        return None
+    return _XL.answer(found, counted)
 
 
 def _data_products(p, validation: dict | None = None, execute=None) -> dict | None:
@@ -1761,6 +1785,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                                                    resume_from=max(0, int(resume_from or 0)))
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
+        cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -1787,6 +1812,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     if prof is not None:
         out["column_profile"] = prof
     _with_products(out, products)
+    if cross:
+        out["cross_schema"] = cross
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide

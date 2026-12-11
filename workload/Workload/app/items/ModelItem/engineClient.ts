@@ -23,6 +23,7 @@ import { getWorkloadName } from "../../controller/ConfigurationController";
 import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
 import type { SharedCustomerAnswer } from "./matchWords";
+import type { CrossLinksAnswer } from "./linkWords";
 import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
@@ -500,6 +501,8 @@ export interface ManyAnswer {
   refused: number;
   /** MLC / MLC2: the Customer shared across the systems, from the accepted links only, and what Create builds of it */
   shared_customer?: SharedCustomerAnswer;
+  /** MLD: the accepted links between schemas Create builds (rule X3) */
+  cross_links?: CrossLinksAnswer;
   /** n180: outputs whose existing items wait for Update or a new name */
   to_decide?: number;
   note: string;

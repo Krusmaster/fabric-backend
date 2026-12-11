@@ -45,7 +45,7 @@ from . import notebook as _nb
 from .codegen import comment as _comment, one_line as _one_line, py_literal as _py_literal, sql_comment as _sql_comment
 from . import privacy as _privacy
 from .graphs import certainty
-from .infer import Plan, PlanInputError, RULES
+from .infer import CROSS_RULES, Plan, PlanInputError, RULES
 
 DEFAULT_SCHEMA = "gold"
 GOLD_TOKEN, SILVER_TOKEN = "{GOLD_SCHEMA}", "{SILVER_SCHEMA}"      # in the notebook's SQL, replaced by the parameters' values
@@ -59,7 +59,7 @@ def q(name: str) -> str:
 
 
 def _rule_text(rule: str) -> str:
-    return RULES.get(rule, rule).split(";")[0].split(" — ")[0]
+    return (RULES.get(rule) or CROSS_RULES.get(rule, rule)).split(";")[0].split(" — ")[0]
 
 
 def _constraint_name(*parts: str) -> str:
