@@ -28,58 +28,48 @@ def _rule_names() -> str:
 
 
 def points() -> list[dict]:
-    """The eight points in the founder's order: title, a short line (the home page), the line (the docs page), and the
-    evidence links (href, text)."""
+    """The eight points in the founder's order: title, the line (the docs page), the evidence links (href, text) and,
+    where the title alone would say more than is built, `qual`: the status words the home page shows next to it (HC1)."""
     return [
         dict(id="no-guessing", title="Nothing is guessed",
-             short="Named rules decide, not an AI model. The check counts in your rows; an unclear column is reported.",
              line=(f"No AI model decides a key or a relationship: each comes from a named, fixed rule ({_rule_names()}, "
                    "or the SAP pack), the check counts it against your rows, and a column that could mean two things is "
                    "reported, not guessed."),
              links=[("/docs/explore-and-check/how-relationships-are-inferred", "How relationships are inferred"),
                     (GITHUB + "/blob/main/fabric_backend/infer.py", "the rules in the code")]),
         dict(id="a-person-decides", title="A person decides, and owns the result",
-             short="Each link shows its rule and, once checked, its counts. You settle open questions and name the data product's owner.",
              line=("Every key and relationship shows its rule, and its counts once you run the check; open questions wait "
                    "for a person, the review keeps each decision with its reason, and a data product gets the owner you "
                    "name."),
              links=[("/docs/explore-and-check/keep-your-review", "Keep your review"),
                     ("/docs/concepts/data-products", "Data products")]),
         dict(id="fabric-building-blocks", title="Built from Fabric's own pieces",
-             short="Raw tables stay as they are; silver, gold, a pipeline and a Direct Lake semantic model come from one reviewed plan.",
              line=("The raw tables stay as they are (bronze); from the reviewed plan, {{PRODUCT}} writes a silver notebook "
                    "that removes duplicates and checks every reference, gold views on top, a pipeline that runs them in order, and a Power BI semantic "
                    "model in Direct Lake mode."),
              links=[("/docs/build-from-a-plan/one-plan-five-fabric-pieces", "One plan, five Fabric pieces"),
                     (DIRECT_LAKE, "Microsoft Learn: Direct Lake overview")]),
         dict(id="light-on-resources", title="No tokens of its own",
-             short="No language model inside. The checks are SQL counts in your own Fabric capacity.",
              line=("{{PRODUCT}} calls no language model, so it spends no AI tokens itself; the checks run as counting SQL "
                    "queries in your own Fabric capacity, with your own sign-in, and return counts, not rows."),
              links=[("/docs/concepts/where-it-runs", "Where it runs"),
                     ("/docs/hosting-and-permissions/what-it-accesses", "What it accesses")]),
-        dict(id="run-it-yourself", title="Runs on your own machines too",
-             short="Open source (MIT): a local server, your own Azure, or the browser check, where files are not uploaded.",
+        dict(id="run-it-yourself", title="Runs on your own machines too", qual="local server: experimental",
              line=("Open source under the MIT licence: run the local server or the command line on your own machine "
                    "(experimental), host the whole service in your own Azure subscription with `deploy/krusgraph.sh`, or "
                    "check exports in the browser, where the files are not uploaded."),
              links=[("/local", "Run it locally"), ("/it#open-source", "For your IT department"),
                     ("/trust", "Security and data")]),
-        dict(id="free-and-workload", title="Free to try; the Fabric workload is in public preview",
-             short=("Check my tables and the connector for Claude are free; Krusgraph for Fabric is in public preview, and "
-                   "Marketplace is planned."),
+        dict(id="free-and-workload", title="Free to try; the Fabric workload is in public preview", qual="Marketplace: planned",
              line=("Check my tables, the connector for Claude and the open-source code are free today; Krusgraph for "
                    "Fabric, the packaged workload, is in public preview (ask at krusgraph.com, or your Microsoft sales "
                    "representative), and a Workload Hub listing and buying through Microsoft Marketplace are planned, "
                    "not available yet."),
              links=[("/choose", "Which Krusgraph should I use?"), ("/check", "Check my tables")]),
-        dict(id="who-makes-it", title="Who makes it",
-             short="Made by Kruse Consulting AB. Based in Uppsala, Sweden, and Bern, Switzerland.",
+        dict(id="who-makes-it", title="Who makes it", qual="Based in Uppsala, Sweden, and Bern, Switzerland",
              line="Made by Kruse Consulting AB. Based in Uppsala, Sweden, and Bern, Switzerland.",
              links=[("/it#who", "Who stands behind it")]),
-        dict(id="not-one-platform", title="Not tied to one platform",
-             short=("Built for Microsoft Fabric; the open-source engine also plans Snowflake and Databricks schemas "
-                   "(Databricks: draft only)."),
+        dict(id="not-one-platform", title="Not tied to one platform", qual="Databricks: draft only",
              line=("The hosted product is built for Microsoft Fabric, where it also reads mirrored databases "
                    "(experimental) and SAP tables; the open-source library, command line and local server also plan "
                    "Snowflake and Databricks schemas where they are (Databricks: draft only)."),
@@ -103,12 +93,14 @@ def _inline(s: str) -> str:
 
 
 def home_html() -> str:
-    """The home page's compact section: the eight titles and lines, one evidence link each, and the way to the page."""
+    """The home page's compact section: the eight titles (HC1: with the status words of `qual`, no line), one evidence
+    link each, and the way to the page."""
     items = []
     for p in points():
         href, text = p["links"][0]
         ext = ' rel="noopener"' if href.startswith("http") else ""
-        items.append(f'<li id="why-{p["id"]}"><h3>{html.escape(p["title"])}</h3><p>{_inline(p["short"])}</p>'
+        qual = f'<p class="why-qual tiny">{html.escape(p["qual"])}</p>' if p.get("qual") else ""
+        items.append(f'<li id="why-{p["id"]}"><h3>{html.escape(p["title"])}</h3>{qual}'
                      f'<p class="why-ev tiny"><a href="{html.escape(href, quote=True)}"{ext}>{html.escape(text)}</a></p></li>')
     return (f'<section class="wrap why" id="why" aria-labelledby="why-h" style="padding-top:0">\n'
             f'  <h2 id="why-h">Why {{{{PRODUCT}}}}</h2>\n'

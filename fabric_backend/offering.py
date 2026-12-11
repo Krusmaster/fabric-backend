@@ -360,16 +360,17 @@ DIAGRAM_INTRO = ("Your tables in Fabric go into one Krusgraph engine, which prop
 
 
 def diagram_html(heading: str = "One engine, four products", level: int = 2, hid: str = "offering-h",
-                 intro: str = DIAGRAM_INTRO) -> str:
+                 intro: str = DIAGRAM_INTRO, who: bool = True) -> str:
     """The product offering as a data flow: your tables in Fabric -> one Krusgraph engine -> built in Fabric, the four
     products above the engine as the ways to drive it. Each product is a link to its docs (keyboard focus, a visible ring).
     The words under it, in a collapsed <details>, say the same for screen readers and anyone who prefers text.
-    HC1: `intro` is the line over the diagram; the home page passes a shorter one (pages.HOME_DIAGRAM_INTRO)."""
+    HC1: `intro` is the line over the diagram; the home page passes a shorter one (pages.HOME_DIAGRAM_INTRO) and
+    who=False: its cards name the product and where the data passes, and "who it is for" stays in the words under it."""
     ways = "".join(
         f'<li class="off-way {w["colour"]}" data-way="{w["key"]}"><a href="{val(w, "docs")}" class="off-way-a">'
         f'{picture_html(w["key"])}'
         f'<span class="off-way-h"><span class="off-way-n">{_e(w["name"])}</span></span>'
-        f'<span class="off-way-who">{_e(val(w, "who"))}</span>'
+        + (f'<span class="off-way-who">{_e(val(w, "who"))}</span>' if who else "") +
         f'<span class="off-way-data"><span class="off-k">Data passes:</span> {_e(w["data_short"])}</span></a></li>'
         for w in WAYS)
     built = "".join(f'<li>{_e(b)} <span class="off-src-st">{_e(built_status(b))}</span></li>' for b in BUILT)

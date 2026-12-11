@@ -19,28 +19,28 @@
       <ol class="session-turns">
         <li class="session-turn">
           <div class="session-thread"><p class="session-sent">How are the tables in my lakehouse connected?</p>
-          <div class="session-answer"><p class="session-tool">plan_backend</p><p>7 tables, 6 with keys, 7 relationships. <code>order_items</code> → <code>orders</code> on <code>order_id</code> <span class="session-rule">R1</span>; key <code>order_id, line_no</code> <span class="session-rule">K5</span>. No key: <code>audit_log</code>.</p></div></div>
+          <div class="session-answer"><p class="session-tool">plan_backend</p><p>7 tables, 6 with keys, 7 relationships. <code>order_items</code> → <code>orders</code> on <code>order_id</code> <span class="session-rule">R1</span>.</p></div></div>
           <p class="session-ask" aria-hidden="true"><span class="session-text">How are the tables in my lakehouse connected?</span><span class="session-send">↑</span></p>
         </li>
         <li class="session-turn">
           <div class="session-thread"><p class="session-sent">Check the plan against the data.</p>
-          <div class="session-answer"><p class="session-tool">validate_plan</p><p>Keys: 6 of 6 hold. Links: 7 of 7 hold. The plan also asks 1 open question. <code>order_items</code> → <code>orders</code>: holds for all 134 rows with a value.</p></div></div>
+          <div class="session-answer"><p class="session-tool">validate_plan</p><p>Keys: 6 of 6 hold. Links: 7 of 7 hold. The plan also asks 1 open question.</p></div></div>
           <p class="session-ask" aria-hidden="true"><span class="session-text">Check the plan against the data.</span><span class="session-send">↑</span></p>
         </li>
         <li class="session-turn">
           <div class="session-thread"><p class="session-sent">Create an ontology from my shop data.</p>
-          <div class="session-answer"><p class="session-tool">create_ontology</p><p>Succeeded: <code>shop_ontology</code> with 7 entity types (5 with a key) and 7 relationship types, 0 skipped, including the confirmed <code>orders.ship_to_id</code> → <code>addresses.address_id</code>.</p></div></div>
+          <div class="session-answer"><p class="session-tool">create_ontology</p><p>Succeeded: <code>shop_ontology</code> with 7 entity types (5 with a key) and 7 relationship types, 0 skipped.</p></div></div>
           <p class="session-ask" aria-hidden="true"><span class="session-text">Create an ontology from my shop data.</span><span class="session-send">↑</span></p>
         </li>
         <li class="session-turn">
           <div class="session-thread"><p class="session-sent">Build a Power BI model from my lakehouse.</p>
-          <div class="session-answer"><p class="session-tool">create_semantic_model</p><p>Succeeded, created <code>shop_model_live</code>: 7 tables, Direct Lake, 6 active relationships and 1 inactive (<code>addresses.customer_id</code> → <code>customers</code> would close a cycle), 4 measures and a <code>Calendar</code> date table. Not refreshed yet.</p></div></div>
+          <div class="session-answer"><p class="session-tool">create_semantic_model</p><p>Succeeded, created <code>shop_model_live</code>: 7 tables, Direct Lake, 6 active relationships and 1 inactive, 4 measures. Not refreshed yet.</p></div></div>
           <p class="session-ask" aria-hidden="true"><span class="session-text">Build a Power BI model from my lakehouse.</span><span class="session-send">↑</span></p>
         </li>
       </ol>
       <p class="session-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></p>
       <p class="session-links"><a href="/check">{{LABEL_CHECK}}</a><a href="/start">{{LABEL_CONNECT}}</a></p>
-      <figcaption id="session-cap">Shortened answers on synthetic shop data. Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026). Questions 3 and 4: real runs in Claude on the same data in a Fabric lakehouse, creating an ontology (28 October 2026) and a semantic model (29 October 2026).</figcaption>
+      <figcaption id="session-cap">Shortened answers on synthetic shop data. Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026). Questions 3 and 4: real runs in Claude on that data in a Fabric lakehouse, creating an ontology (28 October 2026) and a semantic model (29 October 2026).</figcaption>
     </figure>
   </div>
 </section>
@@ -49,7 +49,7 @@
 
 <section class="wrap demo-entry" id="demo" aria-labelledby="guide">
   <div class="card">
-    <div><h2 id="guide">See it run on a shop, in four steps.</h2><p>The links, the doubled order total, one address to decide, then Power BI or an app. Synthetic data, no account.</p></div>
+    <div><h2 id="guide">See it run on a shop.</h2><p>Links, a doubled total, an address to decide, then Power BI or an app. Synthetic data, no account.</p></div>
     <a class="btn primary" href="/check?example=sample&amp;guide=1">Try the guided demo</a>
   </div>
 </section>
@@ -60,16 +60,16 @@
   <h2 id="paths-h">On your own, or with help.</h2>
   <div class="grid-2">
     <div class="card soft"><h3>Try it yourself</h3><p class="muted">Drop exports on <a href="/check">the check page</a>, no account, or <a href="/start">connect {{PRODUCT}} to your AI client</a>.</p>{{TRY_IN_CLAUDE}}</div>
-    <div class="card soft"><h3>Help with one number</h3><p class="muted">Bring a number your team cannot agree on: a pilot explains it, with the counts behind it.</p><p class="ctas"><a class="btn secondary small" href="/partners">Try a pilot</a></p></div>
+    <div class="card soft"><h3>Help with one number</h3><p class="muted">Bring a number your team cannot agree on: a pilot explains it with its counts.</p><p class="ctas"><a class="btn secondary small" href="/partners">Try a pilot</a></p></div>
   </div>
 </section>
 
 <section class="wrap" id="how" style="padding-top:0">
-  <h2>Explore. Check. Use.</h2>
+  <h2>Three steps</h2>
   <ol class="steps">
     <li><span class="step-n coral">1</span><h3>Explore your tables</h3><p>Choose a lakehouse. {{PRODUCT}} suggests keys and relationships.</p><p class="step-more tiny"><a href="/docs/concepts/the-short-version">How it works</a></p></li>
     <li><span class="step-n sage">2</span><h3>Check the plan</h3><p>Duplicate keys, missing values, references with no matching row. You correct what doesn’t fit.</p><p class="step-more tiny"><a href="/docs/concepts/how-they-connect">Why one plan</a></p></li>
-    <li><span class="step-n lav">3</span><h3>Use the result</h3><p>Document the schema, explore a join path or create a GraphQL API from the reviewed plan.</p><p class="step-more tiny">Concepts: <a href="/docs/concepts/ontologies">ontologies</a> and <a href="/docs/concepts/data-products">data products</a></p></li>
+    <li><span class="step-n lav">3</span><h3>Use the result</h3><p>Document the schema, explore a join path or create a GraphQL API.</p><p class="step-more tiny">Concepts: <a href="/docs/concepts/ontologies">ontologies</a> and <a href="/docs/concepts/data-products">data products</a></p></li>
   </ol>
 </section>
 
@@ -78,30 +78,30 @@
 <section class="wrap developer-note" id="developer" aria-labelledby="developer-h" style="padding-top:0">
   <div class="card soft">
     <h2 id="developer-h" class="h3">One schema, with Gustav</h2>
-    <p>I’m Gustav, the developer behind {{PRODUCT}}. Bring one schema and one question: we check the links against your data, settle what needs a person, and choose what to build. Column names are enough to start.</p>
+    <p>I’m Gustav, the developer behind {{PRODUCT}}. Bring one schema and one question: we check the links against your data and choose what to build. Column names are enough to start.</p>
     <p class="muted tiny developer-facts">Kruse Consulting AB · {{BEHIND}}.</p>
     <p class="ctas" style="margin:0"><a class="btn secondary small" href="/partners">Try a pilot</a><a class="btn ghost small" href="/support">Get help</a></p>
-    <p class="muted tiny" style="margin:12px 0 0">A link it got wrong, or right? <a href="{{GITHUB}}/issues" rel="noopener">Open a GitHub issue</a> or <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}">email Gustav</a>.</p>
+    <p class="muted tiny" style="margin:12px 0 0">Wrong or right link? <a href="{{GITHUB}}/issues" rel="noopener">Open a GitHub issue</a> or <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}">email Gustav</a>.</p>
   </div>
 </section>
 
 <section class="wrap faq" id="faq" aria-labelledby="faq-h" style="padding-top:0">
   <h2 id="faq-h">Questions</h2>
   <details><summary>Do you touch my data?</summary>
-    <p>Planning reads schema metadata (names and types) and may run bounded counting queries that return counts only; <a href="/start#access">the limits</a>. Checks count in Fabric and return counts, not row values; <code>sample_rows</code> returns up to 20 rows of one table when you ask. Nothing passing through is kept after the request. On <a href="/check">/check</a> your files are read in your browser, not uploaded. <a href="/privacy">Privacy policy</a>.</p></details>
+    <p>Planning reads schema names and types and may run bounded counting queries that return counts only; <a href="/start#access">the limits</a>. Checks count in Fabric and return counts, not row values; <code>sample_rows</code> returns up to 20 rows of one table when you ask. Nothing is kept after the request. On <a href="/check">/check</a> your files are read in your browser, not uploaded. <a href="/privacy">Privacy policy</a>.</p></details>
   <details><summary>What does {{PRODUCT}} create in my Fabric, and when?</summary>
-    <p>Nothing until you ask. Planning, checks and drafts only read. Creating tools show a dry run by default; only <code>dry_run=false</code> creates the item. <code>create_backend</code> creates or updates only the GraphQL API you name. No item is deleted, no table dropped.</p></details>
+    <p>Nothing until you ask. Planning, checks and drafts only read. Creating tools show a dry run by default; only <code>dry_run=false</code> creates. <code>create_backend</code> creates or updates only the GraphQL API you name. Nothing is deleted or dropped.</p></details>
   <details><summary>What does my IT department need to approve?</summary>
-    <p>One admin consent for the {{PRODUCT}} app in Microsoft Entra ID. Permissions are delegated: every call runs as the signed-in person with their own Fabric rights. <a href="/it">The page for your IT department</a> lists each permission, what is stored and how to revoke it. <a href="/getting-started">Getting started</a> has the pilot steps.</p></details>
+    <p>One admin consent in Microsoft Entra ID. Permissions are delegated: each call runs as the signed-in person, with their Fabric rights. <a href="/it">The page for your IT department</a> lists each permission, what is stored and how to revoke it. <a href="/getting-started">Getting started</a>: the pilot steps.</p></details>
   <details><summary>Can I try it without Fabric?</summary>
-    <p>Yes. <a href="/check">/check</a> runs the same engine in your browser on CSV or Excel exports or a list of columns, no account. The <a href="/check?example=sample&amp;guide=1">guided demo</a> uses synthetic data.</p></details>
+    <p>Yes. <a href="/check">/check</a> runs the same engine in your browser on CSV or Excel exports or a column list, no account. The <a href="/check?example=sample&amp;guide=1">guided demo</a> uses synthetic data.</p></details>
   <details><summary>How is this different from asking a chat assistant directly?</summary>
-    <p>Every key and relationship comes with its named rule or its source, such as the public SAP page an SAP pack link cites (nothing in the pack is verified against an SAP system). The checks count against your rows: unique keys, rows that point at nothing, totals that double in a join. What a check has not covered: the <a href="/start#access">set-up guide</a>. The rules: the <a href="{{GITHUB}}" rel="noopener">open source code</a>.</p></details>
+    <p>Every key and relationship names its rule or source (an SAP pack link cites a public SAP page; nothing in the pack is verified against an SAP system). The checks count against your rows: unique keys, rows that point at nothing, totals that double in a join. Not covered by a check: <a href="/start#access">set-up guide</a>. Rules: <a href="{{GITHUB}}" rel="noopener">open source code</a>.</p></details>
 </section>
 
 <section class="wrap" style="padding-top:0">
   <div class="card ready" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
-    <div><h2 style="font-size:28px">Try it on a schema you know.</h2><p class="muted" style="margin:0;max-width:52ch">From your tables to a data product in your own Fabric: one plan, checked against your rows, built after a dry run. <a href="/it">What your IT department approves</a>.</p></div>
+    <div><h2 style="font-size:28px">Try it on a schema you know.</h2><p class="muted" style="margin:0;max-width:52ch">From your tables to a data product in your own Fabric: one plan, checked against your rows, built after a dry run. <a href="/it">What IT approves</a>.</p></div>
     <div class="ctas"><a class="btn primary" href="/check">{{LABEL_CHECK}}</a><a class="btn secondary" href="/start">{{LABEL_CONNECT}}</a></div>
   </div>
   <p class="muted tiny" style="margin:18px 6px 0">Also: <a href="/sources">SAP, Salesforce and Dynamics 365 tables</a> · <a href="/docs">docs</a> · <a href="/support">help</a> · <a href="/partners">pilot</a></p>
