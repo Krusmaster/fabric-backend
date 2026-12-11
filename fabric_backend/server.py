@@ -1569,7 +1569,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     _pictures.keep("words", lambda: _mcp_apps_words.plan_facts(p))              # n172: the card's summary in short sentences
     suggested = [s for s in _evidence.suggest_composite_keys(p) if keep is None or s["table"] in keep]
     products = _data_products(p)                                     # DP2: catalog data products, names and keys only
-    cross = _cross_schema(p)                                         # MLD: X2 candidates between the schemas, names only
+    cross = _cross_schema(p)                                         # MLD/MLE: X2 and X4 candidates between the schemas, names only
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
@@ -1596,8 +1596,9 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
 
 
 def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
-    """MLD: on a plan over several schemas, the links between them (cross_links.py): X2 candidates by name and key
-    (plan_backend), or with `execute` each counted on the rows as X3 (validate_plan, at most cross_links.MAX_COUNTED
+    """MLD: on a plan over several schemas, the links between them (cross_links.py): X2 candidates by name and key and
+    MLE's X4 by a weaker name (plan_backend), or with `execute` each counted on the rows (validate_plan, at most
+    cross_links.MAX_COUNTED X2 and cross_links.MAX_WEAK X4
     statements). None for a plan over one schema, or with no candidate: its answer stays exactly as it was."""
     from . import cross_links as _XL
     if not _multi_schema.is_multi(p.schema.schema):

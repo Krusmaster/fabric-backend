@@ -128,6 +128,7 @@ RULE_WORDS = {
     "R5": "a code column checked against the rows of the table with the same stem",
     "R6": "every value was found in the other table's key, counted in the rows",
     "X3": "a link between two schemas you accepted: its values were found in the other schema's key, counted in the rows",
+    "X4": "a link between two schemas by a weaker name you accepted: 10 or more values found in the other schema's key",
 }
 ARROW = "\u2192"
 # WB12 (#76): steps 1-3 list what the account can open as buttons; a long list gets a search box on the card.

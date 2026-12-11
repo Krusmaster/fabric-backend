@@ -1,9 +1,10 @@
 /**
  * MLD (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLD): the links between the schemas of one plan, as the review file
  * keeps them (`cross_links`, written by fabric_backend/workload_api.with_links from fabric_backend/cross_links.py).
- * Rules X2 (name and key) and X3 (counted on the rows: 95 % or more of the values found and a unique target key).
+ * Rules X2 (name and key) and X3 (counted on the rows: 95 % or more of the values found and a unique target key); since
+ * round MLE also X4 (a weaker name: the R3, R4 or R5 shape across schemas, counted the same way, 10 or more values).
  * Pure functions: the Check line, a card's words and a tap applied to the review file. Accept is offered only for a link
- * whose `offer` is "accept"; the engine refuses any other Accept and builds only accepted X3 links. Each link is shaped
+ * whose `offer` is "accept"; the engine refuses any other Accept and builds only accepted X3 and X4 links. Each link is shaped
  * as MLC's MatchItem, so Decide reuses MatchCard; its sides are said by their schemas.
  */
 import type { ReviewFile, ReviewStatus } from "./ModelItemDefinition";
@@ -11,13 +12,13 @@ import type { MatchItem } from "./matchWords";
 
 export interface LinkItem extends Omit<MatchItem, "type"> {
   type: "link";
-  /** R1, R2 (a name) or pack (the SAP pack's documented link) */
+  /** R1, R2 (a name), pack (the SAP pack's documented link), or for X4 R3, R4 or R5 (a weaker name, round MLE) */
   shape: string;
 }
 
 /** The engine's wording, word for word (cross_links.WORDING). */
 export const LINK_WORDING =
-  "Links between schemas are found by name and counted on the rows; you decide. A link that holds for 95 % or more with a unique key can be accepted; the rest stay findings.";
+  "Links between schemas are found by name and counted on the rows; you decide. A link that holds for 95 % or more with a unique key can be accepted; the rest stay findings. A weaker name also needs 10 or more values.";
 
 export function linksOf(review?: ReviewFile | null): LinkItem[] {
   const m = (review as { cross_links?: unknown } | null | undefined)?.cross_links;

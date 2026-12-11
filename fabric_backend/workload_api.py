@@ -1205,11 +1205,12 @@ def shared_customer_of(rv: dict, chosen: dict | None, req: dict) -> dict | None:
 
 
 # ------------------------------------------------------------------ MLD: links between the schemas of one plan ------
-# On a plan of several schemas, Check also counts the cross_links.py candidates (X2 by name and key, X3 once counted:
+# On a plan of several schemas, Check also counts the cross_links.py candidates (X2 by name and key, X3 once counted, and
+# since round MLE X4 by a weaker name, counted the same way with at most cross_links.MAX_WEAK statements of its own:
 # the inclusion of the values in the target key and whether that key is unique), one statement each on the same
 # connection, within what is left of max_items (at most cross_links.MAX_COUNTED). The review file keeps them as
 # `cross_links`, beside `items` and `matches`. A tap (`xlink:...`) is applied by cross_links.decide, which refuses Accept
-# for a link that does not hold; apply_review adds the accepted ones to the plan every build reads, as rule X3.
+# for a link that does not hold; apply_review adds the accepted ones to the plan every build reads, as rule X3 (or X4).
 
 def count_links(p, execute, budget: int) -> dict | None:
     """cross_links.count on a plan of several schemas with at least one candidate; None otherwise."""
@@ -1217,7 +1218,7 @@ def count_links(p, execute, budget: int) -> dict | None:
     from .dialects import of
     if not multi_schema.is_multi(p.schema.schema):
         return None
-    r = XL.count(p, execute, of(execute), limit=max(0, min(XL.MAX_COUNTED, budget)))
+    r = XL.count(p, execute, of(execute), limit=max(0, min(XL.MAX_COUNTED, budget)), budget=max(0, budget))
     if not r["candidates"] and not r["not_same_type"]:
         return None
     return {"cards": [XL.card(c) for c in r["candidates"]], "not_same_type": [XL.card(c) for c in r["not_same_type"]],
@@ -1259,8 +1260,9 @@ def links_dry_run(rv: dict) -> dict | None:
     names = [f"{multi_schema.flat(m['from']['table'])}.{m['from']['column']} -> {multi_schema.flat(m['to']['table'])}" for m in acc]
     if not acc:
         return {"built": [], "line": "No link between schemas is accepted: none is built."}
+    rules = " or ".join(sorted({m["rule"] for m in acc}))             # MLE: X4 for a weaker name, X3 otherwise
     return {"built": [m["id"] for m in acc], "links": names,
-            "line": (f"{len(acc)} accepted {'link' if len(acc) == 1 else 'links'} between schemas built as rule X3: the "
+            "line": (f"{len(acc)} accepted {'link' if len(acc) == 1 else 'links'} between schemas built as rule {rules}: the "
                      "semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL.")}
 
 

@@ -14,19 +14,39 @@ module proposes the ordinary foreign keys that cross two schemas (`sales.orders.
 - *SAP pack*: a key link the SAP pack documents between two tables that landed in two schemas (VBAP.MATNR -> MARA.MATNR
   when SD and MM are two schemas), on the target's pack key;
 - and in every case the two columns are of the same type family (number, date or text), the column is not its table's
-  own single key, has no link inside its own schema already, and was not left ambiguous inside it. The weaker R3/R4
-  shapes (synonyms, abbreviations, a role before the name) are never used across schemas (MULTI-SOURCE.md: there is
-  no shared naming convention to lean on).
+  own single key, has no link inside its own schema already, and was not left ambiguous inside it. A bare generic name
+  (`id`, `code`, `no`, `nr`, `key`, `number`: GENERIC) is never matched by the R2 shape (round MLE: a priority `code`
+  A-D is found in any code list).
+
+**X4 weaker name, counted** (round MLE; a candidate, nothing is linked): for a column X2 names no table for, the weaker
+shapes the name rules use inside one schema, read across schemas (`infer.infer_relationships` and
+`infer._r5_candidates` run over the combined tables as if they were one schema, keeping only links that cross two):
+- *R4 shape*: the R1/R2 shapes through the synonym table (`kund_nr` -> `crm.customers`), a role before the table's name
+  (`ticket_status_id` -> `ops.status`), or an abbreviation of four letters or more (`prod_id` -> `catalog.products`);
+- *R5 shape* (the names only; R5 itself counts inside a schema): a code column `<stem>_code` / `_no` / `_key` where
+  the table of that stem is keyed by `code` / `no` / `key`, or a role name (`ship_to_id`, `created_by`) whose role word
+  says what the table holds;
+- *R3 shape*: every column of a composite key of a table in another schema appears in the source table, and at least
+  one key column is named like an identifier (`product_id`, not `year` + `week`: a composite of generic words fits any
+  calendar or bin table);
+- never between two tables a knowledge pack describes (the pack has said it all), never a target with no key, at most
+  MAX_TARGETS tables per column (more is said, not counted).
+X4 is guarded harder than X2 because the space it searches is larger: counting (X3's statement) is mandatory, at most
+MAX_WEAK X4 statements per check besides X2's, and Accept also needs MIN_DISTINCT_WEAK (10) distinct values. A code
+list (a status 1-4, a priority A-D) is found whole in any small key; with ten or more values that is no longer chance
+(graphs.EVIDENCE_DISTINCT is 10 for the same reason). Accepted, it is built as rule X4 (certainty 0.7, below X3).
+The value overlap alone (R6's shape: every value found in some key, no name) is not used across schemas: whole numbers
+match any surrogate key.
 
 **X3 verified**: X2 plus one statement per candidate on the one connection (both schemas are in one item): the source
 rows, the rows with a value, the distinct values, how many of those values and rows find the target key, and the target
 rows, distinct keys and keys held by more than one row. At most MAX_COUNTED statements per Check, within what is left
 of the check's max_items; the rest are named "not counted".
 
-**What is offered** (HOLDS, MIN_DISTINCT): Accept is offered only when at least 95 % of the distinct values and 95 % of
+**What is offered** (HOLDS, MIN_DISTINCT, MIN_DISTINCT_WEAK for X4): Accept is offered only when at least 95 % of the distinct values and 95 % of
 the filled rows find the target key, the target key is unique (no key on two rows: a join on it would repeat rows and
-double totals), and the column holds at least two distinct values (one value found says nothing about a link). One
-column that holds in two schemas (two `customers` tables both answer) is offered in neither: two tables answer, so the
+double totals), and the column holds at least two distinct values (one value found says nothing about a link; ten for
+X4). One column that holds in two schemas (two `customers` tables both answer) is offered in neither: two tables answer, so the
 person adds the link if they know which. Below that a candidate is a finding with its counts, never a link. Nothing is
 accepted by a rule: a person accepts, and only accepted links whose offer is still "accept" are built.
 
@@ -51,12 +71,20 @@ PREFIX = "xlink:"
 HOLDS = 0.95
 MIN_DISTINCT = 2
 MAX_COUNTED = 20
-X2, X3 = "X2", "X3"
-RULE_NAMES = {X2: "name and key", X3: "verified"}
+MIN_DISTINCT_WEAK = 10                 # MLE: X4 (a weaker name) needs ten distinct values found, not two
+MAX_WEAK = 10                          # MLE: at most this many X4 statements per check, besides X2's MAX_COUNTED
+MAX_TARGETS = 3                        # MLE: a column a weaker name points at more tables than this is not counted
+GENERIC = {"id", "no", "nr", "key", "code", "number", "num", "nummer"}    # a bare name: never matched by the R2 shape
+X2, X3, X4 = "X2", "X3", "X4"
+RULE_NAMES = {X2: "name and key", X3: "verified", X4: "weaker name, counted"}
 SHAPES = {"R1": "named after the table (<table>_id, singular forms, suffixes)", "R2": "the same name as the table's key",
-          "pack": "a key link the SAP pack documents"}
+          "pack": "a key link the SAP pack documents",
+          "R3": "every column of the table's composite key",
+          "R4": "a weaker name: the synonym table, a role before the table's name, or an abbreviation",
+          "R5": "a code or role name (<stem>_code, ship_to_id)"}
+WEAK = ("R3", "R4", "R5")              # the X4 shapes
 WORDING = ("Links between schemas are found by name and counted on the rows; you decide. A link that holds for 95 % or "
-           "more with a unique key can be accepted; the rest stay findings.")
+           "more with a unique key can be accepted; the rest stay findings. A weaker name also needs 10 or more values.")
 
 
 # ------------------------------------------------------------------------------------------------ the candidates
@@ -125,7 +153,7 @@ def name_candidates(p) -> list[dict]:
             if (len(own) == 1 and c.lower() == own[0]) or (t.name, c.lower()) in linked or (t.name, c.lower()) in ambiguous:
                 continue
             n = bares[t.name][c]
-            if n == "id":
+            if n in GENERIC:                                         # MLE: a bare `code` or `nr` is in any code list
                 continue
             found = [("R1", b) for b in by_ref.get(n, [])]
             if not found:
@@ -193,16 +221,117 @@ def pack_candidates(p) -> list[dict]:
                                  f"({r.get('module', 'sap')}); the two tables are in two schemas", pack_rule=PACK_RULE))
     return out
 
+def _identifier(col: str) -> bool:
+    """`product_id`, `KundNr`: a name with a stem and a reference suffix (id, key, code, nr, no, sk, bk)."""
+    from .infer import _stem
+    stem, suf = _stem(col)
+    return bool(stem and suf)
+
+
+def _own(s, table: str, col: str) -> bool:
+    """`CUST_ACCOUNT_ID` in `HZ_CUST_ACCOUNTS`: a column named after its own table identifies that table's rows, whatever
+    key the names gave; X4 never reads it as a reference to another schema's table."""
+    from .infer import _bases, _canon, _stem, _strip_prefix, _table_prefix
+    t = s.tables.get(table)
+    stem, _ = _stem(_strip_prefix(col, _table_prefix(t)) if t is not None else col)
+    if not stem:
+        return False
+    names = {"".join(stem), _canon(stem)}
+    return any(len(n) >= 4 and b.endswith(n) for n in names for b in _bases(table))
+
+
+def _weak_why(p, shape: str, src: str, cols: list[str], tgt: str, note: str = "", kind: str = "") -> str:
+    from .infer import _abbreviates, _stem, _strip_prefix, _synonym_words, _table_prefix
+    if shape == "R3":
+        return f"{'+'.join(cols)} hold every column of the composite key of {tgt}"
+    if shape == "R5":
+        return (f"{cols[0]} is a code column and {tgt} is keyed by its code" if kind == "code"
+                else f"{cols[0]} is a role name and {tgt} holds what the role points at")
+    if note:
+        return f"{cols[0]} points at {tgt} {note}"
+    syn = _synonym_words(cols[0], tgt)
+    if syn:
+        return f"{cols[0]} points at {tgt} through the synonym table: {syn}"
+    stem, _ = _stem(_strip_prefix(cols[0], _table_prefix(p.schema.tables[src])))
+    if len(stem) == 1 and _abbreviates(stem[0], tgt):
+        return f"{cols[0]} abbreviates the name of {tgt}"
+    return f"{cols[0]} names {tgt} after a role"
+
+
+def weak_candidates(p, taken: set[tuple[str, str]]) -> list[dict]:
+    """X4 (round MLE): the R3, R4 and R5 name shapes across schemas, for columns X2 names no table for (`taken`). The
+    name rules run over the combined tables as one schema; only links from one schema to another are kept. Nothing is
+    linked: each is counted like X2 (X3's statement) and offered only with MIN_DISTINCT_WEAK values."""
+    from .infer import _r5_candidates, infer_relationships
+    from .schema import Schema
+    s = p.schema
+    one = Schema(tables=dict(s.tables), schema="__x4__")              # not "a+b": the name rules do not stop at a schema
+    pack = set(((p.pack or {}).get("tables") or {}).keys())
+    linked = _linked(p)
+    ambiguous = {(a.get("table"), str(a.get("column", "")).lower()) for a in p.ambiguous or [] if isinstance(a, dict)}
+    inside = {(r.source, tuple(c.lower() for c in r.source_cols)) for r in list(p.relationships) + list(getattr(p, "extended", []) or [])}
+    keys = {t: v for t, v in p.keys.items() if t in s.tables}
+    try:
+        rels, amb = infer_relationships(one, keys, None, None, None, pack)
+    except Exception:                                                    # noqa: BLE001 - a shape that cannot be read proposes nothing
+        return []
+    free = lambda t, c: ((t, c.lower()) not in linked and (t, c.lower()) not in ambiguous and (t, c.lower()) not in taken
+                         and [x.lower() for x in keys.get(t, ([], ""))[0]] != [c.lower()] and not _own(s, t, c))
+    found: dict[tuple[str, str], list[tuple]] = {}                     # (table, column) -> [(shape, target, tcols, note, kind)]
+    out = []
+    for r in rels:
+        if _part(r.source) == _part(r.target):
+            continue
+        if r.rule == "R3":
+            tk = keys.get(r.target, ([], ""))[0]
+            if (r.source, tuple(c.lower() for c in r.source_cols)) in inside or not any(_identifier(c) for c in tk):
+                continue                                                # a composite of generic words (year + week): never
+            if r.source in pack and r.target in pack:
+                continue
+            out.append(_cand(s, r.source, list(r.source_cols), r.target, list(r.target_cols), "R3",
+                             _weak_why(p, "R3", r.source, list(r.source_cols), r.target), rule=X4, rule_name=RULE_NAMES[X4]))
+        elif r.rule == "R4" and len(r.source_cols) == 1 and free(r.source, r.source_cols[0]):
+            found.setdefault((r.source, r.source_cols[0]), []).append(("R4", r.target, list(r.target_cols), r.note, ""))
+    for a in amb:
+        if a.get("rule") != "R4" or not free(a["table"], a["column"]):
+            continue
+        for b in a.get("candidates") or []:
+            if _part(b) != _part(a["table"]) and len(keys.get(b, ([], ""))[0]) == 1:
+                found.setdefault((a["table"], a["column"]), []).append(("R4", b, list(keys[b][0]), "", ""))
+    near = linked | {(r.source, c.lower()) for r in rels for c in r.source_cols} | \
+        {(a["table"], str(a["column"]).lower()) for a in amb}
+    for c5 in _r5_candidates(one, keys, near, pack):
+        if not free(c5["source"], c5["column"]):
+            continue
+        for b, k, needs_key in c5["targets"]:
+            if not needs_key and _part(b) != _part(c5["source"]):
+                found.setdefault((c5["source"], c5["column"]), []).append(("R5", b, [k], "", c5["kind"]))
+    for (t, c), targets in found.items():
+        if len({b for _, b, *_ in targets}) > MAX_TARGETS:
+            first = targets[0]
+            out.append({**_cand(s, t, [c], first[1], first[2], first[0], f"{c} answers to {len(targets)} tables in other schemas",
+                                rule=X4, rule_name=RULE_NAMES[X4]),
+                        "not_counted": f"{len(targets)} tables in other schemas answer to the name (more than {MAX_TARGETS}): "
+                                       "too many to count; add the link yourself if you know which"})
+            continue
+        for shape, b, tcols, note, kind in targets:
+            out.append(_cand(s, t, [c], b, tcols, shape, _weak_why(p, shape, t, [c], b, note, kind), rule=X4,
+                             rule_name=RULE_NAMES[X4]))
+    return out
+
 
 def candidates(p) -> dict:
-    """{candidates, not_same_type}: every X2 candidate of a plan over several schemas (names only; nothing counted), the
-    pack's first, then by name; one per source columns and target. A plan over one schema has none."""
+    """{candidates, not_same_type}: every X2 and X4 candidate of a plan over several schemas (names only; nothing
+    counted), the pack's first, then by name, then X4's weaker names; one per source columns and target. A plan over one
+    schema has none."""
     from . import multi_schema
     if not multi_schema.is_multi(p.schema.schema):
         return {"candidates": [], "not_same_type": []}
     confirmed = {(r.source, tuple(c.lower() for c in r.source_cols), r.target) for r in p.relationships}
     seen, out, other = set(), [], []
-    for c in pack_candidates(p) + name_candidates(p):
+    strong = pack_candidates(p) + name_candidates(p)
+    taken = {(c["from"]["table"], x.lower()) for c in strong for x in c["from"]["columns"] if len(c["from"]["columns"]) == 1}
+    for c in strong + weak_candidates(p, taken):
         key = (c["from"]["table"], tuple(x.lower() for x in c["from"]["columns"]), c["to"]["table"])
         if key in seen or key in confirmed:
             continue
@@ -213,7 +342,7 @@ def candidates(p) -> dict:
             other.append({**c, "not_counted": "the two columns are not of the same type ("
                           + ", ".join(c["types"]["from"]) + " and " + ", ".join(c["types"]["to"]) + "): not a link by X2"})
     order = {x.lower(): i for i, x in enumerate(multi_schema.parts(p.schema.schema))}
-    rank = lambda c: (0 if c["shape"] == "pack" else 1, order.get(c["from"]["schema"].lower(), 99),
+    rank = lambda c: (0 if c["shape"] == "pack" else 2 if c["rule"] == X4 else 1, order.get(c["from"]["schema"].lower(), 99),
                       order.get(c["to"]["schema"].lower(), 99), c["id"])
     return {"candidates": sorted(out, key=rank), "not_same_type": sorted(other, key=rank)}
 
@@ -262,15 +391,16 @@ def _int(v) -> int:
 def judge(k: dict, shape: str = "R1") -> dict:
     """The counts read: the shares, the offer (accept | finding) and why not, in words. A link the SAP pack documents
     needs one distinct value found (SAP's documentation is the evidence; the rows must not contradict it); a link by
-    name alone needs MIN_DISTINCT."""
-    least = 1 if shape == "pack" else MIN_DISTINCT
+    name alone needs MIN_DISTINCT; a weaker name (X4's R3, R4 and R5 shapes) needs MIN_DISTINCT_WEAK."""
+    least = 1 if shape == "pack" else MIN_DISTINCT_WEAK if shape in WEAK else MIN_DISTINCT
     share_v = k["values_found"] / k["source_values"] if k["source_values"] else 0.0
     share_r = k["rows_found"] / k["source_filled"] if k["source_filled"] else 0.0
     why_not = []
     if not k["source_values"]:
         why_not.append("the column holds no value")
     elif k["source_values"] < least:
-        why_not.append(f"the column holds {k['source_values']} distinct value: too few to show a link")
+        why_not.append(f"the column holds {k['source_values']} distinct {'value' if k['source_values'] == 1 else 'values'}: too "
+                       f"few to show a link" + (f" by a weaker name ({MIN_DISTINCT_WEAK} needed)" if shape in WEAK else ""))
     if k["source_values"] and share_v < HOLDS:
         why_not.append(f"{round(100 * share_v)} % of the distinct values are found (95 % needed)")
     if k["source_filled"] and share_r < HOLDS and share_v >= HOLDS:
@@ -303,15 +433,29 @@ def _rivals(out: list[dict]) -> list[dict]:
     return out
 
 
-def count(p, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> dict:
-    """{candidates (each with counts, its rule X3 when it holds, else X2, or not_counted with the reason), not_same_type,
-    queries}. Never raises: a statement that fails leaves its candidate not counted, said."""
+def count(p, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, weak_limit: int = MAX_WEAK,
+          budget: int | None = None) -> dict:
+    """{candidates (each with counts, its rule X3 when it holds, else X2; X4 stays X4; or not_counted with the reason),
+    not_same_type, queries}. At most `limit` X2 statements and `weak_limit` X4 statements, and `budget` in all when
+    given. Never raises: a statement that fails leaves its candidate not counted, said."""
     found = candidates(p)
     out, queries = [], 0
-    for i, c in enumerate(found["candidates"]):
-        if i >= limit:
-            out.append({**c, "not_counted": f"more than {limit} candidates: not counted in this check"})
+    n2 = n4 = 0
+    for c in found["candidates"]:
+        if c.get("not_counted"):
+            out.append(c)
             continue
+        weak = c["rule"] == X4
+        cap = weak_limit if weak else limit
+        if (n4 if weak else n2) >= cap or (budget is not None and n2 + n4 >= budget):
+            what = "weaker-name (X4) " if weak else ""
+            out.append({**c, "not_counted": f"more than {cap if (n4 if weak else n2) >= cap else budget} {what}candidates: "
+                                            "not counted in this check"})
+            continue
+        if weak:
+            n4 += 1
+        else:
+            n2 += 1
         try:
             row = next(iter(execute(count_sql(c, p.schema.schema, d))))
             queries += 1
@@ -321,7 +465,7 @@ def count(p, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> dict:
         out.append({**c, "counts": judge({f: _int(row.get(f)) for f in FIELDS}, c["shape"])})
     out = _rivals(out)
     for c in out:
-        if (c.get("counts") or {}).get("offer") == "accept":
+        if (c.get("counts") or {}).get("offer") == "accept" and c["rule"] == X2:
             c["rule"], c["rule_name"] = X3, RULE_NAMES[X3]
     return {"candidates": out, "not_same_type": found["not_same_type"], "queries": queries, "wording": WORDING}
 
@@ -385,7 +529,9 @@ def summary(result: dict) -> dict:
     acc = sum(1 for c in cs if c["counts"]["offer"] == "accept")
     fin = len(cs) - acc
     nc = len(result["candidates"]) - len(cs)
+    weak = [c for c in result["candidates"] if c.get("rule") == X4]
     return {"candidates": len(result["candidates"]), "counted": len(cs), "accept": acc, "finding": fin, "not_counted": nc,
+            "weaker": {"candidates": len(weak), "accept": sum(1 for c in weak if (c.get("counts") or {}).get("offer") == "accept")},
             "not_same_type": len(result.get("not_same_type") or []), "queries": result.get("queries", 0),
             "line": (f"Between schemas: {acc} {_pl('link', acc)} to accept, {fin} {_pl('finding', fin)}"
                      + (f", {nc} not counted" if nc else "") + ".")}
@@ -426,19 +572,21 @@ def decide(links: list[dict], decisions: list[dict]) -> list[dict]:
         if review not in REVIEW_STATES:
             raise LinkDecisionError(f"decision for {mid}: review must be one of {', '.join(REVIEW_STATES)}")
         if review == "accepted" and by[mid].get("offer") != "accept":
-            raise LinkDecisionError(f"{mid} cannot be accepted: it does not hold (95 % of its values found and a unique key), "
-                                    "or it was not counted. Leave it out, or fix the data and check again.")
+            raise LinkDecisionError(f"{mid} cannot be accepted: it does not hold (95 % of its values found and a unique key; "
+                                    f"{MIN_DISTINCT_WEAK} values for a weaker name), or it was not counted. Leave it out, or "
+                                    "fix the data and check again.")
         by[mid]["review"], by[mid]["reason"] = review, str(dc.get("reason", ""))[:500]
     return [by[m["id"]] for m in links]
 
 
 def accepted(links: list[dict] | None) -> list[dict]:
     return [m for m in links or [] if isinstance(m, dict) and m.get("review") == "accepted" and m.get("offer") == "accept"
-            and m.get("rule") == X3]
+            and m.get("rule") in (X3, X4)]
 
 
 def relationships(p, links: list[dict] | None):
-    """The plan with the accepted X3 links added as relationships of rule X3 (field names as infer gives them); links whose
+    """The plan with the accepted links added as relationships of rule X3, or X4 for a weaker name (field names as infer
+    gives them); links whose
     tables or columns the plan no longer has, or that the plan already has, are left out. Returns (plan, added ids)."""
     from .infer import Relationship, _name_fields, _table_prefix
     acc = accepted(links)
@@ -457,9 +605,10 @@ def relationships(p, links: list[dict] | None):
         tc = [tcols.get(str(c).lower()) for c in m["to"]["columns"]]
         if None in sc or None in tc:
             continue
-        r = Relationship(src.name, sc, tgt.name, tc, X3,
+        r = Relationship(src.name, sc, tgt.name, tc, m["rule"],
                          note=f"accepted in the review: {round(100 * (m.get('counts') or {}).get('share_values', 0))} % of the "
-                              f"values found, unique key ({m['id']})")
+                              f"values found, unique key ({m['id']}"
+                              + (f"; {SHAPES.get(m.get('shape'), m.get('shape'))}" if m["rule"] == X4 else "") + ")")
         if r.key in have:
             continue
         have.add(r.key)
@@ -479,7 +628,7 @@ def confirmed_entry(c: dict) -> dict:
 
 
 def answer(result: dict, counted: bool) -> dict:
-    """The MCP tools' `cross_schema`: plan_backend lists the X2 candidates (names only), validate_plan the counted ones;
+    """The MCP tools' `cross_schema`: plan_backend lists the X2 and X4 candidates (names only), validate_plan the counted ones;
     an entry that holds carries the `confirmed` entry that accepts it. Counts only, never a value."""
     items = []
     for c in result["candidates"]:
@@ -491,7 +640,8 @@ def answer(result: dict, counted: bool) -> dict:
             if cd["offer"] == "accept":
                 e["confirmed"] = confirmed_entry(c)
         items.append(e)
-    out = {"rule": "X2 name and key; X3 verified on the rows (docs/MULTI-SOURCE.md)", "wording": WORDING, "candidates": items}
+    out = {"rule": ("X2 name and key; X3 verified on the rows; X4 a weaker name (the R3, R4 and R5 shapes), counted, "
+                    f"{MIN_DISTINCT_WEAK} or more values (docs/MULTI-SOURCE.md)"), "wording": WORDING, "candidates": items}
     if result.get("not_same_type"):
         out["not_same_type"] = [{"from": c["from"]["table"] + "." + c["from"]["column"], "to": c["to"]["table"] + "."
                                  + c["to"]["column"], "why": c["not_counted"]} for c in result["not_same_type"]]

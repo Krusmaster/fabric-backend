@@ -2,6 +2,8 @@
 
 Status: X2 and X3 are built for a plan over several schemas of one item (round MLD, 11 December 2026; see *What MLD
 built* at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse.
+X4, the weaker name shapes across schemas counted the same way, is built too (round MLE, 11 December 2026; see *What MLE
+built*).
 X0, X1 and links across items that share no SQL endpoint are still design only. Not run in Fabric. The rest of this
 note is the design as written on 26 October 2026 (see *What the code does today*). A plan covers one schema of one
 source item; `lineage` (added with this note) reads which objects build on that source. This note is about the next step: relationships *between*
@@ -46,9 +48,12 @@ plus the item on both ends. Rules, in the order they would be tried:
 | X1 lineage | the target table is a copy or a view of the source table (`lineage`: a view in the warehouse over a lakehouse table via a shortcut, a mirrored table), so a key in the source is the same key in the target | 0.9 |
 | X2 name and key | the target has a single key column whose name matches the source column the way R1 matches inside a source (`<table>_id`, singular forms, suffixes), and the two columns have the same type | 0.6, like R2: the name alone is weaker across items than inside one, because naming conventions differ between a bronze layer and an app database |
 | X3 verified | X2 plus an inclusion check: the share of the source column's values that exist in the target key, run as one query when both items share a SQL analytics endpoint host, or as two distinct-value lists compared on the server when they do not | raises X2 to 0.9 when the share is 1.0 with many distinct values |
+| X4 weaker name, counted (added with round MLE) | the R3, R4 and R5 name shapes across schemas, for a column X2 names no table for, always with X3's inclusion check and 10 or more distinct values | 0.7 once accepted |
 
 Weaker name matches (R3, R4 equivalents) would not be used across items: the false-positive rate inside one source
-is already the reason they carry 0.5, and across items there is no shared convention to lean on.
+is already the reason they carry 0.5, and across items there is no shared convention to lean on. (Round MLE revisited
+this for schemas of one item: they are used as X4, but never without the counts, and with a higher bar; see *What MLE
+built*.)
 
 ## Labelling
 
@@ -111,3 +116,34 @@ designed above with these choices:
   20 of 20 of the pack's links across the split proposed and 19 offered (the 20th has no value in the demo rows); the
   fixtures of MLA, MLB and MLC, no candidate. Not run in Fabric.
 
+## What MLE built (11 December 2026)
+
+Rule X4 in `fabric_backend/cross_links.py`: the links between two schemas of one plan whose column name does not
+resemble the other table (`sales.invoices.kund_nr` -> `crm.customers`), which MLD left out by design.
+
+- **The shapes.** For a column X2 names no table for, the weaker shapes the name rules use inside one schema, read
+  across schemas: R4 (the synonym table, a role before the table's name, an abbreviation of four letters or more), the
+  names of R5 (a code column `<stem>_code` whose table is keyed by `code`, a role name such as `ship_to_id`) and R3
+  (every column of a composite key, only when one of the key's columns is named like an identifier: `year` + `week`
+  fits every calendar table). `infer.infer_relationships` and `infer._r5_candidates` run over the combined tables as if
+  they were one schema and only links from one schema to another are kept, so the shapes are the engine's own, not a
+  second copy. Never between two tables a knowledge pack describes, never a target without a key, never a column named
+  after its own table (`CUST_ACCOUNT_ID` in `HZ_CUST_ACCOUNTS`), at most 3 tables per column (more is said, not counted).
+- **Harder than X2.** The same type family; counting is mandatory (X3's statement); at most 10 X4 statements per check
+  besides X2's 20, within `max_items`, X2 first; Accept offered at 95 % of the values and of the rows found, a unique
+  key, and **10 or more distinct values** (X2 needs 2). Ten because a code list (a status 1-4, a priority A-D) is found
+  whole in any small key: with four values that says nothing; ten is also where `graphs.EVIDENCE_DISTINCT` lets row
+  evidence count in full. A column that holds in two tables is offered in neither, counting X2 and X4 together.
+- **Value overlap alone is not used.** R6's shape (every value in some key, no name) is not read across schemas: whole
+  numbers fit any surrogate key 1..n.
+- **X2 hardened on the way.** The R2 shape no longer matches a bare generic name (`code`, `nr`, `no`, `key`, `number`):
+  a priority `code` A-D was offered against a code list in MLD's rules.
+- **Built as X4.** An accepted X4 link is a relationship of rule X4 with certainty 0.7, below X3's 0.9 and above R4's
+  0.5 inside a schema; its note names the shape.
+- **Measured** on the synthetic shop split over five schemas, extended with four true links of these shapes (an
+  abbreviation, a role name, a synonym, a composite key) and eight planted look-alikes (a bare `code`, a status 1-4, a
+  code A-D, one column against two employee tables, `year` + `week`, two with no value found): offered for Accept with
+  MLD's rules 8 (7 true, 1 false), precision 0.88, recall 0.64; with X4 11 (11 true, 0 false), precision 1.00, recall
+  1.00. The SAP demo split and the MLA, MLB and MLC fixtures get no X4 candidate. Left: a false link with ten or more
+  values that all happen to be in a unique key of a table a weaker name points at would be offered; a person decides.
+  Not run in Fabric.
