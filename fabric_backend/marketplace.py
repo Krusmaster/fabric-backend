@@ -98,6 +98,8 @@ LANDING_PATH, CALLBACK_PATH, ACTIVATE_PATH, WEBHOOK_PATH = (
     "/marketplace/landing", "/marketplace/callback", "/marketplace/activate", "/marketplace/webhook")
 WELCOME_PATH, GUIDE_PATH = "/marketplace/welcome", "/marketplace/guide"     # OB1: the getting-started guide
 TRIAL_WELCOME_PATH = "/welcome"          # OT1: the same guide for a work account without a purchase
+ADMIN_STEPS_PATH = "/marketplace/admin-steps"   # EN3: each administrator's steps (admin_steps.py), after a purchase
+TRIAL_ADMIN_STEPS_PATH = "/welcome/admin-steps"  # EN3: the same steps without purchase context
 CONSENT_RETURN_PATH = "/consent/done"    # pages.CONSENT_PATH: the admin consent's registered return address (n68)
 FLOW_COOKIE = "__Host-kg_mp_flow"        # the sign-in in progress: state, PKCE verifier, nonce, the purchase token
 SESSION_COOKIE = "__Host-kg_mp_sub"      # after sign-in: the subscription the buyer may activate, and a CSRF value
@@ -917,6 +919,7 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
     from .start_guide import CLAUDE_PATH, SAMPLE_PHRASE, START_PHRASE
     e, row = html.escape, row or {}
     w = _ways()
+    steps_page = TRIAL_ADMIN_STEPS_PATH if welcome == TRIAL_WELCOME_PATH else ADMIN_STEPS_PATH      # EN3
     hidden = f'<input type="hidden" name="csrf" value="{e(csrf)}">'
     if consent_client_id and row.get("consented"):        # done: no button left, the link stays for a new permission
         consent = (f'<p class="muted tiny">To approve again (after a new permission, for example): '
@@ -949,7 +952,8 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
 <p>Once for the whole organisation, an administrator of your Microsoft Entra tenant gives admin consent for Krusgraph:
 {CONSENT_ROLES}. Skip this step if your organisation has approved Krusgraph before. The app asks for delegated
 permissions only: every call runs as the signed-in person, with that person's own Fabric rights.
-<a href="/it">The page for your IT department</a> lists each permission and how to revoke it.</p>
+<a href="/it">The page for your IT department</a> lists each permission and how to revoke it.
+<a href="{e(steps_page)}">Every administrator's steps</a> (Entra, Fabric, capacity and workspace) are on one page.</p>
 {consent}{tick}</li>
 <li id="step-2"><h3>Choose your way in</h3>
 {_done(row, "way_chosen")}
@@ -1269,7 +1273,12 @@ Opened directly, there is no purchase to show.</p><div class="ctas"><a class="bt
                 log.warning("marketplace welcome: %s", e)
                 return _problem_page(str(e))
             tid = str(claims.get("tid", "")).lower()
-            to = TRIAL_WELCOME_PATH if flow.get("w") == 2 else WELCOME_PATH     # OT1: /welcome's own sign-in
+            to = {2: TRIAL_WELCOME_PATH, 3: ADMIN_STEPS_PATH, 4: TRIAL_ADMIN_STEPS_PATH}.get(flow.get("w"), WELCOME_PATH)
+            if (tid == MSA_TENANT or not GUID.match(tid)) and to in (ADMIN_STEPS_PATH, TRIAL_ADMIN_STEPS_PATH):
+                return _trial_page(f"""<p class="lede">You signed in with a personal Microsoft account.</p>
+<p>The steps left for an organisation need a work or school account of that organisation. Every step is listed without
+signing in.</p>
+<div class="ctas"><a class="btn primary" href="{to}">Every administrator's steps</a></div>""", delete=[FLOW_COOKIE])
             if (tid == MSA_TENANT or not GUID.match(tid)) and to == TRIAL_WELCOME_PATH:
                 return _trial_page(f"""<p class="lede">You signed in with a personal Microsoft account.</p>
 <p>This list belongs to your organisation: Krusgraph works with the Microsoft Fabric of a work or school account.</p>
@@ -1366,7 +1375,7 @@ after the purchase, the page Microsoft opens (<strong>Configure Account</strong>
 
     def sign_in_for(request, which: int):
         """The sign-in of a list (the same app and PKCE flow as the landing page, without a purchase token): `which` 1
-        comes back to /marketplace/welcome (OB1), 2 to /welcome (OT1)."""
+        comes back to /marketplace/welcome (OB1), 2 to /welcome (OT1), 3 and 4 to the administrators' steps (EN3)."""
         if signin is None:
             return _problem_page("Sign-in with Microsoft is not configured on this server.", 503)
         state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
@@ -1429,6 +1438,47 @@ this list.</p>
 <p class="muted tiny">Krusgraph keeps which steps of this list are done for your organisation and when, nothing about
 who did them, and nothing until a step is marked.</p>""", script=True)
 
+    def admin_state(tid: str) -> dict:
+        """EN3: what the service already keeps for the tenant, read only: the guide's progress (the marketplace row, or
+        the guide row) and the activity days of the marketplace and trial rows (activity.merged_days)."""
+        from . import activity, billing
+        row, _ = get_subs().progress(tid)
+        trial = None
+        try:
+            trial = billing.Trials(get_subs().store).row(tid, cached=False)
+        except Exception as ex:  # noqa: BLE001 — the page renders whatever the store does
+            log.warning("admin steps: reading the trial row failed (%s)", type(ex).__name__)
+        row = row or {}
+        return {**{k: row.get(k) for k in GUIDE_KEYS + PUBLISH_KEYS if row.get(k)},
+                **activity.merged_days(row, trial or {})}
+
+    def admin_steps_page(purchase: bool):
+        async def page(request):
+            """EN3: each administrator's steps. Anonymous: every step. With this browser's guide cookie: only what
+            is left for its tenant, judged from what the service already keeps; opening the page writes nothing.
+            `?signin=1` starts the list's sign-in and comes back here."""
+            from . import admin_steps as ast
+            here = ADMIN_STEPS_PATH if purchase else TRIAL_ADMIN_STEPS_PATH
+            sess = guide_session(request)
+            if not sess and request.query_params.get("signin") == "1":
+                return sign_in_for(request, 3 if purchase else 4)
+            tid, state = (str(sess["tid"]) if sess else ""), None
+            if tid:
+                try:
+                    state = await run_in_threadpool(admin_state, tid)
+                except MarketplaceError as ex:
+                    log.warning("admin steps: %s", ex)
+                    tid = ""                                  # the full list rather than a wrong "left"
+            all_steps = ast.steps(consent_client_id, tid, consent_state(tid, cookie_key()) if tid else "",
+                                  origin_of(request))
+            back = WELCOME_PATH if purchase else TRIAL_WELCOME_PATH
+            body = ast.page_body(all_steps, state, bool(tid), back, here + "?signin=1")
+            who = (f'<p>For your organisation (tenant id <code>{html.escape(tid)}</code>).</p>' if tid else "")
+            kicker = "Microsoft Marketplace" if purchase else "Get started"
+            return _page("Administrator steps", f"""<span class="kicker">{kicker}</span>
+<h1>Administrator steps for Krusgraph</h1>{who}{body}""", script=True)
+        return page
+
     async def guide_step(request):
         """OB1: mark a step of the guide done for the tenant of this browser's guide cookie (CSRF and Origin checked),
         then go back to the list, or for a way in, on to where that way starts (both on this site)."""
@@ -1481,4 +1531,6 @@ who did them, and nothing until a step is marked.</p>""", script=True)
     return [Route(LANDING_PATH, landing, methods=["GET"]), Route(CALLBACK_PATH, callback, methods=["GET"]),
             Route(ACTIVATE_PATH, activate, methods=["POST"]), Route(WEBHOOK_PATH, webhook, methods=["POST"]),
             Route(WELCOME_PATH, welcome, methods=["GET"]), Route(GUIDE_PATH, guide_step, methods=["POST"]),
-            Route(TRIAL_WELCOME_PATH, trial_welcome, methods=["GET"])]
+            Route(TRIAL_WELCOME_PATH, trial_welcome, methods=["GET"]),
+            Route(ADMIN_STEPS_PATH, admin_steps_page(True), methods=["GET"]),
+            Route(TRIAL_ADMIN_STEPS_PATH, admin_steps_page(False), methods=["GET"])]

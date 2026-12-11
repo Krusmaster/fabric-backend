@@ -3673,7 +3673,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`. After an administrator approves the app from that list, the page Microsoft returns
+  the same list is at `/welcome`. What each administrator does (Entra, Fabric, capacity and workspace), with each
+  setting's name and where to click, is at `/welcome/admin-steps`; signed in, it shows only what is left. After an
+  administrator approves the app from that list, the page Microsoft returns
   to marks the step done and leads on to your AI assistant, with Microsoft Fabric as the step after; when Microsoft did
   not grant the consent, the page says so, with its code and a way to try again. While the subscription is active,
   Krusgraph for Fabric answers your organisation without a manual step on our side; we still publish the workload to
