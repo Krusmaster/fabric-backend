@@ -2186,7 +2186,7 @@ reports **say**. {{PRODUCT}} counts the middle one.
   down terms, KPI definitions and rules in a JSON file. {{PRODUCT}} marks every entry as declared by a rules file and:
   - counts each rule against the rows, in one of three closed forms (always, never, follows), and reports back what
     held, what did not, with the number of rows, and what could not be counted, with the reason;
-  - turns a KPI into a measure in `semantic_model_draft` only after its check: its table and column have landed, and
+  - turns a KPI into a measure in `semantic_model_draft` once its check has passed: its table and column have landed, and
     it does not sum an amount over rows of a lower level (an order's net value over its items, say);
   - shows a term as the column's description, marked as declared.
 
