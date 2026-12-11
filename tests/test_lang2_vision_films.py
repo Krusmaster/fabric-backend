@@ -38,11 +38,11 @@ TEXTS = {
             "pill": "Retning · planlagt, ikke bygget endnu",
             "note": "AI-genereret stemme. Microsoft Fabric-ikoner bruges uændret til undervisningsformål; Krusgraph er uafhængig af Microsoft. Alpha ApS er opdigtet, og dataene i filmene er syntetiske."},
     "/sv": {"h2": "Fler filmer",
-            "vision": ("Vision: Från rapport till kvitto", "Du ber om en rapport, kollar en provkörning och säger ja, och sedan byggs pipeline, semantisk modell och rapport och jämförs med provkörningen: det är ditt kvitto."),
-            "why": ("Varför: Där rapporter blir fel", "Ofta i kopplingarna mellan tabeller, därför går varje förslag från Krusgraph att räkna efter på raderna, det visar sin regel, och en människa bestämmer."),
-            "open": ("Öppen: Inte bunden till en plattform (planerad, inte byggd än)", "En riktning, planerad och inte byggd än: att exportera ontologin och dataprodukten i öppna format, varje fil med regeln bakom varje nyckel och koppling och de rader som räknades."),
+            "vision": ("Vision: Från rapport till kvitto", "Du ber om en rapport, kollar en provkörning och säger ja. Bygget jämförs med provkörningen: ditt kvitto."),
+            "why": ("Varför: Där rapporter blir fel", "Ofta i kopplingarna mellan tabeller. Varje förslag visar sin regel, och en människa bestämmer."),
+            "open": ("Öppen: Inte bunden till en plattform (planerad, inte byggd än)", "En riktning, planerad och inte byggd än: export av ontologin och dataprodukten i öppna format, med regeln bakom varje nyckel och koppling och de räknade raderna."),
             "pill": "Riktning · planerad, inte byggd än",
-            "note": "Rösten är AI-genererad. Microsoft Fabric-ikoner används oförändrade i utbildningssyfte; Krusgraph är oberoende av Microsoft. Alpha AB är påhittat och datan i filmerna är syntetisk."},
+            "note": "Rösten är AI-genererad. Microsoft Fabric-ikoner används oförändrade i utbildningssyfte; Krusgraph är oberoende av Microsoft. Alpha AB och dess kunder är påhittade exempel, och datan i filmerna är syntetisk."},
 }
 OPEN_WORDS = {"/de": ("geplant", "noch nicht gebaut"), "/ch": ("geplant", "noch nicht gebaut"),
               "/dk": ("planlagt", "ikke bygget endnu"), "/sv": ("planerad", "inte byggd än")}

@@ -77,13 +77,13 @@ def test_turns_one_and_two_are_what_the_engine_answers_on_the_shop_data(client, 
     box = _box(client)
     answers = re.findall(r'<div class="session-answer">(.*?)</div>', box, re.S)
     assert answers[0].startswith('<p class="session-tool">plan_backend</p><p>' + head + ". <code>order_items</code> → <code>orders</code> on <code>order_id</code> "
-                                 '<span class="session-rule">R1</span>; key <code>order_id, line_no</code> <span class="session-rule">K5</span>. No key: <code>audit_log</code>.')
-    assert checks["summary"] + " <code>order_items</code> → <code>orders</code>: holds for all 134 rows with a value." in answers[1]
+                                 '<span class="session-rule">R1</span>.</p>')                      # HC1: one line
+    assert "<p>" + checks["summary"] + "</p>" in answers[1]                               # HC1: the engine's sentence, nothing after it
     head_text = re.search(r'<p class="session-head">(.*?)</p>', box).group(1)
     assert head_text == "A replay of Krusgraph's answers" and "Claude" not in head_text
     cap = re.search(r"<figcaption[^>]*>(.*?)</figcaption>", box, re.S).group(1)
-    assert cap.startswith("Answers shortened from Krusgraph's checks on synthetic shop data.")
-    assert "Questions 1 and 2: plan_backend and validate_plan run read only on that data (8 November 2026)." in cap
+    assert cap.startswith("Shortened answers on synthetic shop data.")                       # HC1: the caption, shorter
+    assert "Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026)." in cap
     # turns 3 and 4 keep the runs in Claude that created the items, with their dates
     assert "Questions 3 and 4: real runs in Claude" in cap and "ontology (28 October 2026)" in cap and "semantic model (29 October 2026)" in cap
     assert cap.count("2026") == 3

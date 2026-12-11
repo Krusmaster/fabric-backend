@@ -1470,14 +1470,14 @@ def before_after_html() -> str:
     return f"""<section class="wrap before-after" id="example" aria-labelledby="example-h">
   <div class="card">
     <div class="ba-head"><div><p class="eyebrow">Before and after, on sample data</p>
-    <h2 id="example-h">Why is the order total twice what finance says?</h2>
-    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Join the order to its lines and sum the order amount, and every line repeats it.</p></div>
+    <h2 id="example-h">The order total, doubled</h2>
+    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Joined to its lines, the amount repeats on each.</p></div>
     <span class="ba-figure" aria-hidden="true"><span data-mascot="thinker" data-pose="look" data-label=""></span></span></div>
     <dl class="ba">
-      <div class="ba-before"><dt>Before: summed over the joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
-      <div class="ba-after"><dt>After: once per order, as the plan says</dt><dd>{n(amount)}</dd></div>
+      <div class="ba-before"><dt>Before: summed over joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
+      <div class="ba-after"><dt>After: once per order</dt><dd>{n(amount)}</dd></div>
     </dl>
-    <p class="muted tiny"><code>validate_plan</code> points out the order amount as a header amount and counts the lines per order: order amount and line amount are different levels. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
+    <p class="muted tiny"><code>validate_plan</code> flags the order amount as a header amount and counts lines per order. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
     <p class="ba-more"><a href="{BLOG_TOTALS}">Read the full walkthrough →</a></p>
   </div>
 </section>"""
@@ -1855,6 +1855,12 @@ def chat_plan_html() -> str:
             + demo_plan_json().replace("<", "\\u003c").replace("{{", "\\u007b\\u007b") + "</script>")
 
 
+# HC1: the home page's line over the diagram (decision MP-1, 10 December 2026). Six: silver and gold notebooks, a
+# pipeline, a semantic model, a report and an ontology, each created live (README.md); two experimental: a data agent
+# and a new API for GraphQL. The diagram under it keeps every item's own label.
+HOME_DIAGRAM_INTRO = "One plan. Six kinds of Fabric items built from it, and two more as experimental."
+
+
 def _home_vars() -> dict[str, str]:
     """The start page's server-rendered parts: the film, the before/after example and the four-products diagram."""
     # n196: the before/after chip, "Which Krusgraph should I use?" and "What Krusgraph reads" left the home page
@@ -1862,7 +1868,7 @@ def _home_vars() -> dict[str, str]:
     # four-products diagram (HOME_OFFERING) says. hub_html stays for anyone who needs it.
     return {"HOME_BEFORE_AFTER": before_after_html(),
             "HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
-            "HOME_OFFERING": _offering().diagram_html(),                         # n177
+            "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
 
 
