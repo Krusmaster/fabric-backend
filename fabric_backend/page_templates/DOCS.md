@@ -1157,22 +1157,24 @@ in Germany and other countries.*
 ### Ask from Copilot
 
 **Built a semantic model, an ontology or a data agent with {{PRODUCT}}, and want to ask it from Microsoft's Copilot?**
-Microsoft documents a different route for each. Pick the one for what you have.
+Microsoft documents a different route for each. They are listed with the fewest steps for you first.
 
-After a Create that succeeded, and in `verify_build`, {{PRODUCT}} gives the one thing each route needs, under
-**Hand-over**: the semantic model's link, the ontology's workspace id, ontology id and MCP URL, or the data agent's
-publish step. A line appears only for an item that was built.
+After a Create that succeeded, and in `verify_build`, {{PRODUCT}} gives what each route needs, under **Hand-over**: the
+semantic model's link, the text for a named agent and an app package for your admin, the ontology's workspace id,
+ontology id and MCP URL, or the data agent's page and its publish step. A line appears only for an item that was built.
 
 **Not tried by us.** Each route below is Microsoft's and follows Microsoft Learn, read on 11 December 2026, with the
 date each page gives. We have not tried any of them end to end with an item {{PRODUCT}} built. Each route's status is
 Microsoft's, as Learn states it, and says nothing about {{PRODUCT}}.
 
-| You have | Where you ask | Microsoft's status | By us |
-| --- | --- | --- | --- |
-| A semantic model | Microsoft 365 Copilot Chat, with the model's link | GA | Not tried by us |
-| An ontology | An MCP client, with the ontology's MCP URL | Preview | Not tried by us |
-| A data agent | Microsoft 365 Copilot, once published to the Agent Store | The data agent: GA | Not tried by us |
-| An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | Not tried by us |
+| You have | Where you ask | Your steps after the Create | Microsoft's status | By us |
+| --- | --- | --- | --- | --- |
+| A semantic model | Microsoft 365 Copilot Chat, with the model's link | Paste the link | GA | Not tried by us |
+| A semantic model | A named agent in Microsoft 365 Copilot (Fabric capability) | Paste the text into Agent Builder, or your admin uploads the package | GA | Not tried by us |
+| A data agent | Microsoft 365 Copilot, once published to the Agent Store | One publish step in Fabric | The data agent: GA | Not tried by us |
+| An ontology | The data agent above, with the ontology as another data source | None more: `create_data_agent` adds it | Preview | Not tried by us |
+| An ontology | An MCP client, with the ontology's MCP URL | Set up the client | Preview | Not tried by us |
+| An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | See its page | Not tried by us |
 
 #### You have a semantic model
 
@@ -1192,27 +1194,44 @@ open it, or paste it into Copilot Chat.
 Source: [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview)
 (15 September 2026).
 
-#### You have an ontology
+#### You want a named agent for the semantic model
 
-Learn: "Fabric data agents and ontologies can't answer questions in Copilot Chat without an explicitly published
-Microsoft 365 agent." Two routes are documented:
+Learn: "The **Fabric** capability in Microsoft 365 Agent Builder connects a declarative agent to Fabric IQ. After you
+enable the capability, the agent can answer natural-language questions by using Power BI reports and semantic models
+that the user can access." The Hand-over line for a semantic model carries two ways to such an agent, under
+`copilot_agent`:
 
-- **The ontology's MCP server.** An MCP client, such as Visual Studio Code in agent mode, asks the ontology through its
-  MCP URL. The Hand-over line gives the workspace id, the ontology id and the URL. **Microsoft's status: preview.** It
-  needs an F2 or higher capacity, Service Principal is not supported, and Learn says the URL can change. The details
-  are in [Fabric IQ: ask the ontology over MCP](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology#ask-the-ontology-over-mcp).
-- **A data agent with the ontology as its data source**, published to the Agent Store (the next route). Learn lists an
-  ontology among a data agent's data sources. A data agent that `create_data_agent` builds reads the tables, not the
-  ontology item, so this one is set up in Fabric.
+- **Agent Builder, for yourself or a few people.** The line gives the agent's name, description, instructions and three
+  suggested prompts, all naming the model. In Microsoft 365 Copilot: select **New agent**, then **Skip**; paste the
+  name, description and instructions; under **Work content**, turn on **Fabric** (some tenants show it as **Power
+  BI**); add the suggested prompts; select **Create**, and **Share** if you like. No admin is needed for this.
+- **An app package, for your organization.** The line gives the files of an app package, `manifest.json`,
+  `declarativeAgent.json` (declarative agent schema 1.9, with the capability `{"name": "Fabric"}`), `color.png` and
+  `outline.png`, and the same four as one ZIP file. Your admin uploads it: in the Microsoft 365 admin center,
+  **Agents** → **All agents** → **Add agent**, choose the ZIP file, choose who can install it and, if they want, who
+  gets it preinstalled, then **Finish deployment**. {{PRODUCT}} never uploads or publishes it. The package names
+  {{PRODUCT}} as its developer; your admin can change that in `manifest.json` before the upload.
 
-**Not tried by us.**
+- **Microsoft's status: GA**, as Learn states it for the Fabric capability in Agent Builder.
+- **What you need**, as Learn lists it: a Microsoft 365 Copilot Premium licence for whoever builds and uses the agent,
+  access to the model in Power BI, and the admin setting **Fabric data available in M365 Copilot**. Outside the United
+  States and the European Union, a Fabric administrator also allows Azure OpenAI processing outside the capacity's
+  region.
+- **What it does not do.** Learn documents no way to limit the capability to one model; the instructions name the
+  model and ask the agent to prefer it. The capability reads and answers; it changes no Power BI content.
+- **Not tried by us.**
+
+Sources: [Use Fabric IQ in Microsoft 365 Agent Builder](https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview)
+(3 December 2026), [Declarative agent schema 1.9 for Microsoft 365 Copilot](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9)
+(30 November 2026) and [Agent Registry in Microsoft 365 admin center](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent)
+(10 December 2026).
 
 #### You have a data agent
 
 Learn: "As part of the publish process, you can also make the agent available to the Agent Store in Microsoft Copilot
 by selecting **Publish to Agent Store**." In Microsoft 365 Copilot you then chat with the agent, or type **@** and choose
-it. The Hand-over line gives the step: in Fabric, open the agent, select **Publish**, tick **Publish to Agent Store**
-and select **Publish**. {{PRODUCT}} cannot do this step: Microsoft documents no API for it.
+it. The Hand-over line gives the agent's page in Fabric and the step: open the agent, select **Publish**, tick
+**Publish to Agent Store** and select **Publish**. {{PRODUCT}} cannot do this step: Microsoft documents no API for it.
 
 - **Microsoft's status: the data agent is GA** (Learn, Fabric data agent creation). Learn's page on Microsoft Copilot
   marks no preview.
@@ -1228,6 +1247,26 @@ Sources: [Consume a data agent from Microsoft Copilot](https://learn.microsoft.c
 (26 October 2026) and [Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
 (11 May 2026).
 
+#### You have an ontology
+
+Learn: "Fabric data agents and ontologies can't answer questions in Copilot Chat without an explicitly published
+Microsoft 365 agent." Two routes are documented:
+
+- **A data agent with the ontology as a data source**, then published to the Agent Store (the route above). Give
+  `create_data_agent` the ontology's name, `ontology="shop_ontology"`, and it adds the ontology as another data source
+  beside the tables. The dry run says whether the ontology was found and whether {{PRODUCT}} built it from the same
+  source and schema; without the ontology, the Create changes nothing. Learn: the ontology "provides semantic
+  meaning but isn't the query execution endpoint." Microsoft's API takes no example
+  queries for an ontology, so it gets none; Learn recommends the agent's preview runtime. **Microsoft's status:
+  preview.** Source: [Use Ontology as context in Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources)
+  (10 December 2026).
+- **The ontology's MCP server.** An MCP client, such as Visual Studio Code in agent mode, asks the ontology through its
+  MCP URL. The Hand-over line gives the workspace id, the ontology id and the URL. **Microsoft's status: preview.** It
+  needs an F2 or higher capacity, Service Principal is not supported, and Learn says the URL can change. The details
+  are in [Fabric IQ: ask the ontology over MCP](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology#ask-the-ontology-over-mcp).
+
+**Not tried by us.**
+
 #### You build your own agent in Copilot Studio
 
 An agent you build in Microsoft Copilot Studio can call {{PRODUCT}} itself as an MCP server, and you can publish it to
@@ -1239,9 +1278,13 @@ Teams and Microsoft 365 Copilot. The steps, as Microsoft documents them, are in
 
 Microsoft Learn, read on 11 December 2026, with the date each page gives:
 [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview) (15 September 2026),
-[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server) (6 November 2026),
-[Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot) (26 October 2026) and
-[Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) (11 May 2026).
+[Use Fabric IQ in Microsoft 365 Agent Builder](https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview) (3 December 2026),
+[Declarative agent schema 1.9 for Microsoft 365 Copilot](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9) (30 November 2026),
+[Agent Registry in Microsoft 365 admin center](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent) (10 December 2026),
+[Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot) (26 October 2026),
+[Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) (11 May 2026),
+[Use Ontology as context in Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources) (10 December 2026) and
+[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server) (6 November 2026).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft. Microsoft, Microsoft 365
 Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power BI, Visual Studio Code and Fabric IQ are trademarks
@@ -2775,8 +2818,10 @@ or more keys and one or more links have passed the check
 #### The ontology and the data agent
 
 Microsoft documents that Fabric IQ's ontology agent and data agents can use an ontology as context; `create_ontology`
-names that as a step after creation. A data agent that `create_data_agent` builds is not connected to the ontology
-item. Its instructions use the same business names for the tables as the ontology draft, and the same checked joins
+names that as a step after creation. A data agent that `create_data_agent` builds reads the tables; with
+`ontology="<the ontology's name>"` it also gets the ontology item as another data source (a Fabric preview; see
+[Ask from Copilot](/docs/get-started/ask-from-copilot)). Not tried by us. Its instructions use the same business names
+for the tables as the ontology draft, and the same checked joins
 ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)).
 
 #### Ask the ontology over MCP
@@ -3705,7 +3750,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
 | `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is validated against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run` |
 | `create_views` | {{status}} | {{changes}} | `CREATE OR ALTER VIEW` in a schema of its own (default `krusgraph`, created if missing) on the source's SQL analytics endpoint or warehouse: one wide view per fact table with its dimensions, one per header table (`vw_orders`: each order with its customer and, once `orders.ship_to_id` is confirmed, its ship-to address), one per hard-to-read relationship; `dry_run=true` returns the SQL; needs the SQL right to create objects (Contributor) | `workspace`, `source`, `schema`, `views_schema`, `keys`, `confirmed`, `dry_run` |
-| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `dry_run` |
+| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; `ontology=` adds an ontology of the workspace as another data source (a Fabric preview; not tried by us); needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `ontology`, `dry_run` |
 | `create_ontology` | {{status}} | {{changes}} | creates a Fabric IQ ontology (preview) item from the plan or updates the one of that name in place: entity types with keys and properties, relationship types and Direct Lake-style bindings in the item's generation-2 definition; `dry_run=true` (default) returns the parts and the REST call only; needs `Item.ReadWrite.All` and Contributor on the workspace (`POST /workspaces/{id}/ontologies`, `updateDefinition`; fabric-rest-api-specs read 26 October 2026) | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
 | `app_starter` | {{status}} | {{changes}} | from an existing API's definition: a Lovable prompt with the data model and main views, a connection description, five GraphQL queries walking the relationships, the portal checklist, and the backend an app needs so that no secret reaches the browser: a Supabase edge function (service principal, client credentials, secrets as Supabase secrets), the frontend helper, and the per-user alternative | `workspace`, `api` |
 | `app_readiness` | {{status}} | {{changes}} | what an app still needs on an existing API: types without a key, types in no relationship, write access (from the definition), whether introspection is on (one introspection query to the endpoint), and "unknown" with the portal path for what the Fabric API cannot read (permissions, the tenant setting for service principals); a next step per item | `workspace`, `api` |

@@ -183,6 +183,9 @@ PipelineSchedule = Annotated[dict | None, _d(
 ConfirmJobs = Annotated[str, _d(
     'The code the dry run gives in jobs.confirm, passed back only after the person has seen what runs and when and said '
     'yes. Required with dry_run=false when run_once or schedule is set; nothing runs or is scheduled without it.')]
+AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
+                                  'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
+                                  'Example: "shop_ontology".')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]

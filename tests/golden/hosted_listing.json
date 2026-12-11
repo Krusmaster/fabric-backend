@@ -936,6 +936,12 @@
       "title": "Name",
       "type": "string"
      },
+     "ontology": {
+      "default": "",
+      "description": "An ontology item of the workspace, name or id, to add as another data source of the agent (an ontology as a data agent source is a Fabric preview). Default \"\": none. Example: \"shop_ontology\".",
+      "title": "Ontology",
+      "type": "string"
+     },
      "pipeline": {
       "default": "",
       "description": "Pipeline whose schemas to use. Default \"\": this source's Krusgraph pipeline.",

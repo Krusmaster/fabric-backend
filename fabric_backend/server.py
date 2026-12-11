@@ -4234,7 +4234,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
                       validate: _p.Validate = False, dry_run: _p.DryRun = True, test_questions: _p.AgentTests = False,
                       layer: _p.AgentLayer = "source", silver_schema: _p.ReadSilverSchema = "", gold_schema: _p.ReadGoldSchema = "",
                       pipeline: _p.LayerPipeline = "", requirements: _p.AgentRequirements = None,
-                      target_lakehouse: _p.TargetLakehouse = "", gold_lakehouse: _p.GoldLakehouse = "", ctx: Context = None) -> str:
+                      target_lakehouse: _p.TargetLakehouse = "", gold_lakehouse: _p.GoldLakehouse = "",
+                      ontology: _p.AgentOntology = "", ctx: Context = None) -> str:
     """Creates a Fabric data agent over the source, with the plan as its instructions (business names, the joins that
     are safe and those that are not, header amounts not to sum over lines), the plan's tables selected and 3–5 example
     question/T-SQL pairs over safe joins, or updates the agent of that name in place. Krusgraph checks the joins once,
@@ -4299,6 +4300,16 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
            "note": "Unit-tested with the REST calls mocked. " + _tool_status.answer_note("create_data_agent") + " Without the permission the create "
                    "answers kind=consent naming it, see docs/SCOPES.md. The portal shows the agent's data source, "
                    "selected tables and example queries under its staging configuration; publish makes them live."}
+    onto = _agent_ontology(ontology, _out_ws(info["workspace_id"]), ctx, source, schema, info) if (ontology or "").strip() else None
+    if onto:                                                          # OC13: the ontology as another data source
+        out["ontology"] = {k: v for k, v in onto.items() if k != "datasource"}
+        if onto.get("found"):
+            spec["ontology_source"] = onto["datasource"]
+            out["rest"] = list(out["rest"]) + ["POST …/staging/datasources {type: FabricItem, itemReference: the ontology} "
+                                               "(once; reused if it exists); no examples or topics on it"]
+        elif not dry_run:
+            return json.dumps({**out, "error": onto["words"], "kind": "not_found",
+                               "hint": "Run create_ontology from the same plan first, or leave ontology out. Nothing was changed."}, indent=2)
     if traced is not None:
         out["requirements"] = {"counts": traced["counts"], "added": [x["requirement"] for x in
                                traced["feeds"]["create_data_agent"]["example_queries"]] if layer == "source" else [],
@@ -4335,6 +4346,32 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         from .mcp_apps_build import item_url as _item_url
         result["url"] = _item_url(_out_ws(info["workspace_id"]), "DataAgent", result["id"])
     return _finish_create(out, result, "Item.ReadWrite.All (or DataAgent.ReadWrite.All)", f"creating the data agent {name!r}")
+
+
+def _agent_ontology(want: str, ws: str, ctx, source: str, schema: str, info: dict) -> dict:
+    """OC13: the ontology create_data_agent adds as another data source, found by name or id among the workspace's items
+    (a read; nothing is written). {found, name, id, from_this_plan, datasource, words, status, source}; found false
+    with the reason when there is no such ontology or the items could not be read."""
+    w = want.strip().lower()
+    doc = dict(_data_agent.ONTOLOGY_DOC)
+    try:
+        items = _list_items(ws, _headers(ctx))
+    except Exception as e:                                                 # noqa: BLE001 - the dry run still answers
+        return {"found": False, "name": want, "words": f"The workspace's items could not be read ({type(e).__name__}), so "
+                f"the ontology {want!r} was not found.", "source": doc}
+    hit = next((i for i in items if i.get("type") == "Ontology"
+                and w in (str(i.get("displayName") or "").lower(), str(i.get("id") or "").lower())), None)
+    if not hit:
+        return {"found": False, "name": want, "words": f"No ontology named {want!r} in this workspace. Run create_ontology "
+                "from the same plan first, or leave ontology out.", "source": doc}
+    mine = hit.get("displayName") in (_after_create.built_from_plan(items, source, schema, info.get("item_name")).get("ontology") or [])
+    name = hit.get("displayName") or hit["id"]
+    return {"found": True, "name": name, "id": hit["id"], "from_this_plan": mine,
+            "datasource": _data_agent.ontology_source({"id": hit["id"], "workspaceId": ws}),
+            "words": (f"Adds the ontology {name} as another data source of the agent"
+                      + ("" if mine else ", although Krusgraph did not build it from this source and schema")
+                      + ". It gets no examples and no topics: Microsoft's API takes no examples for an ontology."),
+            "status": _data_agent.ONTOLOGY_STATUS, "source": doc}
 
 
 # ------------------------------------------------------------------ notebooks ----------------
