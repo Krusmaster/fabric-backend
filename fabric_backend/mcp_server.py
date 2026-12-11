@@ -290,9 +290,9 @@ def list_tables(schema: str = "dbo", tables: list[str] | None = None, detail: st
 @safe
 def plan_backend(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
                  confirmed: list[dict] | None = None, tables: list[str] | None = None, detail: str = "auto") -> str:
-    """Infer keys and relationships without deploying. Returns summary, keys and relationships with the rule that
-    produced each, ambiguous columns to confirm, names read through the synonym table, suggested composite keys and a
-    Mermaid ER diagram. `tables` narrows the answer to names or patterns; `detail` is "auto" (full up to 60 tables,
+    """Infer primary keys and relationships (foreign keys) without deploying. Returns summary, keys and relationships
+    with the rule that produced each, ambiguous columns to confirm, names read through the synonym table, suggested
+    composite keys and a Mermaid ER diagram. `tables` narrows the answer to names or patterns; `detail` is "auto" (full up to 60 tables,
     then one line per key and relationship), "full" or "summary"."""
     p = _plan(schema, keys=keys, confirmed=confirmed)
     keep = _compact.match_tables(p.schema, tables)

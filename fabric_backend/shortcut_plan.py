@@ -1,9 +1,10 @@
-"""MLB1 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; Gustav's decision of 1 December 2026): several lakehouses in
-one Model item, the dry run only.
+"""MLB1 and MLB2 (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md, round MLB; the founder's decisions of 1 and 10 December 2026):
+several lakehouses in one Model item.
 
 The sources become schemas of one schema-enabled *product lakehouse* through schema shortcuts; after that the plan is
-round MLA's over the product's schemas. This module answers what Create would do, and creates nothing: round MLB2
-creates the shortcuts.
+round MLA's over the product's schemas. `plan` answers what Create would do and creates nothing (MLB1);
+`workload_api.run_shortcuts_create` creates the shortcuts with the dry run's confirm code (MLB2), with `create_body`,
+`create_url` and `confirm_code` from here.
 
 The rules, each from Microsoft Learn (the plan page cites the pages and their dates):
 
@@ -18,14 +19,16 @@ The rules, each from Microsoft Learn (the plan page cites the pages and their da
   aside), or a name the product already uses for something else, is a clash: named, never renamed or overwritten.
 - A shortcut already in the product with the same target is reused under its own name; nothing is made twice.
 - "A single OneLake path supports up to 10 shortcuts": at most 10 in the product's `Tables`, those there included.
-- Create would send conflict policy `Abort` and needs the delegated permission `OneLake.ReadWrite.All`, which the
-  workload app does not have yet; nothing is deleted; Fabric may take up to a minute to show new shortcuts; Direct Lake on
+- Create sends conflict policy `Abort` and needs the delegated permission `OneLake.ReadWrite.All` (an administrator
+  adds it to the workload app; without it Create answers kind consent and the dry run still works); nothing is deleted; Fabric may take up to a minute to show new shortcuts; Direct Lake on
   SQL reads them as the model's owner.
 
 `plan` is pure (tests call it with dicts); `workload_api.run_shortcuts_plan` reads Fabric with GETs only and calls it.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 
 MAX_SHORTCUTS = 10                                  # Learn: "A single OneLake path supports up to 10 shortcuts"
@@ -37,12 +40,13 @@ _LAKEHOUSE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,122}$")
 
 # The editor shows these lines as they are; each at most 25 words (PRINCIPLES.md).
 LINES = {
-    "dry_run": "Dry run: nothing is created or changed in Fabric. Creating the shortcuts comes in a later version.",
-    "scope": f"Creating them needs the delegated permission {SCOPE}, which the Krusgraph workload app does not have yet.",
+    "dry_run": "Dry run: nothing is created or changed in Fabric. Create the shortcuts makes them, only after you confirm.",
+    "scope": f"Creating them needs the delegated permission {SCOPE}, which your sign-in does not carry; an administrator adds it.",
     "policy": f"Conflict policy {CONFLICT_POLICY}: a name already taken stops that shortcut. Nothing is overwritten and nothing is deleted.",
     "wait": "New shortcuts can take up to a minute to appear in Fabric before Krusgraph can read them.",
     "identity": "A Direct Lake semantic model reads the shortcuts as the model's owner, not as each person viewing it.",
     "no_plan": "Keys and links are found once the shortcuts exist: then one connection reads every schema. Lakehouses apart cannot share one plan.",
+    "new_name_taken": "An item of that name is already in the workspace and is not a lakehouse with schemas. Choose a lakehouse instead.",
     "source_flat": "No schemas: Fabric documents no schema shortcut from a lakehouse without schemas. Choose one with schemas.",
     "product_flat": "Fabric cannot add schemas to this lakehouse. Choose another or a new one.",
     "not_lakehouse": "Only a lakehouse can be added: schema shortcuts point at lakehouse schemas.",
@@ -62,6 +66,28 @@ def new_product_name(item_name: str | None) -> str:
     if not base[0].isalpha():
         base = "lh_" + base
     return f"{base[:114]}_product"
+
+
+def create_url(fabric: str, workspace_id: str, item_id: str) -> str:
+    """OneLake Shortcuts - Create Shortcut, always with conflict policy Abort (never overwrite, never a new name)."""
+    return f"{fabric}/v1/workspaces/{workspace_id}/items/{item_id}/shortcuts?shortcutConflictPolicy={CONFLICT_POLICY}"
+
+
+def create_body(entry: dict) -> dict:
+    """The body of one shortcut's POST: {path, name, target: {oneLake: {workspaceId, itemId, path}}}, nothing else."""
+    t = entry["target"]["oneLake"]
+    return {"path": PATH, "name": entry["name"],
+            "target": {"oneLake": {"workspaceId": t["workspaceId"], "itemId": t["itemId"], "path": t["path"]}}}
+
+
+def confirm_code(answer: dict) -> str:
+    """MLB2: what the dry run hands the editor and Create must send back: the shortcuts are made only for the product and
+    the bodies that dry run showed."""
+    p = answer.get("product") or {}
+    raw = json.dumps([str(p.get("workspace_id") or "").lower(), str(p.get("item_id") or "").lower(), p.get("name"),
+                      bool(p.get("create")), [create_body(e) for e in answer.get("shortcuts") or [] if e.get("state") == "create"],
+                      answer.get("schema")], sort_keys=True)
+    return "sc-" + hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
 def _target(ws: str, item: str, schema: str) -> dict:
@@ -143,16 +169,21 @@ def plan(sources: list[dict], product: dict | None, item_name: str | None = None
     new = [e for e in proposed if e["state"] == "create"]
     too_many = len(existing) + len(new) > MAX_SHORTCUTS
     granted = scopes is not None and SCOPE in scopes
-    off = ["Creating shortcuts comes in a later version."]
-    if not granted:
-        off.append(f"The workload app lacks {SCOPE}.")
+    missing = scopes is not None and SCOPE not in scopes            # None: unknown; Fabric's own answer decides
+    off = []
+    if missing:
+        off.append(f"Your sign-in lacks {SCOPE}.")
     if clashes:
         off.append("A name clashes.")
     if too_many:
         off.append(LINES["too_many"])
     if product.get("refused") or product.get("error"):
         off.append(product.get("refused") or product.get("error"))
-    return {
+    if refused:
+        off.append("A lakehouse cannot be added; remove it or untick it.")
+    if not [e for e in proposed if not e.get("clash")]:
+        off.append(LINES["no_schema"])
+    answer = {
         "shortcuts": proposed,
         "refused": refused,
         "clashes": clashes,
@@ -162,11 +193,13 @@ def plan(sources: list[dict], product: dict | None, item_name: str | None = None
         "scope": {"needs": SCOPE, "granted": granted},
         "conflict_policy": CONFLICT_POLICY,
         "deletes": 0,
-        "create": {"ready": False, "why": off},
+        "create": {"ready": not off, "why": off},
         "plan": {"possible": False, "why": LINES["no_plan"]},
-        "lines": lines(proposed, refused, product, granted, too_many),
+        "lines": lines(proposed, refused, product, not missing, too_many),
         "dry_run": True,
     }
+    answer["confirm"] = confirm_code(answer) if not off else None    # Create is offered only when it can go ahead
+    return answer
 
 
 def lines(proposed: list[dict], refused: list[dict], product: dict, granted: bool, too_many: bool) -> list[dict]:

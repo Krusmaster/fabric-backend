@@ -50,6 +50,7 @@ from . import combine as _combine  # SM7: several sources in one data product, m
 from . import domains as _domains
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
+from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import billing as _billing
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
@@ -570,8 +571,26 @@ def _instrumented(fn, name: str):
                 _usage_metrics.counts.tool_call(name, outcome, (who or {}).get("tid"), (who or {}).get("oid"))
         except Exception:  # noqa: BLE001 — counting must never break a call
             pass
+        if refusal is None and _activity.enabled():        # RT1: the day of a check or a Create, per tenant (activity.py)
+            try:
+                kind = _activity.tool_kind(name, dry_run, _usage.outcome_of(text))
+                if kind:
+                    _activity.note(_activity_tenant(who), kind)
+            except Exception:  # noqa: BLE001 — recording must never break a call
+                pass
         return text
     return wrapper
+
+
+def _activity_tenant(who) -> str | None:
+    """RT1: whose day a tool call is: the tenant of the MCP sign-in; inside the /app page's call (AP1) the session's
+    tenant. The Fabric workload's own calls carry no `who` and are recorded by their route (workload_api), not here."""
+    if who and who.get("tid"):
+        return who["tid"]
+    w = _WORKLOAD_TOKENS.get()
+    if w is not None and isinstance(getattr(w, "who", None), str) and w.who:
+        return getattr(w, "tenant", None)
+    return None
 
 
 # SC2: a card's button runs a tool through the host (tools/call); Claude does not see that answer, and the cards may not
@@ -927,7 +946,11 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
         kept = _flow_state.record(_flow_who(ctx), workspace, source, schema, None, plan.get("decisions"),
                                   plan.get("confirmed"), False)
         plan["decisions"], plan["confirmed"] = kept["decisions"], kept["confirmed"]
+    saved = _start_saved(workspace, source, schema, step, plan, bool(sample), ctx)     # CS1: the saved plan, on Check
+    if saved and saved.get("carried") and not plan.get("keys") and not plan.get("confirmed"):
+        plan["keys"], plan["confirmed"] = saved["carried"].get("keys") or None, saved["carried"].get("confirmed") or None
     review = _start_review(workspace, source, schema, step, plan, bool(sample), ctx)
+    since = _start_since(saved, review, workspace, ctx)
     combined = _start_combine(workspace, source, schema, step, plan, bool(sample), ctx)
     taken, taken_error = _start_taken(workspace, source, schema, step, bool(sample), ctx)
     out = _start_flow.guide(workspace=workspace, source=source, schema=schema, step=step,
@@ -936,9 +959,70 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
                             sample=sample, options=options, review=review, picked=picked, suggested=suggested,
                             targets=_start_targets(workspace, source, schema, step, bool(sample), ctx),
                             combine=combined, taken=taken, taken_error=taken_error,
-                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx))
+                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx), since=since)
     out["seq"] = kept.get("seq") or 0
     return json.dumps(out, indent=2)
+
+
+def _start_saved(workspace: str, source: str, schema: str, step: str, plan: dict, sample: bool, ctx) -> dict | None:
+    """CS1: on Check, the plan this source was saved with: review_plan's file when the user passes it as plan.previous
+    (the file they keep in their repository), else the drift monitor's latest snapshot in krusgraph.plans on the
+    source lakehouse, read through its SQL analytics endpoint as the user. None elsewhere and on the sample;
+    {previous, origin, saved_at, carried} when found; {none} when there is none; {error, origin} when it cannot be read."""
+    from . import review as _review, since_last as _since
+    c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
+         "schema": (schema or "").strip() or None}
+    if sample or not all(c.values()) or _start_flow.current((step or "").strip().lower() or None, c) != "check":
+        return None
+    given = plan.get("previous")
+    if given is not None:
+        try:
+            prev = _review.read(given)
+        except _review.ReviewFileError as e:
+            return {"error": f"the review file passed as previous cannot be read ({e})", "origin": "review_file"}
+        return {"previous": prev, "origin": "review_file", "saved_at": _since.saved_at(prev),
+                "carried": _review.carried_arguments(prev)}
+    if _multi_schema.SEP in c["schema"]:
+        return {"none": "A plan over several schemas has no saved plan in krusgraph.plans; pass review_plan's file as "
+                        "plan.previous to compare with it."}
+    try:
+        headers = _headers(ctx)
+        item = _resolve_source(_workspace_id(c["workspace"], headers), c["source"], headers)
+        if item.get("type", "Lakehouse") != "Lakehouse":
+            return {"none": _since.NO_SAVED}
+        execute = _execute_factory(item, auth.sql(ctx))
+        try:
+            got = _since.read_saved(execute, bool(item.get("schemas_enabled", True)), f"{item.get('id')}/{c['schema']}")
+        finally:
+            getattr(execute, "close", lambda: None)()
+    except Exception as e:                                       # noqa: BLE001 - said in the block, never guessed
+        return {"error": "the drift monitor's saved plan (krusgraph.plans) could not be read ("
+                         + (str(e) or type(e).__name__).splitlines()[0][:160] + ")", "origin": "plans_table"}
+    if not got:
+        return {"none": _since.NO_SAVED}
+    return {"previous": _since.from_snapshot(got, {"source": c["source"]}), "origin": "plans_table", "saved_at": got.get("saved_at")}
+
+
+def _start_since(saved: dict | None, review: dict | None, workspace: str, ctx) -> dict | None:
+    """CS1: since_last.compare of the saved plan with Check's review (counted against the rows just now); with the
+    workspace's item names when something changed, for the dry run of the update."""
+    from . import since_last as _since
+    if saved is None:
+        return None
+    if saved.get("error"):
+        return _since.not_compared(saved["error"], saved.get("origin"))
+    if saved.get("none"):
+        return _since.no_saved_plan(saved["none"])
+    if not isinstance(review, dict) or not isinstance(review.get("items"), list):
+        return _since.not_compared("today's plan could not be read" + (f" ({review['error']})" if isinstance(review, dict)
+                                                                       and review.get("error") else ""), saved.get("origin"))
+    out = _since.compare(saved["previous"], review, origin=saved["origin"], saved_at=saved.get("saved_at"), counted=True)
+    if out.get("changed"):
+        try:
+            out["taken"] = list(_item_names(workspace, ctx))
+        except Exception as e:                                   # noqa: BLE001 - said on the card; no update offered
+            out["taken_error"] = (str(e) or type(e).__name__).splitlines()[0][:200]
+    return out
 
 
 def _start_taken(workspace: str, source: str, schema: str, step: str, sample: bool, ctx) -> tuple[list | None, str | None]:
@@ -1458,14 +1542,13 @@ def _with_schemas(text: str, schemas: list[dict] | None) -> str:
 def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSchema = None, keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None, ctx: Context = None) -> str:
-    """Infers primary keys and relationships for a schema's tables and proposes them as a plan. Requires workspace and
-    source. Returns JSON: summary, keys and relationships each with the rule behind it (K0–K5, R0–R5), ambiguous
-    columns, keyless tables, suggested composite keys and a Mermaid ER diagram. Rule R5 counts code and role columns
-    the names left unlinked against the rows (read-only counting queries, at most 20, over the first 200 distinct values
-    of a column); candidates it could not confirm are listed as proposed. Changes nothing in Fabric. validate_plan
-    checks it against the rows; create_backend builds the API. Without schema, a source with several schemas
-    gets {choose_schema, schemas: [{schema, tables}], summary, hint} and nothing is planned.
-    Errors: {error, kind, hint}."""
+    """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
+    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each
+    with its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid
+    ER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);
+    unconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend
+    builds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is
+    planned. Errors: {error, kind, hint}."""
     chosen = None
     if not (schema or "").strip():                                    # n169: the call named no schema
         schemas = _candidate_schemas(_source_schemas(workspace, source, ctx))   # n227: never krusgraph_quarantine
@@ -1477,7 +1560,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     p, item, _ = _plan(workspace, source, schema, keys, confirmed, ctx, rows=True, **({"csn_path": csn_path} if csn_path else {}))
     schema = p.schema.schema                                   # n175: the name the metadata returns
     from . import landing as _landing
-    landed = _landing.for_plan(p, (item or {}).get("type"))   # AM1 (I-41): what landed the tables, a hint only
+    landed = _landing.for_plan(p, (item or {}).get("type"))   # AM1 (I-41): what landed the tables, a hint (DV1: applied for Link to Fabric)
     from . import csn_onelake as _csn_onelake
     csn_digest = _csn_onelake.digest(p)                        # CSN2: which file each CSN key and link came from
     keep = _compact.match_tables(p.schema, tables)
@@ -1486,6 +1569,7 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     _pictures.keep("words", lambda: _mcp_apps_words.plan_facts(p))              # n172: the card's summary in short sentences
     suggested = [s for s in _evidence.suggest_composite_keys(p) if keep is None or s["table"] in keep]
     products = _data_products(p)                                     # DP2: catalog data products, names and keys only
+    cross = _cross_schema(p)                                         # MLD/MLE: X2 and X4 candidates between the schemas, names only
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
@@ -1494,6 +1578,8 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
         if landed:
             body["landing"] = landed
         _with_products(body, products)
+        if cross:
+            body["cross_schema"] = cross
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
         body = _coverage.attach(_compact.plan_full(shown, suggested, mermaid=bool(mermaid), states=_coverage.entry_states(p)),
@@ -1503,8 +1589,30 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
         if landed:
             body["landing"] = landed
         _with_products(body, products)
+        if cross:
+            body["cross_schema"] = cross
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
+
+
+def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
+    """MLD: on a plan over several schemas, the links between them (cross_links.py): X2 candidates by name and key and
+    MLE's X4 by a weaker name (plan_backend), or with `execute` each counted on the rows (validate_plan, at most
+    cross_links.MAX_COUNTED X2 and cross_links.MAX_WEAK X4
+    statements). None for a plan over one schema, or with no candidate: its answer stays exactly as it was."""
+    from . import cross_links as _XL
+    if not _multi_schema.is_multi(p.schema.schema):
+        return None
+    if execute is None:
+        found = _XL.candidates(p)
+        counted = False
+    else:
+        from .dialects import of as _dialect
+        found = _XL.count(p, execute, _dialect(execute), limit=_XL.MAX_COUNTED if limit is None else limit)
+        counted = True
+    if not found["candidates"] and not found["not_same_type"]:
+        return None
+    return _XL.answer(found, counted)
 
 
 def _data_products(p, validation: dict | None = None, execute=None) -> dict | None:
@@ -1656,7 +1764,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   ctx: Context = None) -> str:
-    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans).
+    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
+    and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
     and each item's evidence state, never row values; past the call's time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
@@ -1677,6 +1786,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                                                    resume_from=max(0, int(resume_from or 0)))
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
+        cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -1703,6 +1813,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     if prof is not None:
         out["column_profile"] = prof
     _with_products(out, products)
+    if cross:
+        out["cross_schema"] = cross
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
@@ -2320,10 +2432,11 @@ def create_ontology(workspace: _p.Workspace, source: _p.Source, name: _p.Ontolog
                     confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                     check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "", pipeline: _p.LayerPipeline = "",
                     target_lakehouse: _p.TargetLakehouse = "", ctx: Context = None) -> str:
-    """Creates a Fabric IQ ontology (preview) item from the plan, or updates the item of that name in place. Requires
-    workspace, source and name; the delegated permission Item.ReadWrite.All, Contributor on the workspace and a
-    Fabric capacity. Returns JSON with the definition parts and the REST call; with dry_run=false also the result,
-    or kind consent when the permission is missing. Changes Fabric only with dry_run=false: an update replaces the
+    """Creates a Fabric IQ ontology (preview) item from the plan (entity types with keys, relationship types and
+    bindings to the tables), or updates the item of that name in place. Requires workspace, source and name; the
+    delegated permission Item.ReadWrite.All, Contributor on the workspace and a Fabric capacity. Returns JSON with
+    the definition parts and the REST call; with dry_run=false also the result, or kind consent when the permission
+    is missing. Changes Fabric only with dry_run=false: an update replaces the
     item's definition, so entity types not in the plan leave it; no item is deleted. Errors: {error, kind, hint}."""
     if (check or "").strip():                                # n227: how a started create went; reads only
         return _create_status("create_ontology", workspace, name, check, ctx)
@@ -2904,8 +3017,8 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
 @safe
 def domain_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo",
                  confirmed: _p.Confirmed = None, check_rows: _p.CheckRows = False, ctx: Context = None) -> str:
-    """Proposes domains from the plan. Returns JSON with interfaces and an ODCS contract per domain. Changes nothing.
-    Errors: {error, kind, hint}."""
+    """Proposes data domains from the plan, with interfaces and an ODCS data contract each. Requires workspace and
+    source. Returns JSON. Changes nothing. Errors: {error, kind, hint}."""
     validation = None
     if check_rows:
         s, execute = _connected(workspace, source, schema, ctx)
@@ -3495,25 +3608,40 @@ def _finish_create(out: dict, result: dict, scope: str, where: str, tool: str | 
     return json.dumps(out, indent=2, default=str)
 
 
-def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], headers: dict) -> dict | None:
-    """n87: a semantic model of this name exists: an update replaces its whole definition. What it has that the new
-    definition lacks (tables, relationships, measures), read with getDefinition; if it cannot be read, that is said."""
-    from . import model_compare as _mc
+def _live_model(workspace_id: str, name: str, headers: dict) -> dict:
+    """SD1: the semantic model of this name in the workspace, read once for both `replaces` (n87) and `diff`:
+    {item: the listed item or None, parts: its TMDL definition or None, listed: False when the items could not be
+    listed, error: the exception getDefinition raised}. getDefinition needs the permission verify_build's read needs."""
     try:
         item = find_item_by_name(workspace_id, name, headers, ("SemanticModel",))
-    except Exception:                                                      # noqa: BLE001 - the dry run still answers
-        return None
+    except Exception as e:                                                 # noqa: BLE001 - the dry run still answers
+        return {"item": None, "parts": None, "listed": False, "error": e}
+    if not item:
+        return {"item": None, "parts": None, "listed": True, "error": None}
+    try:
+        return {"item": item, "parts": _item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"),
+                "listed": True, "error": None}
+    except Exception as e:                                                 # noqa: BLE001
+        return {"item": item, "parts": None, "listed": True, "error": e}
+
+
+def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], headers: dict, live: dict | None = None) -> dict | None:
+    """n87: a semantic model of this name exists: an update replaces its whole definition. What it has that the new
+    definition lacks (tables, relationships, measures), read with getDefinition; if it cannot be read, that is said.
+    `live`: _live_model's answer when the caller has read it already (SD1: one read for this and the diff)."""
+    from . import model_compare as _mc
+    live = live if live is not None else _live_model(workspace_id, name, headers)
+    item = live["item"]
     if not item:
         return None
     said = (f"A semantic model named {name!r} exists in the workspace; with dry_run=false its whole definition is replaced "
             "(updateDefinition), so what it has and this definition lacks disappears from it")
-    try:
-        old = _mc.from_tmdl(_item_definition_parts(workspace_id, "semanticModels", item["id"], headers, fmt="TMDL"))
-    except Exception as e:                                                 # noqa: BLE001
-        status = getattr(getattr(e, "response", None), "status_code", None)
+    if live["parts"] is None:
+        status = getattr(getattr(live["error"], "response", None), "status_code", None)
         return {"existing": True, "id": item["id"], "said": said + ". Its definition could not be read"
                 + (f" (HTTP {status}" + ("; reading it needs " + MODEL_READ_SCOPE + ")" if status in (401, 403) else ")") if status else "")
                 + ", so what would disappear is not listed; compare_semantic_model with tmdl shows the model's contents."}
+    old = _mc.from_tmdl(live["parts"])
     new = _mc.from_tmdl(parts)
 
     def rel(r):
@@ -3531,6 +3659,28 @@ def _model_replacement(workspace_id: str, name: str, parts: dict[str, str], head
         said += "; nothing it has is missing from this definition"
     return {"existing": True, "id": item["id"], "said": said + ".", "tables_gone": gone_tables, "relationships_gone": gone_rels,
             "measures_gone": gone_measures}
+
+
+def _model_diff(live: dict, name: str, parts: dict[str, str], combined: list[dict] | None = None) -> dict:
+    """SD1: the fields the dry run adds: `diff` (verify_build.semantic_model_diff of the live model against this
+    definition, or None), `diff_state` (new_item, compared, not_compared), `diff_summary` (one line) and, when compared,
+    `changes_nothing`. A model that could not be read or listed is "not compared", with the reason; never a guess."""
+    if live["parts"] is not None:
+        d = _verify.semantic_model_diff(live["parts"], parts, combined, model_name=name)
+        return {"diff_state": "compared", "diff_summary": d["summary"], "changes_nothing": d["changes_nothing"], "diff": d}
+    if live["item"] is None and live["listed"]:
+        return {"diff_state": "new_item", "diff": None,
+                "diff_summary": f"New item: no semantic model named {name!r} is in the workspace, so there is nothing to compare."}
+    e = live["error"]
+    status = getattr(getattr(e, "response", None), "status_code", None)
+    if not live["listed"]:
+        why = f"the workspace's items could not be listed ({_verify._why(e)}), so whether {name!r} exists is not known"
+    elif status in (401, 403):
+        why = f"reading its definition (getDefinition) was refused (HTTP {status}): it needs {MODEL_READ_SCOPE}, the permission verify_build's read needs"
+    else:
+        why = f"its definition could not be read ({_verify._why(e)})"
+    return {"diff_state": "not_compared", "diff": None, "diff_summary": f"Not compared: {why}.",
+            **({"diff_scope": MODEL_READ_SCOPE} if status in (401, 403) else {})}
 
 
 def _model_reads(workspace, source, schema, p, tables, ctx) -> dict:
@@ -3659,9 +3809,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
                           ctx: Context = None) -> str:
-    """Creates a Fabric semantic model item from semantic_model_draft's TMDL (Direct Lake), or updates the item of that
-    name in place. Requires workspace, source and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and
-    Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
+    """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
+    semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
+    and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
     or kind consent. Changes Fabric only with dry_run=false: an update replaces the model's definition, so tables,
     relationships and measures added outside the plan leave it; no item is deleted. refresh=true refreshes the model
     once after a create, and only refreshes a model that exists. The dry run lists row-level security roles the names
@@ -3705,7 +3855,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                                       roles=accepted or None, on_silver=on_silver)
     _model_layers(draft, lay)
     body = _semantic_model.envelope(draft["parts"], name, description=_marked(f"Created by Krusgraph from {source} ({schema})", p, schema))
-    replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx))   # n221: where it is built
+    live = _live_model(_out_ws(info["workspace_id"]), name, _headers(ctx))      # SD1: read once, for replaces and diff
+    replaces = _model_replacement(_out_ws(info["workspace_id"]), name, draft["parts"], _headers(ctx), live=live)   # n221: where it is built
     out = {"replaces": replaces} if replaces else {}
     if no_gold:
         out["gold_left_out"] = no_gold
@@ -3758,6 +3909,11 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                                         _silver_there(workspace, source, draft["summary"], ctx), name)
         if gate:                                                   # n229: said first, and Create is no longer the first button
             out = {"gate": gate, **out}
+        if refresh and replaces and replaces.get("id"):            # SD1: refresh only sends no definition, so nothing to diff
+            out |= {"diff_state": "refresh_only", "diff": None,
+                    "diff_summary": f"Not compared: refresh=true only refreshes {name}; its definition is not sent, so nothing in it changes."}
+        else:
+            out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)
@@ -6648,6 +6804,62 @@ def build_app(host: str = "0.0.0.0"):
         return JSONResponse(_usage.campaigns.report(), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     app.router.routes.append(Route("/admin/campaigns", admin_campaigns))
 
+    async def admin_customers(request):
+        """RT1: the operator's list of quiet and stuck customers (activity.py), by tenant id: HTML for a browser, JSON
+        with ?format=json or for anything else. The /metrics token as a bearer token, or typed into the form, which
+        POSTs it in the body, never in the address. 404 without the token setting; 403 for anyone without the token,
+        a customer's own sign-in included. AU1: one write, the operator's "marked published in Fabric" day per tenant
+        (activity.mark_published), from a POST with the token or the page's publish_key. Nothing is sent from it."""
+        from starlette.responses import HTMLResponse
+        from starlette.concurrency import run_in_threadpool
+        from urllib.parse import parse_qs
+        import hmac
+        expected = os.environ.get("KRUSGRAPH_METRICS_TOKEN", "").strip()
+        if len(expected) < 32:
+            return PlainTextResponse("not found", status_code=404)
+        fmt = request.query_params.get("format", "")
+        browser = "text/html" in request.headers.get("accept", "")
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+        page_headers = {**nostore, "Content-Security-Policy": _usage_metrics.PAGE_CSP, "Referrer-Policy": "no-referrer",
+                        "X-Frame-Options": "DENY"}
+        a = request.headers.get("authorization", "")
+        given = a[7:].strip() if a.lower().startswith("bearer ") else ""
+        from_form, form = False, {}
+        if request.method == "POST":
+            body = await request.body()
+            form = parse_qs(body[:4096].decode("utf-8", "replace")) if len(body) <= 4096 else {}
+        field = lambda name: (form.get(name) or [""])[0].strip()  # noqa: E731
+        if not given and request.method == "POST":
+            given = field("token")
+            fmt = (form.get("format") or [fmt])[0]
+            from_form = True
+        # AU1: the page's "marked published" buttons post publish_key (activity.publish_key, derived from the token and
+        # the day) instead of the token, so the page never holds the token and another site's page cannot post it.
+        by_key = from_form and not given and _activity.publish_key_ok(expected, field("publish_key"))
+        if not by_key and (not given or not hmac.compare_digest(given.encode(), expected.encode())):
+            if browser or from_form:
+                return HTMLResponse(_activity.login_html(wrong=bool(given or field("publish_key"))), status_code=403,
+                                    headers=page_headers)
+            return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
+        marked = None
+        if request.method == "POST" and field("tenant") and field("published") in ("0", "1"):
+            def mark():
+                from . import marketplace as _mp
+                return _activity.mark_published(_mp.store().store, field("tenant"), on=field("published") == "1")
+            try:
+                marked = await run_in_threadpool(mark)
+            except Exception as e:  # noqa: BLE001 — answered on the page by the error's type; nothing else was changed
+                marked = type(e).__name__
+        rep = await run_in_threadpool(_activity.report_from_store)
+        if marked is not None:
+            rep["marked"] = ("saved" if marked is True else "no Marketplace row for that tenant id" if marked is False
+                             else f"not saved ({marked})")
+        if fmt == "json" or not (browser or from_form):
+            return JSONResponse(rep, headers=nostore)
+        return HTMLResponse(_activity.report_html(rep, key=_activity.publish_key(expected, _activity.day_of(time.time()))),
+                            headers=page_headers)
+    app.router.routes.append(Route("/admin/customers", admin_customers, methods=["GET", "POST"]))
+
     from starlette.responses import FileResponse, HTMLResponse
     from .pages import (PAGES, STATIC_TYPES, THEME_HASH, docs_html, docs_md, lovable_html, lovable_md, local_html, local_md, not_found_html, privacy_html,
                         privacy_md, render, start_md, static_file, strip_chat, use_cases_md)
@@ -6752,7 +6964,16 @@ def build_app(host: str = "0.0.0.0"):
 
     async def consent_done(request):
         headers = {"Cache-Control": "no-store", **PAGE_HEADERS, "X-Robots-Tag": "noindex, nofollow"}
-        return compressed(request, consent_done_html(request.query_params).encode("utf-8"), "text/html; charset=utf-8", headers)
+        guide, marked = False, False
+        from . import marketplace as _mp
+        # OB1/OT1: the consent link of the getting-started guide marks its step 1. CF1: known from the link's signed
+        # state, or, when Microsoft brings none back, from this browser's guide cookie (marketplace.consent_return)
+        if _mp.enabled() and ("state" in request.query_params or _mp.GUIDE_COOKIE in request.cookies):
+            from starlette.concurrency import run_in_threadpool
+            got = await run_in_threadpool(_mp.consent_return, request.query_params, request.cookies)
+            guide, marked = got["list"] or False, got["marked"]
+        return compressed(request, consent_done_html(request.query_params, guide=guide, marked=marked).encode("utf-8"),
+                          "text/html; charset=utf-8", headers)
     app.router.routes.append(Route(CONSENT_PATH, consent_done))
 
     # CG1: "Connect an app or agent" at /mcp/connect, for a browser only (connect_guide.py). The address is the MCP

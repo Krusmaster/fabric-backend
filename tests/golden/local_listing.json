@@ -771,7 +771,7 @@
    "open_world_hint": true,
    "read_only_hint": true
   },
-  "description": "Infer keys and relationships without deploying. Returns summary, keys and relationships with the rule that\nproduced each, ambiguous columns to confirm, names read through the synonym table, suggested composite keys and a\nMermaid ER diagram. `tables` narrows the answer to names or patterns; `detail` is \"auto\" (full up to 60 tables,\nthen one line per key and relationship), \"full\" or \"summary\".",
+  "description": "Infer primary keys and relationships (foreign keys) without deploying. Returns summary, keys and relationships\nwith the rule that produced each, ambiguous columns to confirm, names read through the synonym table, suggested\ncomposite keys and a Mermaid ER diagram. `tables` narrows the answer to names or patterns; `detail` is \"auto\" (full up to 60 tables,\nthen one line per key and relationship), \"full\" or \"summary\".",
   "input_schema": {
    "properties": {
     "confirmed": {

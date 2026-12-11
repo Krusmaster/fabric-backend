@@ -193,7 +193,7 @@ VENDORED = """
 The Model editor shows Microsoft's Fabric item icons beside the names of Fabric item types (the output cards since n184;
 since WB11 also the next steps, the data product, Retire, the catalog and the source) from the npm package
 `@fabric-msft/svg-icons@12.0.0` (a dependency of `workload/Workload`, pinned exactly; thirteen files, unmodified, named with their SHA-256 in
-`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository). Terms: Microsoft Learn,
+`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository for the workload; see the VIS1 films below). Terms: Microsoft Learn,
 *Microsoft Fabric product, experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons), which
 offers the package "for use in Microsoft Fabric platform extension development"; Microsoft reserves all other rights.
 Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies.
@@ -211,6 +211,23 @@ embed Microsoft's Fabric icons from the same package,
 `@fabric-msft/svg-icons@12.0.0`: data agent, report, data science, notebook, ontology, OneLake, mirrored database, Copy
 job, semantic model, Power BI, Copilot, lakehouse and Fabric. Their paths are copied unchanged and only scaled evenly, each with
 the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
+experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
+icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
+Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft
+group of companies.
+
+
+### Microsoft Fabric icons in the VIS1 films
+
+The nine films of round VIS1 and their three Swedish versions of round VIS2-SV (`social/films/2026-12-05-vis1-*`,
+drafts) show six of Microsoft's Fabric icons from the
+same package, `@fabric-msft/svg-icons@12.0.0`. The files are stored in `social/films/2026-12-05-vis1-source/icons/`,
+copied byte for byte from the package: `one_lake_48_color.svg`, `lakehouse_64_item.svg`, `pipeline_64_item.svg`,
+`semantic_model_64_item.svg`, `report_64_item.svg` and `ontology_64_item.svg`. They are shown unchanged, only scaled
+evenly, each with the product or item name beside it. Since round LANG2 the voiced films are also shown on the website,
+on the pages `/de`, `/ch` and `/dk`, and since round VIS2-SV the Swedish ones on `/sv`
+(`fabric_backend/static/media/krusgraph-vis1-*`), with the same icons and a note under
+them that the icons are used unchanged for training purposes. Terms: Microsoft Learn, *Microsoft Fabric product,
 experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
 icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
 Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft

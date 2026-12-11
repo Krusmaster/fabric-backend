@@ -323,21 +323,21 @@ def it_box() -> str:
   <span class="cg-alias" id="step-1"></span>
   <div class="cg-it-body">
     <h3>What admin consent is</h3>
-    <p>Microsoft Entra lets an administrator approve an app once for the whole organisation. That is admin consent. Until it is
-    given, a person who signs in to {p} may see Microsoft’s message that an administrator’s approval is needed. Approving
+    <p>Microsoft Entra lets an administrator approve an app once for the whole organisation: admin consent. Until then, a
+    person who signs in to {p} may see Microsoft’s message that an administrator’s approval is needed. Approving
     lets {p} act <em>as each signed-in person</em>, with that person’s own Fabric permissions: it reaches nothing they cannot
-    already reach. The app has no application permissions, so it has no access of its own.</p>
+    already reach. The app has no application permissions, so no access of its own.</p>
     <h3>The permissions {p} requests</h3>
     <p>Delegated permissions only, read from the code:</p>
     <ul class="cg-perms">{perms}</ul>
-    <p class="muted tiny">Also asked for at sign-in: <code>offline_access</code>, so that a sign-in can be renewed without a new
-    login. What each permission is used for is in <a href="#access">the table below</a> and on <a href="/it#permissions">the
+    <p class="muted tiny">Also asked for at sign-in: <code>offline_access</code>, so a sign-in can be renewed without a new
+    login. What each permission is for: <a href="#access">the table below</a> and <a href="/it#permissions">the
     page for your IT department</a>.</p>
     <p>{p} creates or updates an item only on a call the person confirms after a dry run (<code>dry_run=false</code>), and only
     the item named in that call. It never deletes an item. How data and access are handled: <a href="/trust">Security and data</a>.</p>
     <p><a class="btn secondary" href="{_e(_consent())}">Grant admin consent in Entra</a></p>
-    <p class="muted tiny">That link opens Microsoft’s own consent page for the {p} app; there is no sign-in on this site. When the
-    admin has answered, Microsoft returns to <a href="/consent/done">{dom}/consent/done</a>, which says whether the consent was
+    <p class="muted tiny">The link opens Microsoft’s own consent page for the {p} app; there is no sign-in on this site.
+    Microsoft then returns to <a href="/consent/done">{dom}/consent/done</a>, which says whether the consent was
     granted and, if not, what to do next. The admin can revoke it at any time under Enterprise applications in Entra.
     <a href="/it">A page to send to your IT department</a>.</p>
     <h3>An e-mail to send to IT</h3>

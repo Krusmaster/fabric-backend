@@ -9,13 +9,15 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
-import { MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
+import { CrossLinksLine, LinkCards, LinkCheckLine, MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
 import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
 import { CsnUpload } from "./csnUpload";
 import { SEVERAL_LINE } from "./lakehouseWords";
 import { EMPTY_LAKEHOUSE, ReadOnlySource, SapOffer, docsLink, everySchemaEmpty, isReadOnly, restType, sapMark, schemaChoiceLines, schemaOptions, schemaProblem, sourceButton, sourceNotes, targetButton, targetLine, tickedSchemas } from "./sourceWords";
+import { ModelDiffList } from "./ModelDiffList";
+import { diffShown } from "./modelDiff";
 import React, { useState } from "react";
 import {
   Badge,
@@ -186,6 +188,17 @@ export function HintText({ hint }: { hint: string }) {
   );
 }
 
+/** WB8, AT1 (2.4): the request's correlation id, the one thing support needs to find the engine's log lines of it. */
+export function Reference({ id }: { id?: string | string[] }) {
+  const ids = (Array.isArray(id) ? id : id ? [id] : []).filter((x) => !!x);
+  if (ids.length === 0) return null;
+  return (
+    <span className="kg-reference">
+      {" "}Reference for support: {ids.map((x, n) => <React.Fragment key={x}>{n ? ", " : ""}<code>{x}</code></React.Fragment>)}
+    </span>
+  );
+}
+
 export function ErrorBar({ error }: { error?: EngineError }) {
   if (!error) return null;
   const offer = upgradeLink(error);
@@ -195,7 +208,7 @@ export function ErrorBar({ error }: { error?: EngineError }) {
       <MessageBarBody>
         {error.error}
         {error.hint ? <> <HintText hint={error.hint} /></> : ""}
-        {error.correlation_id ? <span className="kg-reference"> Reference for support: <code>{error.correlation_id}</code></span> : null}
+        <Reference id={error.correlation_id} />
       </MessageBarBody>
       {offer && (
         <MessageBarActions>
@@ -518,6 +531,8 @@ export function ReviewView(props: {
   onMatch?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
   /** MLC: Load the multi-system demo (shown with several schemas ticked and no links between systems counted) */
   onMultiDemo?: (dryRun: boolean, confirm?: string) => Promise<MultiDemoAnswer>;
+  /** MLD: a tap on a link between schemas (Accept the link, Leave it out, Undo) */
+  onLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
 }) {
   const part: ReviewPart = props.part ?? "map";
   const [tab, setTab] = useState<"map" | "list">("map");
@@ -581,6 +596,7 @@ export function ReviewView(props: {
       {part === "map" && props.onCsn && <CsnChooser csn={props.csn} disabled={props.checking} onCsn={props.onCsn} />}
       {part === "map" && !props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
       {part === "map" && <MatchCheckLine review={props.review} />}
+      {part === "map" && <LinkCheckLine review={props.review} />}
       {part === "map" && props.onMultiDemo && schemasOf(props.source).length > 1 && !matchesOf(props.review).length && (
         <MultiDemo send={props.onMultiDemo} />
       )}
@@ -613,6 +629,7 @@ export function ReviewView(props: {
       {notChecked && <Caption1 as="p" data-ed1="not-checked">{notChecked.text}{notChecked.again ? " Krusgraph checks them again on its own." : ""}</Caption1>}
       {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
       {part === "decide" && props.onMatch && <MatchCards review={props.review} onDecide={props.onMatch} disabled={props.checking} />}
+      {part === "decide" && props.onLink && <LinkCards review={props.review} onDecide={props.onLink} disabled={props.checking} />}
 
       {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
       {part === "decide" && qs.length > 0 && (
@@ -964,6 +981,7 @@ function Problem({ card, shared }: { card: BuildCard; shared?: SharedError[] }) 
         {warn ? "Create would stop here: " : ""}
         {p.error}
         {p.hint ? ` ${p.hint}` : ""}
+        <Reference id={p.reference} />
         {p.steps && p.steps.length > 0 && (
           <ol className="krusgraph-steps" aria-label="Steps in Entra">
             {p.steps.map((s) => (
@@ -1312,6 +1330,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const refresh = refreshWords(c);
   const refused = !!(c.refusal || c.answer?.error) && !isWaiting(c);
   const retry = retryState(c);                                  // ED2: Try again only where a retry can work
+  const modelDiff = diffShown(c.answer);
   const factList = facts.length > 0 && (
     <ul className="krusgraph-list">
       {facts.map((f) => (
@@ -1328,6 +1347,8 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const middle = (
     <>
       {c.reads && <Body1 data-ed2="reads">{c.reads}</Body1>}
+      {/* SD1: a model's dry run says what it would add, change and remove in the model of that name in Fabric */}
+      {c.output === "semantic_model" && c.dry_run && modelDiff && <ModelDiffList diff={modelDiff} name={c.name} />}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}
       {c.output === "pipeline" && <JobsPanel card={c} />}
       {/* W3: Onto cheers once per Create when the run this Create started succeeded */}
@@ -1626,6 +1647,7 @@ export function PreviewView(props: {
         <Body1 as="p" data-u1="set">{summarySet(a)}</Body1>
         {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
         {a.shared_customer && <SharedCustomerLine shared={a.shared_customer} />}
+        {a.cross_links && <CrossLinksLine links={a.cross_links} />}
         {props.onChange && (
           <div>
             <Button ref={changeRef} appearance="secondary" aria-haspopup="dialog" aria-expanded={!!props.changeOpen} disabled={!!props.creating} onClick={props.onChange} data-u1="change">Change</Button>
@@ -1733,10 +1755,10 @@ export function ResultView(props: {
           </Button>
         </div>
       )}
-      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}</MessageBarBody></MessageBar>}
+      {a?.error && <MessageBar intent="error" layout="multiline"><MessageBarBody>{a.error}{a.hint ? ` ${a.hint}` : ""}<Reference id={a.correlation_id} /></MessageBarBody></MessageBar>}
       {shared.map((e) => (
         <MessageBar key={e.error} intent="error" layout="multiline" data-ed2="shared-error">
-          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}</MessageBarBody>
+          <MessageBarBody>{`${e.labels.join(", ")}: ${e.error}${e.hint ? ` ${e.hint}` : ""}`}<Reference id={e.references} /></MessageBarBody>
         </MessageBar>
       ))}
       {last ? (

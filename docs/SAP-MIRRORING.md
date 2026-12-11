@@ -66,8 +66,15 @@ mirrored, with the signed-in person's own Fabric permissions.
 
 `plan_backend` and the Model item's review and check carry `landing` when the names say how the tables arrived. It is
 read from the source item's type and the table and column names only (`fabric_backend/landing.py`): no rows, no vendor
-page, no call. It is a hint that is shown, never applied (`applied: false`); the plan's keys and links are the same
+page, no call. It is a hint that is shown, not applied (`applied: false`); the plan's keys and links are the same
 without it, and the pack the plan reads is still the one the engine picks.
+
+One case is applied (round DV1, 9 December 2026): Dataverse tables landed by Link to Microsoft Fabric whose names are
+ordinary words (`account`, `contact`). The engine itself reads that landing (rule `Link to Fabric landing`: `IsDelete`
+and `SinkCreatedOn` or `SinkModifiedOn` on at least two of the matched tables and on at least half of them; see
+`docs/PACKS.md`, step 6) and reads the dynamics365 pack; `landing` then says `applied: true`, the Dataverse shape is
+marked applied, and the note says so. Every other landing stays a hint. Unit-tested on synthetic fixtures, not run on a
+real Link to Fabric landing.
 
 | Shape | Read from | Said as |
 | --- | --- | --- |
@@ -164,6 +171,15 @@ without the client column; `afterMirroring.test.tsx` renders the button, the hin
 7. Choose the outputs, read the dry run (it names the target lakehouse and how the mirror is read), then Create.
 
 ## Trying it without SAP
+
+**Open mirroring with the synthetic SAP tables (round TB2).** `fabric-backend sap-demo mirror` writes the 17 tables of
+the SAP demo (every value made up) in the open mirroring landing-zone format, `_metadata.json` with the SAP pack's
+`keyColumns` and sequentially numbered data files, with one change file each for `KNA1` and `VBAK`; with
+`--landing-zone <URL>` it shows what it would send to a mirrored database's landing zone, and only with `--upload`
+sends it with your own OneLake token (it never overwrites or deletes a file). `fabric-backend sap-demo iceberg` writes
+the same tables as Iceberg tables in a lakehouse through OneLake's Iceberg REST catalog (PyIceberg, installed by hand).
+The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md), parts 0c and 0d.
+Neither has run in Fabric yet. Columns named `TABLE~FIELD` (`VBAK~VBELN`) are not recognised by the SAP pack (part 0c).
 
 An Azure SQL mirror of the mill sample (`docs/SAMPLE-MILL.md`, sixteen synthetic tables) needs no SAP: load the mill
 tables into an Azure SQL Database, mirror it into Fabric (Learn: Tutorial: Azure SQL Database), add a lakehouse to the

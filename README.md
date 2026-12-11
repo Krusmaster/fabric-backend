@@ -1,5 +1,22 @@
 # Krusgraph finds the keys and relationships of your Microsoft Fabric tables and checks them against the rows; this repository is the Krusgraph source
 
+**At a glance** (for people and agents arriving from a search)
+
+- **What it is**: an MCP server for Microsoft Fabric. It reads the tables of a lakehouse, warehouse or SQL database,
+  proposes keys and relationships by fixed rules (each with the rule behind it), checks them against the rows, and from
+  that checked plan builds Fabric items: an API for GraphQL, a Power BI semantic model and report, a Fabric IQ ontology,
+  silver and gold notebooks with a pipeline, and a data agent. Creating tools answer with a dry run first and change
+  Fabric only with `dry_run=false`. Independent; not affiliated with Microsoft.
+- **Who it is for**: data engineers, BI developers and analysts whose data is in Microsoft Fabric (SAP tables
+  included), and the AI assistants they work with.
+- **How to connect**: add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
+  Code, Cursor or another MCP client, then sign in with your Microsoft work account; every call runs with your own
+  Fabric permissions. Start with the `start` tool, or say "start Krusgraph". No Fabric at hand:
+  [krusgraph.com/check](https://krusgraph.com/check) runs in the browser.
+<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->
+- **Status of the default tools**: Tested end to end: `plan_backend`, `validate_plan`, `review_plan`, `lineage`, `describe_backend`, `query_graphql`; Tested end to end as a dry run: `create_data_agent`; Tested end to end as an update in place: `create_backend`; Tried live: `start`, `create_pipeline`, `create_semantic_model`, `create_report`, `create_ontology`, `verify_build`; Experimental: `requirements_draft`, `publish_catalog`.
+<!-- glance-status:end -->
+
 The package is called `fabric-backend`: the engine, the MCP server, the website and the deployment of [Krusgraph](https://krusgraph.com), open source under the MIT licence.
 
 **See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.**
@@ -11,9 +28,9 @@ The package is called `fabric-backend`: the engine, the MCP server, the website 
 
 Hosted as **[Krusgraph](https://krusgraph.com)**: `https://krusgraph.com/mcp/connect` for Claude (with "Register
 automatically") and for VS Code, Cursor and other MCP clients that register themselves (signed in and used on
-27 October 2026 from VS Code, Cursor and Glama); Claude connectors added earlier at `https://krusgraph.com/mcp` keep
-working; sign-in with your Microsoft work account, every call with
-your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
+27 October 2026 from VS Code, Cursor and Glama; GitHub Copilot in VS Code, in agent mode, on 8 December 2026);
+Claude connectors added earlier at `https://krusgraph.com/mcp` keep working; sign-in with your Microsoft work
+account, every call with your own Fabric permissions. The [guided demo](https://krusgraph.com/demo)
 and the [demo graph](https://krusgraph.com/explore) run the same engine on a synthetic schema and need no account. This
 repository is the whole thing: engine, MCP server, website and deployment. Krusgraph is independent and not affiliated
 with Microsoft; "Microsoft Fabric" is used descriptively.
@@ -718,8 +735,14 @@ What comes next. Each item is planned: none is built or promised for a date.
 - **Health over time** (planned): the checks run again on a schedule and shown as a history.
 - **Mirrored sources, including SAP via SAP Datasphere** (planned): mirrored databases read end to end, SAP tables
   through SAP Datasphere among them.
-- **Microsoft Marketplace offer** (planned): a paid team plan through Microsoft Marketplace; no price yet
-  ([krusgraph.com/pricing](https://krusgraph.com/pricing)).
+- **Portability: no lock-in to one platform** (planned): a direction, not built yet. A library with a command line,
+  and no new MCP tools, that writes a data product description in the Open Data Product Standard (ODPS) on top of the ODCS
+  data contract, and an Apache Ossie ontology carrying each key's and link's rule and the counted rows; from there,
+  Apache Ossie's converters write OWL, SHACL and LinkML. Later, only after a separate decision: exports or shares created
+  with the signed-in user's own permissions. For someone who wants to be able to leave Fabric, someone who shares data
+  with another organisation, and someone who wants to avoid lock-in. What exists today: the Ossie export and import
+  ([docs/OSSIE.md](docs/OSSIE.md)), `ontology_draft` (OWL in Turtle), the ODCS contract
+  ([docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md)), `dbt_schema`, `export_item_definitions` and the API for GraphQL.
 
 Security, data and what is and is not in place: [krusgraph.com/trust](https://krusgraph.com/trust).
 

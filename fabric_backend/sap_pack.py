@@ -13,7 +13,8 @@ pipeline's table list (exports.py). Nothing here connects to anything.
     match(schema, "sap")           -> which tables of a schema the pack knows, their keys and the relationships it can
                                       apply, with what is missing; None when fewer than two tables match
     match_any(schema)              -> the pack that recognises most tables, of those with a table of their own among
-                                      them (what the engine, infer._pack, reads)
+                                      them or, for dynamics365, with Link to Fabric landing evidence (round DV1); what
+                                      the engine, infer._pack, reads
     match(schema, "sap", mirror=m) -> the same, with the keys and descriptions a mirrored SAP source declares winning over
                                       the pack's (rule "SAP mirror metadata", round n129; m comes from sap_mirror.read)
 
@@ -40,6 +41,11 @@ from pathlib import Path
 PACKS = Path(__file__).parent / "packs"
 RULE = "SAP pack"
 MIRROR_RULE = "SAP mirror metadata"       # n129: keys (and descriptions) a mirrored source declares; see sap_mirror.py
+LANDING_RULE = "Link to Fabric landing"   # DV1: landing evidence that lights the dynamics365 pack; see landing_evidence
+LANDING_PACK = "dynamics365"               # DV1: the one pack landing evidence can light, through its dataverse module
+LANDING_DELETE = "IsDelete"                # DV1: Link to Fabric's soft-delete column (dataverse_meta.SYSTEM_COLUMNS) ...
+LANDING_SINK = ("SinkCreatedOn", "SinkModifiedOn")   # ... and its lake-write timestamps; a table needs IsDelete and one of these
+LANDING_MIN_TABLES = 2                     # DV1: on at least two of the matched tables, and on at least half of them
 CLIENT_COLUMNS = ("MANDT", "RCLNT", "CLIENT", "COMPANY")   # BUT000 and the CVI link tables name it CLIENT; COMPANY is
 # Business Central's `$Company` column, which an export adds to per-company tables (bc2adls) and a per-company SQL
 # table (`<company>$<table>$<app id>`) does not have: like SAP's client it is left out of keys and relationships on both
@@ -416,6 +422,7 @@ class Match:
     name_reasons: dict[str, str] = field(default_factory=dict)  # schema table -> why its name is a pack table, when it carries a prefix or suffix (BL8)
     by_key_columns: list[dict] = field(default_factory=list)    # tables whose unknown name hides a pack table by its key columns: suggested, not applied (BL8)
     ambiguous: list[dict] = field(default_factory=list)         # tables pointing at one pack table, or a key fitting several: reported, not guessed (BL8)
+    lit_by: dict = field(default_factory=dict)                  # DV1: landing evidence that let common_name tables count (match_any only)
 
     def source_of(self, ids: list[str]) -> list[dict]:
         pack = load(self.pack)
@@ -628,15 +635,65 @@ def match_any(schema, variant: str | None = None) -> Match | None:
     `common_name` (ACCOUNTS, PRODUCTS, INVOICES, PAYMENTS, Salesforce's Account, Contact, Opportunity) is an ordinary word
     another schema's table can carry with an `id` key, so tables of that kind alone never make a schema Younium or
     Salesforce. Every SAP table name is SAP's own (none is marked), so a schema the SAP pack recognises is read as before.
-    match(schema, pack) asked for by name is not filtered."""
-    best = None
+    match(schema, pack) asked for by name is not filtered.
+
+    Since round DV1 one exception, rule LANDING_RULE ("Link to Fabric landing"): the dynamics365 pack also counts when its
+    tables are all ordinary words (account, contact, salesorder) but the landing says they came from Dataverse through
+    Link to Microsoft Fabric (landing_evidence: the columns Link to Fabric adds, on at least two of the matched Dataverse
+    tables and on at least half of the matched tables). Such a match never wins over a pack that counts by its own
+    names: it has to recognise more tables than that pack, and a tie goes to the other pack. The match says why in
+    Match.lit_by. The landing's item name (the lakehouse Link to Fabric creates) is never read: Microsoft says not to
+    depend on it."""
+    best, rank = None, None
     for name in available():
         m = match(schema, name, variant if name == "sap" else None)
-        if m is None or not distinctive(m):
+        if m is None:
             continue
-        if best is None or len(m.tables) > len(best.tables):
-            best = m
+        if distinctive(m):
+            this = (len(m.tables), 1)
+        else:
+            evidence = landing_evidence(schema, m)
+            if evidence is None:
+                continue
+            m.lit_by = evidence
+            this = (len(m.tables), 0)                   # a tie goes to the pack that counts by its own names
+        if best is None or this > rank:
+            best, rank = m, this
     return best
+
+
+def landing_evidence(schema, m: Match) -> dict | None:
+    """Rule LANDING_RULE (round DV1): whether the landing shows that a dynamics365 match's tables came from Dataverse
+    through Link to Microsoft Fabric, read from the column names alone (no rows, no call, never the item's name).
+
+    A matched table of the pack's dataverse module carries the evidence when it has IsDelete and SinkCreatedOn or
+    SinkModifiedOn, the system columns Link to Fabric (and Azure Synapse Link for Dataverse) adds to every table
+    (dataverse_meta.SYSTEM_COLUMNS; packs/dynamics365 source synapse_link_columns). `Id` and `versionnumber` are not
+    enough alone: other landings and the Dataverse Web API carry them too. The evidence counts when at least
+    LANDING_MIN_TABLES matched tables carry it and they are at least half of the matched tables. A shortcut's target
+    type is not read: what Fabric's shortcuts API reports for a Dataverse-linked table has not been seen on a real
+    landing (Unverified), so this rule stands on the columns alone wherever it runs. None when the evidence is not there."""
+    if m.pack != LANDING_PACK:
+        return None
+    tables = load(m.pack)["tables"]
+    by_name = {t.name: t for t in schema}
+    sink = {_norm(c) for c in LANDING_SINK}
+    with_cols = []
+    for t, pt in sorted(m.tables.items()):
+        if tables[pt].get("module") != "dataverse" or t not in by_name:
+            continue
+        have = {_norm(c.name) for c in by_name[t].columns}
+        if _norm(LANDING_DELETE) in have and have & sink:
+            with_cols.append(t)
+    n = len(m.tables)
+    if len(with_cols) < LANDING_MIN_TABLES or len(with_cols) * 2 < n:
+        return None
+    return {"rule": LANDING_RULE, "signal": "system columns", "columns": [LANDING_DELETE, *LANDING_SINK],
+            "tables": with_cols, "of": n,
+            "words": f"{m.pack} pack: {n} tables, by Link to Fabric landing evidence (system columns on {len(with_cols)} of {n} "
+                     "tables)",
+            "why": "Their names are ordinary words (account, contact) that do not make them Dataverse tables alone; the "
+                   "columns Link to Microsoft Fabric adds (IsDelete, SinkCreatedOn or SinkModifiedOn) do."}
 
 
 def distinctive(m: Match) -> list[str]:

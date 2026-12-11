@@ -255,10 +255,12 @@ export function cardTitle(c: BuildCard): string {
 }
 
 /** The problem of a card in one line: the refusal, the tool's error, or the consent the dry run sees. */
-export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[] } | undefined {
+export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[]; reference?: string } | undefined {
   const r = c.refusal ?? (c.answer?.error ? (c.answer as BuildCard["refusal"]) : undefined) ?? c.consent;
   if (!r) return undefined;
-  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps };
+  // AT1 (2.4): the request's correlation id, shown as Reference for support (the card's own, else the whole answer's)
+  const reference = r.correlation_id || c.answer?.correlation_id;
+  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps, ...(reference ? { reference } : {}) };
 }
 
 /** A few facts from the tool's own dry run, per kind, in plain words (counts only; nothing invented). */

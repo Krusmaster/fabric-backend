@@ -20,15 +20,15 @@ CI installs the same pins. Versions are exact.
 | [annotated-types](https://pypi.org/project/annotated-types/0.8.0/) | 0.8.0 | MIT | `LICENSE` | [github.com/annotated-types/annotated-types](https://github.com/annotated-types/annotated-types) |
 | [anyio](https://pypi.org/project/anyio/4.16.0/) | 4.16.0 | MIT | `LICENSE` | [anyio.readthedocs.io/en/latest](https://anyio.readthedocs.io/en/latest/) |
 | [attrs](https://pypi.org/project/attrs/26.1.0/) | 26.1.0 | MIT | `LICENSE` | [www.attrs.org](https://www.attrs.org/) |
-| [certifi](https://pypi.org/project/certifi/2026.10.23/) | 2026.10.23 | MPL-2.0 | `LICENSE` | [github.com/certifi/python-certifi](https://github.com/certifi/python-certifi) |
+| [certifi](https://pypi.org/project/certifi/2026.11.20/) | 2026.11.20 | MPL-2.0 | `LICENSE` | [github.com/certifi/python-certifi](https://github.com/certifi/python-certifi) |
 | [cffi](https://pypi.org/project/cffi/2.1.1/) | 2.1.1 | MIT-0 | `LICENSE` | [github.com/python-cffi/cffi](https://github.com/python-cffi/cffi) |
-| [charset-normalizer](https://pypi.org/project/charset-normalizer/3.5.2/) | 3.5.2 | MIT | `LICENSE` | [charset-normalizer.readthedocs.io](https://charset-normalizer.readthedocs.io/) |
+| [charset-normalizer](https://pypi.org/project/charset-normalizer/3.5.3/) | 3.5.3 | MIT | `LICENSE` | [charset-normalizer.readthedocs.io](https://charset-normalizer.readthedocs.io/) |
 | [click](https://pypi.org/project/click/8.5.1/) | 8.5.1 | BSD-3-Clause | `LICENSE.txt` | [github.com/pallets/click](https://github.com/pallets/click/) |
 | [cryptography](https://pypi.org/project/cryptography/50.0.2/) | 50.0.2 | Apache-2.0 OR BSD-3-Clause | `LICENSE`, `LICENSE.APACHE`, `LICENSE.BSD` | [github.com/pyca/cryptography](https://github.com/pyca/cryptography) |
 | [graphql-core](https://pypi.org/project/graphql-core/3.3.2/) | 3.3.2 | MIT | `LICENSE` | [github.com/graphql-python/graphql-core](https://github.com/graphql-python/graphql-core) |
 | [h11](https://pypi.org/project/h11/0.16.0/) | 0.16.0 | MIT | `LICENSE.txt` | [github.com/python-hyper/h11](https://github.com/python-hyper/h11) |
-| [httpcore2](https://pypi.org/project/httpcore2/2.16.0/) | 2.16.0 | BSD-3-Clause | `LICENSE.md` | [github.com/pydantic/httpx2](https://github.com/pydantic/httpx2) |
-| [httpx2](https://pypi.org/project/httpx2/2.16.0/) | 2.16.0 | BSD-3-Clause | `LICENSE.md` | [github.com/pydantic/httpx2](https://github.com/pydantic/httpx2) |
+| [httpcore2](https://pypi.org/project/httpcore2/2.16.2/) | 2.16.2 | BSD-3-Clause | `LICENSE.md` | [github.com/pydantic/httpx2](https://github.com/pydantic/httpx2) |
+| [httpx2](https://pypi.org/project/httpx2/2.16.2/) | 2.16.2 | BSD-3-Clause | `LICENSE.md` | [github.com/pydantic/httpx2](https://github.com/pydantic/httpx2) |
 | [idna](https://pypi.org/project/idna/3.20/) | 3.20 | BSD-3-Clause | `LICENSE.md` | [github.com/kjd/idna](https://github.com/kjd/idna) |
 | [jsonschema-specifications](https://pypi.org/project/jsonschema-specifications/2025.9.1/) | 2025.9.1 | MIT | `COPYING` | [github.com/python-jsonschema/jsonschema-specifications](https://github.com/python-jsonschema/jsonschema-specifications) |
 | [jsonschema](https://pypi.org/project/jsonschema/4.26.0/) | 4.26.0 | MIT | `COPYING` | [github.com/python-jsonschema/jsonschema](https://github.com/python-jsonschema/jsonschema) |
@@ -36,15 +36,15 @@ CI installs the same pins. Versions are exact.
 | [mcp](https://pypi.org/project/mcp/2.3.0/) | 2.3.0 | MIT | `LICENSE` | [modelcontextprotocol.io](https://modelcontextprotocol.io) |
 | [opentelemetry-api](https://pypi.org/project/opentelemetry-api/1.45.2/) | 1.45.2 | Apache-2.0 | `LICENSE` | [github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api](https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api) |
 | [pycparser](https://pypi.org/project/pycparser/3.12/) | 3.12 | BSD-3-Clause | `LICENSE` | [github.com/eliben/pycparser](https://github.com/eliben/pycparser) |
-| [pydantic](https://pypi.org/project/pydantic/2.14.3/) | 2.14.3 | MIT | `LICENSE` | [github.com/pydantic/pydantic](https://github.com/pydantic/pydantic) |
-| [pydantic-core](https://pypi.org/project/pydantic-core/2.50.4/) | 2.50.4 | MIT | `LICENSE` | [github.com/pydantic](https://github.com/pydantic) |
+| [pydantic](https://pypi.org/project/pydantic/2.14.4/) | 2.14.4 | MIT | `LICENSE` | [github.com/pydantic/pydantic](https://github.com/pydantic/pydantic) |
+| [pydantic-core](https://pypi.org/project/pydantic-core/2.50.5/) | 2.50.5 | MIT | `LICENSE` | [github.com/pydantic](https://github.com/pydantic) |
 | [pyjwt](https://pypi.org/project/pyjwt/2.15.1/) | 2.15.1 | MIT | `LICENSE`, `AUTHORS.rst` | [github.com/jpadilla/pyjwt](https://github.com/jpadilla/pyjwt) |
 | [pyodbc](https://pypi.org/project/pyodbc/5.5.0/) | 5.5.0 | MIT-0 | `LICENSE.txt` | [github.com/mkleehammer/pyodbc](https://github.com/mkleehammer/pyodbc) |
-| [python-multipart](https://pypi.org/project/python-multipart/0.0.33/) | 0.0.33 | Apache-2.0 | `LICENSE.txt` | [github.com/Kludex/python-multipart](https://github.com/Kludex/python-multipart) |
+| [python-multipart](https://pypi.org/project/python-multipart/0.0.34/) | 0.0.34 | Apache-2.0 | `LICENSE.txt` | [github.com/Kludex/python-multipart](https://github.com/Kludex/python-multipart) |
 | [referencing](https://pypi.org/project/referencing/0.37.0/) | 0.37.0 | MIT | `COPYING` | [github.com/python-jsonschema/referencing](https://github.com/python-jsonschema/referencing) |
 | [requests](https://pypi.org/project/requests/2.34.2/) | 2.34.2 | Apache-2.0 | `LICENSE`, `NOTICE` | [github.com/psf/requests](https://github.com/psf/requests) |
 | [rpds-py](https://pypi.org/project/rpds-py/2026.9.1/) | 2026.9.1 | MIT | `LICENSE` | [github.com/crate-py/rpds](https://github.com/crate-py/rpds) |
-| [sse-starlette](https://pypi.org/project/sse-starlette/3.7.0/) | 3.7.0 | BSD-3-Clause | `LICENSE`, `AUTHORS` | [github.com/sysid/sse-starlette](https://github.com/sysid/sse-starlette) |
+| [sse-starlette](https://pypi.org/project/sse-starlette/3.7.1/) | 3.7.1 | BSD-3-Clause | `LICENSE`, `AUTHORS` | [github.com/sysid/sse-starlette](https://github.com/sysid/sse-starlette) |
 | [starlette](https://pypi.org/project/starlette/1.10.0/) | 1.10.0 | BSD-3-Clause | `LICENSE.md` | [github.com/Kludex/starlette](https://github.com/Kludex/starlette) |
 | [truststore](https://pypi.org/project/truststore/0.10.5/) | 0.10.5 | MIT | `LICENSE` | [github.com/sethmlarson/truststore](https://github.com/sethmlarson/truststore) |
 | [typing-inspection](https://pypi.org/project/typing-inspection/0.4.5/) | 0.4.5 | MIT | `LICENSE` | [github.com/pydantic/typing-inspection](https://github.com/pydantic/typing-inspection) |
@@ -92,7 +92,7 @@ PyPI release when this file was generated, and no version is written.
 The Model editor shows Microsoft's Fabric item icons beside the names of Fabric item types (the output cards since n184;
 since WB11 also the next steps, the data product, Retire, the catalog and the source) from the npm package
 `@fabric-msft/svg-icons@12.0.0` (a dependency of `workload/Workload`, pinned exactly; thirteen files, unmodified, named with their SHA-256 in
-`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository). Terms: Microsoft Learn,
+`workload/Workload/app/items/ModelItem/fabricIcons.json`; none stored in this repository for the workload; see the VIS1 films below). Terms: Microsoft Learn,
 *Microsoft Fabric product, experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons), which
 offers the package "for use in Microsoft Fabric platform extension development"; Microsoft reserves all other rights.
 Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies.
@@ -110,6 +110,23 @@ embed Microsoft's Fabric icons from the same package,
 `@fabric-msft/svg-icons@12.0.0`: data agent, report, data science, notebook, ontology, OneLake, mirrored database, Copy
 job, semantic model, Power BI, Copilot, lakehouse and Fabric. Their paths are copied unchanged and only scaled evenly, each with
 the product or item name beside it. Terms: Microsoft Learn, *Microsoft Fabric product,
+experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
+icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
+Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft
+group of companies.
+
+
+### Microsoft Fabric icons in the VIS1 films
+
+The nine films of round VIS1 and their three Swedish versions of round VIS2-SV (`social/films/2026-12-05-vis1-*`,
+drafts) show six of Microsoft's Fabric icons from the
+same package, `@fabric-msft/svg-icons@12.0.0`. The files are stored in `social/films/2026-12-05-vis1-source/icons/`,
+copied byte for byte from the package: `one_lake_48_color.svg`, `lakehouse_64_item.svg`, `pipeline_64_item.svg`,
+`semantic_model_64_item.svg`, `report_64_item.svg` and `ontology_64_item.svg`. They are shown unchanged, only scaled
+evenly, each with the product or item name beside it. Since round LANG2 the voiced films are also shown on the website,
+on the pages `/de`, `/ch` and `/dk`, and since round VIS2-SV the Swedish ones on `/sv`
+(`fabric_backend/static/media/krusgraph-vis1-*`), with the same icons and a note under
+them that the icons are used unchanged for training purposes. Terms: Microsoft Learn, *Microsoft Fabric product,
 experience, and item icons* (https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these
 icons in architectural diagrams, training materials, or documentation"; Microsoft reserves all other rights. No
 Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Power BI are trademarks of the Microsoft

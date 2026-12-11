@@ -71,6 +71,11 @@ not endorsed by it. **Its own export format is not known to this project yet; we
   `Measure Killer`.
 - **This has not been tested with Measure Killer** or with any file it produced; the tests use synthetic lists over the
   synthetic shop (`fabric_backend/seed.py`).
+- What its maker's release notes say about getting results out, as read on 7 December 2026 (not tried here): version
+  3.0.3 (4 December 2026) adds a command line, `measurekiller-cli.exe`, installed next to the app; its Excel export of a
+  model now names each use's item with its ID and workspace and includes unloaded queries, parameters and functions;
+  and the "Export .json" button of the column lineage tabs was removed in favour of "Export for AI". None of this
+  documents a file layout this project could rely on, so the adapter stays a placeholder.
 
 What remains once the format is known: write the adapter's `recognises` and `rows` from the documented format, add a
 synthetic file in that format and a test, and change this section.

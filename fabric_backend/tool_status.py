@@ -320,6 +320,8 @@ OPEN = {
                        "refused because the signed-in token lacks it (only the dry run happened, nothing changed); without "
                        "it someone runs the pipeline in Fabric",
     "compare_semantic_model": "comparing with a live model, and comparing from `tmdl` files, have not run live",
+    "create_semantic_model": "the dry run's diff against a model of the same name (round SD1, December 2026) is unit-tested "
+                             "with a test double for Fabric's getDefinition and has not run against a live workspace",
     "review_plan": "reading a file back is unit-tested only",
 }
 
@@ -430,6 +432,23 @@ def readme_status_md() -> str:
     rows = ["| Tool | Status | Title in the tool list |", "| --- | --- | --- |"]
     rows += [f"| `{t}` | {short(t)} | {'ends in (experimental)' if experimental(t) else 'no label'} |" for t in STATUS]
     return "\n".join([README_BEGIN, *rows, README_END])
+
+
+GLANCE_BEGIN = "<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->"
+GLANCE_END = "<!-- glance-status:end -->"
+
+
+def readme_glance_md() -> str:
+    """AGT2: the status line on the README's first screen: the tools of the default listing (tool_listing.DEFAULT), grouped
+    by their status word in the order of WORDS. tests/test_agt2_machine_discovery.py checks that README.md carries
+    exactly this block."""
+    from .tool_listing import DEFAULT
+    groups: dict[str, list[str]] = {}
+    for name in DEFAULT:
+        groups.setdefault(word(name), []).append(f"`{name}`")
+    rank = lambda w: (next((i for i, x in enumerate(WORDS) if w.startswith(x)), len(WORDS)), w)
+    line = "; ".join(f"{w}: {', '.join(groups[w])}" for w in sorted(groups, key=rank))
+    return "\n".join([GLANCE_BEGIN, f"- **Status of the default tools**: {line}.", GLANCE_END])
 
 
 def _listed(names) -> str:
@@ -592,7 +611,8 @@ CLIENTS = (
                  "the live runs of 26 and 27 October 2026; on 26 November 2026 also added as a custom connector at "
                  "/mcp/connect (Krusgraph's approval page, then Microsoft's consent with the verified publisher)"),
     ClientStatus("VS Code", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
-                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE),
+                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE
+                 + "; GitHub Copilot in VS Code, in agent mode, tried again as the MCP client on 8 December 2026"),
     ClientStatus("Claude Code", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", note=CONNECT_NOTE + "; not tried yet"),
     ClientStatus("Cursor", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
                  CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to Cursor", client="Cursor") + "; " + DECIDED_NOTE),

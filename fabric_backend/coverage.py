@@ -77,7 +77,7 @@ def rel_rule_state(r) -> str:
     rule = r.rule
     if rule == "R0":
         return DECLARED
-    if rule in ("confirmed", "decided"):
+    if rule in ("confirmed", "decided", "X3", "X4"):               # MLD/MLE: X3 and X4 are built only once a person accepted them
         return GIVEN
     if rule == PACK_RULE:
         return PACK

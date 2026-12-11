@@ -22,7 +22,7 @@ CONFIG = {
     "log_retention_days": 30, "log_analytics_workspace": "log-krusgraph", "budget_amount": 0, "budget_email": "",
 }
 STORE = "https://stkrusgraphabc123.table.core.windows.net/krusgraphoauth"
-READ_ONLY = {("account", "show"), ("ad", "app", "credential", "list"), ("containerapp", "show"), ("containerapp", "replica", "list"),
+READ_ONLY = {("account", "show"), ("ad", "app", "credential", "list"), ("ad", "sp", "show"), ("containerapp", "show"), ("containerapp", "replica", "list"),
              ("containerapp", "env", "show"), ("consumption", "budget", "list"), ("consumption", "budget", "show"),
              ("storage", "entity", "query")}
 
@@ -70,6 +70,8 @@ class FakeCloud:
             return {"id": SUB, "tenantId": TENANT, "state": "Enabled"}
         if args[:4] == ("ad", "app", "credential", "list"):
             return self.credentials
+        if args[:3] == ("ad", "sp", "show"):
+            return {"appId": args[args.index("--id") + 1]}
         if args[:2] == ("containerapp", "show"):
             return self.app()
         if args[:3] == ("containerapp", "replica", "list"):

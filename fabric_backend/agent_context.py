@@ -105,7 +105,9 @@ def _on(r) -> str:
 
 
 def _not_counted(plan: Plan, r, validated: bool) -> str:
-    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you"}.get(r.rule, "inferred from the names")
+    origin = {"R0": "declared as a foreign key in the source", "confirmed": "confirmed by you",
+              "X3": "a link between two schemas you accepted after its values were counted",
+              "X4": "a link between two schemas by a weaker name you accepted after its values were counted"}.get(r.rule, "inferred from the names")
     if validated:
         return f"{origin}; not counted (validate_plan's max_items was used up)"
     return f"{origin}; not counted: create_data_agent with validate=true counts it"

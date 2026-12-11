@@ -42,7 +42,8 @@ def test_no_page_says_pilot_for_selected_organisations_and_the_fabric_page_says_
     fabric = _plain(site.get(offering.FABRIC_DOCS).text)
     assert PREVIEW in fabric and CTA in fabric
     assert "Workload Hub is planned and not available" in fabric      # the label, not a claim of a listing
-    assert ONLY_OURS in fabric                                        # Gustav, 2 Dec 2026: true until the name is registered
+    # DOCS4: the name was registered on 3 December 2026 (PV2, docs/WORKLOAD-PUBLISH.md); the docs say so, as /pilot/fabric does
+    assert ONLY_OURS not in fabric and "Krusgraph.Modeler is registered with Microsoft" in fabric
 
 
 def test_the_label_does_not_claim_a_listing_and_keeps_the_technical_steps(site):
@@ -56,7 +57,8 @@ def test_the_label_does_not_claim_a_listing_and_keeps_the_technical_steps(site):
     lede, guest = pilot.split("Try it as a guest", 1)
     assert "is registered with Microsoft" in lede and "until microsoft registers" not in pilot.lower()
     assert "has not been validated by Microsoft" in lede and "in Kruse Consulting AB’s own tenant" in guest and "as Microsoft Entra B2B guests" in guest
-    assert offering.val(offering.way("fabric"), "status").count(ONLY_OURS) == 1
+    assert "is registered with Microsoft" in offering.val(offering.way("fabric"), "status")             # DOCS4
+    assert ONLY_OURS not in offering.val(offering.way("fabric"), "status")
     for path in ("/", "/choose", "/start", "/partners", "/pilot/fabric", offering.FABRIC_DOCS):
         low = _plain(site.get(path).text).lower()
         for claim in ("available in the workload hub", "listed in the workload hub", "listed by microsoft",

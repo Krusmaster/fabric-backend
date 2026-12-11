@@ -4,6 +4,7 @@
 // that loads; Tab reaches every player (it is focusable and comes in the reading order); the transcript opens.
 // Usage: node tests/dv1_videos_browser.js <base url> <pages as JSON> [chromium]. Prints one JSON line.
 const { chromium } = require('playwright');
+const { open } = require('./page_ready');   // CL1: a ready page, not a quiet network
 const [base, pagesJson, exe] = process.argv.slice(2);
 const PAGES = JSON.parse(pagesJson);
 
@@ -23,7 +24,7 @@ const PAGES = JSON.parse(pagesJson);
         if (u.protocol.startsWith('http') && u.host !== host) foreign.push(r.url());
         if (/\.(mp4|vtt)(\?|$)/.test(u.pathname)) media.push(u.pathname);
       });
-      await page.goto(base + path, { waitUntil: 'networkidle' });
+      await open(page, base + path);
       const s = await page.evaluate(() => {
         const vids = [...document.querySelectorAll('.dv-film video')];
         return {

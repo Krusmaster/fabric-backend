@@ -151,6 +151,9 @@ Nothing was uploaded. To add it in Fabric:
 
 ## Automatic build
 
+A reusable, product-neutral copy of this automation for other Fabric workload developers is in
+`templates/fabric-workload-ci/` (round WLT, `docs/WORKLOAD-CI-TEMPLATE.md`).
+
 Round WP1, 18 November 2026: `.github/workflows/workload-package.yml`. It uploads nothing and calls neither Fabric nor
 any portal endpoint; there is no browser automation either.
 

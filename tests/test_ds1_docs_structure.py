@@ -73,7 +73,7 @@ MOVED = {
     "/docs/hosting-and-permissions/support": "/docs/support",
 }
 RENAMED = {"/docs/concepts/how-it-works": "The short version"}
-GROUPS = ["Why", "Get started", "How it works", "Check", "Build", "Run and reference"]
+GROUPS = ["Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Run and reference"]   # TT1: Tutorials
 
 
 @pytest.fixture(scope="module")
@@ -166,17 +166,24 @@ def test_the_groups_hold_the_pages_asked_for():
     by = lambda g: [x["title"] for x in ps if x["group"] == g and x["depth"] == 2]
     assert by("Why") == ["Why choose Krusgraph", "Business value", "Business first", "Vision"]   # DOC-UC, DOC-BF
     gs = by("Get started")                                    # DOC-CJ: after Connect (and Other MCP clients when it shows)
-    assert [x for x in gs if x != "Other MCP clients"] == ["Connect", "Copilot Studio, Joule and Krusgraph",
-                                                           "What you can ask", "First-time errors", "Videos"]
+    assert [x for x in gs if x != "Other MCP clients"] == ["Two ways in, one plan", "Connect",   # DX1: Two ways in
+                                                           "Krusgraph in Copilot Studio",           # CS2
+                                                           "Copilot Studio, Joule and Krusgraph",
+                                                           "What you can ask", "From question to decision",   # DOCS2
+                                                           "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
-    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources", "SAP on Fabric",
+    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources",
+                                         "In a move to Microsoft Fabric",              # DX1
+                                         "SAP on Fabric",
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
                                          "Intent-driven design"]                       # DOC-ID
     assert by("Check") == ["Review, check, then create", "Keep your review", "Fix data issues",
                             "Match records across systems"]
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",
-                           "Create a dbt flow", "Use with Lovable", "App access", "Databricks (Draft only)", "Two steps stay manual",
+                           "Create a dbt flow", "Use with Lovable", "App access",
+                           "One source for dashboards, board tools and agents",   # DX1 (9 December 2026)
+                           "Databricks (Draft only)", "Two steps stay manual",
                            "Measure Killer and Krusgraph"]
 
 

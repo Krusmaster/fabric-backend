@@ -12,6 +12,7 @@ import { Badge, Body1, Button, Caption1, MessageBar, MessageBarBody } from "@flu
 import type { ReviewFile } from "./ModelItemDefinition";
 import { MATCH_WORDING, MatchItem, OFFER_WORDS, SharedCustomerAnswer, matchCheckLine, matchLine, matchesOf, neverJoined, sharedOf,
   systemName } from "./matchWords";
+import { CrossLinksAnswer, LINK_WORDING, LinkItem, linkAcceptedLine, linkCheckLine, linksOf } from "./linkWords";
 
 const COLOR = { accept: "success", finding: "warning", review: "informative", not_counted: "subtle" } as const;
 
@@ -26,17 +27,20 @@ export function MatchCheckLine(props: { review: ReviewFile }) {
   );
 }
 
-function MatchCard(props: { m: MatchItem; onDecide: (id: string, status: "accepted" | "rejected" | "proposed") => void; disabled?: boolean }) {
+/** MLC's card; MLD reuses it for a link between schemas (`link`: the sides by schema, the rule, the engine's line, and
+ * "Leave it out" for Keep them apart). */
+function MatchCard(props: { m: MatchItem | LinkItem; onDecide: (id: string, status: "accepted" | "rejected" | "proposed") => void; disabled?: boolean }) {
   const { m } = props;
+  const link = m.type === "link";
   const decided = m.review !== "proposed";
   return (
-    <li className="krusgraph-item" data-mlc-match={m.id} data-offer={m.offer}>
+    <li className="krusgraph-item" data-mlc-match={link ? undefined : m.id} data-mld-link={link ? m.id : undefined} data-offer={m.offer}>
       <div className="krusgraph-item-head">
         <Badge appearance="filled" color={COLOR[m.offer]}>{OFFER_WORDS[m.offer]}</Badge>
-        <Body1 data-mlc2="systems">{systemName(m.from)} ↔ {systemName(m.to)}</Body1>
+        <Body1 data-mlc2="systems">{link ? `${m.from.table} → ${m.to.table} (${m.rule})` : `${systemName(m.from)} ↔ ${systemName(m.to)}`}</Body1>
       </div>
-      <Body1 data-mlc2="line">{matchLine(m)}</Body1>
-      {neverJoined(m).map((w) => <Caption1 as="p" key={w}>{w}</Caption1>)}
+      <Body1 data-mlc2="line">{link ? m.line : matchLine(m as MatchItem)}</Body1>
+      {!link && neverJoined(m as MatchItem).map((w) => <Caption1 as="p" key={w}>{w}</Caption1>)}
       <details>
         <summary>The counts</summary>
         <Caption1 as="p" data-mlc2="columns"><code>{m.from.table}.{m.from.column}</code> ↔ <code>{m.to.table}.{m.to.column}</code></Caption1>
@@ -48,7 +52,7 @@ function MatchCard(props: { m: MatchItem; onDecide: (id: string, status: "accept
             aria-pressed={m.review === "accepted"} onClick={() => props.onDecide(m.id, "accepted")}>Accept the link</Button>
         )}
         <Button size="small" appearance={m.review === "rejected" ? "primary" : "secondary"} disabled={props.disabled}
-          aria-pressed={m.review === "rejected"} onClick={() => props.onDecide(m.id, "rejected")}>Keep them apart</Button>
+          aria-pressed={m.review === "rejected"} onClick={() => props.onDecide(m.id, "rejected")}>{link ? "Leave it out" : "Keep them apart"}</Button>
         {decided && <Button size="small" appearance="subtle" disabled={props.disabled} onClick={() => props.onDecide(m.id, "proposed")}>Undo</Button>}
       </div>
       {m.reason && <Caption1 as="p">{m.reason}</Caption1>}
@@ -72,6 +76,50 @@ export function MatchCards(props: { review: ReviewFile; onDecide: (id: string, s
       <ul className="krusgraph-list">
         {sorted.map((m) => <MatchCard key={m.id} m={m} onDecide={props.onDecide} disabled={props.disabled} />)}
       </ul>
+    </section>
+  );
+}
+
+/** MLD: Check's line on the links between schemas, with the engine's wording. */
+export function LinkCheckLine(props: { review: ReviewFile }) {
+  const line = linkCheckLine(props.review);
+  if (!line) return null;
+  return (
+    <section aria-label="Links between schemas" data-mld="check">
+      <Body1>{line}</Body1>
+      <Caption1 as="p">{LINK_WORDING}</Caption1>
+    </section>
+  );
+}
+
+/** MLD: Decide: one card per link between schemas (MLC's card): those that can be accepted first, then the findings. */
+export function LinkCards(props: { review: ReviewFile; onDecide: (id: string, status: "accepted" | "rejected" | "proposed") => void; disabled?: boolean }) {
+  const items = linksOf(props.review);
+  if (!items.length) return null;
+  const order = { accept: 0, finding: 1, review: 2, not_counted: 3 };
+  const sorted = [...items].sort((a, b) => order[a.offer] - order[b.offer]);
+  return (
+    <section aria-label="Links between schemas" data-mld="decide">
+      <Body1>{linkCheckLine(props.review)}</Body1>
+      <Caption1 as="p" data-mld="accepted">{linkAcceptedLine(props.review)}</Caption1>
+      <ul className="krusgraph-list">
+        {sorted.map((m) => <MatchCard key={m.id} m={m} onDecide={props.onDecide} disabled={props.disabled} />)}
+      </ul>
+    </section>
+  );
+}
+
+/** MLD: one line in the dry run: the accepted links between schemas Create builds. */
+export function CrossLinksLine(props: { links: CrossLinksAnswer }) {
+  return (
+    <section aria-label="Links between schemas" data-mld="dry-run">
+      <Body1 as="p">{props.links.line}</Body1>
+      {(props.links.links ?? []).length > 0 && (
+        <details>
+          <summary>The links</summary>
+          <ul>{(props.links.links ?? []).map((l) => <li key={l}><Caption1><code>{l}</code></Caption1></li>)}</ul>
+        </details>
+      )}
     </section>
   );
 }

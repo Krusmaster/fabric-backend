@@ -32,7 +32,7 @@ jobs:
         name: Build the image as az acr build would
         run: docker build -t krusgraph-sbom:${{ github.sha }} .
       - if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: krusgraph-sbom:${{ github.sha }}
           format: cyclonedx-json

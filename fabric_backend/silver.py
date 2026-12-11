@@ -48,7 +48,7 @@ import re
 
 from . import notebook as _nb
 from .codegen import comment as _comment, py_literal as _py_literal
-from .infer import Plan, PlanInputError, RULES, _norm
+from .infer import CROSS_RULES, Plan, PlanInputError, RULES, _norm
 
 QUARANTINE = "krusgraph_quarantine"
 ORDER_NAMES = ("updatedat", "lastupdated", "lastupdate", "updateddate", "modifiedat", "modified", "lastmodified", "modifieddate",
@@ -140,7 +140,7 @@ def dedupe_note(s: dict) -> str:
 def _rule_text(rule: str | None) -> str:
     if not rule:
         return ""
-    return RULES.get(rule, rule).split(";")[0].split(" — ")[0]
+    return (RULES.get(rule) or CROSS_RULES.get(rule, rule)).split(";")[0].split(" — ")[0]
 
 
 def _order_column(table, given: str | None) -> tuple[str | None, str]:
