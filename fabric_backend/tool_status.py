@@ -314,7 +314,7 @@ OPEN = {
     "gold_views_draft": "the SQL ran on SQLite and a local PySpark 4.0.1; " + _PIPELINE_RAN,
     "drift_monitor_draft": "the notebook ran two nights on a local PySpark, not yet in Fabric",
     "create_drift_monitor": "neither item has been run in Fabric; the schedule needs DataPipeline.Execute.All, opt-in on the "
-                            "hosted app",
+                            "hosted app; health_model=true (round HL1: the health model and report) is built, not run in Fabric",
     "create_pipeline": "Run once and Schedule (after a dry run and the person's confirmation) need DataPipeline.Execute.All, "
                        "opt-in on the hosted app, and have not run live: on 26 November 2026 Run once from the chat was "
                        "refused because the signed-in token lacks it (only the dry run happened, nothing changed); without "
