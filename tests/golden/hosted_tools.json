@@ -7930,12 +7930,82 @@
    "handover": {
     "lines": [
      {
+      "copilot_agent": {
+       "agent_builder": {
+        "description": "Answers questions from the Power BI semantic model shop_model_v2 with the Fabric capability of Microsoft 365 Copilot.",
+        "instructions": "Use Fabric to answer business questions from the Power BI semantic model shop_model_v2. Prefer shop_model_v2 over other Power BI content; when a question cannot be answered from it, say so. Ask for clarification when the measure or the time period is unclear. State the semantic model, the filters and the time period you used. Don't estimate or invent values that are not in the data.",
+        "name": "Ask shop_model_v2",
+        "starters": [
+         {
+          "text": "Which tables and measures does shop_model_v2 have?",
+          "title": "What it covers"
+         },
+         {
+          "text": "Summarize the main figures in shop_model_v2 for the latest period.",
+          "title": "Latest figures"
+         },
+         {
+          "text": "Compare this year with last year in shop_model_v2.",
+          "title": "Compare"
+         }
+        ],
+        "steps": [
+         "In Microsoft 365 Copilot, select New agent, then Skip, to open the Configure tab.",
+         "Paste the name, the description and the instructions below.",
+         "Under Work content, turn on Fabric (some tenants show it as Power BI).",
+         "Add the suggested prompts below.",
+         "Select Create. Keep the agent to yourself, or select Share."
+        ]
+       },
+       "needs": "Learn: a Microsoft 365 Copilot Premium licence for whoever builds and uses the agent, access to the model in Power BI, and the admin setting Fabric data available in M365 Copilot. The capability cannot be limited to one model; the instructions name it.",
+       "package": {
+        "admin_steps": [
+         "Write zip_base64 to a .zip file (it holds manifest.json, declarativeAgent.json, color.png and outline.png at its root; the same files are under files to read first).",
+         "In the Microsoft 365 admin center, select Agents → All agents → Add agent, choose the ZIP file and select Next.",
+         "Check the name, the icon and the host products; under Publish choose who can install the agent, and under Deploy (optional) who gets it preinstalled; select Next.",
+         "Choose the policy, review the permissions and select Finish deployment."
+        ],
+        "base64": [
+         "color.png",
+         "outline.png"
+        ],
+        "files": {
+         "color.png": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAABiUlEQVR42u3TMQ0AAAjAMJzgCD+oBxN89KiBJYusHvgqRMAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwAAYQAQOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAbAACJgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAuLd/H3/Gv++DfAAAAAElFTkSuQmCC",
+         "declarativeAgent.json": "{\n  \"$schema\": \"https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json\",\n  \"version\": \"v1.9\",\n  \"name\": \"Ask shop_model_v2\",\n  \"description\": \"Answers questions from the Power BI semantic model shop_model_v2 with the Fabric capability of Microsoft 365 Copilot.\",\n  \"instructions\": \"Use Fabric to answer business questions from the Power BI semantic model shop_model_v2. Prefer shop_model_v2 over other Power BI content; when a question cannot be answered from it, say so. Ask for clarification when the measure or the time period is unclear. State the semantic model, the filters and the time period you used. Don't estimate or invent values that are not in the data.\",\n  \"capabilities\": [\n    {\n      \"name\": \"Fabric\"\n    }\n  ],\n  \"conversation_starters\": [\n    {\n      \"title\": \"What it covers\",\n      \"text\": \"Which tables and measures does shop_model_v2 have?\"\n    },\n    {\n      \"title\": \"Latest figures\",\n      \"text\": \"Summarize the main figures in shop_model_v2 for the latest period.\"\n    },\n    {\n      \"title\": \"Compare\",\n      \"text\": \"Compare this year with last year in shop_model_v2.\"\n    }\n  ]\n}",
+         "manifest.json": "{\n  \"$schema\": \"https://developer.microsoft.com/en-us/json-schemas/teams/v1.31/MicrosoftTeams.schema.json\",\n  \"manifestVersion\": \"1.31\",\n  \"version\": \"1.0.0\",\n  \"id\": \"3e0287be-63f0-5c94-aafb-9b70ecf91e50\",\n  \"developer\": {\n    \"name\": \"Krusgraph\",\n    \"websiteUrl\": \"https://krusgraph.com\",\n    \"privacyUrl\": \"https://krusgraph.com/privacy\",\n    \"termsOfUseUrl\": \"https://krusgraph.com/terms\"\n  },\n  \"icons\": {\n    \"color\": \"color.png\",\n    \"outline\": \"outline.png\"\n  },\n  \"name\": {\n    \"short\": \"Ask shop_model_v2\",\n    \"full\": \"Ask shop_model_v2\"\n  },\n  \"description\": {\n    \"short\": \"Answers from the Power BI semantic model shop_model_v2.\",\n    \"full\": \"Answers questions from the Power BI semantic model shop_model_v2 with the Fabric capability of Microsoft 365 Copilot.\"\n  },\n  \"accentColor\": \"#FFFFFF\",\n  \"copilotAgents\": {\n    \"declarativeAgents\": [\n      {\n        \"id\": \"declarativeAgent\",\n        \"file\": \"declarativeAgent.json\"\n      }\n    ]\n  }\n}",
+         "outline.png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMUlEQVR42u3XoQEAAAjDsP3/NGgeAETq5mKXOi4AYywFAAAAAAAAAAAAAADwF+AbXtTIQ2rcELGpjwAAAABJRU5ErkJggg=="
+        },
+        "zip_base64": "UEsDBBQAAAAIAAAAi13jmhS+sAEAAMADAAANAAAAbWFuaWZlc3QuanNvbpWTTW/UMBCG7/0VVuBI4myXbdneSqVKCCE40F4QqhxnvDF17OBxsqqq/e/4K+lCq0rkknjmmXf82pPHE0KKt8g76FlxQYrOuQEvKG1hAmUGsFUvuTVohKu46SnockT6C40uUxFSB6xHOq2q9Yp+meHvIVglpAp48S506pmWAtDdgkXpg75jqEvJ6ThYV3WKyjYE1lCffjhvoDxbi7rc8O37kjHRlNvmvAYutivYZH7ZuS979AEf0qyHIPLZjrizbOgi6RN7aFA6uLHq2Pv9jAXHMzpYOTH+8BpKMzOXOLA9fhU3+GoDGrHClxySX240Pu2dG2WClfRRDXo3y5vRKamjsfwZs4tQdp11sDPWBfYS74lfDHe9aUHdTaeznhiVehlYJFtAbuXg0i09U9a491dIhDU9cR2Qb8avycdPBP0UaCc5iZJ/q1fP+meZ36MfFN/pfwXJXrou4tessZ7hbGCNVNI9ECPIMqJkfbYhV2aQyrjqySPjHLS7mo/9zXV80mzxRF/uPHF0Ry1wxSxzcoIl9SOmSEYilib5XzjbT0cgFbzEpD8oc4f4/hk2fHL4A1BLAwQUAAAACAAAAItd3sV5Gw4CAAB4BAAAFQAAAGRlY2xhcmF0aXZlQWdlbnQuanNvbp1TwWoUQRC95yuKRfCymUVFwXiQGBEEhUAQDyKhtqcm0zrdNXbVTFxD/t3q7jFmXUTwMtDdr9579arm5ghg9UBcTwFXJ7DqVUc52WxammngkVITvEss3GnjOGy+CMfjCpeN49EPrAZ2AyZUP9MxXlHUzfyoeb6psCaXrNZZZ6Yk3g6mkwH1MmKgfHMqX0F6Hi8DtzRczo/rc0vikh91qTuNcm0s8G0iyXcCXeIA2hOcs73Aq7cgphrVOyhM+6Rw7bUv8De4TYZxOOLWD153wB28/9UsPHn2FM5qf0114qNomlxRzVY+yB2JMmAxBttJfCT5f4MNnCfqDLdvmy07YGNJv2kcR7WwX8B1TxHwTtJ6ipEVtrS4oraa8LoGwR0IN5Dj7jhBnpzvvMNSWZiy10AoUyIwRD6qDwS2DZ5b8AJTdANhauBCUakg9ntal7vOD5qHhbE9YNnxBJNQ28Brjg8VsvWQyUzRx9n6ghkH68gqUQHNS+7JV3stKi5juRugpzyWT3YHcFO+97arDmpVrm/t+7nWcsw7WXq/FMWU7R6SqNehsHzMVrxa8rms6FcAfdf67p1tF24Hql0vMQq0bJ/9kfY408vF0fovgu8sEVEL8iqzHApeTCHY/H7UGQS0eBZsTmpfr1tmOVTOOofmHwbOOIyW/aHy8mCMtg87W4b6Zw1o1OX4p35zL/yj259QSwMEFAAAAAgAAACLXZ3BY8F+AAAAwgEAAAkAAABjb2xvci5wbmfrDPBz5+WS4mJgYOD19HAJAtIHQJiDDUgG3clhZ2Bg7PR0cQypuPX2siEvAwPHAYM5DzjsV7AL13xZ0ajavUbuh5bLAYYEBgMGCQYeBjYG5gZGqnPZBBhpYSwSl3ZuB3MPMChRbo6e7v3j9z+u//3gPjBuGDxd/VzWOSU0AQBQSwMEFAAAAAgAAACLXXSX8RVdAAAAagAAAAsAAABvdXRsaW5lLnBuZ+sM8HPn5ZLiYmBg4PX0cAkC0gogzMEGJIurqr4AKUNPF8eQiltvry9kZGDgOLzh73+TDDkGl1fPkqZb6TEk67AyIMAH8QfScVdOOGfdEdi4sh8k4unq57LOKaEJAFBLAQIUAxQAAAAIAAAAi13jmhS+sAEAAMADAAANAAAAAAAAAAAAAACAAQAAAABtYW5pZmVzdC5qc29uUEsBAhQDFAAAAAgAAACLXd7FeRsOAgAAeAQAABUAAAAAAAAAAAAAAIAB2wEAAGRlY2xhcmF0aXZlQWdlbnQuanNvblBLAQIUAxQAAAAIAAAAi12dwWPBfgAAAMIBAAAJAAAAAAAAAAAAAACAARwEAABjb2xvci5wbmdQSwECFAMUAAAACAAAAItddJfxFV0AAABqAAAACwAAAAAAAAAAAAAAgAHBBAAAb3V0bGluZS5wbmdQSwUGAAAAAAQABADuAAAARwUAAAAA",
+        "zip_name": "copilot_agent_shop_model_v2.zip"
+       },
+       "route": "a named agent in Microsoft 365 Copilot, with the Fabric capability",
+       "sources": [
+        {
+         "date": "3 December 2026",
+         "title": "Use Fabric IQ in Microsoft 365 Agent Builder",
+         "url": "https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview"
+        },
+        {
+         "date": "30 November 2026",
+         "title": "Declarative agent schema 1.9 for Microsoft 365 Copilot",
+         "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9"
+        },
+        {
+         "date": "10 December 2026",
+         "title": "Agent Registry in Microsoft 365 admin center",
+         "url": "https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent"
+        }
+       ],
+       "status": "Microsoft's status: GA (Learn, Use Fabric IQ in Microsoft 365 Agent Builder, 3 December 2026).",
+       "tried": "Not tried by us.",
+       "words": "For a named agent: paste the text below into Agent Builder, or give your admin the app package to upload. Krusgraph uploads nothing. Microsoft's status: GA (Learn, Use Fabric IQ in Microsoft 365 Agent Builder, 3 December 2026). Not tried by us."
+      },
       "id": "new-semanticModels",
       "item": "shop_model_v2",
       "kind": "semantic_model",
       "link": "https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details",
       "route": "Microsoft 365 Copilot Chat",
-      "said": "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us.",
+      "said": "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us. For a named agent that answers from it, the line has the text for Agent Builder and an app package for your admin; Krusgraph uploads nothing. Microsoft's status: GA (Learn, Use Fabric IQ in Microsoft 365 Agent Builder, 3 December 2026). Not tried by us.",
       "source": {
        "date": "15 September 2026",
        "title": "Fabric IQ in Microsoft 365 Copilot Chat",
@@ -7947,13 +8017,28 @@
     ],
     "note": "Built from public Microsoft Learn pages, read on 11 December 2026; each route is Microsoft's, and none has been tried by us. Which route fits: /docs/get-started/ask-from-copilot.",
     "result_lines": [
-     "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us."
+     "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us. For a named agent that answers from it, the line has the text for Agent Builder and an app package for your admin; Krusgraph uploads nothing. Microsoft's status: GA (Learn, Use Fabric IQ in Microsoft 365 Agent Builder, 3 December 2026). Not tried by us."
     ],
     "sources": [
      {
       "date": "15 September 2026",
       "title": "Fabric IQ in Microsoft 365 Copilot Chat",
       "url": "https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview"
+     },
+     {
+      "date": "3 December 2026",
+      "title": "Use Fabric IQ in Microsoft 365 Agent Builder",
+      "url": "https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview"
+     },
+     {
+      "date": "30 November 2026",
+      "title": "Declarative agent schema 1.9 for Microsoft 365 Copilot",
+      "url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9"
+     },
+     {
+      "date": "10 December 2026",
+      "title": "Agent Registry in Microsoft 365 admin center",
+      "url": "https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent"
      }
     ],
     "title": "Hand-over"

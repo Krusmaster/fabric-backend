@@ -21,12 +21,16 @@ MODEL_LINK = f"https://app.fabric.microsoft.com/groups/{WS}/datasets/{MODEL_ID}/
 
 SEMANTIC_LINE = (f"shop_model (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot "
                  f"Chat: {MODEL_LINK}. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ "
-                 "in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us.")
+                 "in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us. For a named agent that answers from it, "
+                 "the line has the text for Agent Builder and an app package for your admin; Krusgraph uploads nothing. "
+                 "Microsoft's status: GA (Learn, Use Fabric IQ in Microsoft 365 Agent Builder, 3 December 2026). Not tried "
+                 "by us.")                                             # OC13: the named agent after the link
 ONTOLOGY_LINE = (f"shop_ontology (ontology): workspace id {WS}, ontology id {ONTO_ID}, MCP URL {MCP}. Microsoft's status: "
                  "preview (Learn, Use Ontology MCP Server (Preview), 6 November 2026). Learn says it needs an F2 or higher "
                  "capacity (or P1 or higher with Fabric enabled), Service Principal is not supported, and the URL can change. "
                  "An ontology answers in Copilot Chat only through a published Microsoft 365 agent. Not tried by us.")
-AGENT_LINE = ("shop_agent (data agent): In Fabric, open the agent → Publish → tick Publish to Agent Store → Publish. Krusgraph "
+AGENT_LINE = (f"shop_agent (data agent): its page in Fabric: https://app.fabric.microsoft.com/groups/{WS}/aiskills/{AGENT_ID}. "
+              "In Fabric, open the agent → Publish → tick Publish to Agent Store → Publish. Krusgraph "
               "cannot do this step: Microsoft documents no API for it. Microsoft's status: the data agent is GA (Learn, Fabric "
               "data agent creation, 11 May 2026); the page on the Agent Store step (Consume a data agent from Microsoft "
               "Copilot, 26 October 2026) marks no preview. Not tried by us.")
@@ -48,8 +52,9 @@ def test_one_line_per_built_kind_with_its_exact_words():
     assert (by["ontology"]["workspace_id"], by["ontology"]["ontology_id"], by["ontology"]["mcp_url"]) == (WS, ONTO_ID, MCP)
     assert by["data_agent"]["step"].startswith("In Fabric, open the agent → Publish → tick Publish to Agent Store")
     assert all(ln["tried"] == "Not tried by us." for ln in out["lines"])
-    assert [s["date"] for s in out["sources"]] == ["15 September 2026", "6 November 2026", "26 October 2026", "11 May 2026"]
-    assert all(s["url"].startswith("https://learn.microsoft.com/en-us/fabric/") for s in out["sources"])
+    assert [s["date"] for s in out["sources"]] == ["15 September 2026", "6 November 2026", "26 October 2026", "11 May 2026",
+                                                   "3 December 2026", "30 November 2026", "10 December 2026"]   # OC13: three more
+    assert all(s["url"].startswith("https://learn.microsoft.com/en-us/") for s in out["sources"])
     assert "read on 11 December 2026" in out["note"] and "/docs/get-started/ask-from-copilot" in out["note"]
     for text in out["result_lines"] + [out["note"]]:
         assert not NEVER.search(text), text

@@ -36,6 +36,17 @@ data source, the Data Agent automatically retrieves the most relevant examples�
 data-agent-example-queries, ms.date 2025-09-11); neither documents a place for the questions the chat suggests. After
 writing them, apply reads each example's validationStatus (Valid, Invalid, Validating; DataAgentFewshot) back, since
 "queries that don't pass validation aren't sent to the agent".
+
+OC13, an ontology as another data source (create_data_agent's `ontology`; 11 December 2026, public sources only): the
+staging API's FabricItem data source takes an ontology: DataAgentSupportedItemType lists "Ontology" ("An ontology.") and
+the limitations say "Fewshots aren't supported for Semantic Model and Ontology datasources"
+(microsoft/fabric-rest-api-specs f9be01f, dataAgent/definitions.json and swagger.json, commit of 8 December 2026; Learn,
+"Staging - Create Datasource", updated 15 September 2026, lists the same values). Learn, "Use Ontology as context in
+Fabric data agent" (updated 10 December 2026): "This feature is in preview"; the ontology "provides semantic meaning but
+isn't the query execution endpoint"; the preview runtime is recommended; entity selection is not supported. So the
+ontology is added as its own data source (POST .../staging/datasources {type: FabricItem, itemReference}), reused when
+the agent already has it, and given nothing else: no examples, no topics, no selection. A refusal other than a missing
+permission is reported and the rest of the agent stands. Not tried by us.
 """
 from __future__ import annotations
 
@@ -224,6 +235,50 @@ def draft(plan: Plan, info: dict, name: str, schema: str, show_personal_data: bo
     }
 
 
+ONTOLOGY_DOC = {"title": "Use Ontology as context in Fabric data agent",
+                "url": "https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources",
+                "date": "10 December 2026"}
+ONTOLOGY_STATUS = (f"Microsoft's status: preview (Learn, {ONTOLOGY_DOC['title']}, {ONTOLOGY_DOC['date']}), best on the "
+                   "agent's preview runtime. Not tried by us.")
+ONTOLOGY_IN_FABRIC = "In Fabric, open the agent → Add sources → Add an ontology, and choose it."
+
+
+def ontology_source(item: dict) -> dict:
+    """OC13: the staging data source for an ontology item ({id, workspaceId}) of the workspace: a FabricItem reference."""
+    return {"type": "FabricItem", "itemReference": {"referenceType": "ById", "itemId": item.get("id"),
+                                                    "workspaceId": item.get("workspaceId")}}
+
+
+def add_ontology(requests, headers: dict, stage: str, source: dict, poll_seconds: int = 3, max_polls: int = 60) -> dict:
+    """OC13: the ontology as one more data source of the agent, reused when the agent already has it. A missing
+    permission raises (kind consent, as every other step); any other refusal is said, and the agent stands."""
+    from .deploy import wait_operation
+    ref = source["itemReference"]
+    url = f"{stage}/datasources"
+
+    def mine(rows):
+        return next((d for d in rows if (d.get("itemReference") or {}).get("itemId") == ref.get("itemId")), None)
+    have = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", []))
+    if have:
+        return {"state": "reused", "datasource_id": have.get("id"), "words": f"ontology data source reused ({have.get('id')})"}
+    r = requests.post(url, headers=headers, json=source, timeout=60)
+    if r.status_code in (401, 403):
+        raise RestError("adding the ontology as a data source", r.status_code, getattr(r, "text", ""))
+    if r.status_code >= 400:
+        return {"state": "refused", "http": r.status_code,
+                "words": f"the ontology was not added as a data source (HTTP {r.status_code}); the agent's other data "
+                         f"source stands. {ONTOLOGY_IN_FABRIC}"}
+    try:
+        body = r.json() if r.text else {}
+    except ValueError:
+        body = {}
+    op = (getattr(r, "headers", None) or {}).get("x-ms-operation-id")
+    if op and not body.get("id"):
+        wait_operation(op, headers, poll_seconds, max_polls)
+        body = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", [])) or body
+    return {"state": "added", "datasource_id": body.get("id"), "words": f"ontology data source added ({body.get('id')})"}
+
+
 def _check(r, what: str) -> dict:
     if r.status_code >= 400:
         raise RestError(what, r.status_code, getattr(r, "text", ""))
@@ -315,13 +370,17 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
             added += 1
     log.append(f"examples: {added} added, {updated} updated, {len(shots) - added - updated} unchanged")
     examples = example_status(requests, headers, f"{stage}/datasources/{ds_id}/fewshots", [f["question"] for f in shots])
+    onto = None
+    if spec.get("ontology_source"):                                   # OC13: before publishing, so it goes live with the rest
+        onto = add_ontology(requests, headers, stage, spec["ontology_source"], poll_seconds, max_polls)
+        log.append(onto["words"])
     published = False
     if publish:
         _check(requests.post(f"{stage}/publish", headers=headers, json={"publishedDescription": spec.get("published_description") or "Published by Krusgraph from the inferred plan"}, timeout=60), "publishing")
         log.append("published")
         published = True
     return {"status": "Succeeded", "id": agent_id, "datasource_id": ds_id, "log": log, "selection": selection,
-            "examples": examples, "published": published}
+            "examples": examples, "published": published, **({"ontology": onto} if onto else {})}
 
 
 def write_topics(requests, headers: dict, url: str, topics: list[dict]) -> str:
