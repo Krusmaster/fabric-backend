@@ -1950,6 +1950,30 @@ def sap_vars() -> dict[str, str]:
     }
 
 
+# BCDR2 (4 December 2026): a service notice the maintainer sets during an incident or planned work, shown on the home
+# page and /support. One environment variable on the container app, plain text, escaped, at most NOTICE_MAX characters;
+# unset or empty shows nothing. Changing it starts a new revision, so it takes effect within a minute or two
+# (docs/BCDR-REHEARSAL.md, part D). It is not a status page: with the whole service down nobody sees it.
+NOTICE_ENV = "KRUSGRAPH_SERVICE_NOTICE"
+NOTICE_MAX = 400
+NOTICE_PAGES = ("/", "/support")
+
+
+def service_notice() -> str:
+    text = " ".join((os.environ.get(NOTICE_ENV) or "").split())
+    return text[:NOTICE_MAX - 1].rstrip() + "…" if len(text) > NOTICE_MAX else text
+
+
+def service_notice_html() -> str:
+    text = service_notice()
+    if not text:
+        return ""
+    return ('<section class="wrap service-notice" style="padding-top:16px;padding-bottom:0">'
+            '<div class="card soft" role="status" style="padding:14px 18px;border-left:4px solid var(--mustard)">'
+            f'<strong>Service notice:</strong> {html.escape(text)} '
+            '<a href="/support">Get help</a></div></section>\n')
+
+
 def render(path: str) -> str:
     template, title, description, nav = PAGES[path]
     v = _vars()
@@ -1998,6 +2022,8 @@ def render(path: str) -> str:
         uv = page_vars()
         body = re.sub(r"\{\{(UC_\w+)\}\}", lambda m: uv.get(m.group(1), ""), body)
     body = _fill(_conditional(_access(body), v))
+    if path in NOTICE_PAGES:                                               # BCDR2: the maintainer's service notice, if set
+        body = service_notice_html() + body
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
@@ -2389,7 +2415,9 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    # Get started card can point at /docs/tutorials)
                    "for-administrators-turn-on-krusgraph-for-your-organisation": "/docs/tutorials/turn-on-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
-                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create"}
+                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
+                   # SR1: a short address that stays when the title is reworded
+                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -2844,8 +2872,8 @@ INTENT_FLOW_CAPTION = ("Intent-driven design: from a KPI request in plain words 
 INTENT_FLOW_ALT = ("Intent-driven design, left to right. 1: a KPI request in plain words. 2: Krusgraph matches it to data "
                    "by rules: answerable, with a trap, missing data or unclear; built for SAP order-to-cash and tested on "
                    "synthetic data. 3: what is missing is brought in with Fabric's own tools; naming it is built, setting "
-                   "up the route is designed, not built. 4: plan, check and build after your yes, each item tagged with "
-                   "its request id; created live on synthetic data, the data agent experimental. 5: the answer in "
+                   "up the route is designed, not built. 4: plan, check and build after your yes, the data agent's "
+                   "example queries tagged with the request id; created live on synthetic data, the data agent experimental. 5: the answer in "
                    "Microsoft 365 Copilot, not yet tested end to end.")
 
 
@@ -2898,6 +2926,8 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    from . import tree_figure
+    figs.update(tree_figure.figures())                                       # SR1: "Krusgraph as a tree"
     figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end

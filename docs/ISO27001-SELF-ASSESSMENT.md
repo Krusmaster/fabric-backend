@@ -11,6 +11,9 @@ Updated 11 November 2026 (round n212) for what rounds n198 to n211 added: the wr
 policy at `/security`, and the data product page's Delete from Fabric. Rows 5.19, 5.20, 5.24 to 5.26, 5.28, 6.8 and
 8.27 changed; 5.25 and 5.28 moved from missing to partly. Still a self-assessment, not an audit.
 
+Updated 11 December 2026 (round MLF): row 5.30 names the BCDR plan (`docs/BCDR.md`, targets, not rehearsed) instead of
+"no recovery time stated"; its status stays partly.
+
 The context: one maintainer (Kruse Consulting AB), no employees, a hosted service in Azure that stores no table
 contents, and an open-source repository changed by the maintainer and by coding agents under `CONTRIBUTING.md`.
 
@@ -59,7 +62,7 @@ Microsoft's (Microsoft Trust Center) and are not claimed here.
 | 5.27 | Learning from information security incidents | partly | `docs/SECURITY.md` records what the review found and fixed; `CHANGELOG.md` credits reporters. No incidents have occurred to learn from. |
 | 5.28 | Collection of evidence | partly | `docs/INCIDENT-RESPONSE.md` §3 says to keep evidence (export the log lines and the container's state) before changing things. The usage lines carry no content by design, and console logs persist only when Log Analytics is on. |
 | 5.29 | Information security during disruption | partly | `docs/OPERATIONS.md` §9 (continuity: access, configuration, where the secrets are, what cannot wait). Not rehearsed. |
-| 5.30 | ICT readiness for business continuity | partly | The service can be rebuilt from the repository and `--from-azure` (`docs/OPERATIONS.md` §0, §9); `--backup` for the one table with state (§8.3); `min_replicas` in the configuration. None of §8 has been run against Azure; no recovery time stated. |
+| 5.30 | ICT readiness for business continuity | partly | The service can be rebuilt from the repository and `--from-azure` (`docs/OPERATIONS.md` §0, §9); `--backup` for the one table with state (§8.3); `min_replicas` in the configuration. A written BCDR plan with recovery time and recovery point objectives as targets (`docs/BCDR.md` §6, 4 December 2026); none of it, and none of `docs/OPERATIONS.md` §8, has been run or rehearsed against Azure, so no recovery time is measured. |
 | 5.31 | Legal, statutory, regulatory and contractual requirements | partly | A privacy policy (`PRIVACY.md`), preview terms (`fabric_backend/page_templates/terms.html`), a DPA draft (`docs/DPA-DRAFT.md`), the MIT licence and third-party notices. None reviewed by a lawyer; the terms call themselves a short draft. |
 | 5.32 | Intellectual property rights | in place | `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md` generated from the pins and checked for staleness (`tools/third_party_notices.py --check`), licence files kept next to vendored assets (`fabric_backend/static/fonts/OFL-*.txt`, `fabric_backend/static/pyodide/README.txt`), and the rules for copying code in `CONTRIBUTING.md` ("Reusing external code"). |
 | 5.33 | Protection of records | partly | Records are few by design: usage lines without content, retention by `log_retention_days` (`deploy/azure_containerapp.py`), the registration store with its own retention (`fabric_backend/registration_store.py`), git history for the code. No schedule for Krusgraph's own business records. |

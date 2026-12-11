@@ -31,3 +31,17 @@
 .oauth .guide-copied { display: block; font-size: .85rem; color: var(--muted); min-height: 1.2em; }
 .oauth .guide-tick { margin: .5rem 0 0; }
 .oauth .guide code { overflow-wrap: anywhere; }
+/* EN3: each administrator's steps (admin_steps.py, /marketplace/admin-steps and /welcome/admin-steps): one column at
+   every width, a role per section, the click path and the setting's name on their own lines. */
+.oauth .admin-role { margin: 2rem 0 0; }
+.oauth .admin-role > h2 { margin: 0 0 .25rem; }
+.oauth .admin-steps { list-style: decimal; margin: 1rem 0 0; padding-left: 1.25rem; }
+.oauth .admin-step { margin: 0 0 1.75rem; min-width: 0; overflow-wrap: anywhere; }
+.oauth .admin-step h3 { margin: 0 0 .25rem; }
+.oauth .admin-step p { margin: .35rem 0; }
+.oauth .admin-label { color: var(--muted); }
+.oauth .admin-perms { margin: .25rem 0 .5rem; padding-left: 1.25rem; font-size: .95rem; }
+.oauth .admin-left, .oauth .admin-done { margin: 2rem 0 0; }
+.oauth .admin-unseen { margin: 2rem 0 0; }
+.oauth .admin-unseen > summary { cursor: pointer; font-weight: 600; }
+.oauth .guide-copy-row input, .oauth .admin-step code { overflow-wrap: anywhere; }

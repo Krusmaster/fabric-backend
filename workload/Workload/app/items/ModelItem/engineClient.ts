@@ -954,6 +954,8 @@ export interface ShortcutMade {
   output: "shortcut";
   path: string;
   target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+  /** MLF: the source's names (workspace, lakehouse, schema), for the Data product page; absent in records made before */
+  source?: { workspace: string; lakehouse: string; schema: string };
 }
 
 /** MLB2: Create the shortcuts (POST /workload/v1/shortcuts/create with dry_run false and the dry run's confirm). */

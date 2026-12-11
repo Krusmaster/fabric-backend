@@ -1793,6 +1793,62 @@ the hosted service. {{PRODUCT}} is the same engine in four places, and each plac
 
 {{CONCEPT_WHERE_NOTES}}
 
+### Krusgraph as a tree
+
+A picture of how the parts fit, as the founder draws it. The roots are the sources, the trunk is the checked plan, the
+branches and leaves are what is built and used, and the sunlight is what the business asks for.
+
+<!-- figure:krusgraph-tree -->
+- **Sunlight: the requirements.** What the business wants to know, in plain words. A tree grows toward the light, and
+  the requirements decide which branches are worth building. `requirements_draft` matches a list of requests to the
+  checked plan ([Intent-driven design](/docs/concepts/intent-driven-design)).
+- **Leaves and branches: what is built and used.** Reports on a semantic model. Questions and answers through a data
+  agent, Copilot or an assistant connected over MCP. An API for GraphQL for apps. An ontology. Notebooks, one of them
+  a Data Science notebook that writes a feature table for machine learning. Each is created from the plan after a dry
+  run and your yes ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **Trunk: the checked plan.** The keys, the links and your decisions about them, counted against your rows. Every
+  leaf stands on it, so a report and an assistant's answer rest on the same keys and links
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Roots: the sources.** A lakehouse, a warehouse, a SQL database, a mirrored database (SAP tables among them),
+  Dataverse tables landed by Link to Microsoft Fabric, and files once they are loaded as tables
+  ([Sources](/docs/concepts/sources)).
+<!-- /figure -->
+
+#### What the picture says
+
+- **One trunk.** Everything that is built comes from one plan. Change the plan once, and each item is written again
+  from it ([How they connect](/docs/concepts/how-they-connect)).
+- **The roots reach into Fabric, not into your systems.** {{PRODUCT}} reads tables once they have landed in Fabric,
+  with the signed-in person's own permissions. It does not connect to a source system and moves no rows.
+- **The sunlight decides what is worth building.** The plan and the check work without a list of requirements. What
+  the requirements add is the reason for each item: which tables a question needs, what is missing, and which report
+  or view answers it. Without a question there is nothing to build toward.
+
+#### How it grows
+
+{{PRODUCT}} grows with each source you add and each decision you accept. Three things make the tree larger, and none of
+them happens by itself:
+
+1. **You add a source.** Another schema, another lakehouse or another system's tables: the plan covers more tables,
+   and the links between the old and the new ones are proposed and counted
+   ([the guide in the repository]({{GITHUB}}/blob/main/docs/MULTI-SOURCE.md)).
+2. **You accept a decision.** Each key or link you accept, reject or add is kept with the data product, in the
+   {{PRODUCT}} item or in the review file, and applies again the next time the plan is read
+   ([Keep your review](/docs/explore-and-check/keep-your-review)).
+3. **A release adds rules or a pack.** New rules and new knowledge packs, such as the SAP pack, arrive in releases, each
+   listed in [What's new](/docs/reference/what-s-new) and in the changelog.
+
+{{PRODUCT}} does not learn from your data, and it uses no AI model to infer keys, links or business rules. The same
+tables and the same decisions give the same plan.
+
+#### Where the picture stops
+
+A drawing has no status column. The kinds of sources and items in it have been tested to different depths: a lakehouse
+is the most tested source, a mirrored database is experimental, Dataverse tables and SAP tables have been tested on
+synthetic data only, and a data agent is experimental. Asking a data agent from Microsoft 365 Copilot has not yet been
+tested with {{PRODUCT}}. The [tool reference](/docs/reference/tools) and [Known limitations](/docs/reference/known-limitations)
+say where each one stands.
+
 ### Sources
 
 A lakehouse with schemas, read through its SQL analytics endpoint. **Experimental:** warehouses and Fabric SQL databases, read the same way through their SQL endpoint
@@ -1928,8 +1984,112 @@ with `MANDT` and the row checks look at single-column keys: you add it in the re
 only. Tested on synthetic, SAP-shaped data, not on a real SAP system
 ([the sample and what was measured](https://github.com/Krusmaster/fabric-backend/blob/main/docs/SAMPLE-SAP.md)).
 
+Where the business rules of an SAP system live, layer by layer, and which of them Krusgraph checks today:
+[SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules).
+
 SAP data brought into Fabric by Microsoft's Business Process Solutions: what each product does, and where they could
 fit together, is on [Business Process Solutions and Krusgraph](/docs/concepts/business-process-solutions-and-krusgraph).
+
+### SAP business rules: where they live and what Krusgraph checks
+
+The business rules of an SAP system are not in one place. Some are declared in the system's own dictionary, some are
+settings, some are program code, and some are in nobody's system at all. {{PRODUCT}} sees one part of this: the tables
+that have landed in Fabric, and what their rows show. This page says which part that is, what is designed but not
+built, and what {{PRODUCT}} does not do.
+
+**Nothing on this page has been run on a real SAP system.** What is built is tested on synthetic, SAP-shaped tables
+([the sample and what was measured]({{GITHUB}}/blob/main/docs/SAMPLE-SAP.md)).
+
+#### Seven places a rule can live
+
+| Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
+| --- | --- | --- | --- |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | Does not read the dictionary tables. Keys and links come from the SAP pack, or from a CSN file when you have one | Designed, not built |
+| 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). No code is turned into a business word | Designed, not built |
+| 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
+| 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check | Built, tested on synthetic data. Counting the flow from step to step is designed, not built |
+| 5. ABAP code | User exits, BAdIs and customer programs (Z programs) | Nothing | {{PRODUCT}} does not read code |
+| 6. SAP BW | KPI definitions, calculated key figures, hierarchies, analysis authorisations | Nothing | {{PRODUCT}} does not parse BW |
+| 7. What people know | Nowhere in the system | Shows only as rows that do not follow a written rule; the check counts them | A person explains them |
+
+The value is in the gaps between three things: what the system **declares**, what the rows **show**, and what the
+reports **say**. {{PRODUCT}} counts the middle one.
+
+#### What works today
+
+- **Keys and links from the SAP pack, counted.** For standard tables of order to cash, procure to pay, finance and pricing,
+  the pack gives each key with the client `MANDT` and each link with the public source it
+  rests on. `validate_plan` counts them against the rows: key values that repeat, references with no matching row
+  ([SAP on Fabric](/docs/concepts/sap-on-fabric)).
+- **The total that doubles.** A header amount such as `VBAK.NETWR` summed over item rows is reported before a report is
+  built on it.
+- **The document flow as filtered links.** `VBFA` ties any document to any other, so the pack carries its links with a
+  filter on the document category and does not apply them as plain relationships. The category values are as
+  documented for SAP ECC; that SAP S/4HANA uses the same values is not verified.
+- **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
+  names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
+- **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
+  metadata that come with the data: a CSN file from SAP Datasphere
+  ([the guide in the repository]({{GITHUB}}/blob/main/docs/SAP-CSN.md)) and a Dataverse `$metadata` file
+  ([the guide in the repository]({{GITHUB}}/blob/main/docs/DYNAMICS365.md)). Each key and link is marked as declared,
+  not counted, until the check has counted it against the rows, and you accept or reject it. A declaration says what
+  is meant; the count says what is in the tables that landed.
+
+#### Designed, not built
+
+Three steps, in this order. Each takes tables that have been mirrored into Fabric as its input, reads them with your
+own permissions, and follows the same pattern: declared, counted, accepted by a person. Nothing of it is built, and no
+date is set.
+
+1. **The Data Dictionary as declared candidates.** When the dictionary tables are mirrored next to the business
+   tables, the keys and foreign keys they declare would come into the plan as candidates, each marked as declared by
+   the dictionary and counted against the rows like any other. This is the step that would help customer tables (Z
+   tables): the pack does not know them, and the dictionary does. Field texts would become display names, marked as
+   declared, because a name cannot be counted.
+2. **The process flow, counted across the layers.** Through `VBFA`: how many order items have a delivery, how many
+   delivery items have an invoice, how many invoices are posted to accounting, and which rows have no next step. The
+   counts say whether a next document exists. No amount is summed through the document flow, because it is many to
+   many. What counts as late is yours to define.
+3. **A few customizing tables as business words and counted rules.** A code such as a sales document type would get
+   its text from the customizing table, and the check would count the rows whose code has no entry. A setting would
+   become a rule that is counted, for example that items of a category that is not relevant for billing have no
+   invoice, with the number of rows that follow it and the number that do not.
+
+What these steps would need from you: the dictionary and customizing tables mirrored into Fabric next to the business
+tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
+whether your agreement with SAP allows it, is between you, the tool and SAP; {{PRODUCT}} reads what is in Fabric and
+gives no licensing advice.
+
+#### What Krusgraph does not do
+
+- **It does not read ABAP code.** Rules in user exits, BAdIs and customer programs are visible to {{PRODUCT}} only as
+  their effect on the rows.
+- **It does not parse SAP BW.** Queries, calculated key figures, hierarchies and analysis authorisations are not read.
+- **It does not connect to an SAP system.** It reads tables once they are in Fabric.
+- **It does not infer business rules with an AI model.** Keys and links come from fixed rules and packs; a rule that is
+  counted is one that somebody declared.
+- **It does not say who may approve what.** Release strategies and authorisations are not read, and nothing
+  {{PRODUCT}} drafts is a statement about access in SAP.
+
+**Rules from code and BW can come in as a file: designed, not built.** Someone who can read the SAP system, such as
+your own SAP team, can write a rule or a KPI definition down. The design is that {{PRODUCT}} takes such a file, marks
+every entry as declared, counts each rule against the rows and returns what held, what did not, with the number of
+rows, and what could not be counted, with the reason. The file format is not decided.
+
+#### Status
+
+- The SAP pack, the check and `requirements_draft` for order to cash: built; unit tests and synthetic, SAP-shaped data;
+  not run on an SAP extract, mirrored or otherwise.
+- Reading a CSN file and a Dataverse `$metadata` file as declared candidates: built; tested on synthetic samples.
+- The three steps above and rules from a file: designed, not built.
+- Reading ABAP code and parsing SAP BW: not planned.
+- The table names on this page that the SAP pack does not carry (`DD03L`, `DD08L`, `DD04T`, `TVAK`, `TVAP`, `JEST`,
+  `TJ30`) were not checked against SAP's own documentation when this page was written, 11 December 2026: SAP's help
+  pages could not be opened from where it was written. They will be checked before anything is built on them.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
+SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
+Microsoft, Microsoft Fabric and Dataverse are trademarks of the Microsoft group of companies.*
 
 ### Business Process Solutions and Krusgraph
 
@@ -2224,8 +2384,9 @@ and what is not.
    REST API, or file exports. Naming the missing table and field is built; setting up the route is planned, on the
    roadmap.
 4. Krusgraph plans, checks and builds after your yes: keys and links counted on the rows, then gold views, a semantic
-   model, a report and a data agent, each tagged with the id of the request it answers. Created live on synthetic data;
-   the data agent is experimental.
+   model, a report and a data agent. The data agent's example queries start with the id of the request they answer;
+   the gold views and the semantic model get the tables those requests use, without the id. Created live on synthetic
+   data; the data agent is experimental.
 5. The answer: the business asks the data agent in Microsoft 365 Copilot, published as Microsoft Learn documents. Not
    yet tested end to end.
 
@@ -3461,7 +3622,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `analysis_plan` | {{status}} | {{changes}} | which of ten SAP order-to-cash analyses (forecasting, RFM, ABC/XYZ, cohorts, margin, DSO, OTIF, price, credit risk, returns) the schema's data supports, by deterministic rules over the plan and counts of the rows (never a value; no AI): per analysis readiness (ready, partial, missing), a score, "Recommended because …", what is missing, the tables and columns it uses and the next step; `land_next` names the tables that would unlock the most | `schema`, `profile`, `weights`, `document_types`, `max_items`, `keys`, `confirmed` |
 | `analysis_notebook_draft` | {{status}} | {{changes}} | a PySpark notebook for A7 (forecasting), A8 (RFM segmentation) or A3 (ABC/XYZ), wired to the tables `analysis_plan` found: its reason, a data check against the plan's counts, and the analysis with Fabric Data Science's features (MLflow experiments, AutoML for A7, k-means for A8); it writes one table in `output_schema` when you run it. Creates nothing and runs nothing | `analysis`, `schema`, `output_schema`, `weights`, `document_types`, `keys`, `confirmed` |
 | `semantic_view_draft` | {{status}} | {{changes}} | the plan as a Fabric semantic view (preview): one YAML file for the lakehouse folder `Context/Semantic Views/<name>/` with a dataset per table, the semantic model draft's active relationships whose one side `validate_plan` counted unique (one column per side; the rule and the counts as comments) and the row count of each fact table as a DAX metric; links on composite keys are listed under `needs_key_column` with the silver column that fixes each; with `silver=true` the datasets are the silver tables and those links relate on the combined key columns the silver step writes, so the silver notebook must run before the view is published. Writes nothing to OneLake and publishes nothing; docs/SEMANTIC-VIEWS.md | `workspace`, `source`, `name`, `schema`, `tables`, `validate`, `show_personal_data`, `silver` |
-| `requirements_draft` | {{status}} | {{changes}} | a pasted requirements list (for example the list Copilot summarised in a Copilot Workspace; nothing is read from the Workspace) matched to the SAP order-to-cash tables, joins and measures by fixed word lists and the SAP pack's names (no AI): per requirement answerable now, answerable with a trap (a header amount that repeats on every line, a join with rows that point at nothing), missing data (which table or field) or unclear (one question), with the counted evidence and a T-SQL query per answerable one, each with its id; the ids travel to `create_data_agent` (`requirements=`, as example queries) and the tables to `gold_views_draft` and `semantic_model_draft`. `sample=true` runs it on the synthetic SAP demo, offline. Never a row value; docs/REQUIREMENTS-TO-FABRIC.md | `requirements`, `workspace`, `source`, `schema`, `validate`, `sample` |
+| `requirements_draft` | {{status}} | {{changes}} | a pasted requirements list (for example the list Copilot summarised in a Copilot Workspace; nothing is read from the Workspace) matched to the SAP order-to-cash tables, joins and measures by fixed word lists and the SAP pack's names (no AI): per requirement answerable now, answerable with a trap (a header amount that repeats on every line, a join with rows that point at nothing), missing data (which table or field) or unclear (one question), with the counted evidence and a T-SQL query per answerable one, each with its id; the ids travel to `create_data_agent` (`requirements=`, as example queries) and the tables to `gold_views_draft` and `semantic_model_draft`. On a plan with no SAP table, general rules write a count, a sum or an average per table, column, day, month or year over `answer_query_draft`'s join path. Each word no rule reads (a budget, last year, why, a forecast ...) is named on a line "not read: ...", and that requirement gets no query. `sample=true` runs it on the synthetic SAP demo, offline. Never a row value; docs/REQUIREMENTS-TO-FABRIC.md | `requirements`, `workspace`, `source`, `schema`, `validate`, `sample` |
 {{#IF MATCH_RECORDS_ON}}| `match_records` | {{status}} | {{changes}} | the same records (customers) in two or three tables, in one lakehouse or in lakehouses and warehouses of one workspace, counted on a key normalised by rules N1-N4: matched, only in one side, duplicated within a side, and conflicts on the compare columns you name, per pair and for all sides, each count with its SQL and a few masked example keys; nothing is merged, fuzzy-matched or written. `sample=true` runs it on the synthetic CRM, ERP and MDM customers, offline; [Match records across systems](#match-records-across-systems) | `sides`, `workspace`, `entity`, `sample`, `show_personal_data` |
 {{/IF}}
 When a call cannot be completed, the tool answers with three fields instead of a bare failure: `error` (what
@@ -3609,8 +3770,10 @@ The source files named are in the [repository]({{GITHUB}}).
   [Databricks (Draft only)](/docs/build-from-a-plan/databricks-draft-only)
 - **The SAP pack** covers named SAP tables (order-to-cash, procure-to-pay, finance) with raw ECC and S/4HANA names, and
   has not yet been run on an SAP extract. [SAP on Fabric](/docs/concepts/sap-on-fabric)
-- **Matching requirements and choosing analyses cover SAP order-to-cash only:** `requirements_draft` and
-  `analysis_plan` know its words and fields in English and Swedish; other areas need their own pack.
+- **Choosing analyses covers SAP order-to-cash only, and so do the requirement rules for traps and missing fields:**
+  `analysis_plan` and `requirements_draft` know its words and fields in English and Swedish. On other plans
+  `requirements_draft` has general rules only: a count, a sum or an average per table, column, day, month or year,
+  and every word no rule reads is named as not read.
   [Intent-driven design](/docs/concepts/intent-driven-design)
 
 #### What it builds
@@ -3670,10 +3833,15 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 - A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.
 - New pages: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan),
   [In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric), with the early Qlik to Power BI drafts,
-  and [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents).
+  [One source for dashboards, board tools and agents](/docs/build-from-a-plan/one-source-for-dashboards-board-tools-and-agents),
+  [Krusgraph as a tree](/docs/concepts/krusgraph-as-a-tree) and
+  [SAP business rules: where they live and what Krusgraph checks](/docs/concepts/sap-business-rules), which says what
+  is built, what is designed and what Krusgraph does not do.
   After a purchase in Microsoft Marketplace, the subscription page shows a short getting-started list (approve the
   app, choose your way in, check your own tables), which stays at `/marketplace/welcome` for later; without a purchase,
-  the same list is at `/welcome`. After an administrator approves the app from that list, the page Microsoft returns
+  the same list is at `/welcome`. What each administrator does (Entra, Fabric, capacity and workspace), with each
+  setting's name and where to click, is at `/welcome/admin-steps`; signed in, it shows only what is left. After an
+  administrator approves the app from that list, the page Microsoft returns
   to marks the step done and leads on to your AI assistant, with Microsoft Fabric as the step after; when Microsoft did
   not grant the consent, the page says so, with its code and a way to try again. While the subscription is active,
   Krusgraph for Fabric answers your organisation without a manual step on our side; we still publish the workload to
@@ -3684,8 +3852,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one. Lakehouses apart can be
   brought together too: after a dry run you confirm, **Create the shortcuts** makes one schema shortcut per lakehouse in
-  one lakehouse with schemas (never overwriting or deleting one) and plans them as one. It needs the OneLake permission
-  an administrator grants first; tested with a stand-in for Fabric, not yet run in Fabric. Links between the ticked
+  one lakehouse with schemas (never overwriting or deleting one) and plans them as one. **Verify what was built** reads
+  each shortcut back and says whether it is there and points where the dry run said, and the Data product page lists
+  the shortcuts the product reads. It needs the OneLake permission an administrator grants first; tested with a
+  stand-in for Fabric, not yet run in Fabric. Links between the ticked
   schemas (an order in one, its customer in another) are now proposed by name and counted on the rows; Accept is offered
   only where 95 % of the values are found and the key is unique, and only the links you accept are built. A column whose
   name does not follow the other table's (`kund_nr` for a customer, `ship_to_id` for an address) can be proposed too; it

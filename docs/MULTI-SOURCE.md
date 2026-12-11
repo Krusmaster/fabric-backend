@@ -1,7 +1,8 @@
 # A graph over several sources in one workspace: design note
 
 Status: X2 and X3 are built for a plan over several schemas of one item (round MLD, 11 December 2026; see *What MLD
-built* at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse.
+built* at the end), which after round MLB2 covers several lakehouses too, as schema shortcuts in one product lakehouse
+(round MLF reads those shortcuts back in Verify what was built and lists them on the Data product page; not run in Fabric).
 X4, the weaker name shapes across schemas counted the same way, is built too (round MLE, 11 December 2026; see *What MLE
 built*).
 X0, X1 and links across items that share no SQL endpoint are still design only. Not run in Fabric. The rest of this
