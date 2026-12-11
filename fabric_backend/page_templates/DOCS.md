@@ -3527,7 +3527,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   one. The [privacy policy](/privacy) describes the activity dates per organisation that the
   service can keep once they are switched on.
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
-{{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one.
+{{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one. Lakehouses apart can be
+  brought together too: after a dry run you confirm, **Create the shortcuts** makes one schema shortcut per lakehouse in
+  one lakehouse with schemas (never overwriting or deleting one) and plans them as one. It needs the OneLake permission
+  an administrator grants first; tested with a stand-in for Fabric, not yet run in Fabric.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
   when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
   (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.
