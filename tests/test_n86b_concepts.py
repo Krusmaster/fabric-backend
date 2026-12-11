@@ -16,9 +16,12 @@ CONCEPTS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concept
             "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/why/vision"]
 HOW_IT_WORKS = ["/docs/concepts", "/docs/concepts/the-short-version", "/docs/concepts/how-relationships-are-inferred",
                 "/docs/concepts/how-krusgraph-uses-graph-theory", "/docs/concepts/ontologies", "/docs/concepts/data-products",
-                "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs", "/docs/concepts/sources",
+                "/docs/concepts/how-they-connect", "/docs/concepts/where-it-runs",
+                "/docs/concepts/krusgraph-as-a-tree",             # SR1
+                "/docs/concepts/sources",
                 "/docs/concepts/in-a-move-to-microsoft-fabric",   # DX1
-                "/docs/concepts/sap-on-fabric", "/docs/concepts/business-process-solutions-and-krusgraph",
+                "/docs/concepts/sap-on-fabric", "/docs/concepts/sap-business-rules",   # SR1
+                "/docs/concepts/business-process-solutions-and-krusgraph",
                 "/docs/concepts/monitor-erp-and-krusgraph",
                "/docs/concepts/intent-driven-design"]   # DOC-BPS, DOC-MON, DOC-ID
 VISION = ["One place for your Fabric data. Proof at every step.", "Where Krusgraph is today, and where it is going.",

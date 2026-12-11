@@ -2389,7 +2389,9 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    # Get started card can point at /docs/tutorials)
                    "for-administrators-turn-on-krusgraph-for-your-organisation": "/docs/tutorials/turn-on-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
-                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create"}
+                   "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
+                   # SR1: a short address that stays when the title is reworded
+                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules"}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -2898,6 +2900,8 @@ def docs_page_html(path: str) -> str:
     figs.update(offering.figures())                                          # n177: the workload's permissions and screenshots
     from . import heading_sketch
     figs.update(heading_sketch.figures())                                    # DOCV1/DOCV2: the sketches on "Where Krusgraph is heading"
+    from . import tree_figure
+    figs.update(tree_figure.figures())                                       # SR1: "Krusgraph as a tree"
     figs["assistant-business-flow"] = assistant_flow_html                    # DOC-CJBIZ: the business flow through an assistant
     figs["cj-architecture"] = cj_architecture_html                           # DOC-CJ: the route, as a sketch
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
