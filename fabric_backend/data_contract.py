@@ -136,6 +136,18 @@ def draft(plan, validation: dict | None, *, counted_on: str, product: dict | Non
                 "description": (f"{f['header']}.{col} is an amount on {f['header']}; a join with {f['line']} repeats it on every "
                                 f"line, so sum it per {f['header']} row, not over {f['line']} rows. Counted on {counted_on}: "
                                 f"{f.get('explanation', '')}")})
+    from . import sap_terms as _sap_terms                              # SR4: SAP's declared codes and rules, counted
+    for x in _sap_terms.contract_rules(getattr(plan, "sap_terms", None)):
+        o = by_name.get(x["table"])
+        if not o:
+            continue
+        o.setdefault("quality", []).append({
+            "id": _sid("sap", x["id"]), "name": x["name"], "type": "sql", "dimension": x["dimension"], "unit": "rows",
+            "description": f"{x['description']} Declared by SAP's tables, counted {x['counted']} on {counted_on}.",
+            "query": spark(x["sql"]), "mustBe": 0,
+            "customProperties": _custom(countedValue=x["counted"], countedOn=counted_on,
+                                        status="passed" if x["counted"] == 0 else "failed", rule=_sap_terms.RULE),
+        })
     name = product.get("name") or f"{schema} data product"
     contract = {
         "apiVersion": API_VERSION, "kind": "DataContract",

@@ -1,0 +1,11 @@
+DOMNAME,DDLANGUAGE,DOMVALUE_L,DDTEXT
+VBTYP,E,C,Order
+VBTYP,E,H,Return
+VBTYP,E,J,Delivery
+VBTYP,E,K,Credit memo request
+VBTYP,E,M,Invoice
+VBTYP,E,N,Invoice cancellation
+VBTYP,E,O,Credit memo
+VBTYP,E,P,Debit memo
+VBTYP,E,T,Return delivery
+VBTYP,E,U,Pro forma invoice
