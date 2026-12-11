@@ -7927,6 +7927,37 @@
     "unlinked_reference_columns": 0
    },
    "dry_run": false,
+   "handover": {
+    "lines": [
+     {
+      "id": "new-semanticModels",
+      "item": "shop_model_v2",
+      "kind": "semantic_model",
+      "link": "https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details",
+      "route": "Microsoft 365 Copilot Chat",
+      "said": "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us.",
+      "source": {
+       "date": "15 September 2026",
+       "title": "Fabric IQ in Microsoft 365 Copilot Chat",
+       "url": "https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview"
+      },
+      "status": "Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026).",
+      "tried": "Not tried by us."
+     }
+    ],
+    "note": "Built from public Microsoft Learn pages, read on 11 December 2026; each route is Microsoft's, and none has been tried by us. Which route fits: /docs/get-started/ask-from-copilot.",
+    "result_lines": [
+     "shop_model_v2 (semantic model): to ask it in Microsoft 365 Copilot Chat, open or paste this link into Copilot Chat: https://app.fabric.microsoft.com/groups/11111111-2222-3333-4444-555555555555/datasets/new-semanticModels/details. Answers come from the model's last refresh. Microsoft's status: GA (Learn, Fabric IQ in Microsoft 365 Copilot Chat, 15 September 2026). Not tried by us."
+    ],
+    "sources": [
+     {
+      "date": "15 September 2026",
+      "title": "Fabric IQ in Microsoft 365 Copilot Chat",
+      "url": "https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview"
+     }
+    ],
+    "title": "Hand-over"
+   },
    "more": [
     {
      "ask": "Give me the dbt project as a draft, labelled as a draft (dbt_schema with workspace=\"demo\", source=\"demo_lh\", schema=\"shop\", project=true).",

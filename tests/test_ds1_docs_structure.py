@@ -169,6 +169,7 @@ def test_the_groups_hold_the_pages_asked_for():
     assert [x for x in gs if x != "Other MCP clients"] == ["Two ways in, one plan", "Connect",   # DX1: Two ways in
                                                            "Krusgraph in Copilot Studio",           # CS2
                                                            "Copilot Studio, Joule and Krusgraph",
+                                                           "Ask from Copilot",                      # OC10
                                                            "What you can ask", "From question to decision",   # DOCS2
                                                            "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]

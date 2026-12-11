@@ -594,6 +594,17 @@ def generic_card(tool: str, answer: dict) -> dict:
     return {"result": f"The answer has {_plural(len(keys), 'part')}: {_listed(keys)}." if keys else "The answer is empty."}
 
 
+HANDOVER_LINE = "Hand-over: how to ask it from Microsoft's Copilot (Microsoft's routes, not tried by us)."
+
+
+def handover_note(answer: dict) -> dict | None:
+    """OC10: the answer's Hand-over block (handover.block) as one note, its lines behind Show; None without one."""
+    hand = answer.get("handover")
+    if not isinstance(hand, dict) or not isinstance(hand.get("result_lines"), list) or not hand["result_lines"]:
+        return None
+    return _note(HANDOVER_LINE, hand["result_lines"])
+
+
 def summary_card(tool: str, answer: dict, call: dict | None = None) -> dict:
     """{result, lines, notes} for one answer, the same form for a plan, a draft, a dry run and a created item (n227)."""
     call = call or {}
@@ -623,6 +634,9 @@ def summary_card(tool: str, answer: dict, call: dict | None = None) -> dict:
             out["result"] = line
     if isinstance(answer.get("started"), dict):                   # still running in Fabric: say only that
         out = {"result": out["result"]}
+    hand = handover_note(answer)                                   # OC10: after a Create that succeeded
+    if hand:
+        out.setdefault("notes", []).append(hand)
     out["result"] = plain(out["result"])
     out["lines"] = [plain(x) for x in out.get("lines") or [] if isinstance(x, str) and x.strip()][:LINES_MAX]
     if not out["lines"]:
@@ -669,6 +683,9 @@ def verify_card(answer: dict) -> dict:
         out["lines"] = [plain(x) for x in lines]
     if short:
         out["notes"] = [_note(f"Every item with its verdict ({len(short)}).", [plain(x) for x in short])]
+    hand = handover_note(answer)                                   # OC10
+    if hand:
+        out.setdefault("notes", []).append(hand)
     out["verify"] = verify_view(items, [plain(x) for x in fixes])
     return out
 
