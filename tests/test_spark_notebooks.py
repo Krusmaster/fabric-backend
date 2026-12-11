@@ -693,3 +693,41 @@ def test_lfd3_the_change_lists_filter_runs_in_pyspark_as_simulated_and_gold_carr
         assert len(got) == 60 == len({r["order_id"] for r in got}) and {r["addresses_region"] for r in got} == {"North", "South"}
     finally:
         spark.stop()
+
+
+def test_tb3_tilde_names_give_the_same_silver_and_gold_in_pyspark(tmp_path):
+    """TB3: the synthetic SAP demo with every column named TABLE~FIELD (`VBAK~VBELN`, as `sap-demo mirror --tilde-names`
+    writes them) goes through the generated silver notebook and the gold views' SELECTs like the plain names do: the
+    same row counts in silver, the quarantine and gold, the combined key columns written without a tilde, and every gold
+    view's columns named FIELD. Synthetic data only."""
+    pytest.importorskip("pyspark")
+    from fabric_backend import gold, sap_demo
+    spark = _spark(tmp_path, "krusgraph-tb3-tilde")
+    try:
+        counts = {}
+        for tilde, src in ((False, "sap"), (True, "sapt")):
+            spark.sql(f"CREATE SCHEMA IF NOT EXISTS {src}")
+            from pyspark.sql.types import DecimalType, StringType, StructField, StructType
+            from decimal import Decimal
+            for name, (cols, kinds, rows) in sap_demo.tables().items():
+                fields = [StructField(f"{name}~{c}" if tilde else c, DecimalType(15, 2) if k != "string" else StringType(), True)
+                          for c, k in zip(cols, kinds)]
+                data = [tuple(Decimal(str(v)) if k != "string" else v for v, k in zip(r, kinds)) for r in rows]
+                spark.createDataFrame(data, StructType(fields)).write.format("parquet").saveAsTable(f"{src}.sap_{name.lower()}")
+            p = plan(sap_demo.sqlite(schema=src, tilde=tilde)[0])
+            info = dict(INFO, item_name="demo_lh", schema=src)
+            s = silver.spec(p, info, silver_schema=f"{src}_silver")
+            _run_cells(spark, silver.cells(s), 'TABLE_FORMAT = "parquet"')
+            g = gold.spec(p, info, silver_schema=f"{src}_silver", gold_schema=f"{src}_gold")
+            got = {t: spark.table(f"{src}_silver.{t}").count() for t in sorted(x.name for x in p.schema)}
+            got["quarantine"] = spark.table(f"{src}_silver.krusgraph_quarantine").count()
+            combined = {t: sorted(c for c in spark.table(f"{src}_silver.{t}").columns if c.endswith("_key")) for t in got if t != "quarantine"}
+            for v in g["views"]:
+                df = spark.sql(f"SELECT * FROM ({gold.select_sql(v, g['silver_schema'])}) AS v WHERE "
+                               + (" AND ".join(f"({c['check']})" for c in v["constraints"]) or "1 = 1"))
+                got[v["fact"]] = (got[v["fact"]], df.count(), df.columns)
+            counts[tilde] = (got, combined)
+        assert counts[True] == counts[False]
+        assert counts[True][0]["quarantine"] == 1 and counts[True][1]["sap_vbak"] == ["MANDT_KUNNR_key", "MANDT_VBELN_key", "MANDT_VKORG_key"]
+    finally:
+        spark.stop()

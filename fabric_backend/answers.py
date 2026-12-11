@@ -26,7 +26,7 @@ import re
 
 from .evidence import qi
 from .multi_schema import qt as _qt
-from .graphql import graphql_name
+from .graphql import field as _field
 from .infer import SYNONYMS, Plan, PlanInputError, _TRANSLIT, _bases, _canon_bases, _norm, _singulars
 
 # Markers are whole words (\b is Unicode-aware, so "beräkna" does not contain "räkna"); \w* lets an inflected form match
@@ -696,24 +696,24 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
     if u["aggregate"]:
         group_fields = []
         if u["group_column"] and u["group_column"][0] == root:
-            group_fields = [graphql_name(u["group_column"][1].lstrip("_"))]
+            group_fields = [_field(plan.schema, root, u["group_column"][1])]
         elif u["group_table"] and u["group_table"] != root:
             step = next((s for s in answer["_steps"] if s["to"] == u["group_table"] and s["from"] == root and s["forward"]), None)
             if step is None:
                 return {"not_possible": f"Fabric's API for GraphQL groups only by a table's own columns, and {u['group_table']} is more than one "
                                         "many-to-one step from {root}; the T-SQL answers it".replace("{root}", root)}
-            group_fields = [graphql_name(c.lstrip("_")) for c in step["rel"].source_cols]
+            group_fields = [_field(plan.schema, root, c) for c in step["rel"].source_cols]
         elif u["group_column"] or u["group_table"]:
             return {"not_possible": "Fabric's API for GraphQL groups only by the queried table's own columns; the T-SQL answers it"}
         if u["aggregate"] == "count":
             key = plan.keys.get(root, ([], ""))[0]
-            field = graphql_name((key[0] if key else plan.schema[root].column_names[0]).lstrip("_"))
+            field = _field(plan.schema, root, key[0] if key else plan.schema[root].column_names[0])
             agg = f"count(field: {field})"
         else:
             mt, mc = answer.get("measure") or [root, None]
             if mt != root or mc is None:
                 return {"not_possible": f"the column to aggregate is in {mt}, not in {root}; GraphQL aggregates a table's own columns, the T-SQL answers it"}
-            agg = f"{u['aggregate']}(field: {graphql_name(mc.lstrip('_'))})"
+            agg = f"{u['aggregate']}(field: {_field(plan.schema, root, mc)})"
         missing = [f for f in group_fields + [agg.split("field: ")[1].rstrip(")")] if f not in rt.get("fields", [])]
         if missing:
             return {"not_possible": f"the API's {rt['type']} has no field {', '.join(missing)}"}
@@ -740,7 +740,7 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
 
     hidden_by_table = {}
     for (t, c) in answer.get("_personal", {}):
-        hidden_by_table.setdefault(t.lower(), set()).add(graphql_name(c.lstrip("_")))
+        hidden_by_table.setdefault(t.lower(), set()).add(_field(plan.schema, t, c))
 
     def fields_of(table: str, n: int) -> list[str]:
         t = types[table.lower()]
@@ -769,8 +769,8 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
     args = [f"first: {u['top'] or 100}"]
     if u["latest"]:
         date_col = next((c for c in plan.schema[root].column_names if _type(plan.schema[root], c) in DATES), None)
-        if date_col and graphql_name(date_col.lstrip("_")) in rt.get("fields", []):
-            args.append(f"orderBy: {{ {graphql_name(date_col.lstrip('_'))}: DESC }}")
+        if date_col and _field(plan.schema, root, date_col) in rt.get("fields", []):
+            args.append(f"orderBy: {{ {_field(plan.schema, root, date_col)}: DESC }}")
     return {"query": f"query {{ {rt['query_field']}({', '.join(args)}) {{ items {{ {body} }} }} }}", "notes": []}
 
 

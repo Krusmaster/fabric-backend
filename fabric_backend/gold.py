@@ -46,6 +46,7 @@ from .codegen import comment as _comment, one_line as _one_line, py_literal as _
 from . import privacy as _privacy
 from .graphs import certainty
 from .infer import CROSS_RULES, Plan, PlanInputError, RULES
+from .prefixed_names import in_schema
 
 DEFAULT_SCHEMA = "gold"
 GOLD_TOKEN, SILVER_TOKEN = "{GOLD_SCHEMA}", "{SILVER_SCHEMA}"      # in the notebook's SQL, replaced by the parameters' values
@@ -192,7 +193,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                 if f and not show_personal_data:
                     kept.append({"view": target, "table": t, "column": c, **f, "why_kept": "a key or join column of this view"})
                 columns.append({"table": t, "column": c, "alias": alias[t], "personal": f})
-                out_names.append(c if t == fact else f"{t}_{c}")
+                sc = in_schema(plan.schema, t, c)                   # TB3: VBAK~VBELN is selected AS VBELN
+                out_names.append(sc if t == fact else f"{t}_{sc}")
         for t in ([fact] + [s["to"] for s in steps]) if comb else []:   # DPM1: the combined key columns silver wrote (n226)
             for c in comb.get(t, []):
                 if t != fact and c.name == _combined.key_column(plan, t, comb):
@@ -218,7 +220,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             # same predicate as before, `(ref IS NULL) OR (found IS NOT NULL)`, now on the joined tables' columns in the
             # SELECT's WHERE: a CHECK constraint sees only the view's output columns, and the found key column is no longer
             # one of them. The check notebook still compares the rows before and after the join.
-            fl = {"name": _constraint_name(fact, *([] if s["from"] == fact else [s["from"]]), *r.source_cols, "in", s["to"]),
+            fl = {"name": _constraint_name(fact, *([] if s["from"] == fact else [s["from"]]),
+                                           *[in_schema(plan.schema, s["from"], c) for c in r.source_cols], "in", s["to"]),
                   "ref": [[alias[s["from"]], c] for c in r.source_cols], "found": [[alias[s["to"]], c] for c in r.target_cols],
                   "why": f"{s['from']}.{'+'.join(r.source_cols)} points at {s['to']}.{'+'.join(r.target_cols)} (rule {r.rule}: "
                          f"{_rule_text(r.rule)}" + (f"; {r.note}" if r.note else "") + "); a row whose reference finds no "
@@ -344,7 +347,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
             if f and not show_personal_data and c.lower() not in {k.lower() for k in key}:
                 omitted.append({"view": target, "table": t.name, "column": c, **f})
                 continue
-            columns.append({"table": t.name, "column": c, "alias": "f", "personal": f, "as": c})
+            columns.append({"table": t.name, "column": c, "alias": "f", "personal": f, "as": in_schema(plan.schema, t.name, c)})
         columns += [{"table": t.name, "column": c.name, "alias": "f", "personal": None, "as": c.name, "combined": list(c.columns)}
                     for c in comb.get(t.name, [])]
         out.append({"kind": "dimension", "fact": t.name, "name": target,
@@ -352,7 +355,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
                            "dimension side of the star schema the semantic model reads",
                     "joins": [], "columns": columns, "filters": [], "keys_once": [], "tables": [t.name],
                     "constraints": [{"name": _constraint_name(t.name, "key", "present"),
-                                     "check": " AND ".join(f"{q(k)} IS NOT NULL" for k in key),
+                                     "check": " AND ".join(f"{q(in_schema(plan.schema, t.name, k))} IS NOT NULL" for k in key),
                                      "why": f"the key of {t.name} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row "
                                             "without it identifies nothing"}]})
     return out

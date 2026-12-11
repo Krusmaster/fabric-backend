@@ -1490,6 +1490,19 @@ body.nav-open .kgc-launch{visibility:hidden}
 .cx-svg{display:block;max-width:100%;height:auto;margin:0 auto}
 .cx-narrow{display:none}
 @media (max-width:599px){.cx-wide{display:none}.cx-narrow{display:block}.cx-narrow .cx-svg{max-width:360px}}
+/* SR1: "Krusgraph as a tree" (tree_figure.py): roots, trunk, leaves and sunlight in the site's tokens, so dark mode follows */
+.kt-svg text{text-anchor:middle}
+.kt-svg text.kt-left{text-anchor:start}
+.kt-svg .kt-n{font-family:var(--font-head);font-weight:700}
+.kt-svg .kt-s{fill:var(--muted)}
+.kt-leaf rect{fill:var(--sage-soft);stroke:var(--sage-d);stroke-width:1.6}
+.kt-root rect{fill:var(--lav-soft);stroke:var(--lav-d);stroke-width:1.6}
+.kt-trunk rect{fill:var(--card);stroke:var(--ink);stroke-width:2.2}
+.kt-sun circle{fill:var(--mustard);stroke:var(--mustard-d);stroke-width:1.6}
+.kt-ray{fill:none;stroke:var(--mustard-d);stroke-width:1.6;stroke-dasharray:3 5;stroke-linecap:round}
+.kt-branch{fill:none;stroke:var(--sage-d);stroke-width:2}
+.kt-rootline{fill:none;stroke:var(--lav-d);stroke-width:2}
+.kt-ground{fill:none;stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:6 6}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}

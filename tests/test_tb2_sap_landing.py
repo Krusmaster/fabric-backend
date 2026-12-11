@@ -134,7 +134,7 @@ def test_write_refuses_a_folder_that_holds_the_files(tmp_path):
         sap_landing.write(tmp_path / "lz")
 
 
-# ---------------------------------------------------------------- TABLE~FIELD: written on request, not matched by the pack
+# ---------------------------------------------------------------- TABLE~FIELD: written on request, matched by the pack since TB3
 
 def test_tilde_names_are_written_and_keyed_that_way():
     files = dict(sap_landing.landing_files(tilde=True))
@@ -151,12 +151,13 @@ def _schema(tilde: bool) -> Schema:
     return Schema.from_information_schema(info, schema="dbo")
 
 
-def test_the_sap_pack_does_not_match_table_tilde_field_names():
-    """Known limitation (docs/LIVE-TEST-SAP.md part 0c): with VBAK~VBELN the pack finds no table and the plan no key."""
+def test_the_sap_pack_matches_table_tilde_field_names():
+    """TB2 left this a known limitation; since round TB3 the table's own TABLE~FIELD is read as FIELD
+    (tests/test_tb3_tilde_names.py has the rest)."""
     assert sap_pack.match(_schema(False)) is not None and len(sap_pack.match(_schema(False)).tables) == 17
-    assert sap_pack.match(_schema(True)) is None
+    assert len(sap_pack.match(_schema(True)).tables) == 17
     p = plan(_schema(True))
-    assert not p.pack and p.summary().splitlines()[0].startswith("17 tables, 0 with keys")
+    assert p.pack and p.summary().splitlines()[0] == plan(_schema(False)).summary().splitlines()[0]
 
 
 # ---------------------------------------------------------------- upload: a dry run unless asked, never delete or overwrite

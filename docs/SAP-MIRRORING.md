@@ -179,7 +179,19 @@ the SAP demo (every value made up) in the open mirroring landing-zone format, `_
 sends it with your own OneLake token (it never overwrites or deletes a file). `fabric-backend sap-demo iceberg` writes
 the same tables as Iceberg tables in a lakehouse through OneLake's Iceberg REST catalog (PyIceberg, installed by hand).
 The steps, the expected counts and the known traps are in [LIVE-TEST-SAP.md](LIVE-TEST-SAP.md), parts 0c and 0d.
-Neither has run in Fabric yet. Columns named `TABLE~FIELD` (`VBAK~VBELN`) are not recognised by the SAP pack (part 0c).
+Neither has run in Fabric yet.
+
+**Columns named `TABLE~FIELD` (round TB3).** Some SAP extractions write a column as table and field joined by a tilde
+(`VBAK~VBELN`, `MAKT~MAKTX`; Theobald-style `PrefixedCode` names). Krusgraph reads such a column as its field only when the part before the tilde is the table's own
+SAP name, without case and after the usual prefix or suffix (`VBAK~VBELN` in `VBAK`, `sap_vbak` or `P01_VBAK`): the
+pack's keys and links, the name rules and the client column match on `VBELN`. Any other `X~Y` (`KNA1~NAME1` in `VBAK`)
+is left as it is and reported (`prefixed_names` in `plan_backend` and `sap_pack_draft`). The source column is never
+renamed; every query reads the original name, quoted. What Krusgraph builds gets a safe name: `VBELN`, or `VBAK_VBELN`
+when the table also has a `VBELN` (a foreign `X~Y` becomes `X_Y`), so no `~` reaches a GraphQL field, a semantic model
+column (its `sourceColumn` stays `VBAK~VBELN`), an ontology property, a view or gold view column, or a combined key
+column the silver notebook writes. Tried on synthetic data only: `fabric-backend sap-demo mirror --tilde-names` and the
+same 17 tables in SQLite and on a local Spark give the same keys, links and counts as plain names
+(`tests/test_tb3_tilde_names.py`); not run against an SAP extraction or in Fabric.
 
 An Azure SQL mirror of the mill sample (`docs/SAMPLE-MILL.md`, sixteen synthetic tables) needs no SAP: load the mill
 tables into an Azure SQL Database, mirror it into Fabric (Learn: Tutorial: Azure SQL Database), add a lakehouse to the

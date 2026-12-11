@@ -173,9 +173,12 @@ def test_the_groups_hold_the_pages_asked_for():
                                                            "What you can ask", "From question to decision",   # DOCS2
                                                            "First-time errors", "Videos"]
     assert by("How it works")[:3] == ["The short version", "How relationships are inferred", "How Krusgraph uses graph theory"]
-    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs", "Sources",
+    assert by("How it works")[3:] == ["Ontologies", "Data products", "How they connect", "Where it runs",
+                                         "Krusgraph as a tree",                        # SR1
+                                         "Sources",
                                          "In a move to Microsoft Fabric",              # DX1
                                          "SAP on Fabric",
+                                         "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
                                          "Intent-driven design"]                       # DOC-ID
