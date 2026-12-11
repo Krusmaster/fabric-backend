@@ -662,7 +662,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -924,6 +924,8 @@ export interface ShortcutPlanAnswer {
   lines: { kind: string; text: string }[];
   dry_run: true;
   note: string;
+  /** MLB2: what Create the shortcuts sends back; null while Create is off (create.why says why) */
+  confirm?: string | null;
 }
 
 export interface ShortcutPlanRequest {
@@ -938,6 +940,37 @@ export interface ShortcutPlanRequest {
 
 export function shortcutsPlan(workloadClient: WorkloadClientAPI, body: ShortcutPlanRequest, fetchImpl?: Fetch): Promise<ShortcutPlanAnswer> {
   return callOnce<ShortcutPlanAnswer>(workloadClient, "shortcuts/plan", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+}
+
+/** MLB2: one shortcut Create made, kept in outputs.json's `shortcuts` (never a token). */
+export interface ShortcutMade {
+  type: "Shortcut";
+  id: string;
+  name: string;
+  workspace: string;
+  output: "shortcut";
+  path: string;
+  target: { oneLake: { workspaceId: string; itemId: string; path: string } };
+}
+
+/** MLB2: Create the shortcuts (POST /workload/v1/shortcuts/create with dry_run false and the dry run's confirm). */
+export interface ShortcutCreateAnswer {
+  product: { workspace_id: string; item_id: string; name: string; made: boolean };
+  created: ShortcutMade[];
+  exists: string[];
+  conflict_policy: "Abort";
+  deletes: 0;
+  /** the schemas joined by "+", and the product as the item's source from now on; absent when the plan could not run */
+  schema?: string;
+  source?: { workspace: string; source: string; source_name: string; schema: string };
+  plan?: { possible: boolean; schema?: string; tables?: number; by_schema?: Record<string, number>; why?: string; error?: string };
+  lines: { kind: string; text: string }[];
+}
+
+/** MLB2: Create the shortcuts the dry run showed, in the background (it waits until Fabric lists them, up to a minute or
+ * more); never a delete. An error answer (consent, a 409, the confirm) comes back as EngineCallError. */
+export function shortcutsCreate(workloadClient: WorkloadClientAPI, body: ShortcutPlanRequest & { confirm: string }, opts: CallOptions = {}, fetchImpl?: Fetch): Promise<ShortcutCreateAnswer> {
+  return call<ShortcutCreateAnswer>(workloadClient, "shortcuts/create", { ...body, dry_run: false }, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
 /** n179: Create of one output (only: [its kind]; skip_built: already built is shown as built, not written again). */

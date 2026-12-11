@@ -30,17 +30,17 @@ const ANSWER = {
   shortcuts: [] as unknown[], refused: [] as unknown[], clashes: [] as unknown[], schema: "sap_lh_sap_silver+crm_lh_crm_silver",
   product: { name: "sales_product_lh", suggested: true, item_id: "p" },
   scope: { needs: "OneLake.ReadWrite.All", granted: false }, conflict_policy: "Abort", deletes: 0,
-  create: { ready: false, why: ["Creating shortcuts comes in a later version."] }, plan: { possible: false, why: "" }, dry_run: true, note: "",
+  create: { ready: false, why: ["Your sign-in lacks OneLake.ReadWrite.All."] }, plan: { possible: false, why: "" }, dry_run: true, note: "", confirm: null as string | null,
   lines: [
     { kind: "count", text: "2 schema shortcuts in sales_product_lh. Nothing is copied." },
     { kind: "shortcut", text: "sap_lh_sap_silver → mlh_demo / sap_lh / sap_silver (17 tables), new." },
     { kind: "shortcut", text: "crm_lh_crm_silver → crm_ws / crm_lh / crm_silver (21 tables), new." },
-    { kind: "scope", text: "Creating them needs the delegated permission OneLake.ReadWrite.All, which the Krusgraph workload app does not have yet." },
+    { kind: "scope", text: "Creating them needs the delegated permission OneLake.ReadWrite.All, which your sign-in does not carry; an administrator adds it." },
     { kind: "policy", text: "Conflict policy Abort: a name already taken stops that shortcut. Nothing is overwritten and nothing is deleted." },
     { kind: "wait", text: "New shortcuts can take up to a minute to appear in Fabric before Krusgraph can read them." },
     { kind: "identity", text: "A Direct Lake semantic model reads the shortcuts as the model's owner, not as each person viewing it." },
     { kind: "no_plan", text: "Keys and links are found once the shortcuts exist: then one connection reads every schema. Lakehouses apart cannot share one plan." },
-    { kind: "dry_run", text: "Dry run: nothing is created or changed in Fabric. Creating the shortcuts comes in a later version." },
+    { kind: "dry_run", text: "Dry run: nothing is created or changed in Fabric. Create the shortcuts makes them, only after you confirm." },
   ],
 };
 

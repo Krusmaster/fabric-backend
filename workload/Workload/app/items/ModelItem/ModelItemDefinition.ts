@@ -242,6 +242,19 @@ export interface OutputsDefinition {
   agent_tables?: { tries: number; at: string };
   /** W3: the milestones Onto has cheered in the latest Create (cheer.ts), so none cheers twice */
   cheered?: { create: string; said: string[] };
+  /** MLB2: the schema shortcuts Create the shortcuts made in the product lakehouse (path, name and target; never a
+   * token). Kept apart from `created`: a shortcut is not an output, opens nothing and Retire never deletes one. */
+  shortcuts?: ShortcutRecord[];
+}
+
+/** MLB2: one schema shortcut Krusgraph made (engineClient.ShortcutMade). */
+export interface ShortcutRecord {
+  type: "Shortcut";
+  id: string;
+  name: string;
+  workspace: string;
+  path: string;
+  target: { oneLake: { workspaceId: string; itemId: string; path: string } };
 }
 
 /** n184: as createWords.LastCreate; read through createWords.readLastCreate, which checks its shape. */
@@ -496,6 +509,29 @@ function cleanProduct(x: unknown): SourceDefinition["product"] {
     : typeof p.itemId === "string" && p.itemId ? { workspaceId: p.workspaceId, itemId: p.itemId, displayName: p.displayName } : undefined;
 }
 
+/** MLB2: after Create the shortcuts, the item is one lakehouse again: the product, with the shortcuts' schemas as one
+ * plan (round MLA). `sources` and `product` go (each shortcut keeps its target in outputs.json's `shortcuts`), so Find
+ * keys, Check, Decide and Create run on the product exactly as on any lakehouse with several schemas. */
+export function combinedSource(source: SourceDefinition, product: { workspace: string; source: string; source_name: string; schema: string }): SourceDefinition {
+  const { sources: _s, product: _p, schemas: _x, target: _t, buildIn: _b, createLakehouse: _c, csn: _csn, ...one } = source;
+  return chooseSchemas({ ...one, workspaceId: product.workspace, itemId: product.source, displayName: product.source_name,
+    itemType: "Lakehouse" }, schemaParts(product.schema));
+}
+
+function isShortcutRecord(x: unknown): x is ShortcutRecord {
+  const r = x as ShortcutRecord;
+  return !!r && typeof r === "object" && r.type === "Shortcut" && typeof r.id === "string" && typeof r.name === "string"
+    && typeof r.workspace === "string" && !!r.target?.oneLake && typeof r.target.oneLake.itemId === "string";
+}
+
+/** MLB2: the shortcuts made, added to those recorded (one per id; never a token, only path, name and target). */
+export function withShortcuts(outputs: OutputsDefinition, made: ShortcutRecord[]): OutputsDefinition {
+  const kept = (outputs.shortcuts ?? []).filter((x) => !made.some((m) => m.id.toLowerCase() === x.id.toLowerCase()));
+  const clean = made.filter(isShortcutRecord).map((m) => ({ type: "Shortcut" as const, id: m.id, name: m.name, workspace: m.workspace,
+    path: m.path, target: { oneLake: { workspaceId: m.target.oneLake.workspaceId, itemId: m.target.oneLake.itemId, path: m.target.oneLake.path } } }));
+  return { ...outputs, shortcuts: [...kept, ...clean] };
+}
+
 /** MLB1: the ticked schemas of every lakehouse in all. */
 export function lakehouseSchemaCount(source: SourceDefinition | undefined): number {
   return lakehousesOf(source).reduce((n, l) => n + l.schemas.length, 0);
@@ -525,6 +561,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(def.outputs?.plan && typeof def.outputs.plan.plan_id === "string" && typeof def.outputs.plan.at === "string"
         ? { plan: { plan_id: def.outputs.plan.plan_id, at: def.outputs.plan.at } } : {}),   // n225
       ...(Array.isArray(def.outputs?.products) ? { products: def.outputs.products.filter((x) => x && typeof x.id === "string" && typeof x.name === "string") } : {}),   // n222
+      ...(Array.isArray(def.outputs?.shortcuts) ? { shortcuts: def.outputs.shortcuts.filter(isShortcutRecord) } : {}),   // MLB2
     },
     review: def.review,
   };
