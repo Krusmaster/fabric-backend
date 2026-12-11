@@ -83,7 +83,7 @@ def _claude_needs() -> list[str]:
 
 def _claude_how() -> str:
     names = _mcp_clients()
-    return ("Chat. In Claude the answers come as text, and as cards with the map and buttons (MCP Apps) where the service "
+    return ("Chat. In Claude: text answers, and cards with the map and buttons (MCP Apps) where the service "
             "has them turned on" + (f"; in {_or(names).replace(' or ', ' and ')}, signed in at /mcp/connect, as text." if names else "."))
 
 
@@ -132,10 +132,10 @@ WAYS = (
      "docs": FABRIC_DOCS,
      "who": "Teams that work in Microsoft Fabric and do not want an AI chat.",
      "needs": ["A Fabric workspace on a capacity (Power BI Pro alone is not enough)",
-               "Once the name is registered, the workload published to your organisation's tenant (it is not yet in the "
+               "The workload published to your organisation's tenant (it is not yet in the "
                "Workload Hub), and the tenant setting for workloads not validated by Microsoft",
                "Your Entra admin's consent for the workload app, once"],
-     "how": "The Krusgraph item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
+     "how": "The Krusgraph item, clicked through in Fabric: choose a lakehouse and a schema, review the keys "
             "and links, check them against the rows, choose outputs, see the dry run, then Create. No AI.",
      "builds": "Silver notebook, gold views, pipeline, semantic model, report, API for GraphQL, ontology, data agent and an "
                "App (Rayfin, preview), with a data product over them and the data flow drawn.",
@@ -144,11 +144,11 @@ WAYS = (
      "data_short": "Krusgraph (Sweden Central) only; no AI",
      "price": "Reading, checks and dry runs are free; creating needs a Team or Business plan through Microsoft Marketplace, with a one-month free trial (/pricing).",
      "status": lambda: _status_fabric(),
-     "lacks": ["No questions in your own words: there is no chat",
+     "lacks": ["No chat: no questions in your own words",
                "Public preview; published to an organisation's tenant on request, and not yet listed in Fabric's "
                "Workload Hub",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
-               "DataPipeline.Execute.All (n185)"]},
+               "DataPipeline.Execute.All"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,
      "colour": "lav", "docs": "/start",
      "who": _claude_who,
@@ -217,9 +217,8 @@ def built_status(item: str) -> str:
 APP_NOTE = ("The App (Rayfin, preview) is built by Krusgraph for Fabric only: Create makes the empty App item, and its pages "
             "and read-only connector come as a package you publish (no App item definition is documented).")
 
-NO_AI = ("Krusgraph for Fabric (the Krusgraph item) uses no AI model: the keys and links come from the engine's named rules and "
-         "the checks count your rows. A data agent it creates is Fabric's own item, and Fabric's AI answers there when "
-         "someone asks it.")
+NO_AI = ("Krusgraph for Fabric (the Krusgraph item) uses no AI model: keys and links come from the engine's named rules, and "
+         "the checks count your rows. A data agent it creates is Fabric's own item; Fabric's AI answers there.")
 
 # The decision guide, in the founder's words (9 November 2026), each to a product. "Code in VS Code" goes to Krusgraph for
 # Claude: the connector works in other MCP clients too (the founder, 9 November 2026, evening). n183: the row reads "We code
@@ -413,6 +412,11 @@ ROWS = (("who", "Who it is for"), ("needs", "What you need"), ("how", "How you w
         ("data", "Where data passes"), ("price", "Free or paid"), ("status", "Status"), ("lacks", "What it lacks today"))
 
 
+# HC2: the table on /choose starts at "What you need": "who it is for" is on the diagram's cards right above it and in the
+# diagram's words, the same sentences. /choose.md has no diagram and keeps every row.
+TABLE_ROWS = ROWS[1:]
+
+
 def _cell(w: dict, key: str) -> str:
     v = val(w, key)
     if isinstance(v, (list, tuple)):
@@ -423,7 +427,7 @@ def _cell(w: dict, key: str) -> str:
 def compare_html() -> str:
     head = "".join(f'<th scope="col" class="cmp-{w["colour"]}"><a href="{val(w, "docs")}">{_e(w["name"])}</a></th>' for w in WAYS)
     body = "".join(f'<tr><th scope="row">{_e(label)}</th>' + "".join(f"<td>{_cell(w, key)}</td>" for w in WAYS) + "</tr>"
-                   for key, label in ROWS)
+                   for key, label in TABLE_ROWS)
     return (f'<div class="table-wrap choose-table" tabindex="0" role="region" aria-labelledby="compare-h"><table>'
             f'<thead><tr><th scope="col"><span class="visually-hidden">Question</span></th>{head}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
@@ -450,7 +454,8 @@ def short_html(where: str) -> str:
 
 
 def choose_vars() -> dict[str, str]:
-    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h"),
+    from .pages import HOME_DIAGRAM_INTRO            # HC2: MP-1's breadth line over the diagram here too; the cards keep "who"
+    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
             "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS),
             "CHOOSE_COMPARE": compare_html(), "CHOOSE_DECIDE": decide_html(), "CHOOSE_NO_AI": _e(NO_AI),
             "CHOOSE_SHORT_START": short_html("start"), "CHOOSE_ALTERNATIVES": alternatives_html()}
@@ -483,12 +488,12 @@ def choose_md() -> str:
 # quote them, and what Krusgraph adds; nothing about what they cannot do, no measurement (none exists), nothing non-public.
 ALTERNATIVES_H = "Why not just Microsoft's tools?"
 ALTERNATIVES_ID = "why-not-microsoft"
-ALTERNATIVES_INTRO = ("Krusgraph works beside these tools, not instead of them. What it adds in each case is the same: keys and "
+ALTERNATIVES_INTRO = ("Krusgraph works beside these tools, not instead of them. It adds the same each time: keys and "
                       "relationships with the rule behind each, checked against your rows before anything is built.")
 ALTERNATIVES = (
     ("Fabric API for GraphQL, set up by hand",
      "You create the API item in Fabric, pick the tables and define the relationships between them yourself.",
-     "Proposes the keys and relationships with the rule for each, checks them against the rows (duplicate keys, references "
+     "Proposes keys and relationships with the rule for each, checks them against the rows (duplicate keys, references "
      "with no match), and creates or updates the API from the plan you reviewed, keeping its existing field names."),
     ("GraphQL MCP and Lovable's Fabric connector",
      "Let an AI agent or an app query an existing Fabric API for GraphQL.",

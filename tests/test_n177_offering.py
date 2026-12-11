@@ -116,7 +116,7 @@ def test_choose_page_has_the_guide_the_diagram_and_the_comparison(client):
         assert f"“{q}”" in h
     assert 'id="offering"' in h and 'class="table-wrap choose-table"' in h and "No AI in Krusgraph for Fabric." in h
     table = h[h.index("choose-table"):]
-    for _key, label in offering.ROWS:
+    for _key, label in offering.TABLE_ROWS:      # HC2: "who it is for" is on the diagram's cards above the table
         assert f'<th scope="row">{label}</th>' in table
     md = client.get("/choose.md")
     assert md.status_code == 200 and md.text.startswith("# Which Krusgraph should I use?") and "<" not in md.text.replace("<-", "")
@@ -314,7 +314,7 @@ def test_browser_the_diagram_renders_stacks_on_a_phone_and_every_way_is_a_focusa
         assert d["bg"] == ("rgb(31, 27, 25)" if scheme == "dark" else "rgb(251, 248, 245)"), key
     assert set(browser_site["linkStatus"].values()) == {200}, browser_site["linkStatus"]
     c = browser_site["choose"]
-    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.ROWS]
+    assert c["heads"][1:] == WAY_NAMES and c["rows"] == [label for _, label in offering.TABLE_ROWS]
     assert c["decide"][1] == "“We work in Fabric and do not want an AI chat” → Krusgraph for Fabric"
 
 
