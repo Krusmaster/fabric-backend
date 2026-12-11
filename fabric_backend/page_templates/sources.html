@@ -3,7 +3,7 @@
 <section class="hero wrap choose-hero">
   <p class="eyebrow">Source systems</p>
   <h1>SAP, Salesforce and Dynamics 365: the raw tables {{PRODUCT}} knows</h1>
-  <p class="lede">Which raw tables {{PRODUCT}} recognises by name, how they land in Microsoft Fabric, and which data products the engine proposes from them. Every list on this page is read from the knowledge packs and from the engine's own run, not typed by hand.</p>
+  <p class="lede">The raw tables {{PRODUCT}} recognises by name, how they land in Microsoft Fabric, and the data products the engine proposes from them. Every list is read from the knowledge packs and the engine's own run, not typed by hand.</p>
   <div class="card soft src-honest-box" data-kgc-avoid><p>{{SRC_HONEST_TOP}}</p></div>
 </section>
 
@@ -14,7 +14,7 @@
 
 <section class="wrap" aria-labelledby="src-table-h">
   <h2 id="src-table-h">Source, raw tables, data products</h2>
-  <p class="intro">Each data product is a group of tables the engine proposes on a synthetic demo, with the tables it uses and the question it answers. On your own tables it proposes again from what it finds there.</p>
+  <p class="intro">Each data product is a group of tables the engine proposes on a synthetic demo, with the question it answers. On your own tables it proposes again.</p>
   {{SRC_TABLE}}
 </section>
 
@@ -25,11 +25,11 @@
 
 <section class="wrap" id="sap" aria-labelledby="src-sap-h">
   <h2 id="src-sap-h">SAP</h2>
-  <p class="intro">{{SRC_SAP_COUNT}} tables and released CDS views of SAP ERP (ECC) and SAP S/4HANA. Every key starts with the client <code>MANDT</code>, and the names are German abbreviations. The keys and links of <code>VBAK</code> and <code>VBAP</code>, each with its numbered source, are on <a href="/sap">the SAP page</a>.</p>
+  <p class="intro">{{SRC_SAP_COUNT}} tables and released CDS views of SAP ERP (ECC) and SAP S/4HANA. Every key starts with the client <code>MANDT</code>; the names are German abbreviations. Keys and links of <code>VBAK</code> and <code>VBAP</code>, each with its numbered source: <a href="/sap">the SAP page</a>.</p>
   <h3>How SAP data reaches Fabric</h3>
   {{SRC_SAP_ROUTES}}
   <h3>Data products on the {{SRC_SAP_DEMO}}-table SAP demo</h3>
-  <p class="muted">Proposed by the engine from the planned relationships of the synthetic SAP-shaped demo (order to cash only).</p>
+  <p class="muted">Proposed from the planned relationships of the synthetic SAP-shaped demo (order to cash only).</p>
   {{SRC_SAP_PRODUCTS}}
   <h3>The tables, by module</h3>
   {{SRC_SAP_TABLES}}
