@@ -753,6 +753,8 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026).
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
+Adding Krusgraph to an agent in Microsoft Copilot Studio? [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio)
+has the steps as Microsoft documents them, not yet tried end to end by us.
 Planning to use Krusgraph from Microsoft Copilot Studio or SAP Joule? [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph)
 says what Microsoft documents, what is planned and what is tested.
 
@@ -790,6 +792,158 @@ The approval page and Microsoft's sign-in open in your own browser. A web filter
 The browser then says the site "uses an unsupported protocol". Sign in from another network, or ask IT to allow
 {{DOMAIN}}.
 {{/IF}}
+### Krusgraph in Copilot Studio
+
+**Want an agent you build in Microsoft Copilot Studio to use Krusgraph?** Add Krusgraph to the agent as an MCP server
+with OAuth 2.0. Each person who chats with the agent then signs in with their own Microsoft work account, and
+Krusgraph runs with that person's own Fabric permissions.
+
+**Not yet tried end to end.** The steps below follow Microsoft's documentation on Microsoft Learn, read on
+10 December 2026. We have not yet tried them end to end with Copilot Studio, so this page has no pictures of Copilot
+Studio and names its buttons as Learn names them. When a test has run, this page will say what it showed. The clients tested
+today are on [Connect](/docs/get-started/connect).
+{{#IF NO_CLIENT_REGISTRATION}}
+**This server has no client registration switched on**, so Copilot Studio cannot sign in to it. The steps apply to a
+server where it is on, such as krusgraph.com.
+{{/IF}}
+#### Before you start
+
+- **Copilot Studio.** A work or school account with Copilot Studio. Learn says the trial "gives you access to Copilot
+  Studio to create agents. You can test your agents using the test chat panel. However, you can't publish the agent."
+  So a trial is enough for steps 1 to 3. To publish to Teams and Microsoft 365 Copilot (step 4) you need a licence
+  that allows publishing; which one, and what the agent consumes, is in Microsoft's
+  [Copilot Studio Licensing Guide](https://go.microsoft.com/fwlink/?linkid=2320995).
+- **Generative orchestration.** Learn: "You must turn on generative orchestration to use MCP." Learn's comparison
+  table lists generative orchestration as not available in the Copilot Studio for Teams plan that comes with some
+  Microsoft 365 subscriptions.
+- **A Power Platform environment** where you can create agents. Learn: access to MCP servers "relies on Power Platform
+  connectors", so a data policy that your Power Platform admin sets for connectors also covers Krusgraph and its tools.
+- **Krusgraph approved for your organisation.** The first sign-in may need your Entra admin's consent for Krusgraph,
+  given once for the organisation ([for your IT admin](/start#it-admin)).
+- **Fabric.** Each person who uses the agent needs their own access to the Fabric workspace: **Viewer** is enough to
+  read and plan, **Contributor** is needed to create.
+
+#### 1. Add Krusgraph as an MCP server
+
+Learn's page for this is
+[Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent).
+
+1. Open your agent in Copilot Studio and check that generative orchestration is on.
+2. Go to the agent's **Tools** page, select **Add a tool**, then **New tool**, and under **Create new** select
+   **Model Context Protocol**. Learn calls what opens the MCP onboarding wizard.
+3. Fill in **Server name** (`{{PRODUCT}}`), **Server description** and **Server URL**: {{#IF CLIENT_REGISTRATION}}`{{CONNECT_URL}}`{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}the connect address of a server with client registration on{{/IF}}. Learn: "The
+   agent orchestrator uses this information to identify whether to call your server at runtime." A description that
+   works: *Reads tables in Microsoft Fabric, proposes their keys and relationships by rule, checks them against the
+   rows, and builds Fabric items after a dry run.*{{#IF CLIENT_REGISTRATION}} Use the address that ends in `/mcp/connect`: the one ending in
+   `/mcp` is for Claude's connector and does not let a client register itself.{{/IF}}
+4. Under authentication, select **OAuth 2.0**, and as its **Type** select **Dynamic discovery**. Learn: with it, "the
+   client can use a discovery endpoint to automatically discover the necessary endpoints and register itself with the
+   identity provider." {{PRODUCT}} publishes that discovery information and lets a client register itself (dynamic
+   registration, on at krusgraph.com; a self-hosted server has it off unless `KRUSGRAPH_CLIENT_REGISTRATION_DCR=1`).
+   There is no client ID, client secret or API key to enter.
+5. Select **Create**, then **Next**. On **Add tool**, select **Create a new connection**, then **Add to agent**.
+
+The other choices do not fit {{PRODUCT}}: **None** gets no access, {{PRODUCT}} has no **API key**, and **Manual** asks
+for a client secret, which {{PRODUCT}} does not issue: it accepts only clients without a secret.
+
+#### 2. Sign in with Microsoft
+
+Creating the connection signs you in: a window should open with {{PRODUCT}}'s approval page, before Microsoft's
+sign-in. A client
+that registered itself shows there under the name it gave, with "Its name is not verified", and the address the
+answer goes to.
+We have not yet seen which address Copilot Studio registers; check that it is one of Microsoft's before you click
+**Allow and sign in with Microsoft**. Then sign in with your Microsoft work account, the one you use for Fabric.
+
+For the people who chat with the agent, Learn's
+[Configure user authentication for tools](https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-enduser-authentication)
+describes two settings:
+
+- **User authentication**: "if the agent is meant to retrieve data that only the user has access to, or to perform
+  work on their behalf." Choose this one for {{PRODUCT}}. When a tool needs a connection, "the agent displays a
+  connection card"; the user selects **Connect**, signs in in a separate window, and the agent retries the tool.
+- **Agent author authentication**: everyone would then use the author's sign-in, and so the author's Fabric
+  permissions. Do not use it for {{PRODUCT}}.
+
+Learn's MCP pages do not say where this setting sits for an MCP tool; look in the tool's settings in the agent.
+
+#### 3. Check it works: Start Krusgraph
+
+In the agent's test chat, type *Start Krusgraph*. The answer is the first step, the choice of a Fabric workspace.
+Every step up to the dry run only reads; nothing is created until you have seen the dry run and said yes to the names.
+No Fabric data yet? Type *start Krusgraph with the sample*.
+
+Learn: "Copilot Studio currently supports MCP tools and resources." MCP prompts are not among them, so the prompt
+**Start Krusgraph** that other clients list does not appear. The guided start is also a tool (`start`), which the
+agent can call. To see the tools, select {{PRODUCT}} on the agent's **Tools** page: its settings page lists them, and
+**Allow all** is on. Learn: "When you turn off **Allow all**, any new tools added to the MCP server are turned off
+by default."
+
+#### 4. Publish to Teams and Microsoft 365 Copilot
+
+Learn's page for this is
+[Connect and configure an agent for Teams and Microsoft Copilot](https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams).
+In short:
+
+1. Publish the agent at least once.
+2. On the top menu bar select **Channels**, then the **Microsoft 365 and Microsoft Teams** tile. Keep **Make agent
+   available in Microsoft Copilot** selected if you want it there as well as in Teams, and select **Add channel**.
+3. **See agent in Teams**, then **Add**, installs it for you. In Microsoft 365 Copilot, type **@** and choose the
+   agent.
+4. **Availability options** shares it: **Copy link**, **Show to my teammates and shared users**, or **Show to everyone
+   in my org**, which goes to your admin for approval. Only people the agent is shared with can chat with it.
+
+Learn names conditions that may matter here. We have not checked any of them with {{PRODUCT}}:
+
+- Your organisation must allow Power Platform apps in Teams.
+- In the table of channels for user authentication, Learn adds for Teams: "If you also use the Teams channel, follow
+  the instructions in Configure single sign-on with Microsoft Entra ID for agents in Teams. Otherwise, authentication
+  always fails for users in Teams." Whether that applies to the connection of an MCP tool is part of our test.
+- "Agents available in Microsoft Copilot don't work inside Office host applications."
+- In Teams group chats and channels, agents cannot use knowledge sources that need the user's own sign-in; "These
+  agents are supported only in 1:1 chats." Use {{PRODUCT}} in a one-to-one chat with the agent.
+
+#### Troubleshooting
+
+| You see | What to do |
+| --- | --- |
+| Microsoft says an administrator's approval is needed | Your Entra admin approves {{PRODUCT}} once for the organisation: [for your IT admin](/start#it-admin). Then connect again. |
+| {{PRODUCT}}'s page says the redirect address is not registered or that PKCE was not sent, or Copilot Studio says the registration failed | Copilot Studio's registration does not fit {{PRODUCT}}'s rules. That is what our test is to find out; tell us what the page said ({{CONTACT}}). |
+{{#IF CLIENT_REGISTRATION}}| Discovery finds no endpoints | Try **Dynamic** instead of **Dynamic discovery**, with `{{CONNECT_URL_OAUTH}}/authorize` as the authorization URL and `{{CONNECT_URL_OAUTH}}/token` as the token URL. Learn describes its authorization URL as where "the client registration and authorization endpoints can be accessed", which leaves open whether it wants that address or `{{CONNECT_URL_OAUTH}}`. Not tried. |
+{{/IF}}| **Connection failed** on the connection card | Select **Try again**. The approval page and Microsoft's sign-in open in your browser, and a web filter on a company network can stop them; sign in from another network or ask IT to allow {{DOMAIN}}. |
+| {{PRODUCT}}'s tools do not show | Check that generative orchestration is on and that no data policy blocks the connector. Learn: a tool can be unavailable "when an organization policy limits the tool to specific users or groups"; a Microsoft 365 administrator reviews that under **Agents** > **Tools** > **Requests** in the Microsoft 365 admin center. Learn also says a changed tool list can take "approximately 12–24 hours" to show. |
+| A long answer is cut, or the agent reports a token limit | Learn lists "A large MCP tool result is shortened or causes a token-limit error". Ask for one schema or fewer tables at a time. |
+| A tool answers with `kind` `consent`, `no_access` or `capacity` | See [First-time errors](/docs/get-started/first-time-errors). |
+
+Learn's other known issues for MCP tools: tools whose inputs use reference types are filtered out, and an input whose
+type is a list of several types is cut. {{PRODUCT}}'s tool inputs use neither (a test checks this); one input of
+`lineage` is a fixed list of values, which Learn says Copilot Studio reads as a plain string.
+
+#### What Krusgraph does with your sign-in
+
+Every call runs on behalf of the signed-in user, with delegated permissions only, so the agent can read and change in
+Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude,
+Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} Nothing is created before a
+dry run and the user's yes, and the MCP tools never delete. The layers that decide what an agent can do, from your
+Entra sign-in to Fabric's workspace roles, are in [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph#sign-in-and-permissions).
+
+#### Sources
+
+Microsoft Learn, read on 10 December 2026, with the date each page gives:
+[Connect your agent to an existing MCP server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) (18 November 2026),
+[Extend your agent with Model Context Protocol](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp) (19 November 2026),
+[Add tools and resources from an MCP server to your agent](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-components-to-agent) (30 October 2026),
+[Troubleshooting MCP integration](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting) (12 November 2026),
+[Configure user authentication for tools](https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-enduser-authentication) (14 October 2026),
+[Connect and configure an agent for Teams and Microsoft Copilot](https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams) (19 November 2026) and
+[Get access to Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-licensing-subscriptions) (27 October 2026).
+None of these pages marks connecting an MCP server as a preview; Learn marks the other route it names, registering a
+server with Microsoft Agent 365, as a preview.
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft. Microsoft, Microsoft 365
+Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power Platform and Fabric are trademarks of the Microsoft
+group of companies.*
+
 ### Copilot Studio, Joule and Krusgraph
 
 **Want to reach Krusgraph from SAP Joule or Microsoft 365 Copilot?** Here is the route through an agent built in
@@ -921,7 +1075,7 @@ and [Troubleshooting Model Context Protocol (MCP) integration](https://learn.mic
 **Not yet tried end to end.** We have not yet tried Copilot Studio as a client of Krusgraph. The setup we plan to test follows
 what Learn describes: an agent with generative orchestration on, Krusgraph added as an MCP server with the connect
 address from [Connect](/docs/get-started/connect), and OAuth 2.0 so that each user signs in with their own Microsoft
-account. Krusgraph lets a client register itself and shows its own approval page before Microsoft's sign-in; how
+account. The steps, as Learn describes them: [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio). Krusgraph lets a client register itself and shows its own approval page before Microsoft's sign-in; how
 Copilot Studio's registration goes through that is part of the test.
 
 Learn lists known issues that could affect Krusgraph's tools. The test will check each of them:
@@ -3509,7 +3663,8 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 - New pages for business readers: [Business value](/docs/why/business-value), [Business first](/docs/why/business-first)
   and [Intent-driven design](/docs/concepts/intent-driven-design), which says what is built and what is planned.
 - New pages on {{PRODUCT}} beside other products, each saying what is tried and what is not:
-  [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph),
+  [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph), with the steps to add
+  Krusgraph to an agent in [Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio) as Microsoft documents them,
   [Business Process Solutions](/docs/concepts/business-process-solutions-and-krusgraph),
   [Monitor ERP](/docs/concepts/monitor-erp-and-krusgraph) and [Measure Killer](/docs/build-from-a-plan/measure-killer-and-krusgraph).
 - A [Videos](/docs/get-started/videos) page: the tutorials and the Fabric films, each with captions and a transcript.

@@ -72,6 +72,14 @@ Then *MCP: List Servers* → `krusgraph` → Start, and sign in.
 
 Not a terminal step: in Lovable, Connectors → Custom MCP, paste `https://krusgraph.com/mcp/connect`, then Add & authorize and sign in.
 
+## Microsoft Copilot Studio
+
+Not a terminal step, and not tried end to end yet: the steps follow Microsoft Learn. In the agent (generative
+orchestration on): Tools → Add a tool → New tool → Model Context Protocol. Server URL `https://krusgraph.com/mcp/connect`,
+authentication OAuth 2.0 with the type Dynamic discovery (no client ID or secret), then Create, Create a new
+connection, Add to agent, and sign in with Microsoft. For the agent's users, choose user authentication so each signs
+in with their own account. Licences, publishing and troubleshooting: https://krusgraph.com/docs/get-started/krusgraph-in-copilot-studio
+
 ## Any other agent
 
 Any client with remote MCP over Streamable HTTP and OAuth that registers itself (a client ID metadata document, or
