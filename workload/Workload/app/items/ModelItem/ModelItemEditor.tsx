@@ -96,7 +96,7 @@ import type { AnalysisAnswer } from "./analysisPlan";
 import { Wait, WaitSignal, checkLabel, newWait, reviewLabel, withSignal } from "./waitWords";
 import { accessLine } from "./accessWords";
 import { DrawioContext, DrawioFile, DrawioSource } from "./drawioDownload";
-import { VerifyAnswer, VerifyContext, VerifySource } from "./verifyBuilt";
+import { VerifyAnswer, VerifyContext, VerifySource, verifyBody } from "./verifyBuilt";
 import { CatalogContext, CatalogPanel, CatalogSource } from "./CatalogPanel";
 import { CheerBook, Milestone, cheeredBefore, readCheered, withCheer } from "./cheer";
 import { CheerContext, CheerSource } from "./cheerView";
@@ -1726,7 +1726,8 @@ export function ModelItemEditor(props: PageProps) {
     () => ({
       run: () => {
         const d = defRef.current;
-        return engine.verify<VerifyAnswer>(workloadClient, { ...sourceRequest(d), review: d.review, created: d.outputs.created, item_id: metaRef.current?.id });
+        // MLF: the schema shortcuts Create the shortcuts made are read back too (one GET each) and compared with their dry run
+        return engine.verify<VerifyAnswer>(workloadClient, verifyBody(sourceRequest(d), d.review, d.outputs, metaRef.current?.id));
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

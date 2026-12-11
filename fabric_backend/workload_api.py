@@ -2463,7 +2463,9 @@ def run_shortcuts_create(req: dict) -> dict:
         status = getattr(r, "status_code", 0)
         if status in (200, 201):
             created.append({"type": "Shortcut", "id": f"{pid}/{SP.PATH}/{e['name']}", "name": e["name"], "workspace": pws,
-                            "output": "shortcut", "path": SP.PATH, "target": e["target"]})
+                            "output": "shortcut", "path": SP.PATH, "target": e["target"],
+                            # MLF: the source's names, so the Data product page says where each shortcut points
+                            "source": {k: str(e["source"].get(k) or "") for k in ("workspace", "lakehouse", "schema")}})
             continue
         text = getattr(r, "text", "") or ""
         if status == 409:
@@ -4696,10 +4698,83 @@ def verify_request(body) -> dict:
                        for c in created)):
         raise BadRequest("'created' must be outputs.json's created list ({type, id, name, workspace, output})")
     out = {**req, "review": body["review"],
-           "created": [{k: str(c.get(k) or "")[:200] for k in ("type", "id", "name", "workspace", "output")} for c in created]}
+           "created": [{k: str(c.get(k) or "")[:200] for k in ("type", "id", "name", "workspace", "output")} for c in created],
+           "shortcuts": verify_shortcuts_request(body.get("shortcuts"))}   # MLF
     out.update(_ids(body))
     out.update(layers_request(body))                               # WB2 (#54): as the build was sent
     return out
+
+
+VERIFY_SHORTCUTS_MAX = 50
+_SAFE_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")                     # a Fabric id (a GUID), never a "/" or "?" in a URL
+
+
+def verify_shortcuts_request(v) -> list[dict]:
+    """MLF: outputs.json's `shortcuts` (round MLB2's records: {type: Shortcut, id: <product>/<path>/<name>, name,
+    workspace, path, target: {oneLake: {workspaceId, itemId, path}}, source?: {workspace, lakehouse, schema}}), checked
+    and trimmed to those fields. Absent or null: none."""
+    from .shortcut_plan import NAME
+    if v is None:
+        return []
+    if not isinstance(v, list) or len(v) > VERIFY_SHORTCUTS_MAX:
+        raise BadRequest(f"'shortcuts' must be outputs.json's shortcuts list, at most {VERIFY_SHORTCUTS_MAX}")
+    out = []
+    for x in v:
+        t = ((x or {}).get("target") or {}).get("oneLake") if isinstance(x, dict) and isinstance(x.get("target"), dict) else None
+        product = str(x.get("id") or "").split("/")[0] if isinstance(x, dict) else ""
+        if (not isinstance(t, dict) or not isinstance(x.get("name"), str) or not NAME.match(x["name"])
+                or not _SAFE_ID.match(product) or not _SAFE_ID.match(str(x.get("workspace") or ""))
+                or not isinstance(x.get("path", "Tables"), str) or not re.match(r"^[A-Za-z0-9_/]{1,200}$", x.get("path", "Tables"))
+                or not _SAFE_ID.match(str(t.get("workspaceId") or "")) or not _SAFE_ID.match(str(t.get("itemId") or ""))
+                or not isinstance(t.get("path"), str) or len(t["path"]) > 300):
+            raise BadRequest("each of 'shortcuts' is {type: Shortcut, id: <product>/<path>/<name>, name, workspace, path, "
+                             "target: {oneLake: {workspaceId, itemId, path}}}")
+        rec = {"type": "Shortcut", "id": str(x["id"])[:300], "product": product, "name": x["name"], "workspace": x["workspace"],
+               "path": x.get("path", "Tables"), "target": {"oneLake": {"workspaceId": t["workspaceId"], "itemId": t["itemId"], "path": t["path"]}}}
+        src = x.get("source")
+        if isinstance(src, dict) and all(isinstance(src.get(k), str) and src[k] for k in ("workspace", "lakehouse", "schema")):
+            rec["source"] = {k: src[k][:200] for k in ("workspace", "lakehouse", "schema")}
+        out.append(rec)
+    return out
+
+
+def read_shortcuts_back(records: list[dict]) -> list[dict]:
+    """MLF: each schema shortcut round MLB2 made, read back with one GET (OneLake Shortcuts - Get Shortcut) and compared
+    with what its dry run promised (verify_build.shortcut_line). GETs only: never a POST, PUT, PATCH or DELETE."""
+    import requests
+    from urllib.parse import quote
+    from . import server as S, verify_build as V
+    from .errors import classify_http
+    if not records:
+        return []
+    headers = S._headers(None)
+    lines = []
+    for rec in records:
+        url = (f"{S.FABRIC}/v1/workspaces/{rec['workspace']}/items/{rec['product']}/shortcuts/"
+               f"{quote(rec['path'].strip('/'))}/{quote(rec['name'])}")
+        try:
+            r = requests.get(url, headers=headers, timeout=30)
+        except Exception as exc:  # noqa: BLE001 — one shortcut not read is one line
+            lines.append(V.shortcut_line(rec, not_checked=V._why(exc)))
+            continue
+        status = int(getattr(r, "status_code", 0) or 0)
+        if status == 404:
+            lines.append(V.shortcut_line(rec, None))
+        elif 200 <= status < 300:
+            try:
+                got = r.json() or {}
+            except ValueError:
+                got = None
+            lines.append(V.shortcut_line(rec, got) if isinstance(got, dict) else
+                         V.shortcut_line(rec, not_checked="Fabric's answer could not be read"))
+        else:
+            why = classify_http(status, getattr(r, "text", "") or "", f"the shortcut {rec['name']!r}").get("error") or f"HTTP {status}"
+            if status == 403:
+                why += " Reading a shortcut needs OneLake.Read.All or OneLake.ReadWrite.All on the sign-in."
+            lines.append(V.shortcut_line(rec, not_checked=why.rstrip(".")))
+    log("verify_shortcuts", shortcuts=len(records), verified=sum(1 for ln in lines if ln["state"] == V.VERIFIED),
+        differs=sum(1 for ln in lines if ln["state"] == V.DIFFERS))
+    return lines
 
 
 def run_verify(req: dict) -> dict:
@@ -4723,6 +4798,13 @@ def run_verify(req: dict) -> dict:
     # W4: a build in another workspace is verified there too: the pipeline's dry run is rebuilt for the lakehouse its
     # notebooks are attached to (recorded at Create), else that workspace's first lakehouse by name, as Create's default
     attached = next((c.get("attached") for c in reversed(req["created"]) if c.get("type") == "Notebook" and c.get("attached")), "")
+    shortcut_lines_read = read_shortcuts_back(req.get("shortcuts") or [])   # MLF: the schema shortcuts, read back
+    if not items and shortcut_lines_read:
+        out = V.result(shortcut_lines_read)
+        out.pop("review_by_ai", None)
+        out.update(next_steps=[], already_built=[], more=[],
+                   note=NOTHING_CHANGED + " The verifier only reads: each shortcut with one GET; never a row value.")
+        return _with_schema(out, req)
     if not items:
         return _with_schema({"label": "A check by rules, not a review by AI.", "summary": "Nothing to verify yet: this Krusgraph item has built "
                              "no semantic model, report, ontology, API, pipeline or App.", "lines": [], "counts": {"items": 0},
@@ -4746,6 +4828,10 @@ def run_verify(req: dict) -> dict:
         S.BUILD_IN.reset(build_in)
     out.pop("review_by_ai", None)                                  # the editor has no AI client beside it
     out.pop("checks", None)
+    if shortcut_lines_read and isinstance(out.get("lines"), list):  # MLF: the shortcuts' lines first, the items' after
+        merged = V.result(shortcut_lines_read + out["lines"], out.get("time_budget"), out.get("compared_with"))
+        for k in ("summary", "counts", "lines", "result_lines", "fixes", "sql"):
+            out[k] = merged[k]
     args = {"workspace": req["workspace"], "source": req.get("source_name") or req["source"], "schema": req["schema"]}
     steps = AC.next_steps("semantic_model" if built.get("semantic_model") else next(iter(built), "semantic_model"), args, built)
     todo = [s for s in steps["next_steps"] if s["step"] != "verify"]
