@@ -62,7 +62,7 @@ def _rel_id(source: str, cols, target: str) -> str:
 
 def key_rule_state(rule: str) -> str:
     """A key's state from its rule alone, before anything is counted in this call."""
-    if rule == "K0":
+    if rule in ("K0", "SAP DDIC"):          # SR2: a key the SAP Data Dictionary declares
         return DECLARED
     if rule in ("K1", "decided"):            # L1: "decided", a key your team accepted earlier (decisions.py)
         return GIVEN
@@ -75,7 +75,7 @@ def key_rule_state(rule: str) -> str:
 
 def rel_rule_state(r) -> str:
     rule = r.rule
-    if rule == "R0":
+    if rule in ("R0", "SAP DDIC"):          # SR2: a foreign key the SAP Data Dictionary declares
         return DECLARED
     if rule in ("confirmed", "decided", "X3", "X4"):               # MLD/MLE: X3 and X4 are built only once a person accepted them
         return GIVEN

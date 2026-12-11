@@ -214,7 +214,7 @@ def _orphans(plan, execute, r, dialect) -> dict:
     from . import evidence, sap_pack
     initial = sap_pack.initial_columns(r.source, r.source_cols, r.target) if r.rule == "SAP pack" else []
     sql = evidence.relationship_sql(plan.schema.schema, r.source, list(r.source_cols), r.target, list(r.target_cols), dialect,
-                                    blank_is_none=r.rule == "SAP pack", initial=initial or None)
+                                    blank_is_none=r.rule in sap_pack.BLANK_RULES, initial=initial or None)
     row = (list(execute(sql)) or [{}])[0]
     return {"source": r.source, "columns": list(r.source_cols), "target": r.target,
             "rows_with_value": _int(row.get("with_value")), "orphans": _int(row.get("orphans"))}
