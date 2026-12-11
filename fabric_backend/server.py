@@ -2065,11 +2065,29 @@ def _lifecycle(kind: str):
                 health = data.get("health") if isinstance(data.get("health"), dict) else {}
                 mark = {k: health[k] for k in ("plan_id", "schema_fingerprint") if health.get(k)} or None   # WB2 (#55)
                 data.update(_next_after(kind, dict(call), found.group(1) if found else None, mark))
+                hand = _create_handover(kind, data, call, text)                # OC10
+                if hand:
+                    data["handover"] = hand
                 return json.dumps(data, indent=2, default=str)
             except Exception:                                              # noqa: BLE001 - the Create's answer stands
                 return text
         return wrapper
     return wrap
+
+
+def _create_handover(kind: str, data: dict, call: dict, text: str) -> dict | None:
+    """OC10: after a Create that succeeded, the Hand-over block (handover.block) for the item just built, when it is a
+    semantic model, an ontology or a data agent and the answer names its id and the workspace's (the build's: the
+    BUILD_IN workspace when one is set, else the one the Create's own answer names); else None."""
+    from . import handover as _handover
+    if kind not in _handover.KINDS:
+        return None
+    r = data.get("result") if isinstance(data.get("result"), dict) else {}
+    found = re.search(r"/(?:workspaces|groups)/([0-9a-fA-F-]{36})", text)
+    ws = BUILD_IN.get() or (found.group(1) if found else None)
+    if not r.get("id") or not ws:
+        return None
+    return _handover.block(ws, {kind: {"id": r["id"], "name": call.get("name") or r.get("name") or ""}})
 
 
 def _next_after(kind: str, call: dict, workspace_id: str | None = None, mark: dict | None = None) -> dict:
@@ -6210,7 +6228,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
     lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
-    out = _verify.result(lines, _budget.ran_out())
+    out = _verify.result(lines, _budget.ran_out(), handover=_verify_handover(ws, found_items, listing, source, schema, info))
     _verify_which(out, items, listing, source, schema, info)
     if instead:
         out["instead"] = instead
@@ -6222,6 +6240,24 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     if _mcp_apps.enabled():                                        # the cards' rows; with the flag off the answer has none
         out["checks"] = _verify_checks(out)
     return out
+
+
+def _verify_handover(ws: str, found_items: dict, listing, source: str, schema: str, info: dict) -> dict | None:
+    """OC10: the Hand-over block (handover.block) for what verify_build found built: the semantic model and the ontology
+    it was given and found in the workspace, and the data agents Krusgraph built from this source and schema
+    (after_create.built_from_plan on the workspace's item list; verify_build does not read an agent back). None when
+    none of them is there; a failure here never changes the verdicts."""
+    from . import handover as _handover
+    try:
+        built: dict = {k: found_items[k] for k in ("semantic_model", "ontology") if found_items.get(k)}
+        agents = _after_create.built_from_plan(listing, source, schema, info.get("item_name")).get("data_agent") or []
+        if agents:
+            low = {str(a).lower() for a in agents}
+            built["data_agent"] = [i for i in listing or [] if i.get("type") == "DataAgent"
+                                   and str(i.get("displayName") or "").lower() in low]
+        return _handover.block(ws, built)
+    except Exception:                                              # noqa: BLE001 - the hand-over is extra, never the verdict
+        return None
 
 
 def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:

@@ -1154,6 +1154,99 @@ Fabric, Microsoft 365 Copilot, Microsoft Copilot, Copilot Studio, Microsoft Team
 IQ are trademarks of the Microsoft group of companies. SAP and Joule are trademarks or registered trademarks of SAP SE
 in Germany and other countries.*
 
+### Ask from Copilot
+
+**Built a semantic model, an ontology or a data agent with {{PRODUCT}}, and want to ask it from Microsoft's Copilot?**
+Microsoft documents a different route for each. Pick the one for what you have.
+
+After a Create that succeeded, and in `verify_build`, {{PRODUCT}} gives the one thing each route needs, under
+**Hand-over**: the semantic model's link, the ontology's workspace id, ontology id and MCP URL, or the data agent's
+publish step. A line appears only for an item that was built.
+
+**Not tried by us.** Each route below is Microsoft's and follows Microsoft Learn, read on 11 December 2026, with the
+date each page gives. We have not tried any of them end to end with an item {{PRODUCT}} built. Each route's status is
+Microsoft's, as Learn states it, and says nothing about {{PRODUCT}}.
+
+| You have | Where you ask | Microsoft's status | By us |
+| --- | --- | --- | --- |
+| A semantic model | Microsoft 365 Copilot Chat, with the model's link | GA | Not tried by us |
+| An ontology | An MCP client, with the ontology's MCP URL | Preview | Not tried by us |
+| A data agent | Microsoft 365 Copilot, once published to the Agent Store | The data agent: GA | Not tried by us |
+| An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | Not tried by us |
+
+#### You have a semantic model
+
+Learn: "You can paste a semantic model URL into Copilot Chat to ask questions directly against the model. These
+answers use the semantic model without using report visuals as grounding." The Hand-over line gives the model's link;
+open it, or paste it into Copilot Chat.
+
+- **Microsoft's status: GA.** Learn marks data answering from Power BI content in Microsoft 365 Copilot Chat as GA,
+  a feature of Microsoft Fabric.
+- **What you need**, as Learn lists it: a Microsoft 365 Copilot Premium licence to ask in the Microsoft 365 Copilot app
+  or on the web, and permission and licensed access to view the semantic model. Copilot uses your own permissions,
+  row-level and object-level security included.
+- **Data freshness.** Learn: "Answers are only as current as the most recent successful refresh." A new Direct Lake
+  model shows no data until it is refreshed once; `verify_build` says whether it was.
+- **Not tried by us.**
+
+Source: [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview)
+(15 September 2026).
+
+#### You have an ontology
+
+Learn: "Fabric data agents and ontologies can't answer questions in Copilot Chat without an explicitly published
+Microsoft 365 agent." Two routes are documented:
+
+- **The ontology's MCP server.** An MCP client, such as Visual Studio Code in agent mode, asks the ontology through its
+  MCP URL. The Hand-over line gives the workspace id, the ontology id and the URL. **Microsoft's status: preview.** It
+  needs an F2 or higher capacity, Service Principal is not supported, and Learn says the URL can change. The details
+  are in [Fabric IQ: ask the ontology over MCP](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology#ask-the-ontology-over-mcp).
+- **A data agent with the ontology as its data source**, published to the Agent Store (the next route). Learn lists an
+  ontology among a data agent's data sources. A data agent that `create_data_agent` builds reads the tables, not the
+  ontology item, so this one is set up in Fabric.
+
+**Not tried by us.**
+
+#### You have a data agent
+
+Learn: "As part of the publish process, you can also make the agent available to the Agent Store in Microsoft Copilot
+by selecting **Publish to Agent Store**." In Microsoft 365 Copilot you then chat with the agent, or type **@** and choose
+it. The Hand-over line gives the step: in Fabric, open the agent, select **Publish**, tick **Publish to Agent Store**
+and select **Publish**. {{PRODUCT}} cannot do this step: Microsoft documents no API for it.
+
+- **Microsoft's status: the data agent is GA** (Learn, Fabric data agent creation). Learn's page on Microsoft Copilot
+  marks no preview.
+- **What you need**, as Learn lists it: an F2 or higher capacity (or P1 or higher with Fabric enabled), the tenant
+  settings for Copilot and Azure OpenAI, a Microsoft Copilot licence or Office 365 commercial subscription, a user
+  licence for each person, and the agent and Copilot in the same tenant with the same sign-in. If the agent does not
+  show, Learn says to ask your Microsoft 365 admin whether Copilot extensibility is on.
+- Learn also says responses "might be sent outside of Fabric's compliance boundary or geographic region".
+- `create_data_agent` is experimental in {{PRODUCT}}.
+- **Not tried by us.**
+
+Sources: [Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot)
+(26 October 2026) and [Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
+(11 May 2026).
+
+#### You build your own agent in Copilot Studio
+
+An agent you build in Microsoft Copilot Studio can call {{PRODUCT}} itself as an MCP server, and you can publish it to
+Teams and Microsoft 365 Copilot. The steps, as Microsoft documents them, are in
+[Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio); the route from SAP Joule is in
+[Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph). **Not tried by us.**
+
+#### Sources
+
+Microsoft Learn, read on 11 December 2026, with the date each page gives:
+[Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview) (15 September 2026),
+[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server) (6 November 2026),
+[Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot) (26 October 2026) and
+[Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) (11 May 2026).
+
+*Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft. Microsoft, Microsoft 365
+Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power BI, Visual Studio Code and Fabric IQ are trademarks
+of the Microsoft group of companies.*
+
 ### What you can ask
 
 Here is one example per tool. They are in the order a first session usually goes (list, plan, look at rows if needed, check, create, describe, query).
@@ -2525,6 +2618,22 @@ Microsoft documents that Fabric IQ's ontology agent and data agents can use an o
 names that as a step after creation. A data agent that `create_data_agent` builds is not connected to the ontology
 item. Its instructions use the same business names for the tables as the ontology draft, and the same checked joins
 ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)).
+
+#### Ask the ontology over MCP
+
+Microsoft documents that an ontology can act as an MCP server, so an MCP client (Learn's example is Visual Studio Code
+in agent mode) can ask it. The address is the workspace id and the ontology's item id in this form:
+`https://api.fabric.microsoft.com/v1/mcp/dataPlane/workspaces/<workspace-ID>/items/<ontology-item-ID>/ontologyEndpoint`.
+After `create_ontology` has created the item, and in `verify_build`, the **Hand-over** line gives the two ids and the
+URL filled in.
+
+As Learn states it: the ontology MCP server is a **preview**; it needs a paid F2 or higher capacity, or a Power BI
+Premium per capacity (P1 or higher) with Fabric enabled, and the tenant settings for ontology and Fabric items;
+"you can't currently use Service Principal to access the ontology MCP"; and the URL "is subject to change in future
+releases", so do not hard-code it. In Microsoft 365 Copilot Chat an ontology answers only through a published agent.
+The routes by what you have: [Ask from Copilot](/docs/get-started/ask-from-copilot). Not tried by us. Source:
+[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server)
+(6 November 2026, read on 11 December 2026).
 
 #### Status
 

@@ -35,6 +35,10 @@ Four kinds of checks, each ending in one of three states (STATES), never in a gu
    `shortcuts`) read back with one GET and compared with what its dry run promised: present, missing, or present with
    another target (shortcut_line).
 
+6. Hand-over (round OC10). For a built semantic model, ontology or data agent, the one thing a person needs to ask it
+   from Microsoft's answer surfaces (handover.py, from public Microsoft Learn pages, not tried by us): the answer's
+   `handover`, left out when nothing built has a route.
+
 A time budget (budget.py) covers the call: what it did not reach is "not checked (time)", never "verified".
 """
 from __future__ import annotations
@@ -1337,8 +1341,11 @@ def only_earlier_version(ln: dict) -> bool:
     return not (isinstance(sc, dict) and sc.get("state") == DIFFERS)
 
 
-def result(lines: list[dict], time_budget: dict | None = None, expected_note: str | None = None) -> dict:
-    """The answer: the label, the counts, one line per item, every SQL statement, the time budget."""
+def result(lines: list[dict], time_budget: dict | None = None, expected_note: str | None = None,
+           handover: dict | None = None) -> dict:
+    """The answer: the label, the counts, one line per item, every SQL statement, the time budget. `handover`
+    (handover.block, round OC10): the Hand-over block for the built items Microsoft documents a way to ask from Copilot;
+    left out when there is none."""
     counts = {s.replace(" ", "_"): sum(1 for ln in lines if ln["state"] == s) for s in STATES}
     figs = [f for ln in lines for f in ln.get("figures") or []]
     sql = []
@@ -1370,4 +1377,6 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
         out["consent"] = consent
     if time_budget:
         out["time_budget"] = time_budget
+    if handover:
+        out["handover"] = handover
     return out
