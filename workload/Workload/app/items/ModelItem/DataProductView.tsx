@@ -16,7 +16,7 @@ import { OutputsDefinition } from "./ModelItemDefinition";
 import {
   KEEPS_DATA, LeftoversAnswer, OWNER_WHY, OutOfDate, Person, ProductRow, RetireAnswer, STATE, StatusAnswer, healthWords, lastRunWords,
   leftoverWords, otherPlanRows, outOfDateSummary, ownerWords, planOf, planWords, removedLabel, resultWords, rowsOf, splitRemoved, summary,
-  typedNameOk,
+  SHORTCUTS_HEADING, SHORTCUTS_WHY, shortcutRows, typedNameOk,
 } from "./productWords";
 import { SaveStatus, savedWords } from "./saveState";
 import { SinceLastPanel } from "./SinceLastPanel";
@@ -205,6 +205,23 @@ export function DataProductView(props: DataProductProps) {
           </details>
         )}
       </section>
+
+      {/* MLF: the schema shortcuts the product reads (round MLB2), read-only: no action, Retire never touches one */}
+      {shortcutRows(props.outputs).length > 0 && (
+        <section aria-labelledby="kg-dp-shortcuts" data-shortcuts="">
+          <h3 id="kg-dp-shortcuts">{SHORTCUTS_HEADING}</h3>
+          <p className="kg-dp-muted">{SHORTCUTS_WHY}</p>
+          <ul>
+            {shortcutRows(props.outputs).map((x) => (
+              <li key={x.key} className="kg-dp-row" data-shortcut={x.name}>
+                <span className="kg-dp-name">{x.from}</span>
+                <span aria-hidden="true">→</span><span className="kg-dp-sr">points into</span>
+                <span>{x.to}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="kg-dp-update">
         <h3 id="kg-dp-update">Update</h3>

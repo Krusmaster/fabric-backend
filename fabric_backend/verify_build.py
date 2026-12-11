@@ -31,6 +31,9 @@ Four kinds of checks, each ending in one of three states (STATES), never in a gu
    SUMX over line rows of a RELATED header amount, and a figure that equals a header amount summed over its lines.
 4. State. A semantic model that was never refreshed, a pipeline that never ran, an ontology whose graph is not there,
    an App item that is still empty: each with the one action that fixes it.
+5. Schema shortcuts (round MLF). Each shortcut the workload's Create the shortcuts made (round MLB2, outputs.json's
+   `shortcuts`) read back with one GET and compared with what its dry run promised: present, missing, or present with
+   another target (shortcut_line).
 
 A time budget (budget.py) covers the call: what it did not reach is "not checked (time)", never "verified".
 """
@@ -54,9 +57,9 @@ MAX_DIFFERENCES = 40                 # per item, in the answer; the count is alw
 MAX_FIGURES = 12
 KINDS = ("semantic_model", "report", "ontology", "api", "pipeline", "notebook", "app")
 TYPE_OF = {"semantic_model": "SemanticModel", "report": "Report", "ontology": "Ontology", "api": "GraphQLApi",
-           "pipeline": "DataPipeline", "notebook": "Notebook", "app": "AppBackend"}
+           "pipeline": "DataPipeline", "notebook": "Notebook", "app": "AppBackend", "shortcut": "Shortcut"}
 WORD_OF = {"semantic_model": "semantic model", "report": "report", "ontology": "ontology", "api": "API for GraphQL",
-           "pipeline": "pipeline", "notebook": "notebook", "app": "App"}
+           "pipeline": "pipeline", "notebook": "notebook", "app": "App", "shortcut": "schema shortcut"}
 ROUTE_OF = {"semantic_model": "semanticModels", "report": "reports", "ontology": "ontologies", "pipeline": "dataPipelines",
             "notebook": "notebooks"}
 
@@ -1168,6 +1171,86 @@ def app_state() -> dict:
     return {"check": "published", "state": NOT_CHECKED, "fix": APP_FIX,
             "said": "Create makes the App item empty, and no documented call reads what an App holds: whether its pages were "
                     "published is not known here. It is empty until the package's one command has run."}
+
+
+# ------------------------------------------------------------------ MLF: schema shortcuts, read back ------------------
+# Round MLB2 left this line undone (docs/SMOOTH/MULTI-SOURCE-WORKLOAD.md): each schema shortcut Create the shortcuts made
+# is read back (OneLake Shortcuts - Get Shortcut, a GET; the caller reads, nothing here talks to Fabric) and compared
+# with what its dry run promised. The promise is outputs.json's record: Create wrote it from the dry run's own body
+# (shortcut_plan.create_body), so path, name and target are the dry run's. Three outcomes, by rules:
+#   present, same target      verified
+#   missing (Fabric: 404)     differs, "missing"
+#   present, another target   differs, one difference per field (workspace, item, path, or another kind of target)
+# A read that fails otherwise (no access, a missing permission, the network) is "not checked", with the reason.
+
+SHORTCUT_FIELDS = (("workspaceId", "workspace"), ("itemId", "item"), ("path", "path"))
+
+
+def _where_to(target: dict | None, names: dict | None = None) -> str:
+    """A shortcut's target in words: the source's names when the record has them, else the ids and the path."""
+    t = (target or {}).get("oneLake") or {}
+    n = names or {}
+    if n.get("workspace") and n.get("lakehouse") and n.get("schema"):
+        return f"{n['workspace']} / {n['lakehouse']} / {n['schema']}"
+    return f"workspace {t.get('workspaceId', '?')} / item {t.get('itemId', '?')} / {t.get('path', '?')}"
+
+
+def _same_part(field: str, a, b) -> bool:
+    a, b = str(a or ""), str(b or "")
+    if field == "path":
+        a, b = a.strip("/"), b.strip("/")
+    return a.lower() == b.lower()
+
+
+def compare_shortcut(expected: dict, actual: dict | None) -> dict:
+    """One schema shortcut: `expected` is outputs.json's record ({path, name, target: {oneLake: {workspaceId, itemId,
+    path}}}), `actual` what Fabric answered for it (Get Shortcut), or None when Fabric said it is not there. Ids and
+    paths are compared without regard to case, a path without its leading or trailing slash."""
+    want = (expected.get("target") or {}).get("oneLake") or {}
+    path = f"{expected.get('path') or 'Tables'}/{expected.get('name')}"
+    if actual is None:
+        return {"presence": "missing", "checked": {"shortcut": 1},
+                "differences": [_diff("missing", f"Missing: Fabric has no shortcut {path}; the dry run made one to "
+                                                  f"{_where_to(expected.get('target'))}.")]}
+    diffs = []
+    if not _same_part("path", actual.get("path"), expected.get("path") or "Tables") or not _same_part("name", actual.get("name"), expected.get("name")):
+        diffs.append(_diff("place", f"Fabric answered {actual.get('path')}/{actual.get('name')} for {path}."))
+    t = actual.get("target") or {}
+    got = t.get("oneLake")
+    if not isinstance(got, dict):
+        kind = t.get("type") or next((k for k in t if k != "type"), "unknown")
+        diffs.append(_diff("target", f"Target differs: it points at a {kind} target, not at OneLake as the dry run said."))
+    else:
+        for field, word in SHORTCUT_FIELDS:
+            if not _same_part(field, got.get(field), want.get(field)):
+                diffs.append(_diff("target", f"Target {word} differs: the dry run said {want.get(field)}, Fabric has {got.get(field)}.",
+                                   field=field, expected=want.get(field), actual=got.get(field)))
+    return {"presence": "present", "checked": {"shortcut": 1}, "differences": diffs}
+
+
+def shortcut_line(expected: dict, actual: dict | None = None, not_checked: str | None = None) -> dict:
+    """One verify line for one schema shortcut (line(), said in the shortcut's own words). `actual` None with no
+    `not_checked` means Fabric answered not found."""
+    name = str(expected.get("name") or "?")
+    where = _where_to(expected.get("target"), expected.get("source"))
+    if not_checked:
+        ln = line("shortcut", name, not_checked=not_checked)
+        ln["said"] = f"{name} (schema shortcut): {NOT_CHECKED}. Not read back: {not_checked}."
+        ln["presence"] = "not read"
+        return ln
+    cmp = compare_shortcut(expected, actual)
+    ln = line("shortcut", name, cmp)
+    ln["presence"] = cmp["presence"]
+    ln["target"] = expected.get("target")
+    if actual is not None:
+        ln["read_back"] = actual.get("target")
+    if cmp["presence"] == "missing":
+        ln["said"] = f"{name} (schema shortcut): {DIFFERS}. {cmp['differences'][0]['said']}"
+    elif cmp["differences"]:
+        ln["said"] = f"{name} (schema shortcut): {DIFFERS}. " + " ".join(d["said"] for d in cmp["differences"])
+    else:
+        ln["said"] = f"{name} (schema shortcut): {VERIFIED}. Present, pointing at {where} as the dry run said."
+    return ln
 
 
 # ------------------------------------------------------------------ the result ----------------------------------------

@@ -3689,8 +3689,10 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 {{#IF CLIENT_REGISTRATION}}- Opening the connector address in a browser now shows a short guide to connecting an app or an assistant.
 {{/IF}}- In the Krusgraph item: several schemas of one lakehouse can be ticked and planned as one. Lakehouses apart can be
   brought together too: after a dry run you confirm, **Create the shortcuts** makes one schema shortcut per lakehouse in
-  one lakehouse with schemas (never overwriting or deleting one) and plans them as one. It needs the OneLake permission
-  an administrator grants first; tested with a stand-in for Fabric, not yet run in Fabric. Links between the ticked
+  one lakehouse with schemas (never overwriting or deleting one) and plans them as one. **Verify what was built** reads
+  each shortcut back and says whether it is there and points where the dry run said, and the Data product page lists
+  the shortcuts the product reads. It needs the OneLake permission an administrator grants first; tested with a
+  stand-in for Fabric, not yet run in Fabric. Links between the ticked
   schemas (an order in one, its customer in another) are now proposed by name and counted on the rows; Accept is offered
   only where 95 % of the values are found and the key is unique, and only the links you accept are built. A column whose
   name does not follow the other table's (`kund_nr` for a customer, `ship_to_id` for an address) can be proposed too; it

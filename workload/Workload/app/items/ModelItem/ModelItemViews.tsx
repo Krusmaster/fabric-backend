@@ -1772,7 +1772,7 @@ export function ResultView(props: {
         <Body1>{said}</Body1>
       )}
       {/* n229: after every Create, and on reopening: read back what was built and compare it with the dry run, by rules */}
-      {!live && <VerifyButton built={props.outputs.created.length} busy={props.busy} />}
+      {!live && <VerifyButton built={props.outputs.created.length + (props.outputs.shortcuts?.length ?? 0)} busy={props.busy} />}
       {stored && <ProductView product={stored} onOpen={props.onOpen} cards={a?.outputs} onCleanUp={props.onCleanUp} busy={props.busy} />}
       {a?.flow && <FlowView flow={a.flow} mascotsOn={false} idPrefix="kg-flow-result" />}
       {a ? (

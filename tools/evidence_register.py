@@ -143,8 +143,8 @@ REGISTER: tuple[Claim, ...] = (
           "docs/TRUST.md", "The pilot self-check (*Is everything ready?*) only reads",
           "tests/test_wb9_selfcheck.py::test_a_ready_workspace_says_ready_and_the_tenant_setting_is_unknown",
           "", "2026-11-23", "U"),
-    Claim("E33", "With the licence check off nothing is gated; on, only Create is, and dry runs stay open.",
-          "docs/TRUST.md", "The Marketplace licence check is off unless switched on",
+    Claim("E33", "With the licence check off nothing is gated; on, only the calls docs/TRUST.md names for each switch are.",
+          "docs/TRUST.md", "The licence check is off unless switched on",
           "tests/test_wb7_marketplace_gate.py::test_flags_off_change_nothing", "", "2026-11-23", "U"),
     # Live runs on synthetic data (from docs/MISSING-EVIDENCE.md and docs/LIVE-TEST.md).
     Claim("E24", "validate_plan, live on the demo workspace: 6 of 6 keys held, 7 of 7 links held, no orphans.",

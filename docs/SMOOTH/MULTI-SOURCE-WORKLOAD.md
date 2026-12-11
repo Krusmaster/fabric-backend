@@ -1,6 +1,6 @@
 # Several schemas and several lakehouses in the workload editor: the plan (ML1, 1 December 2026)
 
-Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Round MLD is built: links between the schemas of one plan, found by name and key (X2), counted on the rows (X3) and built once accepted (11 December 2026; see "Round MLD"); not run in Fabric. Round MLE is built: the weaker name shapes across schemas (X4), counted the same way with a higher bar (11 December 2026; see "Round MLE" at the end); not run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
+Status: round MLA is built (2 December 2026; see "What MLA built" under round MLA). Round MLB1 is built, the dry run only (2 December 2026; see "What MLB1 built" under round MLB). Round MLC is built up to the dry run (2 December 2026; see "What MLC built" under round MLC), and round MLC2 builds its shared customer on Create (2 December 2026; see "What MLC2 built"). Round MLB2 is built: the shortcuts are created on Create, then planned as one (10 December 2026; see "What MLB2 built" under round MLB); it needs `OneLake.ReadWrite.All` granted to the workload app and has not been run in Fabric. Round MLF reads each shortcut back in Verify what was built and lists them on the Data product page (11 December 2026; see "What MLF built" under round MLB); not run in Fabric. Round MLD is built: links between the schemas of one plan, found by name and key (X2), counted on the rows (X3) and built once accepted (11 December 2026; see "Round MLD"); not run in Fabric. Round MLE is built: the weaker name shapes across schemas (X4), counted the same way with a higher bar (11 December 2026; see "Round MLE" at the end); not run in Fabric. Decided on 1 December 2026: the workload editor gets several schemas and
 several lakehouses in one Model item. This page splits the work into rounds, each one PR (round B is two).
 
 This page reads the code on `main` at `aa59eb59`. It builds on `MULTI-LAKEHOUSE.md` (layouts (a)-(c), gaps G1-G8),
@@ -305,6 +305,36 @@ As planned, with these differences:
   the consent with its steps, Create off with its reasons, the definition.
 - Not done: the `verify_build` line that reads each shortcut back; the Data product page does not list the shortcuts;
   nothing was run in Fabric (the 10-per-path cap, the minute's wait and a shortcut across workspaces wait for SM8).
+  Round MLF built the first two (below).
+
+### What MLF built (11 December 2026)
+
+MLB2's two leftovers. Not run in Fabric.
+
+- **The readback.** The editor's Verify what was built sends outputs.json's `shortcuts` with `created`
+  (`verifyBuilt.verifyBody`); `POST /workload/v1/verify` checks them (`workload_api.verify_shortcuts_request`: the
+  record's fields only, ids that fit in a URL, a schema name by `shortcut_plan.NAME`, at most 50) and reads each with
+  one `GET /v1/workspaces/{ws}/items/{product}/shortcuts/{path}/{name}` (OneLake Shortcuts - Get Shortcut;
+  `workload_api.read_shortcuts_back`). Never a POST, PUT, PATCH or DELETE. The comparison is
+  `verify_build.compare_shortcut` and `shortcut_line`, by rules: the expected side is the record, which Create wrote from
+  the dry run's own body (`shortcut_plan.create_body`), so it is what the dry run promised. Present with the same
+  workspace, item and path (ids and paths without regard to case or outer slashes) is **verified**; a 404 is
+  **differs**, "missing"; present with another workspace, item, path or a target that is not OneLake is **differs**, one
+  difference per field; any other failure (403, the network, an answer that cannot be read) is **not checked**, with
+  the reason (a 403 names `OneLake.Read.All` or `OneLake.ReadWrite.All`). The shortcuts' lines come first, then the
+  items' lines; a Krusgraph item that has made shortcuts and built nothing else can be verified too (the button counts
+  both).
+- **The Data product page** has a section *Shortcuts it reads*, shown only when there are shortcuts: one row per
+  shortcut, the source as workspace / lakehouse / schema → the schema in the product lakehouse, with no button and no
+  checkbox (Retire never touches one). Create the shortcuts now keeps the source's names in each record (`source`:
+  workspace, lakehouse, schema); a record from before shows the ids instead.
+- **Tests.** `tests/test_mlf_shortcut_readback.py`: the three outcomes and not checked, field by field, the names, one
+  GET per shortcut to its own path and every write refused, the request's checks, the route with only shortcuts and
+  beside built items, and end to end with MLB2's recording fake Fabric (what Create posted reads back as verified; one
+  removed by hand reads back as missing). `mlfShortcutReadback.test.tsx`: the names kept, the rows (names, or ids for
+  an older record), the page section without a control, the verify body, the line shown.
+- Not done: the hosted MCP tool `verify_build` has no shortcut records to read (Create the shortcuts is in the workload
+  only), so the readback is the editor's; nothing was run in Fabric.
 
 ### Out of scope
 
