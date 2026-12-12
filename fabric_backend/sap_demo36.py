@@ -298,6 +298,168 @@ def sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: di
     return Schema.from_information_schema(info, schema=schema), execute
 
 
+# ------------------------------------------------------------------ round SR2: the business-rules extension ----------
+# The same rows as tables(), plus what the SAP business-rules checks read (fabric_backend/ddic.py): the Data Dictionary
+# tables DD02L, DD03L, DD08L and DD05S for the landed tables, a customer table (Z table) the SAP pack does not know, the
+# item category VBAP.PSTYV, and a second client with a few rows under the same document numbers. tables() is unchanged,
+# so every test and the notebook on the plain demo keep their numbers; rules_tables() is what the rules tests read.
+# Every row is made up: the dictionary rows describe the synthetic tables of this file, in the shape the checks read,
+# not copied from an SAP system. RULES_PLANTED says what is planted; rules_planted() finds each one in the rows.
+
+RULES_CLIENT = "200"                      # the second client: a few rows under the same document numbers as client 100
+Z_TABLE = "ZORDER_EXT"                    # a customer table: client and order number as its key, two fields of its own
+Z_COLUMNS = ["MANDT", "VBELN", "ZZPRIO", "ZZCHANNEL"]
+DD_COLUMNS = {
+    "DD02L": ["TABNAME", "AS4LOCAL"],
+    "DD03L": ["TABNAME", "FIELDNAME", "AS4LOCAL", "POSITION", "KEYFLAG", "ROLLNAME", "CHECKTABLE"],
+    "DD08L": ["TABNAME", "FIELDNAME", "AS4LOCAL", "CHECKTABLE", "CARDLEFT", "CARD"],
+    "DD05S": ["TABNAME", "FIELDNAME", "AS4LOCAL", "PRIMPOS", "FORTABLE", "FORKEY", "CHECKTABLE", "CHECKFIELD"],
+}
+# The foreign keys the synthetic dictionary declares: (table, field, check table, [(field, check field)], cardinality
+# left, cardinality right). The right side is how many rows of the table may point at one check table row (SAP's
+# [n,m] notation: 1, C at most one, N at least one, CN any).
+RULES_FOREIGN_KEYS = [
+    ("VBAP", "VBELN", "VBAK", [("MANDT", "MANDT"), ("VBELN", "VBELN")], "1", "N"),
+    ("VBAK", "KUNNR", "KNA1", [("MANDT", "MANDT"), ("KUNNR", "KUNNR")], "1", "N"),     # planted D3: a customer without orders
+    ("VBAK", "VKORG", "TVKO", [("MANDT", "MANDT"), ("VKORG", "VKORG")], "1", "CN"),
+    ("VBAK", "AUART", "TVAK", [("MANDT", "MANDT"), ("AUART", "AUART")], "1", "CN"),    # TVAK has not landed: D6
+    ("VBAP", "PSTYV", "TVAP", [("MANDT", "MANDT"), ("PSTYV", "PSTYV")], "1", "CN"),    # TVAP has not landed: D6
+    ("VBAP", "MATNR", "MARA", [("MANDT", "MANDT"), ("MATNR", "MATNR")], "1", "CN"),
+    ("TVKO", "BUKRS", "T001", [("MANDT", "MANDT"), ("BUKRS", "BUKRS")], "1", "CN"),
+    ("KNA1", "LAND1", "T005", [("MANDT", "MANDT"), ("LAND1", "LAND1")], "1", "CN"),    # T005 has not landed: D6
+    ("VBRP", "MATNR", "MAKT", [("MANDT", "MANDT"), ("MATNR", "MATNR")], "1", "CN"),    # not MAKT's whole key: listed only
+    (Z_TABLE, "VBELN", "VBAK", [("MANDT", "MANDT"), ("VBELN", "VBELN")], "1", "C"),
+]
+RULES_PLANTED = {
+    "not_in_dictionary": ("VBAK", "AEDAT"),          # a landed column the dictionary does not describe
+    "not_landed": ("VBAK", "ERNAM"),                 # a field the dictionary describes that has not landed
+    "include_row": ("VBAK", ".INCLUDE"),             # an include row in DD03L: not a field
+    "inactive": Z_TABLE,                             # an inactive DD02L row and an inactive DD03L row that marks ZZPRIO as a key
+    "client_orphan": "the 4th order's first item in client 200, whose order exists only in client 100",
+    "customer_without_orders": "one customer in client 200 with no order",
+}
+_SAP_KEYS = {"T001": ["MANDT", "BUKRS"], "TVKO": ["MANDT", "VKORG"], "KNA1": ["MANDT", "KUNNR"], "MARA": ["MANDT", "MATNR"],
+             "MAKT": ["MANDT", "MATNR", "SPRAS"], "VBAK": ["MANDT", "VBELN"], "VBAP": ["MANDT", "VBELN", "POSNR"],
+             "VBEP": ["MANDT", "VBELN", "POSNR", "ETENR"], "LIKP": ["MANDT", "VBELN"], "LIPS": ["MANDT", "VBELN", "POSNR"],
+             "VBRK": ["MANDT", "VBELN"], "VBRP": ["MANDT", "VBELN", "POSNR"],
+             "VBFA": ["MANDT", "VBELV", "POSNV", "VBELN", "POSNN", "VBTYP_N"], "VBPA": ["MANDT", "VBELN", "POSNR", "PARVW"],
+             "KNVK": ["MANDT", "PARNR"], "ADRC": ["CLIENT", "ADDRNUMBER", "DATE_FROM", "NATION"],
+             "ADR6": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], Z_TABLE: ["MANDT", "VBELN"]}
+
+
+def rules_tables(seed: int = SEED) -> dict[str, tuple[list[str], list[str], list[tuple]]]:
+    """tables(seed) with the business-rules extension (round SR2): VBAP gets PSTYV, the second client RULES_CLIENT gets a
+    few rows, and the Z table and the dictionary tables are added. Deterministic: no random numbers are drawn here."""
+    t = tables(seed)
+    cols, kinds, rows = t["VBAP"]
+    at = cols.index("VRKME") + 1
+    t["VBAP"] = (cols[:at] + ["PSTYV"] + cols[at:], kinds[:at] + ["string"] + kinds[at:],
+                 [r[:at] + ("TAN",) + r[at:] for r in rows])
+    # the second client: the first three orders with their items, customers and materials; T001 and TVKO
+    c2 = RULES_CLIENT
+    orders = t["VBAK"][2][:3]
+    o_ids = {r[1] for r in orders}
+    items = [r for r in t["VBAP"][2] if r[1] in o_ids]
+    custs = {r[4] for r in orders}
+    mats = {r[3] for r in items}
+    add = {
+        "T001": [(c2,) + r[1:] for r in t["T001"][2]],
+        "TVKO": [(c2,) + r[1:] for r in t["TVKO"][2]],
+        "KNA1": [(c2,) + r[1:] for r in t["KNA1"][2] if r[1] in custs],
+        "MARA": [(c2,) + r[1:] for r in t["MARA"][2] if r[1] in mats],
+        "VBAK": [(c2,) + r[1:] for r in orders],
+        "VBAP": [(c2,) + r[1:] for r in items],
+    }
+    spare = next(r for r in t["KNA1"][2] if r[1] not in custs)            # planted: a customer in client 200 with no order
+    add["KNA1"].append((c2,) + spare[1:])
+    fourth = t["VBAK"][2][3][1]                                            # planted: an item of an order client 200 lacks
+    first_item = next(r for r in t["VBAP"][2] if r[1] == fourth)
+    add["VBAP"].append((c2,) + first_item[1:])
+    add["MARA"] += [(c2,) + r[1:] for r in t["MARA"][2] if r[1] == first_item[3] and r[1] not in mats]
+    for name, extra in add.items():
+        c, k, r = t[name]
+        t[name] = (c, k, r + extra)
+    # the Z table: an extension row for every tenth order of client 100
+    z = [("100", r[1], str(1 + i % 3), ("WEB", "SHOP", "EDI")[i % 3]) for i, r in enumerate(t["VBAK"][2][:600:10])]
+    t[Z_TABLE] = (list(Z_COLUMNS), ["string"] * len(Z_COLUMNS), z)
+    t.update(_dictionary(t))
+    return t
+
+
+def _dictionary(t: dict) -> dict:
+    """DD02L, DD03L, DD08L and DD05S describing the landed tables, with the planted gaps of RULES_PLANTED."""
+    dd02, dd03, dd08, dd05 = [], [], [], []
+    check_of = {(tab, fld): chk for tab, fld, chk, *_ in RULES_FOREIGN_KEYS}
+    skip, extra = RULES_PLANTED["not_in_dictionary"], RULES_PLANTED["not_landed"]
+    for name in [n for n in t if n in _SAP_KEYS]:
+        dd02.append((name, "A"))
+        fields = [c for c in t[name][0] if (name, c) != skip]
+        if name == extra[0]:
+            fields.append(extra[1])
+        key = _SAP_KEYS[name]
+        ordered = key + [c for c in fields if c not in key]
+        for pos, fld in enumerate(ordered, 1):
+            dd03.append((name, fld, "A", f"{pos:04d}", "X" if fld in key else "", fld, check_of.get((name, fld), "")))
+        if name == RULES_PLANTED["include_row"][0]:
+            dd03.append((name, RULES_PLANTED["include_row"][1], "A", f"{len(ordered) + 1:04d}", "", "", ""))
+    z = RULES_PLANTED["inactive"]
+    dd02.append((z, "N"))
+    dd03.append((z, "ZZPRIO", "N", "0003", "X", "ZZPRIO", ""))
+    for tab, fld, chk, pairs, left, right in RULES_FOREIGN_KEYS:
+        dd08.append((tab, fld, "A", chk, left, right))
+        for i, (fk, cf) in enumerate(pairs, 1):
+            dd05.append((tab, fld, "A", f"{i:04d}", tab, fk, chk, cf))
+    rows = {"DD02L": dd02, "DD03L": dd03, "DD08L": dd08, "DD05S": dd05}
+    return {n: (list(DD_COLUMNS[n]), ["string"] * len(DD_COLUMNS[n]), rows[n]) for n in DD_COLUMNS}
+
+
+def rules_planted(seed: int = SEED) -> dict:
+    """What the extension plants, with the counts a check must find, worked out from the rows themselves."""
+    t = rules_tables(seed)
+    vbak = {(r[0], r[1]) for r in t["VBAK"][2]}
+    vbap = t["VBAP"][2]
+    orphans = sorted({(r[0], r[1]) for r in vbap if (r[0], r[1]) not in vbak})
+    orphan_rows = sum(1 for r in vbap if (r[0], r[1]) not in vbak)
+    no_client = sum(1 for r in vbap if r[1] not in {v for _, v in vbak})
+    kna1 = {(r[0], r[1]) for r in t["KNA1"][2]}
+    with_orders = {(r[0], r[4]) for r in t["VBAK"][2]}
+    landed = set(t)
+    return {
+        "orphans_vbap_vbak": {"rows": orphan_rows, "orders": [list(o) for o in orphans],
+                              "rows_without_client": no_client},
+        "customers_without_orders": sum(1 for k in kna1 if k not in with_orders),
+        "missing_check_tables": sorted({chk for _, _, chk, *_ in RULES_FOREIGN_KEYS if chk not in landed}),
+        "not_whole_key": [("VBRP", "MATNR", "MAKT")],
+        "z_key": list(_SAP_KEYS[Z_TABLE]),
+        **{k: v for k, v in RULES_PLANTED.items() if k in ("not_in_dictionary", "not_landed", "include_row", "inactive")},
+    }
+
+
+def rules_sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: dict | None = None):
+    """(Schema, execute) over rules_tables() in SQLite, like sqlite()."""
+    return sqlite(seed, prefix, schema, data if data is not None else rules_tables(seed))
+
+
+RULES_SAMPLE_TABLES = ("DD02L", "DD03L", "DD08L", "DD05S", Z_TABLE)
+
+
+def rules_sample(folder: str | Path, seed: int = SEED) -> list[Path]:
+    """The extension's own tables as CSV (examples/sap_demo36/rules/): the dictionary rows and the Z table."""
+    t = rules_tables(seed)
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name in RULES_SAMPLE_TABLES:
+        cols, _, rows = t[name]
+        path = folder / f"{name}.csv"
+        with path.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(cols)
+            w.writerows(["" if v is None else str(v) for v in r] for r in rows)
+        written.append(path)
+    return written
+
+
 # ------------------------------------------------------------------ the Fabric notebook --------------------------------
 
 def _py(v) -> str:
@@ -428,6 +590,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--ipynb", help="write the Fabric notebook as .ipynb (Import notebook in Fabric)")
     ap.add_argument("--source", help="write the notebook as notebook-content.py (fabricGitSource)")
     ap.add_argument("--sample", help="write the small CSV sample into this folder")
+    ap.add_argument("--rules-sample", help="write the business-rules extension's own tables (round SR2) into this folder")
     ap.add_argument("--schema", default=DEFAULT_SCHEMA, help=f"TARGET_SCHEMA in the notebook (default {DEFAULT_SCHEMA})")
     a = ap.parse_args(argv)
     if a.ipynb:
@@ -436,7 +599,9 @@ def main(argv: list[str] | None = None) -> None:
         Path(a.source).write_text(notebook_source(a.schema), encoding="utf-8")
     if a.sample:
         sample(a.sample)
-    if not (a.ipynb or a.source or a.sample):
+    if a.rules_sample:
+        rules_sample(a.rules_sample)
+    if not (a.ipynb or a.source or a.sample or a.rules_sample):
         for name, (cols, kinds, rows) in tables().items():
             print(f"{PREFIX}{name.lower():6} {len(rows):7} rows")
 

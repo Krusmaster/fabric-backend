@@ -22,7 +22,7 @@ def plan_from(spark=None, execute=None, schema: str = "dbo", database: str | Non
     if spark is None and execute is None:
         raise ValueError("give spark= (lakehouse notebook) or execute= (SQL endpoint / warehouse / SQL database)")
     s = Schema.from_spark(spark, schema, database) if spark is not None else Schema.from_sql(execute, schema)
-    return plan(s, keys, confirmed)
+    return plan(s, keys, confirmed, declared=execute)           # SR2: the SAP Data Dictionary tables, when they have landed
 
 
 def create(workspace: str, source: str, name: str, *, spark=None, execute=None, schema: str = "dbo",

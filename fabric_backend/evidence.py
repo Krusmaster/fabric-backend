@@ -439,8 +439,8 @@ def validate(plan: Plan, execute, max_items: int = 60, on_step=None, tables=None
         stepped()
 
     def args_of(r) -> dict:
-        from .sap_pack import initial_columns
-        out = dict(source_cols=r.source_cols, target=r.target, target_cols=r.target_cols, blank_is_none=r.rule == "SAP pack",
+        from .sap_pack import BLANK_RULES, initial_columns
+        out = dict(source_cols=r.source_cols, target=r.target, target_cols=r.target_cols, blank_is_none=r.rule in BLANK_RULES,
                    target_unique=target_key_unique(list(key_out.values()), r.target, r.target_cols))
         initial = initial_columns(r.source, r.source_cols, r.target) if r.rule == "SAP pack" else []
         return {**out, "initial": initial} if initial else out
