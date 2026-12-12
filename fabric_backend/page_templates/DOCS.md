@@ -2100,7 +2100,7 @@ built, and what {{PRODUCT}} does not do.
 | 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. Field texts and domains are not read yet | Keys and foreign keys built, tested on synthetic data. Field texts and fixed values designed, not built |
 | 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). No code is turned into a business word | Designed, not built |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
-| 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check | Built, tested on synthetic data. Counting the flow from step to step is designed, not built |
+| 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check, and the flow from step to step: order item, delivery, invoice, accounting document | Built, tested on synthetic data, the flow from step to step included. Its link to an amount is not drawn: no amount is summed through the flow |
 | 5. ABAP code | User exits, BAdIs and customer programs (Z programs) | Nothing | {{PRODUCT}} does not read code |
 | 6. SAP BW | KPI definitions, calculated key figures, hierarchies, analysis authorisations | Nothing | {{PRODUCT}} does not parse BW |
 | 7. What people know | Nowhere in the system | Shows only as rows that do not follow a written rule; the check counts them | A person explains them |
@@ -2137,6 +2137,24 @@ reports **say**. {{PRODUCT}} counts the middle one.
   Without `DD03L` the plan is the one you got before. Tested on the synthetic demo's dictionary rows
   ([the sample]({{GITHUB}}/tree/main/examples/sap_demo36/rules)), not run on dictionary tables mirrored from an SAP
   system.
+- **The process flow, counted from step to step.** When `VBAP` and the document flow `VBFA` have landed,
+  `validate_plan` adds `sap_flow`:
+  - a staircase per client: order items with a delivery item, delivery items with an invoice item, and invoices with an
+    accounting document (`VBRK` to `BKPF`, by the SAP pack's link). Without `BKPF`, that step is not counted and the
+    answer says so;
+  - the rows with no next step, by age band from their creation date. The bands are for reading; what counts as late
+    is yours to define;
+  - pairs that the document flow and the reference fields (`LIPS.VGBEL`, `VBRP.VGBEL`) record differently;
+  - delivered quantity against ordered, only where the units are the same;
+  - document categories that no list of the SAP pack knows, listed and not interpreted;
+  - credits and cancellations, counted on their own and kept out of the staircase.
+
+  `VBFA` is many to many, so every step counts whether a next document exists; no amount is summed through the flow.
+  `gold_views_draft` adds a view with one row per order item and these flags, a model drafted on the gold views gets
+  counting measures on it (open order items; delivered, not invoiced; invoiced, not posted), and `requirements_draft`
+  answers open order items and delivered, not invoiced. The document categories are the SAP pack's, as documented for
+  SAP ECC; you confirm which ones are a delivery and an invoice at your company. Tested on the synthetic demo, not run
+  on an SAP system.
 - **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
   names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
 - **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
@@ -2148,17 +2166,13 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The first step, the Data Dictionary's keys and foreign keys, is built (above). The rest, in this order, takes tables
+The Data Dictionary's keys and foreign keys and the process flow are built (above). The rest, in this order, takes tables
 that have been mirrored into Fabric as its input, reads them with your own permissions, and follows the same pattern:
 declared, counted, accepted by a person. None of it is built, and no date is set.
 
 1. **The rest of the Data Dictionary.** Field texts would become display names, marked as declared, because a name
    cannot be counted. A domain's fixed values would be counted against the rows.
-2. **The process flow, counted across the layers.** Through `VBFA`: how many order items have a delivery, how many
-   delivery items have an invoice, how many invoices are posted to accounting, and which rows have no next step. The
-   counts say whether a next document exists. No amount is summed through the document flow, because it is many to
-   many. What counts as late is yours to define.
-3. **A few customizing tables as business words and counted rules.** A code such as a sales document type would get
+2. **A few customizing tables as business words and counted rules.** A code such as a sales document type would get
    its text from the customizing table, and the check would count the rows whose code has no entry. A setting would
    become a rule that is counted, for example that items of a category that is not relevant for billing have no
    invoice, with the number of rows that follow it and the number that do not.
@@ -2191,6 +2205,8 @@ rows, and what could not be counted, with the reason. The file format is not dec
 - Reading a CSN file and a Dataverse `$metadata` file as declared candidates: built; tested on synthetic samples.
 - The Data Dictionary's keys and foreign keys as declared candidates: built; tested on synthetic dictionary rows, not
   run on dictionary tables from an SAP system.
+- The process flow counted from step to step, its gold view, measures and two requests: built; tested on the synthetic
+  demo, not run on an SAP system.
 - The steps above that are marked designed, and rules from a file: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
 - The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
@@ -2201,6 +2217,11 @@ rows, and what could not be counted, with the reason. The file format is not dec
   `DD05S.CHECKTABLE` and `CHECKFIELD`. They are used because the rules need them; if your mirrored tables name them
   differently, the answer says which column was not found and the rule reads nothing. `JEST` and `TJ30` were not
   checked; nothing is built on them.
+- The process flow reads names found on SAP's help pages on 11 December 2026: the `VBFA` fields, `LIPS.VGBEL`,
+  `VGPOS` and `VRKME`, `VBRP.VGBEL` and `VGPOS`, `LIKP.ERDAT`, `VBAP.ERDAT` and `VRKME`, and the billing document
+  categories it treats as credits and cancellations. **Not checked against SAP documentation**: `VBAP.KWMENG`,
+  `VBRK.BELNR` and `VBRK.GJAHR`, which the SAP pack already uses. `VBRP.AUBEL` and `AUPOS` are not compared, because
+  their names were not found as fields of `VBRP`.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.

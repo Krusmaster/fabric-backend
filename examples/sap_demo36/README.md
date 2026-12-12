@@ -13,7 +13,10 @@ in a second, and the Fabric notebook writes it into a schema of its own (`docs/A
 Dictionary tables `DD02L`, `DD03L`, `DD08L` and `DD05S` for the demo's tables, and a customer table `ZORDER_EXT` that
 the SAP pack does not know. The extension also adds a second client (`200`) and gaps planted on purpose (a field the
 dictionary names that has not landed, an include row, an inactive version, check tables that have not landed, a
-customer with no order); `sap_demo36.rules_planted()` gives the counts the check should find. `tests/test_sr2_ddic.py`
+customer with no order); `sap_demo36.rules_planted()` gives the counts the check should find. Since round SR3 it also
+adds the process flow's rows: `VBFA` rows from delivery to invoice, the accounting document on `VBRK` (`BELNR`,
+`GJAHR`) and `BKPF`, and planted flow gaps (`sap_demo36.FLOW_PLANTED`; `flow_planted()` gives the counts). Only the
+dictionary rows and the Z table are in this folder. `tests/test_sr2_ddic.py`
 checks that these files are what the generator writes. The notebook above does not write the extension.
 
     python -m fabric_backend.sap_demo36 --rules-sample examples/sap_demo36/rules     # write these files again

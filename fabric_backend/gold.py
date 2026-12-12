@@ -244,7 +244,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                       "tables": [fact] + [s["to"] for s in steps]})
     dims = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted, comb) if dimensions else []
     owner = f"{info.get('item_id') or info.get('item_name') or 'lakehouse'}/{schema}"
-    out = {**({"dimension_views": dims} if dimensions else {}), "source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
+    flow = _flow_view(plan, facts, gold_schema, silver_schema, info, sources | silver)   # SR3: the SAP process flow
+    out = {**({"dimension_views": dims} if dimensions else {}), **({"sap_flow": flow} if flow else {}), "source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
                        "schema": schema, "tables": sorted(t.name for t in plan.schema)},
             "silver_schema": silver_schema, "gold_schema": gold_schema, "owner": owner, "views": views,
             **({"silver_lakehouse": info["silver_from"]["lakehouse"]} if info.get("silver_from") else {}),   # SM6
@@ -252,6 +253,35 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted, "kept_for_joins": kept,
                               "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views + dims for t in v["tables"]}})}}
     return apply_changes(out, changes) if changes else out
+
+
+def _flow_view(plan: Plan, facts: list[str], gold_schema: str, silver_schema: str, info: dict, taken: set[str]) -> dict | None:
+    """Round SR3: the gold view of the SAP process flow (sap_flow.view), one row per order item with the flow's flags,
+    when VBAP is one of the fact tables this spec covers and VBFA is in the plan. None otherwise, and the spec is as it was."""
+    from . import sap_flow
+    if not sap_flow.applies(plan) or sap_flow._T(plan).name.get("VBAP") not in facts:
+        return None
+    lh = (info.get("silver_from") or {}).get("lakehouse")
+    at = f"{q(lh)}.{q(silver_schema)}" if lh else q(silver_schema)
+    v = sap_flow.view(plan, lambda t: f"{at}.{q(t)}", q)
+    target = f"{gold_schema}.{sap_flow.VIEW}"
+    if v is None or target in taken:
+        return None
+    return {**v, "name": target}
+
+
+def flow_sql(s: dict) -> str:
+    """Round SR3: the CREATE of the flow view, after the rule that motivates it."""
+    v = s["sap_flow"]
+    gold, name = v["name"].split(".", 1)
+    lines = [_sql_comment(f"{v['why']}.")] + [_sql_comment(f"{f['column']}: {f['why']}") for f in v["flags"]]
+    lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
+    lines.append('COMMENT "' + _one_line(f"Krusgraph gold view of the SAP process flow from {s['silver_schema']}, rule "
+                                         f"{v['rule']}; one row per order item").replace('"', "'") + '"')
+    lines.append(f'TBLPROPERTIES ("{PROPERTY}"="' + s["owner"].replace("\\", "\\\\").replace('"', "'") + '")')
+    lines.append("AS")
+    lines.append(v["select"])
+    return "\n".join(lines)
 
 
 def apply_changes(s: dict, applied: dict | None) -> dict:
@@ -425,10 +455,14 @@ def create_sql(view: dict, s: dict) -> str:
 
 
 def statements(s: dict) -> list[dict]:
-    return [{"name": v["name"], "sql": create_sql(v, s), "why": v["why"],
-             "rules": [{"constraint": c["name"], "why": c["why"]} for c in v["constraints"]]
-                      + [{"filter": f["name"], "why": f["why"]} for f in v.get("filters", [])]}           # n209: the join rules
-            for v in all_views(s)]
+    out = [{"name": v["name"], "sql": create_sql(v, s), "why": v["why"],
+            "rules": [{"constraint": c["name"], "why": c["why"]} for c in v["constraints"]]
+                     + [{"filter": f["name"], "why": f["why"]} for f in v.get("filters", [])]}           # n209: the join rules
+           for v in all_views(s)]
+    if s.get("sap_flow"):                                          # SR3: the SAP process flow, one row per order item
+        out.append({"name": s["sap_flow"]["name"], "sql": flow_sql(s), "why": s["sap_flow"]["why"],
+                    "rules": [{"flag": f["column"], "why": f["why"]} for f in s["sap_flow"]["flags"]]})
+    return out
 
 
 # ------------------------------------------------------------------ the notebook ---------------------------------
@@ -497,25 +531,27 @@ def cells(s: dict) -> list[tuple[str, str]]:
     if s.get("change_list"):                           # LFD7: the add_column changes this notebook applies
         from .silver import notebook_list_params
         params += "\n" + notebook_list_params(s["change_list"], "gold.read_changes")
-    reads = sorted({t for v in all_views(s) for t in v["tables"]}, key=str.lower)
+    reads = sorted({t for v in all_views(s) for t in v["tables"]} | set((s.get("sap_flow") or {}).get("tables", [])), key=str.lower)
     setup = SETUP.format(source_schema=_py_literal(s["source"]["schema"]), owner=_py_literal(s["owner"]),
                          source_tables=_py_literal(s["source"]["tables"]), silver_tables=_py_literal(reads),
                          writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
+                                            + ([s["sap_flow"]["name"].split(".", 1)[1]] if s.get("sap_flow") else [])
                                             + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]))
     if lh:
         intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
                   f"`{lh}.{s['silver_schema']}.<table>`; the views are created in this notebook's default lakehouse.")
         setup = setup.replace("spark.catalog.tableExists(q(SILVER_SCHEMA, t))", "spark.catalog.tableExists(q(SILVER_LAKEHOUSE, SILVER_SCHEMA, t))")
     out = [("markdown", intro), ("parameters", params), ("code", setup)]
-    for v in all_views(s):
-        sql = create_sql(v, s)
+    flow = [s["sap_flow"]] if s.get("sap_flow") else []            # SR3: the SAP process flow, after the views
+    for v in all_views(s) + flow:
+        sql = create_sql(v, s) if v not in flow else flow_sql(s)
         # the schema names become the parameters' values at run time; the SQL is a plain (not f-) string with backslashes and
         # triple quotes escaped, so any table or column name survives as it is
         silver_at = f"{q(lh)}.{q(s['silver_schema'])}." if lh else f"{q(s['silver_schema'])}."
         body = sql.replace(f"{q(s['gold_schema'])}.", f"`{GOLD_TOKEN}`.").replace(silver_at, f"`{SILVER_TOKEN}`.")
         body = body.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
         name = v["name"].split(".", 1)[1]
-        out.append(("code", "\n".join([_comment(f"---- {v['name']} ----"), *[_comment(f"{c['name']}: {c['why']}") for c in v["constraints"] + v.get("filters", [])],
+        out.append(("code", "\n".join([_comment(f"---- {v['name']} ----"), *[_comment(f"{c['name']}: {c['why']}") for c in v.get("constraints", []) + v.get("filters", [])],
                                        f'spark.sql("""\n{body}\n""".replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))'
                                        + (f'.replace("{SILVER_TOKEN}", SILVER_LAKEHOUSE.replace("`", "``") + "`.`" + SILVER_SCHEMA.replace("`", "``")))'
                                           if lh else f'.replace("{SILVER_TOKEN}", SILVER_SCHEMA.replace("`", "``")))'),
@@ -582,7 +618,7 @@ def notebook_source(s: dict) -> str:
 
 def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
-    return [v["name"].lower() for v in all_views(s)] + [f"{s['gold_schema']}.{n}".lower()
+    return [v["name"].lower() for v in all_views(s)] + ([s["sap_flow"]["name"].lower()] if s.get("sap_flow") else []) + [f"{s['gold_schema']}.{n}".lower()
                                                         for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
 
 
