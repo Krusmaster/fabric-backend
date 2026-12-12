@@ -1871,6 +1871,10 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         p, base = _hosted_plan(s, k, c, counted), _hosted_plan(s, None, None, counted)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
+        if checks is not None:                                         # SR5: the flow's findings for the review
+            from . import sap_flow as _sap_flow
+            if _sap_flow.applies(p):
+                checks["sap_flow"] = _sap_flow.check(p, execute)
         found = _data_products(p, checks, execute) if products else None     # DP2: the start card's check step
     finally:
         getattr(execute, "close", lambda: None)()

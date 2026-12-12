@@ -478,6 +478,23 @@ def description(report: dict | None, table: str, column: str, limit: int = 12) -
     return ". ".join(parts)
 
 
+def describe(plan, table: str, column: str) -> str | None:
+    """The column's declared description for a draft: SAP's own tables (above), then a term from a declared rules file
+    (round SR5, declared_rules.py), each marked with where it is declared. None when neither declares one."""
+    from . import declared_rules
+    said = description(getattr(plan, "sap_terms", None), table, column)
+    term = declared_rules.text(getattr(plan, "declared_rules", None), table, column)
+    if term:
+        said = (said + ". " if said else "") + f"{term} ({declared_rules.PROVENANCE})"
+    return said
+
+
+def alt_label(plan, table: str, column: str) -> str | None:
+    """A synonym for the ontology: the SAP data element text, else a declared rules file's term."""
+    from . import declared_rules
+    return text(getattr(plan, "sap_terms", None), table, column) or declared_rules.text(getattr(plan, "declared_rules", None), table, column)
+
+
 def contract_rules(report: dict | None) -> list[dict]:
     return list((report or {}).get("contract") or [])
 

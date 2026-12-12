@@ -839,6 +839,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     if changes and changes.get("changes"):                         # LFD3: the change list's measures, after every suggested one
         changed = _change_measures(changes, chosen, measures, "gold" if on_gold else "silver" if layer else "source")
         measures += changed["measures"]
+    if getattr(plan, "declared_rules", None):                     # SR5: KPIs from a declared rules file that passed their check
+        from . import declared_rules as _declared
+        measures += _declared.measures(plan.declared_rules, {t.name for t in chosen},
+                                       {x["name"].lower() for x in measures} | {x.name.lower() for x in chosen})
     from . import unused_objects as _unused                      # MK2: measures the person confirmed leaving out
     measures, left_out_measures = _unused.drop_measures(measures, getattr(original, "left_out_measures", None)
                                                         or getattr((on_gold or {}).get("source_plan"), "left_out_measures", None) or set(),
@@ -899,7 +903,7 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 summarize = "none"
                 lines.append(f"\t/// An amount at the level of {t.name}; {', '.join(header_level[(t.name, c.name)])} has several rows per "
                              f"{t.name} row. Not summed by default: use the measure, never a sum over the line rows.")
-            elif (said := _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)):   # SR4: declared, D4/C1/C2/D5
+            elif (said := _sap_terms.describe(plan, t.name, c.name)):   # SR4/SR5: declared, D4/C1/C2/D5 and a rules file
                 lines.append(f"\t/// {said}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")

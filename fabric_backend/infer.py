@@ -190,6 +190,9 @@ class Plan:
     # order types and item categories C1/C2 with C5/C6, the counted rules C3 and C4). The drafts read their descriptions
     # from it, marked as declared. None: no text or customizing tables in the schema.
     sap_terms: dict | None = None
+    # SR5: a declared rules file (declared_rules.check's report: rules P1 and up counted, KPIs checked, terms applied as
+    # declared). Set by declared_rules.apply or plan_from(rules_file=...). None: no file given.
+    declared_rules: dict | None = None
 
     def summary(self) -> str:
         lines = [f"{len(self.schema)} tables, {len(self.keys)} with keys, {len(self.relationships)} relationships"]
