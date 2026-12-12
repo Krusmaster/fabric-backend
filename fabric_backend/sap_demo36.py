@@ -312,9 +312,11 @@ Z_TABLE = "ZORDER_EXT"                    # a customer table: client and order n
 Z_COLUMNS = ["MANDT", "VBELN", "ZZPRIO", "ZZCHANNEL"]
 DD_COLUMNS = {
     "DD02L": ["TABNAME", "AS4LOCAL"],
-    "DD03L": ["TABNAME", "FIELDNAME", "AS4LOCAL", "POSITION", "KEYFLAG", "ROLLNAME", "CHECKTABLE"],
+    "DD03L": ["TABNAME", "FIELDNAME", "AS4LOCAL", "POSITION", "KEYFLAG", "ROLLNAME", "CHECKTABLE", "DOMNAME"],
     "DD08L": ["TABNAME", "FIELDNAME", "AS4LOCAL", "CHECKTABLE", "CARDLEFT", "CARD"],
     "DD05S": ["TABNAME", "FIELDNAME", "AS4LOCAL", "PRIMPOS", "FORTABLE", "FORKEY", "CHECKTABLE", "CHECKFIELD"],
+    "DD04T": ["ROLLNAME", "DDLANGUAGE", "DDTEXT"],                       # round SR4
+    "DD07T": ["DOMNAME", "DDLANGUAGE", "DOMVALUE_L", "DDTEXT"],          # round SR4
 }
 # The foreign keys the synthetic dictionary declares: (table, field, check table, [(field, check field)], cardinality
 # left, cardinality right). The right side is how many rows of the table may point at one check table row (SAP's
@@ -323,8 +325,8 @@ RULES_FOREIGN_KEYS = [
     ("VBAP", "VBELN", "VBAK", [("MANDT", "MANDT"), ("VBELN", "VBELN")], "1", "N"),
     ("VBAK", "KUNNR", "KNA1", [("MANDT", "MANDT"), ("KUNNR", "KUNNR")], "1", "N"),     # planted D3: a customer without orders
     ("VBAK", "VKORG", "TVKO", [("MANDT", "MANDT"), ("VKORG", "VKORG")], "1", "CN"),
-    ("VBAK", "AUART", "TVAK", [("MANDT", "MANDT"), ("AUART", "AUART")], "1", "CN"),    # TVAK has not landed: D6
-    ("VBAP", "PSTYV", "TVAP", [("MANDT", "MANDT"), ("PSTYV", "PSTYV")], "1", "CN"),    # TVAP has not landed: D6
+    ("VBAK", "AUART", "TVAK", [("MANDT", "MANDT"), ("AUART", "AUART")], "1", "CN"),    # SR4: TVAK has landed; an orphan code
+    ("VBAP", "PSTYV", "TVAP", [("MANDT", "MANDT"), ("PSTYV", "PSTYV")], "1", "CN"),    # SR4: TVAP has landed
     ("VBAP", "MATNR", "MARA", [("MANDT", "MANDT"), ("MATNR", "MATNR")], "1", "CN"),
     ("TVKO", "BUKRS", "T001", [("MANDT", "MANDT"), ("BUKRS", "BUKRS")], "1", "CN"),
     ("KNA1", "LAND1", "T005", [("MANDT", "MANDT"), ("LAND1", "LAND1")], "1", "CN"),    # T005 has not landed: D6
@@ -346,7 +348,9 @@ _SAP_KEYS = {"T001": ["MANDT", "BUKRS"], "TVKO": ["MANDT", "VKORG"], "KNA1": ["M
              "VBFA": ["MANDT", "VBELV", "POSNV", "VBELN", "POSNN", "VBTYP_N"], "VBPA": ["MANDT", "VBELN", "POSNR", "PARVW"],
              "KNVK": ["MANDT", "PARNR"], "ADRC": ["CLIENT", "ADDRNUMBER", "DATE_FROM", "NATION"],
              "ADR6": ["CLIENT", "ADDRNUMBER", "PERSNUMBER", "DATE_FROM", "CONSNUMBER"], Z_TABLE: ["MANDT", "VBELN"],
-             "BKPF": ["MANDT", "BUKRS", "BELNR", "GJAHR"]}
+             "BKPF": ["MANDT", "BUKRS", "BELNR", "GJAHR"],
+             "TVAK": ["MANDT", "AUART"], "TVAKT": ["MANDT", "SPRAS", "AUART"], "TVAP": ["MANDT", "PSTYV"],
+             "TVAPT": ["MANDT", "SPRAS", "PSTYV"]}
 
 # Round SR3: the process flow (fabric_backend/sap_flow.py, rules F1 to F8). VBFA gets the delivery-to-invoice rows the
 # plain demo leaves out, VBRK the accounting document it was posted to (BELNR, GJAHR) and BKPF one row per posted
@@ -400,6 +404,7 @@ def rules_tables(seed: int = SEED) -> dict[str, tuple[list[str], list[str], list
     z = [("100", r[1], str(1 + i % 3), ("WEB", "SHOP", "EDI")[i % 3]) for i, r in enumerate(t["VBAK"][2][:600:10])]
     t[Z_TABLE] = (list(Z_COLUMNS), ["string"] * len(Z_COLUMNS), z)
     _flow(t)
+    _terms(t)
     t.update(_dictionary(t))
     return t
 
@@ -464,6 +469,102 @@ def _flow(t: dict) -> None:
     put("VBAP", vbap)
 
 
+# Round SR4: business words and customizing (fabric_backend/sap_terms.py, rules D4, D5 and C1 to C6). The texts are
+# written in this file's own words, English and German; they describe the synthetic codes, not an SAP system's.
+TERMS_ORDER_TYPES = {"TA": ("Standard order", "Normalauftrag"), "RE": ("Return", "Retoure"), "ZOR": None}   # ZOR: no text
+TERMS_ITEM_CATEGORIES = {"TAN": ("Standard item", "Normalposition", "A"), "TANN": ("Free item", "Gratisposition", ""),
+                         "ZTAN": ("Own item", "Eigene Position", "A")}           # (English, German, billing relevance)
+TERMS_ORDER_TYPE_MISSING = "SO"            # planted: an order type in VBAK that TVAK lacks
+TERMS_COMPANY_CODE_DIFFERS = "2000"        # planted: the not posted invoice's company code differs from its sales org's
+# The data element texts (DD04T): the demo's DD03L names each field's data element after the field itself.
+TERMS_ELEMENTS = {
+    "MANDT": ("Client", "Mandant"), "VBELN": ("Sales document", "Verkaufsbeleg"), "POSNR": ("Item", "Position"),
+    "KUNNR": ("Customer", "Kunde"), "MATNR": ("Material", "Material"), "AUART": ("Order type", "Auftragsart"),
+    "PSTYV": ("Item category", "Positionstyp"), "NETWR": ("Net value", None), "WAERK": ("Document currency", "Belegwaehrung"),
+    "ERDAT": ("Created on", "Angelegt am"), "KWMENG": ("Ordered quantity", "Auftragsmenge"),
+    "VKORG": ("Sales organization", "Verkaufsorganisation"), "BUKRS": ("Company code", "Buchungskreis"),
+    "FKART": ("Billing type", "Fakturaart"), "FKDAT": ("Billing date", "Fakturadatum"),
+    "LFIMG": ("Delivered quantity", "Liefermenge"), "VBTYP": ("Document category", "Belegtyp"),
+}                                          # planted: NETWR has no German text
+TERMS_DOMAIN = "VBTYP"                     # the document category's fixed values (DD07T), on VBAK.VBTYP and VBFA.VBTYP_N/_V
+TERMS_DOMAIN_FIELDS = {("VBAK", "VBTYP"), ("VBFA", "VBTYP_N"), ("VBFA", "VBTYP_V"), ("TVAK", "VBTYP")}
+TERMS_DOMAIN_VALUES = {"C": "Order", "H": "Return", "J": "Delivery", "K": "Credit memo request", "M": "Invoice",
+                       "N": "Invoice cancellation", "O": "Credit memo", "P": "Debit memo", "T": "Return delivery",
+                       "U": "Pro forma invoice"}  # the VBFA value FLOW_UNKNOWN_CATEGORY is not declared (D5)
+TERMS_PLANTED = {
+    "order_type_missing": f"order type {TERMS_ORDER_TYPE_MISSING} on a few orders, not in TVAK (C1)",
+    "order_type_unused": "order type RE in TVAK with no order (C5)",
+    "order_type_without_text": "order type ZOR in TVAK without a text in TVAKT: shown as its code (C1, C6)",
+    "free_items_invoiced": "three free items (TANN, not billing relevant) that have an invoice all the same (C3)",
+    "company_code_differs": f"the not posted invoice carries company code {TERMS_COMPANY_CODE_DIFFERS}, its sales organization 1000 (C4)",
+    "text_missing_in_german": "NETWR's data element has an English text and no German one (D4)",
+    "value_not_declared": f"VBFA.VBTYP_N value {FLOW_UNKNOWN_CATEGORY}, not among the domain's fixed values (D5)",
+}
+
+
+def _terms(t: dict) -> None:
+    """Round SR4: TVAK, TVAKT, TVAP and TVAPT for both clients, the order types and item categories on the rows, and the
+    gaps of TERMS_PLANTED."""
+    clients = ("100", RULES_CLIENT)
+    tvak, tvakt, tvap, tvapt = [], [], [], []
+    for c in clients:
+        for code, text in TERMS_ORDER_TYPES.items():
+            tvak.append((c, code, "C" if code != "RE" else "H"))
+            if text:
+                tvakt += [(c, "E", code, text[0]), (c, "D", code, text[1])]
+        for code, (en, de, rel) in TERMS_ITEM_CATEGORIES.items():
+            tvap.append((c, code, rel))
+            tvapt += [(c, "E", code, en), (c, "D", code, de)]
+    t["TVAK"] = (["MANDT", "AUART", "VBTYP"], ["string"] * 3, tvak)
+    t["TVAKT"] = (["MANDT", "SPRAS", "AUART", "BEZEI"], ["string"] * 4, tvakt)
+    t["TVAP"] = (["MANDT", "PSTYV", "FKREL"], ["string"] * 3, tvap)
+    t["TVAPT"] = (["MANDT", "SPRAS", "PSTYV", "VTEXT"], ["string"] * 4, tvapt)
+    # order types: every 97th order of client 100 (from the 11th) is the customer's own ZOR, every 499th (from the
+    # 101st) the missing SO
+    vc, vrows = t["VBAK"][0], list(t["VBAK"][2])
+    au = vc.index("AUART")
+    for i, r in enumerate(vrows):
+        if r[0] != "100":
+            continue
+        code = TERMS_ORDER_TYPE_MISSING if i >= 100 and (i - 100) % 499 == 0 else "ZOR" if i >= 10 and (i - 10) % 97 == 0 else None
+        if code:
+            vrows[i] = r[:au] + (code,) + r[au + 1:]
+    t["VBAK"] = (vc, t["VBAK"][1], vrows)
+    # item categories: ten order items without a delivery and three invoiced ones are free items (TANN); five are ZTAN
+    flow = t["VBFA"][2]
+    delivered = {(r[0], r[1], r[2]) for r in flow if r[6] == "C" and r[5] == "J"}
+    inv_deliv = {(r[0], r[1], r[2]) for r in flow if r[6] == "J" and r[5] == "M"}
+    invoiced = {(r[0], r[1], r[2]) for r in flow if r[6] == "C" and r[5] == "J" and (r[0], r[3], r[4]) in inv_deliv}
+    pc, prow = t["VBAP"][0], list(t["VBAP"][2])
+    ps = pc.index("PSTYV")
+    mine = [i for i, r in enumerate(prow) if r[0] == "100" and i >= 20]
+    free = [i for i in mine if (prow[i][0], prow[i][1], prow[i][2]) not in delivered][:10]
+    free += [i for i in mine[::701] if (prow[i][0], prow[i][1], prow[i][2]) in invoiced][:3]
+    own = [i for i in mine[350::1000] if i not in free][:5]
+    for i in free:
+        prow[i] = prow[i][:ps] + ("TANN",) + prow[i][ps + 1:]
+    for i in own:
+        prow[i] = prow[i][:ps] + ("ZTAN",) + prow[i][ps + 1:]
+    t["VBAP"] = (pc, t["VBAP"][1], prow)
+    # the not posted invoice: another company code than its sales organization's
+    kc, krow = t["VBRK"][0], list(t["VBRK"][2])
+    bel, bu = kc.index("BELNR"), kc.index("BUKRS")
+    i = next(i for i, r in enumerate(krow) if not r[bel] and r[1] != FLOW_CREDIT)
+    krow[i] = krow[i][:bu] + (TERMS_COMPANY_CODE_DIFFERS,) + krow[i][bu + 1:]
+    t["VBRK"] = (kc, t["VBRK"][1], krow)
+
+
+def _texts() -> dict:
+    """DD04T and DD07T rows (round SR4)."""
+    dd04 = []
+    for el, (en, de) in TERMS_ELEMENTS.items():
+        dd04.append((el, "E", en))
+        if de:
+            dd04.append((el, "D", de))
+    dd07 = [(TERMS_DOMAIN, "E", v, txt) for v, txt in TERMS_DOMAIN_VALUES.items()]
+    return {"DD04T": dd04, "DD07T": dd07}
+
+
 def _dictionary(t: dict) -> dict:
     """DD02L, DD03L, DD08L and DD05S describing the landed tables, with the planted gaps of RULES_PLANTED."""
     dd02, dd03, dd08, dd05 = [], [], [], []
@@ -477,17 +578,18 @@ def _dictionary(t: dict) -> dict:
         key = _SAP_KEYS[name]
         ordered = key + [c for c in fields if c not in key]
         for pos, fld in enumerate(ordered, 1):
-            dd03.append((name, fld, "A", f"{pos:04d}", "X" if fld in key else "", fld, check_of.get((name, fld), "")))
+            dom = TERMS_DOMAIN if (name, fld) in TERMS_DOMAIN_FIELDS else ""
+            dd03.append((name, fld, "A", f"{pos:04d}", "X" if fld in key else "", fld, check_of.get((name, fld), ""), dom))
         if name == RULES_PLANTED["include_row"][0]:
-            dd03.append((name, RULES_PLANTED["include_row"][1], "A", f"{len(ordered) + 1:04d}", "", "", ""))
+            dd03.append((name, RULES_PLANTED["include_row"][1], "A", f"{len(ordered) + 1:04d}", "", "", "", ""))
     z = RULES_PLANTED["inactive"]
     dd02.append((z, "N"))
-    dd03.append((z, "ZZPRIO", "N", "0003", "X", "ZZPRIO", ""))
+    dd03.append((z, "ZZPRIO", "N", "0003", "X", "ZZPRIO", "", ""))
     for tab, fld, chk, pairs, left, right in RULES_FOREIGN_KEYS:
         dd08.append((tab, fld, "A", chk, left, right))
         for i, (fk, cf) in enumerate(pairs, 1):
             dd05.append((tab, fld, "A", f"{i:04d}", tab, fk, chk, cf))
-    rows = {"DD02L": dd02, "DD03L": dd03, "DD08L": dd08, "DD05S": dd05}
+    rows = {"DD02L": dd02, "DD03L": dd03, "DD08L": dd08, "DD05S": dd05, **_texts()}
     return {n: (list(DD_COLUMNS[n]), ["string"] * len(DD_COLUMNS[n]), rows[n]) for n in DD_COLUMNS}
 
 
@@ -569,12 +671,68 @@ def flow_planted(seed: int = SEED) -> dict:
             "F8": {"O": sum(1 for r in flow if r[5] == "O")}, "planted": dict(FLOW_PLANTED)}
 
 
+def terms_planted(seed: int = SEED) -> dict:
+    """The facit of the terms and customizing rules (round SR4), worked out in Python from the rows: per order type and
+    item category the rows, the codes without customizing or text, unused and customer codes (C1, C2, C5, C6), the free
+    items with and without an invoice (C3), the invoices whose company code differs from their sales organization's
+    (C4), the data element texts per language (D4) and the values outside the domain (D5). Client 100, language E."""
+    t = rules_tables(seed)
+
+    def per(table, col):
+        c = t[table][0].index(col)
+        out = {}
+        for r in t[table][2]:
+            if r[0] == "100":
+                out[r[c]] = out.get(r[c], 0) + 1
+        return out
+    codes = lambda table, col: {r[t[table][0].index(col)] for r in t[table][2] if r[0] == "100"}      # noqa: E731
+    texts = lambda table, col: {r[2] for r in t[table][2] if r[0] == "100" and r[1] == "E"}           # noqa: E731
+    flow = t["VBFA"][2]
+    inv_deliv = {(r[0], r[1], r[2]) for r in flow if r[6] == "J" and r[5] == "M"}
+    invoiced = {(r[0], r[1], r[2]) for r in flow if r[6] == "C" and r[5] == "J" and (r[0], r[3], r[4]) in inv_deliv}
+    invoiced |= {(r[0], r[1], r[2]) for r in flow if r[6] == "C" and r[5] == "M"}
+    ps = t["VBAP"][0].index("PSTYV")
+    not_relevant = {r[1] for r in t["TVAP"][2] if r[0] == "100" and not r[2]}
+    free = [(r[0], r[1], r[2]) for r in t["VBAP"][2] if r[ps] in not_relevant and r[0] == "100"]
+    tvko = {(r[0], r[1]): r[2] for r in t["TVKO"][2]}
+    kc = t["VBRK"][0]
+    vk, bu = kc.index("VKORG"), kc.index("BUKRS")
+    differ = sorted(r[1] for r in t["VBRK"][2] if (r[0], r[vk]) in tvko and tvko[(r[0], r[vk])] != r[bu])
+    dd04 = {}
+    for el, lang, _ in t["DD04T"][2]:
+        dd04.setdefault(lang, set()).add(el)
+    landed = [(r[0], r[1]) for r in t["DD03L"][2] if r[2] == "A" and not r[1].startswith(".") and r[0] in t
+              and r[1] in t[r[0]][0]]
+    declared = {r[2] for r in t["DD07T"][2] if r[0] == TERMS_DOMAIN}
+    undeclared = {}
+    for table, col in sorted(TERMS_DOMAIN_FIELDS):
+        c = t[table][0].index(col)
+        for r in t[table][2]:
+            v = r[c]
+            if v and v not in declared:
+                undeclared[(table, col, v)] = undeclared.get((table, col, v), 0) + 1
+    out = {}
+    for kind, (table, col, cust, text) in {"order_type": ("VBAK", "AUART", "TVAK", "TVAKT"),
+                                           "item_category": ("VBAP", "PSTYV", "TVAP", "TVAPT")}.items():
+        rows, known = per(table, col), codes(cust, col)
+        out[kind] = {"rows": rows, "not_in_customizing": {c: n for c, n in rows.items() if c not in known},
+                     "without_text": sorted(known - texts(text, col)), "unused": sorted(known - set(rows)),
+                     "customer_own": sorted(c for c in known if c[:1] in ("Z", "Y"))}
+    return {**out,
+            "C3": {"follow": sum(1 for k in free if k not in invoiced), "do_not_follow": sum(1 for k in free if k in invoiced)},
+            "C4": {"invoices_differ": differ},
+            "D4": {"fields": len(landed), "with_text": {lang: sum(1 for _, f in landed if f in els) for lang, els in dd04.items()},
+                   "missing_in_D": sorted(set(dd04["E"]) - set(dd04["D"]))},
+            "D5": {f"{a}.{b}": {v: n} for (a, b, v), n in undeclared.items()},
+            "planted": dict(TERMS_PLANTED)}
+
+
 def rules_sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: dict | None = None):
     """(Schema, execute) over rules_tables() in SQLite, like sqlite()."""
     return sqlite(seed, prefix, schema, data if data is not None else rules_tables(seed))
 
 
-RULES_SAMPLE_TABLES = ("DD02L", "DD03L", "DD08L", "DD05S", Z_TABLE)
+RULES_SAMPLE_TABLES = ("DD02L", "DD03L", "DD08L", "DD05S", Z_TABLE, "DD04T", "DD07T", "TVAK", "TVAKT", "TVAP", "TVAPT")
 
 
 def rules_sample(folder: str | Path, seed: int = SEED) -> list[Path]:

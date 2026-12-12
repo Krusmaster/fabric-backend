@@ -443,6 +443,9 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
         if not resume_from and _sap_flow.applies(p):
             flow = _sap_flow.check(p, execute)
             out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
+        if getattr(p, "sap_terms", None):                               # SR4: counted when the plan was made
+            from . import sap_terms as _sap_terms
+            out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
         return json.dumps(out, indent=2, default=str)
 
 

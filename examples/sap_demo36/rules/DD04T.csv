@@ -1,0 +1,34 @@
+ROLLNAME,DDLANGUAGE,DDTEXT
+MANDT,E,Client
+MANDT,D,Mandant
+VBELN,E,Sales document
+VBELN,D,Verkaufsbeleg
+POSNR,E,Item
+POSNR,D,Position
+KUNNR,E,Customer
+KUNNR,D,Kunde
+MATNR,E,Material
+MATNR,D,Material
+AUART,E,Order type
+AUART,D,Auftragsart
+PSTYV,E,Item category
+PSTYV,D,Positionstyp
+NETWR,E,Net value
+WAERK,E,Document currency
+WAERK,D,Belegwaehrung
+ERDAT,E,Created on
+ERDAT,D,Angelegt am
+KWMENG,E,Ordered quantity
+KWMENG,D,Auftragsmenge
+VKORG,E,Sales organization
+VKORG,D,Verkaufsorganisation
+BUKRS,E,Company code
+BUKRS,D,Buchungskreis
+FKART,E,Billing type
+FKART,D,Fakturaart
+FKDAT,E,Billing date
+FKDAT,D,Fakturadatum
+LFIMG,E,Delivered quantity
+LFIMG,D,Liefermenge
+VBTYP,E,Document category
+VBTYP,D,Belegtyp

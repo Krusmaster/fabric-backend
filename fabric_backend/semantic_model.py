@@ -43,6 +43,7 @@ import re
 import uuid
 
 from . import multi_schema as _multi
+from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, _words
 
 COMPATIBILITY_LEVEL = 1604          # Direct Lake needs 1604 or higher (direct-lake-develop.md)
@@ -898,6 +899,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 summarize = "none"
                 lines.append(f"\t/// An amount at the level of {t.name}; {', '.join(header_level[(t.name, c.name)])} has several rows per "
                              f"{t.name} row. Not summed by default: use the measure, never a sum over the line rows.")
+            elif (said := _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)):   # SR4: declared, D4/C1/C2/D5
+                lines.append(f"\t/// {said}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")
             if is_key:

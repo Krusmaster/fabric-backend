@@ -60,7 +60,8 @@ def sub_plan(p: Plan, keep: set[str] | None) -> Plan:
                 [r for r in p.relationships if r.source in keep or r.target in keep],
                 [a for a in p.ambiguous if a["table"] in keep], [t for t in p.keyless if t in keep],
                 [x for x in p.synonyms if x.get("table") in keep], pack=p.pack,
-                extended=[r for r in p.extended if r.source in keep or r.target in keep])
+                extended=[r for r in p.extended if r.source in keep or r.target in keep],
+                sap_terms=getattr(p, "sap_terms", None))                       # SR4: texts keyed by table, read per table
 
 
 NARROW_HINT = "Narrow the answer with tables=[\"pattern*\"] (names or fnmatch patterns), or ask for one area at a time."

@@ -27,6 +27,7 @@ import re
 import uuid
 
 from . import multi_schema as _multi
+from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, check_tables
 from .prefixed_names import in_schema, safe_plan
 
@@ -369,8 +370,12 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
                 f"    rdfs:comment {_ttl_str(f'Table {schema}.{prefix}{t.name}; {keytxt}.')} .", ""]
         for c in t.columns:
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
+            said = _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)     # SR4: declared texts only
+            alt = _sap_terms.text(getattr(plan, "sap_terms", None), t.name, c.name)
             out += [f":{e}__{_ident(c.name)} a owl:DatatypeProperty ;", f"    rdfs:label {_ttl_str(c.name)} ;", f"    rdfs:domain :{e} ;",
-                    f"    rdfs:range {_XSD[prop_type(c.data_type)[0]]} ;", f"    rdfs:comment {_ttl_str(comment)} .", ""]
+                    f"    rdfs:range {_XSD[prop_type(c.data_type)[0]]} ;"]
+            out += [f"    skos:altLabel {_ttl_str(alt)} ;"] if alt else []
+            out += [f"    rdfs:comment {_ttl_str(comment + (' ' + said + '.' if said else ''))} .", ""]
     for r in plan.relationships:
         if r.source not in names or r.target not in names:
             continue
@@ -461,6 +466,8 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
         for c in t.columns:
             iri = mint(f"{cls[len(ns):]}__{_ident(c.name)}", False)
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
+            said = _sap_terms.description(getattr(plan, "sap_terms", None), t.name, c.name)     # SR4: declared texts only
+            comment += f" {said}." if said else ""
             out += [f'    <owl:DatatypeProperty rdf:about="{_xml(iri)}">',
                     f"        <rdfs:label>{_xml(c.name)}</rdfs:label>",
                     f'        <rdfs:domain rdf:resource="{_xml(cls)}"/>',

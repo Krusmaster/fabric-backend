@@ -2097,8 +2097,8 @@ built, and what {{PRODUCT}} does not do.
 
 | Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
 | --- | --- | --- | --- |
-| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. Field texts and domains are not read yet | Keys and foreign keys built, tested on synthetic data. Field texts and fixed values designed, not built |
-| 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). No code is turned into a business word | Designed, not built |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
+| 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). When `TVAK`, `TVAP` and their text tables have landed, order types and item categories get their texts, codes with no entry are counted, one setting is counted as a rule against the process flow, and an invoice's company code is compared with its sales organisation's | Four tables built (`TVAK`, `TVAP`, `TVKO` and the text tables), tested on synthetic data. Copy control, pricing and account determination are not read |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
 | 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check, and the flow from step to step: order item, delivery, invoice, accounting document | Built, tested on synthetic data, the flow from step to step included. Its link to an amount is not drawn: no amount is summed through the flow |
 | 5. ABAP code | User exits, BAdIs and customer programs (Z programs) | Nothing | {{PRODUCT}} does not read code |
@@ -2155,6 +2155,26 @@ reports **say**. {{PRODUCT}} counts the middle one.
   answers open order items and delivered, not invoiced. The document categories are the SAP pack's, as documented for
   SAP ECC; you confirm which ones are a delivery and an invoice at your company. Tested on the synthetic demo, not run
   on an SAP system.
+- **Business words and a few customizing tables, declared, then counted.** When the text and customizing tables have
+  landed next to the business tables, the plan reads them over the same connection and `validate_plan` shows what was
+  read under `sap_terms`:
+  - a field's data element text (`DD04T`, in English unless you choose another language) becomes the column's
+    description in `semantic_model_draft`, `ontology_draft` and `data_dictionary`, marked as declared and not counted.
+    What is counted is the coverage: how many landed fields have a text in each language. A name that does not stand
+    in a landed text table is never written;
+  - a field whose domain has fixed values (`DD07T`) is counted against the rows: the values outside them, with their
+    rows;
+  - order types (`VBAK.AUART` against `TVAK` and `TVAKT`) and item categories (`VBAP.PSTYV` against `TVAP` and
+    `TVAPT`) get their texts. Rows whose code has no entry are counted, a code without a text is shown as its code,
+    codes no row uses are listed as information (an extract can be a sample), and codes starting with Z or Y are
+    marked as your own;
+  - one setting counted as a rule against the process flow: items of a category that is not relevant for billing
+    (`TVAP.FKREL` blank) have no invoice. The answer gives the number of items that follow it and the number that do
+    not;
+  - an invoice's company code against the one its sales organisation has in `TVKO`.
+
+  Each count also goes into the data contract (`data_contract`) as a quality rule with its counted value. Tested on
+  the synthetic demo's text and customizing rows, not run on an SAP system.
 - **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
   names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
 - **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
@@ -2166,18 +2186,14 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The Data Dictionary's keys and foreign keys and the process flow are built (above). The rest, in this order, takes tables
-that have been mirrored into Fabric as its input, reads them with your own permissions, and follows the same pattern:
-declared, counted, accepted by a person. None of it is built, and no date is set.
+The Data Dictionary, a few customizing tables and the process flow are built (above). What is left follows the same
+pattern: declared, counted, accepted by a person. None of it is built, and no date is set.
 
-1. **The rest of the Data Dictionary.** Field texts would become display names, marked as declared, because a name
-   cannot be counted. A domain's fixed values would be counted against the rows.
-2. **A few customizing tables as business words and counted rules.** A code such as a sales document type would get
-   its text from the customizing table, and the check would count the rows whose code has no entry. A setting would
-   become a rule that is counted, for example that items of a category that is not relevant for billing have no
-   invoice, with the number of rows that follow it and the number that do not.
+1. **A review step for these findings.** Each finding would be shown as a sentence with its number and a choice to
+   accept or reject it, with a dry run before anything is built.
+2. **Rules from a file** (below).
 
-What these steps would need from you: the dictionary and customizing tables mirrored into Fabric next to the business
+What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
 whether your agreement with SAP allows it, is between you, the tool and SAP; {{PRODUCT}} reads what is in Fabric and
 gives no licensing advice.
@@ -2207,7 +2223,9 @@ rows, and what could not be counted, with the reason. The file format is not dec
   run on dictionary tables from an SAP system.
 - The process flow counted from step to step, its gold view, measures and two requests: built; tested on the synthetic
   demo, not run on an SAP system.
-- The steps above that are marked designed, and rules from a file: designed, not built.
+- Field texts, fixed values, order types, item categories, the billing relevance rule and the company code check:
+  built; tested on the synthetic demo, not run on an SAP system.
+- The review step above and rules from a file: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
 - The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
   table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
@@ -2222,6 +2240,13 @@ rows, and what could not be counted, with the reason. The file format is not dec
   categories it treats as credits and cancellations. **Not checked against SAP documentation**: `VBAP.KWMENG`,
   `VBRK.BELNR` and `VBRK.GJAHR`, which the SAP pack already uses. `VBRP.AUBEL` and `AUPOS` are not compared, because
   their names were not found as fields of `VBRP`.
+- The texts and customizing step reads names found on SAP's help pages on 11 December 2026: `DD04T.DDLANGUAGE` and
+  `DDTEXT`; `DD07T.DOMNAME`, `DDLANGUAGE`, `DOMVALUE_L` and `DDTEXT`; `DD03L.DOMNAME`; `TVAK.AUART`, `TVAKT.AUART` and
+  `BEZEI`, `TVAPT.PSTYV` and `VTEXT`, `TVAP.FKREL` (a blank means not relevant for billing), and `TVKO.BUKRS` and
+  `VBRK.BUKRS`. **Not checked against SAP documentation**: `DD03L.ROLLNAME` and `DD04T.ROLLNAME`, the language field
+  `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`, and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links
+  an invoice to its sales organisation). `DD07L` is not read, because its domain field was not found; the fixed values
+  are those `DD07T` gives a text.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
