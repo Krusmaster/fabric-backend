@@ -4564,11 +4564,13 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
                        source_plan: _p.RequirementsSourcePlan = False, ctx: Context = None) -> str:
     """Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.
     Errors: {error, kind, hint}."""
-    from . import requirements_draft as _rq, source_plan as _sp
+    from . import requirements_draft as _rq, source_landing as _sl, source_plan as _sp
     if source_plan and not sample and not (workspace or source):     # IN2: what the list needs, before anything has landed
-        out = {"source_plan": _sp.build(requirements), "where": "no source was read: every object is listed as missing",
+        sp = _sp.build(requirements)
+        out = {"source_plan": sp, "landing_drafts": _sl.drafts(sp),    # IN5: how the customer lands it (drafts, not run)
+               "where": "no source was read: every object is listed as missing",
                "note": "Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")}
-        return _compact.bounded(out, MAX_RESULT_CHARS)
+        return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
     if sample:
         from . import sap_demo as _sap_demo
         s, execute = _sap_demo.sqlite()
@@ -4592,12 +4594,15 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
     out = _rq.draft(p, requirements, counted, schema)
     if plan_out is not None:
         out["source_plan"] = plan_out
+        out["landing_drafts"] = _sl.drafts(plan_out, only=_sl.NOT_LANDED)   # IN5: only what has not landed yet
+        if len(json.dumps(out, indent=2, default=str)) > MAX_RESULT_CHARS - 6000:   # room for the card and the notes
+            out["landing_drafts"] = _sl.short(out["landing_drafts"])
     out["kg_card"] = _rq.card(out)
     out["where"] = ("the synthetic SAP demo (fabric_backend/sap_demo.py, SQLite, offline)" if sample
                     else f"{source} ({schema}), read-only")
     out["note"] = ("Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")
                    + " The list is pasted: Microsoft Learn documents no API to read a Copilot Workspace (19 November 2026).")
-    return _compact.bounded(out, MAX_RESULT_CHARS)
+    return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
 
 
 def _silver(workspace, source, schema, silver_schema, order_by, keys, confirmed, tables, ctx, show_personal_data=False, fixes=None,

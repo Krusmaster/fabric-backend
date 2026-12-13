@@ -1,0 +1,1004 @@
+{
+  "applies": true,
+  "datasphere_replication_flow": {
+    "adapter": "datasphere_replication_flow",
+    "applies": true,
+    "checklist": [
+      {
+        "do": "Answer the source plan's open questions first (Is the source SAP S/4HANA or SAP ECC? The plan does not guess it. Tables or CDS views? Both forms are listed where the SAP pack names a view; nothing is proposed until you say.) and decide which optional objects (role rules) to keep. Each optional object only feeds the SAP rule it names.",
+        "step": 1,
+        "what": "Decide"
+      },
+      {
+        "do": "In SAP Datasphere, a space with a connection to the SAP system (<source_connection>) and one to the ADLS Gen2 storage account (<adls_gen2_connection>), both created by you. Krusgraph never writes or reads a connection file: it holds credentials.",
+        "step": 2,
+        "what": "Space and connections"
+      },
+      {
+        "do": "SAP's page says a target outside SAP needs Premium Outbound Integration assigned in the tenant by your administrator. Krusgraph gives no licence advice.",
+        "step": 3,
+        "what": "Licence and permission"
+      },
+      {
+        "do": "Read out an existing replication flow as a template (command 3) and write <definition_file> from it with the objects, load types and target settings of this draft.",
+        "step": 4,
+        "what": "Template"
+      },
+      {
+        "do": "Tables or CDS views, as you decided. SAP's page: CDS views need the extraction and change data capture annotations for delta; tables come through SLT; an object without a primary key loads initially only.",
+        "step": 5,
+        "what": "Source objects"
+      },
+      {
+        "do": "Parquet, delta grouping None, load type Initial and Delta or Initial Only, under <container>/<folder>.",
+        "step": 6,
+        "what": "Target settings"
+      },
+      {
+        "do": "Command 4 with --no-deploy; saving validates the definition. Read the validation messages, then deploy in SAP Datasphere.",
+        "step": 7,
+        "what": "Save without deploying"
+      },
+      {
+        "do": "Commands 5 and 6. Per object, the initial load is done when its _SUCCESS file is there.",
+        "step": 8,
+        "what": "Run and watch"
+      },
+      {
+        "do": "A shortcut to the ADLS Gen2 container in a lakehouse, then a Mirrored SAP item on it (Microsoft Learn: mirrored databases from SAP). Then run requirements_draft with source_plan=true on the mirrored source: it says per object whether it has landed and per requirement whether it is ready.",
+        "step": 9,
+        "what": "Fabric"
+      }
+    ],
+    "commands": [
+      {
+        "command": "npm install -g @sap/datasphere-cli",
+        "does": "installs SAP's command line interface",
+        "n": 1
+      },
+      {
+        "command": "datasphere login",
+        "does": "your own OAuth client and sign-in; Krusgraph never sees it",
+        "n": 2
+      },
+      {
+        "command": "datasphere objects replication-flows read --space <space> --technical-name <existing_flow> --output <existing_flow>.json",
+        "does": "the template: an existing flow's definition, written to a file",
+        "n": 3
+      },
+      {
+        "command": "datasphere objects replication-flows create --space <space> --technical-name <flow_technical_name> --file-path <definition_file> --no-deploy",
+        "does": "saves and validates the flow without deploying it",
+        "n": 4
+      },
+      {
+        "command": "datasphere tasks replication-flows run --space <space> --technical-name <flow_technical_name>",
+        "does": "starts the flow (after you deployed it)",
+        "n": 5
+      },
+      {
+        "command": "datasphere tasks replication-flows status --space <space> --technical-name <flow_technical_name>",
+        "does": "the flow's status; --object <object> for one object",
+        "n": 6
+      }
+    ],
+    "files_written_by_the_flow": "Per SAP's page each file carries __operation_type, __sequence_number and __timestamp, and a _SUCCESS file is written when the initial load is done. Krusgraph counts the mirrored tables, never the change files under the shortcut.",
+    "not_documented": [
+      {
+        "says": "SAP publishes no schema for it; its help page says to learn the syntax by reading out an existing flow. No definition file is written here: write it from your own template (step 4), with the objects and settings below.",
+        "what": "the replication flow definition file"
+      },
+      {
+        "says": "No flag named dry run is documented. --no-deploy saves the flow without deploying it, and saving validates the definition; that is the nearest documented step.",
+        "what": "a dry run"
+      },
+      {
+        "says": "The pages show run and status, and consent for scheduled tasks, not how a schedule is created. Set the schedule in SAP Datasphere's own interface if you want one.",
+        "what": "creating a schedule from the command line"
+      },
+      {
+        "says": "SAP's pages say different things about it. This draft uses ADLS Gen2, the target Fabric's SAP mirroring documents.",
+        "what": "OneLake as the direct target"
+      }
+    ],
+    "objects": [
+      {
+        "columns_needed": [
+          "MANDT",
+          "VBELN",
+          "WAERK",
+          "NETWR",
+          "KUNAG",
+          "FKDAT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR",
+          "VKORG",
+          "ERDAT",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbrk",
+        "key": [
+          "MANDT",
+          "VBELN"
+        ],
+        "load_type": "Initial and Delta",
+        "missing_rule_columns": {
+          "SR3 F3": [
+            "BELNR",
+            "GJAHR"
+          ]
+        },
+        "object": "VBRK",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "source_object": {
+          "cds_views": [
+            "I_BillingDocument"
+          ],
+          "table": "VBRK"
+        },
+        "status": "landed",
+        "why": "needed by R1, R3; read by the SAP rule(s) SR3 F3, SR4 C4"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "VBELN",
+          "WAERK",
+          "KUNNR",
+          "AUART",
+          "ERDAT",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbak",
+        "key": [
+          "MANDT",
+          "VBELN"
+        ],
+        "load_type": "Initial and Delta",
+        "object": "VBAK",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "source_object": {
+          "cds_views": [
+            "I_SalesDocument",
+            "I_SalesOrder"
+          ],
+          "table": "VBAK"
+        },
+        "status": "landed",
+        "why": "needed by R2, R4; read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "VBELN",
+          "POSNR",
+          "MATNR",
+          "NETWR",
+          "ERDAT",
+          "PSTYV",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbap",
+        "key": [
+          "MANDT",
+          "VBELN",
+          "POSNR"
+        ],
+        "load_type": "Initial and Delta",
+        "missing_rule_columns": {
+          "SR4 C2": [
+            "PSTYV"
+          ],
+          "SR4 C3": [
+            "PSTYV"
+          ]
+        },
+        "object": "VBAP",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "source_object": {
+          "cds_views": [
+            "I_SalesDocumentItem",
+            "I_SalesOrderItem"
+          ],
+          "table": "VBAP"
+        },
+        "status": "landed",
+        "why": "needed by R2, R4, R5; read by the SAP rule(s) SR4 C2, SR4 C3"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "KUNNR",
+          "LAND1",
+          "ERDAT"
+        ],
+        "found_as": "sap_kna1",
+        "key": [
+          "MANDT",
+          "KUNNR"
+        ],
+        "load_type": "Initial and Delta",
+        "object": "KNA1",
+        "optional": false,
+        "personal_columns": {
+          "NAME1": "P1",
+          "NAME2": "P1",
+          "ORT01": "P5",
+          "PSTLZ": "P5",
+          "STRAS": "P5",
+          "TELF1": "P3",
+          "TELFX": "P3"
+        },
+        "role": "required",
+        "source_object": {
+          "cds_views": [
+            "I_Customer"
+          ],
+          "table": "KNA1"
+        },
+        "status": "landed",
+        "why": "needed by R3"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "VBELV",
+          "POSNV",
+          "VBELN",
+          "POSNN",
+          "VBTYP_N",
+          "VBTYP_V"
+        ],
+        "found_as": "sap_vbfa",
+        "key": [
+          "MANDT",
+          "VBELV",
+          "POSNV",
+          "VBELN",
+          "POSNN",
+          "VBTYP_N"
+        ],
+        "key_note": "The key as documented for ECC; S/4HANA simplified the table and its key may differ by release (not verified).",
+        "load_type": "Initial Only",
+        "object": "VBFA",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "source_object": {
+          "cds_views": [],
+          "table": "VBFA"
+        },
+        "status": "landed",
+        "why": "needed by R4, R5; read by the SAP rule(s) SR3 F1, SR4 C3"
+      },
+      {
+        "columns_needed": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "POSITION",
+          "KEYFLAG",
+          "ROLLNAME",
+          "DOMNAME"
+        ],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd03l",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "DD03L",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "DD03L"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D1, SR2 D2, SR4 D4, SR4 D5"
+      },
+      {
+        "columns_needed": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "CHECKTABLE",
+          "CARDLEFT",
+          "CARD"
+        ],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd08l",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "DD08L",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "DD08L"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D2, SR2 D3"
+      },
+      {
+        "columns_needed": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "PRIMPOS",
+          "FORTABLE",
+          "FORKEY",
+          "CHECKTABLE",
+          "CHECKFIELD"
+        ],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd05s",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "DD05S",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "DD05S"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D2"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR",
+          "CPUDT",
+          "AEDAT"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "key": [
+          "MANDT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR"
+        ],
+        "load_type": "Initial and Delta",
+        "object": "BKPF",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [
+            "I_JournalEntry"
+          ],
+          "table": "BKPF"
+        },
+        "status": "missing",
+        "why": "read by the SAP rule(s) SR3 F3"
+      },
+      {
+        "columns_needed": [
+          "ROLLNAME",
+          "DDLANGUAGE",
+          "DDTEXT"
+        ],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd04t",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "DD04T",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "DD04T"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 D4"
+      },
+      {
+        "columns_needed": [
+          "DOMNAME",
+          "DDLANGUAGE",
+          "DOMVALUE_L",
+          "DDTEXT"
+        ],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd07t",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "DD07T",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "DD07T"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 D5"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "AUART"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvak",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "TVAK",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "TVAK"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "SPRAS",
+          "AUART",
+          "BEZEI"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvakt",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "TVAKT",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "TVAKT"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "PSTYV",
+          "FKREL"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvap",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "TVAP",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "TVAP"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C2, SR4 C3"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "SPRAS",
+          "PSTYV",
+          "VTEXT"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvapt",
+        "key": [],
+        "key_note": "not in the SAP pack: no key is proposed: without a primary key the object can be loaded initially only, and a person names the key before anything is counted on it",
+        "load_type": "Initial Only",
+        "object": "TVAPT",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [],
+          "table": "TVAPT"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C2"
+      },
+      {
+        "columns_needed": [
+          "MANDT",
+          "VKORG",
+          "BUKRS"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvko",
+        "key": [
+          "MANDT",
+          "VKORG"
+        ],
+        "load_type": "Initial Only",
+        "object": "TVKO",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "source_object": {
+          "cds_views": [
+            "I_SalesOrganization"
+          ],
+          "table": "TVKO"
+        },
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C4"
+      }
+    ],
+    "placeholders": {
+      "<adls_gen2_connection>": "the space's connection to the ADLS Gen2 storage account (created by you; its credentials stay in SAP Datasphere)",
+      "<container>/<folder>": "the container and a folder of its own for this data product, so nothing else lands with it",
+      "<definition_file>": "the flow definition you write from that template (JSON)",
+      "<existing_flow>": "a replication flow that already exists in the space, read out as a template",
+      "<flow_technical_name>": "the technical name you give the replication flow",
+      "<source_connection>": "the space's connection to the SAP system (created by you; its credentials stay in SAP Datasphere)",
+      "<space>": "your SAP Datasphere space"
+    },
+    "runs_it": "The customer runs every step with their own sign-in. Krusgraph does not log into SAP, SAP Datasphere, the storage account or any extraction tool, runs nothing here and never sees a credential.",
+    "state": "draft, not run",
+    "target": {
+      "connection": "<adls_gen2_connection>",
+      "delta_grouping": "None",
+      "file_type": "Parquet",
+      "load_types": "Initial and Delta, or Initial Only (not Delta Only)",
+      "path": "<container>/<folder>",
+      "type": "ADLS Gen2 (hierarchical namespace on)",
+      "why": "the settings Fabric's SAP mirroring reads; one folder per data product, because the mirror takes everything under the shortcut's path"
+    },
+    "version": "IN5-1 (13 December 2026)"
+  },
+  "order": "Adapter 1 (the SAP Datasphere flow into ADLS Gen2) is the documented way into Fabric's SAP mirroring; adapter 2 is the same objects for any extraction tool. Either way a person picks one and runs it; Fabric's SAP mirroring, or an open mirrored database, follows.",
+  "runs_it": "The customer runs every step with their own sign-in. Krusgraph does not log into SAP, SAP Datasphere, the storage account or any extraction tool, runs nothing here and never sees a credential.",
+  "state": "draft, not run",
+  "summary": "16 object(s) to land of 16 in the source plan (11 optional, for SAP rules)",
+  "table_list": {
+    "adapter": "table_list",
+    "applies": true,
+    "columns_note": "columns: the key, the columns the requirements read, rule_columns (an SAP rule reads them) and the delta_columns (change dates). keyColumns is what the table's _metadata.json holds in an open mirroring landing zone. personal_columns are personal data (column: rule): none is needed, leave them out unless a person decides otherwise.",
+    "format": "krusgraph.table_list/1",
+    "names": "Keep the SAP table and column names as they are (VBRK, NETWR): Krusgraph reads a table by its SAP name, with or without a prefix (sap_vbrk, P01_VBRK), and a column by its field name (TABLE~FIELD is read as FIELD).",
+    "runs_it": "The customer runs every step with their own sign-in. Krusgraph does not log into SAP, SAP Datasphere, the storage account or any extraction tool, runs nothing here and never sees a credential.",
+    "state": "draft, not run",
+    "tables": [
+      {
+        "columns": [
+          "MANDT",
+          "VBELN",
+          "WAERK",
+          "NETWR",
+          "KUNAG",
+          "FKDAT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR",
+          "VKORG",
+          "ERDAT",
+          "AEDAT"
+        ],
+        "delta_columns": [
+          "ERDAT",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbrk",
+        "keyColumns": [
+          "MANDT",
+          "VBELN"
+        ],
+        "load": "initial_and_delta",
+        "missing_rule_columns": {
+          "SR3 F3": [
+            "BELNR",
+            "GJAHR"
+          ]
+        },
+        "object": "VBRK",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "rule_columns": [
+          "BUKRS",
+          "BELNR",
+          "GJAHR",
+          "VKORG"
+        ],
+        "status": "landed",
+        "why": "needed by R1, R3; read by the SAP rule(s) SR3 F3, SR4 C4"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "VBELN",
+          "WAERK",
+          "KUNNR",
+          "AUART",
+          "ERDAT",
+          "AEDAT"
+        ],
+        "delta_columns": [
+          "ERDAT",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbak",
+        "keyColumns": [
+          "MANDT",
+          "VBELN"
+        ],
+        "load": "initial_and_delta",
+        "object": "VBAK",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "rule_columns": [
+          "AUART"
+        ],
+        "status": "landed",
+        "why": "needed by R2, R4; read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "VBELN",
+          "POSNR",
+          "MATNR",
+          "NETWR",
+          "ERDAT",
+          "PSTYV",
+          "AEDAT"
+        ],
+        "delta_columns": [
+          "ERDAT",
+          "AEDAT"
+        ],
+        "found_as": "sap_vbap",
+        "keyColumns": [
+          "MANDT",
+          "VBELN",
+          "POSNR"
+        ],
+        "load": "initial_and_delta",
+        "missing_rule_columns": {
+          "SR4 C2": [
+            "PSTYV"
+          ],
+          "SR4 C3": [
+            "PSTYV"
+          ]
+        },
+        "object": "VBAP",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "rule_columns": [
+          "PSTYV"
+        ],
+        "status": "landed",
+        "why": "needed by R2, R4, R5; read by the SAP rule(s) SR4 C2, SR4 C3"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "KUNNR",
+          "LAND1",
+          "ERDAT"
+        ],
+        "delta_columns": [
+          "ERDAT"
+        ],
+        "found_as": "sap_kna1",
+        "keyColumns": [
+          "MANDT",
+          "KUNNR"
+        ],
+        "load": "initial_and_delta",
+        "object": "KNA1",
+        "optional": false,
+        "personal_columns": {
+          "NAME1": "P1",
+          "NAME2": "P1",
+          "ORT01": "P5",
+          "PSTLZ": "P5",
+          "STRAS": "P5",
+          "TELF1": "P3",
+          "TELFX": "P3"
+        },
+        "role": "required",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "needed by R3"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "VBELV",
+          "POSNV",
+          "VBELN",
+          "POSNN",
+          "VBTYP_N",
+          "VBTYP_V"
+        ],
+        "delta_columns": [],
+        "found_as": "sap_vbfa",
+        "keyColumns": [
+          "MANDT",
+          "VBELV",
+          "POSNV",
+          "VBELN",
+          "POSNN",
+          "VBTYP_N"
+        ],
+        "key_note": "The key as documented for ECC; S/4HANA simplified the table and its key may differ by release (not verified).",
+        "load": "initial",
+        "object": "VBFA",
+        "optional": false,
+        "personal_columns": {},
+        "role": "required",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "needed by R4, R5; read by the SAP rule(s) SR3 F1, SR4 C3"
+      },
+      {
+        "columns": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "POSITION",
+          "KEYFLAG",
+          "ROLLNAME",
+          "DOMNAME"
+        ],
+        "delta_columns": [],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd03l",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "DD03L",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D1, SR2 D2, SR4 D4, SR4 D5"
+      },
+      {
+        "columns": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "CHECKTABLE",
+          "CARDLEFT",
+          "CARD"
+        ],
+        "delta_columns": [],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd08l",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "DD08L",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D2, SR2 D3"
+      },
+      {
+        "columns": [
+          "TABNAME",
+          "FIELDNAME",
+          "AS4LOCAL",
+          "PRIMPOS",
+          "FORTABLE",
+          "FORKEY",
+          "CHECKTABLE",
+          "CHECKFIELD"
+        ],
+        "delta_columns": [],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd05s",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "DD05S",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR2 D2"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR",
+          "CPUDT",
+          "AEDAT"
+        ],
+        "delta_columns": [
+          "CPUDT",
+          "AEDAT"
+        ],
+        "filter": "none proposed: the rule reads the whole table",
+        "keyColumns": [
+          "MANDT",
+          "BUKRS",
+          "BELNR",
+          "GJAHR"
+        ],
+        "load": "initial_and_delta",
+        "object": "BKPF",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "missing",
+        "why": "read by the SAP rule(s) SR3 F3"
+      },
+      {
+        "columns": [
+          "ROLLNAME",
+          "DDLANGUAGE",
+          "DDTEXT"
+        ],
+        "delta_columns": [],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd04t",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "DD04T",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 D4"
+      },
+      {
+        "columns": [
+          "DOMNAME",
+          "DDLANGUAGE",
+          "DOMVALUE_L",
+          "DDTEXT"
+        ],
+        "delta_columns": [],
+        "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+        "found_as": "sap_dd07t",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "DD07T",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 D5"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "AUART"
+        ],
+        "delta_columns": [],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvak",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "TVAK",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "SPRAS",
+          "AUART",
+          "BEZEI"
+        ],
+        "delta_columns": [],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvakt",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "TVAKT",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C1"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "PSTYV",
+          "FKREL"
+        ],
+        "delta_columns": [],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvap",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "TVAP",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C2, SR4 C3"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "SPRAS",
+          "PSTYV",
+          "VTEXT"
+        ],
+        "delta_columns": [],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvapt",
+        "full_load_only": "not in the SAP pack: no key is proposed: without keyColumns an open mirroring table cannot apply updates or deletes, so load it in full, or name the key yourself",
+        "load": "initial",
+        "object": "TVAPT",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C2"
+      },
+      {
+        "columns": [
+          "MANDT",
+          "VKORG",
+          "BUKRS"
+        ],
+        "delta_columns": [],
+        "filter": "none proposed: the rule reads the whole table",
+        "found_as": "sap_tvko",
+        "keyColumns": [
+          "MANDT",
+          "VKORG"
+        ],
+        "load": "initial",
+        "object": "TVKO",
+        "optional": true,
+        "personal_columns": {},
+        "role": "rules",
+        "rule_columns": [],
+        "status": "landed",
+        "why": "read by the SAP rule(s) SR4 C4"
+      }
+    ],
+    "targets": "Either an ADLS Gen2 container in the form Fabric's SAP mirroring reads (then the Fabric steps of the SAP Datasphere draft apply from the shortcut on; whether anything other than an SAP Datasphere flow writes that form is not documented), or an open mirrored database's landing zone: one folder per table with a _metadata.json holding keyColumns, which cannot be changed once set.",
+    "terms": "Check that the route your tool uses to read from SAP is allowed under SAP's terms of use for your licence before you use it.",
+    "translate": "You, or your tool's vendor, translate this list into the tool's own configuration. No tool is named and nothing is assumed about any tool's format.",
+    "version": "IN5-1 (13 December 2026)"
+  },
+  "version": "IN5-1 (13 December 2026)"
+}

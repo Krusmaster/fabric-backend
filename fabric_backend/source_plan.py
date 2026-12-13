@@ -42,8 +42,9 @@ its rule reads, has rows, and its key is unique and never empty; rows that point
 requirements_draft's traps. An SR rule is ready when its tables and columns have landed. Landed tables the plan does
 not list are named (`landed_not_in_plan`), so nothing arrives unasked.
 
-Not built here (said in the plan's `not_built`): the drafts that land the objects (a replication flow, a table list for
-an extraction tool) and reading the SAP mirror's metadata. Tested on synthetic data (examples/sap_demo36 and the
+Not built here (said in the plan's `not_built`): reading the SAP mirror's metadata, and a replication flow definition
+file. The drafts that land the objects (a checklist with commands, a table list for an extraction tool) are in
+source_landing.py (round IN5). Tested on synthetic data (examples/sap_demo36 and the
 synthetic shop), not run on an SAP system.
 """
 from __future__ import annotations
@@ -51,7 +52,8 @@ from __future__ import annotations
 VERSION = "IN2-1 (13 December 2026)"
 NEVER = ("Krusgraph does not connect to SAP, runs no flow and keeps no secret: the source plan is a list to read and "
          "decide on. Nothing here is loaded, created or sent.")
-NOT_BUILT = ["the landing drafts: a flow or table list that lands these objects (a later round)",
+NOT_BUILT = ["a replication flow definition file: SAP publishes no schema for it, so the landing drafts (round IN5, "
+             "source_landing.py) give a checklist, the documented commands and a table list instead",
              "reading the SAP mirror's metadata as declared keys (a later round)"]
 APPROVAL = ("A person decides: the variant (SAP ECC or SAP S/4HANA), tables or CDS views, which objects to drop, the "
             "load type, and every key. The plan is a proposal.")
