@@ -2672,6 +2672,28 @@ A plan is a proposal, so read it before anything is built.
 **After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
+### Preview answers before you build
+
+Before anything is built, the dry run of `create_semantic_model` can show what each proposed measure would return. Pass `preview=true`: every measure of the draft is counted on your rows with read-only queries, under your own sign-in, and the answer gets `preview_answers`.
+
+**These are counts on the current rows, not a forecast.** They say what the measure returns on the rows as they are when you ask. The rows change, and the model may read silver or gold tables that do not exist yet, so the built model can answer differently after a refresh.
+
+Each preview answer carries:
+
+- **the number**: the measure's count or sum, and for most measures the top 5 groups of one dimension with the rest counted together;
+- **the SQL it ran**, so you can run it yourself;
+- **the relationship path** it used, each step with the plan's rule (R1, SAP pack, SAP flow);
+- **a fan-out check** of every join in that SQL: each join goes from the many side onto the whole key of the one side, so it adds no rows. A key that `validate_plan` counted as not unique is flagged and its query is not run. A measure that sums an amount at header level gets the trap written out: the same sum over the joined line rows and how many rows that join makes (for example 3 orders become 7 joined rows, factor 2.33).
+
+Strict mode is the default and the only mode:
+
+- only `COUNT` and `SUM` are read, never a row's value;
+- at most one grouping dimension, top 5 groups; a group of fewer than 3 rows is never shown on its own, and a sum over fewer than 3 rows is not shown;
+- a column flagged as personal data is never summed or grouped by, and no column of a table of people or addresses is grouped by; the answer lists what was left out and by which rule;
+- with `KRUSGRAPH_NO_ROW_VALUES` on, group labels are replaced by "group 1", "group 2" and so on.
+
+A measure whose DAX is not one of the forms the draft writes is listed as not previewed, with the reason; nothing is guessed. On SAP sources the six counting measures of the order-to-invoice flow are previewed first, counted from the view's definition over the source tables. At most 12 measures are previewed per call, within the call's time budget; narrow with `tables` to preview others.
+
 ### Keep your review
 
 <!-- figure:docs-film-keep-your-review -->
