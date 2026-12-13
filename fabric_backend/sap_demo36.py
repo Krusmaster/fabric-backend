@@ -275,9 +275,10 @@ def planted(seed: int = SEED) -> dict:
                                "VBPA.PARNR": sum(1 for r in t["VBPA"][2] if r[5] == "")}}
 
 
-def sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: dict | None = None):
+def sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: dict | None = None, indexed: bool = False):
     """(Schema, execute) over the rows in an in-memory SQLite database, like sap_demo.sqlite(); `data` replaces the
-    generated tables (the tests change a column or a row)."""
+    generated tables (the tests change a column or a row). indexed=True (VL2) adds one index per table on its MANDT,
+    VBELN and POSNR columns: the same answers, and validate_plan's counting runs in seconds instead of minutes."""
     import sqlite3
 
     from .dialects import sqlite_sql
@@ -291,6 +292,9 @@ def sqlite(seed: int = SEED, prefix: str = PREFIX, schema: str = "sap", data: di
         con.executemany(f"INSERT INTO {schema}.[{t}] VALUES ({','.join('?' * len(cols))})",
                         [tuple(float(v) if k != "string" and v is not None else v for v, k in zip(r, kinds)) for r in rows])
         info += [(schema, t, c, "decimal" if k != "string" else "nvarchar", i) for i, (c, k) in enumerate(zip(cols, kinds), 1)]
+        on = [c for c in ("MANDT", "VBELN", "POSNR") if c in cols]
+        if indexed and on:
+            con.execute(f"CREATE INDEX {schema}.[ix_{t}] ON [{t}] ({', '.join(f'[{c}]' for c in on)})")
 
     def execute(sql: str):
         cur = con.execute(sqlite_sql(sql))
