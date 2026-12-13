@@ -1598,7 +1598,10 @@ Nothing in this tutorial creates or changes anything in Fabric.
    no matching row. Counts only, never a row value. If the check has not run, choose **Check against the rows**.
 7. **Go on to Decide.** Choose **Next: Decide**. The badges say how many passed, failed or were not checked. Open
    the list under them (for 13 keys and links it reads **Show the 13, one by one**) to see each key and link with its
-   count, its rule and its own **Accept** and **Reject**.
+   count, its rule and its own **Accept** and **Reject**. On SAP tables whose dictionary, customizing or process flow
+   tables have landed, a section **SAP rules to decide** lists what those tables declare and the rows do not all follow,
+   one sentence and one number each, with **A rule here** and **Not a rule here**. Your choice is kept in the review;
+   nothing built changes, and **Accept all that passed** does not touch them.
 
 #### What you see at the end
 
@@ -2182,6 +2185,12 @@ reports **say**. {{PRODUCT}} counts the middle one.
   like the decisions on keys and links. A finding you rejected is written into the data contract as "not a rule here",
   with your reason, instead of as a rule. Only findings with a number to decide on are listed: a rule that held for
   every row is not.
+- **The findings on the Decide screen of Krusgraph for Fabric.** In the workload, Decide shows the same findings in
+  their own section, **SAP rules to decide**, after the links: one card each with its sentence, its number, the rule
+  and where it was counted, and two choices, **A rule here** and **Not a rule here**, with **Undo**. **Check against
+  the rows** also counts the process flow, so its findings are there too. Your choice is kept in the item's review and
+  carried to the next one, like your decisions on keys and links. It changes nothing that is built, and **Accept all
+  that passed** never touches a finding. A source without these SAP tables sees Decide as before.
 - **Rules from code and BW as a file, counted.** Someone who can read the SAP system, such as your own SAP team, writes
   down terms, KPI definitions and rules in a JSON file. {{PRODUCT}} marks every entry as declared by a rules file and:
   - counts each rule against the rows, in one of three closed forms (always, never, follows), and reports back what
@@ -2204,13 +2213,11 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The Data Dictionary, a few customizing tables, the process flow, the review of their findings and a rules file are
-built (above). What is left follows the same pattern: declared, counted, accepted by a person. None of it is built, and
-no date is set.
+The Data Dictionary, a few customizing tables, the process flow, the review of their findings, those findings on the
+Decide screen of Krusgraph for Fabric and a rules file are built (above). What is left follows the same pattern:
+declared, counted, accepted by a person. None of it is built, and no date is set.
 
-1. **The findings on the Decide screen of Krusgraph for Fabric.** The review file holds them; the workload's screen
-   does not show them yet.
-2. **A rules file through the hosted tools.** Today only the open-source library reads it.
+1. **A rules file through the hosted tools.** Today only the open-source library reads it.
 
 What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
@@ -2247,7 +2254,8 @@ shape, made before a real example was seen, and it will change once one has been
 - The findings as decisions in the review file, and rules from a file (provisional format version 0, read through
   the open-source library): built; tested on the synthetic demo, not run on an SAP system or on a file written by
   someone who reads one.
-- The findings on the workload's Decide screen and a rules file through the hosted tools: designed, not built.
+- The findings on the workload's Decide screen: built; tested on the synthetic demo, not run on an SAP system.
+- A rules file through the hosted tools: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
 - The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
   table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
