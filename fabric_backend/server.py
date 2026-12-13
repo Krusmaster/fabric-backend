@@ -4562,7 +4562,7 @@ def analysis_notebook_draft(workspace: _p.Workspace, source: _p.Source, analysis
 def requirements_draft(requirements: _p.Requirements, workspace: _p.RequirementsWorkspace = "", source: _p.RequirementsSource = "",
                        schema: _p.Schema = "dbo", validate: _p.RequirementsValidate = True, sample: _p.RequirementsSample = False,
                        source_plan: _p.RequirementsSourcePlan = False, ctx: Context = None) -> str:
-    """Matches pasted requirements to checked SAP data by rules, no AI. JSON per requirement: state, evidence, T-SQL.
+    """Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.
     Errors: {error, kind, hint}."""
     from . import requirements_draft as _rq, source_plan as _sp
     if source_plan and not sample and not (workspace or source):     # IN2: what the list needs, before anything has landed
