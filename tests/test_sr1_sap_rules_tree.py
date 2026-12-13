@@ -84,14 +84,16 @@ def test_the_sap_page_claims_nothing_beyond_the_code(site):
                  "It does not parse SAP BW.", "It does not connect to an SAP system.",
                  "It does not infer business rules with an AI model.", "declared, counted, accepted by a person",
                  "gives no licensing advice", "The file format is not decided.",
-                 "Not checked against SAP documentation", "that SAP S/4HANA uses the same values is not verified",
+                 "Matches SAP's standard data dictionary; not checked in a system", "that SAP S/4HANA uses the same values is not verified",
                  "not affiliated with, endorsed by or sponsored by SAP or Microsoft"):
         assert said in body, said
     # what the page calls built is in the code: the pack's document flow links are filtered, and the declared readers exist
     from fabric_backend import csn, dataverse_meta, ddic
-    assert ddic.PROVENANCE == "declared by the SAP Data Dictionary, not counted" and ddic.NOT_CHECKED
+    assert ddic.PROVENANCE == "declared by the SAP Data Dictionary, not counted"
+    assert ddic.STANDARD_DICTIONARY_NAMES and not ddic.NOT_CHECKED                                         # SRN
     from fabric_backend import sap_terms
-    assert sap_terms.NOT_CHECKED and sap_terms.PROVENANCE.startswith("declared")                          # SR4
+    assert sap_terms.STANDARD_DICTIONARY_NAMES and not sap_terms.NOT_CHECKED                               # SRN
+    assert sap_terms.PROVENANCE.startswith("declared")                                                    # SR4
     assert dataverse_meta.PROVENANCE == "declared by Dataverse metadata, not counted" and csn.__doc__
     import json
     o2c = json.loads((pages.HERE / "packs" / "sap" / "order_to_cash.json").read_text(encoding="utf-8"))
