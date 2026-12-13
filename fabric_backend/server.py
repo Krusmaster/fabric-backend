@@ -4582,11 +4582,16 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
     try:
         p = _hosted_plan(s, None, None, execute) if not sample else make_plan(s)
         counted = _evidence.validate(p, execute, max_items=200) if validate else None
+        plan_out = None
+        if source_plan:                                               # IN2: the objects the list needs, landed or not
+            plan_out = _sp.build(requirements, s, p)
+            if counted is not None:                                   # IN3: checked against the rows (counts only)
+                plan_out = _sp.fulfil(plan_out, s, p, counted, execute)
     finally:
         getattr(execute, "close", lambda: None)()
     out = _rq.draft(p, requirements, counted, schema)
-    if source_plan:                                                   # IN2: the objects the list needs, landed or not
-        out["source_plan"] = _sp.build(requirements, s, p)
+    if plan_out is not None:
+        out["source_plan"] = plan_out
     out["kg_card"] = _rq.card(out)
     out["where"] = ("the synthetic SAP demo (fabric_backend/sap_demo.py, SQLite, offline)" if sample
                     else f"{source} ({schema}), read-only")
