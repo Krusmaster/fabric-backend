@@ -4295,10 +4295,12 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         for v in spec.get("layers") or []:
             if v.get("layer") == "source":
                 v["fewshots"] = list(v.get("fewshots") or []) + extra
+    guard = _data_agent.guard(spec, p, counted)                       # AG2: every example read against the plan
     out = {"summary": p.summary(), "dry_run": dry_run, "agent": {k: spec[k] for k in ("name", "instructions", "datasource", "datasource_instructions",
                                                                                       "datasource_description", "tables_to_select", "fewshots",
                                                                                       "topics", "templates", "topics_note")},
            "reuse": _DATA_AGENT_REUSE,
+           "agent_guard": guard,
            "context": spec["context"],
            "rest": spec["rest"], "delegated_scope": spec["delegated_scope"],
            "layer": _layer_words(spec, layer),
