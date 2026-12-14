@@ -25,8 +25,11 @@ const base = process.argv[2], exe = process.argv[3];
                note: f && f.querySelector('figcaption').textContent.trim() };
     });
     before.foreign = foreign.slice();
+    // the iframe's request starts after it is inserted (and it is lazy): wait for that request, not only the element
+    const player = page.waitForRequest((r) => r.url().startsWith('https://www.youtube-nocookie.com/'), { timeout: 10000 }).catch(() => {});
     await page.click('#demo-film a.demo-yt-facade');
     await page.waitForSelector('#demo-film iframe', { timeout: 5000 }).catch(() => {});
+    await player;
     const after = await page.evaluate(() => {
       const fs = [...document.querySelectorAll('iframe')], f = fs[0];
       return { iframes: fs.length, url: location.pathname, facade: !!document.querySelector('#demo-film a.demo-yt-facade'),
