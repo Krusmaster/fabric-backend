@@ -129,7 +129,7 @@ def test_off_every_page_and_asset_is_byte_for_byte_what_it_is_without_the_round(
     monkeypatch.setattr(guided_app.App, "routes", lambda self, _r=guided_app.App.routes: [
         r for r in _r(self) if r.path != guided_app.STUDIO])
     monkeypatch.setattr(guided_studio, "saw_review", lambda rv: None)
-    monkeypatch.setattr(guided_studio, "remember_dry", lambda sid, cards: None)
+    monkeypatch.setattr(guided_studio, "remember_dry", lambda *a: None)
     monkeypatch.delenv("MCP_PUBLIC_URL")                       # server.Auth() reads the environment again
     a, fake, _ = _client(monkeypatch, keys, studio=False)
     with TestClient(a, base_url=s.ORIGIN, follow_redirects=False) as c:

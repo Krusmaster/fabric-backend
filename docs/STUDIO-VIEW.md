@@ -81,5 +81,26 @@ chat stays the default view; the map is a second view of the same session, besid
 - **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
   before, with one sentence saying so.
 
-Not in this round: the next-step buttons, preview answers and lineage read from `/app`, the API for GraphQL and the
-ontology in `/app`'s build, and a requirements list (planned, no date).
+Not in this round: the next-step buttons, the API for GraphQL and the ontology in `/app`'s build, and a requirements
+list (planned, no date).
+
+## Preview answers and lineage in the view (built, experimental, off by default)
+
+Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_STUDIO_VIEW` is on.
+
+- **Preview answers.** `/app`'s dry run asks the semantic model's dry run for its preview answers (round VL3, strict
+  mode: counts and sums on the rows as they are now, read with the person's own sign-in; never on a Create). The view
+  keeps one number per measure with its row count, the relationship path with each step's rule, and the fan-out
+  verdict, and shows them under the Dry runs stage. **Numbers only:** the top groups and their labels are dropped
+  before anything is kept, so no value a row holds is in the state. A personal-data column is never summed or grouped
+  by (VL3's rules); the columns left out are named with their rule. A preview answer is not a forecast and not what
+  the model answers after a refresh.
+- **Lineage.** The Lineage stage has one button, **Read lineage**, the view's only button that calls Fabric. It runs
+  the lineage tool with the person's own sign-in: it reads the source's table list and which items in the workspace
+  (APIs for GraphQL, semantic models, views, data agents) build on them, and writes nothing. The answer is kept in the
+  session's memory as names only (no item id) and drawn as a nested list: each item and the tables it builds on, the
+  tables nothing uses, and how many items could not be read. An error is shown as a failed stage with its reason.
+  Every other next step stays in the chat.
+
+With the switch off, `/app`'s dry run sends the same request as before, the workload API ignores a `preview` key as
+before, and `{action: "lineage"}` is the site's 404 like the rest of the route.

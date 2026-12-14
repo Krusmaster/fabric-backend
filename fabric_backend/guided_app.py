@@ -905,7 +905,10 @@ class App:
           state {product?, since?}                 the studio state of what this session holds; {unchanged, state_id}
                                                    when `since` is the state now
           definition {ref, state_id}               the definition text a dry-run card of that state refers to
-        Reads this session's memory only: no count, no Fabric call, no write; the state is stored nowhere."""
+          lineage {product?}                       VL4f: reads lineage (server.lineage, read-only) with the person's
+                                                   own sign-in; {read: true} or the error, then ask for the state
+        state and definition read this session's memory only: no count, no Fabric call, no write. lineage reads the
+        source's table list and the workspace's items, and writes nothing. The state is stored nowhere."""
         from starlette.responses import JSONResponse
         from . import guided_studio as G
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
@@ -932,6 +935,11 @@ class App:
         if product is not None and (not isinstance(product, str) or len(product) > 40):
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         try:
+            if data["action"] == "lineage":
+                tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
+                got = G.read_lineage(tokens, sid, s["who"], product)
+                log("studio_lineage", read=bool(got.get("read")), kind=got.get("kind"))
+                return answer(got)
             st = G.state(sid, s["who"], product)
             if st.get("error"):
                 return answer({k: str(st[k])[:400] for k in ("error", "kind", "hint") if st.get(k)})

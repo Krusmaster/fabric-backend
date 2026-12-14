@@ -88,6 +88,13 @@ async function axe(page, where) {
   await page.locator('.studio-tools button', { hasText: 'Read again' }).click();
   await page.waitForTimeout(300);
   out.liveAfterSame = await page.locator('#studio-live').innerText();
+  // VL4f: Read lineage, in the view: a read with the person's own sign-in, then the map is drawn again
+  await page.locator('#studio-node-lineage').scrollIntoViewIfNeeded();
+  await page.locator('.studio-read').click();
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'studio-node-lineage', null, { timeout: 15000 });
+  out.lineageRead = { focus: await page.evaluate(() => document.activeElement.id),
+                      word: await page.locator('[data-stage="lineage"] .studio-word').innerText() };
+  out.violations.push(...await axe(page, 'live state, lineage read'));
   // each fixture state, drawn by the page's own code, evidence closed then open
   out.fixtures = {};
   for (const [name, st] of Object.entries(FIXTURES)) {

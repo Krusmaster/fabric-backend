@@ -38,6 +38,9 @@
 .studio-reason { color: var(--coral-ink); font-weight: 700 }
 .studio-ev { margin-top: 8px; border-top: 1px dashed var(--line-strong); padding-top: 8px; display: grid; gap: 8px; min-width: 0 }
 .studio-ev h4 { margin: 4px 0 0; font-size: 14px }
+.studio-ev h5 { margin: 4px 0 0; font-size: 13px }
+.studio-path { margin: 0; padding-left: 18px; overflow-wrap: anywhere }
+.studio-next .btn, .studio-read { min-height: 44px }
 .studio-ev p { margin: 0 }
 .studio-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
 .studio-table table { font-size: 13px; width: 100% }

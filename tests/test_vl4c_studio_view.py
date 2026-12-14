@@ -144,6 +144,21 @@ def _fixtures() -> dict:
     odd = json.loads(json.dumps(out["checked_waits"]))
     odd["stages"][0].update(status="mystery_state", word=None, mark="")
     out["unknown"] = odd
+    # VL4f: preview answers in the dry run (numbers only) and lineage read in the view, nested lists
+    from test_vl3_preview_answers import _executor, _shop_db
+    from fabric_backend import preview_answers as pa, semantic_model as sm
+    answer = pa.preview(p, sm.draft(p, {"schema": "shop"})["summary"]["measures"], _executor(_shop_db()))
+    lineage = {"nodes": [{"id": "semantic_model:shop_model", "kind": "semantic_model", "name": "shop_model"},
+                         {"id": "graphql_api:shop_api", "kind": "graphql_api", "name": "shop_api"}],
+               "edges": [{"from": "table:orders", "to": "semantic_model:shop_model", "via": "table", "certain": True},
+                         {"from": "table:customers", "to": "semantic_model:shop_model", "via": "table", "certain": True},
+                         {"from": "table:orders", "to": "graphql_api:shop_api", "via": "type", "certain": False}],
+               "unused_tables": ["reviews"], "skipped": [{"item": "x"}], "summary": "2 objects build on the shop's tables"}
+    out["preview_lineage"] = ss.build(p, rv, validation=v, version=2, app_cards=cards, preview=answer,
+                                      lineage_answer=lineage, lineage_readable=True)
+    out["lineage_unread"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True)
+    out["lineage_error"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True,
+                                    lineage_answer={"error": "You have no access to that workspace.", "kind": "no_access"})
     text = ss.dumps(out["checked_waits"]).replace("addresses", ATTACK.replace('"', '\\"'))
     out["markup"] = json.loads(text)
     return out
@@ -256,6 +271,16 @@ def test_the_same_state_gives_the_same_dom_and_unknown_is_text(run):
     assert all(f["sameDom"] for f in run["fixtures"].values())
     assert run["fixtures"]["unknown"]["words"][0] == "mystery_state"
     assert run["fixtures"]["failed"]["words"][1] == "Failed" and "Why:" in run["fixtures"]["failed"]["text"]
+
+
+def test_preview_answers_and_lineage_are_drawn_as_text_lists(run):
+    f = run["fixtures"]["preview_lineage"]
+    assert "Preview answers" in f["text"] and "Numbers only" in f["text"]
+    assert "shop_model builds on:" in f["text"] and "Used by nothing we can see: reviews." in f["text"]
+    assert f["words"][6] == "Checked" and "Read lineage again" in f["text"]
+    assert run["fixtures"]["lineage_unread"]["words"][6] == "Not started" and "Read lineage" in run["fixtures"]["lineage_unread"]["text"]
+    assert run["fixtures"]["lineage_error"]["words"][6] == "Failed"
+    assert run["lineageRead"]["focus"] == "studio-node-lineage" and run["lineageRead"]["word"] in ("Checked", "Failed")
 
 
 def test_a_name_with_markup_is_text_and_runs_nothing(run):

@@ -114,13 +114,16 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
 
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
-             created: list[dict], only: list[str] | None = None, model: str | None = None, names: dict | None = None) -> dict:
+             created: list[dict], only: list[str] | None = None, model: str | None = None, names: dict | None = None,
+             preview: bool = False) -> dict:
     """The workload's build request (workload_api.build_request: its checks, its shape)."""
     from . import server, workload_api as W
     ws_id = server._workspace_id(c["workspace"], server._headers(None))
     outs = outputs(c["source"], c["schema"], names)
     if model:
         outs = [{**o, "model": model} if o["kind"] == "report" else o for o in outs]
+    if preview and dry_run:                                 # VL4f: the studio view's preview answers (switch on only)
+        outs = [{**o, "preview": True} if o["kind"] == "semantic_model" else o for o in outs]
     body = {"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"], "review": rv,
             "outputs": outs, "dry_run": dry_run, "created": created, "skip_built": not dry_run,
             "update": list(update) or None, "confirm": dict(confirm) or None,
@@ -212,8 +215,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     with server.workload_tokens(tokens):
         kept = flow(tokens, c)
         rv = review(c, kept, (basis or {}).get("previous"))
+        from .guided_studio import on as studio_on
         out = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
-                                        names=(basis or {}).get("names")))
+                                        names=(basis or {}).get("names"), preview=studio_on()))
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     token = token_of(c, kept, target, update, rv, out, basis)
@@ -227,7 +231,8 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
                                                for x in cards if x["action"] in WRITES]}
     st.pop("run", None)
     from .guided_studio import remember_dry
-    remember_dry(sid, cards)                                # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
+    remember_dry(sid, cards, next((((x.get("answer") or {}).get("preview_answers")) for x in out.get("outputs") or []
+                                   if x.get("output") == "semantic_model"), None))   # VL4b/VL4f: only while the view is on
     from .guided_app import log
     log("dry_run", items=len(cards), writes=len(st["dry"]["items"]), cross=place["cross"])
     v = {"stage": "dry_run", "who": "builder", "token": token, "target": place, "items": cards,

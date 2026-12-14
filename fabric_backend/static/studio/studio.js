@@ -217,6 +217,7 @@
           return [c.name, c.type || c.kind, c.badge || c.action, c.words || (c.consent && c.consent.error) || '', cell];
         })));
       add(box, el('p', 'muted tiny', 'A dry run writes nothing. Create writes only the names you confirm, in the chat.'));
+      preview(box, st.preview_answers);
       return box;
     },
     built: function (st) {
@@ -255,8 +256,15 @@
     },
     lineage: function (st) {
       var box = el('div');
+      var lin = st.lineage;
       var items = st.graph.nodes.filter(function (n) { return n.type === 'item'; });
-      if (!items.length) return add(box, el('p', 'muted', 'Lineage has not been read in this session.'));
+      if (lin && lin.status === 'error') return add(box, el('p', 'muted', 'Lineage was not read: ' + (lin.error || 'an error')));
+      if (!items.length) {
+        add(box, el('p', 'muted', lin ? 'Nothing in the workspace builds on these tables yet.' : 'Lineage has not been read in this session.'));
+        if (lin && lin.skipped) add(box, el('p', 'muted tiny', plural(lin.skipped, 'item') + ' could not be read.'));
+        return box;
+      }
+      if (lin && lin.summary) add(box, el('p', null, lin.summary));
       var ul = el('ul', 'studio-list');
       items.forEach(function (n) {
         var li = add(el('li'), el('span', null, (n.name || n.id) + ' builds on:'));
@@ -266,9 +274,82 @@
         li.appendChild(inner);
         ul.appendChild(li);
       });
-      return add(box, ul);
+      add(box, ul);
+      if (lin && lin.unused_tables && lin.unused_tables.length) {
+        add(box, el('p', 'muted tiny', 'Used by nothing we can see: ' + lin.unused_tables.join(', ') + '.'));
+      }
+      if (lin && lin.skipped) add(box, el('p', 'muted tiny', plural(lin.skipped, 'item') + ' could not be read.'));
+      add(box, el('p', 'muted tiny', 'Read by the lineage tool with your own sign-in. It reads table and item names and writes nothing.'));
+      return box;
     }
   };
+
+  // ---- VL3's preview answers in the dry run: numbers only, never a group's label
+  function preview(box, pa) {
+    add(box, el('h4', null, 'Preview answers'));
+    if (!pa || pa.status !== 'given') {
+      return add(box, el('p', 'muted', 'No preview answers in this session. They come with the dry run of a semantic model.'));
+    }
+    if (pa.said) add(box, el('p', 'muted tiny', pa.said));
+    if (pa.items.length) {
+      add(box, table('What each measure would answer on the rows now (' + pa.items.length + ')',
+        ['Measure', 'Rows', 'Answer', 'Path', 'Fan-out'],
+        pa.items.map(function (x) {
+          var path = el('div');
+          if (x.path.length) {
+            var ol = el('ol', 'studio-path');
+            x.path.forEach(function (p) { add(ol, el('li', null, p.from + ' to ' + p.to + ' (' + p.rule + (p.rule_words ? ': ' + p.rule_words : '') + ')')); });
+            path.appendChild(ol);
+          } else {
+            path.textContent = 'one table';
+          }
+          var fo = el('div', null, x.fan_out.verdict || '');
+          if (x.fan_out.trap) add(fo, el('p', 'tiny', x.fan_out.trap));
+          var value = x.value === null || x.value === undefined ? (x.said || 'not shown') : String(x.value);
+          return [x.measure + (x.table ? ' (' + x.table + ')' : ''), x.rows === null || x.rows === undefined ? '' : String(x.rows), value, path, fo];
+        })));
+    }
+    if (pa.not_previewed && pa.not_previewed.length) {
+      var np = el('ul');
+      pa.not_previewed.forEach(function (x) { add(np, el('li', null, x.measure + ': ' + x.why)); });
+      add(box, el('h5', null, 'Not previewed (' + pa.not_previewed.length + ')'), np);
+    }
+    if (pa.excluded_columns && pa.excluded_columns.length) {
+      var ex = el('ul');
+      pa.excluded_columns.forEach(function (x) { add(ex, el('li', null, x.column + ': ' + (x.rule || '') + (x.why ? ', ' + x.why : ''))); });
+      add(box, el('h5', null, 'Left out by strict mode (' + pa.excluded_columns.length + ')'), ex);
+    }
+    if (pa.rules && pa.rules.length) {
+      var d = el('details');
+      add(d, el('summary', null, 'Strict mode rules'));
+      var ru = el('ul');
+      pa.rules.forEach(function (r) { add(ru, el('li', null, r)); });
+      add(box, add(d, ru));
+    }
+    add(box, el('p', 'muted tiny', 'Numbers only: the view never shows a group\'s label.'));
+    return box;
+  }
+
+  // ---- VL4f: lineage is read in the view itself (read-only); every other next step stays in the chat (VL4d)
+  function readLineage(b) {
+    b.disabled = true;
+    live.textContent = 'Reading lineage.';
+    return post({ action: 'lineage' }).then(function (j) {
+      b.disabled = false;
+      return read().then(function () {
+        var node = document.getElementById('studio-node-lineage');
+        if (node) node.focus();               // the map was drawn again: keep the place on its stage
+        if (j.error) {
+          note.textContent = 'Lineage could not be read: ' + j.error;
+          note.hidden = false;
+        }
+      });
+    }, function () {
+      b.disabled = false;
+      note.textContent = 'Lineage could not be read.';
+      note.hidden = false;
+    });
+  }
 
   // ---- one stage: its heading button (the node), its state in words, its reason, its next step in words, its evidence
   function stage(st, s) {
@@ -292,7 +373,12 @@
     h.appendChild(b);
     li.appendChild(h);
     if (s.reason) add(li, el('p', 'studio-reason', 'Why: ' + s.reason));
-    if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
+    if (s.next && s.next.action === 'read_lineage') {
+      var rb = el('button', 'btn ghost small studio-read', s.next.label);
+      rb.type = 'button';
+      rb.addEventListener('click', function () { readLineage(rb); });
+      add(li, add(el('p', 'studio-next'), rb, el('span', 'muted tiny', ' Reads table and item names with your sign-in; writes nothing.')));
+    } else if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
     else if (s.why) add(li, el('p', 'studio-next muted', s.why));
     var ev = el('div', 'studio-ev');
     ev.id = evId;
