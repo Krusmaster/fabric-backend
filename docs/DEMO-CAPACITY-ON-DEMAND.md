@@ -115,8 +115,9 @@ The app also needs `KRUSGRAPH_REGISTRATION_STORE` (Table Storage) and `AZURE_CLI
 which it has when client registration is on. `deploy/krusgraph.sh` carries the demo settings over in a full run, like
 the other hand-set values (`OPERATOR_VALUES`); `demo_capacity_id` and the others can also go in `deploy/krusgraph.json`.
 
-`KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` is not in `OPERATOR_VALUES` yet (this round does not change `deploy/`): the
-maintainer adds it as an app setting by hand, and sets it again after a full deploy run until `deploy/` carries it:
+`KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID` is in `OPERATOR_VALUES` too (AUTO4), as `demo_capacity_fabric_id`: the
+maintainer adds it as an app setting by hand once, and a full deploy run carries it over like the other demo settings
+(or put `demo_capacity_fabric_id` in `deploy/krusgraph.json`):
 
 ```bash
 # The demo capacity's Fabric id: its `id` in the list, matched by displayName (your own sign-in; nothing is changed).
