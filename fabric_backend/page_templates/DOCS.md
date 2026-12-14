@@ -2733,6 +2733,24 @@ A review is worth keeping when the next report or app builds on the same tables.
   leave it out of what you build. A large schema may not fit one answer; `tables` limits the file to an area. The
   first answer ran live on 27 October 2026; reading a file back is unit-tested and has not run against a live workspace.
 
+#### The studio state (experimental)
+
+One versioned JSON per data product that gathers what the steps above already produced, for a page or a card to draw:
+`fabric_backend.studio_state.build(plan, review, validation=..., dry_runs=..., requirements=...)`. It is a library
+function only; no tool and no tool option returns it yet. It runs no query and changes nothing in Fabric.
+
+- **What it holds:** `graph` (tables with their key, relationships with the rule that made each, its certainty, review
+  and check status; nodes and edges in the `krusgraph-graph` format, version 1), `checks` (the review's one count of
+  keys and links), `decisions` (the links that wait for a person, why, and the counted evidence; the plan's own
+  questions; the decisions already made), `measures` (the semantic model draft's suggested measures with their reasons,
+  and a matched requirements list when given), `dry_runs` (one card per creating tool's dry-run answer; without one,
+  the offline drafts marked `draft`), `preview_answers` (an empty slot for now) and `log` (the check time, the change
+  list and entries you pass).
+- **Versioned:** `format` `krusgraph-studio-state`, `version` 1, and a `state_id` digest of everything but the log. The
+  same inputs give the same bytes.
+- **Limits:** experimental, tested on synthetic data only (the shop, the SAP demo and the mill samples). Names, types,
+  rules, decisions and counts only, no row values.
+
 ### Fix data issues
 
 `validate_plan` with `fixes=true` proposes one fix per finding of the check. It proposes only: nothing is applied,
