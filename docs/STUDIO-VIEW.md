@@ -81,8 +81,7 @@ chat stays the default view; the map is a second view of the same session, besid
 - **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
   before, with one sentence saying so.
 
-Not in this round: the next-step buttons, the API for GraphQL and the ontology in `/app`'s build, and a requirements
-list (planned, no date).
+Not in this round: the next-step buttons and a requirements list (planned, no date).
 
 ## Preview answers and lineage in the view (built, experimental, off by default)
 
@@ -104,3 +103,24 @@ Round VL4f, 14 December 2026. Both are read-only and come only while `KRUSGRAPH_
 
 With the switch off, `/app`'s dry run sends the same request as before, the workload API ignores a `preview` key as
 before, and `{action: "lineage"}` is the site's 404 like the rest of the route.
+
+## The API for GraphQL and the ontology in `/app`'s build (built, experimental, off by default)
+
+Round VL4e, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on, `/app`'s build offers two more items after the six it
+builds today: an **API for GraphQL** (`<source>_api`, made by `create_backend`) and an **ontology**
+(`<source>_ontology`, made by `create_ontology`), through the Fabric workload's build, which already knows both. Nothing
+else changes:
+
+- **Dry run first.** Both show in the dry run with their definition (the API's schema summary, the ontology's parts),
+  and the dry run writes nothing.
+- **The person approves.** Create's confirm dialog lists every item by name, the two new ones included; the confirm is
+  every name the dry run would write, or nothing. Each item is then one background operation, as for the six.
+- **Steps, not done.** The API's two manual steps in the Fabric portal (Introspection, if an app reads the schema; who
+  may run queries) are shown as steps after Create.
+- **Permissions.** The ontology needs Item.ReadWrite.All. Without it the dry run says so as kind `consent`, and Create
+  writes nothing for it.
+- **Read back.** verify_build reads both back. An ontology whose graph is not built yet is said as differing, with
+  "Build the ontology's graph" as its fix.
+
+With the switch off, `/app` offers the same six items as before and no request reaches an API for GraphQL or an
+ontology.
