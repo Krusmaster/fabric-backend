@@ -102,7 +102,7 @@ def test_the_button_pair_appears_at_most_twice_hero_and_final(client):
 
 def test_the_sections_keep_the_founders_order(client):
     main = _main(client.get("/").text)
-    marks = ['class="hero"', 'id="film"', '<figure class="session"', 'class="wrap before-after"', 'id="offering"', 'id="paths"',
+    marks = ['class="hero"', 'id="film"', 'id="demo-film"', 'class="wrap before-after"', 'id="offering"', 'id="paths"',
              'id="how"', 'id="developer"', 'id="faq"', "Try it on a schema you know."]
     at = [main.index(m) for m in marks]
     assert at == sorted(at)

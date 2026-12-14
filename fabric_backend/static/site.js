@@ -1,4 +1,5 @@
-/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources. */
+/* Krusgraph site behaviours: navigation, the graph renderer and per-page wiring. No external resources (YT1: the home
+   page's YouTube player is inserted only when the visitor presses play). */
 (function () {
   'use strict';
   var M = window.Mascots;
@@ -672,6 +673,28 @@
       if (e.key !== 'Escape') return;
       box.classList.remove('show-links');
       if (box.querySelector('.session-links').contains(document.activeElement)) box.querySelector('.session-pause').focus();
+    });
+  });
+
+  // YT1: the home page's demo film on YouTube. The page has a local poster that links to youtube.com; only a click (a
+  // plain one: a modified click opens the link as usual) puts the youtube-nocookie.com player in its place, so nothing
+  // loads from YouTube before the visitor presses play. The home page's frame-src allows that host and no other.
+  document.querySelectorAll('.demo-yt[data-yt-id]').forEach(function (box) {
+    var id = box.getAttribute('data-yt-id'), link = box.querySelector('.demo-yt-facade');
+    if (!link || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+    link.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1';
+      f.title = box.getAttribute('data-yt-title') || 'Demo film';
+      f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.className = 'demo-yt-player';
+      link.replaceWith(f);
+      f.focus();
     });
   });
 

@@ -17,7 +17,7 @@ CSS = (ROOT / "fabric_backend" / "static" / "site.css").read_text(encoding="utf-
 
 
 def _box(client) -> str:
-    html = client.get("/").text
+    html = client.get("/docs/get-started/what-you-can-ask").text          # YT1: the replay's page since it left the home page
     return re.search(r'<figure class="session".*?</figure>', html, re.S).group(0)
 
 

@@ -7141,6 +7141,8 @@ def build_app(host: str = "0.0.0.0"):
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
     }
 
+    HOME_FRAME_SRC = "frame-src https://www.youtube-nocookie.com"        # YT1: the home page only (home_headers)
+
     import gzip as _gzip
 
     def compressed(request, body: bytes, media_type: str, headers: dict, status: int = 200) -> Response:
@@ -7164,12 +7166,14 @@ def build_app(host: str = "0.0.0.0"):
 
     # n49: the start page fetches /check's engine ahead of a visit (site.js); n92: and the demo plan, once the chat demo
     # is opened (chat-demo.js). Its connect-src names those three sources on this host and nothing else; the rest of the
-    # policy is the other pages'
+    # policy is the other pages'. YT1: and frame-src names the one host of the demo film's player, which site.js puts on
+    # the page only when the visitor presses play (pages.demo_film_html); no other page's policy names that host.
     def home_headers(request) -> dict:
         host = request.headers.get("host", "").strip()
         own = (f"{host}/static/pyodide/ {host}/check/engine.zip {host}/demo/plan.json"
                if host and all(c.isalnum() or c in ".-:[]" for c in host) else "'none'")
-        return {**PAGE_HEADERS, "Content-Security-Policy": PAGE_HEADERS["Content-Security-Policy"].replace("connect-src 'self'", "connect-src " + own)}
+        csp = PAGE_HEADERS["Content-Security-Policy"].replace("connect-src 'self'", "connect-src " + own + "; " + HOME_FRAME_SRC)
+        return {**PAGE_HEADERS, "Content-Security-Policy": csp}
 
     def page_route(path: str, fn):
         async def handler(request):

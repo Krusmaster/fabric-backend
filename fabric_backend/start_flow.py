@@ -23,9 +23,9 @@ moves to _2), and Done lists what was made. No row values: the steps return coun
 A user without Fabric data gets the same path on the synthetic shop (`sample=true`, demo.py: the engine's own output on
 fabric_backend/seed.py's shop), which reads and creates nothing in Fabric.
 
-Wording: the home page's replay of Krusgraph's answers (page_templates/home.html, "A replay of Krusgraph's answers") and
-the chat demo (static/chat-demo.js) say each step as a short question and a short answer with counts and the tool's
-name; the steps below say theirs the same way.
+Wording: the replay of Krusgraph's answers on the docs page "What you can ask" (page_templates/session_replay.html, "A
+replay of Krusgraph's answers"; on the home page until YT1) and the chat demo (static/chat-demo.js) say each step as a
+short question and a short answer with counts and the tool's name; the steps below say theirs the same way.
 
 Sources for the prompt (read 11 November 2026): the MCP specification, server/prompts ("Prompts are designed to be
 user-controlled ... For example, as slash commands"; prompts/list gives name, title, description, arguments;

@@ -56,10 +56,11 @@ def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
             'behind every link.</p>') in hero
     ctas = re.search(r'<div class="ctas hero-ctas" id="connect">(.*?)</div>', hero, re.S).group(1)
     assert _buttons(ctas) == [("/check", CHECK), ("/start", CONNECT)] and "<details" not in ctas and "▾" not in hero
-    # n196: the small before and after left the home page; the film is directly under the buttons, then the replay
+    # n196: the small before and after left the home page; the film is directly under the buttons, then (YT1) the
+    # YouTube film where the replay was; the replay is on the docs page "What you can ask"
     assert 'class="ba-mini"' not in html
-    assert hero.index("hero-ctas") < hero.index('id="film"') < hero.index('<figure class="session"')
-    assert html.count('<figure class="session"') == 1 and 'class="wrap replay"' not in html
+    assert hero.index("hero-ctas") < hero.index('id="film"') < hero.index('id="demo-film"')
+    assert '<figure class="session"' not in html and 'class="wrap replay"' not in html
 
 
 def test_one_guided_demo_button_after_the_total_that_doubles(client):

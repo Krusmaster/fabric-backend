@@ -1,4 +1,4 @@
-// n154: the replay back in the home page's hero (n165: turn 1 plays from 0 s, with four dots for where it is), and the chat's button on
+// n154: the replay back in the home page's hero (YT1: now on the docs page "What you can ask") (n165: turn 1 plays from 0 s, with four dots for where it is), and the chat's button on
 // every page without covering the sticky header or /check's drop area; on /check the chat opens on the plan in the page.
 // Usage: node tests/n154_browser.js <base url> [chromium path]. Prints one JSON object the Python test asserts on.
 const { chromium } = require('playwright');
@@ -24,9 +24,18 @@ async function wins(page, n) {
     page.on('pageerror', (e) => out.errors.push(`${width}: ${e.message}`));
     const requests = [];
     page.on('request', (r) => requests.push(new URL(r.url()).pathname));
-    // n165: the hero, sampled 0.5 s and 2.5 s after the page's load event: turn 1 plays from 0 s, so its question is typing
-    // at 0.5 s and its answer is in by 2.5 s. `at` is the time since load (performance.now() counts from navigation start)
+    // YT1: the home page's hero: the buttons, the connector address, the film and the YouTube film where the replay was
     await page.goto(base + '/', { waitUntil: 'load' });
+    out['home' + width] = await page.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().toJSON() : null; };
+      return { ctas: r('.hero-ctas'), address: document.querySelector('#connect-address') ? r('#connect-address') : r('.hero-ctas'),
+               film: r('#film'), demoFilm: r('.hero #demo-film'), replayOnHome: !!document.querySelector('figure.session'),
+               iframes: document.querySelectorAll('iframe').length };
+    });
+    // n165: the replay (YT1: on the docs page "What you can ask"), sampled 0.5 s and 2.5 s after the page's load event:
+    // turn 1 plays from 0 s, so its question is typing at 0.5 s and its answer is in by 2.5 s. `at` is the time since
+    // load (performance.now() counts from navigation start)
+    await page.goto(base + '/docs/get-started/what-you-can-ask', { waitUntil: 'load' });
     const loaded = await page.evaluate(() => performance.getEntriesByType('navigation')[0].loadEventEnd);
     const until = async (ms) => { const now = await page.evaluate(() => performance.now()); if (now < loaded + ms) await page.waitForTimeout(loaded + ms - now); };
     const sample = () => page.evaluate(() => {
@@ -39,10 +48,10 @@ async function wins(page, n) {
       // the question is on screen: its turn and its text are opaque, and the typing clip (none on a phone) shows some of it
       const questionShown = op(turn) > 0.5 && op(text) > 0.5 && (!right || parseFloat(right[1]) < 95);
       const dots = [...document.querySelectorAll('.session-dots span')].map((d) => getComputedStyle(d).backgroundColor !== 'rgba(0, 0, 0, 0)');
-      return { at: Math.round(performance.now() - performance.getEntriesByType('navigation')[0].loadEventEnd), clip, questionShown, ctas: r('.hero-ctas'), address: document.querySelector('#connect-address') ? r('#connect-address') : r('.hero-ctas'), session: r('figure.session'), head: r('.session-head'),
+      return { at: Math.round(performance.now() - performance.getEntriesByType('navigation')[0].loadEventEnd), clip, questionShown, session: r('figure.session'), head: r('.session-head'),
                sent: sent.getBoundingClientRect().toJSON(), sentOpacity: op(sent), answerOpacity: op(turn.querySelector('.session-answer')),
-               turnsShown: shown, dots, film: r('#film'), h1: r('h1'),   // n196: the film between the buttons and the replay
-               caption: document.querySelector('#session-cap').textContent.trim().slice(0, 40), inHero: !!document.querySelector('.hero figure.session') };
+               turnsShown: shown, dots, h1: r('h1'),
+               caption: document.querySelector('#session-cap').textContent.trim().slice(0, 40), inDocs: !!document.querySelector('article.docs figure.session') };
     });
     await until(500);
     out['hero' + width] = await sample();

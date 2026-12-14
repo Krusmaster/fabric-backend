@@ -61,7 +61,7 @@ def test_the_film_is_directly_under_the_headline_and_buttons(client):
     buttons, address = between.split('<div class="hero-connect" id="connect-address">', 1)
     assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", buttons)) == 'class="ctashero-ctas"id="connect"></div>'
     assert 'data-copy="#connect-url"' in address and "<video" not in address and "<img" not in address
-    assert hero.index('id="film"') < hero.index('<figure class="session"')                                            # the replay follows
+    assert hero.index('id="film"') < hero.index('id="demo-film"')                                    # YT1: the YouTube film follows, where the replay was
     # the headline, the sentence and the buttons from n188/n194, unchanged
     assert "<h1>Why is your total twice what finance says?</h1>" in hero
     assert "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link." in hero
@@ -259,19 +259,20 @@ def test_browser_film_in_the_first_viewport_under_the_buttons(browser):
     assert browser["sizes"]["light 1440"]["theme"] != browser["sizes"]["dark 1440"]["theme"]
 
 
-def test_browser_the_film_is_as_wide_as_the_replay_card(browser):
-    # n203: the film's frame and the replay card under it share one width and the same left and right edges, at every size
+def test_browser_the_film_is_as_wide_as_the_card_under_it(browser):
+    # n203: the film's frame and the card under it share one width and the same left and right edges, at every size
+    # (YT1: the YouTube film's card, in the replay's former place)
     for key, s in browser["sizes"].items():
         assert abs(s["frameWidth"] - s["cardWidth"]) <= 2, (key, s["frameWidth"], s["cardWidth"])
         assert abs(s["frameLeft"] - s["cardLeft"]) <= 2 and abs(s["frameRight"] - s["cardRight"]) <= 2, key
-        assert s["cardAfterFilm"], key                                                    # the order: film, then the replay
+        assert s["cardAfterFilm"], key                                                    # the order: film, then the YouTube film
     for scheme in ("light", "dark"):
         assert browser["sizes"][f"{scheme} 1440"]["cardWidth"] > 1000, scheme             # the card grows with the film
         assert browser["sizes"][f"{scheme} 375"]["cardWidth"] >= 330, scheme
 
 
 def test_browser_the_replay_card_has_no_blank_band_and_does_not_jump(browser):
-    # n203: no fixed floor under the thread; the card keeps the longest turn's height through all four turns; and while a
+    # n203 (YT1: on the docs page "What you can ask"): no fixed floor under the thread; the card keeps the longest turn's height through all four turns; and while a
     # question is typed the previous question and answer stay above the field, so the room the card reserves is not an
     # empty band (before n203 it was empty for the whole typing: 317 px on a phone, 187 px on a desktop)
     for key, s in browser["sizes"].items():
@@ -285,7 +286,7 @@ def test_browser_the_replay_card_has_no_blank_band_and_does_not_jump(browser):
 
 def test_the_previous_answer_stays_while_the_next_question_is_typed():
     css = (ROOT / "fabric_backend/static/site.css").read_text()
-    assert "@media (prefers-reduced-motion:no-preference){.hero .session-turn{animation-name:session-turn-held}}" in css
+    assert "@media (prefers-reduced-motion:no-preference){.session-turn{animation-name:session-turn-held}}" in css   # YT1: not only in .hero
     held = re.search(r"@keyframes session-turn-held\{(.*?\})\}", css).group(1)
     # shown from 1.5 %, on top during its own turn, kept under the next turn until that question is sent (5.25 % of the
     # next turn = 30.25 %), then gone; the 24 s cycle and the 6 s delays are n165's

@@ -1,8 +1,9 @@
 // n196: the film directly under the home page's headline and buttons. At 375, 768, 1280 and 1440 px, light and dark:
 // where the headline, the buttons and the film sit in the first viewport, whether it plays, and no horizontal scroll.
 // Then reduced motion: the poster stays and nothing plays; the Pause/Play button works by keyboard.
-// n203: the film's frame against the replay card under it (width and edges), and the card's height and the empty room
-// above its field through the four turns (sampled while each question is typed and after its answer).
+// n203: the film's frame against the card under it (width and edges; YT1: the YouTube film's card, where the replay was),
+// and the replay card's height and the empty room above its field through the four turns (sampled while each question
+// is typed and after its answer; YT1: on the docs page "What you can ask").
 // Usage: node tests/n196_browser.js <base url>
 const { chromium } = require('playwright');
 const base = process.argv[2];
@@ -14,7 +15,7 @@ const SIZES = [[375, 812], [768, 1024], [1280, 720], [1440, 900]];
     const q = (s) => document.querySelector(s), box = (s) => q(s).getBoundingClientRect();
     const v = q('#film video'), h1 = box('h1'), ctas = box('.hero-ctas'), f = v.getBoundingClientRect();
     const addr = q('#connect-address') ? box('#connect-address') : ctas;     // W6: the connector address sits under the buttons
-    const b = q('.film-toggle'), fr = box('#film .film-frame'), card = box('.hero .session');
+    const b = q('.film-toggle'), fr = box('#film .film-frame'), card = box('.hero .demo-yt-facade');
     const inView = (r) => r.top >= 0 && r.bottom <= innerHeight;
     return { vh: innerHeight, h1InView: inView(h1), ctasInView: inView(ctas), addressInView: inView(addr), ctasBottom: ctas.bottom, filmTop: f.top, filmHeight: f.height,
              filmWidth: f.width, filmCentre: Math.abs((f.left + f.right) / 2 - innerWidth / 2),
@@ -32,7 +33,7 @@ const SIZES = [[375, 812], [768, 1024], [1280, 720], [1440, 900]];
   // the replay card through one 24 s cycle, paused at chosen moments: its height, and the empty room between the card's
   // heading and the field (what the visitor sees while a question is typed) against the longest turn's thread
   const replay = async (page) => page.evaluate(async () => {
-    const card = document.querySelector('.hero .session'), turns = [...card.querySelectorAll('.session-turn')];
+    const card = document.querySelector('article.docs figure.session'), turns = [...card.querySelectorAll('.session-turn')];
     const anims = () => card.getAnimations({ subtree: true });
     const at = (ms) => { for (const a of anims()) { a.pause(); a.currentTime = ms; } };
     const head = card.querySelector('.session-head').getBoundingClientRect();
@@ -65,6 +66,7 @@ const SIZES = [[375, 812], [768, 1024], [1280, 720], [1440, 900]];
       await page.goto(base + '/', { waitUntil: 'load' });
       await page.waitForFunction(() => { const v = document.querySelector('#film video'); return v && !v.paused; }, null, { timeout: 8000 }).catch(() => {});
       out.sizes[`${scheme} ${width}`] = await page.evaluate(measure);
+      await page.goto(base + '/docs/get-started/what-you-can-ask', { waitUntil: 'load' });
       out.sizes[`${scheme} ${width}`].replay = await replay(page);
       await ctx.close();
     }

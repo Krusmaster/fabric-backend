@@ -217,6 +217,8 @@ Microsoft Copilot or GitHub Copilot, Microsoft's or GitHub's; from VS Code or an
 provider's. Which client you connect is your own or your organisation's choice, and the provider you choose receives
 the answers under its terms with you, not ours. The website loads no third-party
 resources: fonts, scripts and images are served from {{DOMAIN}}, and there is no third-party analytics or tracking.
+The one exception is the demo film on the home page: it is hosted on YouTube, and your browser loads YouTube's player
+(from youtube-nocookie.com) only when you press play, after which YouTube's own terms and privacy policy apply to it.
 The service counts only what *Usage statistics* above lists: the tool-call records, the page-view records of four pages and
 the two /check events, written by the service itself to its own console{{#IF LOGS_KEPT_DAYS}} and its own Log Analytics workspace{{/IF}}.
 
@@ -286,4 +288,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-12-09 (the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-14 (the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
