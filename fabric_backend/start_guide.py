@@ -17,6 +17,8 @@ import html
 import json
 from dataclasses import dataclass
 
+from .errors import WORKSPACE_TYPE_PATH
+
 IMG_DIR = "/static/start/"
 
 
@@ -379,8 +381,9 @@ def troubles() -> list[tuple[str, str, str]]:
          "Check that you signed in with your work account, then ask the workspace owner for a role on the workspace. "
          "<strong>Viewer</strong> is enough to read and plan; <strong>Contributor</strong> is needed to create."),
         ("capacity", "The tool answers <code>capacity</code>: the workspace has no active Fabric capacity.",
-         "In Fabric, open <strong>Workspace settings → License info</strong> and assign a capacity or resume the paused one. "
-         "A trial capacity is enough."),
+         f"In Fabric, open <strong>{WORKSPACE_TYPE_PATH}</strong> and assign the workspace to an active capacity, or "
+         "have the capacity's administrator resume the paused one (Azure portal → Microsoft Fabric → the capacity → "
+         "Resume). A trial capacity is enough."),
         ("network", "The browser says the approval or sign-in page “uses an unsupported protocol”.",
          f"A web filter on the company network stops it. Sign in from another network, or ask IT to allow {_e(dom)}."),
     ]

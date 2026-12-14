@@ -87,7 +87,7 @@ def _key_test(dbt, source_name: str, table: str, cols: list[str], rule: str, cou
 
 
 def _orphan_test(dbt, source_name: str, r, counted: str) -> str:
-    blank = r.rule == "SAP pack"
+    blank = r.rule in ("SAP pack", "SAP DDIC")          # SR2: the dictionary's links read the blank as SAP does
     has = [f"c.{dbt._sq(a)} is not null" for a in r.source_cols]
     if blank:                       # as validate_plan counts it: SAP writes "no value" as a blank, not NULL
         has += [f"ltrim(rtrim(c.{dbt._sq(a)})) <> ''" for a in r.source_cols if a.upper() not in _CLIENT]

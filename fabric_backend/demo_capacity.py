@@ -15,6 +15,8 @@ Off unless the operator sets it (app settings on the container app; no id is in 
     KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS     how long a reading call waits for the capacity to become Active after a
                                              wake (default 20, 0 to 30), inside the call's own time budget (budget.py)
     KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL an ISO time (2026-12-03T18:00:00+01:00): never suspended before it
+    KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID        optional (AUTO3): the same capacity's Fabric id, the GUID that
+                                             GET /v1/capacities returns as `id`; see step 3 below
 
 With KRUSGRAPH_DEMO_CAPACITY_ID unset, nothing here runs and every tool behaves as before.
 
@@ -35,6 +37,9 @@ What happens on a call (server._instrumented → around()):
    after Azure says Active). AUTO2: a capacity answer while the capacity is Active and was not just woken means the
    demo workspace is on another capacity: the answer says so first, and one log line
    (demo_capacity.workspace_on_other_capacity) names the workspace as configured and the capacity id Fabric quoted.
+   AUTO3: with KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID set, a capacity answer in which Fabric names a capacity by a GUID
+   other than that one says the same at once, before any state is read: no wait for the WARMING minutes after a
+   wake, and the demo capacity is not woken for it. Fabric naming that very GUID, or no GUID, goes on as above.
 4. Anything that goes wrong here (no identity, no role, Azure unreachable) is logged and the call runs as it would
    without this module: the feature never makes a call fail that would have worked.
 
@@ -66,12 +71,17 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from .errors import WORKSPACE_TYPE_PATH, _GUID
+
 ENV_ID = "KRUSGRAPH_DEMO_CAPACITY_ID"
 ENV_WORKSPACES = "KRUSGRAPH_DEMO_CAPACITY_WORKSPACES"
 ENV_IDLE = "KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES"
 ENV_WAIT = "KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS"
 ENV_KEEP = "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL"
 SETTINGS = (ENV_ID, ENV_WORKSPACES, ENV_IDLE, ENV_WAIT, ENV_KEEP)
+# AUTO3: optional and read only here, so it is not in SETTINGS (deploy/azure_containerapp.py's OPERATOR_VALUES carries
+# those across a full deploy run; this one is set by hand on the app, docs/DEMO-CAPACITY-ON-DEMAND.md).
+ENV_FABRIC_ID = "KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID"
 
 ARM = "https://management.azure.com"
 ARM_RESOURCE = "https://management.azure.com/"
@@ -103,9 +113,11 @@ HINT = ("The demo workspace's Fabric capacity sleeps when nobody uses it and was
 
 
 class Config:
-    def __init__(self, capacity_id: str, workspaces: frozenset, idle_minutes: int, wait_seconds: float, keep_until):
+    def __init__(self, capacity_id: str, workspaces: frozenset, idle_minutes: int, wait_seconds: float, keep_until,
+                 fabric_id: str = ""):
         self.capacity_id, self.workspaces = capacity_id, workspaces
         self.idle_minutes, self.wait_seconds, self.keep_until = idle_minutes, wait_seconds, keep_until
+        self.fabric_id = fabric_id                          # "" unless KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID is a GUID
 
 
 def _log(event: str, **fields) -> None:
@@ -143,7 +155,29 @@ def config() -> Config | None:
         return None
     names = frozenset(w.strip().lower() for w in os.environ.get(ENV_WORKSPACES, "").split(",") if w.strip())
     return Config(raw, names, _number(ENV_IDLE, IDLE_MINUTES, MIN_IDLE_MINUTES, 24 * 60, int),
-                  _number(ENV_WAIT, WAIT_SECONDS, 0, MAX_WAIT_SECONDS), keep_awake_until())
+                  _number(ENV_WAIT, WAIT_SECONDS, 0, MAX_WAIT_SECONDS), keep_awake_until(), fabric_id())
+
+
+def fabric_id(raw: str | None = None) -> str:
+    """AUTO3: the demo capacity's Fabric id (lower case), or "" when unset or not a GUID (logged, then ignored)."""
+    raw = (os.environ.get(ENV_FABRIC_ID, "") if raw is None else raw).strip()
+    if not raw:
+        return ""
+    if not _GUID.fullmatch(raw):
+        _log("bad_setting", setting=ENV_FABRIC_ID, note="not the capacity's GUID from GET /v1/capacities")
+        return ""
+    return raw.lower()
+
+
+# Fabric names a capacity by its GUID right after the word ("Capacity <id> is not active"); a GUID elsewhere in the
+# answer (a workspace or an item) is never taken for one.
+_NAMED_CAPACITY = re.compile(r"capacity(?:\s*id)?\W{0,3}(" + _GUID.pattern + r")", re.I)
+
+
+def named_capacity(error: str) -> str:
+    """The capacity GUID Fabric's error names (lower case), or ""."""
+    m = _NAMED_CAPACITY.search(error or "")
+    return m.group(1).lower() if m else ""
 
 
 # ------------------------------------------------------------------ Azure Resource Manager -----------------------
@@ -370,23 +404,30 @@ def before(cfg: Config, tool: str, creating: bool, sleep=time.sleep) -> dict | N
 OTHER_CAPACITY = ("This demo workspace is not on the demo capacity: the configured demo capacity is Active, yet Fabric says "
                   "the workspace's own capacity is not active. The workspace was moved to (or created on) another "
                   "capacity, which is paused or has none. ")
-OTHER_CAPACITY_HINT = ("Assign the demo workspace to the demo capacity again (Workspace settings → Workspace type → Edit, "
+OTHER_CAPACITY_BY_ID = ("This demo workspace is not on the demo capacity: Fabric names capacity {quoted}, which is not "
+                        "the configured demo capacity. The workspace was moved to (or created on) another capacity, which "
+                        "is not active. ")
+OTHER_CAPACITY_HINT = (f"Assign the demo workspace to the demo capacity again ({WORKSPACE_TYPE_PATH}, "
                        "or the call in fixes), or resume the capacity it is on now. Waking the demo capacity does not "
                        "help here; nothing was read or changed.")
 
 
-def other_capacity(data: dict, workspace=None, tool: str = "") -> dict:
+def other_capacity(data: dict, workspace=None, tool: str = "", by_id: str = "") -> dict:
     """AUTO2: a capacity answer for a demo workspace while the demo capacity is Active: the workspace is on another
     capacity. Said first in the answer, and in one log line with the workspace as configured and the capacity id Fabric
-    quoted (if it quoted one), so the operator sees it without opening Fabric."""
-    from .errors import _GUID
+    quoted (if it quoted one), so the operator sees it without opening Fabric. AUTO3: `by_id` is the GUID Fabric named
+    when it differs from KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID; the demo capacity's state was then not read."""
     quoted = _GUID.findall(str(data.get("error") or ""))
-    _log("workspace_on_other_capacity", tool=tool, workspace=str(workspace or ""), demo_capacity_state="Active",
-         fabric_capacity=quoted[0] if quoted else "", capacity_case=str(data.get("capacity_case") or ""))
+    state_ = "not read" if by_id else "Active"
+    _log("workspace_on_other_capacity", tool=tool, workspace=str(workspace or ""), demo_capacity_state=state_,
+         fabric_capacity=by_id or (quoted[0] if quoted else ""), capacity_case=str(data.get("capacity_case") or ""),
+         by="fabric_id" if by_id else "state")
     out = dict(data)
-    out["error"] = OTHER_CAPACITY + str(data.get("error") or "")
+    out["error"] = (OTHER_CAPACITY_BY_ID.format(quoted=by_id) if by_id else OTHER_CAPACITY) + str(data.get("error") or "")
     out["hint"] = OTHER_CAPACITY_HINT
-    out["demo_capacity"] = {"state": "Active", "workspace_on_other_capacity": True}
+    out["demo_capacity"] = {"state": state_, "workspace_on_other_capacity": True}
+    if by_id:
+        out["demo_capacity"]["by"] = "capacity id"
     return out
 
 
@@ -411,6 +452,10 @@ def after(cfg: Config, text, workspace=None, tool: str = "") -> str:
         return text
     if kind not in ("capacity", "timeout"):
         return text
+    if kind == "capacity" and cfg.fabric_id:                # AUTO3: Fabric named another capacity: said at once
+        named = named_capacity(str(data.get("error") or ""))
+        if named and named != cfg.fabric_id:
+            return json.dumps(other_capacity(data, workspace, tool, by_id=named), indent=2)
     s = state(cfg, fresh=True)
     if s in ASLEEP:
         wake(cfg)
