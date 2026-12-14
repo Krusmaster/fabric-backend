@@ -257,6 +257,7 @@ def run(request, served):
 def test_the_map_opens_by_keyboard_beside_the_chat(run):
     assert run["errors"] == []
     assert run["check"] == 200
+    assert run["tabsToMap"] < 40
     assert run["mapPressed"] == "true" and run["chatHidden"] and run["live"] == "polite"
     assert len(run["nodes"]) == 7
     plan_node = run["nodes"][1]
