@@ -98,6 +98,7 @@ from datetime import datetime, timezone
 import sys
 import time
 
+from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH
 from .multi_schema import slug as _slug
 from .deploy import list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 
@@ -1676,7 +1677,7 @@ def run_selfcheck(req: dict) -> dict:
         checks.append({"id": "capacity", "state": "ok" if cap else "missing",
                        "words": ("The workspace is on a Fabric capacity." if cap else
                                  "The workspace has no Fabric capacity: assign it to an F capacity or a trial "
-                                 "(Workspace settings -> License info). Power BI Pro alone is not enough.")})
+                                 f"({_WORKSPACE_TYPE_PATH}). Power BI Pro alone is not enough.")})
         try:
             items = S._list_items(req["workspace"], headers)
         except Exception:                                          # noqa: BLE001 — no access: said, not raised
