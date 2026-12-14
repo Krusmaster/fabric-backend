@@ -71,23 +71,29 @@ def test_the_sap_page_gives_every_layer_a_status(site):
     assert layers == ["1. Data Dictionary", "2. Customizing", "3. Status and release",
                       "4. Transaction data across the process", "5. ABAP code", "6. SAP BW", "7. What people know"]
     status = {l.split(".")[0]: _plain(re.findall(r"<td>(.*?)</td>", r, flags=re.S)[3]) for l, r in zip(layers, rows)}
-    assert status["1"] == status["2"] == "Designed, not built"
-    assert status["4"].startswith("Built, tested on synthetic data") and "designed, not built" in status["4"]
+    assert status["2"].startswith("Four tables built") and "tested on synthetic data" in status["2"]   # SR4
+    assert status["1"].startswith("Keys, foreign keys, field texts and fixed values built, tested on synthetic data")   # SR2, SR4
+    assert status["4"].startswith("Built, tested on synthetic data") and "flow from step to step included" in status["4"]   # SR3
     assert "does not read code" in status["5"] and "does not parse BW" in status["6"]
 
 
 def test_the_sap_page_claims_nothing_beyond_the_code(site):
     body = _body(site, SAP)
     assert "Nothing on this page has been run on a real SAP system." in body
-    for said in ("Designed, not built", "Nothing of it is built, and no date is set.", "It does not read ABAP code.",
+    for said in ("Designed, not built", "None of it is built, and no date is set.", "It does not read ABAP code.",
                  "It does not parse SAP BW.", "It does not connect to an SAP system.",
                  "It does not infer business rules with an AI model.", "declared, counted, accepted by a person",
                  "gives no licensing advice", "The file format is not decided.",
-                 "were not checked against SAP's own documentation", "that SAP S/4HANA uses the same values is not verified",
+                 "Matches SAP's standard data dictionary; not checked in a system", "that SAP S/4HANA uses the same values is not verified",
                  "not affiliated with, endorsed by or sponsored by SAP or Microsoft"):
         assert said in body, said
     # what the page calls built is in the code: the pack's document flow links are filtered, and the declared readers exist
-    from fabric_backend import csn, dataverse_meta
+    from fabric_backend import csn, dataverse_meta, ddic
+    assert ddic.PROVENANCE == "declared by the SAP Data Dictionary, not counted"
+    assert ddic.STANDARD_DICTIONARY_NAMES and not ddic.NOT_CHECKED                                         # SRN
+    from fabric_backend import sap_terms
+    assert sap_terms.STANDARD_DICTIONARY_NAMES and not sap_terms.NOT_CHECKED                               # SRN
+    assert sap_terms.PROVENANCE.startswith("declared")                                                    # SR4
     assert dataverse_meta.PROVENANCE == "declared by Dataverse metadata, not counted" and csn.__doc__
     import json
     o2c = json.loads((pages.HERE / "packs" / "sap" / "order_to_cash.json").read_text(encoding="utf-8"))

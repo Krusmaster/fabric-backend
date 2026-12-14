@@ -36,6 +36,8 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass, field
 
+from .errors import LEARN_REASSIGN, WORKSPACE_TYPE_OLDER, WORKSPACE_TYPE_STEPS
+
 MP_PATH = "/marketplace/admin-steps"
 TRIAL_PATH = "/welcome/admin-steps"
 READ_ON = "11 December 2026"
@@ -180,11 +182,13 @@ def steps(app_client_id: str = "", tenant: str = "", consent_state: str = "", si
                         way="both", links=(("Microsoft Fabric", FABRIC), ("Learn", a["learn"])),
                         note=TENANT_SETTINGS_OLD))
     out += [
-        Step("capacity", "capacity", "A workspace on a Fabric capacity", "License info",
-             ("Fabric", "the workspace", "Workspace settings", "License info"),
-             "Assign a Fabric capacity (F SKU, P SKU or trial) to the workspace, or resume a paused one. Per-user "
-             "licences such as Power BI Pro alone do not provide one.",
-             way="both", evidence="first_check_at", links=(("Microsoft Fabric", FABRIC),)),
+        Step("capacity", "capacity", "A workspace on a Fabric capacity", WORKSPACE_TYPE_STEPS[1],
+             ("Fabric", "the workspace") + WORKSPACE_TYPE_STEPS,
+             "Choose a Fabric workspace type and assign a Fabric capacity (F SKU, P SKU or trial) to the workspace, or "
+             "have the capacity's administrator resume a paused one. Per-user licences such as Power BI Pro alone do "
+             "not provide one.",
+             way="both", evidence="first_check_at", note=f"{WORKSPACE_TYPE_OLDER[0].upper()}{WORKSPACE_TYPE_OLDER[1:]}.",
+             links=(("Microsoft Fabric", FABRIC), ("Learn: Reassign a workspace to a different capacity", LEARN_REASSIGN))),
         Step("add-workload", "capacity", f"Add {product} (preview) to the capacity or workspace", f"{product} (preview)",
              ("Fabric", "the capacity or workspace", "additional workloads"),
              f"Once we have replied that it is published to your tenant, a person the setting \"Capacity admins and "

@@ -98,6 +98,7 @@ from datetime import datetime, timezone
 import sys
 import time
 
+from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH
 from .multi_schema import slug as _slug
 from .deploy import SOURCE_ITEM_TYPES, list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 
@@ -1286,8 +1287,11 @@ def run_check(req: dict) -> dict:
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
         counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
+        flow = count_flow(p, execute)                               # SR6a: F3, F4 and F7, within their own budget
     finally:
         getattr(execute, "close", lambda: None)()
+    if flow is not None and checks is not None and not isinstance(flow.get("not_counted"), str):
+        checks["sap_flow"] = flow                                   # SR6a: review.build turns F3, F4 and F7 into findings
     rv = R.build(p, base, {"platform": "fabric", "source": req["source_name"], "schema": req["schema"]}, previous=prev,
                  checks=checks, checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     if counted_matches is not None:
@@ -1300,11 +1304,54 @@ def run_check(req: dict) -> dict:
     if counted_links is not None:
         out["cross_links"] = link_view(rv, counted_links["summary"])
     out["check"] = check_totals(rv)
+    if flow is not None:                                            # SR6a: whether the process flow was counted
+        cut = isinstance(flow.get("not_counted"), str)
+        out["sap_flow"] = {"counted": not cut, "queries": flow.get("queries", 0),
+                           **({"not_counted": flow["not_counted"]} if cut else {})}
     out["questions"] = rv.get("open_questions", [])
     out["suggested_products"] = _suggested(p, rv, checks)        # n222: weighted by what the rows hold
     if req.get("since_last"):                                       # CS1: the checks counted just now, next to the file's
         out["since_last"] = _since_last(prev, rv, counted=True)
     return _with_schema(_with_csn(out, p), req)
+
+
+# ------------------------------------------------------------------ SR6a: the SAP process flow on Check -------------
+# review_plan's hosted check counts the SAP process flow (sap_flow.check) beside validate_plan, so its findings F3, F4 and
+# F7 reach the review file; the workload's Check does the same. The flow has its own budget of statements, as the
+# dictionary's (ddic.MAX_COUNTS) and the texts' (sap_terms.MAX_COUNTS) counts have theirs: max_items is the keys and
+# links validate_plan counts, and an SAP plan fills it. When the budget runs out within the flow, the flow is said to be
+# not counted and review.build keeps the last count of its findings with a "carried" note, so a cut count never drops a
+# finding or its decision. A plan without VBAP and VBFA is checked exactly as before.
+FLOW_MAX_QUERIES = 20
+FLOW_NOT_COUNTED = (f"not counted: the SAP process flow needs more than {FLOW_MAX_QUERIES} statements here; its findings "
+                    "are the last ones counted")
+
+
+class FlowBudgetSpent(RuntimeError):
+    """The SAP process flow's budget of statements ran out."""
+
+
+def count_flow(p, execute, budget: int = FLOW_MAX_QUERIES) -> dict | None:
+    """sap_flow.check on a plan with VBAP and VBFA, within `budget` statements; None for any other plan. The report
+    carries `queries`, the statements it ran, and `not_counted` = FLOW_NOT_COUNTED (a string) when the budget ran out."""
+    from . import sap_flow
+    if not sap_flow.applies(p):
+        return None
+    used = [0]
+
+    def run(sql, *a, **k):
+        if used[0] >= budget:
+            raise FlowBudgetSpent("budget")
+        used[0] += 1
+        return execute(sql, *a, **k)
+    if hasattr(execute, "dialect"):
+        run.dialect = execute.dialect
+    report = sap_flow.check(p, run) if budget > 0 else {"not_counted": [{"why": "FlowBudgetSpent"}]}
+    spent = any("FlowBudgetSpent" in str(x.get("why", "")) for x in report.get("not_counted") or [])
+    if spent:
+        return {"not_counted": FLOW_NOT_COUNTED, "queries": used[0]}
+    report["queries"] = used[0]
+    return report
 
 
 def _since_last(prev: dict | None, rv: dict, counted: bool) -> dict:
@@ -1678,7 +1725,7 @@ def run_selfcheck(req: dict) -> dict:
         checks.append({"id": "capacity", "state": "ok" if cap else "missing",
                        "words": ("The workspace is on a Fabric capacity." if cap else
                                  "The workspace has no Fabric capacity: assign it to an F capacity or a trial "
-                                 "(Workspace settings -> License info). Power BI Pro alone is not enough.")})
+                                 f"({_WORKSPACE_TYPE_PATH}). Power BI Pro alone is not enough.")})
         try:
             items = S._list_items(req["workspace"], headers)
         except Exception:                                          # noqa: BLE001 — no access: said, not raised
