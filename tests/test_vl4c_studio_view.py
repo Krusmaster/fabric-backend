@@ -79,6 +79,11 @@ def test_off_the_page_and_the_files_are_as_without_the_round(monkeypatch, keys):
         assert r.status_code == other.status_code == 404 and r.text == other.text
 
 
+def test_the_views_files_are_package_data():
+    # CI installs the package; without this line the view's two files are not in it and the map never draws
+    assert '"static/studio/*"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
 def test_the_site_asset_version_does_not_read_the_subfolder():
     import hashlib
     h = hashlib.sha256()
