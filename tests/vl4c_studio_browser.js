@@ -29,11 +29,18 @@ async function axe(page, where) {
   return r.map((v) => ({ ...v, where }));
 }
 
+const DIAG = { console: [], http: [] };              // what the page saw, printed when a step fails
+let PAGE = null;
+
 (async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: Number(width), height: Number(height) }, colorScheme: scheme });
   const page = await context.newPage();
   const out = { errors: [], violations: [] };
+  PAGE = page;
+  page.on('console', (m) => DIAG.console.push(m.type() + ': ' + m.text().slice(0, 300)));
+  page.on('response', (r) => { if (r.status() >= 400) DIAG.http.push(r.status() + ' ' + r.request().method() + ' ' + r.url()); });
+  page.on('requestfailed', (r) => DIAG.http.push('failed ' + r.url() + ' ' + (r.failure() || {}).errorText));
   page.on('pageerror', (e) => out.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/403|404/.test(m.text())) out.errors.push(m.text()); });
   if (block === '1') await context.route('**/static/studio/studio.js*', (r) => r.abort());
@@ -114,4 +121,14 @@ async function axe(page, where) {
   out.html = await page.content();
   await browser.close();
   process.stdout.write(JSON.stringify(out));
-})().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });
+})().catch(async (e) => {
+  let dom = null;
+  try {
+    dom = await PAGE.evaluate(() => ({ active: document.activeElement && (document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40)),
+      bar: !!document.querySelector('.studio-bar'), fail: (document.querySelector('.studio-fail') || {}).textContent || null,
+      studio: !!document.querySelector('.studio'), scripts: [...document.scripts].map((x) => x.src).filter(Boolean),
+      note: (document.querySelector('.studio-note') || {}).textContent || null }));
+  } catch (x) { dom = String(x); }
+  process.stderr.write(String(e && e.stack || e) + '\nDIAG ' + JSON.stringify({ ...DIAG, dom }));
+  process.exit(1);
+});
