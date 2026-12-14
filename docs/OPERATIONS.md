@@ -322,14 +322,16 @@ line per event, starting `{"krusgraph":"billing"`: `trial_started` (a new organi
 tenant id, dates and counts, never a name or an e-mail address. SU1 (`fabric_backend/signup.py`, with
 `KRUSGRAPH_SIGNUP=1`) adds `signup` (someone signed up on the website): the tenant id, the e-mail domain, the page the
 form was on and the address with its local part masked (`a…@alpha.example`); the full address is only in the table
-row (`docs/BILLING-MODEL.md`, section 7). A log search alert on the Log Analytics workspace of
+row (`docs/BILLING-MODEL.md`, section 7). SU2 adds `next` to that event (publish to the tenant in Fabric, then mark it
+at `/admin/onboarding`) and the event `mail_failed` (an onboarding e-mail failed for good: tenant, step, reason, the
+address masked; `docs/ONBOARDING-MAIL.md`). The e-mails' own lines start `{"krusgraph":"mail"` and are not alerted. A log search alert on the Log Analytics workspace of
 step 3.2 e-mails them through the same action group (`$AG_ID` above), checked every 15 minutes:
 
 ```bash
 LAW_RES=$(az monitor log-analytics workspace show -g $RG -n $LAW --query id -o tsv)
 az monitor scheduled-query create -n krusgraph-billing -g $RG --scopes $LAW_RES \
   --condition "count 'Billing' > 0" \
-  --condition-query Billing="ContainerAppConsoleLogs_CL | where ContainerAppName_s == '$APP' and Log_s startswith '{\"krusgraph\":\"billing\"' | extend e = parse_json(Log_s) | project TimeGenerated, event = tostring(e.event), tenant = tostring(e.tenant), domain = tostring(e.domain), source = tostring(e.source), trial_ends = tostring(e.trial_ends), days_left = toint(e.days_left), plan = tostring(e.plan), users_30_days = toint(e.users_30_days)" \
+  --condition-query Billing="ContainerAppConsoleLogs_CL | where ContainerAppName_s == '$APP' and Log_s startswith '{\"krusgraph\":\"billing\"' | extend e = parse_json(Log_s) | project TimeGenerated, event = tostring(e.event), tenant = tostring(e.tenant), domain = tostring(e.domain), source = tostring(e.source), next = tostring(e.next), step = tostring(e.step), reason = tostring(e.reason), trial_ends = tostring(e.trial_ends), days_left = toint(e.days_left), plan = tostring(e.plan), users_30_days = toint(e.users_30_days)" \
   --window-size 15m --evaluation-frequency 15m --severity 3 --action-groups $AG_ID \
   --description "Krusgraph trial: a new organisation, a trial ending in 7 days, or a plan over its users"
 ```
@@ -779,6 +781,11 @@ each line says where one lives.
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
 | `KRUSGRAPH_SIGNUP` | `0` | SU1: the website's signup for a free trial (`fabric_backend/signup.py`, `docs/BILLING-MODEL.md` section 7); off, the form is not shown and `/signup` is a 404 |
 | `KRUSGRAPH_SIGNUP_TRIAL_DAYS`, `KRUSGRAPH_SIGNUP_RATE_IP`, `KRUSGRAPH_SIGNUP_RATE_DOMAIN` | `90`, `5/hour`, `20/day` | SU1: the signup trial's length from first use, and the in-memory limits per network and per e-mail domain |
+| `KRUSGRAPH_MAIL` | `0` | SU2: automatic onboarding and trial e-mails (`fabric_backend/mail.py`, `docs/ONBOARDING-MAIL.md`); off, nothing is sent and each would-be send is logged with the address masked |
+| `KRUSGRAPH_MAIL_CONNECTION_STRING` or `KRUSGRAPH_MAIL_ENDPOINT` | unset | SU2: Azure Communication Services: the connection string as a container-app secret, or the endpoint with the managed identity |
+| `KRUSGRAPH_MAIL_SENDER`, `KRUSGRAPH_MAIL_RATE`, `KRUSGRAPH_MAIL_RATE_TENANT` | `hello@krusgraph.com`, `30/hour,200/day`, `10/day` | SU2: the sender address and the in-memory send limits per replica and per organisation |
+| `KRUSGRAPH_SIGNUP_AUTO_ALLOW` | `0` | SU2: organisations with a signup pass the workload's tenant check like `workload_allowed_tenants`; Fabric's Selected tenants list stays manual |
+| `KRUSGRAPH_ONBOARD_TOKEN_DAYS` | `120` | SU2: how long an onboarding page link works |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |
 | `KRUSGRAPH_CLIENT_REGISTRATION` | `0` | sign-in at `/mcp/connect` for MCP clients other than Claude (section 6) |
