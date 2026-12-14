@@ -9,6 +9,8 @@
  */
 import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
+import { FindingCards } from "./FindingsView";
+import { openFindings } from "./findingWords";
 import { CrossLinksLine, LinkCards, LinkCheckLine, MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
 import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
@@ -533,6 +535,8 @@ export function ReviewView(props: {
   onMultiDemo?: (dryRun: boolean, confirm?: string) => Promise<MultiDemoAnswer>;
   /** MLD: a tap on a link between schemas (Accept the link, Leave it out, Undo) */
   onLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
+  /** SR6a: a tap on an SAP finding (A rule here, Not a rule here, Undo); kept in the review, nothing built changes */
+  onFinding?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
 }) {
   const part: ReviewPart = props.part ?? "map";
   const [tab, setTab] = useState<"map" | "list">("map");
@@ -547,7 +551,7 @@ export function ReviewView(props: {
   const failedCount = totals.keys.failed + totals.relationships.failed;
   const failedOpen = props.review.items.filter((it) => checkState(it) === "failed" && (it.review === "proposed" || it.review === "open")).length;
   const notChecked = notCheckedLine(props.review?.items as never, totals.checked);
-  const foot = reviewFoot(part, { checked: totals.checked, toAccept, failedOpen });
+  const foot = reviewFoot(part, { checked: totals.checked, toAccept, failedOpen, findingsOpen: props.onFinding ? openFindings(props.review) : 0 });
   const tables = Object.keys(((props.review?.snapshot as { tables?: object }) ?? {}).tables ?? {}).length || (props.map?.tables?.length ?? 0);
   const keys = props.review.items.filter((it) => it.type === "key").length;
   const links = props.review.items.length - keys;
@@ -630,6 +634,7 @@ export function ReviewView(props: {
       {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
       {part === "decide" && props.onMatch && <MatchCards review={props.review} onDecide={props.onMatch} disabled={props.checking} />}
       {part === "decide" && props.onLink && <LinkCards review={props.review} onDecide={props.onLink} disabled={props.checking} />}
+      {part === "decide" && props.onFinding && <FindingCards review={props.review} onDecide={props.onFinding} disabled={props.checking} />}
 
       {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
       {part === "decide" && qs.length > 0 && (

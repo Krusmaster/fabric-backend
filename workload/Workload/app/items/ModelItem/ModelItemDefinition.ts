@@ -635,6 +635,38 @@ export function decide(review: ReviewFile, id: string, status: ReviewStatus, rea
   return { ...review, items: review.items.map((it) => (it.id === id ? { ...it, review: status, reason } : it)) };
 }
 
+/**
+ * SR6a: one SAP finding of the review file, as fabric_backend/sap_review.py writes it (`findings`, beside `items`): a
+ * rule from SAP's dictionary, customizing or process flow, counted on the rows, for a person to decide on. Its decision
+ * is kept in review.json like the items' and carried to the next review; it changes nothing that is built.
+ */
+export interface Finding {
+  id: string;
+  rule: string;
+  sentence: string;
+  number: number;
+  source: string;
+  choices?: { accepted?: string; rejected?: string };
+  contract_id?: string;
+  review: ReviewStatus;
+  reason?: string;
+  /** an F finding kept from an earlier check because this one did not count the process flow */
+  carried?: string;
+}
+
+export function findingsOf(review?: ReviewFile | null): Finding[] {
+  const f = (review as { findings?: unknown } | null | undefined)?.findings;
+  return Array.isArray(f) ? (f as Finding[]) : [];
+}
+
+/** SR6a: the review with one finding's decision changed (A rule here, Not a rule here, or Undo). The items, the
+ * matches and the links stay as they are. An id that is not a finding of this review changes nothing. */
+export function decideFinding(review: ReviewFile, id: string, status: Extract<ReviewStatus, "accepted" | "rejected" | "proposed">): ReviewFile {
+  const found = findingsOf(review);
+  if (!found.some((f) => f.id === id)) return review;
+  return { ...review, findings: found.map((f) => (f.id === id ? { ...f, review: status, reason: "" } : f)) };
+}
+
 export function counts(review: ReviewFile | undefined): Record<ReviewStatus, number> & { keys: number; relationships: number } {
   const c = { open: 0, proposed: 0, accepted: 0, rejected: 0, keys: 0, relationships: 0 };
   for (const it of review?.items ?? []) {
