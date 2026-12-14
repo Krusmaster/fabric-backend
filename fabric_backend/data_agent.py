@@ -445,13 +445,19 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
     if spec.get("ontology_source"):                                   # OC13: before publishing, so it goes live with the rest
         onto = add_ontology(requests, headers, stage, spec["ontology_source"], poll_seconds, max_polls)
         log.append(onto["words"])
+    sm = None
+    if spec.get("semantic_model_source"):                             # IGF1 (ignite.py): only with KRUSGRAPH_IGNITE on
+        from .ignite import add_semantic_model
+        sm = add_semantic_model(requests, headers, stage, spec["semantic_model_source"], _check, RestError, poll_seconds, max_polls)
+        log.append(sm["words"])
     published = False
     if publish:
         _check(requests.post(f"{stage}/publish", headers=headers, json={"publishedDescription": spec.get("published_description") or "Published by Krusgraph from the inferred plan"}, timeout=60), "publishing")
         log.append("published")
         published = True
     return {"status": "Succeeded", "id": agent_id, "datasource_id": ds_id, "log": log, "selection": selection,
-            "examples": examples, "published": published, **({"ontology": onto} if onto else {})}
+            "examples": examples, "published": published, **({"ontology": onto} if onto else {}),
+            **({"semantic_model": sm} if sm else {})}
 
 
 def write_topics(requests, headers: dict, url: str, topics: list[dict]) -> str:

@@ -54,6 +54,7 @@ from . import activity as _activity  # RT1: four activity days per tenant, and t
 from . import billing as _billing
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
+from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -775,7 +776,7 @@ _list_every_tool = mcp.list_tools
 
 
 async def _list_tools_sm4():
-    return _tool_listing.filter_tools(await _list_every_tool())
+    return _ignite.listing(_tool_listing.filter_tools(await _list_every_tool()))   # IGF1: off, its parameters are not listed
 
 
 mcp.list_tools = _list_tools_sm4
@@ -1594,7 +1595,8 @@ def _with_schemas(text: str, schemas: list[dict] | None) -> str:
 @safe
 def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSchema = None, keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
-                 mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None, ctx: Context = None) -> str:
+                 mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None,
+                 refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
     """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
     tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each
     with its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid
@@ -1602,6 +1604,30 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
     unconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend
     builds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is
     planned. Errors: {error, kind, hint}."""
+    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
+    if meta is not None:
+        return _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
+                                              csn_path, ctx), "sql_endpoint_metadata", meta)
+    return _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+
+
+def _ignite_sync(workspace, source, ctx, asked) -> dict | None:
+    """IGF1 (ignite.py, item 1): with KRUSGRAPH_IGNITE on and a lakehouse as the source, the SQL analytics endpoint's
+    metadata refresh, offered, or sent when the call asked for it, before the read. None otherwise; never raises (the
+    read that follows answers any error about the source itself)."""
+    if not _ignite.on():
+        return None
+    import requests
+    try:
+        headers = _headers(ctx)
+        ws = _workspace_id(workspace, headers)
+        item = _resolve_source(ws, source, headers)
+    except Exception:  # noqa: BLE001
+        return None
+    return _ignite.sync(requests, headers, ws, item, bool(asked))
+
+
+def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx) -> str:
     chosen = None
     if not (schema or "").strip():                                    # n169: the call named no schema
         schemas = _candidate_schemas(_source_schemas(workspace, source, ctx))   # n227: never krusgraph_quarantine
@@ -1816,7 +1842,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   confirmed: _p.Confirmed = None, max_items: _p.MaxItems = 60, detail: _p.ValidateDetail = "summary",
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
-                  query: _p.CheckQuery = None, ctx: Context = None) -> str:
+                  query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
     """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
@@ -1829,6 +1855,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         from . import review as _review
         rv = _review.read(review)
         keys, confirmed = _review.merge_arguments(_review.carried_arguments(rv), keys, confirmed)
+    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
     s, execute = _connected(workspace, source, schema, ctx, **({"csn_path": csn_path} if csn_path else {}))
     schema = s.schema                                   # n175: the name the metadata returns
     try:
@@ -1892,6 +1919,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         out["sql_sums"] = sums
     if query:
         out["query_check"] = checked_query
+    if meta is not None:                                                # IGF1
+        out["sql_endpoint_metadata"] = meta
     if fixes:
         out["fix_plan"] = proposal
         text = json.dumps(out, indent=2, default=str)
@@ -4328,7 +4357,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
                       layer: _p.AgentLayer = "source", silver_schema: _p.ReadSilverSchema = "", gold_schema: _p.ReadGoldSchema = "",
                       pipeline: _p.LayerPipeline = "", requirements: _p.AgentRequirements = None,
                       target_lakehouse: _p.TargetLakehouse = "", gold_lakehouse: _p.GoldLakehouse = "",
-                      ontology: _p.AgentOntology = "", ctx: Context = None) -> str:
+                      ontology: _p.AgentOntology = "", semantic_model: _p.AgentSemanticModel = "", ctx: Context = None) -> str:
     """Creates a Fabric data agent over the source, with the plan as its instructions (business names, the joins that
     are safe and those that are not, header amounts not to sum over lines), the plan's tables selected and 3–5 example
     question/T-SQL pairs over safe joins, or updates the agent of that name in place. Krusgraph checks the joins once,
@@ -4405,6 +4434,17 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         elif not dry_run:
             return json.dumps({**out, "error": onto["words"], "kind": "not_found",
                                "hint": "Run create_ontology from the same plan first, or leave ontology out. Nothing was changed."}, indent=2)
+    if _ignite.on() and (semantic_model or "").strip():             # IGF1: the built semantic model as another data source
+        sm = _agent_semantic_model(semantic_model, _out_ws(info["workspace_id"]), ctx, source, schema, info)
+        out["semantic_model"] = {k: v for k, v in sm.items() if k != "datasource"}
+        if sm.get("found"):
+            spec["semantic_model_source"] = sm["datasource"]
+            out["rest"] = list(out["rest"]) + ["POST …/staging/datasources {type: FabricItem, itemReference: the semantic model} "
+                                               "(once; reused if it exists); no examples, topics or instructions on it"]
+        elif not dry_run:
+            return json.dumps({**out, "error": sm["words"], "kind": "not_found",
+                               "hint": "Run create_semantic_model from the same plan first, or leave semantic_model out. "
+                                       "Nothing was changed."}, indent=2)
     if traced is not None:
         out["requirements"] = {"counts": traced["counts"], "added": [x["requirement"] for x in
                                traced["feeds"]["create_data_agent"]["example_queries"]] if layer == "source" else [],
@@ -4441,6 +4481,32 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         from .mcp_apps_build import item_url as _item_url
         result["url"] = _item_url(_out_ws(info["workspace_id"]), "DataAgent", result["id"])
     return _finish_create(out, result, "Item.ReadWrite.All (or DataAgent.ReadWrite.All)", f"creating the data agent {name!r}")
+
+
+def _agent_semantic_model(want: str, ws: str, ctx, source: str, schema: str, info: dict) -> dict:
+    """IGF1 (ignite.py, item 2): the semantic model create_data_agent adds as another data source, found by name or id
+    among the workspace's items, or "built" for the one Krusgraph built from this source and schema (a read; nothing is
+    written). {found, name, id, from_this_plan, datasource, definition_part, words, status, source}."""
+    docs = [_ignite.SOURCE_DOC, _ignite.DEFINITION_DOC, _ignite.SEMANTIC_DOC]
+    try:
+        items = _list_items(ws, _headers(ctx))
+    except Exception as e:                                                 # noqa: BLE001 - the dry run still answers
+        return {"found": False, "name": want, "words": f"The workspace's items could not be read ({type(e).__name__}), so "
+                f"the semantic model {want!r} was not found.", "source": docs}
+    built = _after_create.built_from_plan(items, source, schema, info.get("item_name")).get("semantic_model") or []
+    hit, why = _ignite.find_model(items, want, built)
+    if not hit:
+        return {"found": False, "name": want, "words": why, "source": docs}
+    name = hit.get("displayName") or hit["id"]
+    mine = name in built
+    return {"found": True, "name": name, "id": hit["id"], "from_this_plan": mine,
+            "datasource": _ignite.semantic_source(hit["id"], ws),
+            "definition_part": _ignite.definition_part(name, hit["id"], ws),
+            "words": (f"Adds the semantic model {name} as another data source of the agent"
+                      + ("" if mine else ", although Krusgraph did not build it from this source and schema")
+                      + ". Fabric's data agent answers questions over a semantic model with DAX. Krusgraph writes no "
+                        "examples, topics or instructions for it."),
+            "status": _ignite.SEMANTIC_STATUS, "source": docs}
 
 
 def _agent_ontology(want: str, ws: str, ctx, source: str, schema: str, info: dict) -> dict:
