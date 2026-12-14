@@ -319,14 +319,17 @@ the action group's "Test" button in the portal sends a sample e-mail.
 **The founder's trial notices (n213, `docs/BILLING-MODEL.md`).** With `KRUSGRAPH_TRIAL=1` the server writes one console
 line per event, starting `{"krusgraph":"billing"`: `trial_started` (a new organisation's first call), `trial_ends_soon`
 (7 days before a trial ends) and `plan_over_cap` (more users in 30 days than the plan covers). The lines carry the
-tenant id, dates and counts, never a name or an e-mail address. A log search alert on the Log Analytics workspace of
+tenant id, dates and counts, never a name or an e-mail address. SU1 (`fabric_backend/signup.py`, with
+`KRUSGRAPH_SIGNUP=1`) adds `signup` (someone signed up on the website): the tenant id, the e-mail domain, the page the
+form was on and the address with its local part masked (`a…@alpha.example`); the full address is only in the table
+row (`docs/BILLING-MODEL.md`, section 7). A log search alert on the Log Analytics workspace of
 step 3.2 e-mails them through the same action group (`$AG_ID` above), checked every 15 minutes:
 
 ```bash
 LAW_RES=$(az monitor log-analytics workspace show -g $RG -n $LAW --query id -o tsv)
 az monitor scheduled-query create -n krusgraph-billing -g $RG --scopes $LAW_RES \
   --condition "count 'Billing' > 0" \
-  --condition-query Billing="ContainerAppConsoleLogs_CL | where ContainerAppName_s == '$APP' and Log_s startswith '{\"krusgraph\":\"billing\"' | extend e = parse_json(Log_s) | project TimeGenerated, event = tostring(e.event), tenant = tostring(e.tenant), trial_ends = tostring(e.trial_ends), days_left = toint(e.days_left), plan = tostring(e.plan), users_30_days = toint(e.users_30_days)" \
+  --condition-query Billing="ContainerAppConsoleLogs_CL | where ContainerAppName_s == '$APP' and Log_s startswith '{\"krusgraph\":\"billing\"' | extend e = parse_json(Log_s) | project TimeGenerated, event = tostring(e.event), tenant = tostring(e.tenant), domain = tostring(e.domain), source = tostring(e.source), trial_ends = tostring(e.trial_ends), days_left = toint(e.days_left), plan = tostring(e.plan), users_30_days = toint(e.users_30_days)" \
   --window-size 15m --evaluation-frequency 15m --severity 3 --action-groups $AG_ID \
   --description "Krusgraph trial: a new organisation, a trial ending in 7 days, or a plan over its users"
 ```
@@ -774,6 +777,8 @@ each line says where one lives.
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
+| `KRUSGRAPH_SIGNUP` | `0` | SU1: the website's signup for a free trial (`fabric_backend/signup.py`, `docs/BILLING-MODEL.md` section 7); off, the form is not shown and `/signup` is a 404 |
+| `KRUSGRAPH_SIGNUP_TRIAL_DAYS`, `KRUSGRAPH_SIGNUP_RATE_IP`, `KRUSGRAPH_SIGNUP_RATE_DOMAIN` | `90`, `5/hour`, `20/day` | SU1: the signup trial's length from first use, and the in-memory limits per network and per e-mail domain |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |
 | `KRUSGRAPH_CLIENT_REGISTRATION` | `0` | sign-in at `/mcp/connect` for MCP clients other than Claude (section 6) |
