@@ -8502,7 +8502,7 @@
       "question": "How many addresses are there?"
      }
     ],
-    "instructions": "## Objective\nYou answer questions about the demo_lh data (schema shop) with T-SQL on its SQL analytics endpoint. Keys and relationships were inferred from names and carry the rule that produced them. No join was counted against the rows for these instructions, so none is called safe yet; create_data_agent with validate=true counts them.\n\n## Data sources\n- demo_lh (Lakehouse), schema shop: 7 table(s).\n\n## Key terminology\n- Customers (customers): table shop.customers\n- Categories (categories): table shop.categories\n- Products (products): table shop.products\n- Addresses (addresses): table shop.addresses\n- Orders (orders): table shop.orders\n- OrderItems (order items): table shop.order_items\n- AuditLog (audit log): table shop.audit_log\n\n## Response guidelines\n- Name the tables and joins an answer used, and the rule behind each join.\n- Quote identifiers with square brackets and qualify tables with the schema.\n- Write read-only T-SQL; the agent shows at most 25 rows and 25 columns, so answer with aggregates.\n- Do not select, group by or show columns that look like personal data by name: addresses.city; customers.name. Group by the table's key instead.\n\n## Handling common topics\n- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. For any other join, say that it is not checked and ask before you use it.\n- Two tables that both point at the same table: aggregate each to that table's key first, then join; joining them row by row multiplies rows.\n- Amounts: never SUM(products.list_price) over order_items rows. The data source instructions say how to sum them instead.",
+    "instructions": "## Objective\nYou answer questions about the demo_lh data (schema shop) with T-SQL on its SQL analytics endpoint. Keys and relationships were inferred from names and carry the rule that produced them. No join was counted against the rows for these instructions, so none is called safe yet; create_data_agent with validate=true counts them.\n\n## Data sources\n- demo_lh (Lakehouse), schema shop: 7 table(s).\n\n## Key terminology\n- Customers (customers): table shop.customers\n- Categories (categories): table shop.categories\n- Products (products): table shop.products\n- Addresses (addresses): table shop.addresses\n- Orders (orders): table shop.orders\n- OrderItems (order items): table shop.order_items\n- AuditLog (audit log): table shop.audit_log\n\n## Response guidelines\n- Name the tables and joins an answer used, and the rule behind each join.\n- Quote identifiers with square brackets and qualify tables with the schema.\n- Write read-only T-SQL; the agent shows at most 25 rows and 25 columns, so answer with aggregates.\n- Do not select, group by or show columns that look like personal data by name: addresses.city; customers.name. Group by the table's key instead.\n\n## Handling common topics\n- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. For any other join, say that it is not checked and ask before you use it.\n- Relationships (Agent Guard): join tables only on these relationships of the plan, on all of their columns; for any other join, say that the plan does not cover it and ask first: products.category_id -> categories.id; addresses.customer_id -> customers.customer_id; orders.customer_id -> customers.customer_id; order_items.order_id -> orders.order_id; order_items.product_id -> products.product_id; audit_log.customer_id -> customers.customer_id; orders.ship_to_id -> addresses.address_id.\n- Two tables that both point at the same table: aggregate each to that table's key first, then join; joining them row by row multiplies rows.\n- Amounts: never SUM(products.list_price) over order_items rows. The data source instructions say how to sum them instead.",
     "name": "shop_agent",
     "tables_to_select": [
      "customers",
@@ -8551,6 +8551,13 @@
      }
     ],
     "topics_note": "3 topic file(s), 4861 characters of the documented 1,000,000 per data source; topics are a preview feature for SQL data sources on the preview runtime"
+   },
+   "agent_guard": {
+    "dropped": [],
+    "instructions": "The agent instructions list the plan's relationships under Handling common topics and tell the agent to join only on them (Relationships (Agent Guard)).",
+    "not_read": [],
+    "rule": "Agent Guard: every example query and template Krusgraph writes for the agent is read by query_check against the plan before it is written. One that sums or averages a header amount over a one-to-many join (fan-out), or joins on columns the plan has no relationship for, or on part of a relationship's columns, is dropped and named here with the reason; none is rewritten. One the reader cannot read is kept and named as not read.",
+    "summary": "3 example query(ies) and template(s) checked against the plan: 0 dropped, 0 not read (kept), 3 kept"
    },
    "context": {
     "business_names": [
@@ -8693,7 +8700,7 @@
      "datasource_description": 96,
      "datasource_instructions": 3294,
      "examples": 3,
-     "instructions": 1640
+     "instructions": 2131
     },
     "validated": false
    },
@@ -8805,7 +8812,7 @@
       "question": "How many products are there per category?"
      }
     ],
-    "instructions": "## Objective\nYou answer questions about the demo_lh data (schema shop) with T-SQL on its SQL analytics endpoint. Keys and relationships were inferred from names and carry the rule that produced them. Every join below was counted against the rows by validate_plan; only joins that held are called safe.\n\n## Data sources\n- demo_lh (Lakehouse), schema shop: 7 table(s).\n\n## Key terminology\n- Customers (customers): table shop.customers\n- Categories (categories): table shop.categories\n- Products (products): table shop.products\n- Addresses (addresses): table shop.addresses\n- Orders (orders): table shop.orders\n- OrderItems (order items): table shop.order_items\n- AuditLog (audit log): table shop.audit_log\n\n## Response guidelines\n- Name the tables and joins an answer used, and the rule behind each join.\n- Quote identifiers with square brackets and qualify tables with the schema.\n- Write read-only T-SQL; the agent shows at most 25 rows and 25 columns, so answer with aggregates.\n- Do not select, group by or show columns that look like personal data by name: addresses.city; customers.name. Group by the table's key instead.\n\n## Handling common topics\n- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. For any other join, say that it is not checked and ask before you use it.\n- Two tables that both point at the same table: aggregate each to that table's key first, then join; joining them row by row multiplies rows.\n- Amounts: never SUM(products.list_price) over order_items rows. The data source instructions say how to sum them instead.",
+    "instructions": "## Objective\nYou answer questions about the demo_lh data (schema shop) with T-SQL on its SQL analytics endpoint. Keys and relationships were inferred from names and carry the rule that produced them. Every join below was counted against the rows by validate_plan; only joins that held are called safe.\n\n## Data sources\n- demo_lh (Lakehouse), schema shop: 7 table(s).\n\n## Key terminology\n- Customers (customers): table shop.customers\n- Categories (categories): table shop.categories\n- Products (products): table shop.products\n- Addresses (addresses): table shop.addresses\n- Orders (orders): table shop.orders\n- OrderItems (order items): table shop.order_items\n- AuditLog (audit log): table shop.audit_log\n\n## Response guidelines\n- Name the tables and joins an answer used, and the rule behind each join.\n- Quote identifiers with square brackets and qualify tables with the schema.\n- Write read-only T-SQL; the agent shows at most 25 rows and 25 columns, so answer with aggregates.\n- Do not select, group by or show columns that look like personal data by name: addresses.city; customers.name. Group by the table's key instead.\n\n## Handling common topics\n- Joins: use only the safe joins and paths in the data source instructions, from the many side to the one side. For any other join, say that it is not checked and ask before you use it.\n- Relationships (Agent Guard): join tables only on these relationships of the plan, on all of their columns; for any other join, say that the plan does not cover it and ask first: products.category_id -> categories.id; addresses.customer_id -> customers.customer_id; orders.customer_id -> customers.customer_id; order_items.order_id -> orders.order_id; order_items.product_id -> products.product_id; audit_log.customer_id -> customers.customer_id; orders.ship_to_id -> addresses.address_id.\n- Two tables that both point at the same table: aggregate each to that table's key first, then join; joining them row by row multiplies rows.\n- Amounts: never SUM(products.list_price) over order_items rows. The data source instructions say how to sum them instead.",
     "name": "shop_agent",
     "tables_to_select": [
      "customers",
@@ -8897,6 +8904,13 @@
      }
     ],
     "topics_note": "3 topic file(s), 4982 characters of the documented 1,000,000 per data source; topics are a preview feature for SQL data sources on the preview runtime"
+   },
+   "agent_guard": {
+    "dropped": [],
+    "instructions": "The agent instructions list the plan's relationships under Handling common topics and tell the agent to join only on them (Relationships (Agent Guard)).",
+    "not_read": [],
+    "rule": "Agent Guard: every example query and template Krusgraph writes for the agent is read by query_check against the plan before it is written. One that sums or averages a header amount over a one-to-many join (fan-out), or joins on columns the plan has no relationship for, or on part of a relationship's columns, is dropped and named here with the reason; none is rewritten. One the reader cannot read is kept and named as not read.",
+    "summary": "12 example query(ies) and template(s) checked against the plan: 0 dropped, 0 not read (kept), 12 kept"
    },
    "context": {
     "business_names": [
@@ -9066,7 +9080,7 @@
      "datasource_description": 96,
      "datasource_instructions": 3788,
      "examples": 5,
-     "instructions": 1603
+     "instructions": 2094
     },
     "validated": true
    },

@@ -14,8 +14,20 @@ What it answers is what the plan says, nothing else. A join on columns the plan 
 by the plan", never guessed right or wrong; a query the parser cannot read with certainty is "could not read", with the
 reason and the line. The parser is sql_sums.py's (one SELECT: FROM with base and derived tables, INNER, LEFT, RIGHT,
 FULL and CROSS joins with ON, comma joins with WHERE, UNION, subqueries), read for T-SQL and Spark SQL (`name` quoting,
-a LIMIT at the end). Not read: a CTE (WITH), JOIN ... USING, APPLY, PIVOT, LATERAL VIEW, a nested join, more than one
-statement, anything but a SELECT. Deterministic and pure: no AI, no query is run here; validate_plan counts with its own
+a LIMIT at the end). Not read: JOIN ... USING, APPLY, PIVOT, LATERAL VIEW, a nested join, more than one statement,
+anything but a SELECT.
+
+AG2 (13 December 2026):
+- CTEs. WITH a AS (SELECT ...), b AS (SELECT ... FROM a ...) SELECT ... is read by putting each CTE's query where it is
+  used as a table, as a derived table under the alias written (or the CTE's name). A CTE over one table of the plan
+  (or over such a CTE) keeps that table's columns and rows, or its grouping: a CTE grouped by the header's key joined
+  to the header adds one row per header row, so it is never a fan-out. A header amount read through a CTE that joins
+  several tables is followed down to its table, and the CTE's own joins decide. Not read, with the reason: WITH
+  RECURSIVE or a CTE that reads itself, a CTE with a column list, a CTE defined twice, a WITH inside a CTE.
+- Fan-out through a chain of joins. From the header, the line table joined on the relationship, then any table joined
+  to one of those on a many-to-one relationship of the plan whose many side it is (header -> item -> schedule line):
+  the header amount is repeated once per row at the end of the chain. A table joined to the chain any other way, and
+  not on its whole key, is "not judged", as before. Deterministic and pure: no AI, no query is run here; validate_plan counts with its own
 queries (the tables the query names, unless tables= is given) and then calls check() with its answer.
 
 The idea (an agent's query checked against reviewed relationships, the fan-out warning, "not covered" rather than a
@@ -24,7 +36,7 @@ guess) comes from gogoymh/auto-ontology-mcp (Apache-2.0); no code of it is used 
 from __future__ import annotations
 
 from . import sql_sums as _s
-from .amounts import LEVELS, header_amounts
+from .amounts import LEVELS, _one_to_one, header_amounts
 from .infer import Plan
 
 AGGREGATES = ("SUM", "AVG")
@@ -81,7 +93,7 @@ def _statement(sql: str) -> list[_s.Tok]:
         if t.word in _s._EXTERNAL:
             raise _s.Unreadable(f"{t.text} reads outside the source", t.line)
     if toks[0].word == "WITH":
-        raise _s.Unreadable("a CTE (WITH ... AS): CTE chains are not followed", toks[0].line)
+        toks = _with(toks)                                              # AG2: each CTE read where it is used
     if toks[0].word != "SELECT":
         raise _s.Unreadable(f"not a SELECT (it starts with {toks[0].text}); only a SELECT is checked", toks[0].line)
     if len(toks) >= 2 and toks[-2].word == "LIMIT" and toks[-1].kind == "num":
@@ -92,6 +104,75 @@ def _statement(sql: str) -> list[_s.Tok]:
         if t.word in _NOT_READ and _FOLLOWED.get(t.word, after) == after:
             raise _s.Unreadable(_NOT_READ[t.word], t.line)
     return toks
+
+
+# ------------------------------------------------------------------ CTEs (AG2) ----------------------------------------
+
+_CLAUSE_WORDS = {"SELECT", "FROM", "WHERE", "GROUP", "HAVING", "ORDER", "UNION", "EXCEPT", "INTERSECT"}
+
+
+def _inline(toks: list[_s.Tok], ctes: dict[str, list[_s.Tok]]) -> list[_s.Tok]:
+    """The tokens with every use of a CTE as a table (after FROM or JOIN, or after a comma of a FROM) replaced by its
+    query in parentheses, as a derived table under the alias written, or under the CTE's name when none is."""
+    out: list[_s.Tok] = []
+    clause: list[str | None] = [None]                                   # the clause each parenthesis depth is in
+    for i, t in enumerate(toks):
+        if _s._is_op(t, "("):
+            clause.append(None)
+        elif _s._is_op(t, ")"):
+            clause.pop() if len(clause) > 1 else None
+        elif t.kind == "id" and t.word in _CLAUSE_WORDS:
+            clause[-1] = t.word
+        prev, nxt = _s._at(toks, i - 1), _s._at(toks, i + 1)
+        if (t.kind in ("id", "qid") and t.name.lower() in ctes and prev is not None
+                and (prev.word in ("FROM", "JOIN") or (_s._is_op(prev, ",") and clause[-1] == "FROM"))
+                and not _s._is_op(nxt, ".") and not _s._is_op(nxt, "(")):
+            out += [_s.Tok("op", "(", t.line)] + ctes[t.name.lower()] + [_s.Tok("op", ")", t.line)]
+            alias, _ = _s._alias_at(toks, i + 1)
+            if alias is None:
+                out.append(t)                                           # the CTE's name stands as the alias
+            continue
+        out.append(t)
+    return out
+
+
+def _with(toks: list[_s.Tok]) -> list[_s.Tok]:
+    """WITH a AS (SELECT ...), b AS (SELECT ...) SELECT ...: the final SELECT with each CTE inlined as a derived table.
+    Only simple, non-recursive CTEs are read; anything else is Unreadable with the reason."""
+    ctes: dict[str, list[_s.Tok]] = {}
+    i = 1
+    if _s._at(toks, i) and toks[i].word == "RECURSIVE":
+        raise _s.Unreadable("a recursive CTE (WITH RECURSIVE)", toks[i].line)
+    while True:
+        t = _s._at(toks, i)
+        if t is None or t.kind not in ("id", "qid") or t.word in _s._KEYWORDS:
+            raise _s.Unreadable("WITH without a CTE name where one was expected", (t or toks[0]).line)
+        name = t.name.lower()
+        if name in ctes:
+            raise _s.Unreadable(f"the CTE {t.name} is defined twice", t.line)
+        if _s._is_op(_s._at(toks, i + 1), "("):
+            raise _s.Unreadable(f"a CTE with a column list ({t.name} (...) AS)", t.line)
+        if not (_s._at(toks, i + 1) and toks[i + 1].word == "AS" and _s._is_op(_s._at(toks, i + 2), "(")):
+            raise _s.Unreadable(f"the CTE {t.name} is not written as name AS (SELECT ...)", t.line)
+        j = _s._close(toks, i + 2)
+        body = toks[i + 3:j]
+        if not body or body[0].word != "SELECT":
+            raise _s.Unreadable(f"the CTE {t.name} does not start with SELECT"
+                                + (" (a WITH inside a CTE)" if body and body[0].word == "WITH" else ""), t.line)
+        if len(_inline(body, {name: []})) != len(body):
+            raise _s.Unreadable(f"the CTE {t.name} reads itself (a recursive CTE)", t.line)
+        ctes[name] = _inline(body, ctes)
+        i = j + 1
+        if _s._is_op(_s._at(toks, i), ","):
+            i += 1
+            continue
+        break
+    rest = toks[i:]
+    if not rest:
+        raise _s.Unreadable("WITH without a SELECT after its CTEs", toks[-1].line)
+    if rest[0].word != "SELECT":
+        raise _s.Unreadable(f"after its CTEs the query is not a SELECT (it continues with {rest[0].text})", rest[0].line)
+    return _inline(rest, ctes)
 
 
 def tables_named(plan: Plan, sql: str) -> list[str]:
@@ -285,6 +366,94 @@ def _aggregates(b: _s.Block) -> list[tuple[str, list[_s.Tok], int, bool, bool, l
     return out
 
 
+def _chains(ctx: _Ctx, b: _s.Block, hs: _s.Source, f: dict) -> dict[int, tuple[_s.Source, list[dict]]]:
+    """AG2: {id(source): (source, chain)} for the sources of b that hang off the header source hs on the plan's
+    relationships, many side away from hs: the line table joined to hs on f's relationship, then any source joined to
+    one of those on a many-to-one relationship of the plan whose many side it is (header -> item -> schedule line).
+    Each step of a chain: {relationship, rule, table, from (the source it hangs off)}."""
+    pairs = list(zip(f["line_columns"], f["header_columns"]))
+    first = {"relationship": f"{f['line']}.{'+'.join(f['line_columns'])} → {f['header']}.{'+'.join(f['header_columns'])}",
+             "rule": f["rule"], "table": f["line"], "from": hs}
+    rows = [o for o in b.sources if o is not hs and o.table and o.grain == "rows"]
+    chains: dict[int, tuple[_s.Source, list[dict]]] = {}
+    for o in rows:
+        if o.table.lower() == f["line"].lower() and _s._joined_on(b, o, hs, pairs):
+            chains[id(o)] = (o, [first])
+    grown = True
+    while grown:
+        grown = False
+        for o in rows:
+            if id(o) in chains:
+                continue
+            for m, chain in list(chains.values()):
+                r = next((r for r in ctx.plan.relationships
+                          if r.source.lower() == o.table.lower() and r.target.lower() == m.table.lower()
+                          and r.source != r.target and r.target in ctx.plan.keys and not _one_to_one(ctx.plan, r)
+                          and _s._joined_on(b, o, m, list(zip(r.source_cols, r.target_cols)))), None)
+                if r is not None:
+                    chains[id(o)] = (o, chain + [{"relationship": _rel_text(r), "rule": r.rule, "table": r.source, "from": m}])
+                    grown = True
+                    break
+    return chains
+
+
+def _repeats(ctx: _Ctx, b: _s.Block, o: _s.Source, chains: dict) -> bool:
+    """A chain source repeats the rows it hangs off unless its whole key is bound by a literal or by a source that does
+    not hang off it (a key bound by its own schedule lines, say, does not make it one row)."""
+    below = {i for i, (_, c) in chains.items() if any(step["from"] is o for step in c)}
+    if not below:
+        return not _s._at_most_one(ctx, b, o)
+    import copy
+    b2 = copy.copy(b)
+
+    def from_below(ref) -> bool:
+        got = _s._resolve(b, ref)
+        return bool(got) and len(got) == 1 and id(got[0][0]) in below
+    b2.equal = [(x, y) for x, y in b.equal if not (from_below(x) or from_below(y))]
+    return not _s._at_most_one(ctx, b2, o)
+
+
+def _item_ref(d: _s.Block, col: str) -> tuple | None:
+    """The column reference behind the exposed column `col` of the plain SELECT d (a bare column, maybe aliased)."""
+    for item in _s._split_commas(d.select):
+        if len(item) == 1 and _s._is_op(item[0], "*"):
+            return (col,)
+        if len(item) == 3 and _s._is_op(item[-1], "*") and _s._is_op(item[1], "."):
+            return (item[0].name.lower(), col)
+        name, expr = None, item
+        if len(item) >= 3 and item[-2].word == "AS":
+            name, expr = item[-1].name.strip("'").lower(), item[:-2]
+        elif len(item) >= 3 and _s._is_op(item[1], "=") and item[0].kind in ("id", "qid", "str"):
+            name, expr = item[0].name.strip("'").lower(), item[2:]
+        elif len(item) >= 2 and item[-1].kind in ("id", "qid") and item[-1].word not in _s._KEYWORDS and not _s._is_op(item[-2], "."):
+            name, expr = item[-1].name.lower(), item[:-1]
+        r = _s._ref(expr)
+        if r is not None and (name or r[-1]) == col:
+            return r
+    return None
+
+
+def _plain(d: _s.Block) -> bool:
+    """A SELECT that returns its FROM's rows as they are: no GROUP BY, DISTINCT, TOP or aggregate."""
+    return not (d.group or d.distinct or d.top or d.sums
+                or any(t.word in ("COUNT", "MIN", "MAX", "AVG", "COUNT_BIG", "SUM") for t in d.select))
+
+
+def _down(b: _s.Block, src: _s.Source, col: str) -> list[tuple[_s.Block, _s.Source, str]]:
+    """AG2: from a column of a derived table (a CTE) that joins several tables, down to the table it is a column of:
+    [(block, source, exposed column)], outermost first. Follows plain SELECTs only."""
+    path = [(b, src, col)]
+    while src.derived and src.table is None and len(src._blocks) == 1 and _plain(src._blocks[0]):
+        d = src._blocks[0]
+        r = _item_ref(d, col)
+        got = _s._resolve(d, r) if r is not None else None
+        if not got or len(got) != 1:
+            break
+        src, col = got[0]
+        path.append((d, src, col))
+    return path
+
+
 def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, unread: list) -> list[dict]:
     out = []
     levels = {(f["header"].lower(), f["line"].lower()): f.get("rows_per_header")
@@ -295,41 +464,63 @@ def _fan_out(ctx: _Ctx, b: _s.Block, findings: list[dict], counts: dict | None, 
             got = _s._resolve(b, ref)
             if not got or len(got) != 1:
                 continue
-            hs, col = got[0]
+            path = _down(b, *got[0])
+            blk, hs, col = path[-1]
             base = _base(hs, col)
             if base is None or hs.grain != "rows":
                 continue
-            for f in findings:
-                if f["header"].lower() != hs.table.lower() or base not in {c.lower() for c in f["amount_columns"]}:
-                    continue
-                if distinct or window:
-                    unread.append({"reason": f"{text}: {'DISTINCT' if distinct else 'a window (OVER)'} over a header "
-                                             "amount is not judged", "line": line})
-                    continue
-                pairs = list(zip(f["line_columns"], f["header_columns"]))
-                amount = f"{f['header']}.{_real(ctx.plan, f['header'], base)}"
-                for o in b.sources:
-                    if o is hs or _s._at_most_one(ctx, b, o):
+            mine = [f for f in findings if f["header"].lower() == hs.table.lower() and base in {c.lower() for c in f["amount_columns"]}]
+            if not mine:
+                continue
+            if distinct or window:
+                unread.append({"reason": f"{text}: {'DISTINCT' if distinct else 'a window (OVER)'} over a header "
+                                         "amount is not judged", "line": line})
+                continue
+            amount = f"{mine[0]['header']}.{_real(ctx.plan, mine[0]['header'], base)}"
+            through = [s.alias for _, s, _ in path[:-1]]
+            for ob, os_, _ in path[:-1]:                                # the outer queries add rows of their own?
+                for o in ob.sources:
+                    if o is not os_ and not _s._at_most_one(ctx, ob, o):
+                        unread.append({"reason": f"{text} reads {amount} through {os_.alias}, and the query joins "
+                                                 f"{_where(o)} to it, which may repeat its rows; not judged", "line": line})
+            judged: set[int] = set()
+            for f in mine:
+                chains = _chains(ctx, blk, hs, f)
+                judged |= set(chains)
+                for o, chain in chains.values():
+                    if len(chain) != 1:
                         continue
-                    if o.table and o.table.lower() == f["line"].lower() and o.grain == "rows" and _s._joined_on(b, o, hs, pairs):
-                        e = {"aggregate": text, "line": line, "amount": amount, "line_table": f["line"],
-                             "relationship": f"{f['line']}.{'+'.join(f['line_columns'])} → {f['header']}.{'+'.join(f['header_columns'])}",
-                             "rule": f["rule"],
-                             "warning": (f"{amount} is on {f['header']}, one value per {f['header']} row; the join to "
-                                         f"{f['line']} repeats it on every {f['line']} row of that {f['header']} row, so "
-                                         + (f"SUM counts each {f['header']} amount once per {f['line']} row and the total "
-                                            "comes out too large" if fn == "SUM" else
-                                            f"AVG weights each {f['header']} amount by its number of {f['line']} rows")),
-                             "do_instead": (f"{fn} {amount} on {f['header']} itself (one row per {f['header']} row) and join "
-                                            f"the result, or {fn} an amount of {f['line']}: {LEVELS}.")}
-                        per = levels.get((f["header"].lower(), f["line"].lower()))
-                        if per:
-                            e["rows_per_header"] = per
-                        out.append(e)
-                    elif not o.table or o.grain != "rows" or o.table.lower() != f["line"].lower() or not _s._joined_on(b, o, hs, pairs):
-                        unread.append({"reason": f"{text} after a join to {_where(o)}, which may repeat {f['header']} rows "
-                                                 "(it is not joined on its whole key nor on the plan's relationship); not "
-                                                 "judged", "line": line})
+                    under = [c for x, c in chains.values() if c[:1] == chain and _repeats(ctx, blk, x, chains)]
+                    if not under:
+                        continue                                        # joined on its whole key: one row
+                    deepest = max(under, key=len)
+                    last = deepest[-1]["table"]
+                    e = {"aggregate": text, "line": line, "amount": amount, "line_table": f["line"],
+                         "relationship": chain[0]["relationship"], "rule": f["rule"],
+                         "warning": (f"{amount} is on {f['header']}, one value per {f['header']} row; the join to "
+                                     + (f"{f['line']} repeats it on every {f['line']} row of that {f['header']} row, so "
+                                        if len(deepest) == 1 else
+                                        f"{' and on to '.join(c['table'] for c in deepest)} repeats it on every {last} row "
+                                        f"of that {f['header']} row, so ")
+                                     + (f"SUM counts each {f['header']} amount once per {last} row and the total "
+                                        "comes out too large" if fn == "SUM" else
+                                        f"AVG weights each {f['header']} amount by its number of {last} rows")),
+                         "do_instead": (f"{fn} {amount} on {f['header']} itself (one row per {f['header']} row) and join "
+                                        f"the result, or {fn} an amount of {f['line']}: {LEVELS}.")}
+                    if len(deepest) > 1:                                # AG2: header -> item -> schedule line
+                        e["chain"] = [{"relationship": c["relationship"], "rule": c["rule"]} for c in deepest]
+                        e["repeated_per"] = last
+                    if through:
+                        e["through"] = f"the CTE or derived table {', '.join(through)}"
+                    per = levels.get((f["header"].lower(), f["line"].lower()))
+                    if per:
+                        e["rows_per_header"] = per
+                    out.append(e)
+            for o in blk.sources:
+                if o is not hs and id(o) not in judged and not _s._at_most_one(ctx, blk, o):
+                    unread.append({"reason": f"{text} after a join to {_where(o)}, which may repeat {hs.table} rows "
+                                             "(it is not joined on its whole key nor on a relationship of the plan that "
+                                             f"leads to {hs.table}); not judged", "line": line})
     return out
 
 
@@ -429,6 +620,17 @@ def _unread(sql: str, reason: str, line: int | None) -> dict:
             "note": "A query that cannot be read with certainty is not judged either way; nothing is guessed."}
 
 
+def _once(entries: list[dict]) -> list[dict]:
+    import json
+    seen, out = set(), []
+    for e in entries:
+        k = json.dumps(e, sort_keys=True, default=str)
+        if k not in seen:
+            seen.add(k)
+            out.append(e)
+    return out
+
+
 def check(plan: Plan, sql: str, counts: dict | None = None) -> dict:
     """The query against the plan. `counts`: validate_plan's full answer (evidence.validate) for the plan, or None.
     Returns {summary, status: read | could_not_read, joins, fan_out, unknown_tables, unknown_columns, not_judged, ...}."""
@@ -447,6 +649,7 @@ def check(plan: Plan, sql: str, counts: dict | None = None) -> dict:
             fan += _fan_out(ctx, b, findings, counts, unread)
             _unknown_tables(ctx, b, tables, seen_t)
             _unknown_columns(ctx, b, outer, columns, seen_c)
+        joins, fan, unread = _once(joins), _once(fan), _once(unread)    # AG2: a CTE used twice is read twice
     except _s.Unreadable as e:
         return _unread(sql, e.reason, e.line)
     except (IndexError, KeyError, ValueError, AttributeError, TypeError, RecursionError):

@@ -97,7 +97,7 @@ def test_shop_a_cross_join_is_listed(shop):
 
 
 @pytest.mark.parametrize("sql,reason", [
-    ("WITH t AS (SELECT order_id FROM shop.orders) SELECT * FROM t", "CTE"),
+    ("WITH RECURSIVE t AS (SELECT order_id FROM shop.orders) SELECT * FROM t", "recursive CTE"),   # AG2: CTEs are read
     ("SELECT o.order_id FROM shop.orders o JOIN shop.customers c USING (customer_id)", "USING"),
     ("DELETE FROM shop.orders", "not a SELECT"),
     ("SELECT 1; SELECT 2", "more than one statement"),
@@ -234,7 +234,7 @@ def test_the_hosted_validate_plan_answers_query_check(sap, monkeypatch):
     monkeypatch.setattr(server, "_hosted_plan", lambda s, keys, confirmed, ex: p)
     out = json.loads(server.validate_plan("demo", "demo_lh", schema="sap", query=SAP_JOIN))
     assert out["query_check"]["fan_out"][0]["line_table"] == "sap_vbap" and closed
-    bad = json.loads(server.validate_plan("demo", "demo_lh", schema="sap", query="WITH x AS (SELECT 1) SELECT * FROM x"))
+    bad = json.loads(server.validate_plan("demo", "demo_lh", schema="sap", query="WITH x (a) AS (SELECT 1) SELECT * FROM x"))
     assert bad["query_check"]["status"] == "could_not_read"
 
 

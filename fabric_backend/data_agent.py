@@ -224,6 +224,77 @@ def draft(plan: Plan, info: dict, name: str, schema: str, show_personal_data: bo
     }
 
 
+# ------------------------------------------------------------------ Agent Guard (AG2) ---------
+
+GUARD_RULE = ("Agent Guard: every example query and template Krusgraph writes for the agent is read by query_check "
+              "against the plan before it is written. One that sums or averages a header amount over a one-to-many join "
+              "(fan-out), or joins on columns the plan has no relationship for, or on part of a relationship's columns, "
+              "is dropped and named here with the reason; none is rewritten. One the reader cannot read is kept and "
+              "named as not read.")
+
+
+def _guard_reason(r: dict) -> str | None:
+    """Why query_check's answer `r` refuses an example, or None."""
+    if r.get("status") != "read":
+        return None
+    if r.get("fan_out"):
+        w = r["fan_out"][0]
+        return f"fan-out: {w['aggregate']}: {w['warning']}"
+    for j in r.get("joins") or []:
+        if j["status"] in ("not_covered", "partial"):
+            what = "a join the plan does not cover" if j["status"] == "not_covered" else "a join on part of a relationship"
+            return f"{what}: {j['on'] or ', '.join(j['between'])}: {j['why']}"
+    return None
+
+
+def guard(spec: dict, plan: Plan, validation: dict | None = None) -> dict:
+    """AG2: check every example query and template of a draft (and of its source and silver layers) with query_check;
+    drop the refused ones from the spec in place. Returns the report create_data_agent shows. Gold layers name views,
+    which are not tables of the plan: their templates are left as they are and said so."""
+    from . import query_check
+    seen: dict[tuple[str, str], dict] = {}
+    dropped: list[dict] = []
+    not_read: list[dict] = []
+    not_checked: list[str] = []
+
+    def run(p: Plan, items: list[dict], where: str) -> list[dict]:
+        keep = []
+        for x in items or []:
+            k = (p.schema.schema, x["query"])
+            if k not in seen:
+                seen[k] = query_check.check(p, x["query"], validation)
+                r = seen[k]
+                why = _guard_reason(r)
+                if why:
+                    dropped.append({"question": x["question"], "where": where, "why": why})
+                elif r.get("status") == "could_not_read":
+                    not_read.append({"question": x["question"], "where": where, "reason": r["reason"]})
+            if _guard_reason(seen[k]) is None:
+                keep.append(x)
+        return keep
+
+    spec["fewshots"] = run(plan, spec.get("fewshots"), "example queries")
+    spec["templates"] = run(plan, spec.get("templates"), "templates")
+    for lay in spec.get("layers") or []:
+        if lay.get("layer") == "gold":
+            if lay.get("templates"):
+                not_checked.append(f"{len(lay['templates'])} template(s) on the gold views of {lay['schema']}: the views are "
+                                   "not tables of the plan, so query_check cannot read them against it")
+            continue
+        p = plan if lay.get("layer") == "source" else on_schema(plan, lay["schema"])
+        where = "" if lay.get("layer") == "source" else f" ({lay['layer']} layer, schema {lay['schema']})"
+        lay["fewshots"] = run(p, lay.get("fewshots"), "example queries" + where)
+        lay["templates"] = run(p, lay.get("templates"), "templates" + where)
+    out = {"summary": (f"{len(seen)} example query(ies) and template(s) checked against the plan: {len(dropped)} dropped, "
+                       f"{len(not_read)} not read (kept), {len(seen) - len(dropped) - len(not_read)} kept"),
+           "rule": GUARD_RULE, "dropped": dropped, "not_read": not_read}
+    if not_checked:
+        out["not_checked"] = not_checked
+    out["instructions"] = ("The agent instructions list the plan's relationships under Handling common topics and tell the "
+                           "agent to join only on them (Relationships (Agent Guard)).")
+    return out
+
+
 def _check(r, what: str) -> dict:
     if r.status_code >= 400:
         raise RestError(what, r.status_code, getattr(r, "text", ""))
