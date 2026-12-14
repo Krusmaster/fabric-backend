@@ -4062,9 +4062,9 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   name does not follow the other table's (`kund_nr` for a customer, `ship_to_id` for an address) can be proposed too; it
   needs 10 or more values found as well. Tested on synthetic tables, not yet run in Fabric. A lakehouse added from
   another workspace than the item's now lists its schemas: Krusgraph looks for it where it is, says that it joins only
-  through a schema shortcut, and says in plain words when your sign-in cannot find or open it.
-- A plan made on the silver tables Krusgraph wrote reads their combined key columns (`MANDT_KUNNR_key`) as the
-  tables' keys and links, instead of listing them as unlinked references.
+  through a schema shortcut, and says in plain words when your sign-in cannot find or open it. A plan made on the
+  silver tables Krusgraph wrote reads their combined key columns (`MANDT_KUNNR_key`) as the tables' keys and links,
+  instead of listing them as unlinked references.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
   when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
   (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.
