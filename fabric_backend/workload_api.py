@@ -99,7 +99,7 @@ import sys
 import time
 
 from .multi_schema import slug as _slug
-from .deploy import list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
+from .deploy import SOURCE_ITEM_TYPES, list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 
 PREFIX = "/workload/v1"
 FABRIC_ORIGIN = re.compile(r"^https://([a-z0-9-]+\.)*(fabric\.microsoft\.com|powerbi\.com)$")
@@ -314,6 +314,8 @@ def schemas_request(body) -> dict:
         raise BadRequest("the body must be a JSON object")
     out = {"workspace": _text(body, "workspace"), "source": _text(body, "source"),
            "source_name": _text(body, "source_name", body.get("source"))}
+    if isinstance(body.get("workspace_name"), str) and body["workspace_name"].strip():   # FIX1: the picker's workspace name
+        out["workspace_name"] = _text(body, "workspace_name")
     if body.get("with_kind") is True:          # MLB1: a lakehouse added to several says whether it has schemas
         out["with_kind"] = True
     return out
@@ -2173,13 +2175,117 @@ def preselect(schemas: list[dict]) -> str | None:
     return None
 
 
+# ------------------------------------------------------------------ FIX1: a source the picker gave, found ------------
+# Gustav's test, 14 December 2026: a lakehouse added from another workspace answered "no lakehouse/warehouse/SQL database
+# named or with id '<id>' in workspace '<id>'". The lookup looked only in the workspace the request named, through the
+# typed routes (lakehouses, warehouses, ...), and read every answer other than 200 (404, 403, 429) as "not there"
+# without saying which. _locate keeps that first lookup and, when it misses for an id, asks Fabric what the id is in that
+# workspace (GET items/{id}, any type: a SQL analytics endpoint's id gives its lakehouse, another type is named) and
+# then in the other workspaces the sign-in can read, the one the picker named first. GETs only. What it found is said
+# in the answer (`located`) and logged (event source_located), so a live run shows which case it was.
+LOCATE_MAX_WORKSPACES = 50          # a bound on the GETs when the id is in none of the first workspaces
+_GUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+LOCATED_WORDS = {
+    "other_workspace": "found in another workspace than the one the picker named",
+    "sql_endpoint": "the picker gave the id of its SQL analytics endpoint; the lakehouse of that endpoint is used",
+}
+
+
+class SourceNotFound(LookupError):
+    """FIX1: the item is in no workspace the sign-in can read (or is not a source); the message is in plain words."""
+
+    def __init__(self, message: str, kind: str = "not_found", hint: str = ""):
+        super().__init__(message)
+        self.kind, self.hint = kind, hint
+
+    def answer(self) -> dict:
+        return {"error": str(self), "kind": self.kind, "hint": self.hint}
+
+
+def _item_by_id(workspace_id: str, item_id: str, headers: dict) -> tuple[int, dict]:
+    """GET /v1/workspaces/{w}/items/{id}: (status, body). Any status is an answer here; nothing is raised."""
+    import requests
+    from . import server as S
+    try:
+        r = requests.get(f"{S.FABRIC}/v1/workspaces/{workspace_id}/items/{item_id}", headers=headers, timeout=30)
+    except Exception:  # noqa: BLE001 — no answer is "not found here"
+        return 0, {}
+    status = int(getattr(r, "status_code", 0) or 0)
+    try:
+        body = r.json() if status == 200 else {}
+    except ValueError:
+        body = {}
+    return status, body if isinstance(body, dict) else {}
+
+
+def _from_item(workspace_id: str, body: dict, name: str, headers: dict, how: list[str]) -> dict:
+    from . import server as S
+    kind = str(body.get("type") or "")
+    if kind == "SQLEndpoint":                  # a lakehouse's SQL analytics endpoint carries the lakehouse's name
+        how.append("sql_endpoint")
+        return S._resolve_source(workspace_id, str(body.get("displayName") or ""), headers)
+    if kind not in SOURCE_ITEM_TYPES:
+        raise SourceNotFound(f"{name} is a {kind or 'Fabric item'} in Fabric, not a lakehouse, warehouse, SQL database or "
+                             "mirrored database.", "bad_input", "Choose a lakehouse.")
+    return S._resolve_source(workspace_id, str(body.get("id") or ""), headers)
+
+
+def _locate(workspace: str, source: str, headers: dict, name: str, workspace_name: str | None = None) -> tuple[dict, str, list[str]]:
+    """(item, its workspace id, how) for a source the editor's picker gave. `how` is [] when it is where the request
+    said, as before; else LOCATED_WORDS' keys. Raises SourceNotFound in plain words (no id in the text)."""
+    from . import server as S
+    ws = S._workspace_id(workspace, headers)
+    try:
+        return S._resolve_source(ws, source, headers), ws, []
+    except LookupError:
+        if not _GUID_RE.match(str(source or "")):
+            raise
+    how: list[str] = []
+    status, body = _item_by_id(ws, source, headers)
+    if status == 200:
+        item = _from_item(ws, body, name, headers, how)
+        log("source_located", how="+".join(how) or "same_workspace", type=str(body.get("type") or ""))
+        return item, ws, how
+    seen = [status]
+    try:
+        listed = [w for w in S._workspaces(headers) if w.get("id") and str(w["id"]).lower() != ws.lower()]
+    except Exception:  # noqa: BLE001 — no list: only the workspace named was looked in
+        listed = []
+    wanted = str(workspace_name or "").strip().lower()
+    listed.sort(key=lambda w: str(w.get("name") or "").strip().lower() != wanted if wanted else False)
+    for w in listed[:LOCATE_MAX_WORKSPACES]:
+        status, body = _item_by_id(str(w["id"]), source, headers)
+        if status == 200:
+            how.append("other_workspace")
+            item = _from_item(str(w["id"]), body, name, headers, how)
+            log("source_located", how="+".join(how), type=str(body.get("type") or ""))
+            return item, str(w["id"]), how
+        seen.append(status)
+    log("source_not_located", statuses=",".join(sorted({str(x) for x in seen})), workspaces=len(listed) + 1)
+    if any(x in (401, 403) for x in seen):
+        raise SourceNotFound(f"Your sign-in cannot open {name}.", "no_access",
+                             "Ask the workspace's admin for access (Viewer is enough to find keys and links), or remove it.")
+    raise SourceNotFound(f"{name} could not be found in any workspace your sign-in can read: it may have been deleted or "
+                         "moved, or shared with you without access to its workspace.", "not_found",
+                         "Remove it and choose it again, or ask for Viewer on its workspace.")
+
+
+def located(how: list[str], workspace_id: str, item: dict) -> dict:
+    """The answer's `located`: where the source was found when it was not where the request said."""
+    return {"workspace_id": workspace_id, "item_id": item.get("id"), "name": item.get("displayName"),
+            "how": list(how), "words": "; ".join(LOCATED_WORDS[h] for h in how if h in LOCATED_WORDS) + "."}
+
+
 def run_schemas(req: dict) -> dict:
     """The source's schemas as the SQL analytics endpoint names them, each with its table count. The editor offers them
     as a list and sends the chosen name back unchanged, so the schema is never typed. Read-only."""
     from . import server as S
     headers = S._headers(None)
-    workspace = S._workspace_id(req["workspace"], headers)
-    item = S._resolve_source(workspace, req["source"], headers)
+    try:
+        item, workspace, how = _locate(req["workspace"], req["source"], headers, req.get("source_name") or "This source",
+                                       req.get("workspace_name"))
+    except SourceNotFound as e:
+        return e.answer()
     execute = S._execute_factory(item, S.auth.sql(None))
     try:
         try:
@@ -2202,6 +2308,9 @@ def run_schemas(req: dict) -> dict:
     if req.get("with_kind"):                   # MLB1: only asked for a lakehouse added to several; one source as before
         answer["item_type"] = item.get("type")
         answer["schemas_enabled"] = item.get("schemas_enabled") is True
+        answer["workspace_id"] = workspace     # FIX1: where it is, so the editor can say "another workspace" and keep the ids
+    if how:                                    # FIX1: found elsewhere than the request said
+        answer["located"] = located(how, workspace, item)
     return answer
 
 
@@ -2213,8 +2322,11 @@ def run_schemas(req: dict) -> dict:
 def _lakehouse_ref(v, what: str) -> dict:
     if not isinstance(v, dict):
         raise BadRequest(f"{what} is {{workspace, source, source_name}}: the lakehouse as the picker gave it")
-    return {"workspace": _text(v, "workspace"), "source": _text(v, "source"),
-            "source_name": _text(v, "source_name", v.get("source"))}
+    out = {"workspace": _text(v, "workspace"), "source": _text(v, "source"),
+           "source_name": _text(v, "source_name", v.get("source"))}
+    if isinstance(v.get("workspace_name"), str) and v["workspace_name"].strip():   # FIX1: the picker's workspace name
+        out["workspace_name"] = _text(v, "workspace_name")
+    return out
 
 
 def shortcuts_plan_request(body) -> dict:
@@ -2276,14 +2388,18 @@ def _read_lakehouse(ref: dict, headers: dict, names: dict, schemas: bool = True)
     from . import server as S
     from .errors import explain
     try:
-        ws = S._workspace_id(ref["workspace"], headers)
-        item = S._resolve_source(ws, ref["source"], headers)
+        item, ws, how = _locate(ref["workspace"], ref["source"], headers, ref["source_name"], ref.get("workspace_name"))
         out = {"workspace_id": ws, "workspace_name": names.get(ws), "item_id": item.get("id") or ref["source"],
                "name": item.get("displayName") or ref["source_name"], "type": item.get("type"),
                "schemas_enabled": item.get("schemas_enabled") is True}
         if schemas and out["type"] == "Lakehouse" and out["schemas_enabled"]:
             out["schemas"] = [x for x in S._source_schemas(ws, out["item_id"], None) if not system_schema(x.get("schema"))]
+        if how:                                # FIX1
+            out["located"] = located(how, ws, item)
         return out
+    except SourceNotFound as e:
+        return {"workspace_id": ref["workspace"], "item_id": ref["source"], "name": ref["source_name"],
+                "error": f"could not be read: {e}"}
     except Exception as exc:  # noqa: BLE001 — explained in plain words, never leaked
         a = explain(exc, f"lakehouse {ref['source_name']!r}")
         return {"workspace_id": ref["workspace"], "item_id": ref["source"], "name": ref["source_name"],

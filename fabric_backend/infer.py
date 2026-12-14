@@ -76,6 +76,12 @@ plan.relationships: kind "unique" (a unique column set of the target that is not
 BUT000) and kind "valid_on" (the key without its valid-to column, plus a date inside the target row's period,
 ACDOCA.RCNTR on BUDAT -> CSKS DATAB..DATBI); and any join that holds only where a column has given values (where:
 VBFA.VBELN -> LIKP for rows whose VBTYP_N is a delivery). Everything built from plan.relationships stays a key join.
+
+Krusgraph's own silver tables (round FIX1, combined_keys.read): the silver step writes one text column per composite key
+and per composite link (MANDT + KUNNR -> MANDT_KUNNR_key). On a schema that holds them, a composite key (by a pack or a
+name rule) with its combined column becomes that column, and a link whose source has the combined column of its source
+columns becomes a one-column link to the target's combined key, with the same rule and a note naming the parts
+(plan.combined_read lists them). Nothing changes for a schema without such columns.
 """
 from __future__ import annotations
 
@@ -182,6 +188,9 @@ class Plan:
     # L1: what the tenant's earlier decisions did to this plan (decisions.plan's report: accepted keys and links applied
     # with the rule "decided", rejected ones not proposed, conflicts, what no longer applies). None: no decisions read.
     decisions: dict | None = None
+    # FIX1: the silver step's combined key columns read back (combined_keys.read): {table: [{column, combines, for}]}.
+    # Empty when the schema holds none, and then the plan is what it was before.
+    combined_read: dict = field(default_factory=dict)
 
     def summary(self) -> str:
         lines = [f"{len(self.schema)} tables, {len(self.keys)} with keys, {len(self.relationships)} relationships"]
@@ -1153,6 +1162,8 @@ def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: li
         k.update(extra)
         rel_notes = []
         rels, amb = infer_relationships(schema, k, confirmed, rel_notes, pack_rels, pack_tables)
+    from . import combined_keys                     # FIX1: a silver table's own combined key columns, read back
+    k, rels, combined_read = combined_keys.read(schema, k, rels)
     proposed: list[dict] = []
     counted: dict | None = None
     prof = None
@@ -1187,7 +1198,8 @@ def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: li
                                      cardinality=r.get("cardinality", "many-to-one"), where=list(r.get("where") or []))
                 for r in special if k.get(r["target"], ([], ""))[1] == PACK_RULE]
     out = Plan(schema, k, rels, amb, keyless=[t.name for t in schema if t.name not in k], synonyms=notes + rel_notes, pack=summary,
-               extended=extended, proposed=proposed, counted=counted, profile=prof.summary(k) if prof is not None else None)
+               extended=extended, proposed=proposed, counted=counted, profile=prof.summary(k) if prof is not None else None,
+               combined_read=combined_read)
     from . import coverage                                          # n226: the call's answer gets this plan's coverage
     coverage.note(out)
     return out

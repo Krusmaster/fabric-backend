@@ -95,6 +95,8 @@ export interface LakehouseRef {
   itemId: string;
   displayName: string;
   schemas: string[];
+  /** FIX1: the workspace's name as the picker gave it (for the engine's lookup and the "another workspace" line) */
+  workspaceName?: string;
 }
 
 /** MLB1: at most this many lakehouses, and this many schemas in all: one shortcut each, and Learn's "A single OneLake
@@ -465,7 +467,8 @@ function cleanRef(x: unknown): LakehouseRef | undefined {
   const r = x as LakehouseRef;
   return r && typeof r === "object" && typeof r.workspaceId === "string" && typeof r.itemId === "string" && r.itemId
     ? { workspaceId: r.workspaceId, itemId: r.itemId, displayName: typeof r.displayName === "string" ? r.displayName : "",
-        schemas: cleanSchemas(r.schemas) }
+        schemas: cleanSchemas(r.schemas),
+        ...(typeof r.workspaceName === "string" && r.workspaceName.trim() ? { workspaceName: r.workspaceName } : {}) }
     : undefined;
 }
 
