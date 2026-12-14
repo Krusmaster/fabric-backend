@@ -20,7 +20,9 @@ PUB = "c3c3c3c3-0000-4000-8000-000000000003"
 T0 = 1_797_000_000.0                                   # a fixed time in December 2026
 DAY = 86400
 SIGNUP_PAGES = ["/", "/start", "/docs/build-from-a-plan/measure-killer-and-krusgraph",
-                "/docs/get-started/copilot-studio-joule-and-krusgraph"]
+                "/docs/get-started/copilot-studio-joule-and-krusgraph",
+                "/docs/concepts/business-process-solutions-and-krusgraph"]
+BPS = "/docs/concepts/business-process-solutions-and-krusgraph"
 REAL_EMIT = billing._default_emit
 ENV = {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
        "ENTRA_CLIENT_ID": "cid-123"}
@@ -352,6 +354,20 @@ def test_the_form_is_on_each_page_once_with_consent_linking_privacy(client, monk
     assert f'value="{next(k for k, p in signup.SOURCES.items() if p == path)}"' in form
 
 
+def test_on_the_bps_page_the_form_takes_the_place_of_the_offer_box(client, monkeypatch):
+    off = client.get(BPS).text
+    assert off.count('<aside class="bps-offer" id="bps-offer"') == 1 and "trial-signup" not in off
+    assert "mailto:hello@krusgraph.test" in off[off.index('id="bps-offer"'):off.index("</aside>", off.index('id="bps-offer"'))]
+    monkeypatch.setenv("KRUSGRAPH_SIGNUP", "1")
+    on = client.get(BPS).text
+    assert 'class="bps-offer"' not in on and on.count('id="trial-signup"') == 1
+    assert 'name="source" value="bps"' in on
+    # the form stands where the box stood: between the page's opening and "Krusgraph comes in two forms"
+    assert on.index("want to go further?") < on.index('id="trial-signup"') < on.index("Krusgraph comes in two forms")
+    before, after = off[:off.index('<aside class="bps-offer"')], off[off.index("</aside>", off.index('id="bps-offer"')) + 8:]
+    assert on.startswith(before[:before.index("<main")]) and after[-2000:] in on
+
+
 def test_the_anchors_the_form_is_placed_by_are_on_the_pages():
     for path, anchor in signup.PAGE_ANCHORS.items():
         assert anchor in pages._read(pages.PAGES[path][0]), path
@@ -400,6 +416,7 @@ def test_with_the_switch_off_every_page_is_byte_for_byte_what_it_was(client, mon
     without = {p: client.get(p).content for p in paths}
     assert off == without
     assert not any(b"/signup" in v or b"trial-signup" in v for v in off.values())
+    assert BPS in paths and off[BPS].count(b'<aside class="bps-offer" id="bps-offer"') == 1   # the e-mail box stays
 
 
 def test_with_the_switch_off_signup_is_the_sites_own_404(client):

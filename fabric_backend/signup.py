@@ -3,8 +3,9 @@
 Off unless KRUSGRAPH_SIGNUP=1. With the switch off the form is not rendered anywhere, POST and GET /signup answer 404,
 nothing is written and the trial stays as billing.py has it (tests/test_su1_signup.py compares the pages byte for byte).
 
-The form (form_html) stands on the home page, /start and two docs pages ("Measure Killer and Krusgraph", "Copilot
-Studio, Joule and Krusgraph"): a work e-mail address, a consent checkbox that links to /privacy, and a honeypot field
+The form (form_html) stands on the home page, /start and three docs pages ("Measure Killer and Krusgraph", "Copilot
+Studio, Joule and Krusgraph", and "Business Process Solutions and Krusgraph", where it takes the place of the e-mail
+offer box): a work e-mail address, a consent checkbox that links to /privacy, and a honeypot field
 that people do not see. No script, no captcha service, nothing from another site; the page's CSP (form-action 'self')
 is unchanged.
 
@@ -71,8 +72,12 @@ _DOMAIN = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+
 SOURCES = {"home": "/", "start": "/start",
            "docs-measure-killer": "/docs/build-from-a-plan/measure-killer-and-krusgraph",
            "docs-joule": "/docs/get-started/copilot-studio-joule-and-krusgraph",
+           "bps": "/docs/concepts/business-process-solutions-and-krusgraph",       # in place of the e-mail offer box
            "signup": PATH}
 DOCS_SOURCES = {p: k for k, p in SOURCES.items() if p.startswith("/docs/")}
+# The founder, 14 December 2026: on "Business Process Solutions and Krusgraph" the form takes the place of the offer box
+# (pages.bps_offer_html, "90 days free by e-mail") while the switch is on; off, the box stays exactly as it was.
+REPLACES = {SOURCES["bps"]: re.compile(r'<aside class="bps-offer" id="bps-offer".*?</aside>', re.S)}
 # Where the form goes on the two site pages: just before this piece of the rendered page (tests check it is there).
 PAGE_ANCHORS = {"/": '<section class="wrap two-paths"', "/start": '<section class="wrap cg-after"'}
 
@@ -342,11 +347,14 @@ def inject_page(path: str, body: str) -> str:
 
 
 def inject_docs(path: str, body: str) -> str:
-    """The form on the docs pages in DOCS_SOURCES, before the page's first section heading (after its opening). The
-    body itself when the switch is off."""
+    """The form on the docs pages in DOCS_SOURCES: in place of the box REPLACES names, else before the page's first
+    section heading (after its opening). The body itself when the switch is off."""
     if not enabled() or path not in DOCS_SOURCES:
         return body
     form = form_html(DOCS_SOURCES[path]).replace('class="wrap" id="trial-signup"', 'id="trial-signup"')
+    box = REPLACES.get(path)
+    if box is not None and box.search(body):
+        return box.sub(lambda _m: form, body, count=1)
     i = body.find("<h2")
     return body + "\n" + form if i < 0 else body[:i] + form + "\n" + body[i:]
 
