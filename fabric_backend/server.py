@@ -3799,6 +3799,24 @@ def _refresh_once(workspace_id: str, model_id: str, ctx) -> dict:
         return {"status": "failed", "reason": type(e).__name__, "hint": portal}
 
 
+def _preview_answers(workspace, source, schema, p, info, name, tables, draft, ctx) -> dict:
+    """VL3: what each measure the dry run proposes would return on the source rows now (preview_answers.py, strict
+    mode). A model that reads the gold views is previewed with the measures of its draft on the source tables."""
+    from . import preview_answers as _preview
+    measures = draft["summary"].get("measures") or []
+    if (draft["summary"].get("reads") or {}).get("layer") == "gold":
+        measures = _semantic_model.draft(p, info, name, tables)["summary"].get("measures") or []
+    try:
+        _s, execute = _connected(workspace, source, schema, ctx)
+    except Exception as e:                                                # noqa: BLE001 - the dry run stands without it
+        return {"mode": _preview.MODE, "said": _preview.SAID, "answers": [],
+                "not_previewed": [{"measure": "all", "why": f"the source could not be read ({type(e).__name__})"}]}
+    try:
+        return _preview.preview(p, measures, execute, validation=checked_validation(p))
+    finally:
+        getattr(execute, "close", lambda: None)()
+
+
 def _marked(description: str, p, schema: str) -> str:
     """WB2 (#55): the description with Krusgraph's plan marker (workload_api.MARK), so the next steps after a pipeline
     of the same plan know this model is one of it. Unchanged when the mark cannot be computed."""
@@ -3837,7 +3855,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
-                          ctx: Context = None) -> str:
+                          preview: _p.PreviewAnswers = False, ctx: Context = None) -> str:
     """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
     semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
     and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
@@ -3854,6 +3872,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
+    source_info = info                                         # VL3: the preview counts on the source tables
     accepted = _security_roles.accepted_columns(p, roles)     # BL46: an unknown role is refused before anything is read
     og, no_gold = _gold_possible(MODEL_ON_GOLD.get(), info)     # LS1: no gold views on a lakehouse without schemas
     if accepted and og and not tables:
@@ -3943,6 +3962,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                     "diff_summary": f"Not compared: refresh=true only refreshes {name}; its definition is not sent, so nothing in it changes."}
         else:
             out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
+        if preview:                                                # VL3: sample answers per measure, strict mode
+            out["preview_answers"] = _preview_answers(workspace, source, schema, p, source_info, name, tables, draft, ctx)
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)

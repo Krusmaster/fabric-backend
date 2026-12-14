@@ -10,8 +10,10 @@ What is read (each optional; what is missing is said, and the rule that needs it
 
 - DD03L, the fields of the landed tables with their data element (ROLLNAME) and domain (DOMNAME), active rows only.
 - DD04T, the data element texts (DDTEXT) per language (DDLANGUAGE).
-- DD07T, the fixed values of a domain (DOMVALUE_L) with their texts. DD07L is not read: its domain column was not
-  found in SAP's public documentation; the declared values are those DD07T gives a text in any language.
+- DD07L, the fixed values of a domain (DOMNAME, DOMVALUE_L), and DD07T, their texts per language. When DD07L has
+  landed its values are the declared ones and DD07T only gives them a text (a value without a text is shown as its
+  value); without DD07L the declared values are those DD07T gives a text in any language, as before. Only single values
+  are read: an interval (DD07L's upper value) is not read, so a domain declared with intervals is not counted.
 - TVAK and TVAKT, the order types and their texts; TVAP and TVAPT, the item categories, their billing relevance
   (FKREL) and texts; TVKO, the sales organizations' company codes.
 
@@ -33,9 +35,10 @@ The rules:
   C5  a code in customizing that no row uses: information, not a fault (an extract can be a sample).
   C6  a code in the customer's own namespace (starting with Z or Y) is marked "customer's own"; no text is guessed.
 
-Field names. FIELDS lists what is read; NOT_CHECKED lists the names that could not be found on SAP's public
-documentation (help.sap.com) on 11 December 2026. They are used because the rule needs them and are marked here and on
-the docs page, in this one place.
+Field names. FIELDS lists what is read. STANDARD_DICTIONARY_NAMES lists the names not found on SAP's public help pages
+(help.sap.com) on 11 December 2026 that match SAP's standard data dictionary (SAP ECC and SAP S/4HANA), confirmed from
+the standard dictionary on 13 December 2026 and not checked in a system (sap_names.py holds the levels). NOT_CHECKED,
+the names not checked against SAP documentation, is empty. Both are marked on the docs page too.
 
 Tested on the synthetic SAP demo's business-rules extension (sap_demo36.rules_tables), not run on an SAP system.
 Krusgraph is independent and not affiliated with SAP.
@@ -47,6 +50,7 @@ Krusgraph is independent and not affiliated with SAP.
 """
 from __future__ import annotations
 
+from . import sap_names as _names
 from .dialects import DATABRICKS, of as dialect_of
 
 RULE = "SAP terms"
@@ -62,15 +66,19 @@ FIELDS = {
     "DD03L": ("TABNAME", "FIELDNAME", "AS4LOCAL", "ROLLNAME", "DOMNAME"),
     "DD04T": ("ROLLNAME", "DDLANGUAGE", "DDTEXT"),
     "DD07T": ("DOMNAME", "DDLANGUAGE", "DOMVALUE_L", "DDTEXT"),
+    "DD07L": ("DOMNAME", "DOMVALUE_L"),
     "TVAK": ("MANDT", "AUART"),
     "TVAKT": ("MANDT", "SPRAS", "AUART", "BEZEI"),
     "TVAP": ("MANDT", "PSTYV", "FKREL"),
     "TVAPT": ("MANDT", "SPRAS", "PSTYV", "VTEXT"),
     "TVKO": ("MANDT", "VKORG", "BUKRS"),
 }
-# The one place: names read here that were not found on SAP's public documentation on 11 December 2026 (ROLLNAME
-# only beside another table; SPRAS, TVAP's own PSTYV and VKORG not as these tables' fields).
-NOT_CHECKED = ("DD03L.ROLLNAME", "DD04T.ROLLNAME", "TVAKT.SPRAS", "TVAPT.SPRAS", "TVAP.PSTYV", "TVKO.VKORG", "VBRK.VKORG")
+# The one place: names read here that were not found on SAP's public help pages on 11 December 2026 (ROLLNAME only
+# beside another table; SPRAS, TVAP's own PSTYV and VKORG not as these tables' fields; DD07L's fields) and that match
+# SAP's standard data dictionary, not checked in a system (sap_names.STANDARD_DICTIONARY).
+STANDARD_DICTIONARY_NAMES = ("DD03L.ROLLNAME", "DD04T.ROLLNAME", "DD07L.DOMNAME", "DD07L.DOMVALUE_L", "TVAKT.SPRAS",
+                             "TVAPT.SPRAS", "TVAP.PSTYV", "TVKO.VKORG", "VBRK.VKORG")
+NOT_CHECKED: tuple[str, ...] = ()                     # sap_names.NOT_CHECKED: none today
 CODES = {
     "order_type": {"rule": "C1", "table": "VBAK", "column": "AUART", "customizing": "TVAK", "texts": "TVAKT", "text": "BEZEI"},
     "item_category": {"rule": "C2", "table": "VBAP", "column": "PSTYV", "customizing": "TVAP", "texts": "TVAPT", "text": "VTEXT"},
@@ -107,9 +115,9 @@ def tables(schema) -> dict[str, str]:
 
 
 def present(schema) -> bool:
-    """Whether a text or customizing table read here has landed (DD04T or DD07T with DD03L, TVAK or TVAP)."""
+    """Whether a text or customizing table read here has landed (DD04T, DD07T or DD07L with DD03L, TVAK or TVAP)."""
     have = set(tables(schema))
-    return bool({"TVAK", "TVAP"} & have) or ("DD03L" in have and bool({"DD04T", "DD07T"} & have))
+    return bool({"TVAK", "TVAP"} & have) or ("DD03L" in have and bool({"DD04T", "DD07T", "DD07L"} & have))
 
 
 def _lit(v: str) -> str:
@@ -135,9 +143,8 @@ class _R:
         if name not in self.t:
             return f"{name} has not landed"
         gone = [f for f in fields if not _col(self.schema[self.t[name]], f)]
-        marked = [f for f in gone if f"{name}.{f}" in NOT_CHECKED]
         return (f"{self.t[name]} lacks the column(s) {', '.join(gone)}"
-                + ("; these names are not checked against SAP's documentation (sap_terms.NOT_CHECKED)" if marked else ""))
+                + _names.missing_note([f"{name}.{f}" for f in gone], STANDARD_DICTIONARY_NAMES, NOT_CHECKED, "sap_terms"))
 
     def c(self, name: str, field: str, d=None) -> str:
         return (d or self.d).quote(_col(self.schema[self.t[name]], field))
@@ -169,7 +176,8 @@ def check(plan, schema, rows, language: str = LANGUAGE) -> dict:
     """D4, D5 and C1 to C6 over `rows(sql)`; the plan's business tables are what the texts describe. Each part is
     counted or says why not; a query that fails is reported, not raised."""
     report = {"rule": RULE, "version": RULE_VERSION, "provenance": PROVENANCE, "status": STATUS, "language": language,
-              "not_checked_names": list(NOT_CHECKED), "texts": {}, "coverage": None, "domains": [], "codes": {},
+              "name_levels": _names.report(STANDARD_DICTIONARY_NAMES, NOT_CHECKED), "texts": {}, "coverage": None,
+              "domains": [], "codes": {},
               "rules": [], "organization": None, "contract": [], "not_counted": [], "read": {}}
     r = _R(schema, rows, report)
     biz = {_name(t.name).upper(): t for t in plan.schema}
@@ -188,10 +196,11 @@ def check(plan, schema, rows, language: str = LANGUAGE) -> dict:
             safe("D4", lambda: _d4(r, biz, fields, language, report))
         else:
             report["not_counted"].append({"rule": "D4", "why": "not counted: " + r.missing("DD04T", *FIELDS["DD04T"])})
-        if r.has("DD07T", *FIELDS["DD07T"]):
+        if r.has("DD07L", *FIELDS["DD07L"]) or r.has("DD07T", *FIELDS["DD07T"]):
             safe("D5", lambda: _d5(r, biz, fields, language, report))
         else:
-            report["not_counted"].append({"rule": "D5", "why": "not counted: " + r.missing("DD07T", *FIELDS["DD07T"])})
+            report["not_counted"].append({"rule": "D5", "why": "not counted: " + r.missing("DD07L", *FIELDS["DD07L"])
+                                          + "; " + r.missing("DD07T", *FIELDS["DD07T"])})
     for kind, spec in CODES.items():
         safe(spec["rule"], lambda kind=kind, spec=spec: _codes(r, kind, spec, language, report))
     safe("C3", lambda: _c3(r, plan, report))
@@ -243,15 +252,31 @@ def _d5(r: _R, biz, fields: list[dict], language: str, report: dict) -> None:
     if not doms:
         report["not_counted"].append({"rule": "D5", "why": "no landed field names a domain in DD03L"})
         return
-    values: dict[str, dict[str, str]] = {}
-    got = r.select("DD07T", FIELDS["DD07T"], f"{r.c('DD07T', 'DOMNAME')} IN ({', '.join(_lit(x) for x in doms)})")
-    for x in got:
-        v = values.setdefault(x["DOMNAME"], {})
-        if x["DDLANGUAGE"].upper() == language.upper():
-            v[x["DOMVALUE_L"]] = x["DDTEXT"]
-        else:
-            v.setdefault(x["DOMVALUE_L"], "")
-    report["read"]["DD07T"] = len(got)
+    inlist = ", ".join(_lit(x) for x in doms)
+    texts: dict[str, dict[str, str]] = {}                    # DD07T: domain -> value -> text in the language ("" if none)
+    if r.has("DD07T", *FIELDS["DD07T"]):
+        got = r.select("DD07T", FIELDS["DD07T"], f"{r.c('DD07T', 'DOMNAME')} IN ({inlist})")
+        for x in got:
+            v = texts.setdefault(x["DOMNAME"], {})
+            if x["DDLANGUAGE"].upper() == language.upper():
+                v[x["DOMVALUE_L"]] = x["DDTEXT"]
+            else:
+                v.setdefault(x["DOMVALUE_L"], "")
+        report["read"]["DD07T"] = len(got)
+    if r.has("DD07L", *FIELDS["DD07L"]):                     # the value list itself; DD07T only gives the texts
+        source = "DD07L"
+        values: dict[str, dict[str, str]] = {}
+        got = r.select("DD07L", FIELDS["DD07L"], f"{r.c('DD07L', 'DOMNAME')} IN ({inlist})")
+        for x in got:
+            if x["DOMVALUE_L"]:
+                values.setdefault(x["DOMNAME"], {})[x["DOMVALUE_L"]] = texts.get(x["DOMNAME"], {}).get(x["DOMVALUE_L"], "")
+        report["read"]["DD07L"] = len(got)
+    else:
+        source = "DD07T"
+        values = texts
+        if "DD07L" in r.t:
+            report["not_counted"].append({"rule": "D5", "why": "DD07L not read: " + r.missing("DD07L", *FIELDS["DD07L"])
+                                          + "; the declared values are those DD07T gives a text"})
     todo = [f for f in fields if f["domain"] in values]
     if len(todo) > MAX_COUNTS:
         report["not_counted"].append({"rule": "D5", "why": f"{len(todo) - MAX_COUNTS} field(s) with fixed values left "
@@ -264,7 +289,7 @@ def _d5(r: _R, biz, fields: list[dict], language: str, report: dict) -> None:
         outside = sorted(({"value": _s(x["v"]), "rows": _n(x["n"])} for x in counted
                           if _s(x["v"]) and _s(x["v"]) not in declared), key=lambda x: (-x["rows"], x["value"]))
         blank = sum(_n(x["n"]) for x in counted if not _s(x["v"]))
-        entry = {"rule": "D5", "table": f["table"], "column": f["column"], "domain": f["domain"],
+        entry = {"rule": "D5", "table": f["table"], "column": f["column"], "domain": f["domain"], "values_from": source,
                  "declared": len(declared), "codes": [{"code": k, "shown": v or k} for k, v in sorted(declared.items())],
                  "outside": outside[:EXAMPLES * 4], "outside_rows": sum(x["rows"] for x in outside), "blank_rows": blank}
         report["domains"].append(entry)
@@ -274,7 +299,7 @@ def _d5(r: _R, biz, fields: list[dict], language: str, report: dict) -> None:
             "table": f["table"], "id": f"d5-{f['table']}-{f['column']}", "dimension": "validity",
             "name": f"{f['table']}.{f['column']} holds only its domain's fixed values",
             "description": (f"Rows of {f['table']} whose {f['column']} is not blank and not among the fixed values of the "
-                            f"domain {f['domain']} (DD07T, declared). Rule D5."),
+                            f"domain {f['domain']} ({source}, declared). Rule D5."),
             "counted": entry["outside_rows"],
             "sql": (f"SELECT COUNT(*) AS n FROM {D.table(r.schema.schema, t.name)} WHERE {D.quote(f['column'])} IS NOT NULL "
                     f"AND TRIM({D.quote(f['column'])}) <> '' AND {D.quote(f['column'])} NOT IN ({inlist})")})
