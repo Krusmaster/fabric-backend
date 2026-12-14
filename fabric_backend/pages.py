@@ -82,7 +82,7 @@ PAGES = {
                "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
     "/cookies": ("cookies.html", "Cookies and storage — {{PRODUCT}}",
-                 "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites, so no consent banner.", ""),
+                 "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites until you press play on the demo film, so no consent banner.", ""),
     "/accessibility": ("accessibility.html", "Accessibility — {{PRODUCT}}",
                        "How accessible {{PRODUCT}}'s website is against WCAG 2.2 AA, how it was checked, the known gaps and how to report a problem.", ""),
     # BL30: the regression corpus's scores, read from docs/scores.json at request time (scores_html)

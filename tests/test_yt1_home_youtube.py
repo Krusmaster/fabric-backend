@@ -173,6 +173,15 @@ def test_privacy_says_the_film_loads_from_youtube_only_on_play(client):
     assert "Last updated: 2026-12-14" in text
 
 
+def test_cookies_says_the_player_loads_only_after_play(client):
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", client.get("/cookies").text))
+    assert ("The demo film on the home page is a YouTube player (youtube-nocookie.com) that loads only after you press "
+            "play, and YouTube may then store data in your browser under its own terms; before you press play, nothing "
+            "is loaded from YouTube.") in text
+    assert "everything comes from krusgraph.test, with the one exception in the next point." in text
+    assert "Cookie policy, last updated 14 December 2026" in text
+
+
 def test_the_facade_s_words_keep_the_public_rules(client):
     words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", _facade(client.get("/").text))).lower()
     for w in ("partner", "certified", "integrated with", "works with", "seamless", "one-click", "the only", "microsoft",
