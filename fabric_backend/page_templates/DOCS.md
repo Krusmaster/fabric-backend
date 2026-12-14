@@ -12,6 +12,8 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 **Two ways in, one plan.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan).
 
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
+
 **Start here: pick your role**
 
 Three short ways into these docs. Read each list in order; each line says what the page gives you.
@@ -2728,6 +2730,8 @@ How a plan is made, how to read it, how to check it against the rows before anyt
 In 43 seconds: read the plan, count it against the rows, then create after a dry run. [Film](/static/media/krusgraph-docs-review-check-then-create.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
+
 A plan is a proposal, so read it before anything is built.
 
 1. **Review the plan.** Each key and relationship carries the rule that made it; ambiguous columns and tables without a key are listed. Correct a key with `keys` and add a relationship the rules did not make with `confirmed`.
@@ -3661,6 +3665,8 @@ You decide, then the dry run, 43 seconds: Accept or reject each key and link wit
 <!-- /figure -->
 
 ### Next steps with other workloads
+
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
 After a Create, and on the Data product page, the item shows **Next, with other Fabric workloads**. The suggestions are
 rules over what the check counted (rows, distinct values and orphans per key and link) and what this item already
