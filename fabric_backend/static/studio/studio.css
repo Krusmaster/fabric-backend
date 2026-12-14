@@ -40,6 +40,8 @@
 .studio-ev h4 { margin: 4px 0 0; font-size: 14px }
 .studio-ev h5 { margin: 4px 0 0; font-size: 13px }
 .studio-path { margin: 0; padding-left: 18px; overflow-wrap: anywhere }
+.studio-form { display: grid; gap: 6px; min-width: 0 }
+.studio-req { width: 100%; box-sizing: border-box; min-height: 88px; font: inherit; padding: 8px; color: inherit; background: transparent; border: 1px solid var(--line-strong); border-radius: 6px }
 .studio-next .btn, .studio-read { min-height: 44px }
 .studio-ev p { margin: 0 }
 .studio-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
@@ -51,7 +53,7 @@
 .studio-badge { background: var(--mustard-soft); color: var(--mustard-ink); border-radius: 8px; padding: 1px 6px; font-weight: 700 }
 .studio-def { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; font-family: var(--mono); font-size: 12px;
   background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 6px 0 0 }
-.studio-def:focus-visible { outline: 3px solid var(--focus) }
+.studio-def:focus-visible, .studio-req:focus-visible { outline: 3px solid var(--focus) }
 .studio-rules summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center }
 .studio-rules dt { font-weight: 800 }
 .studio-rules dd { margin: 0 0 6px 12px; overflow-wrap: anywhere }
@@ -77,7 +79,7 @@
 @media (forced-colors: active) {
   .studio-stage { border: 1px solid CanvasText }
   .studio-stage::after { border-color: CanvasText !important }
-  .studio-node:focus-visible, .studio-def:focus-visible { outline: 3px solid Highlight }
+  .studio-node:focus-visible, .studio-def:focus-visible, .studio-req:focus-visible { outline: 3px solid Highlight }
   .studio-tab[aria-pressed="true"] { border: 2px solid Highlight }
 }
 .app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden] { display: none }

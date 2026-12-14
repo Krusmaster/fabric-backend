@@ -156,6 +156,11 @@ def _fixtures() -> dict:
                "unused_tables": ["reviews"], "skipped": [{"item": "x"}], "summary": "2 objects build on the shop's tables"}
     out["preview_lineage"] = ss.build(p, rv, validation=v, version=2, app_cards=cards, preview=answer,
                                       lineage_answer=lineage, lineage_readable=True)
+    # VL4h: the Source stage with a pasted list (every object missing: no SAP table in the shop) and its landing drafts
+    from fabric_backend import source_landing, source_plan
+    sp = source_plan.build("Revenue per customer per month\nOpen orders not yet delivered")
+    out["requirements"] = ss.build(p, rv, validation=v, version=2, source_plan=sp, requirements_readable=True,
+                                   landing=source_landing.drafts(sp, only=source_landing.NOT_LANDED))
     out["lineage_unread"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True)
     out["lineage_error"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True,
                                     lineage_answer={"error": "You have no access to that workspace.", "kind": "no_access"})
@@ -281,6 +286,13 @@ def test_preview_answers_and_lineage_are_drawn_as_text_lists(run):
     assert run["fixtures"]["lineage_unread"]["words"][6] == "Not started" and "Read lineage" in run["fixtures"]["lineage_unread"]["text"]
     assert run["fixtures"]["lineage_error"]["words"][6] == "Failed"
     assert run["lineageRead"]["focus"] == "studio-node-lineage" and run["lineageRead"]["word"] in ("Checked", "Failed")
+
+
+def test_the_source_stage_takes_a_list_and_shows_the_drafts_as_text(run):
+    f = run["fixtures"]["requirements"]
+    assert "Requirements read (2)" in f["text"] and "Landing drafts" in f["text"] and "SAP order-to-cash only" in f["text"]
+    assert f["words"][0] == "Failed" and "Why: missing:" in f["text"]
+    assert run["requirementsRead"]["focus"] == "studio-node-source" and run["requirementsRead"]["rows"] >= 1
 
 
 def test_a_name_with_markup_is_text_and_runs_nothing(run):

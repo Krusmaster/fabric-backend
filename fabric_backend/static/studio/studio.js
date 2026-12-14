@@ -138,9 +138,24 @@
     source: function (st) {
       var box = el('div');
       var tables = st.graph.nodes.filter(function (n) { return n.type === 'table'; });
-      if (st.source_plan && st.source_plan.status !== 'not_given') {
+      var sp = st.source_plan;
+      if (sp && sp.in_view) requirementsForm(box);
+      if (sp && sp.status !== 'not_given') {
+        if (sp.requirements && sp.requirements.length) {
+          add(box, table('Requirements read (' + sp.requirements.length + ')', ['Id', 'Requirement', 'Read as', 'Needs', 'State'],
+            sp.requirements.map(function (r) {
+              return [r.id, r.text || '', r.understood || '', (r.needs || []).join(', '), r.state === 'not_counted' ? 'not counted against the rows' : r.state];
+            })));
+        }
         add(box, table('Objects of the requirements list', ['Object', 'State', 'Landed as', 'Missing columns'],
-          st.source_plan.objects.map(function (o) { return [o.id, o.status, o.found_as || '', (o.missing_columns || []).join(', ')]; })));
+          sp.objects.map(function (o) { return [o.id, o.status, o.found_as || '', (o.missing_columns || []).join(', ')]; })));
+        if (sp.questions && sp.questions.length) {
+          var qs = el('ul');
+          sp.questions.forEach(function (q) { add(qs, el('li', null, q)); });
+          add(box, el('h4', null, 'Questions for you (' + sp.questions.length + ')'), qs);
+        }
+        if (sp.scope) add(box, el('p', 'muted tiny', sp.scope));
+        if (sp.landing) landing(box, sp.landing);
       }
       if (tables.length) {
         add(box, table('Tables read (' + tables.length + ')', ['Table', 'Role', 'Columns', 'Personal data'],
@@ -283,6 +298,55 @@
       return box;
     }
   };
+
+  // ---- VL4h: a pasted requirements list, read by the source plan's fixed word lists (no AI), and the landing drafts
+  var reqText = '';
+  function requirementsForm(box) {
+    var id = 'studio-req';
+    var lab = el('label', null, 'Requirements list, one per line');
+    lab.htmlFor = id;
+    var ta = el('textarea', 'studio-req');
+    ta.id = id;
+    ta.rows = 5;
+    ta.maxLength = 3000;
+    ta.value = reqText;
+    ta.setAttribute('aria-describedby', id + '-hint');
+    var hint = el('p', 'muted tiny', 'Read by fixed word lists, no AI. The lists cover SAP order-to-cash only. Nothing is read from the rows and nothing is written.');
+    hint.id = id + '-hint';
+    var b = el('button', 'btn ghost small studio-read', 'Read the list');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      reqText = ta.value;
+      b.disabled = true;
+      post({ action: 'requirements', text: reqText }).then(function (j) {
+        b.disabled = false;
+        return read().then(function () {
+          var node = document.getElementById('studio-node-source');
+          if (node) node.focus();
+          if (j.error) { note.textContent = 'The list was not read: ' + j.error; note.hidden = false; }
+        });
+      }, function () { b.disabled = false; });
+    });
+    add(box, add(el('div', 'studio-form'), lab, ta, hint, b));
+  }
+
+  function landing(box, ld) {
+    add(box, el('h4', null, 'Landing drafts'));
+    if (!ld.applies) return add(box, el('p', 'muted', ld.why || 'No landing drafts for this list.'));
+    var pre = el('pre', 'studio-def', ld.text);
+    pre.tabIndex = 0;
+    pre.setAttribute('aria-label', 'Landing drafts, text to copy');
+    var b = el('button', 'btn ghost small', 'Copy the drafts');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      try {
+        navigator.clipboard.writeText(ld.text).then(function () { live.textContent = 'The drafts were copied.'; },
+          function () { live.textContent = 'Copying was not allowed; select the text instead.'; });
+      } catch (e) { live.textContent = 'Copying was not allowed; select the text instead.'; }
+    });
+    add(box, el('p', 'muted tiny', 'Drafts, not run: a person runs each step with their own sign-in.'), b, pre);
+    return box;
+  }
 
   // ---- VL3's preview answers in the dry run: numbers only, never a group's label
   function preview(box, pa) {

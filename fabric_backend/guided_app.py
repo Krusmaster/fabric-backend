@@ -907,6 +907,8 @@ class App:
           definition {ref, state_id}               the definition text a dry-run card of that state refers to
           lineage {product?}                       VL4f: reads lineage (server.lineage, read-only) with the person's
                                                    own sign-in; {read: true} or the error, then ask for the state
+          requirements {text, product?}            VL4h: a pasted requirements list read by the source plan's fixed
+                                                   word lists against the plan's table names; no read, no write
         state and definition read this session's memory only: no count, no Fabric call, no write. lineage reads the
         source's table list and the workspace's items, and writes nothing. The state is stored nowhere."""
         from starlette.responses import JSONResponse
@@ -935,6 +937,10 @@ class App:
         if product is not None and (not isinstance(product, str) or len(product) > 40):
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         try:
+            if data["action"] == "requirements":
+                got = G.read_requirements(sid, s["who"], data.get("text"), product)
+                log("studio_requirements", read=bool(got.get("read")), kind=got.get("kind"))
+                return answer(got)
             if data["action"] == "lineage":
                 tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
                 got = G.read_lineage(tokens, sid, s["who"], product)

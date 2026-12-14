@@ -81,7 +81,7 @@ chat stays the default view; the map is a second view of the same session, besid
 - **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
   before, with one sentence saying so.
 
-Not in this round: the next-step buttons and a requirements list (planned, no date).
+Not in the view: the next-step buttons (round VL4d, planned, no date).
 
 ## Preview answers and lineage in the view (built, experimental, off by default)
 
@@ -124,3 +124,25 @@ else changes:
 
 With the switch off, `/app` offers the same six items as before and no request reaches an API for GraphQL or an
 ontology.
+
+## The Source stage with a requirements list (built, experimental, off by default)
+
+Round VL4h, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on and the session has checked a source, the Source
+stage's evidence has a box: **Requirements list, one per line**, and **Read the list**. It is the one place the view
+takes free text.
+
+- **Read by rules.** The list is read by the source plan (`source_plan.build`, the function `requirements_draft` calls,
+  with its fixed word lists and the SAP pack), against the names of the tables the session's plan holds. No AI model,
+  no row read, no Fabric call, nothing written; the answer is kept in the session's memory for the next state. At most
+  3,000 characters.
+- **What it shows.** Each requirement as it was read and the objects it needs; each object landed, partial (with the
+  missing columns) or missing; the open questions (SAP ECC or SAP S/4HANA, tables or CDS views); and the Source stage
+  as failed, with the missing objects named, until they have landed. The requirements are not counted against the rows
+  here: `requirements_draft` in an MCP client does that.
+- **SAP order-to-cash only.** The word lists cover SAP order-to-cash. A requirement outside it gets a question, never
+  an invented object, and the stage says so.
+- **Landing drafts as text.** IN5's drafts for what has not landed (a table list and the checklist for an SAP
+  Datasphere replication flow) are shown as text to copy. They are drafts, not run: the view has no button that runs
+  them, and a person runs each step with their own sign-in.
+
+With the switch off, `{action: "requirements"}` is the site's 404 like the rest of the route.

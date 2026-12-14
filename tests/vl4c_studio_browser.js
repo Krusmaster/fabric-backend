@@ -90,11 +90,19 @@ async function axe(page, where) {
   out.liveAfterSame = await page.locator('#studio-live').innerText();
   // VL4f: Read lineage, in the view: a read with the person's own sign-in, then the map is drawn again
   await page.locator('#studio-node-lineage').scrollIntoViewIfNeeded();
-  await page.locator('.studio-read').click();
+  await page.locator('[data-stage="lineage"] .studio-read').click();
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'studio-node-lineage', null, { timeout: 15000 });
   out.lineageRead = { focus: await page.evaluate(() => document.activeElement.id),
                       word: await page.locator('[data-stage="lineage"] .studio-word').innerText() };
   out.violations.push(...await axe(page, 'live state, lineage read'));
+  // VL4h: a pasted list in the Source stage, read by the source plan's word lists, then the map is drawn again
+  if (await page.locator('#studio-node-source').getAttribute('aria-expanded') !== 'true') await page.locator('#studio-node-source').click();
+  await page.locator('#studio-req').fill('Revenue per customer per month\nOpen orders not yet delivered');
+  await page.locator('#studio-ev-source .studio-read').click();
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'studio-node-source', null, { timeout: 15000 });
+  out.requirementsRead = { focus: await page.evaluate(() => document.activeElement.id),
+                           rows: await page.locator('#studio-ev-source caption', { hasText: 'Requirements read' }).count() };
+  out.violations.push(...await axe(page, 'live state, requirements read'));
   // each fixture state, drawn by the page's own code, evidence closed then open
   out.fixtures = {};
   for (const [name, st] of Object.entries(FIXTURES)) {
