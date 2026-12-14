@@ -61,14 +61,19 @@ let PAGE = null;
     return r.status;
   });
   // the keyboard: Tab from the top reaches Chat, then Map; Enter opens the map
-  await page.locator('body').focus();
+  // from the page's first focusable element (the skip link): body.focus() sets no starting point, so where Tab began
+  // was left to the browser (in CI it began in the footer and never reached Map)
+  await page.evaluate(() => document.querySelector('a[href], button, input, [tabindex="0"]').focus());
   let tabs = 0;
-  while (tabs < 30) {
+  DIAG.walk = [];
+  while (tabs < 40) {
     await page.keyboard.press('Tab');
     tabs++;
-    const t = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
+    const t = await page.evaluate(() => document.activeElement && document.activeElement.textContent.trim().slice(0, 30));
+    DIAG.walk.push(t);
     if (t === 'Map') break;
   }
+  out.tabsToMap = tabs;
   await page.keyboard.press('Enter');
   await page.locator('.studio-stage').first().waitFor({ timeout: 15000 });
   await page.waitForTimeout(200);
