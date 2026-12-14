@@ -125,7 +125,7 @@ export async function callDatahubOpen(
 export async function callDatahubOpenMany(
     workloadClient: WorkloadClientAPI,
     supportedTypes: ExtendedItemTypeV2[],
-    dialogDescription: string): Promise<Item[]> {
+    dialogDescription: string): Promise<(Item & { workspaceName?: string })[]> {
     const result: DatahubSelectorDialogResult = await workloadClient.datahub.openDialog({
         supportedTypes,
         multiSelectionEnabled: true,
@@ -142,6 +142,8 @@ export async function callDatahubOpenMany(
             type: named as string | undefined,
             displayName: ui?.displayName ?? "",
             description: ui?.description,
+            // FIX1: the workspace's name, so the engine can look there first and the editor can name it
+            workspaceName: typeof ui?.workspaceName === "string" && ui.workspaceName.trim() ? ui.workspaceName : undefined,
         };
     });
 }

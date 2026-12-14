@@ -25,7 +25,7 @@ import { ErrorBar, SchemaChoice } from "./ModelItemViews";
 import { schemaToUse } from "./buildWords";
 import {
   ADD_LAKEHOUSE, ADD_TITLE, CHANGE, CREATE_OFF, CREATE_SHORTCUTS, CREATING_SHORTCUTS, DRY_RUN_SHORTCUTS, FLAT_SOURCE, FULL, NEW_PRODUCT,
-  NOT_LAKEHOUSE, PRODUCT_TITLE, REMOVE, combinedLine, countLine, newProductName, productLine,
+  NOT_LAKEHOUSE, PRODUCT_TITLE, REMOVE, combinedLine, countLine, locatedLine, newProductName, otherWorkspaceLine, productLine,
 } from "./lakehouseWords";
 import { restType } from "./sourceWords";
 
@@ -57,12 +57,20 @@ export function LakehousesView(props: {
       if (asked.current.has(l.itemId)) continue;
       asked.current.add(l.itemId);
       setLists((x) => ({ ...x, [l.itemId]: { loading: true } }));
-      engine.schemas(workloadClient, { workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, with_kind: true })
+      engine.schemas(workloadClient, { workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, with_kind: true,
+        ...(l.workspaceName ? { workspace_name: l.workspaceName } : {}) })
         .then((list) => {
           const refused = list.item_type && list.item_type !== "Lakehouse" ? NOT_LAKEHOUSE : list.schemas_enabled === false ? FLAT_SOURCE : undefined;
-          setLists((x) => ({ ...x, [l.itemId]: { loading: false, list, refused } }));
-          if (refused) setSchemas(l.itemId, "");
-          else if (!l.schemas.length) setSchemas(l.itemId, schemaToUse(list, undefined) ?? "");
+          // FIX1: the engine found it elsewhere than the picker's ids said: keep the ids where it is, for the dry run too
+          const at = list.located;
+          const id = at?.item_id || l.itemId;
+          if (at && (at.workspace_id !== l.workspaceId || id !== l.itemId)) {
+            asked.current.add(id);
+            change((s) => withLakehouses(s, addedLakehouses(s).map((x) => (x.itemId === l.itemId ? { ...x, workspaceId: at.workspace_id, itemId: id } : x))));
+          }
+          setLists((x) => ({ ...x, [l.itemId]: { loading: false, list, refused }, [id]: { loading: false, list, refused } }));
+          if (refused) setSchemas(id, "");
+          else if (!l.schemas.length) setSchemas(id, schemaToUse(list, undefined) ?? "");
         })
         .catch((e) => {
           const error = e instanceof engine.EngineCallError ? e.answer : { error: String(e?.message ?? e), kind: "unexpected" };
@@ -88,7 +96,8 @@ export function LakehousesView(props: {
       const now = addedLakehouses(s);
       const more: LakehouseRef[] = picked
         .filter((p) => p.id && (!p.type || restType(p.type) === "Lakehouse"))
-        .map((p) => ({ workspaceId: p.workspaceId, itemId: p.id, displayName: p.displayName, schemas: [] as string[] }));
+        .map((p) => ({ workspaceId: p.workspaceId, itemId: p.id, displayName: p.displayName, schemas: [] as string[],
+          ...(p.workspaceName ? { workspaceName: p.workspaceName } : {}) }));
       return withLakehouses(s, [...now, ...more].slice(0, MAX_LAKEHOUSES - 1));
     });
   }
@@ -115,7 +124,8 @@ export function LakehousesView(props: {
       workspace: props.itemWorkspaceId ?? source.workspaceId,
       source: source.itemId,
       source_name: source.displayName,
-      sources: all.map((l) => ({ workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, schemas: l.schemas })),
+      sources: all.map((l) => ({ workspace: l.workspaceId, source: l.itemId, source_name: l.displayName, schemas: l.schemas,
+        ...(l.workspaceName ? { workspace_name: l.workspaceName } : {}) })),
       product: p?.create ? "new" : p?.itemId ? { workspace: p.workspaceId, source: p.itemId, source_name: p.displayName } : null,
       item_name: props.itemName,
     };
@@ -153,6 +163,7 @@ export function LakehousesView(props: {
   const usable = lakehousesOf(source).filter((l) => !lists[l.itemId]?.refused && l.schemas.length).length;
   const busy = added.some((l) => lists[l.itemId]?.loading) || plan.loading || made.loading;
   const full = added.length >= MAX_LAKEHOUSES - 1 || total >= MAX_LAKEHOUSES;
+  const home = (props.itemWorkspaceId ?? source.workspaceId ?? "").toLowerCase();
   return (
     <section className="kg-lakehouses" aria-label="Lakehouses" data-mlb="lakehouses">
       {added.map((l) => {
@@ -160,6 +171,12 @@ export function LakehousesView(props: {
         return (
           <div key={l.itemId} className="kg-lakehouse-row" data-mlb="row" data-item={l.itemId}>
             <Subtitle2 as="h3">{l.displayName || l.itemId}</Subtitle2>
+            {st.list?.located && (
+              <Caption1 as="p" role="status" data-mlb="located">{locatedLine(l.displayName, st.list.located.words)}</Caption1>
+            )}
+            {home && l.workspaceId && l.workspaceId.toLowerCase() !== home && !st.error && (
+              <Caption1 as="p" role="status" data-mlb="other-workspace">{otherWorkspaceLine(l.workspaceName)}</Caption1>
+            )}
             {st.refused ? (
               <Caption1 as="p" role="status" data-mlb="refused">{st.refused}</Caption1>
             ) : (

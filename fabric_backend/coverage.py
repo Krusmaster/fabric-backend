@@ -169,6 +169,10 @@ def unlinked_references(plan: Plan) -> list[str]:
     """table.column for every column that looks like a reference and is neither part of its table's key nor the source
     of a relationship (relationships, extended ones, and the ambiguous columns counted apart by the caller)."""
     linked = {(r.source, c.lower()) for r in list(plan.relationships) + list(getattr(plan, "extended", [])) for c in r.source_cols}
+    for table, cols in (getattr(plan, "combined_read", None) or {}).items():   # FIX1: the parts of a combined key column
+        for x in cols:                                                          # that is a key or a link are covered by it
+            if (table, x["column"].lower()) in linked or [c.lower() for c in plan.keys.get(table, ([], ""))[0]] == [x["column"].lower()]:
+                linked |= {(table, c.lower()) for c in x["combines"]}
     out = []
     for t in plan.schema:
         own = {c.lower() for c in plan.keys.get(t.name, ([], ""))[0]}
