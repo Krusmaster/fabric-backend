@@ -250,12 +250,14 @@ OFF_WHEN_FALSE = ("match_records",)
 # set by hand on the app the same way and carried the same way; empty or missing, /app answers 404 for everyone.
 # CA1: the demo capacity on demand (fabric_backend/demo_capacity.py, docs/DEMO-CAPACITY-ON-DEMAND.md): the capacity's ARM
 # id, its demo workspaces and the idle, wait and keep-awake settings, set by hand on the app and carried the same way.
+# AUTO4: and the optional KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID (AUTO3), the same capacity's Fabric id, carried the same way.
 OPERATOR_VALUES = {"catalog_write_workspaces": "KRUSGRAPH_CATALOG_WRITE_WORKSPACES", "app_tenants": "KRUSGRAPH_APP_TENANTS",
                    "demo_capacity_id": "KRUSGRAPH_DEMO_CAPACITY_ID",
                    "demo_capacity_workspaces": "KRUSGRAPH_DEMO_CAPACITY_WORKSPACES",
                    "demo_capacity_idle_minutes": "KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES",
                    "demo_capacity_wait_seconds": "KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS",
-                   "demo_capacity_keep_awake_until": "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL"}
+                   "demo_capacity_keep_awake_until": "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL",
+                   "demo_capacity_fabric_id": "KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID"}
 
 
 def flag_on(variable: str, value) -> bool:
