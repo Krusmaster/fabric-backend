@@ -37,10 +37,11 @@ the caller gives still win. The dictionary tables themselves are not part of the
 and nothing is built on them. A schema without DD03L gets exactly the plan it got before (infer.plan does not call
 this module then).
 
-Field names. The names read are in FIELDS; NOT_CHECKED lists the ones that could not be found on SAP's public
-documentation pages when this was written (11 December 2026). They are used because the rule needs them, and they are
-marked here and on the docs page, in this one place. A name that does not match the landed columns is reported as a
-column not found, and the rule that needs it reads nothing.
+Field names. The names read are in FIELDS. Those not found on SAP's public help pages on 11 December 2026 are in
+STANDARD_DICTIONARY_NAMES: they match SAP's standard data dictionary (SAP ECC and SAP S/4HANA), confirmed from the
+standard dictionary on 13 December 2026 and not checked in a system (sap_names.py holds the levels). NOT_CHECKED, the
+names not checked against SAP documentation, is empty. The levels are on the docs page too. A name that does not match
+the landed columns is reported as a column not found, and the rule that needs it reads nothing.
 
 Tested on the synthetic SAP demo's business-rules extension (sap_demo36.rules_tables), not run on an SAP system or on
 dictionary tables mirrored from one. Krusgraph is independent and not affiliated with SAP.
@@ -51,6 +52,7 @@ dictionary tables mirrored from one. Krusgraph is independent and not affiliated
 """
 from __future__ import annotations
 
+from . import sap_names as _names
 from .dialects import of as dialect_of
 
 RULE = "SAP DDIC"
@@ -70,16 +72,21 @@ FIELDS = {
     "DD05S": ("TABNAME", "FIELDNAME", "AS4LOCAL", "PRIMPOS", "FORTABLE", "FORKEY", "CHECKTABLE", "CHECKFIELD"),
 }
 REQUIRED = {"DD03L": ("TABNAME", "FIELDNAME", "AS4LOCAL", "POSITION", "KEYFLAG")}
-# The one place: field names read here that were not found on SAP's public documentation (help.sap.com) on
-# 11 December 2026; community.sap.com could not be opened. The check result is in the docs page's status section.
-NOT_CHECKED = {
+# The one place: field names read here that were not found on SAP's public help pages (help.sap.com) on 11 December
+# 2026 and that match SAP's standard data dictionary (ECC and S/4HANA), not checked in a system (sap_names.py).
+STANDARD_DICTIONARY_NAMES = {
     "DD03L": ("KEYFLAG",),
     "DD08L": ("TABNAME", "FIELDNAME", "AS4LOCAL", "CHECKTABLE", "CARDLEFT", "CARD"),
     "DD05S": ("CHECKTABLE", "CHECKFIELD"),
 }
+NOT_CHECKED: dict[str, tuple[str, ...]] = {}      # names not checked against SAP documentation: none today
 CARDINALITY = {                                 # the right side of [n,m]: rows of the table per check table row
     "1": "exactly one", "C": "at most one", "N": "at least one", "CN": "any number",
 }
+
+
+def _flat(names: dict[str, tuple[str, ...]]) -> tuple[str, ...]:
+    return tuple(f"{t}.{f}" for t, fs in names.items() for f in fs)
 
 
 def _name(name: str) -> str:
@@ -130,8 +137,8 @@ def _read(schema, dd: dict[str, str], name: str, rows, landed: set[str], report:
     missing = [f for f in FIELDS[name] if f not in cols]
     if missing:
         report["not_read"].append({"table": dd[name], "why": f"{dd[name]} lacks the column(s) {', '.join(missing)}"
-                                   + ("; these names are not checked against SAP's documentation (ddic.NOT_CHECKED)"
-                                      if set(missing) & set(NOT_CHECKED.get(name, ())) else "")})
+                                   + _names.missing_note([f"{name}.{f}" for f in missing], _flat(STANDARD_DICTIONARY_NAMES),
+                                                         _flat(NOT_CHECKED), "ddic")})
         return None
     d = dialect_of(rows)
     q = d.quote
@@ -181,7 +188,7 @@ def candidates(schema, rows) -> dict:
                     "read": {}, "not_read": [], "ignored": [], "keys": {}, "key_fields": {}, "key_not_applied": [],
                     "client_dropped": [], "links": [], "not_applied": [], "missing_check_tables": [],
                     "not_in_dictionary": [], "not_landed": [], "ambiguous": [], "described": [], "not_by_name": [],
-                    "not_checked": {k: list(v) for k, v in NOT_CHECKED.items()}}
+                    "name_levels": _names.report(_flat(STANDARD_DICTIONARY_NAMES), _flat(NOT_CHECKED))}
     landed: dict[str, str] = {}
     for t in biz:
         n = _name(t.name)
@@ -505,7 +512,7 @@ def digest(p, limit: int = 40) -> dict | None:
            "client_dropped": d["client_dropped"], "not_in_dictionary": d["not_in_dictionary"][:limit],
            "not_landed": d["not_landed"][:limit], "not_by_name": d.get("not_by_name", [])[:limit],
            "compared_with_pack": d["compared_with_pack"],
-           "not_read": d["not_read"], "ignored": d["ignored"], "not_checked": d["not_checked"]}
+           "not_read": d["not_read"], "ignored": d["ignored"], "name_levels": d["name_levels"]}
     if len(d["keys"]) > limit or len(d["links"]) > limit:
         out["cut"] = f"the first {limit} keys and links are shown; plan.ddic holds all"
     return out

@@ -91,6 +91,32 @@
   justify-self: start;
 }
 
+// SR6a: the SAP findings on Decide, one card each (FindingsView.tsx)
+.kg-findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalS);
+  margin-top: var(--spacingVerticalL);
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+.kg-finding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalXS);
+  padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+.kg-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacingHorizontalS);
+}
+
 .krusgraph-actions,
 .krusgraph-legend,
 .krusgraph-choices {
