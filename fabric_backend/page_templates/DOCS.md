@@ -1427,7 +1427,7 @@ what to do. Every such answer carries a link to this section in its `hint`.
 | `sign_in` | The connector has no valid sign-in for this request (expired, revoked, or never completed) | In Claude: **Customize → Connectors → Yours → Reconnect** on {{PRODUCT}}, and finish the Microsoft sign-in with your work account. If it loops, your organisation requires multi-factor authentication for new apps. Complete it when asked. |
 | `consent` | Your Microsoft Entra organisation has not consented to the app (Entra AADSTS65001), or the tool needs a permission the app has not been granted | Send your Entra admin the consent link on [/start](/start). It opens Microsoft's own page. After they click **Accept**, disconnect and reconnect the connector. For `create_semantic_model`, `create_ontology`, `create_data_agent`, `create_silver_notebook` and `create_drift_monitor` the answer names the missing scope (such as `Item.ReadWrite.All` or `SemanticModel.ReadWrite.All`). The operator adds that permission to the app. The dry runs work meanwhile. |
 | `no_access` | You can sign in, but this workspace or item is not shared with you (HTTP 403) | Ask the workspace owner for a role on the workspace. **Viewer** is enough for everything that reads and plans. **Contributor** is needed for `create_backend`, `create_views` and the other creating tools. Then run the same request again. `list_workspaces` shows what you can see. |
-| `capacity` | The workspace has no active Fabric capacity. The answer's `capacity_case` says which: `not_active` (the workspace is on a capacity that is paused or suspended; another capacity may well be active) or `no_capacity` (it is on none) | Two fixes, in the answer's `fixes` with who does each. **Resume that capacity**: its administrator, in the Azure portal, **Microsoft Fabric → the capacity → Resume** (this restarts its billing; [Learn](https://learn.microsoft.com/fabric/enterprise/pause-resume)). Or **assign the workspace to an active capacity**: a workspace admin who is also admin or contributor on that capacity, **Workspace settings → Workspace type → Edit** (on older screens Workspace settings → License info; [Learn](https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity)), or the call to copy, `POST /v1/workspaces/{id}/assignToCapacity` with `{"capacityId": "…"}` ([Learn](https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity)), sent by that person with their own sign-in. A trial capacity is enough. {{PRODUCT}} never resumes or assigns a capacity. Lakehouse SQL endpoints answer again a minute after the capacity is up. |
+| `capacity` | The workspace has no active Fabric capacity. The answer's `capacity_case` says which: `not_active` (the workspace is on a capacity that is paused or suspended; another capacity may well be active) or `no_capacity` (it is on none) | Two fixes, in the answer's `fixes` with who does each. **Resume that capacity**: its administrator, in the Azure portal, **Microsoft Fabric → the capacity → Resume** (this restarts its billing; [Learn](https://learn.microsoft.com/fabric/enterprise/pause-resume)). Or **assign the workspace to an active capacity**: a workspace admin who is also admin or contributor on that capacity, **Workspace settings → Workspace type → Edit** ([Learn](https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity)), or the call to copy, `POST /v1/workspaces/{id}/assignToCapacity` with `{"capacityId": "…"}` ([Learn](https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity)), sent by that person with their own sign-in. A trial capacity is enough. {{PRODUCT}} never resumes or assigns a capacity. Lakehouse SQL endpoints answer again a minute after the capacity is up. |
 | `schema_not_found` | The schema has no tables for this sign-in | A lakehouse without "Lakehouse schemas" has everything in `dbo`. One created with schemas has them by name (`list_tables` with another schema). Tables created minutes ago are not in the SQL analytics endpoint yet. Open the endpoint in Fabric, refresh its metadata, then try again. |
 | `sql_sign_in` | The SQL analytics endpoint refused the token | Reconnect the connector. If it persists, the account lacks access to the item itself. Share the lakehouse or warehouse, not only the workspace. |
 
@@ -1799,6 +1799,14 @@ Names are matched literally first. When nothing matches, a small documented **sy
 match that rests on the table is listed under `synonyms` in `plan_backend` and on the relationship's `note`, and counts as
 the weakest rule (R4), so the plan never hides that it translated a name. Measured on eleven schemas; the
 five public schemas that need no synonyms are unchanged to the number.
+
+**Krusgraph's own silver tables.** The silver step writes one text column per composite key and per composite link,
+named after the columns it joins (`MANDT` + `KUNNR` -> `MANDT_KUNNR_key`). A plan made on those silver tables reads
+them back: a table whose key (from the pack or a name rule) has its combined column takes that column as its key, and a
+link whose source has the combined column of its source columns becomes a one-column link to the target's combined key,
+with the same rule, also where the pack maps different names (`LIKP.MANDT_KUNAG_key` -> `KNA1.MANDT_KUNNR_key`). The
+link's note names the columns it combines. A `_key` column that matches no key or link of the plan stays unlinked, and
+`validate_plan` counts these links on the rows like any other.
 
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
@@ -4207,7 +4215,11 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   schemas (an order in one, its customer in another) are now proposed by name and counted on the rows; Accept is offered
   only where 95 % of the values are found and the key is unique, and only the links you accept are built. A column whose
   name does not follow the other table's (`kund_nr` for a customer, `ship_to_id` for an address) can be proposed too; it
-  needs 10 or more values found as well. Tested on synthetic tables, not yet run in Fabric.
+  needs 10 or more values found as well. Tested on synthetic tables, not yet run in Fabric. A lakehouse added from
+  another workspace than the item's now lists its schemas: Krusgraph looks for it where it is, says that it joins only
+  through a schema shortcut, and says in plain words when your sign-in cannot find or open it. A plan made on the
+  silver tables Krusgraph wrote reads their combined key columns (`MANDT_KUNNR_key`) as the tables' keys and links,
+  instead of listing them as unlinked references.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
   when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
   (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.

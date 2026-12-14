@@ -152,7 +152,8 @@ export function sourceNotes(readOnly?: ReadOnlySource, sap?: SapOffer): string[]
 
 /** W13: why the schemas could not be listed, in words for the person (the engine's error names the route and the
  * workspace's id: "no access to schemas: workspace '1111…', source 'demo_lh' (HTTP 403 …)"). No access: say so and what
- * to ask for, and offer another source; anything else: the engine's sentence, then how to go on. */
+ * to ask for, and offer another source; FIX1: not found, the same, with no id; anything else: the engine's sentence
+ * without its ids, then how to go on. */
 export function schemaProblem(error: { error: string; kind: string; hint?: string }, sourceName: string): { line: string; typeIt: boolean } {
   const name = sourceName || "this source";
   if (error.kind === "no_access") {
@@ -162,7 +163,20 @@ export function schemaProblem(error: { error: string; kind: string; hint?: strin
       typeIt: false,
     };
   }
-  return { line: `The schemas could not be listed: ${error.error} Type the schema as the lakehouse spells it.`, typeIt: true };
+  if (error.kind === "not_found") {
+    // FIX1: typing a schema cannot help when the lakehouse itself is not found, and its ids mean nothing to the person
+    return { line: `${name} could not be found with your sign-in. Choose it again, or ask for Viewer on its workspace.`, typeIt: false };
+  }
+  return { line: `The schemas could not be listed: ${withoutIds(error.error)} Type the schema as the lakehouse spells it.`, typeIt: true };
+}
+
+/** FIX1: an engine sentence without the raw ids (workspace and item GUIDs) it may carry; they mean nothing to a person. */
+export function withoutIds(text: string): string {
+  return String(text ?? "")
+    .replace(/\s*(?:with id |id )?'?\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b'?/gi, "")
+    .replace(/\s+([,.;:)])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 // ------------------------------------------------------------------ W1: the schema list of Choose a source ----------
