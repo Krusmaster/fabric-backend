@@ -16,6 +16,7 @@
 import type { MapData } from "./cardMap";
 import type { SchemasAnswer } from "./engineClient";
 import { cleanRoles } from "./roleWords";
+import { BuiltWith, cleanBuiltWith } from "./buildAllWords";
 
 export const DEFINITION_VERSION = 1;
 export const ITEM_FORMAT = "krusgraph-model";
@@ -280,6 +281,9 @@ export interface ItemSettings {
   cache?: ItemCache;
   /** W14: the last save's revision (autosave.ts); optional, so older definitions read as revision 0 */
   saved?: SavedMark;
+  /** ACC3: the last press of Build everything that passed (buildAllWords.BuiltWith); absent otherwise, so an item never
+   * built that way is saved exactly as before */
+  built_with?: BuiltWith;
 }
 
 /** W14: what item.json keeps about the last save: a number that grows with each save, when, and which editor session
@@ -559,6 +563,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(def.item?.answers && typeof def.item.answers === "object" ? { answers: def.item.answers } : {}),
       ...(cleanCache(def.item?.cache) ? { cache: cleanCache(def.item?.cache) } : {}),   // n223
       ...(cleanSaved(def.item?.saved) ? { saved: cleanSaved(def.item?.saved) } : {}),   // W14
+      ...(cleanBuiltWith(def.item?.built_with) ? { built_with: cleanBuiltWith(def.item?.built_with) } : {}),   // ACC3
     },
     source: def.source ? { ...syncLakehouses(withSchema(def.source)), version: DEFINITION_VERSION } : undefined,
     outputs: {

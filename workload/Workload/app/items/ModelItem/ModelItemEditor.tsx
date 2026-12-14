@@ -43,6 +43,7 @@ import {
   ModelView,
   OutputChoice,
   ReviewStatus,
+  SourceDefinition,
   chooseSchemas,
   decide,
   emptyDefinition,
@@ -68,6 +69,8 @@ import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
+import { BuildAllPanel } from "./BuildAllPanel";
+import { BuildAllAnswer, BuildAllMode, DEFAULT_MODE as BUILD_ALL_MODE, OptIn, buildAllBody, choicesAfter, onlyPassedFor, sourceAfter } from "./buildAllWords";
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
@@ -174,6 +177,11 @@ export function ModelItemEditor(props: PageProps) {
     { kind: "item", doing: "opening", steps: [{ at: 0, text: "Asked Fabric for the item and its saved definition." }] }));
   const [error, setError] = useState<engine.EngineError>();
   const [trialLine, setTrialLine] = useState<string>("");   // n213: the trial's days left, one quiet line
+  /** ACC3: Build everything that passed, shown only when the engine says it has it (/access build_all) */
+  const [buildAllOn, setBuildAllOn] = useState(false);
+  const [buildAll, setBuildAll] = useState<{ mode: BuildAllMode; optIn: OptIn[]; busy?: boolean; answer?: BuildAllAnswer;
+    picked?: { source?: { id: string; name: string; type?: string }; schema?: string } }>({ mode: BUILD_ALL_MODE, optIn: [] });
+  const buildAllSeq = useRef(0);
   const [itemMeta, setItemMeta] = useState<{ id: string; workspaceId: string; displayName: string }>();
   const [def, setDef] = useState<ModelDefinition>(emptyDefinition());
   const [dirty, setDirty] = useState(false);
@@ -375,7 +383,7 @@ export function ModelItemEditor(props: PageProps) {
     let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
-      void engine.access(workloadClient).then((a) => setTrialLine(accessLine(a)));   // n213: also starts the trial
+      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setBuildAllOn(a?.build_all === true); });   // n213; ACC3
       // n223: Fabric is slow to hand over the item: Onto says so after 10 s (OntoWait, kind "item")
       const opened = Date.now();
       setOpening(newWait("Opening the model…", opened, { kind: "item", doing: "opening",
@@ -871,7 +879,7 @@ export function ModelItemEditor(props: PageProps) {
       const runId = readRun(d.outputs.create_run)?.id;
       a = await engine.buildOne(workloadClient, src, o, outputs, d.review, made, undefined,
         { schedule_ids: scheduleIds(d.outputs.pipeline_jobs), item_id: metaRef.current?.id, ...(runId ? { create_id: runId } : {}),
-          pending: d.outputs.pending ?? [], ...extra },
+          pending: d.outputs.pending ?? [], ...(onlyPassedFor(d.item.built_with, runId) ? { only_passed: true } : {}), ...extra },
         {
           resume,
           onStarted: (id) => {
@@ -902,36 +910,93 @@ export function ModelItemEditor(props: PageProps) {
   /** n179/n197: one step per output in the engine's order, each card with its own progress and result. A lost answer
    * costs one card, never the others; the created ids and the pending items are saved as each step ends. Then the data
    * product and the flow, from the created ids, and the pipeline's run followed with what waits for it. */
+  /** ACC3: Build everything that passed, read again (read-only) when the source, the way it is chosen or a tick changes. */
+  function buildAllSource(): SourceDefinition | undefined {
+    const d = defRef.current;
+    const picked = buildAll.picked;
+    const ws = itemMeta?.workspaceId ?? d.source?.workspaceId ?? "";
+    const base: SourceDefinition | undefined = picked?.source
+      ? { version: 1, platform: "fabric", workspaceId: ws, itemId: picked.source.id, displayName: picked.source.name,
+          itemType: picked.source.type ?? "Lakehouse", schema: picked.schema ?? "" }
+      : d.source;
+    return base && picked?.schema ? { ...base, schema: picked.schema } : base;
+  }
+
+  const buildAllKey = buildAllOn && view === "empty" ? JSON.stringify([buildAll.mode, buildAll.optIn, buildAll.picked ?? null,
+    def.source?.itemId ?? "", def.source?.schema ?? "", itemMeta?.workspaceId ?? ""]) : "";
+  useEffect(() => {
+    if (!buildAllKey) return;
+    const d = defRef.current;
+    const picked = buildAll.picked;
+    const mode: BuildAllMode = picked?.schema ? "pick" : picked?.source ? "lakehouse" : buildAll.mode;
+    const body = buildAllBody({ mode, workspace: itemMeta?.workspaceId ?? d.source?.workspaceId ?? "", source: buildAllSource(),
+      review: d.review, optIn: buildAll.optIn, created: d.outputs.created, pending: d.outputs.pending });
+    if (!body) {
+      setBuildAll((b) => ({ ...b, busy: false, answer: undefined }));
+      return;
+    }
+    const seq = ++buildAllSeq.current;
+    setBuildAll((b) => ({ ...b, busy: true }));
+    engine.buildAll<BuildAllAnswer>(workloadClient, body).then(
+      (answer) => { if (seq === buildAllSeq.current) setBuildAll((b) => ({ ...b, busy: false, answer })); },
+      (e) => {
+        if (seq !== buildAllSeq.current) return;
+        const answer = e instanceof engine.EngineCallError ? (e.answer as BuildAllAnswer) : { error: "The engine could not be reached just now. Nothing was changed; try again." };
+        setBuildAll((b) => ({ ...b, busy: false, answer }));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildAllKey]);
+
+  /** ACC3: the press. The review the engine marked (what the default accepted, apart from a person's acceptance), the
+   * source it read, its outputs and its dry run become this item's, then the same Create as the step-by-step path, each
+   * step with only_passed; the run once and the refresh follow as after any Create, and Verify reads back by itself. */
+  async function pressBuildAll() {
+    const a = buildAll.answer;
+    if (!a?.create || !a.review) return;
+    const chosen = choicesAfter(a);
+    setChoices(chosen);
+    setPreview(a.dry_run);
+    await create(undefined, { review: a.review, source: sourceAfter(buildAllSource(), a), choices: chosen, preview: a.dry_run,
+      mode: a.mode ?? buildAll.mode });
+  }
+
   // n222: the dry run page's own Create button "did nothing" in the founder's live test of 11 November 2026: Create first
   // waited for the item's save (Fabric's updateItemDefinition, after any save still on its way) before it showed anything,
   // so a click looked lost, and a second click (the toolbar's) could start a second Create. Now the click shows the
   // Create's cards and locks both buttons at once; the save goes on behind them. One Create at a time.
   const creatingRef = useRef(false);
 
-  async function create(resumeFrom?: { run: CreateRunRecord; known: Known }) {
+  /** `given` (ACC3): the press of Build everything that passed, with the review the engine marked, the source it read,
+   * its outputs and its dry run; every step of this Create then sends only_passed (item.json's built_with). */
+  async function create(resumeFrom?: { run: CreateRunRecord; known: Known },
+    given?: { review: ReviewFile; source?: SourceDefinition; choices: OutputChoice[]; preview?: engine.ManyAnswer; mode: BuildAllMode }) {
     if (creatingRef.current) return;
     creatingRef.current = true;
     setCreating(true);
     setError(undefined);
     setWait(undefined);
-    const d0 = defRef.current;
+    const chosen = given?.choices ?? choices;
+    const pv = given ? given.preview : preview;
+    const at0 = new Date().toISOString();
+    const run = resumeFrom?.run ?? startRun(newCreateId(), resumeFrom ? [] : toRequests(chosen, def.outputs.created), at0);
+    const d0: ModelDefinition = given ? { ...defRef.current, review: given.review, source: given.source ?? defRef.current.source,
+      item: { ...defRef.current.item, built_with: { by: "build_all", mode: given.mode, at: at0, run: run.id } } } : defRef.current;
     const src = sourceRequest(d0);
-    const outputs = resumeFrom ? resumeFrom.run.outputs : toRequests(choices, def.outputs.created);
+    const outputs = resumeFrom ? resumeFrom.run.outputs : run.outputs;
     const productReq = productRequest(d0);
-    const run = resumeFrom?.run ?? startRun(newCreateId(), outputs, new Date().toISOString());
     const known: Known = resumeFrom?.known ?? { answers: {}, running: {}, progress: {} };
     const held = waitsForRun(outputs);
-    showCards(inOrder(outputs).map((o) => pendingCard(o, "waiting", preview?.outputs.find((c) => c.output === o.kind))));
+    showCards(inOrder(outputs).map((o) => pendingCard(o, "waiting", pv?.outputs.find((c) => c.output === o.kind))));
     go("result");
     try {
-      await persist({ ...d0, item: { ...d0.item, view: "result" }, outputs: { ...d0.outputs, outputs: resumeFrom ? d0.outputs.outputs : choices,
+      await persist({ ...d0, item: { ...d0.item, view: "result" }, outputs: { ...d0.outputs, outputs: resumeFrom ? d0.outputs.outputs : chosen,
         create_run: run } });
       const done = await createEach(
         outputs,
         defRef.current.outputs.created,
         async (o, made) => {
           if (held.includes(o.kind) && !known.answers[o.kind]) {
-            return { outputs: [heldCard(pendingCard(o, "waiting", preview?.outputs.find((c) => c.output === o.kind)))], created: [] } as unknown as engine.ManyAnswer;
+            return { outputs: [heldCard(pendingCard(o, "waiting", pv?.outputs.find((c) => c.output === o.kind)))], created: [] } as unknown as engine.ManyAnswer;
           }
           const ran = resumeFrom && o.kind === "pipeline" && !known.answers.pipeline ? runOf(resumeFrom.run) : undefined;
           if (ran) {
@@ -946,7 +1011,7 @@ export function ModelItemEditor(props: PageProps) {
           // the operation's own state while a step runs (a reopened item: waiting for capacity, still in Fabric)
           showCards(cards.map((c) => (c.status === "running" && known.progress[c.output] ? withProgress(c, known.progress[c.output]!) : c)));
         },
-        preview
+        pv
       );
       await finishCreate(done.cards, src, outputs, productReq);
     } finally {
@@ -1574,6 +1639,17 @@ export function ModelItemEditor(props: PageProps) {
     {
       name: "empty",
       component: wrap(
+        <>
+        {buildAllOn && (
+          <BuildAllPanel mode={buildAll.mode} optIn={buildAll.optIn} answer={buildAll.answer} busy={buildAll.busy} building={creating}
+            onMode={(mode) => setBuildAll((b) => ({ ...b, mode, picked: undefined }))}
+            onOptIn={(optIn) => setBuildAll((b) => ({ ...b, optIn }))}
+            onPick={(pick) => setBuildAll((b) => ({ ...b, picked: { source: pick.source ?? (pick.schema && b.answer?.source?.id
+              ? { id: b.answer.source.id, name: b.answer.source.name ?? b.answer.source.id, type: b.answer.source.type } : b.picked?.source),
+              schema: pick.schema } }))}
+            onPress={() => void pressBuildAll()}
+            onStepByStep={() => plan(defRef.current, {}, true)} />
+        )}
         <EmptyView
           source={def.source}
           schema={shownSchema}
@@ -1605,6 +1681,7 @@ export function ModelItemEditor(props: PageProps) {
               }} />
           ) : undefined}
         />
+        </>
       ),
     },
     {
@@ -1730,8 +1807,12 @@ export function ModelItemEditor(props: PageProps) {
   );
 
   // n229: "Verify what was built" after a Create (verifyBuilt.tsx): the engine reads back what outputs.json records, by rules
+  // ACC3: after the press of Build everything that passed, Verify reads back by itself once that Create has ended
+  const builtRun = readRun(def.outputs.create_run);
+  const verifyAuto = !creating && !!builtRun?.finished && onlyPassedFor(def.item.built_with, builtRun.id);
   const verifySource = useMemo<VerifySource>(
     () => ({
+      ...(verifyAuto ? { auto: builtRun!.id } : {}),
       run: () => {
         const d = defRef.current;
         // MLF: the schema shortcuts Create the shortcuts made are read back too (one GET each) and compared with their dry run
@@ -1739,7 +1820,7 @@ export function ModelItemEditor(props: PageProps) {
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [workloadClient]
+    [workloadClient, verifyAuto ? builtRun!.id : ""]
   );
 
   // CA1: "Publish to OneLake catalog" on the Data product page (CatalogPanel.tsx): a dry run first, the write with its confirm

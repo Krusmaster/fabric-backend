@@ -149,7 +149,7 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402,
           # REV: refusals the editor's person fixes (a confirm that does not match, a permission, an owner), not a 502
-          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400}
+          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400, "switched_off": 404}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
 # AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
 # editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
@@ -483,11 +483,28 @@ def build_request(body) -> dict:
     flags["target"] = target_request(body.get("target"))         # n201, n221
     flags.update(layers_request(body))                             # WB2 (#54): the silver and gold schema, dry run and Create alike
     flags["products"] = _ticked_products(body.get("products"))     # n222: the suggested data products the person ticked
+    flags.update(_only_passed(body))                               # ACC3: only with KRUSGRAPH_BUILD_ALL on and the engine
     flags.update(_ids(body))
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
             "created": [{k: c.get(k) for k in ("type", "id", "name", "workspace", "output", "plan") if k != "plan" or isinstance(c.get(k), dict)}
                         for c in created], "form": 2, **flags}
+
+
+def _only_passed(body: dict) -> dict:
+    """ACC3: `only_passed: true`, the Create of Build everything that passed: every plan of the build leaves out what its
+    engine holds back (build_all.held_back). Refused while the switch is off or the engine is not installed; absent or
+    false, the request is as before."""
+    v = body.get("only_passed", False)
+    if not isinstance(v, bool):
+        raise BadRequest("'only_passed' must be true or false (default false)")
+    if not v:
+        return {}
+    from . import build_all
+    if not build_all.on():
+        raise BadRequest(f"'only_passed' belongs to {build_all.BUTTON}, which is switched off on this server"
+                         if build_all.engine() is not None else f"'only_passed': {build_all.NOT_IN_BUILD}")
+    return {"only_passed": True}
 
 
 def _roles_request(roles) -> list[str]:
@@ -830,21 +847,29 @@ def run_pipeline_status(req: dict) -> dict:
 
 # ------------------------------------------------------------------ the review's decisions applied to a plan --------
 
-def apply_review(plan, review: dict):
+def apply_review(plan, review: dict, only_passed: bool = False):
     """The plan with what the person rejected left out: a rejected relationship, and a rejected key (its table then has
-    no key, so nothing can point at it). Returns (plan, left_out) where left_out lists what was taken out and why."""
+    no key, so nothing can point at it). Returns (plan, left_out) where left_out lists what was taken out and why.
+
+    ACC3 (Build everything that passed): with only_passed, also every key and link its engine holds back
+    (build_all.held_back) is left out, with the engine's words. Without it, as before."""
     from dataclasses import replace
     from . import multi_schema
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
+    if only_passed:
+        from . import build_all
+        rejected.update(build_all.held_back(plan, review))
     checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
     no_key = {t for t in plan.keys if key_id(t) in rejected}
-    left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
+    left = [{"id": key_id(t), "what": f"key of {t}", "because": rejected[key_id(t)].get("because", "rejected in the review")}
+            for t in sorted(no_key)]
     keep = []
     for r in plan.relationships:
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
-            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
+                         "because": rejected[rid].get("because", "rejected in the review")})
         elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
             # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
@@ -2356,6 +2381,8 @@ def run_schemas(req: dict) -> dict:
         answer["item_type"] = item.get("type")
         answer["schemas_enabled"] = item.get("schemas_enabled") is True
         answer["workspace_id"] = workspace     # FIX1: where it is, so the editor can say "another workspace" and keep the ids
+        if req.get("raw_kind"):                # ACC3: unknown stays unknown (None), not "no schemas"
+            answer["schemas_enabled"] = item.get("schemas_enabled")
     if how:                                    # FIX1: found elsewhere than the request said
         answer["located"] = located(how, workspace, item)
     return answer
@@ -2716,6 +2743,20 @@ def run_build_background(req: dict) -> dict:
 REPORT_MODEL_WAIT_SECONDS = 260   # ED2: server.MODEL_DEFINITION_PAUSES_LONG (225 s) and the reads themselves
 
 
+# ------------------------------------------------------------------ ACC3: Build everything that passed --------------
+# POST /workload/v1/build-all, only with KRUSGRAPH_BUILD_ALL on and the engine installed (fabric_backend/build_all.py is
+# the seam; the engine is part of the hosted service). Read-only: the summary screen of the button.
+
+def build_all_request(body) -> dict:
+    from . import build_all
+    return build_all.parse(body)
+
+
+def run_build_all(req: dict) -> dict:
+    from . import build_all
+    return build_all.run(req)
+
+
 def run_operation(req: dict) -> dict:
     """Placeholder: /operation is answered in the route itself (it needs the caller's identity)."""
     raise BadRequest("operation")
@@ -2768,7 +2809,7 @@ def _run_graphql(req: dict) -> dict:
     workspace = S._workspace_id(req["workspace"], S._headers(None))
     p, item, headers = S._plan(workspace, req["source"], req["schema"], keys, confirmed, None)
     req = _exact(req, p.schema.schema)
-    p, left_out = apply_review(p, rv)
+    p, left_out = apply_review(p, rv, req.get("only_passed", False))   # ACC3: what passed, when the button builds
     out = json.loads(S._create_backend_from_plan(p, item, headers, workspace, req["name"], False, None, confirmed,
                                                  False, req["dry_run"], token_provider=lambda: S.auth.fabric(None)))
     out["output"] = "graphql"
@@ -3953,7 +3994,7 @@ def run_build_many(req: dict) -> dict:
     cards, built, left = [], {}, []
 
     def adjust(plan):                                              # the review's rejections, on every plan of the build
-        kept, left_out = apply_review(plan, rv)
+        kept, left_out = apply_review(plan, rv, req.get("only_passed", False))   # ACC3: what passed, when the button builds
         if not left:
             left.append(left_out)
         return kept
@@ -4732,6 +4773,11 @@ def routes(cfg, validator=None, obo=None) -> list:
                 if where == "access":
                     return reply(access_answer(got), 200, origin)
                 refusal = got.get("refusal")
+                if where == "build-all":               # ACC3: read-only; says before the press whether Create would be refused
+                    req["licence_checked"] = True
+                    if got.get("state") == "ended":
+                        req["create_refusal"] = {"error": got.get("words") or "Create needs a subscription.", "kind": "upgrade",
+                                                 **({"upgrade_url": got["offer_url"]} if got.get("offer_url") else {})}
             elif where == "access":
                 return reply(access_answer({"state": "off"}), 200, origin)
             else:
@@ -4790,6 +4836,16 @@ def routes(cfg, validator=None, obo=None) -> list:
             return reply(out, status, origin)
         return handler
 
+    def build_all_licence(req: dict, tid: str) -> None:
+        """ACC3: the route only reads; the licence a Create would meet is noted for the gate, never refused here."""
+        from . import entitlements
+        req["licence_checked"] = entitlements.enabled()
+        req["create_refusal"] = licence({**req, "dry_run": False}, tid)
+        return None
+
+    from . import build_all
+    extra = ([Route(f"{PREFIX}/build-all", endpoint(build_all_request, run_build_all, "build-all", gate=build_all_licence),
+                    methods=["POST", "OPTIONS"])] if build_all.on() else [])   # ACC3: only with KRUSGRAPH_BUILD_ALL on and the engine
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
             Route(f"{PREFIX}/shortcuts/plan", endpoint(shortcuts_plan_request, run_shortcuts_plan, "shortcuts-plan"),
                   methods=["POST", "OPTIONS"]),   # MLB1: read-only
@@ -4816,7 +4872,7 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/selfcheck", endpoint(selfcheck_request, run_selfcheck, "selfcheck"), methods=["POST", "OPTIONS"]),   # WB9
             Route(f"{PREFIX}/run", endpoint(run_item_request, run_item, "run"), methods=["POST", "OPTIONS"]),   # ED3: Run now
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
-            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])]
+            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])] + extra
 
 
 def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limit: int = 20000) -> list[dict]:
@@ -5113,8 +5169,9 @@ def access_request(body) -> dict:
 def access_answer(got: dict) -> dict:
     """n213: what the editor shows: one quiet line (`words`, empty when there is nothing to say), the state, the days
     left and the offer link. Never a user id or another tenant's anything."""
+    from . import build_all
     return {k: got[k] for k in ("state", "words", "days_left", "trial_ends", "offer_url", "notice") if k in got} | {
-        "words": got.get("words") or ""}
+        "words": got.get("words") or ""} | ({"build_all": True} if build_all.on() else {})   # ACC3: the editor's signal
 
 
 # ------------------------------------------------------------------ n200: health per data product -------------------
