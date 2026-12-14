@@ -32,7 +32,9 @@ What happens on a call (server._instrumented → around()):
    replica (USED_EVERY). An answer `started` (a create Fabric is still working on, server._started) keeps the capacity
    awake for IN_FLIGHT seconds. An answer of kind capacity or timeout reads the state again: paused, it is woken and the
    answer becomes capacity_starting; woken in the last WARMING seconds, the same (Fabric's endpoints answer a little
-   after Azure says Active).
+   after Azure says Active). AUTO2: a capacity answer while the capacity is Active and was not just woken means the
+   demo workspace is on another capacity: the answer says so first, and one log line
+   (demo_capacity.workspace_on_other_capacity) names the workspace as configured and the capacity id Fabric quoted.
 4. Anything that goes wrong here (no identity, no role, Azure unreachable) is logged and the call runs as it would
    without this module: the feature never makes a call fail that would have worked.
 
@@ -365,8 +367,32 @@ def before(cfg: Config, tool: str, creating: bool, sleep=time.sleep) -> dict | N
     return starting(s, tool)
 
 
-def after(cfg: Config, text) -> str:
-    """The answer, recorded as use, as a create in flight, or turned into capacity_starting."""
+OTHER_CAPACITY = ("This demo workspace is not on the demo capacity: the configured demo capacity is Active, yet Fabric says "
+                  "the workspace's own capacity is not active. The workspace was moved to (or created on) another "
+                  "capacity, which is paused or has none. ")
+OTHER_CAPACITY_HINT = ("Assign the demo workspace to the demo capacity again (Workspace settings → Workspace type → Edit, "
+                       "or the call in fixes), or resume the capacity it is on now. Waking the demo capacity does not "
+                       "help here; nothing was read or changed.")
+
+
+def other_capacity(data: dict, workspace=None, tool: str = "") -> dict:
+    """AUTO2: a capacity answer for a demo workspace while the demo capacity is Active: the workspace is on another
+    capacity. Said first in the answer, and in one log line with the workspace as configured and the capacity id Fabric
+    quoted (if it quoted one), so the operator sees it without opening Fabric."""
+    from .errors import _GUID
+    quoted = _GUID.findall(str(data.get("error") or ""))
+    _log("workspace_on_other_capacity", tool=tool, workspace=str(workspace or ""), demo_capacity_state="Active",
+         fabric_capacity=quoted[0] if quoted else "", capacity_case=str(data.get("capacity_case") or ""))
+    out = dict(data)
+    out["error"] = OTHER_CAPACITY + str(data.get("error") or "")
+    out["hint"] = OTHER_CAPACITY_HINT
+    out["demo_capacity"] = {"state": "Active", "workspace_on_other_capacity": True}
+    return out
+
+
+def after(cfg: Config, text, workspace=None, tool: str = "") -> str:
+    """The answer, recorded as use, as a create in flight, or turned into capacity_starting. AUTO2: a capacity answer
+    while the demo capacity is Active (and was not just woken) says that the workspace is on another capacity."""
     if not isinstance(text, str) or not text.lstrip().startswith("{"):
         return text
     try:
@@ -393,6 +419,8 @@ def after(cfg: Config, text) -> str:
         return json.dumps(starting(s), indent=2)
     if s == "Active" and _now() - _at("woken") < WARMING:
         return json.dumps(starting("Active"), indent=2)
+    if s == "Active" and kind == "capacity":
+        return json.dumps(other_capacity(data, workspace, tool), indent=2)
     return text
 
 
@@ -417,7 +445,7 @@ def around(tool: str, workspace, creating: bool, call, sleep=time.sleep):
             return json.dumps(early, indent=2)
         text = call()
     try:
-        return after(cfg, text)
+        return after(cfg, text, workspace, tool)
     except Exception as exc:  # noqa: BLE001
         _log("record_failed", error=type(exc).__name__, note=str(exc)[:200])
         return text
