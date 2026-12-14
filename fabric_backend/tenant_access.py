@@ -69,3 +69,14 @@ def forget_failures() -> None:
     """Tests: start without remembered failures."""
     with _lock:
         _failed.clear()
+
+
+def workload_answered(tid: str | None) -> bool:
+    """The workload's tenant check for a tenant outside KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS (workload_api.routes passes
+    this to entra.Validator): an active Marketplace subscription (AU1, above), or SU2's auto-allow, an organisation that
+    signed up on the website while KRUSGRAPH_SIGNUP_AUTO_ALLOW=1 (onboarding.signup_allowed: cached, closed when the
+    store fails). The hosted MCP server's own list (ENTRA_ALLOWED_TENANTS) is not widened by the auto-allow."""
+    if subscribed(tid):
+        return True
+    from . import onboarding
+    return onboarding.signup_allowed(tid)

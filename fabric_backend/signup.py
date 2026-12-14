@@ -27,7 +27,9 @@ POST /signup (server.py):
   6. The founder event `signup` on the existing founder channel (billing's log line and optional webhook): tenant,
      domain, source page and the address with its local part masked ("a…@alpha.example"). The full address is never
      logged.
-  Nothing sends e-mail. The thank-you page says what happens next.
+  SU1 sends no e-mail. The thank-you page says what happens next. SU2 (onboarding.py, mail.py): with KRUSGRAPH_MAIL=1
+  a new signup gets the welcome e-mail with a link to the organisation's onboarding page, and the event also says
+  what the founder does next (publish to the tenant in Fabric).
 
 The trial (billing.py): for an organisation with a signup the trial is KRUSGRAPH_SIGNUP_TRIAL_DAYS (default 90) days
 instead of 30, counted from the organisation's FIRST USE (the trial row's first_seen), not from the signup, so the
@@ -62,6 +64,9 @@ DISCOVERY = "https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-
 DISCOVERY_TIMEOUT = (3, 4)               # connect, read (seconds)
 MAX_BODY = 4096
 MSA_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad"   # personal Microsoft accounts (marketplace.MSA_TENANT)
+# SU2: the founder's step after a signup, in the `signup` event (onboarding.py, docs/ONBOARDING-MAIL.md)
+NEXT_STEP = ("publish to this tenant in Fabric: add {tid} under Krusgraph.Modeler, Publish, Selected tenants (at most 20 "
+             "until the Workload Hub listing is public), then mark it with POST /admin/onboarding")
 _ON = {"1", "true", "yes", "on"}
 _GUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _LOCAL = re.compile(r"^[a-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}$")
@@ -296,9 +301,14 @@ def handle(form: dict, ip: str, get=None, rows=None, emit=None, clock=time.time)
         source = form.get("source", "")
         return {"ok": False, "code": r.code, "words": r.words, "status": r.status,
                 "value": (form.get("email") or "").strip()[:254], "source": source if source in SOURCES else "signup"}
-    from . import billing
+    from . import billing, onboarding
+    # SU2: the event says what the founder does by hand (Fabric's Selected tenants list cannot be written by the app)
     (emit or billing._default_emit)({"event": "signup", "tenant": tid, "domain": domain, "source": source,
-                                     "email": masked(address), "new": new})
+                                     "email": masked(address), "new": new, "next": NEXT_STEP.format(tid=tid)})
+    try:                                            # SU2: the welcome e-mail (onboarding.py; logged only with KRUSGRAPH_MAIL off)
+        onboarding.after_signup(tid, row_key(tid, address), new, store=rows, clock=clock)
+    except Exception as e:  # noqa: BLE001 — the signup is stored; an e-mail never changes the answer
+        log.warning("signup: welcome e-mail not handled (%s)", type(e).__name__)
     return {"ok": True, "domain": domain, "tid": tid, "new": new}
 
 
@@ -381,9 +391,20 @@ of your organisation has approved Krusgraph in Microsoft Entra. The steps are on
 is published to your organisation's tenant. We will contact you about it. What your administrator does is on
 <a href="/pilot/fabric">Krusgraph in Microsoft Fabric</a>.</li>
 </ol>
-<p class="muted">This site sends no e-mail; we write to you ourselves. To have your address deleted, write to
-<a href="mailto:{contact}">{contact}</a>. How we handle it: <a href="/privacy">privacy notice</a>.</p>"""
+{_mail_line(contact)}"""
     return _page("Thank you", inner)
+
+
+def _mail_line(contact: str) -> str:
+    """The thank-you page's last line. SU2: with KRUSGRAPH_MAIL=1 the welcome e-mail is sent automatically; off, the
+    line is SU1's, byte for byte."""
+    from . import mail
+    if mail.enabled():
+        return (f'<p class="muted">We are sending you an e-mail with a link to your organisation\'s onboarding page. '
+                f'To have your address deleted, write to <a href="mailto:{contact}">{contact}</a>. How we handle it: '
+                f'<a href="/privacy">privacy notice</a>.</p>')
+    return (f'<p class="muted">This site sends no e-mail; we write to you ourselves. To have your address deleted, write to\n'
+            f'<a href="mailto:{contact}">{contact}</a>. How we handle it: <a href="/privacy">privacy notice</a>.</p>')
 
 
 def response_body(result: dict) -> str:

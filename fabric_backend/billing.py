@@ -145,7 +145,8 @@ def founder_card(event: dict) -> dict:
     titles = {"trial_started": "A new organisation started a Krusgraph trial",
               "signup": "Someone signed up for a Krusgraph trial on the website",     # SU1 (signup.py)
               "trial_ends_soon": "A Krusgraph trial ends in 7 days or less",
-              "plan_over_cap": "An organisation is over its plan's number of users"}
+              "plan_over_cap": "An organisation is over its plan's number of users",
+              "mail_failed": "A Krusgraph e-mail could not be delivered"}                # SU2 (mail.py)
     lines = [f"{k}: {v}" for k, v in sorted(event.items()) if k != "event"]
     body = [{"type": "TextBlock", "text": titles.get(event.get("event"), str(event.get("event"))), "weight": "Bolder",
              "size": "Medium", "wrap": True}] + [{"type": "TextBlock", "text": x, "wrap": True, "spacing": "Small"} for x in lines]
@@ -491,20 +492,36 @@ def with_notice(text: str, notice: str | None) -> str:
 _sweeper: threading.Thread | None = None
 
 
+def sweep_once() -> None:
+    """One pass of the 6-hourly sweep: the trial notices (KRUSGRAPH_TRIAL=1), then SU2's onboarding e-mails
+    (onboarding.sweep: retries, the operations' status and the reminders (c), (d), (e); KRUSGRAPH_SIGNUP=1). Each part
+    is logged by the error's type when it fails, and the other still runs."""
+    if enabled():
+        try:
+            trials().sweep()
+        except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
+            log.warning("trial sweep failed (%s)", type(e).__name__)
+    from . import onboarding
+    if onboarding.enabled():
+        try:
+            onboarding.sweep()
+        except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
+            log.warning("onboarding sweep failed (%s)", type(e).__name__)
+
+
 def start_sweeper(every: float = SWEEP_EVERY) -> bool:
-    """A daemon thread that runs Trials.sweep every 6 hours (each replica; the row's notice_sent, written with its etag,
-    keeps the event to one). Started by server.build_app only with KRUSGRAPH_TRIAL=1."""
+    """A daemon thread that runs the sweep every 6 hours (each replica; the row's notice_sent, written with its etag,
+    keeps the event to one, and SU2's outbox keeps each e-mail to one). Started by server.build_app with
+    KRUSGRAPH_TRIAL=1 or (SU2) KRUSGRAPH_SIGNUP=1."""
     global _sweeper
-    if not enabled() or (_sweeper is not None and _sweeper.is_alive()):
+    from . import onboarding
+    if not (enabled() or onboarding.enabled()) or (_sweeper is not None and _sweeper.is_alive()):
         return False
 
     def loop():
         while True:
             time.sleep(60)
-            try:
-                trials().sweep()
-            except Exception as e:  # noqa: BLE001 — logged by type; the next sweep tries again
-                log.warning("trial sweep failed (%s)", type(e).__name__)
+            sweep_once()
             time.sleep(max(60.0, every - 60))
     _sweeper = threading.Thread(target=loop, name="krusgraph-trial-sweep", daemon=True)
     _sweeper.start()

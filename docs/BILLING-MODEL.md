@@ -232,6 +232,22 @@ Azure only, unless an e-mail service is ever added.
 the variable can be set on the container app by hand. The container app's identity needs write access to the table, the
 "Storage Table Data Contributor" role `docs/MARKETPLACE-SETUP.md` already asks for.
 
+## 8. Onboarding e-mails, the onboarding page and auto-allow (round SU2, 14 December 2026)
+
+The founder's decision of 14 December 2026: fixed-text transactional e-mails may be sent automatically. Everything is
+off by default; the details are in `docs/ONBOARDING-MAIL.md`.
+
+| What | Switch | Notes |
+| --- | --- | --- |
+| E-mails: (a) welcome, (b) available in Fabric, (c) approval reminder, (d) trial ends in 7 days, (e) trial ended | `KRUSGRAPH_MAIL` (off: nothing sent, each would-be send logged with the address masked) | Azure Communication Services Email; one outbox row per person and step, so never twice; (c), (d), (e) sent by the 6-hourly sweep of section 2 and stopped by the unsubscribe link |
+| The personal onboarding page `/onboard/<token>` | `KRUSGRAPH_SIGNUP` | The token is random and stored as a hash; one organisation per page; its steps from what the server already knows |
+| Auto-allow in the workload's tenant check | `KRUSGRAPH_SIGNUP_AUTO_ALLOW` | Organisations with a signup are answered like `workload_allowed_tenants`; Fabric's Publish → Selected tenants (at most 20) stays manual for the founder |
+| The founder's mark "published in Fabric" and deletion on request | `KRUSGRAPH_SIGNUP` and `KRUSGRAPH_METRICS_TOKEN` | `POST /admin/onboarding`; deletion removes the signup row, the outbox rows and the tokens |
+
+The trial e-mails name no price. (d) and (e) say that reading, checks and dry runs keep working after the trial and
+that creating in Fabric needs a subscription, with the Marketplace offer link when `KRUSGRAPH_MARKETPLACE_OFFER_URL` is
+set. The founder's own `trial_ends_soon` event of section 2 is unchanged.
+
 ## Sources (read 11 November 2026)
 
 | | Page |

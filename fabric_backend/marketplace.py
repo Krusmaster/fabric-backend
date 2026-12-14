@@ -421,6 +421,11 @@ class MemoryStore:
         with self._lock:
             return [dict(r) for (p, _), r in sorted(self.rows.items()) if p == pk][:limit]
 
+    def delete(self, pk: str, rk: str) -> bool:
+        """SU2: removes one row (a deletion request); False when there was none."""
+        with self._lock:
+            return self.rows.pop((pk, rk), None) is not None
+
 
 class TableStore:
     """Azure Table Storage with the managed identity (Entra authorization, x-ms-version 2019-02-02), the same
@@ -477,6 +482,15 @@ class TableStore:
                 break
             params = {**params, "NextPartitionKey": npk, "NextRowKey": nrk or ""}
         return out
+
+    def delete(self, pk: str, rk: str) -> bool:
+        """SU2: Delete Entity with If-Match * (whatever its version); False when there was no such row."""
+        r = self.http("DELETE", self._url(pk, rk), headers={**self._headers(), "If-Match": "*"}, timeout=4)
+        if r.status_code == 404:
+            return False
+        if r.status_code not in (200, 202, 204):
+            raise MarketplaceError(f"the table answered HTTP {r.status_code}", r.status_code)
+        return True
 
 
 class Subscriptions:
