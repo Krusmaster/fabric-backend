@@ -47,11 +47,8 @@ def _custom(**kv) -> list[dict]:
     return [{"property": k, "value": v} for k, v in kv.items() if v is not None]
 
 
-def draft(plan, validation: dict | None, *, counted_on: str, product: dict | None = None, schemas_enabled: bool = True,
-          review: dict | None = None) -> dict:
-    """The contract as a dict (see the module text). `product`: optional {"name", "version", "owner"}. `review` (round
-    SR5): a review_plan file; a SAP or rules-file finding a person rejected there is written as a text rule saying so,
-    not as a rule with SQL."""
+def draft(plan, validation: dict | None, *, counted_on: str, product: dict | None = None, schemas_enabled: bool = True) -> dict:
+    """The contract as a dict (see the module text). `product`: optional {"name", "version", "owner"}."""
     from . import evidence
     from .dialects import DATABRICKS
     from .health import _spark_sql
@@ -139,28 +136,6 @@ def draft(plan, validation: dict | None, *, counted_on: str, product: dict | Non
                 "description": (f"{f['header']}.{col} is an amount on {f['header']}; a join with {f['line']} repeats it on every "
                                 f"line, so sum it per {f['header']} row, not over {f['line']} rows. Counted on {counted_on}: "
                                 f"{f.get('explanation', '')}")})
-    from . import sap_terms as _sap_terms                              # SR4: SAP's declared codes and rules, counted
-    rejected = {f["contract_id"]: f for f in (review or {}).get("findings") or []
-                if f.get("review") == "rejected" and f.get("contract_id")}                     # SR5
-    for x in (_sap_terms.contract_rules(getattr(plan, "sap_terms", None))
-              + list((getattr(plan, "declared_rules", None) or {}).get("contract") or [])):      # SR5: a rules file
-        o = by_name.get(x["table"])
-        if not o:
-            continue
-        if x["id"] in rejected:
-            why = rejected[x["id"]].get("reason") or "no reason given"
-            o.setdefault("quality", []).append({"id": _sid("sap", x["id"]), "name": x["name"], "type": "text",
-                                                "description": f"Not a rule here: rejected in the review ({why}). Counted "
-                                                               f"{x['counted']} on {counted_on}."})
-            continue
-        o.setdefault("quality", []).append({
-            "id": _sid("sap", x["id"]), "name": x["name"], "type": "sql", "dimension": x["dimension"], "unit": "rows",
-            "description": f"{x['description']} Counted {x['counted']} on {counted_on}.",
-            "query": spark(x["sql"]), "mustBe": 0,
-            "customProperties": _custom(countedValue=x["counted"], countedOn=counted_on,
-                                        status="passed" if x["counted"] == 0 else "failed",
-                                        rule="declared rules file" if x["id"].startswith("p-") else _sap_terms.RULE),
-        })
     name = product.get("name") or f"{schema} data product"
     contract = {
         "apiVersion": API_VERSION, "kind": "DataContract",

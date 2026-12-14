@@ -1790,8 +1790,6 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
-        from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
-        flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -1830,11 +1828,6 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     from . import csn_onelake as _csn_onelake
     if (csn_digest := _csn_onelake.digest(p)):                         # CSN2: the CSN's keys and links, and their files
         out["csn"] = csn_digest
-    if flow:                                                            # SR3: only on a plan with VBAP and VBFA
-        out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
-    if getattr(p, "sap_terms", None):                                   # SR4: counted when the plan was made
-        from . import sap_terms as _sap_terms
-        out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
     if sql_sums:
         out["sql_sums"] = sums
     if query:
@@ -1879,10 +1872,6 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         p, base = _hosted_plan(s, k, c, counted), _hosted_plan(s, None, None, counted)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
-        if checks is not None:                                         # SR5: the flow's findings for the review
-            from . import sap_flow as _sap_flow
-            if _sap_flow.applies(p):
-                checks["sap_flow"] = _sap_flow.check(p, execute)
         found = _data_products(p, checks, execute) if products else None     # DP2: the start card's check step
     finally:
         getattr(execute, "close", lambda: None)()
@@ -4306,10 +4295,12 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         for v in spec.get("layers") or []:
             if v.get("layer") == "source":
                 v["fewshots"] = list(v.get("fewshots") or []) + extra
+    guard = _data_agent.guard(spec, p, counted)                       # AG2: every example read against the plan
     out = {"summary": p.summary(), "dry_run": dry_run, "agent": {k: spec[k] for k in ("name", "instructions", "datasource", "datasource_instructions",
                                                                                       "datasource_description", "tables_to_select", "fewshots",
                                                                                       "topics", "templates", "topics_note")},
            "reuse": _DATA_AGENT_REUSE,
+           "agent_guard": guard,
            "context": spec["context"],
            "rest": spec["rest"], "delegated_scope": spec["delegated_scope"],
            "layer": _layer_words(spec, layer),
@@ -4568,17 +4559,10 @@ def analysis_notebook_draft(workspace: _p.Workspace, source: _p.Source, analysis
 @mcp.tool(title="Match requirements to the checked SAP data (by rules)", annotations=RO)
 @safe
 def requirements_draft(requirements: _p.Requirements, workspace: _p.RequirementsWorkspace = "", source: _p.RequirementsSource = "",
-                       schema: _p.Schema = "dbo", validate: _p.RequirementsValidate = True, sample: _p.RequirementsSample = False,
-                       source_plan: _p.RequirementsSourcePlan = False, ctx: Context = None) -> str:
-    """Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.
-    Errors: {error, kind, hint}."""
-    from . import requirements_draft as _rq, source_landing as _sl, source_plan as _sp
-    if source_plan and not sample and not (workspace or source):     # IN2: what the list needs, before anything has landed
-        sp = _sp.build(requirements)
-        out = {"source_plan": sp, "landing_drafts": _sl.drafts(sp),    # IN5: how the customer lands it (drafts, not run)
-               "where": "no source was read: every object is listed as missing",
-               "note": "Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")}
-        return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
+                       schema: _p.Schema = "dbo", validate: _p.RequirementsValidate = True, sample: _p.RequirementsSample = False, ctx: Context = None) -> str:
+    """Matches pasted requirements (one per line) to checked SAP order-to-cash data by rules, no AI. Returns JSON: per
+    requirement answerable, trap, missing or unclear, evidence, a T-SQL query, ids. Errors: {error, kind, hint}."""
+    from . import requirements_draft as _rq
     if sample:
         from . import sap_demo as _sap_demo
         s, execute = _sap_demo.sqlite()
@@ -4592,25 +4576,15 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
     try:
         p = _hosted_plan(s, None, None, execute) if not sample else make_plan(s)
         counted = _evidence.validate(p, execute, max_items=200) if validate else None
-        plan_out = None
-        if source_plan:                                               # IN2: the objects the list needs, landed or not
-            plan_out = _sp.build(requirements, s, p)
-            if counted is not None:                                   # IN3: checked against the rows (counts only)
-                plan_out = _sp.fulfil(plan_out, s, p, counted, execute)
     finally:
         getattr(execute, "close", lambda: None)()
     out = _rq.draft(p, requirements, counted, schema)
-    if plan_out is not None:
-        out["source_plan"] = plan_out
-        out["landing_drafts"] = _sl.drafts(plan_out, only=_sl.NOT_LANDED)   # IN5: only what has not landed yet
-        if len(json.dumps(out, indent=2, default=str)) > MAX_RESULT_CHARS - 6000:   # room for the card and the notes
-            out["landing_drafts"] = _sl.short(out["landing_drafts"])
     out["kg_card"] = _rq.card(out)
     out["where"] = ("the synthetic SAP demo (fabric_backend/sap_demo.py, SQLite, offline)" if sample
                     else f"{source} ({schema}), read-only")
     out["note"] = ("Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")
                    + " The list is pasted: Microsoft Learn documents no API to read a Copilot Workspace (19 November 2026).")
-    return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
+    return _compact.bounded(out, MAX_RESULT_CHARS)
 
 
 def _silver(workspace, source, schema, silver_schema, order_by, keys, confirmed, tables, ctx, show_personal_data=False, fixes=None,
@@ -4846,7 +4820,6 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
     out = {"summary": p.summary().splitlines()[0] + f"; {len(spec['views'])} materialized lake view(s) in {spec['gold_schema']} over the "
                       f"silver tables in {spec['silver_schema']} of {spec.get('silver_lakehouse') or info['item_name']}"
                       + (f", written to {info['item_name']}" if spec.get("silver_lakehouse") else "")
-                      + (f", and the SAP process flow view {spec['sap_flow']['name']} (one row per order item)" if spec.get("sap_flow") else "")
                       + "; source and silver tables are only read",
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6

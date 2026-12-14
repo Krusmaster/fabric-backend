@@ -445,13 +445,6 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
             out["confirmed_without_match"] = warned
         if (decided := _graphs.r3_targets(p, full)):            # E5 (XB1): several R3 targets, the counts decide
             out["r3_targets"] = {"rule": _graphs.R3_TARGETS_RULE, "groups": decided}
-        from . import sap_flow as _sap_flow                            # SR3: the SAP process flow, F1 to F8, counted
-        if not resume_from and _sap_flow.applies(p):
-            flow = _sap_flow.check(p, execute)
-            out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
-        if getattr(p, "sap_terms", None):                               # SR4: counted when the plan was made
-            from . import sap_terms as _sap_terms
-            out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
         if query:                                                       # AG1: the query against the plan and these counts
             from . import query_check as _query_check
             out["query_check"] = _query_check.check(p, query, full)
@@ -490,10 +483,6 @@ def review_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, c
         p, base = _plan_on(execute, schema, k, c), _plan_on(execute, schema)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
-        if checks is not None:                                         # SR5: the flow's findings for the review
-            from . import sap_flow as _sap_flow
-            if _sap_flow.applies(p):
-                checks["sap_flow"] = _sap_flow.check(p, execute)
     rv = _review.build(p, base, {"platform": _platform().name, "schema": schema}, decisions=decisions, checks=checks,
                        previous=prev, tables=sorted(keep) if keep is not None else None,
                        checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
