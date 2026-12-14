@@ -57,3 +57,29 @@ Where the state comes from, and what it does not do:
   and stored nowhere; it ends with the session (at most an hour). Several replicas do not share sessions.
 - No table row is in the state. Columns that look like personal data are named with their rule, never with a value.
 - Before a Check or a dry run in the session, every stage is "Not started".
+
+## The view, read-only (built, experimental, off by default)
+
+Round VL4c, 14 December 2026. While `KRUSGRAPH_STUDIO_VIEW` is on, the `/app` page gains a **Chat | Map** control. The
+chat stays the default view; the map is a second view of the same session, beside it.
+
+- **The list is the page.** The seven stages are one numbered list in the order of the journey. Each stage is a button
+  that opens its evidence: the tables read and the personal-data columns by name; the keys and links with their rule
+  and what was counted; what waits for a decision; what a Create would do, with the definition on request; what was
+  built, with a link to it in Fabric; what was read back; the lineage when it was read. From 900 px wide the same list
+  is laid out as a map; **As list** keeps the list on a wide screen (remembered in this browser only).
+- **Read-only.** Every button on the map reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. A
+  stage's next step is shown as words ("Next step, in the chat: Count again"); the steps themselves stay in the chat.
+  The map has no buttons that write and no drawn graph of tables.
+- **Accessible.** Each stage is announced with its number, name, state in words and counts; the marks are hidden from
+  screen readers; Enter or Space opens a stage, Escape closes it and returns focus; one polite live region says what
+  changed after Read again, and nothing when nothing changed. Targets are at least 44 px high; nothing scrolls sideways
+  at 320 px. Checked with axe-core in Chromium on every node state, with the evidence closed and open, at 1280 and
+  390 px, light and dark. A pass with a screen reader by a person has not been done yet.
+- **Names are text.** Names from a schema are drawn as text, never as markup. The Content-Security-Policy is unchanged:
+  the view's two files are served from this site (`/static/studio/`), and only while the switch is on.
+- **When the map cannot be shown** (the script did not load, or the state could not be read), the chat works as
+  before, with one sentence saying so.
+
+Not in this round: the next-step buttons, preview answers and lineage read from `/app`, the API for GraphQL and the
+ontology in `/app`'s build, and a requirements list (planned, no date).

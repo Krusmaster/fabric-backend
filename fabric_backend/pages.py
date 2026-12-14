@@ -1424,6 +1424,10 @@ def static_file(path: str) -> Path | None:
     """Resolve a /static/<path> request to a file inside the package's static dir, or None."""
     if not path or len(path) > 200 or path.startswith("/") or path.endswith("/") or ".." in path.split("/"):
         return None
+    if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
+        from .guided_studio import on as studio_on
+        if not studio_on():
+            return None
     try:
         p = (STATIC_DIR / path).resolve()
         p.relative_to(STATIC_DIR.resolve())

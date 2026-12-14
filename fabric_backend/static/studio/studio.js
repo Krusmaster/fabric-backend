@@ -1,0 +1,364 @@
+/* VL4c (14 December 2026, experimental): the studio view in /app, read-only. Loaded only while KRUSGRAPH_STUDIO_VIEW
+   is on (guided_studio.page_parts). It draws the studio state that POST /app/api/studio answers and computes nothing:
+   every state, word, count and next step is a field of that JSON. The list is the page; on a wide screen CSS lays the
+   same list out as a map. Names come from a customer's schema, so everything is set as text, never as markup.
+   Every button here reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. The next steps are
+   shown as words (VL4d makes them buttons). Without this script, or when the state cannot be read, the chat is as before. */
+(function () {
+  'use strict';
+  var root = document.getElementById('studio-root');
+  var chat = document.querySelector('.app-chat');
+  if (!root || !chat) return;
+  var API = root.getAttribute('data-api') || '/app/api/studio';
+  var KEY = 'krusgraph.studio.aslist';
+  var state = null;
+  var shown = {};
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function store(get, value) {
+    try {
+      if (get) return window.localStorage.getItem(KEY) === '1';
+      window.localStorage.setItem(KEY, value ? '1' : '0');
+    } catch (e) { /* a private window: the choice is not kept */ }
+    return false;
+  }
+  function post(body) {
+    return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body) }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok && !j.error) j.error = 'The map could not be read.'; return j; });
+    });
+  }
+
+  // ---- the frame: Chat | Map, the map's header, the live region, the list
+  var bar = el('div', 'studio-bar');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'View');
+  var bChat = el('button', 'btn ghost small studio-tab', 'Chat');
+  var bMap = el('button', 'btn ghost small studio-tab', 'Map');
+  bChat.type = bMap.type = 'button';
+  add(bar, bChat, bMap);
+  chat.parentNode.insertBefore(bar, chat);
+
+  var sec = el('section', 'studio');
+  sec.id = 'studio';
+  sec.setAttribute('aria-labelledby', 'studio-h');
+  sec.hidden = true;
+  var head = el('div', 'studio-head');
+  var h2 = el('h2', null, 'Map of this data product');
+  h2.id = 'studio-h';
+  var lede = el('p', 'muted tiny studio-lede', 'Read-only: the map shows what this session has read. Nothing is written to Fabric from it.');
+  var when = el('p', 'muted tiny studio-when');
+  var tools = el('div', 'studio-tools');
+  var bAgain = el('button', 'btn ghost small', 'Read again');
+  var bList = el('button', 'btn ghost small', 'As list');
+  bAgain.type = bList.type = 'button';
+  add(tools, bAgain, bList);
+  add(head, h2, lede, when, tools);
+  var live = el('p', 'visually-hidden');
+  live.setAttribute('aria-live', 'polite');
+  live.id = 'studio-live';
+  var note = el('p', 'studio-note');
+  note.hidden = true;
+  var list = el('ol', 'studio-stages');
+  list.setAttribute('aria-label', 'The stages of this data product');
+  add(sec, head, live, note, list);
+  root.appendChild(sec);
+
+  function view(map) {
+    bChat.setAttribute('aria-pressed', map ? 'false' : 'true');
+    bMap.setAttribute('aria-pressed', map ? 'true' : 'false');
+    chat.hidden = !!map;
+    sec.hidden = !map;
+  }
+  function asList(on) {
+    sec.classList.toggle('as-list', !!on);
+    bList.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  view(false);
+  asList(store(true));
+
+  // ---- the evidence of each stage, as text and small tables
+  function table(caption, heads, rows) {
+    var wrap = el('div', 'studio-table');
+    var t = el('table', 'check-list');
+    add(t, el('caption', 'studio-cap', caption));
+    var tr = el('tr');
+    heads.forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; tr.appendChild(th); });
+    add(t, add(el('thead'), tr));
+    var tb = el('tbody');
+    rows.forEach(function (r) {
+      var row = el('tr');
+      r.forEach(function (c) {
+        var td = el('td');
+        if (c && c.nodeType) td.appendChild(c); else td.textContent = c === undefined || c === null ? '' : String(c);
+        row.appendChild(td);
+      });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return add(wrap, t);
+  }
+  function personal(cols) {
+    var ul = el('ul', 'studio-badges');
+    (cols || []).forEach(function (p) {
+      add(ul, el('li', 'studio-badge', p.column + ': personal data (' + p.rule + ')'));
+    });
+    return ul;
+  }
+  function rules(st) {
+    var seen = {};
+    st.graph.nodes.forEach(function (n) { if (n.key && n.key.rule_words) seen[n.key.rule] = n.key.rule_words; });
+    st.graph.edges.forEach(function (e) { if (e.rule_words) seen[e.rule] = e.rule_words; });
+    var names = Object.keys(seen).sort();
+    if (!names.length) return null;
+    var d = el('details', 'studio-rules');
+    add(d, el('summary', null, 'The rules in words (' + names.length + ')'));
+    var dl = el('dl');
+    names.forEach(function (r) { add(dl, el('dt', null, r), el('dd', null, seen[r])); });
+    return add(d, dl);
+  }
+  function counted(c, keys) {
+    if (!c) return 'not counted';
+    if (keys) return c.rows + ' rows, ' + c.distinct + ' distinct, ' + c.nulls + ' empty';
+    return c.rows_with_value + ' rows with a value, ' + c.orphans + ' point at nothing';
+  }
+  function tableName(id) { return String(id || '').replace(/^table:/, ''); }
+
+  var EVIDENCE = {
+    source: function (st) {
+      var box = el('div');
+      var tables = st.graph.nodes.filter(function (n) { return n.type === 'table'; });
+      if (st.source_plan && st.source_plan.status !== 'not_given') {
+        add(box, table('Objects of the requirements list', ['Object', 'State', 'Landed as', 'Missing columns'],
+          st.source_plan.objects.map(function (o) { return [o.id, o.status, o.found_as || '', (o.missing_columns || []).join(', ')]; })));
+      }
+      if (tables.length) {
+        add(box, table('Tables read (' + tables.length + ')', ['Table', 'Role', 'Columns', 'Personal data'],
+          tables.map(function (n) { return [n.name, n.role || '', n.columns, n.personal ? personal(n.personal) : 'none flagged by name']; })));
+        add(box, el('p', 'muted tiny', 'Personal data is recognised by column name, pack lists and catalog tags, never by reading values; no value is shown here.'));
+      }
+      return box;
+    },
+    plan: function (st) {
+      var box = el('div');
+      var keys = st.graph.nodes.filter(function (n) { return n.type === 'table' && n.key; });
+      var links = st.graph.edges.filter(function (e) { return e.type === 'relationship'; });
+      add(box, table('Keys (' + keys.length + ')', ['Table', 'Key', 'Rule', 'Counted', 'Check'],
+        keys.map(function (n) { return [n.name, n.key.columns.join(', '), n.key.rule, counted(n.key.counted, true), n.key.check]; })));
+      add(box, table('Links (' + links.length + ')', ['From', 'To', 'Rule', 'Counted', 'Check'],
+        links.map(function (e) { return [tableName(e.from) + '.' + e.columns.join('+'), tableName(e.to), e.rule, counted(e.counted, false), e.check + (e.open ? ', waits for you' : '')]; })));
+      add(box, rules(st));
+      add(box, el('p', 'muted tiny', 'Checked by rules, not by AI. Counted against the rows' + (st.checks.checked_at ? ' ' + st.checks.checked_at : '') + '.'));
+      return box;
+    },
+    decisions: function (st) {
+      var box = el('div');
+      var d = st.decisions;
+      if (d.open.length) {
+        var ul = el('ul', 'studio-list');
+        d.open.forEach(function (x) {
+          var li = add(el('li'), el('strong', null, x.id), el('span', null, ' (rule ' + x.rule + '). ' + (x.why || '')));
+          if (x.evidence && x.evidence.length) {
+            var ev = el('ul');
+            x.evidence.forEach(function (t) { add(ev, el('li', null, t)); });
+            li.appendChild(ev);
+          }
+          ul.appendChild(li);
+        });
+        add(box, el('h4', null, 'Waits for you (' + d.open.length + ')'), ul);
+      }
+      if (d.questions.length) {
+        var q = el('ul', 'studio-list');
+        d.questions.forEach(function (x) { add(q, el('li', null, x.question)); });
+        add(box, el('h4', null, 'Questions (' + d.questions.length + ')'), q);
+      }
+      var m = el('ul', 'studio-list');
+      d.made.forEach(function (x) { add(m, el('li', null, x.id + ': ' + x.review + ' by you' + (x.reason ? ' (' + x.reason + ')' : ''))); });
+      add(box, el('h4', null, 'Decided (' + d.made.length + ')'), d.made.length ? m : el('p', 'muted', 'Nothing decided yet.'));
+      return box;
+    },
+    dry_runs: function (st) {
+      var box = el('div');
+      var cards = st.dry_runs.filter(function (c) { return c.state !== 'draft'; });
+      if (!cards.length) return add(box, el('p', 'muted', 'No dry run in this session yet. The dry run writes nothing.'));
+      add(box, table('What a Create would do (' + cards.length + ')', ['Item', 'Type', 'Would', 'Why', 'Definition'],
+        cards.map(function (c) {
+          var cell = el('div');
+          if (c.ref) {
+            var b = el('button', 'btn ghost small');
+            var bWord = el('span', null, 'Show definition');
+            add(b, bWord, el('span', 'visually-hidden', ' of ' + c.name));
+            b.type = 'button';
+            var pre = el('pre', 'studio-def');
+            pre.hidden = true;
+            pre.tabIndex = 0;
+            b.addEventListener('click', function () {
+              if (!pre.hidden) { pre.hidden = true; bWord.textContent = 'Show definition'; return; }
+              b.disabled = true;
+              post({ action: 'definition', ref: c.ref.id, state_id: st.state_id }).then(function (j) {
+                b.disabled = false;
+                pre.textContent = j.text || j.error || 'Not read.';
+                pre.hidden = false;
+                bWord.textContent = 'Hide definition';
+              }, function () { b.disabled = false; });
+            });
+            add(cell, b, pre);
+          }
+          return [c.name, c.type || c.kind, c.badge || c.action, c.words || (c.consent && c.consent.error) || '', cell];
+        })));
+      add(box, el('p', 'muted tiny', 'A dry run writes nothing. Create writes only the names you confirm, in the chat.'));
+      return box;
+    },
+    built: function (st) {
+      var box = el('div');
+      if (!st.built.length) return add(box, el('p', 'muted', 'Nothing was built in this session.'));
+      var ul = el('ul', 'studio-list');
+      st.built.forEach(function (b) {
+        var li = add(el('li'), el('span', null, b.name + ' (' + (b.type || b.output || '') + ') '));
+        if (b.url && /^https:\/\/app\.fabric\.microsoft\.com\//.test(b.url)) {
+          var a = add(el('a', null, 'Open in Fabric'), el('span', 'visually-hidden', ': ' + b.name + ' (opens a new tab)'));
+          a.href = b.url;
+          a.rel = 'noopener noreferrer';
+          a.target = '_blank';
+          li.appendChild(a);
+        }
+        ul.appendChild(li);
+      });
+      return add(box, ul);
+    },
+    read_back: function (st) {
+      var box = el('div');
+      var v = st.verify;
+      if (v.status !== 'read') return add(box, el('p', 'muted', v.status === 'error' ? (v.error || 'Not read back.') : 'Not read back yet.'));
+      add(box, table('Read back by verify_build (' + v.items.length + ')', ['Item', 'State', 'What was read'],
+        v.items.map(function (x) {
+          var said = el('div', null, x.said);
+          if (x.differences) {
+            var ul = el('ul');
+            x.differences.forEach(function (t) { add(ul, el('li', null, t)); });
+            said.appendChild(ul);
+          }
+          return [x.item, x.state, said];
+        })));
+      add(box, el('p', 'muted tiny', 'Checked by rules, not by AI.'));
+      return box;
+    },
+    lineage: function (st) {
+      var box = el('div');
+      var items = st.graph.nodes.filter(function (n) { return n.type === 'item'; });
+      if (!items.length) return add(box, el('p', 'muted', 'Lineage has not been read in this session.'));
+      var ul = el('ul', 'studio-list');
+      items.forEach(function (n) {
+        var li = add(el('li'), el('span', null, (n.name || n.id) + ' builds on:'));
+        var inner = el('ul');
+        st.graph.edges.filter(function (e) { return e.type === 'builds_on' && e.to === n.id; })
+          .forEach(function (e) { add(inner, el('li', null, tableName(e.from) + (e.via ? ' (' + e.via + ')' : ''))); });
+        li.appendChild(inner);
+        ul.appendChild(li);
+      });
+      return add(box, ul);
+    }
+  };
+
+  // ---- one stage: its heading button (the node), its state in words, its reason, its next step in words, its evidence
+  function stage(st, s) {
+    var li = el('li', 'studio-stage st-' + String(s.status).replace(/[^a-z_]/g, ''));
+    li.setAttribute('data-stage', s.id);
+    var h = el('h3', 'studio-h3');
+    var b = el('button', 'studio-node');
+    b.type = 'button';
+    b.id = 'studio-node-' + s.id;
+    var evId = 'studio-ev-' + s.id;
+    b.setAttribute('aria-controls', evId);
+    b.setAttribute('aria-expanded', shown[s.id] ? 'true' : 'false');
+    var mark = el('span', 'studio-mark', s.mark || '');
+    mark.setAttribute('aria-hidden', 'true');
+    add(b, el('span', 'visually-hidden', 'Stage ' + s.n + ' of ' + s.of + ', '),
+        add(el('span', 'studio-name'), el('span', 'studio-n', s.n + ' '), el('span', null, s.name)),
+        el('span', 'visually-hidden', '. '),
+        add(el('span', 'studio-state'), mark, el('span', 'studio-word', s.word || s.status)),
+        el('span', 'visually-hidden', '. '),
+        el('span', 'studio-line', s.line));
+    h.appendChild(b);
+    li.appendChild(h);
+    if (s.reason) add(li, el('p', 'studio-reason', 'Why: ' + s.reason));
+    if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
+    else if (s.why) add(li, el('p', 'studio-next muted', s.why));
+    var ev = el('div', 'studio-ev');
+    ev.id = evId;
+    ev.setAttribute('role', 'region');
+    ev.setAttribute('aria-labelledby', b.id);
+    ev.hidden = !shown[s.id];
+    var draw = EVIDENCE[s.id];
+    ev.appendChild(draw ? draw(st) : el('p', null, 'No evidence for this stage.'));
+    li.appendChild(ev);
+    b.addEventListener('click', function () {
+      shown[s.id] = ev.hidden;
+      ev.hidden = !ev.hidden;
+      b.setAttribute('aria-expanded', ev.hidden ? 'false' : 'true');
+    });
+    ev.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { shown[s.id] = false; ev.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); }
+    });
+    return li;
+  }
+
+  function draw(st) {
+    var before = state;
+    state = st;
+    list.textContent = '';
+    (st.stages || []).forEach(function (s) { list.appendChild(stage(st, s)); });
+    when.textContent = st.checks && st.checks.checked_at ? 'Keys and links counted ' + st.checks.checked_at + '.' : 'Nothing counted in this session yet.';
+    if (before && before.stages) {
+      var said = [];
+      st.stages.forEach(function (s, i) {
+        var o = before.stages[i] || {};
+        if (o.status !== s.status || o.line !== s.line) said.push(s.name + ': ' + (s.word || s.status) + '. ' + s.line + (s.reason ? ' Why: ' + s.reason : ''));
+      });
+      live.textContent = said.join(' ');
+    }
+  }
+
+  function read() {
+    note.hidden = true;
+    bAgain.disabled = true;
+    return post(state ? { action: 'state', since: state.state_id } : { action: 'state' }).then(function (j) {
+      bAgain.disabled = false;
+      if (j.error || (!j.unchanged && !j.stages)) throw new Error(j.error || 'no state');
+      if (!j.unchanged) draw(j);
+      return true;
+    }).catch(function () {
+      bAgain.disabled = false;
+      if (!state) {
+        view(false);
+        var p = el('p', 'muted tiny studio-fail', 'The map could not be shown; the chat works as before.');
+        bar.parentNode.insertBefore(p, chat);
+        bMap.disabled = true;
+      } else {
+        note.textContent = 'The map could not be read again; it shows what was read before.';
+        note.hidden = false;
+      }
+      return false;
+    });
+  }
+
+  bChat.addEventListener('click', function () { view(false); });
+  bMap.addEventListener('click', function () { view(true); read(); });
+  bAgain.addEventListener('click', function () { read(); });
+  bList.addEventListener('click', function () {
+    var on = bList.getAttribute('aria-pressed') !== 'true';
+    asList(on);
+    store(false, on);
+  });
+  window.KrusgraphStudio = { draw: function (st) { view(true); draw(st); }, state: function () { return state; } };
+})();

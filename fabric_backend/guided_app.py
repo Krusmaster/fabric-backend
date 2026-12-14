@@ -486,8 +486,14 @@ def page_html(name: str = "") -> str:
 </section>
 <script type="application/json" id="app-lines">{json.dumps(lines, ensure_ascii=False).replace("<", "\\u003c")}</script>
 <script src="/static/app.js?v={asset_version()}" defer></script>"""
+    head = f'<link rel="stylesheet" href="/static/app.css?v={asset_version()}">'
+    from .guided_studio import page_parts
+    studio = page_parts()                    # VL4c: None while KRUSGRAPH_STUDIO_VIEW is off, and the page is as before
+    if studio is not None:
+        body = body.replace('\n  <noscript>', "\n" + studio["body"] + '\n  <noscript>', 1) + studio["script"]
+        head += studio["head"]
     return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
-                  nav="", noindex=True, head=f'<link rel="stylesheet" href="/static/app.css?v={asset_version()}">')
+                  nav="", noindex=True, head=head)
 
 
 def message_html(title: str, text: str, again: bool = True) -> str:

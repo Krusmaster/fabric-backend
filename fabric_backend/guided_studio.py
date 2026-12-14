@@ -175,3 +175,35 @@ def definition(sid: str, ref: str, state_id: str) -> dict:
     if hit is None:
         return {"error": "That definition is not in this session's dry run.", "kind": "not_found"}
     return {"ref": ref, "state_id": state_id, "name": hit.get("name"), "text": str(hit["definition"])}
+
+
+# ------------------------------------------------------------------ the view's page parts (VL4c) --------------------
+
+STATIC_SUB = "studio"                   # fabric_backend/static/studio/: pages.asset_version hashes the top-level files only
+_STUDIO_V: str | None = None
+
+
+def studio_version() -> str:
+    """Short hash of the view's own files, for their ?v= (the site's asset_version is not touched by them)."""
+    global _STUDIO_V
+    if _STUDIO_V is None:
+        import hashlib
+        from .pages import STATIC_DIR
+        h = hashlib.sha256()
+        for p in sorted((STATIC_DIR / STATIC_SUB).glob("*")):
+            if p.suffix in (".css", ".js"):
+                h.update(p.name.encode() + p.read_bytes())
+        _STUDIO_V = h.hexdigest()[:10]
+    return _STUDIO_V
+
+
+def page_parts() -> dict | None:
+    """What the /app page gains while the switch is on: the view's stylesheet, an empty place for the map (studio.js
+    draws the Chat | Map control and the map into it; without the script nothing of it shows) and the script. None while
+    the switch is off, so the page is byte for byte as before."""
+    if not on():
+        return None
+    v = studio_version()
+    return {"head": f'<link rel="stylesheet" href="/static/{STATIC_SUB}/studio.css?v={v}">',
+            "body": '  <div class="studio-root" id="studio-root" data-api="/app/api/studio"></div>',
+            "script": f'\n<script src="/static/{STATIC_SUB}/studio.js?v={v}" defer></script>'}
