@@ -54,7 +54,7 @@ mirrored, with the signed-in person's own Fabric permissions.
    EKPO), the review offers the SAP pack's keys (with the client column MANDT where the pack says so) and its links,
    each marked "from the SAP pack" with the pack's public source, beside the keys and links the name rules found. The
    person accepts or rejects each as any other item, and Check against the rows counts them. Nothing is guessed beyond
-   the pack (`docs/SAP.md`, `fabric_backend/packs/sap/`). The review also shows what mirroring delivers (Initial and
+   the pack (`docs/SAP.md`; the SAP pack is part of the hosted Krusgraph service and is not in the open-source repository). The review also shows what mirroring delivers (Initial and
    Delta loads, Parquet, per Learn) and that SAP Datasphere Premium Outbound Integration is the customer's licence
    matter with SAP; Krusgraph needs no SAP licence and does not check one.
 5. **The detail page.** Both workload packages (`Org.Krusgraph` and `Krusgraph.Modeler`) list Lakehouse,

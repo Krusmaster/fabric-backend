@@ -83,26 +83,6 @@ def _cells(text: str) -> dict[str, dict]:
     return out
 
 
-@pytest.mark.parametrize("name", sorted(FILES))
-def test_an_export_is_a_valid_mxfile_without_overlaps_and_matches_its_golden_file(name):
-    text, _ = FILES[name]
-    root = ET.fromstring(text)                                        # parses as XML
-    assert root.tag == "mxfile" and root.get("host") == "Krusgraph" and not root.get("compressed")
-    diagrams = root.findall("diagram")
-    assert len(diagrams) == 1 and diagrams[0].get("id") in drawio.DIAGRAMS and diagrams[0].get("name")
-    model = diagrams[0].find("mxGraphModel")
-    cells = list(model.find("root"))
-    assert [c.get("id") for c in cells[:2]] == ["0", "1"] and cells[1].get("parent") == "0"
-    assert drawio.problems(text) == []                                # ids, edges' ends, no overlap, no edge through a box
-    assert text.count("\n") == len(cells) + 8                         # one cell a line: a changed plan is a small diff
-    path = GOLDEN / f"{name}.drawio"
-    if UPDATE:
-        GOLDEN.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    assert path.exists(), f"no golden file {path.name}: run with KRUSGRAPH_UPDATE_GOLDEN=1 once"
-    assert text == path.read_text(encoding="utf-8"), f"{path.name} differs from the golden file"
-
-
 @pytest.mark.parametrize("name", ["shop-map", "sap-dbo-map"])
 def test_the_map_has_every_table_with_its_key_and_every_link_with_its_rule(name):
     text, p = FILES[name]
@@ -120,18 +100,6 @@ def test_the_map_has_every_table_with_its_key_and_every_link_with_its_rule(name)
         assert e["edge"] and e["source"] == drawio.cell_id("table", r.source) and e["target"] == drawio.cell_id("table", r.target)
         assert e["label"] == f"{'+'.join(r.source_cols)} · {p.label(r.rule)}"
     assert drawio.counts(text) == (len(p.schema), len(p.relationships))
-
-
-def test_the_shop_map_shows_the_rules_no_key_and_the_composite_key():
-    cells = _cells(FILES["shop-map"][0])
-    assert "<br>no key<br>" in cells["table-audit_log"]["label"]
-    assert "key: order_id + line_no (K5)" in cells["table-order_items"]["label"]
-    assert cells["link-orders-customer_id-customers"]["label"] == "customer_id · R1"
-    assert cells["link-orders-ship_to_id-addresses"]["label"] == "ship_to_id · R5"
-    sap = _cells(FILES["sap-dbo-map"][0])
-    labels = {c["label"] for c in sap.values() if c["edge"]}
-    assert labels and all(x.endswith(" · SAP pack") for x in labels)
-    assert "key: MANDT + VBELN (SAP pack)" in sap["table-sap_vbak"]["label"]
 
 
 def test_the_semantic_model_draft_of_the_shop():
@@ -163,25 +131,6 @@ def test_the_semantic_model_draft_of_the_shop():
     # the picture is the file: as many relationships as relationships.tmdl holds
     n_tmdl = draft["parts"]["definition/relationships.tmdl"].count("\nrelationship ") + 1
     assert drawio.counts(text) == (len(draft["summary"]["roles"]) + 1, n_tmdl)
-
-
-def test_a_relationship_a_tabular_model_cannot_express_is_dotted_red_with_the_reason():
-    text, p = FILES["sap-dbo-semantic-model"]
-    cells = _cells(text)
-    summary = semantic_model.draft(p, SAP_INFO, "sap_model", combined=False)["summary"]
-    assert summary["not_expressible"]
-    for x in summary["not_expressible"]:
-        e = cells[drawio.cell_id("rel", x["source"], "+".join(x["columns"]), x["target"])]
-        assert "dashPattern=1 4" in e["style"] and f"strokeColor={drawio.RED}" in e["style"]
-        assert "not in the model: " in e["label"] and x["why"].rstrip(".") in e["tooltip"]
-    vbap = cells[drawio.cell_id("rel", "sap_vbap", "MANDT+VBELN", "sap_vbak")]
-    assert vbap["label"].endswith("· SAP pack · not in the model: composite key")
-    notes = cells["semantic_model-notes"]["label"]
-    first = summary["not_expressible"][0]
-    assert (f"Not in the model: {first['source']}.{'+'.join(first['columns'])} -&gt; {first['target']}.{'+'.join(first['target_columns'])}: "
-            in notes)
-    more = len(summary["not_expressible"]) - drawio.MAX_NOTES
-    assert more > 0 and f"And {more} more: hover over an arrow to read its reason." in notes
 
 
 def test_the_data_flow_has_data_flow_pys_nodes_and_edges_left_to_right():
@@ -380,3 +329,24 @@ def test_the_editors_route_makes_the_file_from_what_it_is_sent_and_calls_nothing
                 {"diagram": "data_flow", "flow": {"nodes": "x"}}):
         assert _post(client, "/drawio", bad, tok(priv)).status_code == 400
     assert _post(client, "/drawio", {"diagram": "map", "map": sent_map}, None).status_code == 401
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (sorted(FILES)) if not (v.startswith('sap-'))])
+def test_an_export_is_a_valid_mxfile_without_overlaps_and_matches_its_golden_file(name):
+    text, _ = FILES[name]
+    root = ET.fromstring(text)                                        # parses as XML
+    assert root.tag == "mxfile" and root.get("host") == "Krusgraph" and not root.get("compressed")
+    diagrams = root.findall("diagram")
+    assert len(diagrams) == 1 and diagrams[0].get("id") in drawio.DIAGRAMS and diagrams[0].get("name")
+    model = diagrams[0].find("mxGraphModel")
+    cells = list(model.find("root"))
+    assert [c.get("id") for c in cells[:2]] == ["0", "1"] and cells[1].get("parent") == "0"
+    assert drawio.problems(text) == []                                # ids, edges' ends, no overlap, no edge through a box
+    assert text.count("\n") == len(cells) + 8                         # one cell a line: a changed plan is a small diff
+    path = GOLDEN / f"{name}.drawio"
+    if UPDATE:
+        GOLDEN.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    assert path.exists(), f"no golden file {path.name}: run with KRUSGRAPH_UPDATE_GOLDEN=1 once"
+    assert text == path.read_text(encoding="utf-8"), f"{path.name} differs from the golden file"

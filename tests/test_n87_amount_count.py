@@ -38,34 +38,3 @@ def sql_server_like(execute):
 def test_the_endpoint_double_refuses_what_sql_server_refuses():
     assert _aggregate_over_subquery("SELECT SUM(CASE WHEN EXISTS (SELECT 1 FROM t) THEN 1 ELSE 0 END) FROM g")
     assert not _aggregate_over_subquery("SELECT SUM(f) FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM t) THEN 1 ELSE 0 END AS f FROM g) AS x")
-
-
-def test_the_lines_per_header_count_runs_on_the_sap_schema():
-    schema, execute = sap_demo.sqlite()
-    p = plan(schema)
-    out = evidence.validate(p, sql_server_like(execute), max_items=200)
-    levels = out["amount_levels"]
-    assert levels["findings"] and not any("count_error" in f for f in levels["findings"]), levels["findings"]
-    header, line, column = sap_demo.EXPECTED["header_amount"]
-    f = next(f for f in levels["findings"] if column in f["amount_columns"] and f["rows_per_header"] != "unknown"
-             and f["rows_per_header"]["max_lines"] == 3)
-    assert f["rows_per_header"]["headers_in_table"] <= f["rows_per_header"]["headers"]
-
-
-def test_a_count_that_fails_is_never_zero():
-    schema, execute = sap_demo.sqlite()
-    p = plan(schema)
-
-    def refuses(sql, *a, **k):
-        if "max_lines" in sql:
-            raise ProgrammingError(ODBC_130)
-        return execute(sql, *a, **k)
-    refuses.dialect = getattr(execute, "dialect", None)
-    levels = amounts.check(p, refuses)
-    n = len(levels["findings"])
-    assert n and "0 with more than one line" not in levels["summary"]
-    assert f"{n} could not be counted" in levels["summary"]
-    for f in levels["findings"]:
-        assert "ODBC" not in f["count_error"] and "SQLExecDirectW" not in f["count_error"] and "42000" not in f["count_error"]
-        assert "aggregate" in f["count_error"] and "error 130" in f["count_error"]
-        assert f["rows_per_header"] == "unknown"

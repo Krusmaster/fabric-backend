@@ -54,17 +54,6 @@ def sap_tables() -> dict:
     return out
 
 
-def test_the_fake_sap_mirror_uses_only_the_pack_s_table_and_column_names():
-    pack = sap_pack.load("sap")
-    named = {c for t in pack["tables"].values() for c in t["key"] + t.get("number_columns", []) + t.get("delta", [])
-             + [a["column"] for a in t.get("amounts", [])] + t.get("currency_columns", [])}
-    named |= {c for r in pack["relationships"] for c in r["source_cols"] + r["target_cols"]}
-    for table, (cols, _rows) in sap_tables().items():
-        assert table in pack["tables"], table
-        if table in ("EKKO", "EKPO", "LFA1"):                     # the three written here: every column a name the pack uses
-            assert set(cols) - {"NAME1", "BEDAT", "MENGE"} <= named, (table, set(cols) - named)
-
-
 def _database(tables: dict, schema: str) -> tuple[sqlite3.Connection, list[tuple]]:
     con = sqlite3.connect(":memory:", check_same_thread=False)
     con.execute(f"ATTACH DATABASE ':memory:' AS [{schema}]")
@@ -227,43 +216,6 @@ def test_the_review_reads_a_mirrored_database_through_its_sql_endpoint_and_says_
     assert "Initial and Delta" in a["read_only"]["mirroring"] and "Parquet" in a["read_only"]["mirroring"]
     assert any(m == "GET" and u.endswith(f"/v1/workspaces/{gs.WS}/mirroredDatabases/{MD}") for m, u in fake.calls)
     assert not _writes(fake) and not any(re.match(r"\s*(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE)", q, re.I) for q in sql.log)
-
-
-def test_the_sap_pack_s_keys_and_links_are_offered_from_the_pack_with_its_public_sources(make):
-    client, _fake, priv, _sql = make(sap_endpoint)
-    a = _post(client, "/review", {**SAP_SRC, "decisions": []}, priv).json()
-    items = {it["id"]: it for it in a["review"]["items"]}
-    sap = a["sap"]
-    assert sap["label"] == "SAP pack" and "from the SAP pack" in sap["note"]
-    for table in ("VBAK", "VBAP", "KNA1", "MARA", "EKKO", "EKPO"):
-        key = items[f"key:{table}"]
-        assert key["rule"] == "SAP pack" and key["columns"][0] == "MANDT", key     # the client column, as the pack says
-        offer = sap["items"][f"key:{table}"]
-        assert offer["from"] == "from the SAP pack" and offer["client"] == "MANDT"
-        assert offer["sources"] and all(s["url"].startswith("https://") and s["title"] for s in offer["sources"])
-        assert key["review"] == "proposed"                         # the person accepts or rejects it as any other
-    links = {i: it for i, it in items.items() if it["type"] == "relationship"}
-    for rid in ("rel:EKPO.MANDT+EBELN>EKKO", "rel:EKKO.MANDT+LIFNR>LFA1", "rel:VBAP.MANDT+VBELN>VBAK", "rel:EKPO.MANDT+MATNR>MARA"):
-        assert links[rid]["rule"] == "SAP pack", rid
-        assert sap["items"][rid]["from"] == "from the SAP pack" and sap["items"][rid]["sources"]
-    assert set(sap["items"]) <= set(items)                        # never an item the plan does not have: nothing beyond the pack
-    assert all(items[i]["rule"] == "SAP pack" for i in sap["items"])
-    assert "Premium Outbound Integration" in sap["licence"] and "between the customer and SAP" in sap["licence"]
-    assert sap["learn"]["sap"].startswith("https://learn.microsoft.com/")
-
-
-def test_a_pack_item_is_accepted_or_rejected_as_any_other(make):
-    client, fake, priv, _sql = make(sap_endpoint)
-    rv = _post(client, "/review", {**SAP_SRC, "decisions": []}, priv).json()["review"]
-    a = _post(client, "/review", {**SAP_SRC, "previous": rv, "decisions": [
-        {"item": "rel:EKPO.MANDT+EBELN>EKKO", "review": "accepted", "reason": ""},
-        {"item": "rel:EKPO.MANDT+MATNR>MARA", "review": "rejected", "reason": "not needed"}]}, priv).json()
-    items = {it["id"]: it for it in a["review"]["items"]}
-    assert items["rel:EKPO.MANDT+EBELN>EKKO"]["review"] == "accepted"
-    assert items["rel:EKPO.MANDT+MATNR>MARA"]["review"] == "rejected"
-    c = _post(client, "/check", {**SAP_SRC, "review": a["review"]}, priv)
-    assert c.status_code == 200, c.text
-    assert c.json()["sap"]["items"] and not _writes(fake)
 
 
 def test_a_mirror_of_the_mill_sample_plans_as_a_normal_source(make):

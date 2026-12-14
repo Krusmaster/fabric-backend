@@ -41,54 +41,6 @@ def built(p, v, schema="sap"):
 
 # ------------------------------------------------------------------ the SAP sample ------------
 
-def test_topics_and_templates_match_the_golden_file_and_never_change_between_runs():
-    p, _, v = sap()
-    first = built(p, v)
-    for _ in range(2):
-        p2, _, v2 = sap()
-        assert built(p2, v2) == first
-    got = {"topics": first["topics"], "templates": first["templates"]}
-    if UPDATE:
-        GOLDEN.write_text(json.dumps(got, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    assert json.loads(GOLDEN.read_text(encoding="utf-8")) == json.loads(json.dumps(got)), \
-        "the DA2 topics changed: regenerate with KRUSGRAPH_UPDATE_GOLDEN=1 if that was meant"
-
-
-def test_one_topic_per_business_area_with_front_matter_and_krusgraph_file_names():
-    p, _, v = sap()
-    topics = built(p, v)["topics"]
-    assert [t["file_name"] for t in topics] == ["krusgraph-order-to-cash.md", "krusgraph-customer-master.md"]
-    for t in topics:
-        md = t["markdown"]
-        assert md.startswith(f"---\nname: {t['name']}\ndescription: \"") and "\n---\n\n## " in md   # documented: name, description
-        assert md.count("\n## ") == 1                                    # one heading per topic, subjects below it
-        for h in ("### Tables and what their fields mean", "### Checked joins (use these)", "### Known traps"):
-            assert h in md
-        assert t["chars"] == len(md) < agent_topics.MAX_TOPIC_CHARS_PER_SOURCE
-    o2c = topics[0]
-    assert set(o2c["tables"]) >= {"sap_vbak", "sap_vbap", "sap_likp", "sap_vbrk", "sap_vbrp"}
-    assert "`sap.sap_vbak` (VBAK: Sales document, header): one row per MANDT + VBELN (key rule SAP pack)." in o2c["markdown"]
-    assert "  - `KUNNR`: points at sap_kna1.MANDT+KUNNR (rule SAP pack)." in o2c["markdown"]
-    assert "  - `NETWR`: an amount at header level, in the currency of WAERK." in o2c["markdown"]
-
-
-def test_checked_joins_carry_their_counts_and_the_orphan_join_is_not_to_use():
-    p, _, v = sap()
-    md = built(p, v)["topics"][0]["markdown"]
-    checked = md.split("### Checked joins (use these)")[1].split("###")[0]
-    assert ("`sap_vbak.MANDT = sap_kna1.MANDT AND sap_vbak.KUNNR = sap_kna1.KUNNR`: sap_vbak to sap_kna1, many-to-one (rule SAP "
-            "pack; counted: 3 of 3 rows with a value find their sap_kna1 row (100.0% match); the target key is unique).") in checked
-    assert "sap_vbap.VBELN = sap_vbak.VBELN" not in checked             # the sample plants an item without its order
-    unsafe = md.split("### Joins not to use without asking")[1].split("###")[0]
-    assert "sap_vbap.VBELN = sap_vbak.VBELN" in unsafe and "5 of 6 rows with a value find their sap_vbak row (83.3% match)" in unsafe
-
-
-def test_the_doubled_header_total_is_a_known_trap_of_order_to_cash():
-    p, _, v = sap()
-    traps = built(p, v)["topics"][0]["markdown"].split("### Known traps")[1]
-    assert "Never SUM(sap_vbak.NETWR) over sap_vbap rows: sum it on sap_vbak first" in traps
-    assert "Header amounts and item amounts are different levels" in traps          # the pack's own trap, cited text
-
 
 def test_no_row_value_reaches_a_topic_or_a_template():
     p, _, v = sap()
@@ -104,30 +56,6 @@ def test_no_row_value_reaches_a_topic_or_a_template():
     assert "Demo Customer" not in text and "example.invalid" not in text
 
 
-def test_personal_columns_are_left_out_of_the_topics_by_name():
-    p, _, v = sap()
-    cm = built(p, v)["topics"][1]["markdown"]
-    assert "`NAME1`" not in cm and "Left out as personal data by name: NAME1" in cm
-
-
-def test_templates_use_checked_joins_only_say_where_filters_go_and_run_on_the_rows():
-    p, execute, v = sap()
-    b = built(p, v)
-    safe = {(e["source"], e["target"]) for e in agent_context.joins(p, v)["safe"]}
-    assert 0 < len(b["templates"]) <= agent_topics.MAX_TEMPLATES
-    for t in b["templates"]:
-        src, tgt = t["from"].removeprefix("checked join ").split(" -> ")
-        assert (src, tgt) in safe
-        assert t["query"].startswith("-- Template from the checked join ") and "-- For one " in t["query"]
-        assert execute(t["query"]) is not None                       # T-SQL, run on the sample's rows through SQLite
-    cust = next(t for t in b["templates"] if t["from"] == "checked join sap_vbak -> sap_kna1")
-    assert cust["question"] == "Which KNA1 (customer master) has the most VBAK (sales document) rows?"
-    assert "-- For one KNA1 (customer master), add: WHERE t.[MANDT] = '<MANDT>' AND t.[KUNNR] = '<KUNNR>'" in cust["query"]
-    assert "-- For one period, add: WHERE s.[ERDAT] BETWEEN '<from>' AND '<to>'" in cust["query"]
-    assert "-- For one TVKO (sales organizations), add: WHERE s.[MANDT] = '<MANDT>' AND s.[VKORG] = '<VKORG>'" in cust["query"]
-    assert len({t["question"] for t in b["templates"]}) == len(b["templates"])
-
-
 def test_without_counts_nothing_is_called_checked_and_no_template_is_made():
     p, _, _ = sap()
     b = built(p, None)
@@ -135,15 +63,6 @@ def test_without_counts_nothing_is_called_checked_and_no_template_is_made():
     for t in b["topics"]:
         assert "- None yet. No join was counted: create_data_agent with validate=true counts them." in t["markdown"]
         assert "% match" not in t["markdown"]
-
-
-def test_gold_views_get_one_template_each_over_their_columns():
-    p, _, v = sap()
-    views = gold.spec(p, {"schema": "sap", "schemas_enabled": True})["views"]
-    tmpl = agent_topics.gold_templates(views, "gold", p)
-    assert tmpl and len(tmpl) <= len(views)
-    for t in tmpl:
-        assert "FROM [gold]." in t["query"] and "JOIN" not in t["query"] and t["from"].startswith("gold view gold.")
 
 
 # ------------------------------------------------------------------ the tool ------------------

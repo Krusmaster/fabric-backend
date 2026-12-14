@@ -62,31 +62,6 @@ def test_the_third_point_says_creates_only_for_what_the_model_item_creates():
     assert "the silver and gold tables fill when the pipeline runs" in p3 and "/check" in p3 and "drafts" in p3
 
 
-def test_sap_page_exists_with_sources_and_its_links_resolve(client):
-    r = client.get("/sap")
-    assert r.status_code == 200
-    html = r.text
-    assert "<h1>SAP keys and order-to-cash links</h1>" in html
-    assert "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page (not all of them re-read yet; nothing is verified against an SAP system)." in html
-    assert "A draft, tried on a synthetic SAP schema" in html and "not on an SAP system" in html and "docs/SAP.md" not in html   # n234
-    body = html[html.index('data-page="sap"'):]
-    body = body[:body.index("</main>")] if "</main>" in body else body
-    # every key starts with MANDT, and VBAP -> VBAK is applied with its sources
-    keys = re.findall(r'<tr><th scope="row"><code>(\w+)</code></th><td>[^<]*</td><td><code>(\w+)</code>', body)
-    assert keys[:2] == [("VBAK", "MANDT"), ("VBAP", "MANDT")] and all(k == "MANDT" for _, k in keys)
-    assert re.search(r"<code>VBAP</code> \(<code>MANDT</code>, <code>VBELN</code>\) → <code>VBAK</code>", body)
-    # numbered sources: every [n] points at a listed source, and each source links out
-    refs = set(re.findall(r'href="#(sap-src-[\w-]+)"', body))
-    ids = set(re.findall(r'<li id="(sap-src-[\w-]+)">', body))
-    assert refs and refs == ids
-    assert all(u.startswith("https://") for u in re.findall(r'<li id="sap-src-[\w-]+"><a href="([^"]+)"', body))
-    # the site's own links on the page resolve
-    for href in set(re.findall(r'href="(/[^"#?]*)', body)):
-        assert client.get(href).status_code == 200, href
-    assert "/sap" in discovery.PUBLIC_PAGES and "/sap</loc>" in client.get("/sitemap.xml").text
-    assert 'href="/sap"' not in client.get("/").text and 'href="/sap"' in client.get("/docs").text   # n196: the line moved to /docs
-
-
 def test_docs_and_llms_carry_the_three_points_and_the_sap_line(client):
     for path in ("/docs.md", "/llms.txt"):
         text = client.get(path).text

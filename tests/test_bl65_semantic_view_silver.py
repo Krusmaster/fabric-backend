@@ -66,16 +66,6 @@ def _rels(d) -> set[tuple[str, str, str, str]]:
 
 # ------------------------------------------------------------------ without the option, BL64 byte for byte ----------
 
-@pytest.mark.parametrize("name", SAMPLES)
-@pytest.mark.parametrize("with_counts", (True, False))
-def test_without_silver_the_file_is_bl64s_byte_for_byte(counted, name, with_counts):
-    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    key = f"{name}|{'counted' if with_counts else 'not_counted'}"
-    assert _text(_draft(counted, name, validation=with_counts, combined=False)) == golden[key]
-    p, v, schema = counted[name]
-    default = semantic_view.draft(p, {**LAKEHOUSE, "schema": schema}, f"{name}_view", validation=v if with_counts else None)
-    assert _text(default) == golden[key] and "before_publish" not in default and "reads" not in default["summary"]
-
 
 @pytest.mark.parametrize("name", ("shop", "shop_faults"))
 def test_without_a_composite_key_silver_changes_nothing_in_the_file(counted, name):
@@ -87,47 +77,6 @@ def test_without_a_composite_key_silver_changes_nothing_in_the_file(counted, nam
 
 
 # ------------------------------------------------------------------ sap_sd on silver --------------------------------
-
-def test_sap_sd_with_silver_relates_order_to_cash_on_combined_columns(counted):
-    d = _draft(counted, "sap_sd")
-    got = _rels(d)
-    assert ORDER_TO_CASH <= got, ORDER_TO_CASH - got
-    assert d["summary"]["needs_key_column"] == 0 and not d["needs_key_column"]["relationships"]
-    p = counted["sap_sd"][0]
-    comb = combined_keys.columns(p)
-    for frm, fcol, to, tcol in got:                                           # n226's own names, on both sides
-        assert tcol == combined_keys.key_column(p, to, comb)
-        assert fcol in {c.name for c in comb[frm]}
-    # each relationship's comment says which columns it combines, and carries the counts of the source link
-    text = _text(d)
-    assert "# rule SAP pack; combined key columns of VBAP.MANDT+VBELN -> VBAK.MANDT+VBELN; validate_plan counted" in text
-    for r in d["summary"]["relationships_list"]:
-        assert r["combines"]["from"] and r["state"] in ("holds", "fails")
-
-
-@pytest.mark.parametrize("schemas_enabled,silver_schema", ((True, "silver"), (True, "slv"), (False, "silver")))
-def test_datasets_are_the_silver_tables_as_the_silver_notebook_draft_names_them(counted, schemas_enabled, silver_schema):
-    p, v, schema = counted["sap_sd"]
-    info = {**LAKEHOUSE, "schema": schema, "schemas_enabled": schemas_enabled, "silver_schema": silver_schema}
-    d = semantic_view.draft(p, info, "v", validation=v, combined=True)
-    spec = silver.spec(p, info, silver_schema)
-    want = {t["table"]: (f"{t['target'][0]}.{t['target'][1]}" if t["target"][0] else f"{schema}.{t['target'][1]}")
-            for t in spec["tables"]}
-    got = {ds["name"]: ds["source"] for ds in _doc(d)["datasets"]}
-    assert got == want
-    written = {(t["table"], c["name"]) for t in spec["tables"] for c in t.get("combined", [])}
-    for frm, fcol, to, tcol in _rels(d):                                      # every column related on is one silver writes
-        assert (frm, fcol) in written and (to, tcol) in written
-
-
-def test_the_answer_says_the_silver_notebook_must_run_before_publishing(counted):
-    d = _draft(counted, "sap_sd")
-    assert "Run the silver notebook in Fabric" in d["before_publish"] and "before the view is published" in d["before_publish"]
-    assert "silver_notebook_draft" in d["before_publish"] and "create_silver_notebook" in d["before_publish"]
-    assert "# Before publishing: run the silver notebook in Fabric." in _text(d)
-    reads = d["summary"]["reads"]
-    assert reads["layer"] == "silver" and reads["schema"] == "silver" and reads["tables"] == "<table>"
-    assert d["summary"]["combined_key_columns"] == combined_keys.describe(combined_keys.columns(counted["sap_sd"][0]))
 
 
 # ------------------------------------------------------------------ uniqueness of the `to` side ---------------------
@@ -144,30 +93,6 @@ def _with_key(v: dict, table: str, verdict: str | None) -> dict:
         keys.append(k)
     out["keys"] = keys
     return out
-
-
-def test_a_composite_key_counted_not_unique_is_listed_not_emitted(counted):
-    _p, v, _s = counted["sap_sd"]
-    d = _draft(counted, "sap_sd", validation=_with_key(v, "VBAK", "not unique: 1 duplicate rows (299 distinct values in 300 rows)"))
-    assert not any(to == "VBAK" for _f, _fc, to, _tc in _rels(d))
-    listed = {(x["from"], tuple(x["columns"]), x["to"]) for x in d["not_unique"]}
-    assert ("VBAP", ("MANDT", "VBELN"), "VBAK") in listed
-    assert all("not unique in the rows" in x["why"] for x in d["not_unique"])
-
-
-def test_a_composite_key_not_counted_is_listed_not_emitted(counted):
-    _p, v, _s = counted["sap_sd"]
-    d = _draft(counted, "sap_sd", validation=_with_key(v, "VBAK", None))
-    assert not any(to == "VBAK" for _f, _fc, to, _tc in _rels(d))
-    items = [x for x in d["to_side_not_checked"]["relationships"] if x["to"] == "VBAK"]
-    assert items and all("MANDT+VBELN of VBAK (its combined column MANDT_VBELN_key)" in x["why"] for x in items)
-    assert all(x["silver_columns"]["to"] == "VBAK.MANDT_VBELN_key" for x in items)
-
-
-def test_without_counts_silver_writes_no_relationship(counted):
-    d = _draft(counted, "sap_sd", validation=False)
-    assert "relationships" not in _doc(d)
-    assert d["to_side_not_checked"]["relationships"] and d["summary"]["counted"] is False
 
 
 # ------------------------------------------------------------------ the reference, and the model's active set -------
@@ -217,47 +142,8 @@ def test_the_relationships_are_the_model_drafts_active_set_on_silver(counted, na
 
 # ------------------------------------------------------------------ needs_key_column names the fix ------------------
 
-@pytest.mark.parametrize("name", ("sap_sd", "sap_demo"))
-def test_needs_key_column_names_the_silver_column_that_fixes_each_entry(counted, name):
-    d = _draft(counted, name, combined=False)
-    need = d["needs_key_column"]
-    assert need["relationships"] and "silver_notebook_draft" in need["silver"] and "create_silver_notebook" in need["silver"]
-    on_silver = _draft(counted, name)
-    placed = {(f"{f}.{fc}", f"{t}.{tc}") for f, fc, t, tc in _rels(on_silver)}
-    placed |= {(x["silver_columns"]["from"], x["silver_columns"]["to"])
-               for k in ("not_in_view_inactive", "not_in_view_personal_data") for x in on_silver[k]}
-    placed |= {(x["silver_columns"]["from"], x["silver_columns"]["to"]) for x in on_silver["to_side_not_checked"]["relationships"]}
-    for x in need["relationships"]:
-        fix = x["silver_columns"]
-        assert fix, x
-        assert (fix["from"], fix["to"]) in placed                             # the column named is the one silver relates on
-        assert fix["from"].split(".", 1)[1] in x["fix"] and "silver=true" in x["fix"]
-
 
 # ------------------------------------------------------------------ what BL64 kept ----------------------------------
-
-def test_a_relationship_on_a_personal_data_column_stays_out(counted, monkeypatch):
-    """A combined column is personal when one of its parts is: flag KNA1.KUNNR and every link onto KNA1 is listed."""
-    real = semantic_view._privacy.personal_columns
-
-    def flag(schema, tables):
-        out = dict(real(schema, tables))
-        out[("KNA1", "KUNNR")] = {"rule": "P-test", "what": "a test flag"}
-        return out
-    monkeypatch.setattr(semantic_view._privacy, "personal_columns", flag)
-    d = _draft(counted, "sap_sd")
-    assert not any(to == "KNA1" for _f, _fc, to, _tc in _rels(d))
-    assert {x["to"] for x in d["not_in_view_personal_data"]} == {"KNA1"}
-    shown = _draft(counted, "sap_sd", show_personal_data=True)
-    assert any(to == "KNA1" for _f, _fc, to, _tc in _rels(shown))
-
-
-def test_a_warehouse_keeps_the_gate_and_reads_the_source(counted):
-    p, v, schema = counted["sap_sd"]
-    d = semantic_view.draft(p, {"item_kind": "Warehouse", "schema": schema}, "v", validation=v, combined=True)
-    assert "lakehouses only" in d["gate"] and "before_publish" not in d
-    assert d["summary"]["reads"]["layer"] == "source" and "lakehouse only" in d["summary"]["reads"]["said"]
-    assert not _rels(d)
 
 
 @pytest.mark.parametrize("name", SAMPLES)
@@ -299,27 +185,13 @@ def test_the_hosted_tool_takes_silver_and_stays_read_only():
     assert inspect.signature(server.semantic_view_draft).parameters["silver"].default is False
 
 
-def test_the_hosted_tool_with_silver_says_what_must_run_first(counted, monkeypatch):
-    """The tool's own path, with Fabric replaced: the silver schema is found as the model draft finds it (_layers), and
-    a silver schema the source does not have yet is said, with the tools that build it."""
-    from types import SimpleNamespace
-
-    from fabric_backend import server
-    p, v, schema = counted["sap_sd"]
-    asked = {}
-    monkeypatch.setattr(server, "_source_inputs", lambda *a, **k: (p, {**LAKEHOUSE, "schema": schema, "workspace_id": "w"}))
-    monkeypatch.setattr(server, "_connected", lambda *a, **k: (SimpleNamespace(schema=schema), lambda sql: []))
-    monkeypatch.setattr(server._evidence, "validate", lambda *a, **k: v)
-
-    def layers(info, silver_schema="", gold_schema="", pipeline="", ctx=None, need=True, which=("silver", "gold")):
-        asked["need"] = need
-        return {"silver": "silver", "gold": "gold", "from": {"silver": "the default", "gold": "the default"}, "said": ""}
-    monkeypatch.setattr(server, "_layers", layers)
-    monkeypatch.setattr(server, "_silver_there", lambda *a, **k: False)
-    out = json.loads(server.semantic_view_draft(workspace="w", source="lh", name="v", schema=schema, silver=True))
-    assert asked["need"] is True and out["summary"]["reads"]["schema_from"] == "the default"
-    assert ORDER_TO_CASH <= _rels(out)
-    assert "create_silver_notebook" in out["silver_not_built"] and "silver_notebook_draft" in out["silver_not_built"]
-    assert out["before_publish"] in out["note"]
-    plain = json.loads(server.semantic_view_draft(workspace="w", source="lh", name="v", schema=schema))
-    assert "silver_not_built" not in plain and "before_publish" not in plain and not _rels(plain)
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (SAMPLES) if not (v in ('sap_demo', 'sap_sd'))])
+@pytest.mark.parametrize("with_counts", (True, False))
+def test_without_silver_the_file_is_bl64s_byte_for_byte(counted, name, with_counts):
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    key = f"{name}|{'counted' if with_counts else 'not_counted'}"
+    assert _text(_draft(counted, name, validation=with_counts, combined=False)) == golden[key]
+    p, v, schema = counted[name]
+    default = semantic_view.draft(p, {**LAKEHOUSE, "schema": schema}, f"{name}_view", validation=v if with_counts else None)
+    assert _text(default) == golden[key] and "before_publish" not in default and "reads" not in default["summary"]

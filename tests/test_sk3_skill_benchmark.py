@@ -220,24 +220,6 @@ def test_measure_killer_is_named_once_neutrally_with_no_partnership_or_endorseme
     assert others == []                                             # named in one file only
 
 
-def test_system_details_in_the_hand_written_files_point_at_a_trap_or_table_that_exists():
-    """A SAP, Salesforce, Dynamics 365 or Younium detail in a general file names the system file and the trap or table
-    where the pack states it with its source."""
-    seen = 0
-    for name in ("grain-and-keys.md", "doubled-totals.md", "star-schema.md"):
-        text = (SKILL / "reference" / name).read_text(encoding="utf-8")
-        for file, kind, ident in re.findall(r"`([a-z0-9\-]+\.md)`,\s+(traps?|table)\s+`?([A-Za-z_0-9]+)`?", text):
-            target = (SKILL / "reference" / file).read_text(encoding="utf-8")
-            assert (f"(`{ident}`)" in target) if kind.startswith("trap") else (f"- **{ident}**:" in target), (name, file, ident)
-            seen += 1
-    assert seen >= 15
-    for name, words in (("grain-and-keys.md", ("VBAK", "BKPF", "RCLNT", "leading")), ("doubled-totals.md", ("NETWR", "SHKZG", "ACDOCA"))):
-        text = (SKILL / "reference" / name).read_text(encoding="utf-8")
-        for w in words:
-            para = next(p for p in re.split(r"\n(?=- |\n)", text) if w in p)
-            assert re.search(r"`[a-z0-9\-]+\.md`", para), (name, w)
-
-
 def test_direct_lake_and_filter_direction_are_stated_with_their_sources_and_their_limits():
     text = (SKILL / "reference" / "semantic-models.md").read_text(encoding="utf-8")
     assert "a model cannot add a calculated column" not in text                    # v1's sentence, too absolute
@@ -256,3 +238,23 @@ def test_the_docs_and_the_changelog_name_the_round():
     assert "model-hygiene.md" in doc and "SK3" in doc and "--coverage" in doc
     manifest = json.loads((ROOT / "plugin" / "krusgraph-data-architecture" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     assert manifest["version"] == "0.2.0"
+
+
+def test_system_details_in_the_hand_written_files_point_at_a_trap_or_table_that_exists():
+    """A Salesforce, Dynamics 365 or Younium detail in a general file names the system file and the trap or table
+    where the pack states it with its source; a SAP detail names the SAP pack and its trap or table (SAPX1: the SAP pack
+    is part of the hosted service and is not in this repository, so it has no file here)."""
+    seen = sap = 0
+    for name in ("grain-and-keys.md", "doubled-totals.md", "star-schema.md"):
+        text = (SKILL / "reference" / name).read_text(encoding="utf-8")
+        for file, kind, ident in re.findall(r"`([a-z0-9\-]+\.md)`,\s+(traps?|table)\s+`?([A-Za-z_0-9]+)`?", text):
+            target = (SKILL / "reference" / file).read_text(encoding="utf-8")
+            assert (f"(`{ident}`)" in target) if kind.startswith("trap") else (f"- **{ident}**:" in target), (name, file, ident)
+            seen += 1
+        sap += len(re.findall(r"the SAP pack,?\s+\(?(?:traps?|table)\s+`?[A-Za-z_0-9]+`?", text))
+    assert seen >= 6 and sap >= 9 and not list((SKILL / "reference").glob("sap-*.md")), (seen, sap)
+    for name, words in (("grain-and-keys.md", ("VBAK", "BKPF", "RCLNT", "leading")), ("doubled-totals.md", ("NETWR", "SHKZG", "ACDOCA"))):
+        text = (SKILL / "reference" / name).read_text(encoding="utf-8")
+        for w in words:
+            para = next(p for p in re.split(r"\n(?=- |\n)", text) if w in p)
+            assert re.search(r"`[a-z0-9\-]+\.md`|the SAP pack", para), (name, w)

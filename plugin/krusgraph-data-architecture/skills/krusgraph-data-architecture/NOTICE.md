@@ -27,6 +27,5 @@ customer data).
 | --- | --- | --- | --- | --- | --- | --- |
 | `dynamics365` | 0.1.0 | proposed | 37 | 101 | 14 | 50 of 50 |
 | `salesforce` | 0.1.0 | proposed | 21 | 96 | 13 | 50 of 51 |
-| `sap` | 0.2.0 | proposed | 79 | 189 | 45 | 6 of 23 |
 | `younium_salesforce` | 0.2.0 | proposed | 11 | 18 | 10 | 0 of 5 |
 <!-- generated: packs end -->

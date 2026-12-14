@@ -79,11 +79,6 @@ its key, amounts and notes, and its links are listed under the same module.
 <!-- generated: systems begin -->
 | System | File | Covers | Tables |
 | --- | --- | --- | --- |
-| SAP | [reference/sap-order-to-cash.md](reference/sap-order-to-cash.md) | order to cash | 20 (KNA1, KNVV, MARA, MAKT, TVKO, TVTW, TSPA, T001, ...) |
-| SAP | [reference/sap-procure-to-pay.md](reference/sap-procure-to-pay.md) | procure to pay | 12 (LFA1, LFB1, LFM1, T024E, T001W, EBAN, EKKO, EKPO, ...) |
-| SAP | [reference/sap-finance.md](reference/sap-finance.md) | finance, accounting document, pricing | 19 (BKPF, BSEG, ACDOCA, T004, SKA1, SKB1, BSID, BSAD, ...) |
-| SAP | [reference/sap-business-partner.md](reference/sap-business-partner.md) | business partner | 9 (BUT000, BUT100, BUT020, BUT050, CVI_CUST_LINK, CVI_VEND_LINK, ADRC, ADR2, ...) |
-| SAP | [reference/sap-cds-views.md](reference/sap-cds-views.md) | CDS views: order to cash, master data, journal | 19 (I_JOURNAL_ENTRY, I_JOURNAL_ENTRY_ITEM, I_GL_ACCOUNT_LINE_ITEM_RAW_DATA, I_CUSTOMER, I_CUSTOMER_SALES_AREA, I_SUPPLIER, I_PRODUCT, I_PRODUCT_TEXT, ...) |
 | Dynamics 365 | [reference/dynamics365-dataverse.md](reference/dynamics365-dataverse.md) | Dataverse (Sales, Customer Service) | 20 (ACCOUNT, CONTACT, LEAD, OPPORTUNITY, OPPORTUNITYPRODUCT, QUOTE, QUOTEDETAIL, SALESORDER, ...) |
 | Dynamics 365 | [reference/dynamics365-business-central.md](reference/dynamics365-business-central.md) | Business Central | 17 (CUSTOMER, VENDOR, ITEM, SALESPERSON_PURCHASER, COUNTRY_REGION, SALES_HEADER, SALES_LINE, SALES_INVOICE_HEADER, ...) |
 | Salesforce | [reference/salesforce.md](reference/salesforce.md) | Salesforce | 21 (ACCOUNT, CONTACT, LEAD, OPPORTUNITY, OPPORTUNITYLINEITEM, OPPORTUNITYCONTACTROLE, CASE, CAMPAIGN, ...) |

@@ -98,8 +98,15 @@ CHANGED = {("KNA1", "0000000011", "TELF1"): "+00 000 0111", ("VBAK", "0000000002
 
 
 def key_columns(table: str) -> list[str]:
-    """The SAP pack's key of a demo table (MANDT first; CLIENT for ADRC and ADR6): the landing zone's keyColumns."""
-    return list(sap_pack.load("sap")["tables"][table]["key"])
+    """The SAP pack's key of a demo table (MANDT first; CLIENT for ADRC and ADR6): the landing zone's keyColumns.
+    SAPX1: without the SAP pack (private_ext.py) there is no key to write, and the landing says so."""
+    t = sap_pack.load("sap")["tables"].get(table)
+    if t is None:
+        from . import private_ext
+        if not private_ext.sap_installed():
+            raise private_ext.NotInstalled("the SAP landing demo's key columns")
+        raise KeyError(table)
+    return list(t["key"])
 
 
 def column_name(table: str, column: str, tilde: bool = False) -> str:

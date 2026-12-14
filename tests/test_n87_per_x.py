@@ -17,17 +17,6 @@ def sap():
     return plan(schema), execute
 
 
-@pytest.mark.parametrize("question", ["total order value per customer", "What is the total order value per customer?",
-                                      "Totalt ordervärde per kund", "Summa ordervärde för varje kund"])
-def test_per_customer_groups_by_the_customer(sap, question):
-    p, execute = sap
-    out = answers.draft(p, question, SAP)
-    assert out["understood"]["group_table"] == "sap_kna1", out["understood"]
-    assert "GROUP BY" in out["tsql"] and "KUNNR" in out["tsql"].split("GROUP BY")[1]
-    rows = execute(out["tsql"].replace("SELECT TOP", "SELECT").replace("COUNT_BIG(", "COUNT("))
-    assert len(rows) > 1                                                     # one row per customer, not one total
-
-
 def test_a_per_that_names_nothing_is_said_and_gives_no_single_total():
     out = answers.draft(shop_plan(), "Total quantity per warehouse", ["order_items", "products"])
     assert out["tsql"] is None and any("per warehouse" in x for x in out["not_understood"])

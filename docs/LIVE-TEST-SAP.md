@@ -1,5 +1,12 @@
 # Live test checklist: the SAP pack against real SAP tables
 
+> **Since 14 December 2026 (round SAPX1)** the SAP pack is part of the hosted Krusgraph service and is not in the
+> open-source repository: its module files (`packs/sap/`), the SAP Data Dictionary, texts and customizing rules
+> (`ddic`, `sap_terms`) and the declared rules file reader (`declared_rules`) are in a private package the hosted
+> service installs. This repository runs without it: the SAP pack's rules do not fire, only the generic rules
+> apply, and `sap_pack_draft` says the pack is not installed (`fabric_backend/private_ext.py`). File names below that
+> point into `fabric_backend/packs/sap/` describe the hosted service's pack.
+
 For the maintainer. This is the first test of whether the SAP pack ([SAP.md](SAP.md)) is right about SAP. The unit
 tests only show that the engine applies the pack as written, against a schema generated from the pack itself. Fill in
 **Result** (✓, or what came instead) and **Date** for each row; a row passes when the answer says what **Expected**
@@ -190,8 +197,8 @@ Delta conversion keeps a `~` in a column name is Unverified; use a separate lake
 | --- | --- | --- | --- | --- |
 | 8 | `fabric-backend sap-verify validation.json --where "SAP S/4HANA sandbox, demo data" --when YYYY-MM-DD` | a table: *verified* (held for every row with a value), *review* (orphans, or rows matching twice), *no evidence* (no values), *not checked* (listed only, or past max_items) | | |
 | 9 | Read every *review* row | its condition explains the orphans (order-related billing, partner rows of other documents, empty references), or it does not: then the pack is wrong there, and the relationship needs a fix or a condition | | |
-| 10 | `fabric-backend sap-verify validation.json --where "…" --when YYYY-MM-DD --write` | `verified: …` per relationship; `git diff fabric_backend/packs/sap/` shows a `verified` entry with where, when and the number of rows | | |
-| 11 | `python -m pytest -q tests/test_sap_pack.py` | green: the entries follow the format | | |
+| 10 | `fabric-backend sap-verify validation.json --where "…" --when YYYY-MM-DD --write` | `verified: …` per relationship; `git diff krusgraph_sap_pack/packs/sap/` in the SAP pack's repository shows a `verified` entry with where, when and the number of rows | | |
+| 11 | `python -m pytest -q tests/test_sap_pack.py` in the SAP pack's repository | green: the entries follow the format | | |
 
 Commit the `verified` entries with a message that names the system as described in `where` and the date. A module's
 `status` stays `documented` until the relationships that matter to it are verified; then change it to `verified` by

@@ -165,7 +165,7 @@ def source(name: str = SCHEMA, style: str = "view"):
     return Source("folder", f"Sample shaped like SAP CDS views ({LABEL}; fabric_backend.sap_cds_demo)", schema(name, style),
                   _sqlite_execute(con), "sqlite",
                   [f"Synthetic rows from fabric_backend.sap_cds_demo: {LABEL}. Invented customers and materials; the view and "
-                   "field names follow the repository's SAP pack (packs/sap/cds_*.json)."], con.close)
+                   "field names are those of SAP's released CDS views."], con.close)
 
 
 def seed(spark, schema_name: str | None = SCHEMA) -> dict[str, int]:

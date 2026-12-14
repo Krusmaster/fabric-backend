@@ -326,7 +326,7 @@ def source(sample: str = "sap_sd", seed_value: int = 7):
     return Source("folder", f"SAP-shaped sample, {what} ({LABEL}; fabric_backend.sap_sample)", schema(sample),
                   _sqlite_execute(con), "sqlite",
                   [f"Synthetic rows from fabric_backend.sap_sample ({sample}): {LABEL}. Invented customers, suppliers and "
-                   "materials; the table and column names follow the repository's SAP pack."], con.close)
+                   "materials; the table and column names are SAP's standard ones."], con.close)
 
 
 def seed(spark, sample: str, schema_name: str | None = None, seed_value: int = 7) -> dict[str, int]:

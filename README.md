@@ -129,9 +129,12 @@ https://krusgraph.com/mcp/connect in a browser; for coding agents, [INSTALL.md](
 To run your own:
 
 ```
-docker build -t fabric-backend-server . && docker run -p 8000:8000 \
+docker build --build-arg KRUSGRAPH_SAP_PACK=optional -t fabric-backend-server . && docker run -p 8000:8000 \
   -e FABRIC_TENANT_ID=... -e FABRIC_CLIENT_ID=... -e FABRIC_CLIENT_SECRET=... fabric-backend-server
 ```
+
+The SAP pack is part of the hosted service and is not in this open-source repository: a server you build yourself runs
+without it, and the generic rules apply ([vendor/README.md](vendor/README.md)).
 
 Streamable HTTP at `/mcp`, forty-nine tools, every one with a `title` and a `readOnlyHint`/`destructiveHint`
 (the directory requires it): `list_workspaces`, `list_sources`, `list_tables`, `plan_backend` (nothing deployed; suggests
@@ -560,7 +563,8 @@ What is measured or recorded, and where; no claim beyond what these say.
 - **Benchmark** on four synthetic sets (shop, SAP-shaped, Salesforce-shaped + ERP, built traps) against an approximation
   of Power BI's documented autodetect rules and dbt-style tests, with its limitations stated:
   [examples/benchmark/README.md](examples/benchmark/README.md); `tests/test_benchmark.py` checks that a new run gives the
-  same table. Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
+  same results (here for every set but the SAP-shaped one, whose figures need the SAP pack: the SAP pack is part of the
+  hosted service and is not in the open-source repository). Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
 - **What drives a Fabric capacity's cost**, in five steps for a capacity admin (Cost Management, the Capacity Metrics
   app, Query Insights, common causes, pause or reserve), from Microsoft Learn and not measured by Krusgraph:
   [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md).

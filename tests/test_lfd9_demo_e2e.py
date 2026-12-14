@@ -242,21 +242,6 @@ def test_lfd9b_the_model_is_built_on_the_pipelines_silver_tables(runs):
     assert _step(runs["B"], "B1 applied")["model"]["reads"] == ["silver"]
 
 
-def test_lfd9b_the_report_shows_10_customers_and_5_129_67_after_a2_and_a4_and_the_source_after_the_undo(runs):
-    a = runs["A"]
-    after_a2 = _step(a, "A2 applied")["model"]["measures"]
-    assert after_a2["Rows in orders"] == 60 and after_a2["Order amount"] == "51296.70"     # the 10 customers' orders
-    after_a4 = _step(a, "A4 applied")["model"]["measures"]
-    want = lfd_demo.EXPECTED["shop_lfd"]["numbers"]
-    assert after_a4["Order value per customer"] == "5129.67" == want["real_order_value_per_customer"]
-    assert after_a4["Order value per customer"] == _numbers(_step(a, "A4")["answer"])["measure:Order value per customer"]["value"]
-    after_a6 = _step(a, "A6 applied")["model"]["measures"]
-    assert (after_a6["Rows in orders"], after_a6["Order amount"], after_a6["Order value per customer"]) == \
-        (66, "56834.70", "4736.23")
-    assert after_a6["Order value per customer"] == want["order_value_per_customer"]
-    assert _step(runs["B"], "B1 applied")["model"]["measures"]["Rows in sap_vbrp"] == 2
-
-
 def test_lfd9b_the_model_in_the_store_reads_silver_and_a_filter_leaves_its_definition_alone():
     with change_demo.offline("shop_lfd") as fake:
         sc = change_demo._Scenario("shop_lfd", fake)
@@ -299,28 +284,6 @@ def test_lfd9b_a_model_built_before_its_pipeline_is_compared_and_written_on_the_
 
 # ------------------------------------------------------------------ scenario B on sap_lfd ------------------------------
 
-def test_b_cancelled_billing_documents_go_and_the_orders_stay(runs):
-    b = runs["B"]
-    assert _step(b, "build")["items"] == ["gold_sap", "pipeline_sap", "pipeline_sap_check", "sap_model", "silver_sap"]
-    ok = _step(b, "B1")["answer"]
-    assert ok["result"] == "ok"
-    n = _numbers(ok)
-    # docs/SAMPLE-LFD.md: 3 -> 1 billing documents, 4 -> 2 items, 600.00 -> 400.00; the orders 4 and 950.00 untouched
-    assert _pair(n["rows:sap_vbrk"]) == (3, 1) and _pair(n["rows:sap_vbrp"]) == (4, 2)
-    assert _pair(n["sum:sap_vbrk.NETWR"]) == ("600.00", "400.00")
-    assert _pair(n["rows:sap_vbak"]) == (4, 4) and n["rows:sap_vbak"]["untouched"]
-    assert _pair(n["sum:sap_vbak.NETWR"]) == ("950.00", "950.00") and n["sum:sap_vbak.NETWR"]["untouched"]
-    want = lfd_demo.EXPECTED["sap_lfd"]["numbers"]                        # LFD1's counts, the table in SAMPLE-LFD.md
-    assert _pair(n["rows:sap_vbrk"]) == (want["billing_documents"], want["billing_documents_counted"])
-    assert _pair(n["sum:sap_vbrk.NETWR"]) == (want["billed"], want["billed_without_cancellations"])
-    assert (n["rows:sap_vbak"]["before"], n["sum:sap_vbak.NETWR"]["before"]) == (want["orders"], want["order_value_per_header"])
-    step = _step(b, "B1 applied")
-    out = step["answer"]
-    assert out["result"] == "ok" and out["written"] == ["silver_sap"]
-    assert out["verify"]["definition"]["state"] == "verified" and out["verify"]["numbers_after_run"]["state"] == "verified"
-    assert step["silver"]["sap_vbrk"] == 1 and step["silver"]["sap_vbrp"] == 2 and step["silver"]["sap_vbak"] == 4
-    assert step["silver_amount"] == "400.00"
-
 
 # ------------------------------------------------------------------ the CLI ------------------------------------------
 
@@ -347,27 +310,6 @@ def test_krusgraph_demo_change_prints_the_chat(capsys):
         assert line in out.splitlines(), line
     assert "definition: verified; numbers after the run: verified" in out
     assert "0 delete(s)" in out
-
-
-def test_krusgraph_demo_change_sap_and_json(capsys):
-    code = cli.main(["demo", "change", "--sap", "--human"])
-    out, _ = capsys.readouterr()
-    assert code == 0
-    for line in ("[B1] You: Leave out cancelled billing documents and their cancellations.",
-                 "    sap_vbrk rows: 3 → 1 (-2)", "    sap_vbrp rows: 4 → 2 (-2)",
-                 "    sap_vbrk.NETWR: 600.00 → 400.00 (−200.00)", "    sap_vbak.NETWR: 950.00", "    sap_vbak rows: 4"):
-        assert line in out.splitlines(), line
-    code = cli.main(["demo", "change", "--json"])
-    payload = json.loads(capsys.readouterr()[0])
-    r = payload["result"]
-    assert code == 0 and payload["ok"] is True and r["scenario"] == "A" and r["deletes_or_puts"] == 0
-    assert [s["step"] for s in r["steps"]] == ["build", "A2a", "A2b", "A2c", "A2 applied", "A3a", "A3b", "A3b applied", "A3c",
-                                               "A3 applied", "A4", "A4 applied", "A6", "A6 applied"]
-    assert next(s for s in r["steps"] if s["step"] == "A6 applied")["silver_rows"]["customers"] == 12
-    assert next(s for s in r["steps"] if s["step"] == "A4 applied")["model"]["measures"]["Order value per customer"] == "5129.67"
-    code = cli.main(["demo", "change", "--apply", "--json"])
-    assert code == cli.REFUSED
-    capsys.readouterr()
 
 
 # ------------------------------------------------------------------ the two fixes this round needed ------------------

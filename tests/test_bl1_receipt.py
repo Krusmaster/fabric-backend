@@ -37,34 +37,6 @@ def _same(stated, got) -> bool:
     return int(got or 0) == int(stated)
 
 
-@pytest.mark.parametrize("name", sorted(SOURCES))
-@pytest.mark.parametrize("dialect", ["sqlite", "tsql"])
-def test_every_receipt_sql_reruns_to_its_count(name, dialect):
-    p, v, execute, rows = _receipt(name, dialect)
-    counted = [r for r in rows if r["sql"]]
-    assert counted and all(r["dialect"] == dialect for r in rows)
-    for r in counted:
-        got = execute(r["sql"])[0]
-        for k, stated in r["counts"].items():
-            assert _same(stated, got.get(k)), (r["item"], k, stated, got.get(k), r["sql"])
-
-
-@pytest.mark.parametrize("name", sorted(SOURCES))
-def test_one_row_per_number_in_validate(name):
-    p, v, _, rows = _receipt(name)
-    kinds = [r["kind"] for r in rows]
-    assert kinds.count("key") == len(v["keys"])
-    assert kinds.count("link") + kinds.count("extended link") == len(v["relationships"])
-    counted_levels = [f for f in v["amount_levels"]["findings"] if isinstance(f["rows_per_header"], dict)]
-    assert kinds.count("amount level") == len(counted_levels)
-    assert kinds.count("flat amount") == len(v["amount_levels"].get("flat_tables", []))
-    assert [r["n"] for r in rows] == list(range(1, len(rows) + 1))
-    assert all(r["generated_at"] == "2026-11-21T10:00:00Z" for r in rows)
-    if name == "sap":                                   # the SAP demo has extended links and links with orphans
-        assert "extended link" in kinds
-        assert any(r["counts"].get("orphans") for r in rows if r["kind"] == "link")
-
-
 def test_sql_comes_from_evidence_builders():
     p, v, _, rows = _receipt("shop", "tsql")
     k = v["keys"][0]
@@ -111,23 +83,6 @@ def test_markdown_has_a_section_and_a_fenced_block_per_number():
     assert md.count("```sql\n") == sum(1 for r in rows if r["sql"])
 
 
-def test_not_counted_items_have_no_number():
-    schema, execute = sap_demo.sqlite()
-    p = infer_plan(schema)
-
-    def failing(sql):
-        if "sap_vbap" in sql:
-            raise RuntimeError("boom")
-        return execute(sql)
-    failing.dialect = getattr(execute, "dialect", None)
-    v = evidence.validate(p, failing, 200)
-    assert v.get("not_counted")
-    rows = receipt.build(p, v)
-    nc = [r for r in rows if r["kind"] == "not counted"]
-    assert len(nc) == len(v["not_counted"]) and all(r["sql"] is None and r["counts"] is None for r in nc)
-    assert "Not counted, so there is no number" in receipt.markdown(rows)
-
-
 def test_unknown_dialect_is_refused():
     p, v, _, _ = _receipt("shop")
     with pytest.raises(ValueError):
@@ -153,3 +108,33 @@ def test_cli_receipt_needs_rows(capsys, tmp_path):
     cols = tmp_path / "columns.csv"
     cols.write_text("TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME,DATA_TYPE,ORDINAL_POSITION\ndbo,t,id,int,1\n", encoding="utf-8")
     assert cli.main(["receipt", "--columns", str(cols), "--json"]) == cli.NEEDS_ROWS
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (sorted(SOURCES)) if not (v == 'sap')])
+@pytest.mark.parametrize("dialect", ["sqlite", "tsql"])
+def test_every_receipt_sql_reruns_to_its_count(name, dialect):
+    p, v, execute, rows = _receipt(name, dialect)
+    counted = [r for r in rows if r["sql"]]
+    assert counted and all(r["dialect"] == dialect for r in rows)
+    for r in counted:
+        got = execute(r["sql"])[0]
+        for k, stated in r["counts"].items():
+            assert _same(stated, got.get(k)), (r["item"], k, stated, got.get(k), r["sql"])
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (sorted(SOURCES)) if not (v == 'sap')])
+def test_one_row_per_number_in_validate(name):
+    p, v, _, rows = _receipt(name)
+    kinds = [r["kind"] for r in rows]
+    assert kinds.count("key") == len(v["keys"])
+    assert kinds.count("link") + kinds.count("extended link") == len(v["relationships"])
+    counted_levels = [f for f in v["amount_levels"]["findings"] if isinstance(f["rows_per_header"], dict)]
+    assert kinds.count("amount level") == len(counted_levels)
+    assert kinds.count("flat amount") == len(v["amount_levels"].get("flat_tables", []))
+    assert [r["n"] for r in rows] == list(range(1, len(rows) + 1))
+    assert all(r["generated_at"] == "2026-11-21T10:00:00Z" for r in rows)
+    if name == "sap":                                   # the SAP demo has extended links and links with orphans
+        assert "extended link" in kinds
+        assert any(r["counts"].get("orphans") for r in rows if r["kind"] == "link")

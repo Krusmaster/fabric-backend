@@ -149,24 +149,6 @@ def test_the_page_sends_the_campaign_with_its_events_and_says_so():
 
 # ------------------------------------------------------------------ the sample path --------------------------------
 
-def test_the_one_tap_sample_runs_the_sap_shaped_example_and_its_figures_are_the_engines():
-    html = (ROOT / "fabric_backend/page_templates/check.html").read_text()
-    button = re.search(r'<button[^>]*id="check-try"[^>]*>', html).group(0)
-    assert 'data-example="sap"' in button and "Try it on SAP-shaped sample data" in html
-    assert html.index('id="check-try"') < html.index('id="check-drop"')
-    # the figures the tiles show come from the run: nothing of them is written in the page or its script
-    js = (ROOT / "fabric_backend/static/check.js").read_text()
-    for fixed in ("1 950", "1,950", "1950", "16.7", "2.6", "17 of 17"):
-        assert fixed not in html and fixed not in js, fixed
-    # what the engine reports for that example, which the tiles read (r.health, the orphan finding, the amount)
-    from fabric_backend import browser_check
-    r = browser_check.analyze("sap")
-    assert re.search(r"(\d+) of (\d+) keys unique", r["health"]).groups() == ("17", "17")
-    orphan = [f for f in r["findings"] if f["check"] == "relationship" and "16.7%" in f["saw"]]
-    assert orphan and "1 of 6 rows (16.7%) point at nothing" in orphan[0]["saw"] and orphan[0]["link"]["target"] == "sap_vbak"
-    a = next(f["amount"] for f in r["findings"] if f["check"] == "amount_level" and f["amount"] and f["amount"]["wrong"] > f["amount"]["right"])
-    assert (a["wrong"], a["right"], round(a["wrong"] / a["right"], 1)) == (1950, 750, 2.6)
-
 
 def test_no_new_words_the_rules_forbid():
     js = (ROOT / "fabric_backend/static/check.js").read_text()

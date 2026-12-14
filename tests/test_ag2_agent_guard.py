@@ -93,74 +93,7 @@ def test_a_cte_it_cannot_read_is_could_not_read_with_the_reason(shop, sql, reaso
     assert out["status"] == "could_not_read" and reason in out["reason"], out
 
 
-def test_sap_a_cte_grouped_by_the_order_key_is_not_a_fan_out(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """WITH items AS (SELECT MANDT, VBELN, COUNT(*) AS n FROM sap.sap_vbap GROUP BY MANDT, VBELN)
-SELECT k.KUNNR, SUM(k.NETWR) AS order_value, SUM(i.n) AS items
-FROM sap.sap_vbak k JOIN items i ON i.MANDT = k.MANDT AND i.VBELN = k.VBELN GROUP BY k.KUNNR""", counts))
-    assert out["fan_out"] == [] and "not_judged" not in out
-    assert out["joins"][0]["relationship"] == "sap_vbap.MANDT+VBELN → sap_vbak.MANDT+VBELN"
-
-
-def test_sap_a_cte_of_the_order_header_joined_to_its_items_is_a_fan_out(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """WITH hdr AS (SELECT MANDT, VBELN, KUNNR, NETWR FROM sap.sap_vbak)
-SELECT h.KUNNR, SUM(h.NETWR) FROM hdr h JOIN sap.sap_vbap p ON p.MANDT = h.MANDT AND p.VBELN = h.VBELN GROUP BY h.KUNNR""", counts))
-    [w] = out["fan_out"]
-    assert w["amount"] == "sap_vbak.NETWR" and w["rows_per_header"]["max_lines"] == 3
-
-
-def test_a_cte_used_twice_is_reported_once(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """WITH it AS (SELECT * FROM sap.sap_vbap)
-SELECT SUM(a.NETWR) FROM it a JOIN it b ON a.MANDT = b.MANDT AND a.VBELN = b.VBELN""", counts))
-    assert len(out["joins"]) == 1 and len(out.get("not_judged", [])) == 1
-
-
 # ------------------------------------------------------------------ chains --------------------------------------------
-
-def test_sap_the_order_value_over_items_and_schedule_lines_is_a_chain_fan_out(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """SELECT k.KUNNR, SUM(k.NETWR) AS order_value FROM sap.sap_vbak k
-JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN
-JOIN sap.sap_vbep e ON e.MANDT = p.MANDT AND e.VBELN = p.VBELN AND e.POSNR = p.POSNR GROUP BY k.KUNNR""", counts))
-    assert [j["status"] for j in out["joins"]] == ["matches", "matches"]
-    [w] = out["fan_out"]
-    assert w["amount"] == "sap_vbak.NETWR" and w["repeated_per"] == "sap_vbep"
-    assert [c["relationship"] for c in w["chain"]] == ["sap_vbap.MANDT+VBELN → sap_vbak.MANDT+VBELN",
-                                                       "sap_vbep.MANDT+VBELN+POSNR → sap_vbap.MANDT+VBELN+POSNR"]
-    assert "sap_vbap and on to sap_vbep repeats it on every sap_vbep row" in w["warning"]
-    assert "not_judged" not in out
-
-
-def test_sap_the_item_value_over_its_schedule_lines_is_flagged_once(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """SELECT SUM(p.NETWR) FROM sap.sap_vbak k
-JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN
-JOIN sap.sap_vbep e ON e.MANDT = p.MANDT AND e.VBELN = p.VBELN AND e.POSNR = p.POSNR""", counts))
-    [w] = out["fan_out"]
-    assert w["amount"] == "sap_vbap.NETWR" and w["line_table"] == "sap_vbep" and "chain" not in w
-    assert "not_judged" not in out
-
-
-def test_sap_one_item_by_its_number_still_repeats_per_schedule_line(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """SELECT SUM(k.NETWR) FROM sap.sap_vbak k
-JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN AND p.POSNR = 10
-JOIN sap.sap_vbep e ON e.MANDT = p.MANDT AND e.VBELN = p.VBELN AND e.POSNR = p.POSNR""", counts))
-    [w] = out["fan_out"]
-    assert w["repeated_per"] == "sap_vbep"
-    one = _read(query_check.check(p, """SELECT SUM(k.NETWR) FROM sap.sap_vbak k
-JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN AND p.POSNR = 10""", counts))
-    assert one["fan_out"] == [] and "not_judged" not in one                       # one item per order: one row
-
-
-def test_sap_a_chain_the_plan_does_not_decide_stays_not_judged(sap):
-    p, counts = sap
-    out = _read(query_check.check(p, """SELECT SUM(k.NETWR) FROM sap.sap_vbak k
-JOIN sap.sap_vbep e ON e.MANDT = k.MANDT AND e.VBELN = k.VBELN""", counts))
-    assert out["fan_out"] == [] and "not judged" in out["not_judged"][0]["reason"]
-    assert out["joins"][0]["status"] == "not_covered"
 
 
 def test_shop_one_to_one_steps_in_a_chain_add_no_warning(shop):
@@ -185,14 +118,6 @@ def test_the_instructions_tell_the_agent_to_join_only_on_the_plans_relationships
         assert len(d["instructions"]) <= agent_context.MAX_INSTRUCTIONS
 
 
-def test_the_guard_line_keeps_within_its_budget(sap):
-    p, _ = sap
-    line = agent_context.guard_line(p, limit=400)
-    assert len(line) <= 400 and line.endswith(f"and {len(p.relationships) - 3} more in the data source instructions.")
-    from dataclasses import replace
-    assert "no relationship" in agent_context.guard_line(replace(p, relationships=[]))
-
-
 @pytest.mark.parametrize("which", ["shop", "sap"])
 def test_every_example_krusgraph_writes_passes_the_guard(which, request):
     p, counts = request.getfixturevalue(which)
@@ -202,41 +127,6 @@ def test_every_example_krusgraph_writes_passes_the_guard(which, request):
         g = data_agent.guard(d, p, v)
         assert g["dropped"] == [] and g["not_read"] == [], g
         assert (len(d["fewshots"]), len(d["templates"])) == before
-
-
-def test_sap_an_example_with_a_fan_out_is_dropped_and_named(sap):
-    p, counts = sap
-    d = data_agent.draft(p, INFO, "agent", "sap", validation=counts)
-    bad = {"question": "What is the order value per customer?",
-           "query": "SELECT k.KUNNR, SUM(k.NETWR) AS order_value FROM [sap].[sap_vbak] AS k JOIN [sap].[sap_vbap] AS p "
-                    "ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN GROUP BY k.KUNNR"}
-    partial = {"question": "How many items per order?",
-               "query": "SELECT k.VBELN, COUNT(*) FROM [sap].[sap_vbak] AS k JOIN [sap].[sap_vbap] AS p ON p.VBELN = k.VBELN "
-                        "GROUP BY k.VBELN"}
-    d["fewshots"] = d["fewshots"] + [bad, partial]
-    g = data_agent.guard(d, p, counts)
-    assert [x["question"] for x in g["dropped"]] == [bad["question"], partial["question"]]
-    assert g["dropped"][0]["why"].startswith("fan-out: SUM(k.NETWR): sap_vbak.NETWR is on sap_vbak")
-    assert g["dropped"][1]["why"].startswith("a join on part of a relationship")
-    assert bad not in d["fewshots"] and partial not in d["fewshots"]
-    assert "2 dropped" in g["summary"]
-
-
-def test_sap_the_guard_checks_the_silver_layer_on_its_schema_and_leaves_gold_views_alone(sap):
-    p, counts = sap
-    layers = [{"layer": "silver", "schema": "silver"}, {"layer": "gold", "schema": "gold", "tables": ["sap_vbap_wide"]}]
-    d = data_agent.draft(p, INFO, "agent", "sap", validation=counts, layers=layers)
-    silver = next(x for x in d["layers"] if x["layer"] == "silver")
-    gold = next(x for x in d["layers"] if x["layer"] == "gold")
-    gold["templates"] = [{"question": "Rows per order in the gold view", "query": "SELECT COUNT_BIG(*) FROM [gold].[sap_vbap_wide]"}]
-    silver["fewshots"].append({"question": "Order value over schedule lines",
-                               "query": "SELECT SUM(k.NETWR) FROM [silver].[sap_vbak] k JOIN [silver].[sap_vbap] p ON p.MANDT = k.MANDT "
-                                        "AND p.VBELN = k.VBELN JOIN [silver].[sap_vbep] e ON e.MANDT = p.MANDT AND e.VBELN = p.VBELN "
-                                        "AND e.POSNR = p.POSNR"})
-    g = data_agent.guard(d, p, counts)
-    [x] = g["dropped"]
-    assert x["where"] == "example queries (silver layer, schema silver)" and "sap_vbep" in x["why"]
-    assert len(gold["templates"]) == 1 and "gold views of gold" in g["not_checked"][0]
 
 
 def test_shop_the_dry_run_drops_a_fan_out_example_and_says_why(hosted_shop, fake, monkeypatch):  # noqa: F811

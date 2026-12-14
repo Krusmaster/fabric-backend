@@ -86,13 +86,3 @@ def test_dictionary_power_bi_contracts_and_rayfin_name_the_pack(billing):
     assert all("SAP pack" not in c and f"key by rule {LABEL}" in c for c in contracts.values())
     files = rayfin.rayfin_files(p)
     assert not any("SAP pack" in t for t in files.values()) and any(f"by rule {LABEL}" in t for t in files.values())
-
-
-def test_the_sap_texts_are_the_ones_before(monkeypatch):
-    p = plan(sap_support.schema())
-    md, files = dictionary.data_dictionary(p, "sap", "sap"), rayfin.rayfin_files(p)
-    sm = json.dumps(semantic_model.draft(p, {"schema": "sap", "item_kind": "Lakehouse"}, "m"), sort_keys=True)
-    monkeypatch.setattr(infer, "rule_label", lambda rule, pack=None: rule)
-    assert md == dictionary.data_dictionary(p, "sap", "sap") and files == rayfin.rayfin_files(p)
-    assert sm == json.dumps(semantic_model.draft(p, {"schema": "sap", "item_kind": "Lakehouse"}, "m"), sort_keys=True)
-    assert '(rule "SAP pack")' in md

@@ -45,66 +45,6 @@ def _ontology_before(p):
 
 
 @pytest.mark.parametrize("sample", sap_sample.SAMPLES)
-def test_sap_sample_before_and_after(sample):
-    p = _plan(sample)
-    assert _numbers(p, sample, False) == BEFORE[sample]
-    assert _numbers(p, sample, None) == AFTER[sample]
-
-
-def test_the_model_relates_on_the_combined_columns_and_reads_silver():
-    p = _plan("sap_sd")
-    d = semantic_model.draft(p, {**INFO, "schema": "sap_sd"})
-    rels = d["parts"]["definition/relationships.tmdl"]
-    assert "fromColumn: VBAP.MANDT_VBELN_key\n\ttoColumn: VBAK.MANDT_VBELN_key" in rels
-    assert "fromColumn: VBRP.MANDT_AUBEL_AUPOS_key\n\ttoColumn: VBAP.MANDT_VBELN_POSNR_key" in rels
-    vbak = d["parts"]["definition/tables/VBAK.tmdl"]
-    assert "\tcolumn MANDT_VBELN_key\n\t\tdataType: string\n\t\tisKey\n" in vbak
-    assert "\t\t\tentityName: VBAK\n\t\t\tschemaName: silver\n" in vbak
-    reads = d["summary"]["reads"]
-    assert reads["layer"] == "silver" and "only the silver step writes them" in reads["said"]
-    assert {"table": "VBAK", "column": "MANDT_VBELN_key", "combines": ["MANDT", "VBELN"], "for": ["the key of VBAK"]} \
-        in d["summary"]["combined_key_columns"]
-    readme = d["parts"]["README.generated.md"]
-    assert "## Combined key columns" in readme and "validate_plan counts whether it is unique" in readme
-
-
-def test_a_lakehouse_without_schemas_reads_the_prefixed_silver_tables():
-    p = _plan("sap_sd")
-    d = semantic_model.draft(p, {**INFO, "schema": "dbo", "schemas_enabled": False})
-    vbak = d["parts"]["definition/tables/VBAK.tmdl"]
-    assert "entityName: silver_VBAK" in vbak and "schemaName" not in vbak
-
-
-def test_a_warehouse_has_no_silver_step_so_nothing_is_combined():
-    p = _plan("sap_sd")
-    s = semantic_model.draft(p, {**INFO, "schema": "sap_sd", "item_kind": "Warehouse"})["summary"]
-    assert s["relationships_not_expressible"] == 19 and "reads" not in s
-
-
-def test_the_ontology_keys_and_relates_on_the_combined_columns():
-    p = _plan("sap_mm")
-    parts = ontology.ontology_parts(p, "o", workspace_id="w", item_id="i", item_name="lh", schema="sap_mm")
-    assert "\tkeyProperty: MANDT_EBELN_EBELP_key\n" in parts["entities/EKPO.tmdl"]
-    assert "fromColumn: EKBE.MANDT_EBELN_EBELP_key\n\ttoColumn: EKPO.MANDT_EBELN_EBELP_key" in parts["relationships.tmdl"]
-    assert "schemaName: silver" in parts["tables/EKPO.tmdl"]
-    b = {x["entity_type"]: x for x in ontology.bindings(p, "lh", "sap_mm")}
-    assert b["EKPO"]["table"] == "silver.EKPO" and b["EKPO"]["key"] == "MANDT_EBELN_EBELP_key"
-    assert "silver" in ontology.summary(p)["reads"]
-
-
-def test_silver_writes_the_combined_columns_with_the_unit_separator():
-    p = _plan("sap_sd")
-    s = silver.spec(p, {**INFO, "schema": "sap_sd"})
-    src = silver.notebook_source(s)
-    assert ('df = df.withColumn("MANDT_VBELN_key", F.concat(col(\'MANDT\').cast(\'string\'), F.lit(chr(31)), '
-            "col('VBELN').cast('string')))") in src
-    vbap = next(t for t in s["tables"] if t["table"] == "VBAP")
-    assert [c["name"] for c in vbap["combined"]] == ["MANDT_VBELN_POSNR_key", "MANDT_VBELN_key", "MANDT_MATNR_key"]
-    step = next(x for x in silver.steps(s) if x["table"] == "VBAP")
-    assert step["combined_key_columns"][0] == {"column": "MANDT_VBELN_POSNR_key", "combines": ["MANDT", "VBELN", "POSNR"]}
-
-
-@pytest.mark.parametrize("sample", sap_sample.SAMPLES)
 def test_on_the_silver_rows_every_carried_link_finds_its_combined_key(sample):
     """The silver step in Python (silver.simulate) on the sample's rows: after its reference checks, every combined
     source value of a carried link is a combined key value of the target, and every combined key is unique there."""

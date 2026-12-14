@@ -1,0 +1,20 @@
+{
+  "pack": "sap",
+  "module": "alpha",
+  "format_version": 1,
+  "title": "Invented tables for the seam test: a header and its items",
+  "rule": "SAP pack",
+  "status": "documented",
+  "variants": {"fake": "An invented variant."},
+  "sources": {
+    "fake_source": {"title": "An invented source", "url": "https://example.invalid/fake", "publisher": "nobody", "fetched": false, "note": "Invented for a test."}
+  },
+  "tables": [
+    {"name": "ALPHA_HEAD", "level": "header", "en": "Invented header", "key": ["ZCLI", "ZDOC"], "sources": ["fake_source"]},
+    {"name": "ALPHA_ITEM", "level": "item", "en": "Invented item", "key": ["ZCLI", "ZDOC", "ZPOS"], "sources": ["fake_source"]}
+  ],
+  "relationships": [
+    {"source": "ALPHA_ITEM", "source_cols": ["ZCLI", "ZDOC"], "target": "ALPHA_HEAD", "target_cols": ["ZCLI", "ZDOC"], "cardinality": "many-to-one", "sources": ["fake_source"]}
+  ],
+  "traps": []
+}

@@ -150,47 +150,6 @@ def test_sales_article_counts_are_the_samples(measured):
     assert len(sap_sample.ORPHAN_ORDERS) == 3
 
 
-def test_sales_article_keys_are_the_plans(measured):
-    md, keys = TEXT[SALES_SLUG], measured["plan"].keys
-    for t in ("VBAK", "VBAP", "KNA1", "LIKP", "LIPS", "VBRK", "VBRP", "MARA"):
-        cols, rule = keys[t]
-        assert rule == "SAP pack"
-        assert re.search(rf"^\| {t} \| [^|]+ \| {re.escape(' + '.join(cols))} \|$", md, re.M), t
-    assert measured["validate"]["summary"] == "10 of 10 keys unique, 15 of 19 relationships hold without orphans"
-    assert "Counted against the sample's rows, all ten are unique." in md                  # the eight above, T001 and MAKT
-
-
-def test_the_hosted_tools_numbers_are_the_articles(hosted):
-    """What a person sees from the connector: the hosted plan also takes a key from the rows for each Z table (K6)."""
-    summary = hosted["validate"]["summary"]
-    assert summary == "Keys: 12 of 12 hold. Links: 15 of 19 hold, 4 fail."               # BL39: counts.summary's sentence
-    for md in TEXT.values():
-        assert f'`validate_plan` reported "{summary}"' in md
-    keys = hosted["plan"]["keys"]
-    assert sorted(t for t, k in keys.items() if k.endswith("(K6)")) == ["ZSD_KAM_ASSIGN", "ZSD_ORDER_EXT"]
-    assert sum(k.endswith("(SAP pack)") for k in keys.values()) == 10
-    assert "one for each of the two Z tables, which the rows gave (rule K6)" in TEXT[SALES_SLUG]
-    pack = (Path(__file__).resolve().parent.parent / "docs" / "DIRECTORY-SUBMISSION.md").read_text(encoding="utf-8")
-    assert f'"{summary}" (the hosted tool on the same rows' in pack
-
-
-def test_sales_article_links_are_the_plans(measured):
-    md, p = TEXT[SALES_SLUG], measured["plan"]
-    links = {(r.source, tuple(r.source_cols), r.target): r.rule for r in p.relationships}
-    rows = re.findall(r"^\| (\w+) \| ([A-Z, ]+) \| (\w+) \| [^|]+ \|$", md, re.M)
-    assert len(rows) == 10
-    for src, cols, tgt in rows:
-        assert links.get((src, tuple(cols.split(", ")), tgt)) == "SAP pack", (src, cols, tgt)
-    standard = [k for k, rule in links.items() if k[0] in sap_sample.STANDARD["sap_sd"]]
-    assert len(standard) == 16 and all(links[k] == "SAP pack" for k in standard)
-    assert "16 relationships between the standard tables, all from the SAP pack" in md
-    extra = {(s, c, t) for s, c, t in standard} - {(s, tuple(c.split(", ")), t) for s, c, t in rows}
-    assert extra == {("LIKP", ("MANDT", "KUNAG"), "KNA1"), ("VBRK", ("MANDT", "KUNAG"), "KNA1"),
-                     ("LIPS", ("MANDT", "MATNR"), "MARA"), ("VBRP", ("MANDT", "MATNR"), "MARA"),
-                     ("MAKT", ("MANDT", "MATNR"), "MARA"), ("VBRK", ("MANDT", "BUKRS"), "T001")}
-    assert not any(r.source in ("LIKP", "VBRK") and r.target == "VBAK" for r in p.relationships)   # no header-to-header link
-
-
 def test_sales_article_sql_returns_what_it_says(measured):
     chain, wrong, fanout, orphans = _sql_blocks(TEXT[SALES_SLUG])
     assert _run(chain) == [{"orders": 300, "deliveries": 292, "invoices": 292}]
@@ -210,87 +169,7 @@ def test_sales_article_sql_returns_what_it_says(measured):
     assert measured["no_mandt"] == 841                       # one client: leaving MANDT out changes no count here
 
 
-def test_sales_article_example_order_is_the_engines(measured):
-    d = measured["facts"]["doubled"]
-    assert (d["header"], d["line"], d["column"]) == ("VBAK", "VBAP", "NETWR")
-    assert (_money(d["wrong"]), _money(d["right"])) == ("20,286,871.77", "6,125,324.89")
-    ex = d["example"]
-    assert ex["id"] == "100 + 0000010011" and ex["lines"] == 5
-    assert f"order 0000010011 has a net value of {_money(ex['amount'])} and {ex['lines']} items, so it adds {_money(ex['repeated'])}" in TEXT[SALES_SLUG]
-
-
-def test_sales_article_name_rule_links_and_their_orphans(measured):
-    p, v = measured["plan"], measured["validate"]
-    z = {r.target: r.rule for r in p.relationships if r.source == "ZSD_ORDER_EXT"}
-    assert z == {"VBAK": "R3", "LIKP": "R3", "VBRK": "R3"}
-    orph = {r["target"]: r["orphans"] for r in v["relationships"] if r["source"] == "ZSD_ORDER_EXT"}
-    assert orph == {"VBAK": 1, "LIKP": 301, "VBRK": 301} and measured["counts"]["ZSD_ORDER_EXT"] == 301
-    md = TEXT[SALES_SLUG]
-    assert "generic name rule (R3) proposed three links from it: to VBAK, LIKP and VBRK" in md
-    assert "The link to VBAK has 1 row with no matching order" in md and "The links to LIKP and VBRK have 301 such rows each: every row" in md
-
-
 # ------------------------------------------------------------------ article 2: to a Power BI report ------------------
-
-def test_bi_article_combined_keys_are_the_drafts(measured):
-    s, md = measured["draft"]["summary"], TEXT[BI_SLUG]
-    combined = s["combined_key_columns"]
-    assert len(combined) == 22 and "needs 22 combined key columns" in md
-    assert s["reads"]["layer"] == "silver"
-    vbap = [(c["column"], " + ".join(c["combines"])) for c in combined if c["table"] == "VBAP"]
-    assert vbap == [("MANDT_VBELN_POSNR_key", "MANDT + VBELN + POSNR"), ("MANDT_VBELN_key", "MANDT + VBELN"),
-                    ("MANDT_MATNR_key", "MANDT + MATNR")]
-    for col, parts in vbap:
-        assert f"| VBAP | {col} | {parts} |" in md
-    assert len([c for c in combined if c["for"] == [f"the key of {c['table']}"]]) == 8        # one per table's key
-    from fabric_backend import silver
-    spec = silver.spec(plan(sap_sample.schema("sap_sd")), {"item_name": "sap_lh", "item_kind": "Lakehouse", "schema": "sap_sd",
-                                                           "schemas_enabled": True}, tables=MODEL_TABLES)
-    assert all(f"'{c['column']}'" in str(spec) for c in combined)           # the silver step writes each of them
-
-
-def test_bi_article_active_and_inactive_are_the_drafts(measured):
-    s, p, md = measured["draft"]["summary"], measured["plan"], TEXT[BI_SLUG]
-    among = [r for r in p.relationships if r.source in MODEL_TABLES and r.target in MODEL_TABLES]
-    assert len(among) == 14 and "the plan has 14 relationships" in md
-    # BL51: with validate_plan's counts the active set follows them (one filter path between two tables)
-    assert (s["relationships_active"], s["relationships_inactive"], s["relationships_not_expressible"]) == (9, 5, 0)
-    assert "the draft keeps 9 active and makes 5 inactive" in md
-    assert "a filter on KNA1 would reach VBRP two ways" in [x["why"] for x in s["inactive"] if x["source"] == "VBRP"][0]
-    to_kna1 = sorted(f"{r.source}.{r.source_cols[1]}" for r in among if r.target == "KNA1")
-    assert to_kna1 == ["LIKP.KUNAG", "LIKP.KUNNR", "VBAK.KUNNR", "VBRK.KUNAG", "VBRK.KUNRG"] and "KNA1 is reached by five links" in md
-    inactive_kna1 = {x["source"] + "." + x["columns"][0].split("_")[1] for x in s["inactive"] if x["target"] == "KNA1"}
-    assert inactive_kna1 == {"LIKP.KUNNR", "VBRK.KUNRG"}                      # one per document stays active
-    assert "The draft keeps VBAK.KUNNR, LIKP.KUNAG and VBRK.KUNAG active" in md
-    assert "Decisions to check" in measured["draft"]["parts"]["README.generated.md"]
-    cal = s["date_table"]
-    assert cal["marked_as_date_table"] and [x["fact"] for x in cal["related"] if x["active"]] == ["VBAK", "LIKP", "VBRK"]
-    assert "VBAK.ERDAT, LIKP.ERDAT and VBRK.ERDAT are active" in md
-    assert len(cal["related"]) == 6 and all(x["column"] == "ERDAT" for x in cal["related"])
-
-
-def test_bi_article_doubled_total_and_the_gold_views(measured):
-    md, s = TEXT[BI_SLUG], measured["draft"]["summary"]
-    assert "the order value of the sample becomes 20,286,871.77. The real total is 6,125,324.89" in md
-    (view,) = _sql_blocks(md)
-    assert view == sap_sample.GOLD_VIEWS["gold_revenue_by_customer_wrong"].format(schema="sap_sd")
-    right = sap_sample.GOLD_VIEWS["gold_revenue_by_customer"].format(schema="sap_sd")
-    assert view.replace("_wrong", "").replace("SUM(k.NETWR)", "SUM(p.NETWR)") == right
-    g = measured["gold"]
-    assert [f["view"] for f in g["flagged"]] == ["sap_sd.gold_revenue_by_customer_wrong"]
-    assert list(g["read_not_flagged"]) == ["sap_sd.gold_revenue_by_customer"]
-    heads = {(h["table"], h["column"]): h["summarize_by"] for h in s["header_amounts"]}
-    assert heads == {("VBAK", "NETWR"): "none", ("VBAP", "NETWR"): "none", ("VBRK", "NETWR"): "none", ("VBRK", "MWSBK"): "none"}
-    assert "VBAK.NETWR, VBRK.NETWR and VBRK.MWSBK, and VBAP.NETWR" in md
-    m = [x for x in s["measures"] if x["table"] == "VBAK" and x["name"] == "Total NETWR"]
-    assert m and m[0]["expression"] == "SUM('VBAK'[NETWR])" and "`Total NETWR = SUM('VBAK'[NETWR])`" in md
-    assert {r[6] for r in sap_sample.rows("sap_sd")["VBAK"]} == {"EUR"} and "the sample has one currency, EUR" in md
-
-
-def test_bi_article_check_titles_are_what_check_shows(measured):
-    titles = {f["title"] for f in measured["check"]["findings"]}
-    assert "VBAK.NETWR would be summed once per VBAP row" in titles and '"VBAK.NETWR would be summed once per VBAP row"' in TEXT[BI_SLUG]
-    assert "VBAP.MANDT+VBELN → VBAK: 3 orphan(s)" in titles
 
 
 def test_bi_article_status_of_the_creating_tools():

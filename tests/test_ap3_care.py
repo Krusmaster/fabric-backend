@@ -206,27 +206,6 @@ def test_a_failed_pipeline_run_says_why_and_proposes_running_it_once(app, monkey
     assert r["actions"][0]["why"].startswith("The latest run failed (from the last pipeline run).")
 
 
-def test_a_red_health_check_with_broken_links_proposes_re_checking_them(app, monkeypatch):
-    c, fabric, _ = app
-    built_here(c)
-    healthy(c, fabric, monkeypatch)
-    s3.health_rows(monkeypatch, [s3.health_row(plan_id(c), "orphans", "silver.sap_vbap", "fail", 3),
-                                 s3.health_row(plan_id(c), "freshness", "dbo.sap_vbak", "warn", 1)])
-    r = report_of(c)
-    sec = section(r, "health")
-    assert sec["state"] == "bad" and sec["lines"][0].startswith("Latest health check: red, 1 failed, 1 warning(s) in the latest run")
-    assert sec["lines"][1] == "1 key or link check failed: silver.sap_vbap."
-    assert "1 key or link check no longer holds against the rows (from the health check's latest run)." in section(r, "drift")["lines"]
-    a = [x for x in r["actions"] if x["act"] == "recheck_links"]
-    assert a and a[0]["writes"] is False and "(from the health check's latest run)" in a[0]["why"]
-    before = list(fabric.writes)
-    got = care(c, {"action": "recheck", "product": r["product"]["id"]}).json()
-    assert got["title"] == "Checked by rules, not by AI" and got["counts"]["checked"] > 0
-    assert got["lines"][0].endswith("hold now (counted against the rows now).")
-    assert any("sap_vbap.MANDT+VBELN → sap_vbak: does not hold (1 row). You accepted it so" in x for x in got["lines"])
-    assert fabric.writes == before                                                # re-checking only counts
-
-
 def test_drift_since_the_plan_is_named_and_proposes_an_update_in_place(app, monkeypatch):
     c, fabric, _ = app
     built_here(c)
@@ -358,39 +337,6 @@ def test_running_the_pipeline_once_needs_the_switch_a_preview_and_the_confirm(ap
     assert got["link"].startswith("https://app.fabric.microsoft.com/")
     assert care(c, {"action": "confirm", "token": pv["token"], "names": ["demo_lh_pipeline"]}).json()["kind"] == "stale"
     assert fabric.started_runs == [pipe["id"]]
-
-
-def test_update_in_place_is_ap2s_dry_run_on_the_products_basis(app, monkeypatch):
-    c, fabric, _ = app
-    built_here(c)
-    healthy(c, fabric, monkeypatch)
-    rv = guided_build.BUILDS.get(sid(c))["run"]["rv"]
-    old = copy.deepcopy(rv)
-    old["snapshot"]["tables"]["sap_vbak"]["columns"]["LEGACY_FLAG"] = "varchar"
-    guided_build.BUILDS.get(sid(c))["run"]["rv"] = old
-    r = report_of(c)
-    args = next(x for x in r["actions"] if x["act"] == "update_build")["build"]
-    assert build(c, {"action": "dry_run", **{k: v for k, v in args.items() if k != "product"}, "product": "p-unknown"}).status_code == 400
-    count, writes = len(fabric.created()), list(fabric.writes)
-    v = build(c, {"action": "dry_run", **args}).json()
-    assert v["stage"] == "dry_run" and v["target"]["line"] == "build › build_lh"
-    assert [x["name"] for x in v["items"]] == ["demo_lh_silver", "demo_lh_gold", "demo_lh_pipeline", "demo_lh_model",
-                                               "demo_lh_report", "demo_lh_agent"]
-    assert [(x["name"], x["badge"]) for x in v["items"]] == [
-        ("demo_lh_silver", "Update in place"), ("demo_lh_gold", "Update in place"), ("demo_lh_pipeline", "Update in place"),
-        ("demo_lh_model", "Update in place"), ("demo_lh_report", "Unchanged"), ("demo_lh_agent", "Update in place")]   # AP3b
-    assert len(fabric.created()) == count and fabric.writes == writes              # the dry run writes nothing
-    got = build(c, {"action": "confirm", "token": v["token"], "names": [x["name"] for x in v["creates"]]}).json()
-    for it in got["items"]:
-        op = build(c, {"action": "create", "run": got["run"], "kind": it["kind"]}).json()
-        assert wait(c, build, op["operation_id"])["item"]["action"] == "update"
-    assert len(fabric.created()) == count                                         # updated in place: no new item
-    ours = {fabric.item(n)["id"] for n in ("demo_lh_silver", "demo_lh_gold", "demo_lh_pipeline", "demo_lh_model", "demo_lh_agent")}
-    updated = {p.split("/")[-2] for m, p in fabric.writes[len(writes):] if p.endswith("/updateDefinition")}
-    assert updated and updated <= ours | {fabric.item("demo_lh_pipeline_check")["id"]}
-    ver = build(c, {"action": "verify"}).json()
-    assert ver["title"] == "Checked by rules, not by AI"
-    assert not any(m == "DELETE" for m, _ in fabric.calls)
 
 
 # ------------------------------------------------------------------ AP1's locks on the new address ---------------------

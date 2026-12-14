@@ -104,19 +104,6 @@ def test_the_export_validates_against_the_ossie_schema_and_names_only_declared_f
     assert "certified" not in text.lower() and "compliant" not in text.lower()
 
 
-def test_sap_s_composite_keys_and_links_are_written_where_a_semantic_view_lists_them(sources):
-    schema, _ = sources["sap_sd"]
-    p = infer_plan(schema)
-    out = ossie.export(p, name="sap_sd")
-    _, doc = _doc(out)
-    ds = {d["name"]: d for d in doc["datasets"]}
-    assert ds["VBAK"]["primary_key"] == ["MANDT", "VBELN"]
-    rel = [r for r in doc["relationships"] if r["from"] == "VBAP" and r["to"] == "VBAK"]
-    assert rel and rel[0]["from_columns"] == ["MANDT", "VBELN"] and rel[0]["to_columns"] == ["MANDT", "VBELN"]
-    view = semantic_view.draft(p, {"item_name": "lh", "item_kind": "Lakehouse"}, "v")
-    assert view["summary"]["relationships"] == 0 and view["summary"]["needs_key_column"] == out["summary"]["composite_relationships"]
-
-
 def test_personal_data_columns_are_not_fields_unless_asked_and_their_links_are_listed(sources):
     schema, _ = sources["shop"]
     p = infer_plan(schema)
@@ -150,41 +137,6 @@ def test_column_names_that_are_not_plain_identifiers_are_quoted_and_types_map_on
 
 # --------------------------------------------------------------------------------------------------------------------
 # round trip
-
-
-@pytest.mark.parametrize("name", SAMPLES)
-def test_plan_to_ossie_to_plan_gives_the_same_keys_and_relationships(sources, name):
-    schema, _ = sources[name]
-    p = infer_plan(schema)
-    _, doc = _doc(ossie.export(p, name="m", show_personal_data=True))
-    report = ossie.candidates(schema, ossie.read(doc))
-    assert _keys(p) == {t: [c.lower() for c in cols] for t, cols in report["keys"].items()}
-    assert _links(p.relationships) == _links(report["links"])
-    assert not report["unknown"] and not report["not_applied"] and not report["unmatched"] and not report["ambiguous"]
-    p2, _ = ossie.plan(schema, ossie.read(doc))
-    assert _keys(p2) == _keys(p) and _links(p2.relationships) == _links(p.relationships)
-    assert {r for _c, r in p2.keys.values()} == {ossie.RULE} and {r.rule for r in p2.relationships} == {ossie.RULE}
-    assert all(r.note.startswith(ossie.PROVENANCE) for r in p2.relationships)
-
-
-@pytest.mark.parametrize("name", SAMPLES)
-def test_the_round_trip_with_counts_keeps_what_the_rows_support_and_lists_the_rest(sources, name):
-    schema, execute = sources[name]
-    p = infer_plan(schema)
-    v = evidence.validate(p, execute, 500)
-    out = ossie.export(p, v, name="m", show_personal_data=True)
-    _, doc = _doc(out)
-    assert not list(VALIDATOR.iter_errors(doc))
-    refuted = {x["key"].split(".")[0] for x in out["not_exported"] if "key" in x}
-    report = ossie.candidates(schema, ossie.read(doc))
-    assert {t: c for t, c in _keys(p).items() if t not in refuted} == {t: [c.lower() for c in cols] for t, cols in report["keys"].items()}
-    onto_refuted = {k for k in _links(p.relationships) if k[2] in refuted}
-    assert _links(p.relationships) - onto_refuted == _links(report["links"])
-    assert len(out["not_unique"]) == len(onto_refuted)
-    counted = [r for r in doc.get("relationships", []) if r["nonportable_extensions"][0]["data"]["state"] != "not_counted"]
-    assert counted and all(isinstance(r["nonportable_extensions"][0]["data"]["rows_with_value"], int) for r in counted)
-    if name == "erp":                                          # the planted duplicate customer: kunder's key is refuted
-        assert "kunder" in refuted and any(x["relationship"].startswith("orderhuvud.kundnr") for x in out["not_unique"])
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -364,20 +316,38 @@ def test_the_erp_fixture_schema_from_files_round_trips_too():
     assert _links(report["links"]) == _links(p.relationships) and ("orderrader", ("ordernr",), "orderhuvud", ("ordernr",)) in _links(report["links"])
 
 
-def test_joins_ossie_cannot_hold_are_listed_and_a_join_onto_a_unique_set_is_written_with_its_unique_key(sources):
-    schema, _ = sources["sap_demo"]
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (SAMPLES) if not (v in ('sap_demo', 'sap_sd'))])
+def test_plan_to_ossie_to_plan_gives_the_same_keys_and_relationships(sources, name):
+    schema, _ = sources[name]
     p = infer_plan(schema)
-    out = ossie.export(p, name="m")
-    special = [r for r in p.extended if r.kind == "valid_on" or r.where]
-    assert special and len([x for x in out["not_exported"] if "relationship" in x]) == len(special)
-    from fabric_backend.infer import ExtendedRelationship
-    shop = infer_plan(sources["shop"][0])
-    shop.extended = [ExtendedRelationship("order_items", ["product_id"], "products", ["name"], "SAP pack", kind="unique")]
-    _, doc = _doc(ossie.export(shop, name="m", show_personal_data=True))
+    _, doc = _doc(ossie.export(p, name="m", show_personal_data=True))
+    report = ossie.candidates(schema, ossie.read(doc))
+    assert _keys(p) == {t: [c.lower() for c in cols] for t, cols in report["keys"].items()}
+    assert _links(p.relationships) == _links(report["links"])
+    assert not report["unknown"] and not report["not_applied"] and not report["unmatched"] and not report["ambiguous"]
+    p2, _ = ossie.plan(schema, ossie.read(doc))
+    assert _keys(p2) == _keys(p) and _links(p2.relationships) == _links(p.relationships)
+    assert {r for _c, r in p2.keys.values()} == {ossie.RULE} and {r.rule for r in p2.relationships} == {ossie.RULE}
+    assert all(r.note.startswith(ossie.PROVENANCE) for r in p2.relationships)
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (SAMPLES) if not (v in ('sap_demo', 'sap_sd'))])
+def test_the_round_trip_with_counts_keeps_what_the_rows_support_and_lists_the_rest(sources, name):
+    schema, execute = sources[name]
+    p = infer_plan(schema)
+    v = evidence.validate(p, execute, 500)
+    out = ossie.export(p, v, name="m", show_personal_data=True)
+    _, doc = _doc(out)
     assert not list(VALIDATOR.iter_errors(doc))
-    products = next(d for d in doc["datasets"] if d["name"] == "products")
-    assert products["unique_keys"] == [["name"]] and products["primary_key"] == ["product_id"]
-    rel = next(r for r in doc["relationships"] if r["to_columns"] == ["name"])
-    assert rel["nonportable_extensions"][0]["data"]["joins_on"].startswith("a unique column set")
-    report = ossie.candidates(sources["shop"][0], ossie.read(doc))
-    assert any(x.get("relationship") == rel["name"] and "declared key" in x["why"] for x in report["not_applied"])
+    refuted = {x["key"].split(".")[0] for x in out["not_exported"] if "key" in x}
+    report = ossie.candidates(schema, ossie.read(doc))
+    assert {t: c for t, c in _keys(p).items() if t not in refuted} == {t: [c.lower() for c in cols] for t, cols in report["keys"].items()}
+    onto_refuted = {k for k in _links(p.relationships) if k[2] in refuted}
+    assert _links(p.relationships) - onto_refuted == _links(report["links"])
+    assert len(out["not_unique"]) == len(onto_refuted)
+    counted = [r for r in doc.get("relationships", []) if r["nonportable_extensions"][0]["data"]["state"] != "not_counted"]
+    assert counted and all(isinstance(r["nonportable_extensions"][0]["data"]["rows_with_value"], int) for r in counted)
+    if name == "erp":                                          # the planted duplicate customer: kunder's key is refuted
+        assert "kunder" in refuted and any(x["relationship"].startswith("orderhuvud.kundnr") for x in out["not_unique"])

@@ -91,45 +91,6 @@ def test_salesforce_products_match_the_pinned_doc_section(pages):
     assert _products(pages["/sources/salesforce"].text) == want
 
 
-def test_sap_products_are_what_test_domains_pins(pages):
-    """SAPD1: /sources shows the products of the SAP full demo (sap_demo.tables(full=True)), which
-    tests/test_sapd1_sap_full_demo.py pins; the small demo's two stay pinned by tests/test_domains.py."""
-    from fabric_backend import sap_demo
-    got = dict(_products(pages["/sources"].text))
-    assert tuple(got) == sap_demo.EXPECTED_FULL["products"]
-    assert {"VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP"} <= set(got["order-to-cash"])
-    assert {"EKKO", "EKPO", "RBKP", "RSEG"} <= set(got["procure-to-pay"]) and {"ACDOCA", "BKPF"} <= set(got["finance"])
-    assert {"ADRC"} <= set(got["customer master"]) and set(got["pricing"]) == {"KONH", "KONP", "PRCD_ELEMENTS", "T685"}
-    assert sorted(t for ts in got.values() for t in ts) == sorted(sap_demo.tables(full=True))
-
-
-def test_every_product_has_a_question_and_no_question_is_stale():
-    for s in sp.SOURCES:
-        names = [p["name"] for p in sp.products(s["key"])]
-        assert all(p["question"] for p in sp.products(s["key"])), s["key"]
-        assert set(sp.QUESTIONS[s["key"]]) == set(names), s["key"]
-
-
-def test_the_routes_rest_on_sources_that_were_opened():
-    for key, routes in sp.ROUTES.items():
-        src = {x["id"]: x for x in sp.manifest(key)["sources"]}
-        for r in routes:
-            assert r["status"] in ("read", "unverified", "not read by the pack")
-            for i in r["sources"]:
-                assert i in src and src[i].get("verified") is True, (key, i)
-
-
-def test_the_honesty_sentences_are_on_every_page(pages):
-    for p, r in pages.items():
-        text = html.unescape(r.text)
-        for sentence in sp.HONESTY + (sp.INDEPENDENT,):
-            assert sentence in text, (p, sentence)
-    sources = html.unescape(pages["/sources"].text)
-    assert "verified against data: nothing yet" in sources and "No org was read" in sources
-    assert "nothing has been checked against a real environment" in sources
-    assert sp.CROSS_NOT_BUILT in sources
-
-
 def test_no_ruled_out_words_no_prices_no_names(pages):
     for p, r in pages.items():
         low = r.text.lower()
@@ -144,15 +105,6 @@ def test_linked_from_home_and_use_cases(client):
     assert 'href="/sources"' in client.get("/").text
     assert 'href="/sources"' in client.get("/use-cases").text
     assert 'href="/sap"' in client.get("/sources").text
-
-
-def test_onto_says_the_numbers_on_the_three_cards(pages):
-    text = pages["/sources"].text
-    cards = re.findall(r'<li class="card src-card".*?</li>', text, re.S)
-    assert len(cards) == 3
-    for card, s in zip(cards, sp.summary()):
-        assert 'data-mascot="onto"' in card
-        assert f'knows {s["tables"]} tables' in html.unescape(card)
 
 
 # ---------------------------------------------------------------- the phone
@@ -190,17 +142,6 @@ def test_no_sideways_scroll_at_390_px_light_and_dark():
     assert res["errors"] == []
     for key, r in res["pages"].items():
         assert r["scrollWidth"] <= r["width"] and r["wide"] == [], (key, r)
-
-
-def test_the_cards_and_tables_ask_the_demo_button_to_step_aside(pages):
-    """SRC2: every card, table and module block (a table inside a module's <details> through the <details>) carries data-kgc-avoid, so site.js hides the "Try a demo" button while
-    it would cover one (as on /check)."""
-    for p, r in pages.items():
-        mods = re.findall(r'<details class="src-mod"[^>]*>', r.text)
-        assert mods and all("data-kgc-avoid" in m for m in mods), p
-        outside = re.sub(r'<details class="src-mod".*?</details>', "", r.text, flags=re.S)
-        found = re.findall(r'<(?:li|div) class="(?:card[^"]*|table-wrap[^"]*)"[^>]*>', outside)
-        assert found and all("data-kgc-avoid" in m for m in found), (p, [m for m in found if "data-kgc-avoid" not in m])
 
 
 @pytest.mark.skipif(not _playwright(), reason="node + playwright not available")

@@ -119,18 +119,6 @@ def test_the_hand_back_continues_start_at_the_right_step(tool, call, step):
     assert tool_listing.forward([h])
 
 
-def test_no_card_is_a_dead_end_and_no_button_points_at_an_unlisted_tool(monkeypatch):
-    """Every card's last state on the SAP demo (tools/smooth_measure.py --tools): 0 dead ends."""
-    monkeypatch.delenv(tool_listing.ADVANCED, raising=False)
-    monkeypatch.setenv("KRUSGRAPH_MCP_APPS", "1")
-    sys.path.insert(0, str(ROOT / "tools"))
-    import smooth_measure_tools
-    out = smooth_measure_tools.dead_ends("sap")
-    assert out["calls"] >= 15
-    assert out["dead_ends"] == 0, [r for r in out["rows"] if r["dead_end"]]
-    assert out["buttons_to_unlisted_tools"] == 0, [r for r in out["rows"] if r.get("unlisted")]
-
-
 def test_next_steps_under_the_default_listing_name_only_listed_tools(monkeypatch):
     monkeypatch.delenv(tool_listing.ADVANCED, raising=False)
     allowed = set(mcp_apps_next.STEP_TOOLS) | set(mcp_apps_next.DRY_RUN_TOOLS)

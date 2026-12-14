@@ -105,20 +105,6 @@ def test_the_browser_signs_in_and_holds_only_the_session_cookie(run):
     assert run["token"] not in run["html"] and s.TID not in run["html"]
 
 
-def test_the_journey_reads_and_stops_before_deciding(run):
-    assert run["live"] == "polite"
-    assert run["focusOnNext"].startswith("Next: Check")                    # the keyboard lands on the next step
-    said = run["said"]
-    assert said.count("Hi!") == 1 and "Hi! Which workspace" in said         # AP2b: one greeting, the start tool's own
-    assert "demo › demo_lh › dbo ✓" in said
-    assert "17 tables, 24 links, 1 needs you." in said
-    assert any("40 of 41" in k for k in run["kpis"])
-    assert guided_app.NEXT_LINE in run["next"]
-    whos = [b.split(":")[0] for b in run["bubbles"]]
-    assert whos[-1].startswith("app-msg builder") and any(w.startswith("app-msg thinker") for w in whos)
-    assert any(w == "app-you" for w in whos)                               # the person's own choice is a bubble
-
-
 def test_it_fits_a_phone_and_every_button_is_big_enough(run):
     assert run["overflow"] <= 0, run["width"]
     assert run["chipMin"] >= 44

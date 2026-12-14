@@ -43,18 +43,24 @@ _DATE = re.compile(r"\b(\d{1,2}) (" + "|".join(m.capitalize() for m in _MONTHS) 
 
 
 def path(pack: str) -> Path:
-    return PACKS / pack / FILE
+    return sap_pack.pack_dir(pack) / FILE                # SAPX1: packs/<pack> here, or the SAP pack plugin's own
 
 
 def available() -> list[str]:
-    """The packs that have a manifest."""
-    return sorted(p.name for p in PACKS.iterdir() if p.is_dir() and (p / FILE).is_file())
+    """The packs that have a manifest (the SAP pack's only when its plugin is installed, private_ext.py)."""
+    return sorted(p for p in sap_pack.available() if path(p).is_file())
 
 
 def load(pack: str) -> dict:
     """The manifest as a dict. Read without PyYAML (SRC3): the server image has no PyYAML (it is in the test extra
     only), and the public /sources pages read the manifests. tests/test_src3_no_yaml.py checks that parse() gives what
-    yaml.safe_load gives for every manifest."""
+    yaml.safe_load gives for every manifest.
+    SAPX1: the manifest of a pack only a private extension adds (the SAP pack), in a build without it, is empty with
+    "installed": false, like sap_pack.load."""
+    from . import private_ext
+    if pack in private_ext.PLUGIN_PACKS and not path(pack).is_file():
+        return {"id": pack, "installed": False, "note": private_ext.NOT_INSTALLED, "title": "", "modules": [], "sources": [],
+                "entities": [], "candidate_relationships": [], "traps": [], "fixtures": {}}
     return parse(path(pack).read_text(encoding="utf-8"))
 
 
@@ -207,7 +213,7 @@ def problems(manifest: dict, pack: str | None = None) -> list[str]:
     review status, a trap check or a validation outside the known ones. Empty when the manifest is in step."""
     out = []
     pack = pack or manifest.get("id")
-    if not isinstance(pack, str) or not (PACKS / pack).is_dir():
+    if not isinstance(pack, str) or not sap_pack.pack_dir(pack).is_dir():
         return [f"id {pack!r} is not a pack directory under {PACKS.name}/"]
     if manifest.get("id") != pack:
         out.append(f"id {manifest.get('id')!r} is not the pack's directory name {pack!r}")

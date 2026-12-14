@@ -56,45 +56,6 @@ RESULT_KEYS = {
 }
 
 
-@pytest.mark.parametrize("command", sorted(RESULT_KEYS))
-def test_each_command_answers_the_documented_json_on_the_sap_sample(capsys, command):
-    code, d, _ = run_json(capsys, command, "--sample", "sap")
-    assert code == cli.OK
-    assert ENVELOPE <= set(d) and d["ok"] is True and d["read_only"] is True
-    assert d["schema_version"] == "krusgraph-cli/1" and d["command"] == command
-    assert d["source"] == {"kind": "sample", "label": d["source"]["label"], "schema": "sap", "tables": 17, "has_rows": True}
-    assert RESULT_KEYS[command] <= set(d["result"]), set(d["result"])
-
-
-def test_relationships_items_have_their_rule(capsys):
-    _, d, _ = run_json(capsys, "relationships", "--sample", "sap")
-    r = d["result"]
-    assert len(r["keys"]) == 17 and r["relationships"]
-    for x in r["relationships"]:
-        assert set(x) == {"source", "columns", "target", "target_columns", "rule"} and x["rule"]
-    for k in r["keys"]:
-        assert set(k) == {"table", "columns", "rule"}
-
-
-def test_plan_finds_the_planted_orphan_and_never_returns_row_values(capsys):
-    _, d, _ = run_json(capsys, "plan", "--sample", "sap")
-    r = d["result"]
-    assert r["passed"] is False and r["relationships_with_orphans"] >= 1
-    hit = [x for x in r["validation"]["relationships"] if x["source"] == "sap_vbap" and x["target"] == "sap_vbak"]
-    assert hit and hit[0]["orphans"] == 1
-    from fabric_backend import sap_demo
-    names = {str(v) for _, (cols, kinds, rows) in sap_demo.tables().items() for r_ in rows for v in r_
-             if isinstance(v, str) and len(v) > 6 and not v.isdigit()}
-    text = json.dumps(r)
-    assert not [v for v in names if v in text], "a row value reached plan's answer"
-
-
-def test_analysis_on_the_36_month_sample_makes_forecasting_ready(capsys):
-    _, d, _ = run_json(capsys, "analysis", "--sample", "sap36")
-    by = {e["analysis"]: e for e in d["result"]["recommendations"]}
-    assert by["A7"]["readiness"] == "ready"
-
-
 def test_check_is_offline_and_lists_every_command_and_exit_code(capsys):
     code, d, _ = run_json(capsys, "check")
     r = d["result"]
@@ -114,30 +75,6 @@ def test_json_is_the_default_when_not_a_terminal_and_human_is_text(capsys):
 
 
 # ------------------------------------------------------------------ exit codes -----------------------------------------
-
-def test_exit_codes_are_stable(capsys, tmp_path):
-    assert (cli.OK, cli.FAILED, cli.USAGE, cli.SOURCE, cli.NEEDS_ROWS, cli.REFUSED, cli.CHECKS_FAILED) == (0, 1, 2, 3, 4, 5, 6)
-    with pytest.raises(SystemExit) as e:                                  # argparse: unknown command
-        cli.main(["no-such-command"])
-    assert e.value.code == 2
-    capsys.readouterr()
-    code, d, _ = run_json(capsys, "plan")                                  # no source
-    assert code == 2 and d["ok"] is False and d["error"]["kind"] == "no_source" and d["exit_code"] == 2
-    code, d, _ = run_json(capsys, "plan", "--folder", str(tmp_path / "missing"))
-    assert code == 3 and d["error"]["kind"] == "not_found"
-    code, d, _ = run_json(capsys, "plan", "--odbc-from-env")               # FABRIC_ODBC unset
-    assert code == 3 and d["error"]["kind"] == "not_configured"
-    cols = tmp_path / "columns.csv"
-    cols.write_text("table_schema,table_name,column_name,data_type,ordinal_position\n"
-                    "dbo,orders,order_id,int,1\ndbo,orders,customer_id,int,2\ndbo,customers,customer_id,int,1\n", encoding="utf-8")
-    code, d, _ = run_json(capsys, "plan", "--columns", str(cols))          # names only, no rows
-    assert code == 4 and d["error"]["kind"] == "needs_rows"
-    code, d, _ = run_json(capsys, "relationships", "--columns", str(cols))
-    assert code == 0 and d["source"]["has_rows"] is False
-    code, _, _ = run(capsys, "plan", "--sample", "sap", "--strict", "--json")
-    assert code == 6
-    code, _, _ = run(capsys, "plan", "--sample", "shop", "--strict", "--json")
-    assert code == 0
 
 
 def test_errors_go_to_stderr_in_human_mode(capsys):
@@ -222,16 +159,6 @@ def test_check_reports_sign_in_state_without_reading_a_token(capsys, monkeypatch
 
 # ------------------------------------------------------------------ local files ----------------------------------------
 
-def test_a_folder_of_csv_files_is_read_and_checked(capsys, tmp_path):
-    from fabric_backend import sap_demo
-    for path in sap_demo.write_csv(tmp_path, "sap_"):
-        pass
-    csvs = [p for p in tmp_path.rglob("*.csv")]
-    assert csvs
-    code, d, _ = run_json(capsys, "plan", "--folder", str(csvs[0].parent))
-    assert code == 0 and d["source"]["kind"] == "folder" and d["source"]["has_rows"] is True
-    assert d["result"]["validation"]["keys"]
-
 
 def test_a_file_where_a_folder_is_expected_is_a_source_error(capsys, tmp_path):
     f = tmp_path / "x.csv"
@@ -290,18 +217,6 @@ def test_the_server_does_not_import_the_cli():
         assert "krusgraph_cli" not in (ROOT / "fabric_backend" / f).read_text(encoding="utf-8"), f
 
 
-def test_python_dash_m_runs_offline_in_a_subprocess():
-    env = {k: v for k, v in os.environ.items() if k not in ("FABRIC_ODBC", "FABRIC_TOKEN")}
-    p = subprocess.run([sys.executable, "-m", "fabric_backend.krusgraph_cli", "plan", "--sample", "sap"],
-                       capture_output=True, text=True, cwd=ROOT, env=env, timeout=120)
-    assert p.returncode == 0, p.stderr
-    d = json.loads(p.stdout)
-    assert d["ok"] and d["result"]["relationships_with_orphans"] >= 1
-    p = subprocess.run([sys.executable, "-m", "fabric_backend.krusgraph_cli", "--version"],
-                       capture_output=True, text=True, cwd=ROOT, env=env, timeout=60)
-    assert p.returncode == 0 and p.stdout.startswith("krusgraph ")
-
-
 def test_an_xlsx_that_unpacks_past_the_cap_is_refused_before_it_is_read(capsys, tmp_path, monkeypatch):
     import zipfile
     monkeypatch.setattr(cli, "MAX_FOLDER_BYTES", 1024 * 1024)
@@ -318,3 +233,14 @@ def test_human_text_carries_no_terminal_control_characters(capsys, monkeypatch):
     monkeypatch.setattr(cli, "_human", lambda *a: "evil \x1b[2J\x1b]0;title\x07 name")
     code, out, _ = run(capsys, "check", "--human")
     assert code == 0 and "\x1b" not in out and "\x07" not in out and "evil" in out
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("command", [v for v in (sorted(RESULT_KEYS)) if not (v == 'sap')])
+def test_each_command_answers_the_documented_json_on_the_sap_sample(capsys, command):
+    code, d, _ = run_json(capsys, command, "--sample", "sap")
+    assert code == cli.OK
+    assert ENVELOPE <= set(d) and d["ok"] is True and d["read_only"] is True
+    assert d["schema_version"] == "krusgraph-cli/1" and d["command"] == command
+    assert d["source"] == {"kind": "sample", "label": d["source"]["label"], "schema": "sap", "tables": 17, "has_rows": True}
+    assert RESULT_KEYS[command] <= set(d["result"]), set(d["result"])

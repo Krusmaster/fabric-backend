@@ -91,12 +91,6 @@ def test_x4_proposes_the_weaker_names_and_offers_only_the_true_ones(ws):
     assert weak[("sales.invoices", ("kund_nr",), "legacy.customers")]["counts"]["share_values"] == 0.0
 
 
-def test_the_sap_split_and_the_earlier_fixtures_get_no_x4(ws):
-    r = _count(ws, F.SAP, F.SAP_SCHEMA)
-    assert not [c for c in r["candidates"] if c["rule"] == "X4"]             # between two pack tables the pack has said it all
-    assert precision_recall(r, F.sap_truth()) == {"offered": 19, "true": 19, "false": 0, "precision": 1.0, "recall": 0.95}
-
-
 # ------------------------------------------------------------------------------------------------ the guards
 def test_ten_values_for_a_weaker_name_and_the_rest_as_for_x3():
     k = dict(source_rows=100, source_filled=100, source_values=9, values_found=9, rows_found=100, target_rows=50,

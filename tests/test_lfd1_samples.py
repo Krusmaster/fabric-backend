@@ -45,12 +45,6 @@ def sample(request):
     return request.param, schema, execute
 
 
-def test_plan_and_check_give_expected_byte_for_byte(sample):
-    name, schema, execute = sample
-    got = {**facts(schema, execute), "numbers": lfd_demo.numbers(name, execute)}
-    assert _text(got) == _text(lfd_demo.EXPECTED[name])
-
-
 def test_without_the_test_customers_shop_lfd_is_the_shop():
     schema, execute = lfd_demo.sqlite("shop_lfd", include_test=False)
     src = sample_source()
@@ -102,37 +96,6 @@ def test_the_order_value_is_the_engines_quantity_times_list_price():
     assert "is_test" not in lfd_demo.SHOP_SQL["order_value_cents"] and "quantity" in lfd_demo.SHOP_SQL["order_value_cents"]
 
 
-def test_sap_lfd_header_sums_are_the_engines():
-    schema, execute = lfd_demo.sqlite("sap_lfd")
-    p = server._hosted_plan(schema, None, None, execute)
-    found = {(f["header"], f["line"]): amounts.before_after(schema.schema, f, execute) for f in amounts.check(p, execute)["findings"]}
-    n = lfd_demo.EXPECTED["sap_lfd"]["numbers"]
-    vbak = found[("sap_vbak", "sap_vbap")]
-    assert (f"{vbak['summed_per_header']:.2f}", f"{vbak['summed_over_lines']:.2f}") == \
-        (n["order_value_per_header"], n["order_value_over_lines"]) == ("950.00", "2150.00")
-    vbrk = found[("sap_vbrk", "sap_vbrp")]
-    assert (f"{vbrk['summed_per_header']:.2f}", f"{vbrk['summed_over_lines']:.2f}") == (n["billed"], n["billed_over_lines"]) == ("600.00", "1000.00")
-    assert (n["billing_documents"], n["billing_documents_counted"], n["billed_without_cancellations"]) == (3, 1, "400.00")
-
-
-def test_sap_lfd_adds_to_the_sap_demo_and_keeps_its_plan():
-    small, lfd = sap_demo.tables(), lfd_demo.sap_tables()
-    assert list(lfd) == list(small) and len(lfd) == sap_demo.EXPECTED["tables"] == 17
-    for name, (cols, kinds, rows) in small.items():
-        lcols, lkinds, lrows = lfd[name]
-        assert lcols[:len(cols)] == cols and lkinds[:len(kinds)] == kinds
-        assert [r[:len(cols)] for r in lrows[:len(rows)]] == rows, name
-    assert lfd["VBRK"][0][-3:] == ["VBTYP", "FKSTO", "SFAKN"]
-    vbrk = {r[1]: r for r in lfd["VBRK"][2]}
-    assert vbrk["0090000002"][-2] == "X" and vbrk["0090000003"][-1] == "0090000002"
-    assert ("100", "2000", "1000", "EUR") in lfd["TVKO"][2]
-    # the same keys and relationships as the SAP demo: the new rows change counts, not the plan
-    s1, e1 = sap_demo.sqlite()
-    s2, e2 = lfd_demo.sqlite("sap_lfd")
-    p1, p2 = server._hosted_plan(s1, None, None, e1), server._hosted_plan(s2, None, None, e2)
-    assert p1.keys == p2.keys and [vars(r) for r in p1.relationships] == [vars(r) for r in p2.relationships]
-
-
 def test_only_the_planted_orphan_needs_review_on_sap_lfd():
     checked = lfd_demo.EXPECTED["sap_lfd"]["checked"]
     assert [c for c in checked if not c.endswith(" 0 orphan(s)")] == \
@@ -142,3 +105,11 @@ def test_only_the_planted_orphan_needs_review_on_sap_lfd():
 def test_unknown_sample_is_refused():
     with pytest.raises(ValueError, match="unknown sample"):
         lfd_demo.sqlite("shop")
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize('sample', [v for v in lfd_demo.SAMPLES if not (v == 'sap_lfd')], indirect=True)
+def test_plan_and_check_give_expected_byte_for_byte(sample):
+    name, schema, execute = sample
+    got = {**facts(schema, execute), "numbers": lfd_demo.numbers(name, execute)}
+    assert _text(got) == _text(lfd_demo.EXPECTED[name])

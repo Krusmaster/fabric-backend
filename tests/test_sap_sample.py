@@ -62,23 +62,6 @@ def test_a_few_hundred_rows_per_table_and_two_years_of_dates():
         assert min(doc_dates) >= s.START and max(doc_dates) <= s.END and (max(doc_dates) - min(doc_dates)).days >= 700, name
 
 
-def test_every_standard_table_and_column_is_a_name_the_sap_pack_has():
-    """For a standard table only names the repository's SAP pack already has (it cites SAP's public documentation);
-    a column the pack does not name is not added. The pack knows no Z table."""
-    pack = sap_pack.load("sap")["tables"]
-    for name in s.SAMPLES:
-        for table in s.STANDARD[name]:
-            assert table in pack, table
-            outside = [c for c, _t in s._cols(name, table) if c not in s.pack_columns(table)]
-            assert not outside, (name, table, outside)
-        for table in s.Z_TABLES[name]:
-            assert table[0] in "ZY" and table not in pack and not s.pack_columns(table)
-            assert all(c in ("MANDT", "VBELN", "POSNR", "EBELN", "EBELP") or c.startswith("ZZ_") for c, _t in s._cols(name, table)), table
-    assert s._cols("sap_sd", "MAKT") == [("MANDT", "STRING"), ("MATNR", "STRING"), ("SPRAS", "STRING")]   # no text column: the pack names none
-    assert not any(t in ("MATDOC", "MKPF", "MSEG") for t in s.SCHEMAS["sap_mm"])                         # the pack describes no material document
-    assert all(c.startswith("ZZ_") for c, _t in s._cols("sap_sd", "ZSD_KAM_ASSIGN"))                   # only custom names
-
-
 def test_marked_synthetic_with_invented_names_and_no_sap_branding():
     assert s.LABEL == "synthetic, SAP-shaped, not SAP data"
     for name in s.SAMPLES:
@@ -125,18 +108,6 @@ def test_the_late_goods_receipts_are_every_eleventh(facts):
 
 # ------------------------------------------------------------------ plan, validate, amount_levels -------------------
 
-def test_plan_finds_exactly_the_expected_keys_and_links(sample):
-    name, src = sample
-    want = FIX[name]["engine"]
-    for ex in (None, src.execute):                       # by names, and with the rows (R5 adds nothing here)
-        p = plan(src.schema, execute=ex)
-        assert {t: {"columns": list(k), "rule": r} for t, (k, r) in p.keys.items()} == want["keys"]
-        assert p.keyless == want["keyless"] == s.Z_TABLES[name]
-        assert _links(p) == want["links"]
-        assert not p.ambiguous and [x for x in p.relationships if x.rule == "R5"] == [] and p.proposed == []
-    assert all(k["columns"][0] == "MANDT" and k["rule"] == "SAP pack" for t, k in want["keys"].items())   # composite keys with the client
-    assert set(p.pack["tables"].values()) == set(want["pack_tables"]) == set(s.STANDARD[name])           # the pack knows no Z table
-
 
 def test_header_to_item_and_document_flow_links_come_from_the_pack():
     links = {(a, tuple(b), c, tuple(d)): r for a, b, c, d, r in FIX["sap_sd"]["engine"]["links"] + FIX["sap_mm"]["engine"]["links"]}
@@ -147,62 +118,6 @@ def test_header_to_item_and_document_flow_links_come_from_the_pack():
     assert links[("VBRP", ("MANDT", "AUBEL", "AUPOS"), "VBAP", ("MANDT", "VBELN", "POSNR"))] == "SAP pack"     # billing item -> order item
     assert links[("VBRP", ("MANDT", "VGBEL", "VGPOS"), "LIPS", ("MANDT", "VBELN", "POSNR"))] == "SAP pack"     # billing item -> delivery item
     assert links[("EKBE", ("MANDT", "EBELN", "EBELP"), "EKPO", ("MANDT", "EBELN", "EBELP"))] == "SAP pack"     # history -> order item
-
-
-def test_the_z_table_results_are_what_the_fixture_says(facts):
-    """Item 2 of n202, measured: the Z tables get no key from the name rules (K3); a Z table that carries the standard
-    key fields is linked by R3 to every table keyed by them, and the rows decide which link holds; R5 and
-    suggest_relationships find nothing, because every SAP key starts with MANDT and both look only at single-column
-    keys; the custom-named ZZ_KUNDE_NR is found by nothing."""
-    sd, mm = facts["sap_sd"], facts["sap_mm"]
-    assert sd["z"]["keys"] == {"ZSD_KAM_ASSIGN": None, "ZSD_ORDER_EXT": None} and mm["z"]["keys"] == {"ZMM_PO_CONF": None}
-    z_sd = [(x["source"], x["target"], x["rule"], x["orphans"]) for x in sd["z"]["links"]]
-    assert z_sd == [("ZSD_ORDER_EXT", "VBAK", "R3", 1), ("ZSD_ORDER_EXT", "LIKP", "R3", 301), ("ZSD_ORDER_EXT", "VBRK", "R3", 301)]
-    z_mm = [(x["source"], x["source_cols"], x["target"], x["rule"], x["orphans"]) for x in mm["z"]["links"]]
-    assert z_mm == [("ZMM_PO_CONF", ["MANDT", "EBELN"], "EKKO", "R3", 0), ("ZMM_PO_CONF", ["MANDT", "EBELN", "EBELP"], "EKPO", "R3", 0)]
-    assert sd["r5"] == mm["r5"] == [] and sd["r5_proposed"] == mm["r5_proposed"] == []
-    assert sd["not_found"] == FIX["sap_sd"]["engine"]["not_found"] == [
-        {"source": "ZSD_KAM_ASSIGN", "column": "ZZ_KUNDE_NR", "points_at": "KNA1.KUNNR", "by_name": False, "by_rows": False}]
-    assert sd["check"]["suggestions"] == ["ZSD_KAM_ASSIGN has no key; ZZ_KUNDE_NR is unique in the data",
-                                          "ZSD_ORDER_EXT has no key; VBELN is unique in the data"]
-    for name in s.SAMPLES:
-        for k in ("keys", "keyless", "summary", "orphans", "amount_levels", "r5", "r5_proposed", "pack_tables", "check"):
-            assert facts[name][k] == FIX[name]["engine"][k], (name, k)
-
-
-def test_validate_counts_the_planted_orphans(sample):
-    name, src = sample
-    v = evidence.validate(plan(src.schema), src.execute)
-    assert v["summary"] == FIX[name]["engine"]["summary"]
-    got = [{"source": x["source"], "columns": x["columns"], "target": x["target"], "orphans": x["orphans"]} for x in v["relationships"] if x["orphans"]]
-    assert got == FIX[name]["engine"]["orphans"]
-
-
-def test_the_doubled_total_is_flagged_and_the_fixed_view_is_not(facts):
-    sd = facts["sap_sd"]
-    assert ["VBAK", "VBAP"] in sd["amount_levels"] and ["EKPO", "EKBE"] in facts["sap_mm"]["amount_levels"]
-    assert sd["doubled"] == FIX["sap_sd"]["engine"]["doubled"]
-    assert sd["doubled"]["wrong"] > 3 * sd["doubled"]["right"]
-    g = sql_sums.check(plan(s.schema("sap_sd")), s.gold_views("sap_sd"))
-    assert [f["view"] for f in g["flagged"]] == ["sap_sd.gold_revenue_by_customer_wrong"] and g["flagged"][0]["amount"] == "VBAK.NETWR"
-    assert g["read_not_flagged"] == ["sap_sd.gold_revenue_by_customer"] and not g["could_not_be_read"]
-    src = s.source("sap_sd")                              # the two views run on the rows: the wrong one adds up too much
-    try:
-        sums = {}
-        for n, sql in s.GOLD_VIEWS.items():
-            body = sql.format(schema="sap_sd").split(" AS\n", 1)[1]
-            sums[n] = round(sum(r["order_value"] for r in src.execute(body)), 2)
-    finally:
-        src.close()
-    assert sums == {"gold_revenue_by_customer_wrong": sd["doubled"]["wrong"], "gold_revenue_by_customer": sd["doubled"]["right"]}
-
-
-def test_check_shows_exactly_the_fixture(facts):
-    for name in s.SAMPLES:
-        r = bc.analyze(name)
-        assert r["verdict"]["headline"]["title"] == FIX[name]["engine"]["check"]["headline"] == "Enough to start"
-        assert sorted([f["severity"], f["check"], f["title"]] for f in r["findings"]) == FIX[name]["engine"]["check"]["findings"]
-        assert s.LABEL in r["source"]["label"] and r["evidence_report"]["name"] == f"{name}_evidence_report.md"
 
 
 # ------------------------------------------------------------------ the seed ----------------------------------------
@@ -257,60 +172,12 @@ def test_the_seed_writes_the_sap_samples_only_when_asked():
 
 # ------------------------------------------------------------------ the docs ----------------------------------------
 
-def test_the_doc_lists_every_table_with_its_rows_and_its_pack_source():
-    for name in s.SAMPLES:
-        for t, v in s.rows(name).items():
-            assert re.search(rf"\| `{t}` \| {f'{len(v):,}'.replace(',', ' ')} \|", DOC), (name, t)
-    pack = sap_pack.load("sap")
-    for name in s.SAMPLES:
-        for t in s.STANDARD[name]:
-            src = pack["tables"][t]["sources"][0]
-            assert re.search(rf"\| `{t}` \|[^\n]*{re.escape(pack['sources'][src]['title'].split(':')[0])}", DOC), t
-    for z in s.Z_TABLES["sap_sd"] + s.Z_TABLES["sap_mm"]:
-        assert re.search(rf"\| `{z}` \|[^\n]*invented", DOC), z
-
 
 def _fmt(x: float) -> str:
     return f"{x:,.2f}".replace(",", " ")
-
-
-def test_the_numbers_in_the_doc_and_the_film_scripts_come_from_the_engine(facts):
-    d, late = facts["sap_sd"]["doubled"], facts["sap_mm"]["late"]
-    films = DOC.split("## Film scripts", 1)[1]
-    assert _fmt(d["wrong"]) in films and _fmt(d["right"]) in films and f"{d['wrong'] / d['right']:.2f}" in films
-    assert f"{late['late_items']} of {late['received_items']}" in films and f"{late['on_time_percent']}" in films
-    assert facts["sap_sd"]["summary"] in DOC and facts["sap_mm"]["summary"] in DOC
-    blocks = re.findall(r"```sql\n(.*?)```", DOC, re.S)
-    assert [b.strip() for b in blocks] == [s.GOLD_VIEWS["gold_revenue_by_customer_wrong"].format(schema="sap_sd"),
-                                           s.GOLD_VIEWS["gold_revenue_by_customer"].format(schema="sap_sd"),
-                                           s.KPI_SQL["late_goods_receipts"].format(schema="sap_mm")]
-    src = s.source("sap_mm")                              # the KPI block runs on the sample and gives the numbers above
-    try:
-        assert src.execute(blocks[2]) == [{"received_items": late["received_items"], "late_items": late["late_items"]}]
-    finally:
-        src.close()
 
 
 def _qa(text: str) -> str:
     m = re.search(r"Does Krusgraph work on customised SAP tables \(Z tables\)\?(.*?)(?=\n#|\n\*\*[A-Z]|\Z)", text, re.S)
     assert m, "the Z-table question is missing"
     return m.group(1)
-
-
-def test_the_qa_answer_matches_the_measured_z_table_results(facts):
-    """The public Q&A says what item 2 measured: keys and links that use the standard field names are found by a rule
-    (R3) and the rows confirm or reject them; the Z tables get no key by name (the user gives it); a custom-named
-    reference is not found and is added in the review; the pack covers standard tables only; synthetic, not a real
-    SAP system."""
-    docs = (ROOT / "fabric_backend/page_templates/DOCS.md").read_text(encoding="utf-8")
-    sd = facts["sap_sd"]
-    assert sd["z"]["links"][0]["rule"] == "R3" and sd["not_found"][0]["by_rows"] is False and sd["r5"] == []
-    for text in (_qa(docs), _qa(DOC)):
-        flat = " ".join(text.split())
-        # n224 (S1 section 4 #3): the site's answer starts "Partly" (a Z table gets no key from the pack)
-        first = flat.lstrip("*").strip()
-        assert first.startswith(("Yes", "Partly")) or flat.split(" ", 1)[1].startswith(("Yes", "Partly")), flat[:80]
-        for must in ("R3", "MANDT", "the rows", "no key", "review", "standard tables only", "synthetic", "not on a real SAP system"):
-            assert must in flat, must
-        assert "ZZ_KUNDE_NR" in flat or "custom" in flat
-        assert not re.search(r"\bR5\b[^.]*(finds|found|links)", flat), "R5 found nothing on the samples"

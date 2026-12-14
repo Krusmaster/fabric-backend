@@ -6,14 +6,14 @@
   version of one subscription. Say it in one sentence before you join the table to anything.
 - The key is the grain written as columns. If you cannot name the key, the grain is not known yet.
 - One table can hold several kinds of rows at the same grain. SAP's VBAK holds orders, quotations, contracts and
-  returns; a document type column tells them apart (`sap-order-to-cash.md`, table VBAK). Filter to the kind you mean
+  returns; a document type column tells them apart (the SAP pack, table VBAK). Filter to the kind you mean
   before you sum.
 - A table with versions (a Younium subscription version, a validity period in a master table) has one row per version.
   Pick the version valid on a date before you join, or every version counts (`younium.md`, trap
-  `subscription_versions`; `sap-finance.md`, trap `time_dependent`).
+  `subscription_versions`; the SAP pack, trap `time_dependent`).
 - A table can keep rows that are no longer live: a deletion flag, a deleted-rows marker the extract adds, a draft or
   cancelled status. They have a key like any other row and are counted and summed unless they are filtered out. Ask
-  which rows are live before the first count (`sap-procure-to-pay.md`, trap `deleted_items`; `salesforce.md`, trap
+  which rows are live before the first count (the SAP pack, trap `deleted_items`; `salesforce.md`, trap
   `sf_deleted_rows`; `dynamics365-dataverse.md`, trap `dv_soft_delete`).
 
 ## A key is a claim until it is counted
@@ -23,7 +23,7 @@
   vendor intends, not what a given landing kept: an extract can drop columns, duplicate rows or keep deleted rows.
 - An empty key value is not a key. A row without one cannot be joined safely and should be set aside and counted.
 - A key can be unique today and not tomorrow. An extract that appends changes keeps one row per change of a record;
-  a number range that restarts each year repeats numbers (`sap-procure-to-pay.md`, trap `fiscal_year_key`). Count the
+  a number range that restarts each year repeats numbers (the SAP pack, trap `fiscal_year_key`). Count the
   key on the whole table, not on a sample or on one period.
 - A key column that is text can differ only by trailing spaces or case. Two such values are two keys to one engine
   and one key to another. Count the key after trimming as well, and say which form is the key.
@@ -49,10 +49,10 @@
 ## Composite keys and the client column
 
 - Many ERP keys have several columns. In SAP, an accounting document number (BELNR) is unique only within company
-  code and fiscal year, so BKPF's key is MANDT + BUKRS + BELNR + GJAHR (`sap-finance.md`, table BKPF).
+  code and fiscal year, so BKPF's key is MANDT + BUKRS + BELNR + GJAHR (the SAP pack, table BKPF).
 - In SAP's client-specific tables the client column is the first key column: MANDT in most tables, CLIENT in the
-  business partner tables, RCLNT in the universal journal (`sap-finance.md`, trap `client_name`;
-  `sap-business-partner.md`, trap `bp_client`). Join on it like any other key column. A landing with one client still
+  business partner tables, RCLNT in the universal journal (the SAP pack, trap `client_name`;
+  the SAP pack, trap `bp_client`). Join on it like any other key column. A landing with one client still
   carries it; a landing with several needs it.
 - A join on part of a composite key matches several rows per reference and multiplies amounts.
 - A composite key with an empty part is not a key value. In SQL a `NULL` equals nothing, so an inner join drops a
@@ -73,7 +73,7 @@
 An identifier that appears in two systems is the same key only after the formats are compared:
 
 - **Leading zeros.** SAP stores numeric document, customer and material numbers as text, right-aligned with leading
-  zeros (`0000012345`). Another system may store `12345` (`sap-order-to-cash.md`, trap `leading_zeros`).
+  zeros (`0000012345`). Another system may store `12345` (the SAP pack, trap `leading_zeros`).
 - **Length and case.** Salesforce shows record ids as 15 case-sensitive characters in its user interface and returns
   18 case-safe characters through its API; the 15-character form is the 18-character id without its last three
   characters (`salesforce.md`, trap `sf_id_length`).

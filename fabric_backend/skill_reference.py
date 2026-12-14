@@ -72,12 +72,19 @@ def _own_modules(pack: str, merged: dict) -> list[str]:
     return [m["module"] for m in merged["modules"] if m["file"].startswith(f"packs/{pack}/")]
 
 
+def public_packs() -> list[str]:
+    """SAPX1: the packs in this repository's packs/ only. A pack a private extension adds (the SAP pack, part of the
+    hosted service; private_ext.py) is never written into the public plugin, even where it is installed."""
+    return [p for p in sap_pack.available() if sap_pack.pack_dir(p).parent == sap_pack.PACKS]
+
+
 def files() -> list[dict]:
     """Every generated system file: {file, pack, modules, system, covers}. FILES first, then one file per pack module
-    FILES does not name."""
-    out = [{"file": f, "pack": p, "modules": list(ms), "system": s, "covers": c} for f, p, ms, s, c in FILES]
+    FILES does not name. Only the packs in this repository (public_packs)."""
+    public = set(public_packs())
+    out = [{"file": f, "pack": p, "modules": list(ms), "system": s, "covers": c} for f, p, ms, s, c in FILES if p in public]
     named = {(e["pack"], m) for e in out for m in e["modules"]}
-    for pack in sap_pack.available():
+    for pack in sorted(public):
         merged = sap_pack.load(pack)
         for m in _own_modules(pack, merged):
             if (pack, m) not in named:
@@ -250,7 +257,7 @@ def system_file(entry: dict) -> str:
 
 def cross_part() -> str:
     lines = []
-    for pack in sap_pack.available():
+    for pack in public_packs():
         merged = sap_pack.load(pack)
         rels = [r for r in merged["relationships"] if _cross(pack, r)]
         if not rels:
@@ -282,7 +289,7 @@ def systems_part() -> str:
 
 def packs_part() -> str:
     lines = ["| Pack | Version | Status | Tables | Relationships | Traps | Sources opened |", "| --- | --- | --- | --- | --- | --- | --- |"]
-    for pack in sap_pack.available():
+    for pack in public_packs():
         merged = sap_pack.load(pack)
         own = set(_own_modules(pack, merged))
         man = pack_manifest.load(pack)

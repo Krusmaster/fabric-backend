@@ -24,7 +24,7 @@ A sum is too high for one of two reasons, and both come from joining before summ
 
 Some systems keep the same amount at two levels. SAP keeps a net value on the sales order header (VBAK.NETWR) and on
 each item (VBAP.NETWR); Salesforce keeps Opportunity.Amount as the total of the opportunity's line items
-(`sap-order-to-cash.md`, trap `amount_levels`; `salesforce.md`, trap `sf_rollup_amounts`). Summing both levels, or
+(the SAP pack, trap `amount_levels`; `salesforce.md`, trap `sf_rollup_amounts`). Summing both levels, or
 the header over the lines, counts the same money twice.
 
 ## How to see it
@@ -94,7 +94,7 @@ decide it, ask.
   product; summing it gives a number with no meaning. Sum a price only on its own table, and say what the sum is for.
 - A price can change. If the price table has a validity period or the price is a list price, the amount worked out
   from it is "at list price" or "at the price valid on the date", not what was invoiced. Say which.
-- A rate and a value are different columns in some systems (`sap-finance.md`, trap `rate_vs_value`). Sum values.
+- A rate and a value are different columns in some systems (the SAP pack, trap `rate_vs_value`). Sum values.
 
 ## Balances and stock
 
@@ -111,9 +111,9 @@ say which.
 ## Signs and ledgers
 
 - Some systems store amounts unsigned with a debit or credit flag (SAP's BSEG with SHKZG), others signed (SAP's
-  ACDOCA). Apply the flag before summing (`sap-finance.md`, trap `signs`).
+  ACDOCA). Apply the flag before summing (the SAP pack, trap `signs`).
 - SAP's universal journal (ACDOCA) holds a row per ledger. Filter to one ledger before summing, or each posting counts
-  once per ledger (`sap-finance.md`, trap `ledger`).
+  once per ledger (the SAP pack, trap `ledger`).
 - Returns, credit memos and reversals can be rows of their own with positive amounts and a type that says they
   subtract. Check how the source marks them before adding everything up.
 

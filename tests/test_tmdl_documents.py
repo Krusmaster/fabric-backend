@@ -59,39 +59,6 @@ def test_every_generated_tmdl_document_starts_with_an_object(kind):
     assert "extract the whole zip first" in out["parts"]["README.generated.md"]
 
 
-def test_relationships_tmdl_is_left_out_when_nothing_is_expressible_and_the_readme_says_why():
-    sap = _draft("sap")
-    s = sap["summary"]
-    assert "definition/relationships.tmdl" not in sap["parts"]
-    assert s["relationships_active"] == 0 and s["relationships_inactive"] == 0 and s["relationships_not_expressible"] == 24
-    assert len(s["not_expressible"]) == 24 and {len(x["columns"]) > 1 for x in s["not_expressible"]} == {True}
-    first = s["not_expressible"][0]
-    assert first == {"source": "sap_vbap", "columns": ["MANDT", "VBELN"], "target": "sap_vbak", "target_columns": ["MANDT", "VBELN"],
-                     "rule": "SAP pack", "why": first["why"]}
-    assert "one column per side" in first["why"] and "Direct Lake allows no calculated column" in first["why"]
-    assert "MANDT + '|' + VBELN" in first["why"] and "create_gold_views" in first["why"] and "lakehouse" in first["why"]
-    readme = sap["parts"]["README.generated.md"]
-    assert "no `definition/relationships.tmdl`" in readme and "InvalidLineType" in readme and "24 relationship(s)" in readme
-    assert "`sap_vbap.MANDT+VBELN -> sap_vbak.MANDT+VBELN` (SAP pack) is not in the model" in readme
-    assert "or a calculated column" not in readme                            # the old advice: not allowed in Direct Lake
-    assert "relationships.tmdl`\n" not in readme.split("## Files", 1)[1]
-    # n226: by default the draft reads the silver layer, where the silver step writes the combined key columns, and all
-    # 24 links are relationships there (an intended change: before n226 this default was the answer above)
-    carried = _draft("sap", combined=None)
-    cs = carried["summary"]
-    assert cs["relationships_not_expressible"] == 0 and cs["relationships_active"] + cs["relationships_inactive"] == 24
-    assert carried["parts"]["definition/relationships.tmdl"].startswith("relationship ") and cs["reads"]["layer"] == "silver"
-    for path, text in carried["parts"].items():
-        if path.endswith(".tmdl"):
-            check_document(path, text)
-    # the two examples with single-column keys keep the file, with objects in it
-    for kind in ("sample", "crm"):
-        out = _draft(kind)
-        rels = out["parts"]["definition/relationships.tmdl"]
-        assert rels.startswith("relationship ") and out["summary"]["not_expressible"] == []
-        assert "| From | To | Rule | Active |" in out["parts"]["README.generated.md"]
-
-
 def test_the_rule_and_the_reason_for_a_single_column_that_points_at_a_composite_key():
     assert semantic_model.has_object("relationship r\n\tfromColumn: a.b\n\ttoColumn: c.d\n")
     assert semantic_model.has_object("/// the date table\ntable Calendar\n\tdataCategory: Time\n")

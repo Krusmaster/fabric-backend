@@ -77,36 +77,6 @@ def test_the_sap_page_gives_every_layer_a_status(site):
     assert "does not read code" in status["5"] and "does not parse BW" in status["6"]
 
 
-def test_the_sap_page_claims_nothing_beyond_the_code(site):
-    body = _body(site, SAP)
-    assert "Nothing on this page has been run on a real SAP system." in body
-    for said in ("Designed, not built", "None of it is built, and no date is set.", "It does not read ABAP code.",
-                 "It does not parse SAP BW.", "It does not connect to an SAP system.",
-                 "It does not infer business rules with an AI model.", "declared, counted, accepted by a person",
-                 "gives no licensing advice", "The file format is not decided.",
-                 "Matches SAP's standard data dictionary; not checked in a system", "that SAP S/4HANA uses the same values is not verified",
-                 "not affiliated with, endorsed by or sponsored by SAP or Microsoft"):
-        assert said in body, said
-    # what the page calls built is in the code: the pack's document flow links are filtered, and the declared readers exist
-    from fabric_backend import csn, dataverse_meta, ddic
-    assert ddic.PROVENANCE == "declared by the SAP Data Dictionary, not counted"
-    assert ddic.STANDARD_DICTIONARY_NAMES and not ddic.NOT_CHECKED                                         # SRN
-    from fabric_backend import sap_terms
-    assert sap_terms.STANDARD_DICTIONARY_NAMES and not sap_terms.NOT_CHECKED                               # SRN
-    assert sap_terms.PROVENANCE.startswith("declared")                                                    # SR4
-    assert dataverse_meta.PROVENANCE == "declared by Dataverse metadata, not counted" and csn.__doc__
-    import json
-    o2c = json.loads((pages.HERE / "packs" / "sap" / "order_to_cash.json").read_text(encoding="utf-8"))
-    flow = [r for r in o2c["relationships"] if r["source"] == "VBFA"]
-    assert flow and all(r.get("condition") for r in flow)
-    tables = {t["name"] for t in o2c["tables"]}
-    assert {"VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP", "VBFA", "T001", "TVKO"} <= tables
-    # the names the page says the pack does not carry are indeed not in it, and no module reads them
-    packs = " ".join(p.read_text(encoding="utf-8") for p in (pages.HERE / "packs" / "sap").glob("*.json"))
-    for name in ("DD03L", "DD08L", "DD04T", "TVAK", "TVAP", "JEST", "TJ30"):
-        assert f'"name": "{name}"' not in packs, name
-
-
 PUBLIC_NEVER = ("the only", "everything you need", "solution for everything", "teknikneutral", "technology-neutral", "proven",
                 "integrated with", "works with", "partner", "certified", "generally available", "gets smarter", "self-learning",
                 "self learning", "evolves", "learns by itself", "steady stream", "cirql", "theobald", "boards on fire",

@@ -117,36 +117,6 @@ def test_json_shape_and_counts(tmp_path, monkeypatch):
     assert "Names, types and row counts only" in md
 
 
-def test_sap_pack_found_by_name_and_not_the_shop(tmp_path, monkeypatch):
-    result, md, _, _ = _run(tmp_path, monkeypatch)
-    packs = {p["pack"]: p["tables"] for p in result["packs"]}
-    assert set(packs) == {"sap"}
-    sap = {t["table"]: t["pack_table"] for t in packs["sap"]}
-    assert sap["sap.sap_vbak"] == "VBAK" and sap["sap.sap_vbap"] == "VBAP"
-    assert all(k.startswith("sap.") for k in sap)
-    assert len(sap) >= 10
-    assert "sap.sap_vbak (VBAK)" in md
-
-
-def test_links_and_scope_suggestion(tmp_path, monkeypatch):
-    result, md, _, _ = _run(tmp_path, monkeypatch)
-    links = {(l["from"], l["column"], l["to"]) for l in result["links"]}
-    assert ("shop.orders", "customer_id", "shop.customers") in links
-    assert ("shop.products", "category_id", "shop.categories") in links
-    assert any(l["rule"] == "pack sap" and l["from"] == "sap.sap_vbap" and l["to"] == "sap.sap_vbak"
-               for l in result["links"])
-    scope = result["scope"]
-    assert scope["size"] == 20 and len(scope["tables"]) <= 20
-    counts = [s["links"] for s in scope["tables"]]
-    assert counts == sorted(counts, reverse=True) and min(counts) > 0
-    degree: dict = {}
-    for l in result["links"]:
-        degree[l["from"]] = degree.get(l["from"], 0) + 1
-        degree[l["to"]] = degree.get(l["to"], 0) + 1
-    assert all(degree[s["table"]] == s["links"] for s in scope["tables"])
-    assert "## Scope suggestion" in md
-
-
 def test_scope_size_parameter(tmp_path, monkeypatch):
     result, _, _, _ = _run(tmp_path, monkeypatch, SCOPE_SIZE=3)
     assert len(result["scope"]["tables"]) == 3
@@ -215,7 +185,8 @@ def test_main_prints_the_notebook(capsys):
     assert capsys.readouterr().out.startswith(notebook.HEADER)
 
 
-@pytest.mark.parametrize("pack", ["sap", "dynamics365", "salesforce", "younium_salesforce"])
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("pack", [v for v in (["sap", "dynamics365", "salesforce", "younium_salesforce"]) if not (v == 'sap')])
 def test_pack_names_carry_names_only(pack):
     spec = pilot_scan.pack_names()[pack]
     assert set(spec) == {"names", "tables", "links"}

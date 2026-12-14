@@ -42,44 +42,6 @@ def test_the_small_demo_is_unchanged_and_the_full_one_adds_to_it():
     assert {n: full[n] for n in small} == small and list(full)[17:] == list(sap_demo.FULL_TABLES)
 
 
-def test_only_table_and_column_names_the_pack_contains():
-    words = set(re.findall(r"\b[A-Z][A-Z0-9_]+\b", _pack_text()))
-    for name in sap_demo.FULL_TABLES:
-        assert name in PACK["tables"], name
-        cols, kinds, rows = sap_demo.tables(full=True)[name]
-        assert set(cols) <= words, (name, set(cols) - words)
-        assert all(len(r) == len(cols) for r in rows) and len(kinds) == len(cols)
-
-
-def test_every_table_is_recognised_with_a_unique_key(run):
-    schema, p, validation, _ = run
-    assert len(p.pack["tables"]) == len(schema) == 45
-    assert all(k["verdict"].startswith("unique") for k in validation["keys"])
-    assert p.pack["variant_hint"].startswith("s4hana")            # ACDOCA and PRCD_ELEMENTS, no ECC twin next to them
-
-
-def test_only_the_planted_problems_need_review(run):
-    report = run[3]
-    by = lambda what: {(x["source"], x["target"]) for x in report["relationships"] if x["proposal"] == what}
-    assert by("review") == set(sap_demo.EXPECTED_FULL["review"])
-    assert by("no evidence") == set(sap_demo.EXPECTED_FULL["no_evidence"])
-    assert set(sap_demo.EXPECTED_FULL["verified_at_least"]) <= by("verified")
-
-
-def test_header_amounts_repeated_per_line_are_found(run):
-    found = {(_pack(f["header"]), _pack(f["line"])): f for f in run[2]["amount_levels"]["findings"]}
-    for header, line, column in sap_demo.EXPECTED_FULL["header_amounts"]:
-        assert column in found[(header, line)]["amount_columns"], (header, line)
-    assert found[("RBKP", "RSEG")]["rows_per_header"]["max_lines"] == 2
-    assert found[("EKPO", "EKBE")]["rows_per_header"]["max_lines"] == 2         # goods receipt and invoice per item
-
-
-def test_validity_periods_pick_one_row(run):
-    rel = {(_pack(r["source"]), _pack(r["target"])): r for r in run[2]["relationships"]}
-    csks = rel[("ACDOCA", "CSKS")]
-    assert (csks["rows_with_value"], csks["orphans"], csks["several"]) == (2, 0, 0)   # two periods, one valid on BUDAT
-
-
 def test_the_other_traps_are_in_the_rows():
     t = {n: [dict(zip(c, r)) for r in rows] for n, (c, _k, rows) in sap_demo.tables(full=True).items()}
     assert {r["RLDNR"] for r in t["ACDOCA"]} == {"0L", "2L"} and sum(r["WSL"] for r in t["ACDOCA"] if r["RLDNR"] == "0L") == 0
@@ -91,34 +53,6 @@ def test_the_other_traps_are_in_the_rows():
     order = [r for r in t["PRCD_ELEMENTS"] if r["KNUMV"] == "0000000501"]
     assert sum(r["KWERT"] for r in order) == 837 and sum(r["KWERT"] for r in order if r["KSCHL"] == "PR00") == 600
     assert {r["MANDT"] for r in t["EKKO"]} == {"100", "200"} and {r["MANDT"] for r in t["LFM1"]} == {"100"}
-
-
-def test_personal_columns_are_flagged(run):
-    flagged = {(_pack(t), c) for t, c in privacy.personal_columns(run[0])}
-    assert set(sap_demo.EXPECTED_FULL["masked"]) <= flagged
-
-
-def test_the_engine_proposes_five_data_products(run):
-    schema, p, validation, _ = run
-    out = domains.draft(p, "sap", "sap demo", validation=validation)
-    names = {d["name"]: {_pack(t) for t in d["tables"]} for d in out["domains"]}
-    assert tuple(names) == sap_demo.EXPECTED_FULL["products"] and not out["unassigned"]
-    assert {"EKKO", "EKPO", "RBKP", "RSEG", "LFA1"} <= names["procure-to-pay"]
-    assert {"VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP"} <= names["order-to-cash"]
-    assert {"ACDOCA", "BKPF", "SKA1", "SKB1", "CSKS", "CEPC"} <= names["finance"]
-    assert {"ADRC", "BUT000", "CVI_CUST_LINK"} <= names["customer master"]
-    assert names["pricing"] == {"KONH", "KONP", "PRCD_ELEMENTS", "T685"}
-    reasons = {d["name"]: d["name_reason"] for d in out["domains"]}
-    assert reasons["procure-to-pay"].startswith("SAP procure-to-pay (purchasing and supplier invoices together)")
-    assert reasons["finance"].startswith("SAP finance (accounting and general ledger together)")
-    for c in out["contracts"].values():
-        __import__("yaml").safe_load(c)
-
-
-def test_sources_page_shows_the_full_demo():
-    s = next(x for x in sources_page.summary() if x["key"] == "sap")
-    assert s["demo_tables"] == 45 and [p["name"] for p in s["products"]] == list(sap_demo.EXPECTED_FULL["products"])
-    assert all(p["question"] for p in s["products"])
 
 
 def test_a_run_on_the_full_demo_cannot_be_recorded_as_verified(run):

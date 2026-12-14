@@ -223,36 +223,6 @@ def test_the_editor_s_row_check_carries_its_counts_into_silver():
 
 # ------------------------------------------------------------------ the SAP demo and the SAP full demo -------------------
 
-def test_the_sap_models_read_gold_grouped_by_data_product(sap):
-    p, g, d = sap
-    s = d["summary"]
-    assert s["reads"]["layer"] == "gold"
-    assert [x["name"] for x in s["data_products"]] == [x["name"] for x in domains.data_products(p)["domains"]]
-    assert s["relationships_active"] > 5 and s["relationships_not_expressible"] == 0
-    assert g["dimension_views"]                                  # composite keys relate on silver's combined key column
-    assert any(b.endswith("MANDT_KUNNR_key") for _, b in _rels(d["parts"]))
-
-
-def test_the_sap_models_have_interfaces_and_no_fact_to_fact_relationship(sap):
-    _, _, d = sap
-    s = d["summary"]
-    assert s["interfaces"]
-    rel = d["parts"]["definition/relationships.tmdl"]
-    assert rel.count("annotation Krusgraph_Interface = ") == len(s["interfaces"])
-    roles = s["roles"]
-    for a, b in _rels(d["parts"]):
-        assert not (roles.get(a.split(".")[0]) == "fact" and roles.get(b.split(".")[0]) == "fact"), (a, b)
-
-
-def test_the_sap_header_totals_stay_protected(sap):
-    _, g, d = sap
-    left = {(x["view"], x["table"], x["column"]) for x in d["summary"]["header_amounts_left_out"]}
-    assert ("gold.sap_vbap", "sap_vbak", "NETWR") in left
-    vbap = d["parts"]["definition/tables/sap_vbap.tmdl"]
-    assert "sap_vbak_NETWR" not in vbap
-    for m in d["summary"]["measures"]:
-        assert "sap_vbak_NETWR" not in m["expression"]
-
 
 # ------------------------------------------------------------------ the golden TMDL ---------------------------------------
 

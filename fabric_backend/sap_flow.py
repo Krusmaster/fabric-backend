@@ -72,8 +72,8 @@ def _pack_lists() -> dict[str, tuple[str, ...]]:
     from . import sap_pack
     roles = {r.get("role"): r for r in sap_pack.load("sap")["relationships"] if r["source"] == "VBFA" and r.get("role")}
 
-    def values(role):
-        return tuple(roles[role]["where"][0]["in"])
+    def values(role):                     # SAPX1: () without the SAP pack (private_ext.py): nothing is counted then
+        return tuple(roles[role]["where"][0]["in"]) if role in roles else ()
     return {"sales": values("preceding_order_item"), "delivery": values("subsequent_delivery_item"),
             "billing": values("subsequent_billing_item")}
 
@@ -286,6 +286,10 @@ def check(plan, rows, as_of: str | None = None, categories_: dict | None = None,
     cats = categories(categories_)
     report = {"rule": RULE, "version": RULE_VERSION, "status": STATUS, "categories": {k: list(v) for k, v in cats.items()},
               "name_levels": _names.report(STANDARD_DICTIONARY_NAMES, NOT_CHECKED), "staircase": [], "not_counted": []}
+    from . import private_ext
+    if not private_ext.sap_installed():          # SAPX1: the tables are read by the SAP pack's names
+        report["not_counted"].append({"rule": "F1-F8", "why": "not counted: " + private_ext.NOT_INSTALLED})
+        return report
     miss = t.missing("VBAP", *NEEDED["VBAP"]) + t.missing("VBFA", *NEEDED["VBFA"])
     if miss:
         report["not_counted"].append({"rule": "F1-F8", "why": "not counted: " + ", ".join(miss) + " has not landed"})

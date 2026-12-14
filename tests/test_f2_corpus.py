@@ -48,47 +48,6 @@ def _six(s: dict) -> tuple:
     return (s["keys_right"], s["keys_wrong"], s["keys_missed"], s["keys_extra"], s["links_found"], s["links_wrong"])
 
 
-@pytest.mark.parametrize("name", corpus.ORDER)
-def test_the_scores_are_the_published_ones(results, name):
-    r = results[name]
-    assert (r["after"]["keys_true"], r["after"]["links_true"]) == SCORES[name]["true"]
-    for way in ("names", "before", "after"):
-        assert _six(r[way]) == SCORES[name][way], (name, way, r[way])
-
-
-@pytest.mark.parametrize("name", corpus.ORDER)
-def test_the_plan_and_the_row_results_are_the_expected_ones(results, name):
-    exp = corpus.expected(name)
-    got = json.loads(json.dumps(results[name], ensure_ascii=False))
-    assert got["plan"] == exp["plan"]                              # every key and link with its rule, and what was proposed
-    assert got["row_results"] == exp["row_results"]                # evidence.validate's verdicts, word for word
-    assert got == exp
-
-
-def test_no_corpus_gets_worse_with_the_profile(results):
-    """Fewer right keys or fewer found links than before would be a regression; every new wrong one is named below."""
-    for n, r in results.items():
-        assert r["after"]["keys_right"] >= r["before"]["keys_right"], n
-        assert r["after"]["links_found"] >= r["before"]["links_found"], n
-        assert r["after"]["keys_extra"] == 0, n                     # no key on a table that has none (the shop's audit_log)
-    # wrong links the profile adds where it finds links at all (before: none found, none wrong), each named:
-    new_wrong = {n: sorted(set(r["after"]["links_wrong_list"]) - set(r["before"]["links_wrong_list"])) for n, r in results.items()}
-    bc = lambda t: f"{corpus.BC}{t}{corpus.BC_APP}"
-    assert {n: v for n, v in new_wrong.items() if v} == {
-        # an identity key of the same name in a smaller table reads as a subtype: the known limit of R6's own-key case
-        "adventureworks": ["TransactionHistoryArchive.transactionid -> TransactionHistory"],
-        # the two links by name (R3) the unrenamed sample has too, once the pack knows the tables
-        "sap_renamed": ["order_extension.mandt+vbeln -> billing_header", "order_extension.mandt+vbeln -> delivery_header"],
-        # PK2: bc_like's "Cust_ Ledger Entry.document no_ -> Sales Header" (the rows fit, the source declares no such link)
-        # is no longer proposed: the dynamics365 pack reads the tables before the rows are asked
-    }
-    assert bc("Sales Header").startswith("Example AB$")
-    # the keys that are wrong after and were not wrong before, each a key the rows do count unique but the source declares wider
-    aw = results["adventureworks"]
-    assert sorted(set(aw["after"]["keys_wrong_list"]) - set(aw["before"]["keys_wrong_list"])) == [
-        "BusinessEntityContact", "EmployeeDepartmentHistory"]
-
-
 def test_adventureworks_names_only_is_the_inference_benchmark():
     """The same 47 of 71 keys and 62 of 90 links as tests/test_inference_quality.py, which this corpus does not replace."""
     import test_inference_quality as q
@@ -122,13 +81,3 @@ def test_the_rows_are_the_same_on_every_run():
     a, b = corpus.adventureworks(), corpus.adventureworks()
     assert a[1] == b[1] and sum(len(r) for r in a[1].values()) == 14890
     assert corpus.nordic_erp()[1] == corpus.nordic_erp()[1] and corpus.bc_like()[1] == corpus.bc_like()[1]
-
-
-def test_the_planted_cases_are_in_the_rows(results):
-    n = results["nordic_erp"]
-    assert any("fh.kundnr -> kus [R6]" in x and "158 of 158 rows with a value match after stripping leading zeros (0 as written)" in x
-               for x in n["plan"]["proposed"])
-    assert not any(x.startswith("fh.kundnr") for x in n["plan"]["links"])           # proposed with the counts, never applied
-    assert any(x.startswith("orp.ordernr -> oh [R6]: 3 of 491 value(s)") for x in n["plan"]["proposed"])
-    s = results["sap_sd"]["row_results"]["links"]
-    assert s["VBAP.MANDT+VBELN -> VBAK"].startswith("3 of 844 rows (0.4%) point at nothing | re-count: 841 of 844 rows with a value match as written")

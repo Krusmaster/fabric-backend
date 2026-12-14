@@ -34,15 +34,6 @@ def shop():
     return p, evidence.validate(p, src.execute, 200), src
 
 
-def test_sap_demo_proposes_company_code_and_sales_org_first(sap):
-    p, _ = sap
-    cols = [c["column"] for c in sr.candidates(p)]
-    assert cols[:2] == ["BUKRS", "VKORG"]
-    bukrs = sr.candidates(p)[0]
-    assert set(bukrs["tables"]) == {"sap_t001", "sap_tvko", "sap_vbrk"}
-    assert bukrs["rule"] == "S1" and "company code" in bukrs["reason"] and "T001" in bukrs["reason"]
-
-
 def test_shop_proposes_none_and_says_why(shop):
     p, v, _ = shop
     assert sr.candidates(p) == []
@@ -94,12 +85,6 @@ def test_tmdl_parses_with_the_compare_reader(sap):
     # every line of a role is a tab-indented property of the role, or a comment
     for line in role.splitlines():
         assert not line or line.startswith(("///", "role ", "\t"))
-
-
-def test_client_role_maps_adrc_client_under_mandt(sap):
-    p, v = sap
-    role = sr.draft(p, "MANDT", v)["parts"]["definition/roles/Rows by client (MANDT).tmdl"]
-    assert "'sap_adrc'[CLIENT] IN" in role and "[filter_column] = \"MANDT\"" in role
 
 
 def test_ols_hides_every_flagged_column(sap, shop):

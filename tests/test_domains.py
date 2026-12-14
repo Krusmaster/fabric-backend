@@ -39,17 +39,6 @@ def test_shop_contract_is_odcs_with_uniqueness_relationships_and_orphan_rules():
     assert "value: <agree>" in out["contracts"]["customers"] and "slaProperties:\n" not in out["contracts"]["customers"].replace("# slaProperties:\n", "")
 
 
-def test_sap_demo_proposes_order_to_cash_and_customer_master():
-    out = domains.draft(plan(_src("sap").schema), "sap")
-    names = _by_name(out)
-    assert set(names) == {"order-to-cash", "customer master"}
-    assert {"sap_vbak", "sap_vbap", "sap_likp", "sap_lips", "sap_vbrk", "sap_vbrp"} <= set(names["order-to-cash"])
-    assert {"sap_kna1", "sap_adrc"} <= set(names["customer master"])
-    assert any(i["source"] == "sap_vbak" and i["target"] == "sap_kna1" for i in out["interfaces"])
-    for c in out["contracts"].values():
-        yaml.safe_load(c)
-
-
 def test_salesforce_and_erp_stay_two_domains_and_validation_lands_in_the_contracts():
     src = _src("crm")
     p = plan(src.schema)

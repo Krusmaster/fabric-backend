@@ -87,35 +87,6 @@ def create_all(c, v) -> list[dict]:
 
 # ------------------------------------------------------------------ Decide ---------------------------------------------
 
-def test_a_decision_is_the_start_cards_own_tap_recorded_in_the_flow_state(app):
-    c, _, token, auth = app
-    open_ = s.step(c, {**CH, "step": "decide"}).json()
-    assert open_["stage"] == "decide" and open_["open"] == 1
-    card = open_["decisions"][0]
-    assert card["item"] == ITEM and card["state"] == "open" and "decided" not in card
-    assert card["rule"] == "SAP pack" and "SAP pack" in card["rule_words"]
-    assert [o["label"] for o in card["options"]] == ["Accept with quarantine", "Reject", "Skip for now"]
-    assert card["options"][0]["words"] == "Keeps the link: 5 of 6 rows join; 1 goes to quarantine with the reason."
-    assert open_["buttons"][0]["arguments"]["step"] == "dry_run" and open_["buttons"][0]["primary"] is False
-
-    after = s.step(c, {**CH, "step": "decide", "decide": {"item": ITEM, "review": "accepted"}}).json()
-    card = after["decisions"][0]
-    assert card["state"] == "accepted" and card["decided"] == "Decided by you: Accepted"
-    assert card["rule"] == "SAP pack"                                           # the rule that proposed it stays on the card
-    assert next(o for o in card["options"] if o["review"] == "accepted").get("selected") is True
-    assert after["buttons"][0]["primary"] is True
-    kept = flow_state.state(WHO, "demo", "demo_lh", "dbo")
-    assert kept["decisions"] == [{"item": ITEM, "review": "accepted", "reason": "decided on the start card"}]
-    assert kept["confirmed"] == [LINK]
-
-    # exactly what the start tool records when its own card's button is tapped
-    flow_state.clear()
-    with server.workload_tokens(guided_app.SessionTokens(auth._obo, token, s.TID, WHO)):
-        out = json.loads(server.start(**CH, step="decide"))
-        args = guided_build.decide_action(out, ITEM, "accepted")
-        server.start(**args)
-    assert flow_state.state(WHO, "demo", "demo_lh", "dbo") == {**kept, "seq": flow_state.state(WHO, "demo", "demo_lh", "dbo")["seq"]}
-
 
 def test_a_decision_not_offered_is_not_recorded_and_a_bad_one_is_refused(app):
     c = app[0]
@@ -133,35 +104,6 @@ def test_the_check_leads_to_decide(app):
 
 
 # ------------------------------------------------------------------ the dry run ----------------------------------------
-
-def test_the_dry_run_is_the_workloads_build_for_the_same_inputs_and_writes_nothing(app, monkeypatch):
-    c, fabric, token, auth = app
-    s.step(c, {**CH, "step": "decide", "decide": {"item": ITEM, "review": "rejected"}})
-    seen = []
-    real = workload_api.run_build_many
-    monkeypatch.setattr(workload_api, "run_build_many", lambda req: seen.append(req) or real(req))
-    v = dry(c)
-    assert fabric.writes == []
-    assert v["target"]["line"] == "build › build_lh" and v["target"]["cross"] is True
-    assert [x["name"] for x in v["items"]] == NAMES and [x["badge"] for x in v["items"]] == ["New"] * 6
-    assert [x["name"] for x in v["creates"]] == NAMES
-    assert all(x["definition"] for x in v["items"])
-    assert "definition/model.tmdl" in next(x for x in v["items"] if x["kind"] == "semantic_model")["definition"]
-    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
-    assert v["left_out"] == ["sap_vbap.MANDT+VBELN → sap_vbak"]                   # the rejection reaches the build
-
-    # the same request to the workload's build gives the same cards: the page's dry run is that build, nothing else
-    req = seen[0]
-    assert req["dry_run"] is True and req["target"]["workspace"] == s2.BUILD_WS and req["target"]["lakehouse"] == "build_lh"
-    assert [o["kind"] for o in req["outputs"]] == [k for k, _ in guided_build.OUTPUTS]
-    assert {i["id"]: i["review"] for i in req["review"]["items"]}[ITEM] == "rejected"
-    tokens = guided_app.SessionTokens(auth._obo, token, s.TID, WHO)
-    with server.workload_tokens(tokens):
-        again = real(req)
-    assert [guided_build.card(x) for x in again["outputs"]] == v["items"]
-    for x in again["outputs"]:
-        assert x["answer"].get("dry_run") is True and not x["answer"].get("error")
-    assert fabric.writes == []
 
 
 def test_the_data_agents_dry_run_is_the_tools_own(app):
@@ -199,15 +141,6 @@ def test_create_refuses_without_the_dry_runs_token_and_writes_nothing(app):
     assert build(c, {"action": "confirm", "token": v["token"], "names": NAMES[:5]}).json()["kind"] == "bad_request"
     assert build(c, {"action": "confirm", "token": v["token"], "names": NAMES + ["extra"]}).json()["kind"] == "bad_request"
     assert build(c, {"action": "create", "run": "made-up", "kind": "silver_notebook"}).json()["kind"] == "stale"
-    assert fabric.writes == []
-
-
-def test_a_decision_changed_after_the_dry_run_makes_its_token_stale(app):
-    c, fabric = app[0], app[1]
-    v = dry(c)
-    s.step(c, {**CH, "step": "decide", "decide": {"item": ITEM, "review": "rejected"}})
-    got = build(c, {"action": "confirm", "token": v["token"], "names": NAMES}).json()
-    assert got["kind"] == "stale" and guided_build.STALE == got["error"]
     assert fabric.writes == []
 
 

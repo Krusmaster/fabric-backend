@@ -109,76 +109,6 @@ def test_resolve_takes_the_call_then_the_pipeline_then_the_defaults():
 
 # ------------------------------------------------------------------ #54: the readers -----------------------------------
 
-@pytest.mark.parametrize("silver,gold", LAYERS)
-def test_the_semantic_model_reads_the_pipelines_silver_and_dry_run_and_create_agree(sap, monkeypatch, silver, gold):
-    sap(silver, gold)
-    sent = {}
-    monkeypatch.setattr(server, "_create_semantic_model", lambda body, ws, token_provider=None: sent.setdefault("body", body)
-                        and {"status": "Succeeded", "id": "m-1"})
-    two = ["VBAK", "VBAP"]                                                     # small enough for every part to be shown
-    dry = json.loads(server.create_semantic_model("demo", "demo_lh", "sap_model", schema="sap_sd", tables=two))
-    reads = dry["summary"]["reads"]
-    assert reads["schema"] == silver and reads["schema_from"] == "the pipeline sap_lt1_pipeline (its notebooks' parameters)"
-    assert f"\t\t\tschemaName: {silver}\n" in dry["parts"]["definition/tables/VBAK.tmdl"]
-    assert "schemaName: silver\n" not in dry["parts"]["definition/tables/VBAK.tmdl"] or silver == "silver"
-    assert f"{silver}.<table>" in reads["said"]
-    created = json.loads(server.create_semantic_model("demo", "demo_lh", "sap_model", schema="sap_sd", tables=two, dry_run=False))
-    assert created["result"]["status"] == "Succeeded"
-    import base64
-    tmdl = next(base64.b64decode(x["payload"]).decode() for x in sent["body"]["definition"]["parts"]
-                if x["path"] == "definition/tables/VBAK.tmdl")
-    assert tmdl == dry["parts"]["definition/tables/VBAK.tmdl"]                 # the Create sends what the dry run showed
-    draft = json.loads(server.semantic_model_draft("demo", "demo_lh", "sap_model", schema="sap_sd"))
-    assert draft["summary"]["reads"]["schema"] == silver
-
-
-def test_the_calls_own_silver_schema_wins_over_the_pipeline_and_none_is_read(sap):
-    _, w = sap("sap_silver", "sap_gold")
-    out = json.loads(server.semantic_model_draft("demo", "demo_lh", "m", schema="sap_sd", silver_schema="other_silver"))
-    assert out["summary"]["reads"]["schema"] == "other_silver" and out["summary"]["reads"]["schema_from"] == "the call's arguments"
-    assert w.reads == []                                                       # nothing read in Fabric for it
-
-
-def test_without_a_pipeline_the_model_reads_silver_and_says_the_default(sap):
-    sap("x", "y", with_pipeline=False)
-    out = json.loads(server.semantic_model_draft("demo", "demo_lh", "m", schema="sap_sd"))
-    assert out["summary"]["reads"]["schema"] == "silver" and out["summary"]["reads"]["schema_from"] == "the default"
-
-
-def test_two_pipelines_that_disagree_are_not_guessed_and_pipeline_names_the_one(sap, monkeypatch):
-    p, w = sap("sap_silver", "sap_gold")
-    other = Workspace(p, INFO, "silver", "gold", name="old_pipeline", silver_name="old_silver", gold_name="old_gold")
-    w.add_pipeline(other, "p-2", "old_pipeline")
-    out = json.loads(server.semantic_model_draft("demo", "demo_lh", "m", schema="sap_sd"))
-    assert out["summary"]["reads"]["schema"] == "silver" and "None is guessed" in out["summary"]["reads"]["note"]
-    named = json.loads(server.create_semantic_model("demo", "demo_lh", "m", schema="sap_sd", pipeline="sap_lt1_pipeline"))
-    assert named["summary"]["reads"]["schema"] == "sap_silver"
-
-
-def test_a_workspace_that_cannot_be_listed_gives_the_default_and_says_so(sap, monkeypatch):
-    sap("sap_silver", "sap_gold")
-
-    def refuse(ws, headers):
-        raise RuntimeError("no")
-    monkeypatch.setattr(server, "_workspace_items", refuse)
-    out = json.loads(server.semantic_model_draft("demo", "demo_lh", "m", schema="sap_sd"))
-    assert out["summary"]["reads"]["schema"] == "silver" and "could not be read (RuntimeError)" in out["summary"]["reads"]["note"]
-
-
-@pytest.mark.parametrize("silver,gold", LAYERS)
-def test_the_ontology_binds_to_the_pipelines_silver(sap, silver, gold):
-    sap(silver, gold)
-    out = json.loads(server.ontology_draft("demo", "demo_lh", "sap_onto", schema="sap_sd"))
-    assert out["summary"]["reads_schema"]["silver"] == silver and f"{silver}.<table>" in out["summary"]["reads"]
-    assert all(b["table"].startswith(f"{silver}.") for b in out["bindings"])
-    created = json.loads(server.create_ontology("demo", "demo_lh", "sap_onto", schema="sap_sd"))
-    assert created["summary"]["reads_schema"] == {"silver": silver, "from": "the pipeline sap_lt1_pipeline (its notebooks' parameters)"}
-    other = "silver" if silver != "silver" else "sap_silver"
-    assert created["parts"] == json.loads(server.create_ontology("demo", "demo_lh", "sap_onto", schema="sap_sd",
-                                                                 silver_schema=silver))["parts"]
-    assert created["parts"] != json.loads(server.create_ontology("demo", "demo_lh", "sap_onto", schema="sap_sd",
-                                                                 silver_schema=other))["parts"]
-
 
 @pytest.mark.parametrize("silver,gold", LAYERS)
 def test_the_data_agent_reads_the_pipelines_silver_or_gold(sap, silver, gold):
@@ -222,33 +152,6 @@ def test_a_notebook_changed_in_the_portal_still_differs(shop):
     out = json.loads(server.verify_build("demo", "demo_lh", {"pipeline": "sap_lt1_pipeline"}, schema="shop"))
     states = {x["item"]: x["state"] for x in out["lines"]}
     assert states["sap_lt1_gold"] == "differs" and states["sap_lt1_silver"] == states["sap_lt1_pipeline_check"] == "verified"
-
-
-def test_verify_build_compares_the_model_with_the_pipelines_silver(sap, monkeypatch):
-    p, w = sap("sap_silver", "sap_gold")
-    model = server._semantic_model.draft(p, {**INFO, "silver_schema": "sap_silver"}, "sap_model")["parts"]
-    w.items.append({"id": "m-1", "displayName": "sap_model", "type": "SemanticModel"})
-    w.notebooks.update({})
-    base = w.parts
-
-    def parts(ws, route, item_id, headers, fmt=None):
-        return model if route == "semanticModels" else base(ws, route, item_id, headers, fmt)
-    monkeypatch.setattr(server, "_item_definition_parts", parts)
-    monkeypatch.setattr(server, "_powerbi_refreshes", lambda ws, mid, ctx: [{"status": "Completed", "endTime": "2026-11-18T10:00:00Z"}])
-    monkeypatch.setattr(server, "_powerbi_dax", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("not here")))
-    monkeypatch.setattr(server, "_connected", lambda *a, **k: (p.schema, lambda sql: []))
-    out = json.loads(server.verify_build("demo", "demo_lh", {"semantic_model": "sap_model", "pipeline": "sap_lt1_pipeline"},
-                                         schema="sap_sd"))
-    line = next(x for x in out["lines"] if x["item"] == "sap_model")
-    assert "Definition as the dry run" in line["said"] and "27 combined key columns compared" in line["said"]
-    assert {x["item"]: x["state"] for x in out["lines"]}["sap_lt1_pipeline"] == "verified"
-    wrong = server._semantic_model.draft(p, {**INFO, "silver_schema": "silver"}, "sap_model")["parts"]   # LT1's model
-    model.clear(), model.update(wrong)
-    out = json.loads(server.verify_build("demo", "demo_lh", {"semantic_model": "sap_model", "pipeline": "sap_lt1_pipeline"},
-                                         schema="sap_sd"))
-    line = next(x for x in out["lines"] if x["item"] == "sap_model")
-    assert line["state"] == "differs" and "12 difference(s)" in line["said"]
-    assert any("silver.VBAK in Fabric" in json.dumps(d) and "sap_silver.VBAK" in json.dumps(d) for d in line["differences"])
 
 
 # ------------------------------------------------------------------ #55: next steps after a pipeline -------------------

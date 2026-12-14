@@ -76,15 +76,6 @@ def _rule_rel_id(rule_id: str) -> str:
     return f"rel:{head}>{target}"
 
 
-def test_every_sample_counts_something_and_shop_faults_finds_its_faults(full):
-    name, a = full
-    c = a["counts"]
-    assert c["keys"]["total"] and c["links"]["total"], name
-    assert c["keys"]["not_counted"] == c["links"]["not_counted"] == 0, c["open"]
-    if name == "shop_faults":
-        assert c["keys"]["fails"] >= 1 and c["links"]["fails"] >= 1, c["sentence"]
-
-
 def test_receipt_rows_are_the_counted_items_with_the_same_numbers(full):
     name, a = full
     v, c = a["validation"], a["counts"]
@@ -170,7 +161,19 @@ def test_daily_rules_are_the_counted_items_and_pass_on_the_same_rows(full):
             assert f"orphans:{it['source']}.{'+'.join(it['columns'])}:{it['target']}" not in rule_ids, (name, it["id"])
 
 
-@pytest.mark.parametrize("name", sorted(SAMPLES))
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize('full', [v for v in sorted(SAMPLES) if not (v == 'sap_demo')], indirect=True)
+def test_every_sample_counts_something_and_shop_faults_finds_its_faults(full):
+    name, a = full
+    c = a["counts"]
+    assert c["keys"]["total"] and c["links"]["total"], name
+    assert c["keys"]["not_counted"] == c["links"]["not_counted"] == 0, c["open"]
+    if name == "shop_faults":
+        assert c["keys"]["fails"] >= 1 and c["links"]["fails"] >= 1, c["sentence"]
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (sorted(SAMPLES)) if not (v == 'sap_demo')])
 def test_not_counted_is_never_a_count_a_cell_or_a_rule(name):
     a = _answer(name, max_items=3)
     c = a["counts"]

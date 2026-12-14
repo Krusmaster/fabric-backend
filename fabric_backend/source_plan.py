@@ -65,21 +65,29 @@ LOAD_NOTE = ("Proposed from the SAP pack's change-date columns: initial and delt
              "only where it does not. A person decides.")
 
 
+def _rules_sr3(vbfa):
+    return (
+        ("SR3 F1", "order items with a delivery, and F5 to F8 on them", {"VBFA": vbfa}, ("VBAP",)),
+        ("SR3 F2", "delivery items with an invoice, and F4", {"VBFA": vbfa}, ("LIPS",)),
+        ("SR3 F3", "invoices with an accounting document",
+         {"VBRK": ("MANDT", "VBELN", "BUKRS", "BELNR", "GJAHR"), "BKPF": ("MANDT", "BUKRS", "BELNR", "GJAHR")}, ("VBRK",)),
+    )
+
+
 def _rules():
     """The SR2 to SR4 rules a source plan can add objects for: (id, what, {table: columns}, the business tables that
     must be in the plan for the rule to apply). Columns from each module's own field list, so a renamed field moves
     here too."""
-    from . import ddic, sap_flow, sap_terms
+    from . import ddic, private_ext as plugins, sap_flow, sap_terms
     vbfa = sap_flow.NEEDED["VBFA"]
+    if not plugins.sap_installed():      # SAPX1: SR2 and SR4 are the SAP pack's (private_ext.py); SR3, the process flow, stays
+        return _rules_sr3(vbfa)
     return (
         ("SR2 D1", "a table's key fields from the Data Dictionary", {"DD03L": ddic.REQUIRED["DD03L"]}, ()),
         ("SR2 D2", "foreign keys from the Data Dictionary",
          {"DD03L": ddic.REQUIRED["DD03L"], "DD08L": ddic.FIELDS["DD08L"], "DD05S": ddic.FIELDS["DD05S"]}, ()),
         ("SR2 D3", "the declared cardinality next to the counted one", {"DD08L": ddic.FIELDS["DD08L"]}, ()),
-        ("SR3 F1", "order items with a delivery, and F5 to F8 on them", {"VBFA": vbfa}, ("VBAP",)),
-        ("SR3 F2", "delivery items with an invoice, and F4", {"VBFA": vbfa}, ("LIPS",)),
-        ("SR3 F3", "invoices with an accounting document",
-         {"VBRK": ("MANDT", "VBELN", "BUKRS", "BELNR", "GJAHR"), "BKPF": ("MANDT", "BUKRS", "BELNR", "GJAHR")}, ("VBRK",)),
+        *_rules_sr3(vbfa),
         ("SR4 D4", "a field's business name from its data element text",
          {"DD03L": sap_terms.FIELDS["DD03L"], "DD04T": sap_terms.FIELDS["DD04T"]}, ()),
         ("SR4 D5", "a field holds only its domain's fixed values",

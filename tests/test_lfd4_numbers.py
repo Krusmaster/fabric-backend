@@ -169,41 +169,8 @@ def test_count_path_refuses_names_outside_the_plan(shop):
 
 # ------------------------------------------------------------------ scenario B ---------------------------------------
 
-def test_scenario_b_billing_without_cancelled_and_cancellations(sap):
-    p, execute = sap
-    applied = changes.apply([B1], p)
-    assert applied["result"] == "ok"
-    got = cn.count(applied, p, execute, dialect="sqlite", no_row_values=False)
-    n = by_item(got["changes"][0])
-    assert (n["rows:sap_vbrk"]["before"], n["rows:sap_vbrk"]["after"]) == (3, 1)
-    assert (n["rows:sap_vbrp"]["before"], n["rows:sap_vbrp"]["after"]) == (4, 2)
-    billed = n["sum:sap_vbrk.NETWR"]
-    assert (billed["before"], billed["after"], billed["difference"]) == ("600.00", "400.00", "-200.00")
-    want = lfd_demo.EXPECTED["sap_lfd"]["numbers"]
-    assert (billed["before"], billed["after"]) == (want["billed"], want["billed_without_cancellations"])
-    orders, value = n["rows:sap_vbak"], n["sum:sap_vbak.NETWR"]
-    assert orders["untouched"] and (orders["before"], orders["after"]) == (4, 4)
-    assert value["untouched"] and value["before"] == value["after"] == want["order_value_per_header"] == "950.00"
-    assert orders["before_sql"] == orders["after_sql"]                         # untouched: one statement, counted once
-    assert "sap_vbak: 4 → 4 rows (untouched)." in got["changes"][0]["said"]
-
 
 # ------------------------------------------------------------------ the rules of every answer -----------------------
-
-def test_only_select_statements_in_tsql_sqlite_and_databricks(scenario_a, shop, sap):
-    p, _ = shop
-    applied, got = scenario_a
-    texts = [x["statement"] for x in got["receipt"]]
-    texts += [x["sql"] for x in cn.statements(applied, p)]                    # T-SQL, as Fabric runs it
-    texts += [x["sql"] for x in cn.statements(applied, p, DATABRICKS)]
-    texts += [x["sql"] for x in cn.statements(changes.apply([B1], sap[0]), sap[0])]
-    assert texts
-    for sql in texts:
-        assert sql.startswith("SELECT ") and ";" not in sql
-        assert not re.search(r"\b(INSERT|UPDATE|DELETE|MERGE|DROP|CREATE|ALTER|EXEC|TRUNCATE|INTO)\b", sql, re.I), sql
-    tsql = [x["sql"] for x in cn.statements(applied, p)]
-    assert any("COUNT_BIG(*)" in s for s in tsql) and all("COUNT_BIG" not in s for s in [x["statement"] for x in got["receipt"]])
-    assert all("`shop`.`" in x["sql"] for x in cn.statements(applied, p, DATABRICKS))
 
 
 def _row_values(execute) -> set[str]:
@@ -221,22 +188,6 @@ def test_no_row_value_in_the_answer(scenario_a, shop):
     values = _row_values(execute)
     assert {"North", "South"} <= values and any(v.startswith("Test Customer") for v in values)
     assert not [v for v in values if v in text]
-
-
-def test_no_row_values_hides_a_sum_over_fewer_than_three_rows(sap, monkeypatch):
-    p, execute = sap
-    applied = changes.apply([B1], p)
-    monkeypatch.setenv("KRUSGRAPH_NO_ROW_VALUES", "1")
-    got = cn.count(applied, p, execute, dialect="sqlite")
-    n = by_item(got["changes"][0])
-    billed = n["sum:sap_vbrk.NETWR"]
-    assert billed["after"] is None and billed["rows_after"] == 1 and billed["hidden"] == cn.HIDDEN
-    assert billed["before"] == "600.00" and "difference" not in billed                  # three rows: shown
-    assert n["rows:sap_vbrk"]["after"] == 1                                             # the count is shown
-    assert "400.00" not in json.dumps(got)
-    assert all(r["counts"]["total"] is None for r in got["receipt"] if r["counts"] and "total" in r["counts"] and r["counts"]["n"] < 3)
-    monkeypatch.delenv("KRUSGRAPH_NO_ROW_VALUES")
-    assert by_item(cn.count(applied, p, execute, dialect="sqlite")["changes"][0])["sum:sap_vbrk.NETWR"]["after"] == "400.00"
 
 
 def test_the_budget_leaves_numbers_not_counted_never_guessed(shop):

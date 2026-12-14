@@ -229,23 +229,6 @@ def test_a_relationship_gone_another_cardinality_and_a_moved_measure_are_each_li
     assert [x["said"] for x in d] == ["Measure Total quantity sits on orders in Fabric and on order_items in the dry run: another level."]
 
 
-def test_a_missing_combined_key_column_is_named_as_one():
-    schema, _ = sap_demo.sqlite()
-    p = plan(schema)
-    info = {**INFO, "schema": "sap"}
-    draft = semantic_model.draft(p, info, "sap_model")
-    assert draft["summary"]["relationships_active"] + draft["summary"]["relationships_inactive"] == 24
-    parts = dict(draft["parts"])
-    path = "definition/tables/sap_vbak.tmdl"
-    a = parts[path].index("\tcolumn MANDT_VBELN_key")
-    b = parts[path].index("\tcolumn ", a + 5) if "\tcolumn " in parts[path][a + 5:] else parts[path].index("\tpartition ", a)
-    parts[path] = parts[path][:a] + parts[path][b:]
-    d = vb.compare_model(draft["parts"], parts, draft["summary"]["combined_key_columns"])
-    assert d["checked"]["combined_key_columns"] == len(draft["summary"]["combined_key_columns"]) > 0
-    assert [x["said"] for x in d["differences"]] == ["Column sap_vbak.MANDT_VBELN_key is in the dry run and not in Fabric: the combined "
-                                                     "key column for MANDT + VBELN."]
-
-
 def test_ontology_keys_bindings_and_relationships_are_compared(fabric):
     changed = dict(fabric.ontology_parts)
     ent = "entities/Customers.tmdl"
@@ -427,23 +410,6 @@ def sap():
     return plan(schema), execute
 
 
-def test_total_netwr_per_sales_order_sums_on_the_header_alone(sap):
-    p, execute = sap
-    out = answers.draft(p, "total NETWR per sales order", ["sap_vbap", "sap_vbak"])
-    assert "sap_vbap" not in out["tsql"] and "DISTINCT" not in out["tsql"] and "JOIN" not in out["tsql"]
-    assert out["tsql"] == ("SELECT t0.[MANDT], t0.[VBELN], SUM(t0.[NETWR]) AS [total_NETWR]\nFROM [sap].[sap_vbak] AS t0\n"
-                           "GROUP BY t0.[MANDT], t0.[VBELN]\nORDER BY [total_NETWR] DESC")
-    assert out["tables"] == ["sap_vbak"] and out["path"] == []
-    assert any("summed on sap_vbak alone" in a and "would drop every sap_vbak row without a row there" in a for a in out["assumptions"])
-    assert any(a.startswith("NETWR is a column of both sap_vbap and sap_vbak") for a in out["assumptions"])     # named first, so said
-    same = answers.draft(p, "total NETWR per sales order", ["sap_vbak", "sap_vbap"])                       # the founder's order
-    assert same["tsql"] == out["tsql"] and same["assumptions"][0].startswith("NETWR is a column of sap_vbak and of sap_vbap; sap_vbak.NETWR is used")
-    words = answers.draft(p, "total net value per sales order", ["sap_vbak", "sap_vbap"])                 # F1 B1: the same choice in other words
-    assert words["tsql"] == out["tsql"] and words["assumptions"][0].startswith("NETWR is a column of both sap_vbap and sap_vbak")
-    got = execute(out["tsql"])
-    assert len(got) == execute("SELECT COUNT(*) AS n FROM sap.[sap_vbak]")[0]["n"]                     # every order, also one without lines
-
-
 def test_the_join_it_replaces_dropped_orders_without_lines(sap):
     p, execute = sap
     execute("SELECT 1 AS one")                                                                          # the connection is open
@@ -451,14 +417,6 @@ def test_the_join_it_replaces_dropped_orders_without_lines(sap):
               "JOIN [sap].[sap_vbak] AS t1 ON t0.[MANDT] = t1.[MANDT] AND t0.[VBELN] = t1.[VBELN]) AS x")
     with_lines, all_orders = execute(joined)[0]["n"], execute("SELECT COUNT(*) AS n FROM sap.[sap_vbak]")[0]["n"]
     assert with_lines <= all_orders
-
-
-def test_a_question_that_needs_the_lines_still_joins_them(sap):
-    p, _ = sap
-    per_customer = answers.draft(p, "total order value per customer", ["sap_vbak", "sap_vbap", "sap_kna1"])
-    assert "FROM [sap].[sap_vbap] AS t0" in per_customer["tsql"] and "SUM(t0.[NETWR])" in per_customer["tsql"]     # a line amount: unchanged
-    shop = answers.draft(shop_plan(), "Total quantity per category", ["order_items", "categories"])
-    assert "JOIN" in shop["tsql"] and "GROUP BY" in shop["tsql"]
 
 
 # ------------------------------------------------------------------ the tool -----------------------------------------

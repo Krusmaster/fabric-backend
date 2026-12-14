@@ -2270,8 +2270,8 @@ reports **say**. {{PRODUCT}} counts the middle one.
   - shows a term as the column's description, marked as declared.
 
   Each counted rule goes into the data contract and into the review file's findings. Today the file is read through
-  the open-source library (`fabric_backend/declared_rules.py`, or the rules file argument of its plan function), not
-  through the hosted tools.
+  the library's plan function (its rules file argument), with the SAP pack installed, not through the hosted tools.
+  The SAP pack is part of the hosted {{PRODUCT}} service and is not in the open-source repository.
 - **Requests matched to the plan.** `requirements_draft` matches requests for SAP order to cash to the checked plan and
   names the table or field that is missing ([Intent-driven design](/docs/concepts/intent-driven-design)).
 - **Declared metadata, counted, then accepted by a person.** This is how {{PRODUCT}} already treats two other kinds of
@@ -2287,7 +2287,7 @@ The Data Dictionary, a few customizing tables, the process flow, the review of t
 Decide screen of Krusgraph for Fabric and a rules file are built (above). What is left follows the same pattern:
 declared, counted, accepted by a person. None of it is built, and no date is set.
 
-1. **A rules file through the hosted tools.** Today only the open-source library reads it.
+1. **A rules file through the hosted tools.** Today only the library reads it, with the SAP pack installed.
 
 What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
@@ -2307,8 +2307,8 @@ gives no licensing advice.
 
 **Rules from code and BW come in as a file: built, with a provisional format.** Someone who can read the SAP system
 writes the rules down, and {{PRODUCT}} counts them (above). The file format is not decided. Version 0 is a first
-shape, made before a real example was seen, and it will change once one has been
-([the reader and its format]({{GITHUB}}/blob/main/fabric_backend/declared_rules.py)).
+shape, made before a real example was seen, and it will change once one has been. The reader is part of the SAP
+pack, which is part of the hosted {{PRODUCT}} service and is not in the open-source repository.
 
 #### Status
 

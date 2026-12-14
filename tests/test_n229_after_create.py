@@ -259,32 +259,6 @@ def sap():
 SAP_ARGS = {"workspace": "demo", "source": "demo_lh", "schema": "dbo", "keys": None, "confirmed": None}
 
 
-def test_the_sap_sample_without_combined_keys_has_24_relationships_none_expressible_and_the_gate_says_so(sap):
-    info = {**INFO, "schema": "dbo", "item_kind": "Warehouse", "item_name": "demo_wh"}
-    summary = semantic_model.draft(sap, info, "demo_lh_model_3")["summary"]
-    assert (summary["relationships_active"], summary["relationships_inactive"], summary["relationships_not_expressible"]) == (0, 0, 24)
-    gate = ac.model_gate(summary, SAP_ARGS, lakehouse=False, name="demo_lh_model_3")
-    assert gate["gate"] == "relationships" and gate["create"] == "Create anyway"
-    assert gate["said"] == ("24 of the plan's 24 relationship(s) cannot be expressed in the model as the tables stand and none can: "
-                            "demo_lh_model_3 would be tables side by side, with nothing to slice by. They use several columns per side "
-                            "(a composite key).")
-    assert gate["first"]["label"] == "Add combined key columns first" and gate["counts"] == {"active": 0, "inactive": 0, "not_expressible": 24}
-    carried = semantic_model.draft(sap, {**INFO, "schema": "dbo"}, "demo_lh_model_3", combined=False)["summary"]   # a lakehouse, keys not carried
-    gate = ac.model_gate(carried, SAP_ARGS, lakehouse=True, name="demo_lh_model_3")
-    assert gate["first"]["step"] == "pipeline" and gate["first"]["label"] == "Build the silver step first"
-    assert "create_pipeline" in gate["first"]["ask"] and "dry_run=true" in gate["first"]["ask"] and "combined key" in gate["first"]["why"]
-
-
-def test_on_a_lakehouse_the_model_reads_silver_and_the_gate_asks_for_the_silver_step_until_it_is_there(sap):
-    summary = semantic_model.draft(sap, {**INFO, "schema": "dbo"}, "demo_lh_model_3")["summary"]
-    assert summary["relationships_not_expressible"] == 0 and summary["reads"]["layer"] == "silver"       # n226 carries the keys
-    gate = ac.model_gate(summary, SAP_ARGS, lakehouse=True, silver_there=False, name="demo_lh_model_3")
-    assert gate["gate"] == "silver_missing" and gate["first"]["step"] == "pipeline" and gate["create"] == "Create anyway"
-    assert "which are not there yet" in gate["said"] and "24 relationship(s)" in gate["said"] and "only the silver step writes" in gate["said"]
-    assert ac.model_gate(summary, SAP_ARGS, lakehouse=True, silver_there=True) is None
-    assert ac.model_gate(summary, SAP_ARGS, lakehouse=True, silver_there=None) is None                    # not known is not a gate
-
-
 def test_the_shop_sample_has_no_gate_and_create_stays_the_first_button():
     p = plan(seed.schema("shop"))
     summary = semantic_model.draft(p, INFO, "shop_model")["summary"]
@@ -294,20 +268,6 @@ def test_the_shop_sample_has_no_gate_and_create_stays_the_first_button():
     call = {"workspace": "demo", "source": "demo_lh", "schema": "shop", "name": "shop_model", "dry_run": True}
     acts, note = build.actions_for("create_semantic_model", call, answer, taken=set())
     assert [(a["kind"], a["label"]) for a in acts] == [("create", "Create")] and note is None and "secondary" not in acts[0]
-
-
-def test_with_a_gate_the_card_puts_the_fix_first_and_create_anyway_second(sap):
-    summary = semantic_model.draft(sap, {**INFO, "schema": "dbo"}, "demo_lh_model_3", combined=False)["summary"]
-    gate = ac.model_gate(summary, SAP_ARGS, lakehouse=True, name="demo_lh_model_3")
-    answer = {"gate": gate, "dry_run": True, "summary": summary}
-    call = {"workspace": "demo", "source": "demo_lh", "name": "demo_lh_model_3", "dry_run": True}
-    acts, note = build.actions_for("create_semantic_model", call, answer, taken=set())
-    assert [(a["kind"], a["label"]) for a in acts] == [("say", "Build the silver step first"), ("create", "Create anyway")]
-    assert note == gate["said"] and note.startswith("24 of the plan's 24 relationship(s) cannot be expressed")
-    assert acts[1]["secondary"] is True and acts[1]["arguments"] == {**call, "dry_run": False} and acts[1]["name"] == "demo_lh_model_3"
-    assert "little use" in acts[1]["why"] and "create_pipeline" in acts[0]["say"]
-    js = build.actions_js()
-    assert 'a.kind === "create" && a.secondary !== true ? "act-create" : (a.primary === true ? "act-b act-primary" : "act-b")' in js    # no primary style on Create anyway
 
 
 def test_an_ontology_with_most_entities_keyless_is_gated_the_same_way(sap):
@@ -323,91 +283,7 @@ def test_an_ontology_with_most_entities_keyless_is_gated_the_same_way(sap):
     assert [a["label"] for a in acts] == ["Give the keys first", "Create anyway"] and note == gate["said"]
 
 
-def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch):
-    monkeypatch.setattr(server, "_source_inputs", lambda workspace, source, schema, keys, confirmed, ctx: (
-        sap, {**INFO, "schema": "dbo", "item_kind": "Lakehouse"}))
-    monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})
-    monkeypatch.setattr(server, "_model_reads", lambda *a, **k: {"date_range": None, "whole": set(), "said": []})
-    monkeypatch.setattr(server, "_model_replacement", lambda *a, **k: None)
-    monkeypatch.setattr(server, "_source_schemas", lambda workspace, source, ctx: [{"schema": "dbo", "tables": 17}])
-    out = json.loads(server.create_semantic_model("demo", "demo_lh", "demo_lh_model_3"))
-    assert next(iter(out)) == "gate" and out["gate"]["gate"] == "silver_missing" and out["dry_run"] is True
-    assert out["gate"]["first"]["label"] == "Build the silver step first" and out["gate"]["create"] == "Create anyway"
-    monkeypatch.setattr(server, "_source_schemas", lambda workspace, source, ctx: [{"schema": "dbo", "tables": 17}, {"schema": "silver", "tables": 17}])
-    assert "gate" not in json.loads(server.create_semantic_model("demo", "demo_lh", "demo_lh_model_3"))
-
-    def unreadable(workspace, source, ctx):
-        raise RuntimeError("endpoint asleep")
-    monkeypatch.setattr(server, "_source_schemas", unreadable)
-    assert "gate" not in json.loads(server.create_semantic_model("demo", "demo_lh", "demo_lh_model_3"))    # not known: no gate
-
-
 # ------------------------------------------------------------------ the card in a browser ----------------------------
 
 def _result(answer: dict) -> dict:
     return {"content": [{"type": "text", "text": json.dumps(answer)}], "structuredContent": answer}
-
-
-def test_the_card_in_a_browser_after_a_create_and_at_a_gated_dry_run(tmp_path, sap, monkeypatch):
-    import shutil
-    import subprocess
-    from pathlib import Path
-    if not shutil.which("node"):
-        pytest.skip("node is not installed")
-    probe = subprocess.run(["node", "-e", "require('playwright')"], capture_output=True, cwd=Path(__file__).parent)
-    if probe.returncode != 0:
-        pytest.skip("playwright is not installed")
-    from fabric_backend import verify_build as vb
-    # after a Create: the answer as the tool gives it, with the card's buttons
-    call = {"workspace": "demo", "source": "demo_lh", "schema": "shop", "name": "shop_model", "dry_run": False}
-    created = {"summary": {"tables": 8, "roles": {}, "relationships_active": 7, "relationships_inactive": 0, "relationships_not_expressible": 0},
-               "dry_run": False, "result": {"status": "Succeeded", "id": "m-1", "mode": "created"},
-               **ac.next_steps("semantic_model", ARGS, {"pipeline": ["pipeline_shop"]}, "shop_model")}
-    created["actions"], _ = build.actions_for("create_semantic_model", call, created, taken={"shop_model"}, workspace_id=WS)
-    # the verifier's answer for the button: one item that differs (never refreshed), three figures verified
-    figs = [{"kpi": k, "measure": m, "state": "verified", "said": f"{k} = {n}: the model and the source rows agree.", "source_rows": n, "model": n,
-             "sql": s, "expression": ""} for k, m, n, s in (
-        ("Orders", "orders[Rows in orders]", 60, "SELECT COUNT_BIG(*) AS v FROM [shop].[orders]"),
-        ("Units", "order_items[Total quantity]", 324, "SELECT SUM([quantity]) AS v FROM [shop].[order_items]"))]
-    lines = [vb.line("semantic_model", "shop_model", {"differences": [], "checked": {"tables": 8}}, state_check=vb.model_state([])),
-             vb.line("report", "shop_model_report", {"differences": [], "checked": {"visuals": 8}}, figs=figs, doubles=[])]
-    verify = vb.result(lines, {"seconds": 45})
-    monkeypatch.setattr(server._mcp_apps, "enabled", lambda environ=None: True)
-    verify["checks"] = server._verify_checks(verify)
-    # a gated dry run: the SAP-shaped sample, keys not carried
-    summary = semantic_model.draft(sap, {**INFO, "schema": "dbo"}, "demo_lh_model_3", combined=False)["summary"]
-    gcall = {"workspace": "demo", "source": "demo_lh", "name": "demo_lh_model_3", "dry_run": True}
-    gated = {"gate": ac.model_gate(summary, SAP_ARGS, lakehouse=True, name="demo_lh_model_3"), "summary": summary, "dry_run": True}
-    gated["actions"], gated["actions_note"] = build.actions_for("create_semantic_model", gcall, gated, taken=set())
-    (tmp_path / "card.html").write_text(build.card_html(), encoding="utf-8")
-    (tmp_path / "cases.json").write_text(json.dumps({
-        "created": {"result": _result(created), "args": call, "tool": "create_semantic_model"},
-        "gated": {"result": _result(gated), "args": gcall, "tool": "create_semantic_model"}, "verify": _result(verify)}), encoding="utf-8")
-    run = subprocess.run(["node", str(Path(__file__).parent / "n229_cards_browser.js"), str(tmp_path / "card.html"), str(tmp_path / "cases.json")],
-                         capture_output=True, text=True, timeout=180)
-    assert run.returncode == 0, run.stderr[-2000:]
-    out = json.loads(run.stdout)
-    assert out["errors"] == []
-    c = out["created"]
-    assert c["verdict"] == "Created in Fabric." and c["primary"] == 0 and c["nextHeading"] == 0 and c["overflow"] is False
-    assert c["buttons"] == ["Open shop_model in Fabric", "Verify what was built", "Refresh the model once", "Create a report on it (shop_model_report)",
-                            "Create a data agent (experimental)", "A Rayfin App (preview)", "Add a drift monitor",
-                            "Register it as a data product", "More: Download a dbt project draft (a draft)"]
-    assert c["reasons"][1] == "Thinker: " + ac.WHY["verify"] and c["reasons"][2] == "Builder: " + ac.WHY["refresh"]
-    assert c["reasons"][7] == "Onto: " + ac.WHY["data_product"] and all(c["reasons"][1:])
-    assert c["done"] == ["Build the pipeline (silver, gold, check): already built (pipeline_shop)."] and c["groups"] == ["Next steps, in order", "Already built"]
-    assert [x["name"] for x in c["verifyCalls"]] == ["verify_build"]
-    assert c["verifyCalls"][0]["arguments"]["items"] == {"semantic_model": "shop_model", "pipeline": "pipeline_shop"}
-    assert c["pills"] == ["3 verified", "1 differs", "0 not checked"] and c["label"] == vb.LABEL
-    assert c["rowStates"] == ["differs", "verified", "verified", "verified"]
-    assert c["rowWhat"][0].startswith("Semantic model shop_model") and c["rowWhat"][2].startswith("Figure Orders")
-    assert c["sqlButtons"] == ["Show the SQL", "Select", "Show the SQL", "Select"] and c["sqlHiddenFirst"] is True  # BL41: Select
-    assert c["sqlShown"] == "SELECT COUNT_BIG(*) AS v FROM [shop].[orders]"
-    assert c["callsAfterSay"] == 0 and len(c["said"]) == 1 and c["said"][0].startswith("Refresh the semantic model shop_model once")
-    assert c["sayNote"].startswith("Sent to the chat")
-    g = out["gated"]
-    assert g["verdict"].startswith("Dry run: nothing was created. 24 of the plan's 24 relationship(s) cannot be expressed")
-    assert g["buttons"] == ["Build the silver step first", "Create anyway"] and g["primary"] == 0 and g["anywayClass"] == "act-b"
-    assert g["note"].startswith("24 of the plan's 24 relationship(s)")
-    assert g["armed"] == "Yes, create demo_lh_model_3 in Fabric" and g["callsAfterFirstClick"] == 0      # still two clicks, and second
-    assert g["calls"] == [] and len(g["said"]) == 1 and g["said"][0] == "Show the pipeline as a dry run first."   # WB15 (H): plain words, no tool call

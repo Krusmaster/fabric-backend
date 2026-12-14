@@ -49,17 +49,6 @@ def _sources():
         yield kind, plan(src.schema), src.execute
 
 
-@pytest.mark.parametrize("name,p,execute", list(_sources()), ids=lambda x: x if isinstance(x, str) else "")
-def test_counts_are_identical_where_the_direct_form_runs(name, p, execute):
-    out = ev.validate(p, execute, max_items=200)
-    direct = 0
-    for r in p.relationships:
-        if ev.target_key_unique(out["keys"], r.target, r.target_cols):
-            direct += 1
-            assert _counts(execute, p.schema.schema, r, True) == _counts(execute, p.schema.schema, r, False), (name, vars(r))
-    assert direct, f"{name}: no relationship to a unique key"
-
-
 def _dirty_shop():
     """The shop rows with duplicates and NULLs: a duplicated customer and a customer without an id (the target side),
     orders with a NULL customer_id, two orders pointing at the duplicated customer and one at nothing (the source side)."""
@@ -197,23 +186,6 @@ def test_a_key_left_out_by_max_items_keeps_distinct():
             assert not ev.target_key_unique(out["keys"], r.target, r.target_cols)
 
 
-def test_extended_relationships_keep_their_own_query():
-    """plan.extended (the SAP example's joins on a non-key column, on a date, or filtered) runs extended_sql, unchanged:
-    no direct join, whatever the key verdicts."""
-    from fabric_backend.browser_check import _source
-    src, _ = _source("sap", None, "")
-    p = plan(src.schema)
-    assert p.extended
-    log = []
-
-    def execute(sql):
-        log.append(sql)
-        return src.execute(sql)
-    ev.validate(p, execute, max_items=200)
-    # n226: counted in check_order, so compared without their order
-    assert sorted(s for s in log if "AS several" in s) == sorted(ev.extended_sql(p.schema.schema, r) for r in p.extended)
-
-
 def test_the_sql_the_demo_shows_is_the_sql_that_ran():
     """The demo shows a failing relationship's counting SQL as its evidence: it is the statement validate ran."""
     from fabric_backend import demo_app
@@ -245,3 +217,15 @@ def test_validate_answers_have_the_same_fields_and_counts_as_before():
     assert got == want
     # n108 added one entry, the combined statement that ran; the others are the ones n104 recorded
     assert sorted(got) == ["amount_levels", "combined_relationship_queries", "keys", "note", "relationships", "summary"]
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name,p,execute", [v for v in (list(_sources())) if not (v[0] == 'sap')], ids=lambda x: x if isinstance(x, str) else "")
+def test_counts_are_identical_where_the_direct_form_runs(name, p, execute):
+    out = ev.validate(p, execute, max_items=200)
+    direct = 0
+    for r in p.relationships:
+        if ev.target_key_unique(out["keys"], r.target, r.target_cols):
+            direct += 1
+            assert _counts(execute, p.schema.schema, r, True) == _counts(execute, p.schema.schema, r, False), (name, vars(r))
+    assert direct, f"{name}: no relationship to a unique key"

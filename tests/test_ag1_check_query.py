@@ -134,45 +134,12 @@ FROM shop.orders o GROUP BY DATEPART(year, o.order_date) ORDER BY total""", coun
 
 # ------------------------------------------------------------------ the SAP demo --------------------------------------
 
-def test_sap_a_join_on_the_sap_pack_relationship_matches(sap):
-    p, counts, _ = sap
-    j = _one_join(query_check.check(p, """SELECT k.VBELN, SUM(p.NETWR) AS net
-FROM sap.sap_vbak k JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN GROUP BY k.VBELN""", counts))
-    assert j["status"] == "matches" and j["rule"] == "SAP pack"
-    assert j["relationship"] == "sap_vbap.MANDT+VBELN → sap_vbak.MANDT+VBELN"
-    assert j["counts"]["rows_with_value"] == 6 and j["counts"]["orphans"] == 1
-    assert j["on"] == "k.MANDT = p.MANDT AND k.VBELN = p.VBELN"
-
-
-def test_sap_a_join_without_mandt_is_partial(sap):
-    p, counts, _ = sap
-    j = _one_join(query_check.check(p, "SELECT k.VBELN FROM sap.sap_vbak k JOIN sap.sap_vbap p ON p.VBELN = k.VBELN", counts))
-    assert j["status"] == "partial" and "sap_vbap.MANDT = sap_vbak.MANDT" in j["why"]
-
 
 def test_sap_a_wrong_join_is_not_covered(sap):
     p, counts, _ = sap
     j = _one_join(query_check.check(p, """SELECT r.VBELN FROM sap.sap_vbrp r
 JOIN sap.sap_vbak k ON k.MANDT = r.MANDT AND k.VBELN = r.VGBEL""", counts))
     assert j["status"] == "not_covered" and "no relationship between sap_vbrp and sap_vbak" in j["why"]
-
-
-def test_sap_the_order_value_summed_over_its_items_is_a_fan_out_warning(sap):
-    p, counts, _ = sap
-    out = query_check.check(p, """SELECT k.KUNNR, SUM(k.NETWR) AS order_value
-FROM sap.sap_vbak k INNER JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN GROUP BY k.KUNNR""", counts)
-    [w] = out["fan_out"]
-    assert w["amount"] == "sap_vbak.NETWR" and w["line_table"] == "sap_vbap" and w["rule"] == "SAP pack"
-    assert w["rows_per_header"]["max_lines"] == 3
-
-
-def test_sap_the_order_value_joined_to_pre_grouped_items_is_not_flagged(sap):
-    p, counts, _ = sap
-    out = query_check.check(p, """SELECT SUM(k.NETWR) AS order_value, SUM(i.items) AS items
-FROM sap.sap_vbak k JOIN (SELECT MANDT, VBELN, COUNT(*) AS items FROM sap.sap_vbap GROUP BY MANDT, VBELN) i
-  ON i.MANDT = k.MANDT AND i.VBELN = k.VBELN""", counts)
-    assert out["fan_out"] == []
-    assert out["joins"][0]["status"] == "matches" and "grouped by" in out["joins"][0]["through"][0]
 
 
 def test_sap_unknown_table_and_unreadable_sql(sap):
@@ -192,50 +159,6 @@ def test_the_tables_counted_are_the_ones_the_query_names(sap):
 # ------------------------------------------------------------------ validate_plan's query ---------------------------
 
 SAP_JOIN = "SELECT SUM(k.NETWR) FROM sap.sap_vbak k JOIN sap.sap_vbap p ON p.MANDT = k.MANDT AND p.VBELN = k.VBELN"
-
-
-def test_the_local_validate_plan_counts_the_named_tables_and_checks_the_query(sap, monkeypatch):
-    from contextlib import contextmanager
-
-    from fabric_backend import mcp_server
-    p, _, execute = sap
-    seen = []
-
-    def counting(sql):
-        seen.append(sql)
-        return execute(sql)
-
-    @contextmanager
-    def connection(schema):
-        yield counting
-    monkeypatch.setattr(mcp_server, "_connection", connection)
-    monkeypatch.setattr(mcp_server, "_plan_on", lambda ex, schema, keys=None, confirmed=None: p)
-    out = json.loads(mcp_server.validate_plan(schema="sap", query=SAP_JOIN))
-    q = out["query_check"]
-    assert q["joins"][0]["status"] == "matches" and q["joins"][0]["counts"]["rows_with_value"] == 6
-    assert q["fan_out"][0]["amount"] == "sap_vbak.NETWR"
-    assert seen and not any("sap_kna1" in sql.lower() and "sap_vbak" not in sql.lower() for sql in seen)
-    plain = json.loads(mcp_server.validate_plan(schema="sap"))
-    assert "query_check" not in plain
-
-
-def test_the_hosted_validate_plan_answers_query_check(sap, monkeypatch):
-    from fabric_backend import server
-    p, _, execute = sap
-    closed = []
-
-    class Execute:
-        def __call__(self, sql):
-            return execute(sql)
-
-        def close(self):
-            closed.append(True)
-    monkeypatch.setattr(server, "_connected", lambda workspace, source, schema, ctx, **kw: (p.schema, Execute()))
-    monkeypatch.setattr(server, "_hosted_plan", lambda s, keys, confirmed, ex: p)
-    out = json.loads(server.validate_plan("demo", "demo_lh", schema="sap", query=SAP_JOIN))
-    assert out["query_check"]["fan_out"][0]["line_table"] == "sap_vbap" and closed
-    bad = json.loads(server.validate_plan("demo", "demo_lh", schema="sap", query="WITH x (a) AS (SELECT 1) SELECT * FROM x"))
-    assert bad["query_check"]["status"] == "could_not_read"
 
 
 def test_a_column_named_like_a_spark_clause_is_still_read(shop):

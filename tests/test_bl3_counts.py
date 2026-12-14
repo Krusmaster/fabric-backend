@@ -72,16 +72,6 @@ def test_counts_equal_validate_and_the_review(name):
     assert c["sentence"] in review.summary(rv) and c["sentence"] in review.markdown(rv)
 
 
-def test_f1_b5_b6_the_sap_links_said_once():
-    p, v = _run("sap")
-    c = counts.summary(p, v)
-    assert c["links"]["sentence"] == ("32 of 34 hold, 1 fails, 1 has no rows to check "
-                                      "(24 in the plan, 10 the SAP pack lists with a condition)")
-    assert c["keys"]["sentence"] == "17 of 17 hold"
-    assert (c["links"]["in_plan"], c["links"]["extended"]) == (len(p.relationships), len(p.extended)) == (24, 10)
-    assert {x["state"] for x in c["open"]} == {"fails", "no_rows"} and len(c["open"]) == 2
-
-
 def test_f1_b10_b14_open_questions_are_counted_apart():
     p, v = _run("shop")
     c = counts.summary(p, v)
@@ -156,16 +146,6 @@ def test_no_validation_is_not_counted_and_says_so():
     rv = _review(p, None)
     assert any("validate=true" in a for a in review.attention(rv))
     assert "- Nothing open." not in review.markdown(rv)
-
-
-def test_a_check_left_out_by_max_items_is_not_counted():
-    p, _ = _run("sap")
-    schema, execute = SOURCES["sap"]()
-    v = evidence.validate(p, execute, 5)
-    c = counts.summary(p, v)
-    counted = len(v["keys"]) + len(v["relationships"])
-    assert c["keys"]["total"] + c["links"]["total"] - counted == c["keys"]["not_counted"] + c["links"]["not_counted"] > 0
-    assert any(x["reason"] == counts.LEFT_OUT for x in c["open"])
 
 
 def test_an_empty_table_has_no_rows_to_check_and_is_open():
