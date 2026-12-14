@@ -1,0 +1,1502 @@
+{
+ "built": [],
+ "checks": {
+  "checked_at": "2026-12-13T09:00Z",
+  "keys": {
+   "fails": 0,
+   "holds": 17,
+   "no_rows": 0,
+   "not_counted": 0,
+   "sentence": "17 of 17 hold",
+   "total": 17
+  },
+  "links": {
+   "extended": 10,
+   "fails": 1,
+   "holds": 32,
+   "in_plan": 24,
+   "no_rows": 1,
+   "not_counted": 0,
+   "sentence": "32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition)",
+   "total": 34
+  },
+  "open": [
+   {
+    "id": "rel:sap_vbap.MANDT+VBELN>sap_vbak",
+    "kind": "link",
+    "reason": "1 of 10596 rows (0.0%) point at nothing",
+    "state": "fails"
+   },
+   {
+    "id": "rel:sap_vbfa.MANDT+VBELN>sap_vbak",
+    "kind": "extended link",
+    "reason": "no rows with a value: nothing to check",
+    "state": "no_rows"
+   }
+  ],
+  "other": {
+   "header_amounts": {
+    "checked": 5,
+    "repeat_on_every_line": 2
+   },
+   "other_joins": {
+    "checked": 10,
+    "failed": 0,
+    "not_counted": 1,
+    "passed": 9
+   }
+  },
+  "sentence": "Keys: 17 of 17 hold. Links: 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition)."
+ },
+ "decisions": {
+  "made": [],
+  "open": [
+   {
+    "check": "failed",
+    "evidence": [
+     "10595 of 10596 sap_vbap.MANDT+VBELN values found in sap_vbak.MANDT+VBELN (100%).",
+     "1 row points at nothing."
+    ],
+    "id": "rel:sap_vbap.MANDT+VBELN>sap_vbak",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "why": "Some rows point at nothing, so a person decides whether the link is right."
+   }
+  ],
+  "questions": []
+ },
+ "drift": {
+  "changes": {},
+  "links_failing": [
+   "rel:sap_vbap.MANDT+VBELN>sap_vbak"
+  ],
+  "status": "not_read"
+ },
+ "dry_runs": [
+  {
+   "counts": {
+    "compatibility_level": 1604,
+    "relationships_active": 17,
+    "relationships_inactive": 7,
+    "relationships_not_expressible": 0,
+    "tables": 17
+   },
+   "from": "draft",
+   "state": "draft",
+   "tool": "create_semantic_model"
+  },
+  {
+   "counts": {
+    "entity_types": 17,
+    "relationship_types": 24,
+    "skipped_relationships": 0,
+    "with_key": 17
+   },
+   "from": "draft",
+   "state": "draft",
+   "tool": "create_ontology"
+  }
+ ],
+ "experimental": true,
+ "format": "krusgraph-studio-state",
+ "graph": {
+  "edges": [
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 100
+    },
+    "from": "table:sap_knvk",
+    "id": "rel:sap_knvk.MANDT+KUNNR>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNAG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4230
+    },
+    "from": "table:sap_likp",
+    "id": "rel:sap_likp.MANDT+KUNAG>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4230
+    },
+    "from": "table:sap_likp",
+    "id": "rel:sap_likp.MANDT+KUNNR>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4230
+    },
+    "from": "table:sap_likp",
+    "id": "rel:sap_likp.MANDT+VKORG>sap_tvko",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "to": "table:sap_tvko",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10505
+    },
+    "from": "table:sap_lips",
+    "id": "rel:sap_lips.MANDT+MATNR>sap_mara",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "to": "table:sap_mara",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10505
+    },
+    "from": "table:sap_lips",
+    "id": "rel:sap_lips.MANDT+VBELN>sap_likp",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "to": "table:sap_likp",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VGBEL",
+     "VGPOS"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10505
+    },
+    "from": "table:sap_lips",
+    "id": "rel:sap_lips.MANDT+VGBEL+VGPOS>sap_vbap",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN",
+     "POSNR"
+    ],
+    "to": "table:sap_vbap",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 1000
+    },
+    "from": "table:sap_makt",
+    "id": "rel:sap_makt.MANDT+MATNR>sap_mara",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "to": "table:sap_mara",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "BUKRS"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 1
+    },
+    "from": "table:sap_tvko",
+    "id": "rel:sap_tvko.MANDT+BUKRS>sap_t001",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "BUKRS"
+    ],
+    "to": "table:sap_t001",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4267
+    },
+    "from": "table:sap_vbak",
+    "id": "rel:sap_vbak.MANDT+KUNNR>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4267
+    },
+    "from": "table:sap_vbak",
+    "id": "rel:sap_vbak.MANDT+VKORG>sap_tvko",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "to": "table:sap_tvko",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10596
+    },
+    "from": "table:sap_vbap",
+    "id": "rel:sap_vbap.MANDT+MATNR>sap_mara",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "to": "table:sap_mara",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.5,
+    "check": "failed",
+    "columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "counted": {
+     "orphans": 1,
+     "rows_with_value": 10596
+    },
+    "from": "table:sap_vbap",
+    "id": "rel:sap_vbap.MANDT+VBELN>sap_vbak",
+    "open": true,
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "to": "table:sap_vbak",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VBELN",
+     "POSNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10595
+    },
+    "from": "table:sap_vbep",
+    "id": "rel:sap_vbep.MANDT+VBELN+POSNR>sap_vbap",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN",
+     "POSNR"
+    ],
+    "to": "table:sap_vbap",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 17031
+    },
+    "from": "table:sap_vbpa",
+    "id": "rel:sap_vbpa.MANDT+KUNNR>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "PARNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 714
+    },
+    "from": "table:sap_vbpa",
+    "id": "rel:sap_vbpa.MANDT+PARNR>sap_knvk",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "PARNR"
+    ],
+    "to": "table:sap_knvk",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "BUKRS"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4220
+    },
+    "from": "table:sap_vbrk",
+    "id": "rel:sap_vbrk.MANDT+BUKRS>sap_t001",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "BUKRS"
+    ],
+    "to": "table:sap_t001",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNAG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4220
+    },
+    "from": "table:sap_vbrk",
+    "id": "rel:sap_vbrk.MANDT+KUNAG>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "KUNRG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4220
+    },
+    "from": "table:sap_vbrk",
+    "id": "rel:sap_vbrk.MANDT+KUNRG>sap_kna1",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "KUNNR"
+    ],
+    "to": "table:sap_kna1",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 4220
+    },
+    "from": "table:sap_vbrk",
+    "id": "rel:sap_vbrk.MANDT+VKORG>sap_tvko",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VKORG"
+    ],
+    "to": "table:sap_tvko",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "AUBEL",
+     "AUPOS"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10485
+    },
+    "from": "table:sap_vbrp",
+    "id": "rel:sap_vbrp.MANDT+AUBEL+AUPOS>sap_vbap",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN",
+     "POSNR"
+    ],
+    "to": "table:sap_vbap",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10482
+    },
+    "from": "table:sap_vbrp",
+    "id": "rel:sap_vbrp.MANDT+MATNR>sap_mara",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "MATNR"
+    ],
+    "to": "table:sap_mara",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10485
+    },
+    "from": "table:sap_vbrp",
+    "id": "rel:sap_vbrp.MANDT+VBELN>sap_vbrk",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN"
+    ],
+    "to": "table:sap_vbrk",
+    "type": "relationship"
+   },
+   {
+    "certainty": 0.9,
+    "check": "passed",
+    "columns": [
+     "MANDT",
+     "VGBEL",
+     "VGPOS"
+    ],
+    "counted": {
+     "orphans": 0,
+     "rows_with_value": 10485
+    },
+    "from": "table:sap_vbrp",
+    "id": "rel:sap_vbrp.MANDT+VGBEL+VGPOS>sap_lips",
+    "review": "proposed",
+    "rule": "SAP pack",
+    "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)",
+    "target_columns": [
+     "MANDT",
+     "VBELN",
+     "POSNR"
+    ],
+    "to": "table:sap_lips",
+    "type": "relationship"
+   }
+  ],
+  "format": "krusgraph-graph",
+  "nodes": [
+   {
+    "id": "source:sap_lh.sap",
+    "platform": "lakehouse",
+    "schema": "sap",
+    "type": "source"
+   },
+   {
+    "columns": 7,
+    "id": "table:sap_adr6",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "CLIENT",
+      "ADDRNUMBER",
+      "PERSNUMBER",
+      "DATE_FROM",
+      "CONSNUMBER"
+     ],
+     "counted": {
+      "distinct": 300,
+      "nulls": 0,
+      "rows": 300
+     },
+     "id": "key:sap_adr6",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_adr6",
+    "personal": [
+     {
+      "column": "SMTP_ADDR",
+      "rule": "P2"
+     }
+    ],
+    "role": "isolated",
+    "type": "table"
+   },
+   {
+    "columns": 10,
+    "id": "table:sap_adrc",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "CLIENT",
+      "ADDRNUMBER",
+      "DATE_FROM",
+      "NATION"
+     ],
+     "counted": {
+      "distinct": 471,
+      "nulls": 0,
+      "rows": 471
+     },
+     "id": "key:sap_adrc",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_adrc",
+    "personal": [
+     {
+      "column": "CITY1",
+      "rule": "P5"
+     },
+     {
+      "column": "NAME1",
+      "rule": "P1"
+     },
+     {
+      "column": "POST_CODE1",
+      "rule": "P5"
+     },
+     {
+      "column": "STREET",
+      "rule": "P5"
+     }
+    ],
+    "role": "isolated",
+    "type": "table"
+   },
+   {
+    "columns": 9,
+    "id": "table:sap_kna1",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "KUNNR"
+     ],
+     "counted": {
+      "distinct": 300,
+      "nulls": 0,
+      "rows": 300
+     },
+     "id": "key:sap_kna1",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_kna1",
+    "personal": [
+     {
+      "column": "NAME1",
+      "rule": "P1"
+     },
+     {
+      "column": "ORT01",
+      "rule": "P5"
+     },
+     {
+      "column": "PSTLZ",
+      "rule": "P5"
+     },
+     {
+      "column": "STRAS",
+      "rule": "P5"
+     },
+     {
+      "column": "TELF1",
+      "rule": "P3"
+     }
+    ],
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 8,
+    "id": "table:sap_knvk",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "PARNR"
+     ],
+     "counted": {
+      "distinct": 100,
+      "nulls": 0,
+      "rows": 100
+     },
+     "id": "key:sap_knvk",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_knvk",
+    "personal": [
+     {
+      "column": "NAME1",
+      "rule": "P1"
+     },
+     {
+      "column": "NAMEV",
+      "rule": "P1"
+     },
+     {
+      "column": "TELF1",
+      "rule": "P3"
+     }
+    ],
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:sap_likp",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN"
+     ],
+     "counted": {
+      "distinct": 4230,
+      "nulls": 0,
+      "rows": 4230
+     },
+     "id": "key:sap_likp",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_likp",
+    "role": "other",
+    "type": "table"
+   },
+   {
+    "columns": 8,
+    "id": "table:sap_lips",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN",
+      "POSNR"
+     ],
+     "counted": {
+      "distinct": 10505,
+      "nulls": 0,
+      "rows": 10505
+     },
+     "id": "key:sap_lips",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_lips",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:sap_makt",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "MATNR",
+      "SPRAS"
+     ],
+     "counted": {
+      "distinct": 1000,
+      "nulls": 0,
+      "rows": 1000
+     },
+     "id": "key:sap_makt",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_makt",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:sap_mara",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "MATNR"
+     ],
+     "counted": {
+      "distinct": 500,
+      "nulls": 0,
+      "rows": 500
+     },
+     "id": "key:sap_mara",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_mara",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 5,
+    "id": "table:sap_t001",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "BUKRS"
+     ],
+     "counted": {
+      "distinct": 1,
+      "nulls": 0,
+      "rows": 1
+     },
+     "id": "key:sap_t001",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_t001",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 4,
+    "id": "table:sap_tvko",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VKORG"
+     ],
+     "counted": {
+      "distinct": 1,
+      "nulls": 0,
+      "rows": 1
+     },
+     "id": "key:sap_tvko",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_tvko",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 11,
+    "id": "table:sap_vbak",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN"
+     ],
+     "counted": {
+      "distinct": 4267,
+      "nulls": 0,
+      "rows": 4267
+     },
+     "id": "key:sap_vbak",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbak",
+    "role": "other",
+    "type": "table"
+   },
+   {
+    "columns": 9,
+    "id": "table:sap_vbap",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN",
+      "POSNR"
+     ],
+     "counted": {
+      "distinct": 10596,
+      "nulls": 0,
+      "rows": 10596
+     },
+     "id": "key:sap_vbap",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbap",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:sap_vbep",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN",
+      "POSNR",
+      "ETENR"
+     ],
+     "counted": {
+      "distinct": 10595,
+      "nulls": 0,
+      "rows": 10595
+     },
+     "id": "key:sap_vbep",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbep",
+    "role": "dimension",
+    "type": "table"
+   },
+   {
+    "columns": 8,
+    "id": "table:sap_vbfa",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELV",
+      "POSNV",
+      "VBELN",
+      "POSNN",
+      "VBTYP_N"
+     ],
+     "counted": {
+      "distinct": 20990,
+      "nulls": 0,
+      "rows": 20990
+     },
+     "id": "key:sap_vbfa",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbfa",
+    "role": "isolated",
+    "type": "table"
+   },
+   {
+    "columns": 7,
+    "id": "table:sap_vbpa",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN",
+      "POSNR",
+      "PARVW"
+     ],
+     "counted": {
+      "distinct": 17745,
+      "nulls": 0,
+      "rows": 17745
+     },
+     "id": "key:sap_vbpa",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbpa",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 12,
+    "id": "table:sap_vbrk",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN"
+     ],
+     "counted": {
+      "distinct": 4220,
+      "nulls": 0,
+      "rows": 4220
+     },
+     "id": "key:sap_vbrk",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbrk",
+    "role": "fact",
+    "type": "table"
+   },
+   {
+    "columns": 11,
+    "id": "table:sap_vbrp",
+    "key": {
+     "check": "passed",
+     "columns": [
+      "MANDT",
+      "VBELN",
+      "POSNR"
+     ],
+     "counted": {
+      "distinct": 10485,
+      "nulls": 0,
+      "rows": 10485
+     },
+     "id": "key:sap_vbrp",
+     "review": "proposed",
+     "rule": "SAP pack",
+     "rule_words": "Krusgraph's list of known SAP keys and links (the SAP pack)"
+    },
+    "name": "sap_vbrp",
+    "role": "fact",
+    "type": "table"
+   }
+  ],
+  "version": 1
+ },
+ "log": [
+  {
+   "at": "2026-12-13T09:00Z",
+   "step": "check",
+   "what": "Keys: 17 of 17 hold. Links: 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition)."
+  },
+  {
+   "at": "2026-12-14T09:05Z",
+   "step": "dry_run",
+   "what": "dry run, nothing written"
+  }
+ ],
+ "measures": {
+  "from": "semantic_model_draft",
+  "suggested": [
+   {
+    "expression": "COUNTROWS('sap_vbap')",
+    "name": "Rows in sap_vbap",
+    "table": "sap_vbap",
+    "why": "sap_vbap is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbap'[WAERK]), SUM('sap_vbap'[NETWR]))",
+    "name": "Total NETWR",
+    "table": "sap_vbap",
+    "why": "sap_vbap.NETWR is an amount at the level of sap_vbap, and sap_vbep, sap_lips, sap_vbrp has several rows per sap_vbap row: the measure sums it once per sap_vbap row, while summing it over sap_vbep rows (a flat table, a view or an export of the joined rows) would count each sap_vbap once per line, so the column itself is not summed by default (summarizeBy: none). Order amount and line amount are different levels; sap_vbap.NETWR is in the currency of sap_vbap.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbap'[VRKME]), SUM('sap_vbap'[KWMENG]))",
+    "name": "Total KWMENG",
+    "table": "sap_vbap",
+    "why": "sap_vbap.KWMENG is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit; sap_vbap.KWMENG is in the unit of sap_vbap.VRKME (not counted): quantities in several units are not added up, so the measure has a value only where the rows in the filter share one unit (HASONEVALUE) and is blank otherwise; put the unit on the visual to see one total per unit"
+   },
+   {
+    "expression": "COUNTROWS('sap_lips')",
+    "name": "Rows in sap_lips",
+    "table": "sap_lips",
+    "why": "sap_lips is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_lips'[VRKME]), SUM('sap_lips'[LFIMG]))",
+    "name": "Total LFIMG",
+    "table": "sap_lips",
+    "why": "sap_lips.LFIMG is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit; sap_lips.LFIMG is in the unit of sap_lips.VRKME (not counted): quantities in several units are not added up, so the measure has a value only where the rows in the filter share one unit (HASONEVALUE) and is blank otherwise; put the unit on the visual to see one total per unit"
+   },
+   {
+    "expression": "COUNTROWS('sap_vbrk')",
+    "name": "Rows in sap_vbrk",
+    "table": "sap_vbrk",
+    "why": "sap_vbrk is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrk'[WAERK]), SUM('sap_vbrk'[NETWR]))",
+    "name": "Total NETWR (sap_vbrk)",
+    "table": "sap_vbrk",
+    "why": "sap_vbrk.NETWR is an amount at the level of sap_vbrk, and sap_vbrp has several rows per sap_vbrk row: the measure sums it once per sap_vbrk row, while summing it over sap_vbrp rows (a flat table, a view or an export of the joined rows) would count each sap_vbrk once per line, so the column itself is not summed by default (summarizeBy: none). Order amount and line amount are different levels; sap_vbrk.NETWR is in the currency of sap_vbrk.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrk'[WAERK]), SUM('sap_vbrk'[MWSBK]))",
+    "name": "Total MWSBK",
+    "table": "sap_vbrk",
+    "why": "sap_vbrk.MWSBK is an amount at the level of sap_vbrk, and sap_vbrp has several rows per sap_vbrk row: the measure sums it once per sap_vbrk row, while summing it over sap_vbrp rows (a flat table, a view or an export of the joined rows) would count each sap_vbrk once per line, so the column itself is not summed by default (summarizeBy: none). Order amount and line amount are different levels; sap_vbrk.MWSBK is in the currency of sap_vbrk.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "COUNTROWS('sap_vbrp')",
+    "name": "Rows in sap_vbrp",
+    "table": "sap_vbrp",
+    "why": "sap_vbrp is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrk'[WAERK]), SUM('sap_vbrp'[NETWR]))",
+    "name": "Total NETWR (sap_vbrp)",
+    "table": "sap_vbrp",
+    "why": "sap_vbrp.NETWR is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit; sap_vbrp.NETWR is in the currency of sap_vbrk.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrp'[VRKME]), SUM('sap_vbrp'[FKIMG]))",
+    "name": "Total FKIMG",
+    "table": "sap_vbrp",
+    "why": "sap_vbrp.FKIMG is a number in a fact table and neither a key, a reference nor an id, code or year, so its default summarization is sum (summarizeBy: sum); the measure makes that sum explicit; sap_vbrp.FKIMG is in the unit of sap_vbrp.VRKME (not counted): quantities in several units are not added up, so the measure has a value only where the rows in the filter share one unit (HASONEVALUE) and is blank otherwise; put the unit on the visual to see one total per unit"
+   },
+   {
+    "expression": "COUNTROWS('sap_vbpa')",
+    "name": "Rows in sap_vbpa",
+    "table": "sap_vbpa",
+    "why": "sap_vbpa is a fact table (role from the plan's graph): its row count is the first number a report asks for"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbak'[WAERK]), SUM('sap_vbak'[NETWR]))",
+    "name": "Total NETWR (sap_vbak)",
+    "table": "sap_vbak",
+    "why": "sap_vbak.NETWR is an amount at the level of sap_vbak, and sap_vbap has several rows per sap_vbak row: the measure sums it once per sap_vbak row, while summing it over sap_vbap rows (a flat table, a view or an export of the joined rows) would count each sap_vbak once per line, so the column itself is not summed by default (summarizeBy: none). Order amount and line amount are different levels; sap_vbak.NETWR is in the currency of sap_vbak.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbak'[WAERK]), CALCULATE(SUM('sap_vbak'[NETWR]), TREATAS(VALUES('sap_vbap'[MANDT_VBELN_key]), 'sap_vbak'[MANDT_VBELN_key])))",
+    "name": "Total NETWR by sap_vbap",
+    "table": "sap_vbak",
+    "why": "sums sap_vbak.NETWR at the level of sap_vbak, once per sap_vbak row that has sap_vbap rows in the current filter: sap_vbap has several rows per sap_vbak row, so a sum over the joined rows would count each sap_vbak once per line, and the plain sum on sap_vbak does not follow a filter on sap_vbap (the relationship filters from sap_vbak to sap_vbap); TREATAS passes the sap_vbap.MANDT_VBELN_key values in the filter on to sap_vbak.MANDT_VBELN_key; sap_vbak.NETWR is in the currency of sap_vbak.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbap'[WAERK]), CALCULATE(SUM('sap_vbap'[NETWR]), TREATAS(VALUES('sap_lips'[MANDT_VGBEL_VGPOS_key]), 'sap_vbap'[MANDT_VBELN_POSNR_key])))",
+    "name": "Total NETWR by sap_lips",
+    "table": "sap_vbap",
+    "why": "sums sap_vbap.NETWR at the level of sap_vbap, once per sap_vbap row that has sap_lips rows in the current filter: sap_lips has several rows per sap_vbap row, so a sum over the joined rows would count each sap_vbap once per line, and the plain sum on sap_vbap does not follow a filter on sap_lips (the relationship filters from sap_vbap to sap_lips); TREATAS passes the sap_lips.MANDT_VGBEL_VGPOS_key values in the filter on to sap_vbap.MANDT_VBELN_POSNR_key; sap_vbap.NETWR is in the currency of sap_vbap.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrk'[WAERK]), CALCULATE(SUM('sap_vbrk'[NETWR]), TREATAS(VALUES('sap_vbrp'[MANDT_VBELN_key]), 'sap_vbrk'[MANDT_VBELN_key])))",
+    "name": "Total NETWR by sap_vbrp",
+    "table": "sap_vbrk",
+    "why": "sums sap_vbrk.NETWR at the level of sap_vbrk, once per sap_vbrk row that has sap_vbrp rows in the current filter: sap_vbrp has several rows per sap_vbrk row, so a sum over the joined rows would count each sap_vbrk once per line, and the plain sum on sap_vbrk does not follow a filter on sap_vbrp (the relationship filters from sap_vbrk to sap_vbrp); TREATAS passes the sap_vbrp.MANDT_VBELN_key values in the filter on to sap_vbrk.MANDT_VBELN_key; sap_vbrk.NETWR is in the currency of sap_vbrk.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbrk'[WAERK]), CALCULATE(SUM('sap_vbrk'[MWSBK]), TREATAS(VALUES('sap_vbrp'[MANDT_VBELN_key]), 'sap_vbrk'[MANDT_VBELN_key])))",
+    "name": "Total MWSBK by sap_vbrp",
+    "table": "sap_vbrk",
+    "why": "sums sap_vbrk.MWSBK at the level of sap_vbrk, once per sap_vbrk row that has sap_vbrp rows in the current filter: sap_vbrp has several rows per sap_vbrk row, so a sum over the joined rows would count each sap_vbrk once per line, and the plain sum on sap_vbrk does not follow a filter on sap_vbrp (the relationship filters from sap_vbrk to sap_vbrp); TREATAS passes the sap_vbrp.MANDT_VBELN_key values in the filter on to sap_vbrk.MANDT_VBELN_key; sap_vbrk.MWSBK is in the currency of sap_vbrk.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   },
+   {
+    "expression": "IF(HASONEVALUE('sap_vbap'[WAERK]), CALCULATE(SUM('sap_vbap'[NETWR]), TREATAS(VALUES('sap_vbrp'[MANDT_AUBEL_AUPOS_key]), 'sap_vbap'[MANDT_VBELN_POSNR_key])))",
+    "name": "Total NETWR by sap_vbrp (sap_vbap)",
+    "table": "sap_vbap",
+    "why": "sums sap_vbap.NETWR at the level of sap_vbap, once per sap_vbap row that has sap_vbrp rows in the current filter: sap_vbrp has several rows per sap_vbap row, so a sum over the joined rows would count each sap_vbap once per line, and the plain sum on sap_vbap does not follow a filter on sap_vbrp (the relationship filters from sap_vbap to sap_vbrp); TREATAS passes the sap_vbrp.MANDT_AUBEL_AUPOS_key values in the filter on to sap_vbap.MANDT_VBELN_POSNR_key; sap_vbap.NETWR is in the currency of sap_vbap.WAERK (not counted): amounts in several currencies are not added up, so the measure has a value only where the rows in the filter share one currency (HASONEVALUE) and is blank otherwise; put the currency on the visual to see one total per currency"
+   }
+  ]
+ },
+ "preview_answers": {
+  "items": [],
+  "note": "Filled by the preview answers (VL3) when they run; empty here.",
+  "status": "not_computed"
+ },
+ "product": {
+  "id": "sap_demo36",
+  "plan_id": "plan-d3b0384ca2e0",
+  "schema_fingerprint": "sha256:64b218881a0c4729",
+  "scope": "all tables",
+  "source": {
+   "platform": "lakehouse",
+   "schema": "sap",
+   "source": "sap_lh"
+  }
+ },
+ "read_only": true,
+ "source_plan": {
+  "objects": [
+   {
+    "found_as": "sap_vbrk",
+    "id": "VBRK",
+    "missing_columns": [],
+    "personal": [],
+    "status": "landed"
+   },
+   {
+    "found_as": "sap_vbap",
+    "id": "VBAP",
+    "missing_columns": [],
+    "personal": [],
+    "status": "landed"
+   },
+   {
+    "found_as": "sap_vbfa",
+    "id": "VBFA",
+    "missing_columns": [],
+    "personal": [],
+    "status": "landed"
+   },
+   {
+    "found_as": null,
+    "id": "DD03L",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "DD08L",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "DD05S",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "BKPF",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "DD04T",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "DD07T",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "TVAP",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": null,
+    "id": "TVAPT",
+    "missing_columns": [],
+    "personal": [],
+    "status": "missing"
+   },
+   {
+    "found_as": "sap_tvko",
+    "id": "TVKO",
+    "missing_columns": [],
+    "personal": [],
+    "status": "landed"
+   }
+  ],
+  "questions": [
+   "Is the source SAP S/4HANA or SAP ECC? The plan does not guess it.",
+   "Tables or CDS views? Both forms are listed where the SAP pack names a view; nothing is proposed until you say."
+  ],
+  "requirements": [
+   {
+    "id": "R1",
+    "needs": [
+     "VBRK"
+    ],
+    "state": "ready"
+   },
+   {
+    "id": "R2",
+    "needs": [
+     "VBAP",
+     "VBFA"
+    ],
+    "state": "ready"
+   }
+  ],
+  "status": "counted",
+  "summary": "2 of 2 requirement(s) ready on the landed rows, 0 blocked, 0 not counted, 0 with a question; 2 of 10 SAP rule(s) have what they read"
+ },
+ "stages": [
+  {
+   "id": "source",
+   "line": "4 of 12 objects landed",
+   "mark": "✗",
+   "n": 1,
+   "name": "Source",
+   "next": null,
+   "of": 7,
+   "reason": "missing: DD03L, DD08L, DD05S, BKPF, DD04T, DD07T, TVAP, TVAPT",
+   "status": "failed",
+   "why": "The source plan is read; land what is missing in Fabric.",
+   "word": "Failed"
+  },
+  {
+   "id": "plan",
+   "line": "Keys 17 of 17 hold. Links 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition).",
+   "mark": "✗",
+   "n": 2,
+   "name": "Plan",
+   "next": {
+    "action": "check",
+    "label": "Count again",
+    "writes": false
+   },
+   "of": 7,
+   "reason": "0 keys and 1 link fail when counted against the rows",
+   "status": "failed",
+   "word": "Failed"
+  },
+  {
+   "id": "decisions",
+   "line": "1 waits for you. 0 decided.",
+   "mark": "?",
+   "n": 3,
+   "name": "Decisions",
+   "next": {
+    "action": "decide",
+    "label": "Decide 1",
+    "writes": false
+   },
+   "of": 7,
+   "status": "waits",
+   "word": "Waits for you"
+  },
+  {
+   "id": "dry_runs",
+   "line": "No dry run yet",
+   "mark": "○",
+   "n": 4,
+   "name": "Dry runs",
+   "next": {
+    "action": "dry_run",
+    "label": "Run the dry run",
+    "writes": false
+   },
+   "of": 7,
+   "status": "not_started",
+   "word": "Not started"
+  },
+  {
+   "id": "built",
+   "line": "Nothing built in this session",
+   "mark": "○",
+   "n": 5,
+   "name": "Built items",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Run a dry run first: Create writes only what a dry run showed.",
+   "word": "Not started"
+  },
+  {
+   "id": "read_back",
+   "line": "Nothing built yet",
+   "mark": "○",
+   "n": 6,
+   "name": "Read-back",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Nothing is built yet, so nothing is read back.",
+   "word": "Not started"
+  },
+  {
+   "id": "lineage",
+   "line": "Not read yet",
+   "mark": "○",
+   "n": 7,
+   "name": "Lineage",
+   "next": null,
+   "of": 7,
+   "status": "not_started",
+   "why": "Not offered in /app yet: lineage is read by the lineage tool in your MCP client.",
+   "word": "Not started"
+  }
+ ],
+ "state_id": "state-c7f0faca8d470477",
+ "verify": {
+  "checked_by": "rules",
+  "items": [],
+  "status": "not_read"
+ },
+ "version": 2
+}
