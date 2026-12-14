@@ -171,7 +171,8 @@ is the site's ordinary 404, nothing is written and the trial is exactly sections
 byte for byte.
 
 **Where the form is.** The home page, `/start`, and the docs pages *Measure Killer and Krusgraph* and *Copilot Studio,
-Joule and Krusgraph*; also on its own at `/signup`. One partial (`signup.form_html`): a work e-mail address, a consent
+Joule and Krusgraph*; on *Business Process Solutions and Krusgraph* it takes the place of the "90 days free by e-mail"
+box (the founder's decision of 14 December 2026; with the switch off the box stays); also on its own at `/signup`. One partial (`signup.form_html`): a work e-mail address, a consent
 box that links to `/privacy`, and a hidden honeypot field. No script, no captcha service, no cookie; the pages' content
 security policy is unchanged.
 
