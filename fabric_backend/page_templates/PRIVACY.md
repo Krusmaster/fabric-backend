@@ -180,6 +180,12 @@ used the service for 30 days, have bought without an administrator's approval of
 a first check, or have a suspended subscription, so that it can offer help. The service sends nothing on the basis of
 these dates: no e-mail and no notification. The dates are kept as long as the row they are in.
 
+## Signing up for a free trial on the website
+
+This section applies only when the website's signup form is switched on; it is not switched on yet.
+
+**Signing up for a free trial on the website.** If you sign up on krusgraph.com for a free trial, we store the work e-mail address you enter, its domain, your organisation's Microsoft Entra tenant id (looked up from the domain in Microsoft Entra's public directory information), the page you signed up on, the version of the consent text and the time. We use it only to contact you about the trial and to give your organisation the trial. The legal basis is your consent (GDPR Article 6(1)(a)), which you give with the checkbox on the form and can withdraw at any time by writing to {{CONTACT}}; withdrawing does not affect what was done before. We keep the address until 12 months after your organisation's trial ends, or until you ask us to delete it, whichever comes first. Your IP address is used for a few minutes in the server's memory to limit repeated signups and is never stored. We do not send marketing e-mail from the website and do not share the address with anyone. It is stored in Microsoft Azure (Sweden Central), like the rest of the service's data. You have the rights to access, rectification, erasure, restriction, data portability and to lodge a complaint with the Swedish Authority for Privacy Protection (IMY).
+
 ## Technical logs
 
 {{#IF LOGS_NOT_KEPT}}The server writes a technical access line per request to its console (time, method, path, HTTP status and
@@ -235,6 +241,7 @@ Where the tools' answers go, hosted and self-hosted:
 | Usage records, page-view records, technical logs | running, fixing and securing the service, counting use | (f) legitimate interest; the records carry no user id, name or e-mail |
 | Trial and subscription records (when switched on) | trials, plans, billing through Microsoft Marketplace | (b) contract, and (c) legal obligation for bookkeeping |
 | Activity dates per organisation (when switched on) | seeing which organisations have stopped using the service or have not got started, to offer help | (f) legitimate interest; dates per organisation, no user id, name or e-mail |
+| Free-trial signups on the website (when switched on) | contacting you about the trial and giving your organisation the trial | (a) your consent, given with the form's checkbox |
 | E-mail you send us | answering you | (f) legitimate interest, or (b) when it concerns a contract |
 
 You can object to processing based on legitimate interest by writing to {{CONTACT}}.
@@ -264,7 +271,7 @@ relies on them).
 In short: what Fabric returns, only for the request; access tokens, in memory until shortly before they expire;
 sign-in records, 10 minutes to 90 days and approvals 180 days (see the table above); usage records, page-view records
 and logs{{#IF LOGS_KEPT_DAYS}} {{LOGS_KEPT_DAYS}} days{{/IF}}{{#IF LOGS_NOT_KEPT}}, not stored{{/IF}}; trial and subscription records while the subscription lasts and then as long as
-bookkeeping rules require; activity dates, as long as the row they are in; e-mail, as long as needed for the matter.
+bookkeeping rules require; activity dates, as long as the row they are in; free-trial signups, until 12 months after the trial ends or until you ask us to delete them; e-mail, as long as needed for the matter.
 
 ## Data processing for organisations
 
@@ -288,4 +295,4 @@ Commissioner's Office (ICO, ico.org.uk). Swiss users have the same rights under 
 **Cookies.** The website writes to your browser's storage only when you ask for it, and sets cookies only on the sign-in
 and purchase pages. The full list is on [Cookies and storage](/cookies).
 
-**Changes.** We date every change to this page. Last updated: 2026-12-14 (the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
+**Changes.** We date every change to this page. Last updated: 2026-12-14 (signing up for a free trial on the website; the home page's demo film, loaded from YouTube only when you press play; earlier, 2026-12-09: the day a subscription was first recorded, and the mark that your organisation was added to the workload's publish list in Fabric; earlier, 2026-11-16: campaign counts on /check; earlier, 2026-11-15: who is responsible, legal bases, who else processes data, transfers, retention, data processing for organisations, your rights and authorities, cookies; earlier, 2026-11-07: tokens per client, the permissions table, what is counted, the two data flows).
