@@ -71,7 +71,7 @@ def _confirmed():
 # ------------------------------------------------------------------ the replay card: turns only ---------------------
 
 def test_the_replay_card_has_no_data_flow_and_keeps_its_four_turns(client):
-    session = _session(client.get("/").text)
+    session = _session(client.get("/docs/get-started/what-you-can-ask").text)          # YT1: the replay's page now
     assert re.findall(r'<p class="session-sent">([^<]+)</p>', session) == QUESTIONS
     for gone in ("session-flow", "kgr", "bronze", "Bronze", "silver", "Silver", "gold view", "Gold:", "<svg"):
         assert gone not in session, gone

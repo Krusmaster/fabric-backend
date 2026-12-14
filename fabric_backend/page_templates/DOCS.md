@@ -1296,6 +1296,15 @@ of the Microsoft group of companies.*
 
 Here is one example per tool. They are in the order a first session usually goes (list, plan, look at rows if needed, check, create, describe, query).
 
+<!-- figure:replay -->
+**A replay of {{PRODUCT}}'s answers**, shortened, on synthetic shop data:
+
+1. *"How are the tables in my lakehouse connected?"* `plan_backend`: 7 tables, 6 with keys, 7 relationships.
+2. *"Check the plan against the data."* `validate_plan`: keys 6 of 6 hold, links 7 of 7 hold, 1 open question.
+3. *"Create an ontology from my shop data."* `create_ontology`: shop_ontology with 7 entity types and 7 relationship types.
+4. *"Build a Power BI model from my lakehouse."* `create_semantic_model`: shop_model_live, 7 tables, Direct Lake, not refreshed yet.
+<!-- /figure -->
+
 - `list_workspaces`: *"Which Fabric workspaces can I see?"*
 - `list_sources`: *"List the data sources in the demo workspace."*
 - `list_tables`: *"Which tables are in demo_lh, schema shop?"*

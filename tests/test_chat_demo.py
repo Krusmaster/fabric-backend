@@ -186,8 +186,8 @@ def test_every_ordinary_page_loads_only_the_button_and_not_the_chat(client):
     # /demo is a redirect to /check
     r = client.get("/demo", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"].startswith("/check") and "kgc" not in r.text
-    # the replay stays, and the chat's files are served
-    assert '<p class="session-head">A replay of Krusgraph' in client.get("/").text            # n165: the head says whose answers
+    # the replay stays (YT1: on the docs page "What you can ask"), and the chat's files are served
+    assert '<p class="session-head">A replay of Krusgraph' in client.get("/docs/get-started/what-you-can-ask").text   # n165
     for name, kind in (("chat-demo.js", "text/javascript"), ("chat-demo.css", "text/css")):
         r = client.get(f"/static/{name}?v={v}")
         assert r.status_code == 200 and r.headers["content-type"].startswith(kind)
@@ -197,7 +197,8 @@ def test_every_ordinary_page_loads_only_the_button_and_not_the_chat(client):
 _THEME = pages.THEME_HASH
 CSP_PAGE = ("default-src 'self'; script-src 'self' " + _THEME + "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
-CSP_HOME = CSP_PAGE.replace("connect-src 'self'", "connect-src testserver/static/pyodide/ testserver/check/engine.zip testserver/demo/plan.json")
+CSP_HOME = CSP_PAGE.replace("connect-src 'self'", "connect-src testserver/static/pyodide/ testserver/check/engine.zip testserver/demo/plan.json"
+                            "; frame-src https://www.youtube-nocookie.com")        # YT1: the demo film's player, on click
 CSP_CHECK = ("default-src 'self'; script-src 'self' " + _THEME + "; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
              "font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'")
 

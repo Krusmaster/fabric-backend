@@ -17,6 +17,9 @@ from fabric_backend import infer, server
 from fabric_backend.pages import PAGES
 
 
+REPLAY_PAGE = "/docs/get-started/what-you-can-ask"     # YT1: the replay of Krusgraph's answers moved here from the home page
+
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
@@ -519,7 +522,8 @@ def test_docs_list_every_tool_the_server_defines_and_home_states_the_verificatio
     assert "never a cold start" not in docs and "well under a second" not in docs
     home = client.get("/").text
     from fabric_backend import tool_status as ts
-    assert "Check the plan against the data" in home and "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
+    assert "Check the plan against the data" in client.get(REPLAY_PAGE).text   # YT1: the replay's question, on its docs page now
+    assert "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
     llms = client.get("/llms.txt").text
     assert "`validate_plan`" in llms and "`describe_backend`" in llms and "/demo/validation.json" in llms
     assert "Forty-nine tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
@@ -1134,13 +1138,15 @@ def test_the_same_promise_on_the_site_docs_llms_and_readme(client):
 
 def test_the_hero_plays_a_session_of_real_runs_with_where_and_when(client):
     """n47: the box under the heading shows real questions and shortened answers and says where and when they ran.
-    n49: two of them now create (an ontology, a semantic model), and the caption says which and when."""
-    html = client.get("/").text
+    n49: two of them now create (an ontology, a semantic model), and the caption says which and when.
+    YT1: the box moved, unchanged, from the home page's hero to the docs page "What you can ask"."""
+    home = client.get("/").text
+    assert '<figure class="session"' not in home and "session-turn" not in home
+    # n196: the film sits between the buttons and (YT1) the YouTube film, in the replay's former place
+    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="example"')
+    html = client.get(REPLAY_PAGE).text
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
-    # n154: back in the hero, under the buttons (n149 had moved it after the steps); n165: turn 1 plays from 0 s like the
-    # others (tests/test_n165_replay_progress.py)
-    # n196: the film sits between the buttons and the replay; the points left for /docs
-    assert html.index("<h1") < html.index("hero-ctas") < html.index('id="film"') < html.index('<figure class="session"') < html.index('id="example"')
+    assert html.index('<h1 id="what-you-can-ask">') < html.index('<figure class="session"') < html.index("<code>list_workspaces</code>")
     assert 'class="session-pause" aria-pressed="false"' in box and "<input" not in box and "<textarea" not in box
     assert re.findall(r'class="session-tool">(\w+)<', box) == ["plan_backend", "validate_plan", "create_ontology", "create_semantic_model"]
     assert "synthetic" in box and "8 November 2026" in box and "29 October 2026" in box and "read only" in box and "created" in box
@@ -1151,7 +1157,7 @@ def test_the_played_session_pauses_only_by_its_button_and_says_it_is_a_replay(cl
     carries two links shown by a tap, with no input field."""
     css = client.get("/static/site.css").text
     assert not re.search(r"\.session[^{,]*:hover[^{]*\{[^}]*animation-play-state", css)
-    html = client.get("/").text
+    html = client.get(REPLAY_PAGE).text                               # YT1: the replay's page now
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
     assert "A replay of Krusgraph's answers" in box and "You type in Claude" not in box     # n165: no Claude session claimed for 1 and 2
     assert '<a href="/check">Check my tables</a>' in box and '<a href="/start">Connect to my Fabric</a>' in box
@@ -1162,8 +1168,8 @@ def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_sta
     """n49: the questions a non-technical user would ask, each answered by a real run; the creating turns carry the
     status from tool_status, never a hand-written one, and no turn claims a report."""
     from fabric_backend import tool_status as ts
+    box = re.search(r'<figure class="session".*?</figure>', client.get(REPLAY_PAGE).text, re.S).group(0)   # YT1
     html = client.get("/").text
-    box = re.search(r'<figure class="session".*?</figure>', html, re.S).group(0)
     sent = re.findall(r'<p class="session-sent">(.*?)</p>', box)
     assert sent == ["How are the tables in my lakehouse connected?", "Check the plan against the data.",
                     "Create an ontology from my shop data.", "Build a Power BI model from my lakehouse."]

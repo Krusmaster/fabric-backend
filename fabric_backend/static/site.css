@@ -1715,7 +1715,6 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .film-toggle[hidden]{display:none}
 .film-toggle-icon{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
 .film-toggle.is-playing .film-toggle-icon{width:10px;height:12px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
-.hero .film-hero + .session{margin-top:0}
 /* n203: a bigger film. The film's frame and the replay card under it share one width and the same left and right edges:
    the content width on a desktop (1084 px from 1140 px up, instead of n196's 960 px film and 760 px card), still bounded
    by the window's height so the headline, the buttons and the film's top half fit on 1280 x 720 (n196's rule), and the
@@ -1727,12 +1726,30 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
    question and answer stay above the field while the next question is typed, and give way when it is sent (5.25 % of
    the turn's 24 s cycle): a turn stays shown until 30.25 % and the current turn is drawn on top (its field covers the
    previous one's, which is empty by then). Under reduced motion all four turns show at once, as before. */
-@media (prefers-reduced-motion:no-preference){.hero .session-turn{animation-name:session-turn-held}}
+/* YT1: the replay moved from the hero to the docs page "What you can ask"; these two rules follow it there */
+@media (prefers-reduced-motion:no-preference){.session-turn{animation-name:session-turn-held}}
 @keyframes session-turn-held{0%{opacity:0;z-index:2}1.5%,24.9%{opacity:1;z-index:2}25%,30.25%{opacity:1;z-index:1}30.5%,100%{opacity:0;z-index:1}}
 .hero{--hero-media-w:max(560px,calc((100vh - 500px) * 32 / 9))}
-.film-hero,.hero .session{width:100%;max-width:var(--hero-media-w)}
-@media (max-width:640px){.film-hero,.hero .session{max-width:none}}
-.hero .session-thread{min-height:0}
+.film-hero,.hero .demo-yt{width:100%;max-width:var(--hero-media-w)}
+@media (max-width:640px){.film-hero,.hero .demo-yt{max-width:none}}
+.session-thread{min-height:0}
+/* YT1: the YouTube demo film under the hero film, in the replay's former place and width: a local poster with a play
+   button and the title (a link to youtube.com without JavaScript); a click puts the youtube-nocookie.com player in the
+   same 16:9 frame (site.js). On a phone the bar keeps the button and the length; the poster shows the title. */
+.demo-yt{margin:0 auto 26px;text-align:left}
+.demo-yt-facade,.demo-yt-player{position:relative;display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;background:#fff}
+.demo-yt-player{border:0}
+.demo-yt-facade img{display:block;width:100%;height:100%;object-fit:cover}
+.demo-yt-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(20,20,24,.8);color:#fff}
+.demo-yt-play{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:var(--coral)}
+.demo-yt-play::after{content:"";position:absolute;left:17px;top:13px;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent #fff}
+.demo-yt-facade:hover .demo-yt-play{filter:brightness(1.1)}
+.demo-yt-facade:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.demo-yt-title{font:600 15px/1.35 var(--font-head)}
+.demo-yt-len{font:600 12px/1 var(--mono);margin-left:6px;padding:2px 6px;border:1px solid rgba(255,255,255,.6);border-radius:999px;white-space:nowrap}
+@media (max-width:640px){.demo-yt-bar{gap:8px;padding:6px 8px}.demo-yt-play{width:34px;height:34px}.demo-yt-play::after{left:13px;top:10px;border-width:7px 0 7px 11px}.demo-yt-name{display:none}.demo-yt-len{margin-left:0}}
+.demo-yt figcaption{margin-top:8px;text-align:center}
 /* n170: Try in Claude (the home page's "Try it yourself" card, step 3 of /start) */
 .try-claude{display:grid;gap:6px;justify-items:start;margin:12px 0 0}
 .try-claude .try-claude-row{margin:0;justify-content:flex-start}

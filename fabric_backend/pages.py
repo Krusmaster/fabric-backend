@@ -82,7 +82,7 @@ PAGES = {
                "Terms for {{PRODUCT}}: a preview service, code under the MIT licence, nothing created in Fabric unless you ask for it (a dry run first for every creating tool) and only with your own permissions.", ""),
     # G1: what the site stores in your browser, and the accessibility statement (legal.py)
     "/cookies": ("cookies.html", "Cookies and storage — {{PRODUCT}}",
-                 "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites, so no consent banner.", ""),
+                 "Every cookie and browser storage key {{PRODUCT}}'s site and service can set, why and for how long. No analytics, no tracking, nothing from other websites until you press play on the demo film, so no consent banner.", ""),
     "/accessibility": ("accessibility.html", "Accessibility — {{PRODUCT}}",
                        "How accessible {{PRODUCT}}'s website is against WCAG 2.2 AA, how it was checked, the known gaps and how to report a problem.", ""),
     # BL30: the regression corpus's scores, read from docs/scores.json at request time (scores_html)
@@ -558,6 +558,44 @@ FILM_VTT = "/static/media/krusgraph-overview.en.vtt"
 # n160: no visible note under the heading; the film's end card carries the disclosure, and the video says it to
 # assistive technology through its aria-label.
 FILM_LABEL = "Krusgraph overview film, synthetic demo data, AI-generated voice"
+
+
+# YT1: the demo film on YouTube, on the home page in the replay's former place (the replay moved to "What you can ask").
+# The id is this one constant; anything that is not an 11-character YouTube id (the placeholder "PENDING_ID") renders
+# nothing, so a page without a film ships rather than a broken one. The page carries a local poster and a link to
+# youtube.com; only a click makes site.js insert the youtube-nocookie.com player (the home page's frame-src allows
+# that host and nothing else, server.py).
+DEMO_YOUTUBE_ID = "er9fKRlidHA"
+DEMO_FILM_TITLE = "From raw data to checked relationships and the items you choose, in under 10 minutes"
+DEMO_FILM_LENGTH = "8:14"
+DEMO_FILM_POSTER = "/static/media/krusgraph-demo-film-poster.webp"
+DEMO_FILM_NOTE = "Opens YouTube (youtube-nocookie.com). Synthetic data, AI voice."
+_YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+
+
+def demo_film_html(video_id: str | None = None) -> str:
+    """YT1: the click-to-load facade for the YouTube demo film. Without JavaScript it is a plain link to the film on
+    youtube.com; with it, a click puts the youtube-nocookie.com player in its place (site.js). Empty while the id is a
+    placeholder."""
+    vid = DEMO_YOUTUBE_ID if video_id is None else video_id
+    if not _YOUTUBE_ID.fullmatch(vid):
+        return ""
+    title = html.escape(DEMO_FILM_TITLE)
+    return (f'    <figure class="demo-yt" id="demo-film" data-yt-id="{vid}" data-yt-title="{title}">\n'
+            f'      <a class="demo-yt-facade" href="https://www.youtube.com/watch?v={vid}" rel="noopener">\n'
+            f'        <img src="{DEMO_FILM_POSTER}" width="1280" height="630" alt="" loading="lazy" decoding="async">\n'
+            f'        <span class="demo-yt-bar"><span class="demo-yt-play" aria-hidden="true"></span>'
+            f'<span class="visually-hidden">Play the film on YouTube: </span>'
+            f'<span class="demo-yt-title"><span class="demo-yt-name">{title}</span> <span class="demo-yt-len">{DEMO_FILM_LENGTH}</span></span></span>\n'
+            f'      </a>\n'
+            f'      <figcaption class="muted tiny">{html.escape(DEMO_FILM_NOTE)}</figcaption>\n'
+            f'    </figure>')
+
+
+def replay_html() -> str:
+    """YT1: the replay of Krusgraph's answers (n47, n154, n165), moved unchanged from the home page's hero to the docs
+    page "What you can ask"; site.js's .session wiring (Pause, the two links) works on any page."""
+    return _fill(_read("session_replay.html")).rstrip("\n")
 
 
 def film_html(heading: bool = True, hero: bool = False) -> str:
@@ -1868,6 +1906,7 @@ def _home_vars() -> dict[str, str]:
     # four-products diagram (HOME_OFFERING) says. hub_html stays for anyone who needs it.
     return {"HOME_BEFORE_AFTER": before_after_html(),
             "HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
+            "HOME_DEMO_FILM": demo_film_html(),                                   # YT1: the YouTube film, click to load
             "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
 
@@ -2933,6 +2972,7 @@ def docs_page_html(path: str) -> str:
     figs["cj-request"] = cj_request_html                                     # DOC-CJ: one request, end to end
     figs["cj-layers"] = cj_layers_html                                       # DOC-CJ: who signs in, each layer
     figs["cj-film"] = lambda _rendered: cj_film_html()                       # DOC-CJ: the film under the opening
+    figs["replay"] = lambda _rendered: replay_html()                         # YT1: the home page's former replay
     body = _md_to_html(pg["md"], figs)
     # links between the parts of the old page go to the page that has the heading now
     body = re.sub(r'href="#([^"]+)"', lambda m: f'href="{where[m.group(1)]}#{m.group(1)}"' if where.get(m.group(1), path) != path

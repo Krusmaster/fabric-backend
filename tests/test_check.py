@@ -508,7 +508,9 @@ def test_the_start_page_policy_allows_only_the_engine_and_privacy_says_when_it_i
     # the policy is the other pages'
     src = csp.split("connect-src ", 1)[1].split(";", 1)[0].split()
     assert src == ["testserver/static/pyodide/", "testserver/check/engine.zip", "testserver/demo/plan.json"] and "connect-src 'self'" not in csp
-    assert csp.replace("connect-src " + " ".join(src), "connect-src 'self'") == client.get("/start").headers["content-security-policy"]
+    # YT1: and the demo film's player host, framed only after a click (tests/test_yt1_home_youtube.py)
+    assert csp.replace("connect-src " + " ".join(src), "connect-src 'self'").replace("; frame-src https://www.youtube-nocookie.com", "") \
+        == client.get("/start").headers["content-security-policy"]
     assert 'data-check-prefetch="/static/pyodide/pyodide.mjs ' in r.text and f"/check/engine.zip?v={pages.check_vars()['CHECK_ENGINE_V']}" in r.text
     assert client.get("/start").headers["content-security-policy"].count("connect-src 'self'") == 1
     privacy = client.get("/privacy").text
