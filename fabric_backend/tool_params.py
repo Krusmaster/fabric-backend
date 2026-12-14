@@ -38,9 +38,10 @@ MaxItems = Annotated[int, _d('Cap on counting queries (one per key and relations
 CsnPath = Annotated[str | None, _d('SAP CSN file or folder in Files. Default Files/krusgraph/csn/.')]
 CheckTables = Annotated[list[str] | None, _d('Names or globs: count only their keys and links. Default all.')]
 ResumeFrom = Annotated[int, _d('The resume_from of an answer cut by time or max_items. Default 0.')]
-SqlSums = Annotated[bool, _d('true also reads the SQL views\' definitions (no rows) and lists views that SUM a header '
-                             'amount after joining its line table, and views it could not read. Default false.')]
+SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amount over its line table (definitions '
+                             'only), and views not read. Default false.')]   # AG1: shorter, for CheckQuery
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
+CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
@@ -183,6 +184,9 @@ PipelineSchedule = Annotated[dict | None, _d(
 ConfirmJobs = Annotated[str, _d(
     'The code the dry run gives in jobs.confirm, passed back only after the person has seen what runs and when and said '
     'yes. Required with dry_run=false when run_once or schedule is set; nothing runs or is scheduled without it.')]
+AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
+                                  'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
+                                  'Example: "shop_ontology".')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]
@@ -265,11 +269,10 @@ Analysis = Annotated[str, _d('A7 (forecasting), A8 (RFM) or A3 (ABC/XYZ).')]
 OutputSchema = Annotated[str, _d('Schema the notebook writes its one result table to.')]
 # RQ1: requirements_draft, a pasted requirements list (for example a Copilot Workspace summary) matched by rules
 Requirements = Annotated[str, _d('Requirements, one per line (pasted). Up to 20.')]
-RequirementsWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
-RequirementsSource = Annotated[str, _d('Source; empty with sample.')]
-RequirementsValidate = Annotated[bool, _d('Count the joins used.')]
+RequirementsWorkspace = Annotated[str, _d('Fabric workspace; empty with sample=true.')]
+RequirementsSource = Annotated[str, _d('Source; empty with sample=true.')]
+RequirementsValidate = Annotated[bool, _d('Count the joins used. Default true.')]
 RequirementsSample = Annotated[bool, _d('true: synthetic SAP demo, offline.')]
-RequirementsSourcePlan = Annotated[bool, _d('true: add the source plan.')]
 AgentRequirements = Annotated[str | None, _d('Requirements list; answerable ones become example queries.')]
 # BL64: semantic_view_draft, the plan as Fabric semantic view YAML
 ViewDraftName = Annotated[str, _d('View and folder name.')]

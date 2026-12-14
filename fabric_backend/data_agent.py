@@ -36,6 +36,17 @@ data source, the Data Agent automatically retrieves the most relevant examples�
 data-agent-example-queries, ms.date 2025-09-11); neither documents a place for the questions the chat suggests. After
 writing them, apply reads each example's validationStatus (Valid, Invalid, Validating; DataAgentFewshot) back, since
 "queries that don't pass validation aren't sent to the agent".
+
+OC13, an ontology as another data source (create_data_agent's `ontology`; 11 December 2026, public sources only): the
+staging API's FabricItem data source takes an ontology: DataAgentSupportedItemType lists "Ontology" ("An ontology.") and
+the limitations say "Fewshots aren't supported for Semantic Model and Ontology datasources"
+(microsoft/fabric-rest-api-specs f9be01f, dataAgent/definitions.json and swagger.json, commit of 8 December 2026; Learn,
+"Staging - Create Datasource", updated 15 September 2026, lists the same values). Learn, "Use Ontology as context in
+Fabric data agent" (updated 10 December 2026): "This feature is in preview"; the ontology "provides semantic meaning but
+isn't the query execution endpoint"; the preview runtime is recommended; entity selection is not supported. So the
+ontology is added as its own data source (POST .../staging/datasources {type: FabricItem, itemReference}), reused when
+the agent already has it, and given nothing else: no examples, no topics, no selection. A refusal other than a missing
+permission is reported and the rest of the agent stands. Not tried by us.
 """
 from __future__ import annotations
 
@@ -224,6 +235,121 @@ def draft(plan: Plan, info: dict, name: str, schema: str, show_personal_data: bo
     }
 
 
+ONTOLOGY_DOC = {"title": "Use Ontology as context in Fabric data agent",
+                "url": "https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources",
+                "date": "10 December 2026"}
+ONTOLOGY_STATUS = (f"Microsoft's status: preview (Learn, {ONTOLOGY_DOC['title']}, {ONTOLOGY_DOC['date']}), best on the "
+                   "agent's preview runtime. Not tried by us.")
+ONTOLOGY_IN_FABRIC = "In Fabric, open the agent → Add sources → Add an ontology, and choose it."
+
+
+def ontology_source(item: dict) -> dict:
+    """OC13: the staging data source for an ontology item ({id, workspaceId}) of the workspace: a FabricItem reference."""
+    return {"type": "FabricItem", "itemReference": {"referenceType": "ById", "itemId": item.get("id"),
+                                                    "workspaceId": item.get("workspaceId")}}
+
+
+def add_ontology(requests, headers: dict, stage: str, source: dict, poll_seconds: int = 3, max_polls: int = 60) -> dict:
+    """OC13: the ontology as one more data source of the agent, reused when the agent already has it. A missing
+    permission raises (kind consent, as every other step); any other refusal is said, and the agent stands."""
+    from .deploy import wait_operation
+    ref = source["itemReference"]
+    url = f"{stage}/datasources"
+
+    def mine(rows):
+        return next((d for d in rows if (d.get("itemReference") or {}).get("itemId") == ref.get("itemId")), None)
+    have = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", []))
+    if have:
+        return {"state": "reused", "datasource_id": have.get("id"), "words": f"ontology data source reused ({have.get('id')})"}
+    r = requests.post(url, headers=headers, json=source, timeout=60)
+    if r.status_code in (401, 403):
+        raise RestError("adding the ontology as a data source", r.status_code, getattr(r, "text", ""))
+    if r.status_code >= 400:
+        return {"state": "refused", "http": r.status_code,
+                "words": f"the ontology was not added as a data source (HTTP {r.status_code}); the agent's other data "
+                         f"source stands. {ONTOLOGY_IN_FABRIC}"}
+    try:
+        body = r.json() if r.text else {}
+    except ValueError:
+        body = {}
+    op = (getattr(r, "headers", None) or {}).get("x-ms-operation-id")
+    if op and not body.get("id"):
+        wait_operation(op, headers, poll_seconds, max_polls)
+        body = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", [])) or body
+    return {"state": "added", "datasource_id": body.get("id"), "words": f"ontology data source added ({body.get('id')})"}
+
+
+# ------------------------------------------------------------------ Agent Guard (AG2) ---------
+
+GUARD_RULE = ("Agent Guard: every example query and template Krusgraph writes for the agent is read by query_check "
+              "against the plan before it is written. One that sums or averages a header amount over a one-to-many join "
+              "(fan-out), or joins on columns the plan has no relationship for, or on part of a relationship's columns, "
+              "is dropped and named here with the reason; none is rewritten. One the reader cannot read is kept and "
+              "named as not read.")
+
+
+def _guard_reason(r: dict) -> str | None:
+    """Why query_check's answer `r` refuses an example, or None."""
+    if r.get("status") != "read":
+        return None
+    if r.get("fan_out"):
+        w = r["fan_out"][0]
+        return f"fan-out: {w['aggregate']}: {w['warning']}"
+    for j in r.get("joins") or []:
+        if j["status"] in ("not_covered", "partial"):
+            what = "a join the plan does not cover" if j["status"] == "not_covered" else "a join on part of a relationship"
+            return f"{what}: {j['on'] or ', '.join(j['between'])}: {j['why']}"
+    return None
+
+
+def guard(spec: dict, plan: Plan, validation: dict | None = None) -> dict:
+    """AG2: check every example query and template of a draft (and of its source and silver layers) with query_check;
+    drop the refused ones from the spec in place. Returns the report create_data_agent shows. Gold layers name views,
+    which are not tables of the plan: their templates are left as they are and said so."""
+    from . import query_check
+    seen: dict[tuple[str, str], dict] = {}
+    dropped: list[dict] = []
+    not_read: list[dict] = []
+    not_checked: list[str] = []
+
+    def run(p: Plan, items: list[dict], where: str) -> list[dict]:
+        keep = []
+        for x in items or []:
+            k = (p.schema.schema, x["query"])
+            if k not in seen:
+                seen[k] = query_check.check(p, x["query"], validation)
+                r = seen[k]
+                why = _guard_reason(r)
+                if why:
+                    dropped.append({"question": x["question"], "where": where, "why": why})
+                elif r.get("status") == "could_not_read":
+                    not_read.append({"question": x["question"], "where": where, "reason": r["reason"]})
+            if _guard_reason(seen[k]) is None:
+                keep.append(x)
+        return keep
+
+    spec["fewshots"] = run(plan, spec.get("fewshots"), "example queries")
+    spec["templates"] = run(plan, spec.get("templates"), "templates")
+    for lay in spec.get("layers") or []:
+        if lay.get("layer") == "gold":
+            if lay.get("templates"):
+                not_checked.append(f"{len(lay['templates'])} template(s) on the gold views of {lay['schema']}: the views are "
+                                   "not tables of the plan, so query_check cannot read them against it")
+            continue
+        p = plan if lay.get("layer") == "source" else on_schema(plan, lay["schema"])
+        where = "" if lay.get("layer") == "source" else f" ({lay['layer']} layer, schema {lay['schema']})"
+        lay["fewshots"] = run(p, lay.get("fewshots"), "example queries" + where)
+        lay["templates"] = run(p, lay.get("templates"), "templates" + where)
+    out = {"summary": (f"{len(seen)} example query(ies) and template(s) checked against the plan: {len(dropped)} dropped, "
+                       f"{len(not_read)} not read (kept), {len(seen) - len(dropped) - len(not_read)} kept"),
+           "rule": GUARD_RULE, "dropped": dropped, "not_read": not_read}
+    if not_checked:
+        out["not_checked"] = not_checked
+    out["instructions"] = ("The agent instructions list the plan's relationships under Handling common topics and tell the "
+                           "agent to join only on them (Relationships (Agent Guard)).")
+    return out
+
+
 def _check(r, what: str) -> dict:
     if r.status_code >= 400:
         raise RestError(what, r.status_code, getattr(r, "text", ""))
@@ -315,13 +441,17 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
             added += 1
     log.append(f"examples: {added} added, {updated} updated, {len(shots) - added - updated} unchanged")
     examples = example_status(requests, headers, f"{stage}/datasources/{ds_id}/fewshots", [f["question"] for f in shots])
+    onto = None
+    if spec.get("ontology_source"):                                   # OC13: before publishing, so it goes live with the rest
+        onto = add_ontology(requests, headers, stage, spec["ontology_source"], poll_seconds, max_polls)
+        log.append(onto["words"])
     published = False
     if publish:
         _check(requests.post(f"{stage}/publish", headers=headers, json={"publishedDescription": spec.get("published_description") or "Published by Krusgraph from the inferred plan"}, timeout=60), "publishing")
         log.append("published")
         published = True
     return {"status": "Succeeded", "id": agent_id, "datasource_id": ds_id, "log": log, "selection": selection,
-            "examples": examples, "published": published}
+            "examples": examples, "published": published, **({"ontology": onto} if onto else {})}
 
 
 def write_topics(requests, headers: dict, url: str, topics: list[dict]) -> str:
