@@ -133,7 +133,7 @@ def test_docs_have_the_first_questions_and_the_first_time_errors(client):
     assert '<h1 id="first-time-errors">' in docs
     for kind in ("sign_in", "consent", "no_access", "capacity", "schema_not_found"):
         assert f"<code>{kind}</code>" in docs
-    assert "Workspace settings → License info" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
+    assert "Workspace settings → Workspace type → Edit" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
     from fabric_backend import errors
     assert errors.docs_url("first-time-errors").endswith("/docs#first-time-errors")
     for kind in errors.FIRST_TIME:
