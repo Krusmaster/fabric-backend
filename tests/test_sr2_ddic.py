@@ -170,7 +170,7 @@ def test_sap_pack_draft_shows_the_comparison(demo):
     out = sap_pack.draft(p)
     assert out["ddic"]["compared_with_pack"]["keys"]["dictionary_only"] == ["sap_tvak", "sap_tvakt", "sap_tvap", "sap_tvapt",
                                                                             "sap_zorder_ext"]   # SR4: customizing the pack lacks
-    assert out["ddic"]["not_checked"]["DD08L"]
+    assert "DD08L.CARD" in out["ddic"]["name_levels"]["matches SAP's standard data dictionary; not checked in a system"]
     assert "SAP Data Dictionary" in p.summary()
 
 

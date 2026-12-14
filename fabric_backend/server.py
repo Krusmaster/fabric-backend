@@ -1816,7 +1816,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   confirmed: _p.Confirmed = None, max_items: _p.MaxItems = 60, detail: _p.ValidateDetail = "summary",
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
-                  ctx: Context = None) -> str:
+                  query: _p.CheckQuery = None, ctx: Context = None) -> str:
     """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
@@ -1833,6 +1833,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     schema = s.schema                                   # n175: the name the metadata returns
     try:
         p = _hosted_plan(s, keys, confirmed, execute)
+        if query and not tables:                                        # AG1: count the tables the query names
+            from . import query_check as _query_check
+            tables = _query_check.tables_named(p, query) or None
         keep = _compact.match_tables(p.schema, tables)                  # n226: tables= scopes the check
         out, prof = _profile.validate_with_profile(p, execute, max(1, min(int(max_items), 200)), profile,   # n132
                                                    tables=sorted(keep) if keep is not None else None,
@@ -1861,6 +1864,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                                 "note": "validate_plan returns counts and verdicts only, never a value, so nothing here is masked."}
     out["summary"] = _one_count_summary(p, out, keep)                  # BL39: the numbers are counts.summary's
     full_checks = out
+    if query:                                                           # AG1: the query against the plan and these counts
+        from . import query_check as _query_check
+        checked_query = _query_check.check(p, query, full_checks)
     if detail == "summary":
         out = _evidence.summarize(out, p)
     out = _coverage.attach(out, p, full_checks, first=_coverage.EVIDENCE_FIRST if detail == "summary" else None,
@@ -1884,6 +1890,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
     if sql_sums:
         out["sql_sums"] = sums
+    if query:
+        out["query_check"] = checked_query
     if fixes:
         out["fix_plan"] = proposal
         text = json.dumps(out, indent=2, default=str)
@@ -3852,6 +3860,24 @@ def _refresh_once(workspace_id: str, model_id: str, ctx) -> dict:
         return {"status": "failed", "reason": type(e).__name__, "hint": portal}
 
 
+def _preview_answers(workspace, source, schema, p, info, name, tables, draft, ctx) -> dict:
+    """VL3: what each measure the dry run proposes would return on the source rows now (preview_answers.py, strict
+    mode). A model that reads the gold views is previewed with the measures of its draft on the source tables."""
+    from . import preview_answers as _preview
+    measures = draft["summary"].get("measures") or []
+    if (draft["summary"].get("reads") or {}).get("layer") == "gold":
+        measures = _semantic_model.draft(p, info, name, tables)["summary"].get("measures") or []
+    try:
+        _s, execute = _connected(workspace, source, schema, ctx)
+    except Exception as e:                                                # noqa: BLE001 - the dry run stands without it
+        return {"mode": _preview.MODE, "said": _preview.SAID, "answers": [],
+                "not_previewed": [{"measure": "all", "why": f"the source could not be read ({type(e).__name__})"}]}
+    try:
+        return _preview.preview(p, measures, execute, validation=checked_validation(p))
+    finally:
+        getattr(execute, "close", lambda: None)()
+
+
 def _marked(description: str, p, schema: str) -> str:
     """WB2 (#55): the description with Krusgraph's plan marker (workload_api.MARK), so the next steps after a pipeline
     of the same plan know this model is one of it. Unchanged when the mark cannot be computed."""
@@ -3890,7 +3916,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
-                          ctx: Context = None) -> str:
+                          preview: _p.PreviewAnswers = False, ctx: Context = None) -> str:
     """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
     semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
     and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
@@ -3907,6 +3933,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
+    source_info = info                                         # VL3: the preview counts on the source tables
     accepted = _security_roles.accepted_columns(p, roles)     # BL46: an unknown role is refused before anything is read
     og, no_gold = _gold_possible(MODEL_ON_GOLD.get(), info)     # LS1: no gold views on a lakehouse without schemas
     if accepted and og and not tables:
@@ -3996,6 +4023,8 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                     "diff_summary": f"Not compared: refresh=true only refreshes {name}; its definition is not sent, so nothing in it changes."}
         else:
             out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
+        if preview:                                                # VL3: sample answers per measure, strict mode
+            out["preview_answers"] = _preview_answers(workspace, source, schema, p, source_info, name, tables, draft, ctx)
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)
@@ -4298,7 +4327,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
                       validate: _p.Validate = False, dry_run: _p.DryRun = True, test_questions: _p.AgentTests = False,
                       layer: _p.AgentLayer = "source", silver_schema: _p.ReadSilverSchema = "", gold_schema: _p.ReadGoldSchema = "",
                       pipeline: _p.LayerPipeline = "", requirements: _p.AgentRequirements = None,
-                      target_lakehouse: _p.TargetLakehouse = "", gold_lakehouse: _p.GoldLakehouse = "", ctx: Context = None) -> str:
+                      target_lakehouse: _p.TargetLakehouse = "", gold_lakehouse: _p.GoldLakehouse = "",
+                      ontology: _p.AgentOntology = "", ctx: Context = None) -> str:
     """Creates a Fabric data agent over the source, with the plan as its instructions (business names, the joins that
     are safe and those that are not, header amounts not to sum over lines), the plan's tables selected and 3–5 example
     question/T-SQL pairs over safe joins, or updates the agent of that name in place. Krusgraph checks the joins once,
@@ -4351,10 +4381,12 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         for v in spec.get("layers") or []:
             if v.get("layer") == "source":
                 v["fewshots"] = list(v.get("fewshots") or []) + extra
+    guard = _data_agent.guard(spec, p, counted)                       # AG2: every example read against the plan
     out = {"summary": p.summary(), "dry_run": dry_run, "agent": {k: spec[k] for k in ("name", "instructions", "datasource", "datasource_instructions",
                                                                                       "datasource_description", "tables_to_select", "fewshots",
                                                                                       "topics", "templates", "topics_note")},
            "reuse": _DATA_AGENT_REUSE,
+           "agent_guard": guard,
            "context": spec["context"],
            "rest": spec["rest"], "delegated_scope": spec["delegated_scope"],
            "layer": _layer_words(spec, layer),
@@ -4363,6 +4395,16 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
            "note": "Unit-tested with the REST calls mocked. " + _tool_status.answer_note("create_data_agent") + " Without the permission the create "
                    "answers kind=consent naming it, see docs/SCOPES.md. The portal shows the agent's data source, "
                    "selected tables and example queries under its staging configuration; publish makes them live."}
+    onto = _agent_ontology(ontology, _out_ws(info["workspace_id"]), ctx, source, schema, info) if (ontology or "").strip() else None
+    if onto:                                                          # OC13: the ontology as another data source
+        out["ontology"] = {k: v for k, v in onto.items() if k != "datasource"}
+        if onto.get("found"):
+            spec["ontology_source"] = onto["datasource"]
+            out["rest"] = list(out["rest"]) + ["POST …/staging/datasources {type: FabricItem, itemReference: the ontology} "
+                                               "(once; reused if it exists); no examples or topics on it"]
+        elif not dry_run:
+            return json.dumps({**out, "error": onto["words"], "kind": "not_found",
+                               "hint": "Run create_ontology from the same plan first, or leave ontology out. Nothing was changed."}, indent=2)
     if traced is not None:
         out["requirements"] = {"counts": traced["counts"], "added": [x["requirement"] for x in
                                traced["feeds"]["create_data_agent"]["example_queries"]] if layer == "source" else [],
@@ -4399,6 +4441,32 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         from .mcp_apps_build import item_url as _item_url
         result["url"] = _item_url(_out_ws(info["workspace_id"]), "DataAgent", result["id"])
     return _finish_create(out, result, "Item.ReadWrite.All (or DataAgent.ReadWrite.All)", f"creating the data agent {name!r}")
+
+
+def _agent_ontology(want: str, ws: str, ctx, source: str, schema: str, info: dict) -> dict:
+    """OC13: the ontology create_data_agent adds as another data source, found by name or id among the workspace's items
+    (a read; nothing is written). {found, name, id, from_this_plan, datasource, words, status, source}; found false
+    with the reason when there is no such ontology or the items could not be read."""
+    w = want.strip().lower()
+    doc = dict(_data_agent.ONTOLOGY_DOC)
+    try:
+        items = _list_items(ws, _headers(ctx))
+    except Exception as e:                                                 # noqa: BLE001 - the dry run still answers
+        return {"found": False, "name": want, "words": f"The workspace's items could not be read ({type(e).__name__}), so "
+                f"the ontology {want!r} was not found.", "source": doc}
+    hit = next((i for i in items if i.get("type") == "Ontology"
+                and w in (str(i.get("displayName") or "").lower(), str(i.get("id") or "").lower())), None)
+    if not hit:
+        return {"found": False, "name": want, "words": f"No ontology named {want!r} in this workspace. Run create_ontology "
+                "from the same plan first, or leave ontology out.", "source": doc}
+    mine = hit.get("displayName") in (_after_create.built_from_plan(items, source, schema, info.get("item_name")).get("ontology") or [])
+    name = hit.get("displayName") or hit["id"]
+    return {"found": True, "name": name, "id": hit["id"], "from_this_plan": mine,
+            "datasource": _data_agent.ontology_source({"id": hit["id"], "workspaceId": ws}),
+            "words": (f"Adds the ontology {name} as another data source of the agent"
+                      + ("" if mine else ", although Krusgraph did not build it from this source and schema")
+                      + ". It gets no examples and no topics: Microsoft's API takes no examples for an ontology."),
+            "status": _data_agent.ONTOLOGY_STATUS, "source": doc}
 
 
 # ------------------------------------------------------------------ notebooks ----------------

@@ -1157,22 +1157,24 @@ in Germany and other countries.*
 ### Ask from Copilot
 
 **Built a semantic model, an ontology or a data agent with {{PRODUCT}}, and want to ask it from Microsoft's Copilot?**
-Microsoft documents a different route for each. Pick the one for what you have.
+Microsoft documents a different route for each. They are listed with the fewest steps for you first.
 
-After a Create that succeeded, and in `verify_build`, {{PRODUCT}} gives the one thing each route needs, under
-**Hand-over**: the semantic model's link, the ontology's workspace id, ontology id and MCP URL, or the data agent's
-publish step. A line appears only for an item that was built.
+After a Create that succeeded, and in `verify_build`, {{PRODUCT}} gives what each route needs, under **Hand-over**: the
+semantic model's link, the text for a named agent and an app package for your admin, the ontology's workspace id,
+ontology id and MCP URL, or the data agent's page and its publish step. A line appears only for an item that was built.
 
 **Not tried by us.** Each route below is Microsoft's and follows Microsoft Learn, read on 11 December 2026, with the
 date each page gives. We have not tried any of them end to end with an item {{PRODUCT}} built. Each route's status is
 Microsoft's, as Learn states it, and says nothing about {{PRODUCT}}.
 
-| You have | Where you ask | Microsoft's status | By us |
-| --- | --- | --- | --- |
-| A semantic model | Microsoft 365 Copilot Chat, with the model's link | GA | Not tried by us |
-| An ontology | An MCP client, with the ontology's MCP URL | Preview | Not tried by us |
-| A data agent | Microsoft 365 Copilot, once published to the Agent Store | The data agent: GA | Not tried by us |
-| An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | Not tried by us |
+| You have | Where you ask | Your steps after the Create | Microsoft's status | By us |
+| --- | --- | --- | --- | --- |
+| A semantic model | Microsoft 365 Copilot Chat, with the model's link | Paste the link | GA | Not tried by us |
+| A semantic model | A named agent in Microsoft 365 Copilot (Fabric capability) | Paste the text into Agent Builder, or your admin uploads the package | GA | Not tried by us |
+| A data agent | Microsoft 365 Copilot, once published to the Agent Store | One publish step in Fabric | The data agent: GA | Not tried by us |
+| An ontology | The data agent above, with the ontology as another data source | None more: `create_data_agent` adds it | Preview | Not tried by us |
+| An ontology | An MCP client, with the ontology's MCP URL | Set up the client | Preview | Not tried by us |
+| An agent you build in Copilot Studio | Teams and Microsoft 365 Copilot | See its page | See its page | Not tried by us |
 
 #### You have a semantic model
 
@@ -1192,27 +1194,44 @@ open it, or paste it into Copilot Chat.
 Source: [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview)
 (15 September 2026).
 
-#### You have an ontology
+#### You want a named agent for the semantic model
 
-Learn: "Fabric data agents and ontologies can't answer questions in Copilot Chat without an explicitly published
-Microsoft 365 agent." Two routes are documented:
+Learn: "The **Fabric** capability in Microsoft 365 Agent Builder connects a declarative agent to Fabric IQ. After you
+enable the capability, the agent can answer natural-language questions by using Power BI reports and semantic models
+that the user can access." The Hand-over line for a semantic model carries two ways to such an agent, under
+`copilot_agent`:
 
-- **The ontology's MCP server.** An MCP client, such as Visual Studio Code in agent mode, asks the ontology through its
-  MCP URL. The Hand-over line gives the workspace id, the ontology id and the URL. **Microsoft's status: preview.** It
-  needs an F2 or higher capacity, Service Principal is not supported, and Learn says the URL can change. The details
-  are in [Fabric IQ: ask the ontology over MCP](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology#ask-the-ontology-over-mcp).
-- **A data agent with the ontology as its data source**, published to the Agent Store (the next route). Learn lists an
-  ontology among a data agent's data sources. A data agent that `create_data_agent` builds reads the tables, not the
-  ontology item, so this one is set up in Fabric.
+- **Agent Builder, for yourself or a few people.** The line gives the agent's name, description, instructions and three
+  suggested prompts, all naming the model. In Microsoft 365 Copilot: select **New agent**, then **Skip**; paste the
+  name, description and instructions; under **Work content**, turn on **Fabric** (some tenants show it as **Power
+  BI**); add the suggested prompts; select **Create**, and **Share** if you like. No admin is needed for this.
+- **An app package, for your organization.** The line gives the files of an app package, `manifest.json`,
+  `declarativeAgent.json` (declarative agent schema 1.9, with the capability `{"name": "Fabric"}`), `color.png` and
+  `outline.png`, and the same four as one ZIP file. Your admin uploads it: in the Microsoft 365 admin center,
+  **Agents** → **All agents** → **Add agent**, choose the ZIP file, choose who can install it and, if they want, who
+  gets it preinstalled, then **Finish deployment**. {{PRODUCT}} never uploads or publishes it. The package names
+  {{PRODUCT}} as its developer; your admin can change that in `manifest.json` before the upload.
 
-**Not tried by us.**
+- **Microsoft's status: GA**, as Learn states it for the Fabric capability in Agent Builder.
+- **What you need**, as Learn lists it: a Microsoft 365 Copilot Premium licence for whoever builds and uses the agent,
+  access to the model in Power BI, and the admin setting **Fabric data available in M365 Copilot**. Outside the United
+  States and the European Union, a Fabric administrator also allows Azure OpenAI processing outside the capacity's
+  region.
+- **What it does not do.** Learn documents no way to limit the capability to one model; the instructions name the
+  model and ask the agent to prefer it. The capability reads and answers; it changes no Power BI content.
+- **Not tried by us.**
+
+Sources: [Use Fabric IQ in Microsoft 365 Agent Builder](https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview)
+(3 December 2026), [Declarative agent schema 1.9 for Microsoft 365 Copilot](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9)
+(30 November 2026) and [Agent Registry in Microsoft 365 admin center](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent)
+(10 December 2026).
 
 #### You have a data agent
 
 Learn: "As part of the publish process, you can also make the agent available to the Agent Store in Microsoft Copilot
 by selecting **Publish to Agent Store**." In Microsoft 365 Copilot you then chat with the agent, or type **@** and choose
-it. The Hand-over line gives the step: in Fabric, open the agent, select **Publish**, tick **Publish to Agent Store**
-and select **Publish**. {{PRODUCT}} cannot do this step: Microsoft documents no API for it.
+it. The Hand-over line gives the agent's page in Fabric and the step: open the agent, select **Publish**, tick
+**Publish to Agent Store** and select **Publish**. {{PRODUCT}} cannot do this step: Microsoft documents no API for it.
 
 - **Microsoft's status: the data agent is GA** (Learn, Fabric data agent creation). Learn's page on Microsoft Copilot
   marks no preview.
@@ -1228,6 +1247,26 @@ Sources: [Consume a data agent from Microsoft Copilot](https://learn.microsoft.c
 (26 October 2026) and [Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
 (11 May 2026).
 
+#### You have an ontology
+
+Learn: "Fabric data agents and ontologies can't answer questions in Copilot Chat without an explicitly published
+Microsoft 365 agent." Two routes are documented:
+
+- **A data agent with the ontology as a data source**, then published to the Agent Store (the route above). Give
+  `create_data_agent` the ontology's name, `ontology="shop_ontology"`, and it adds the ontology as another data source
+  beside the tables. The dry run says whether the ontology was found and whether {{PRODUCT}} built it from the same
+  source and schema; without the ontology, the Create changes nothing. Learn: the ontology "provides semantic
+  meaning but isn't the query execution endpoint." Microsoft's API takes no example
+  queries for an ontology, so it gets none; Learn recommends the agent's preview runtime. **Microsoft's status:
+  preview.** Source: [Use Ontology as context in Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources)
+  (10 December 2026).
+- **The ontology's MCP server.** An MCP client, such as Visual Studio Code in agent mode, asks the ontology through its
+  MCP URL. The Hand-over line gives the workspace id, the ontology id and the URL. **Microsoft's status: preview.** It
+  needs an F2 or higher capacity, Service Principal is not supported, and Learn says the URL can change. The details
+  are in [Fabric IQ: ask the ontology over MCP](/docs/build-from-a-plan/fabric-iq-the-same-graph-as-an-ontology#ask-the-ontology-over-mcp).
+
+**Not tried by us.**
+
 #### You build your own agent in Copilot Studio
 
 An agent you build in Microsoft Copilot Studio can call {{PRODUCT}} itself as an MCP server, and you can publish it to
@@ -1239,9 +1278,13 @@ Teams and Microsoft 365 Copilot. The steps, as Microsoft documents them, are in
 
 Microsoft Learn, read on 11 December 2026, with the date each page gives:
 [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/fabric/iq/connectors/microsoft-365-copilot-overview) (15 September 2026),
-[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server) (6 November 2026),
-[Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot) (26 October 2026) and
-[Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) (11 May 2026).
+[Use Fabric IQ in Microsoft 365 Agent Builder](https://learn.microsoft.com/en-us/fabric/iq/connectors/agent-builder-overview) (3 December 2026),
+[Declarative agent schema 1.9 for Microsoft 365 Copilot](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/declarative-agent-manifest-1.9) (30 November 2026),
+[Agent Registry in Microsoft 365 admin center](https://learn.microsoft.com/en-us/microsoft-agent-365/admin/agent-registry-overview#upload-custom-agent) (10 December 2026),
+[Consume a data agent from Microsoft Copilot](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-365-copilot) (26 October 2026),
+[Fabric data agent creation](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) (11 May 2026),
+[Use Ontology as context in Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources) (10 December 2026) and
+[Use Ontology MCP Server (Preview)](https://learn.microsoft.com/en-us/fabric/iq/ontology/how-to-use-ontology-mcp-server) (6 November 2026).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by Microsoft. Microsoft, Microsoft 365
 Copilot, Microsoft Copilot, Copilot Studio, Microsoft Teams, Power BI, Visual Studio Code and Fabric IQ are trademarks
@@ -1605,7 +1648,10 @@ Nothing in this tutorial creates or changes anything in Fabric.
    no matching row. Counts only, never a row value. If the check has not run, choose **Check against the rows**.
 7. **Go on to Decide.** Choose **Next: Decide**. The badges say how many passed, failed or were not checked. Open
    the list under them (for 13 keys and links it reads **Show the 13, one by one**) to see each key and link with its
-   count, its rule and its own **Accept** and **Reject**.
+   count, its rule and its own **Accept** and **Reject**. On SAP tables whose dictionary, customizing or process flow
+   tables have landed, a section **SAP rules to decide** lists what those tables declare and the rows do not all follow,
+   one sentence and one number each, with **A rule here** and **Not a rule here**. Your choice is kept in the review;
+   nothing built changes, and **Accept all that passed** does not touch them.
 
 #### What you see at the end
 
@@ -2104,7 +2150,7 @@ built, and what {{PRODUCT}} does not do.
 
 | Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
 | --- | --- | --- | --- |
-| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T`, `DD07L` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
 | 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). When `TVAK`, `TVAP` and their text tables have landed, order types and item categories get their texts, codes with no entry are counted, one setting is counted as a rule against the process flow, and an invoice's company code is compared with its sales organisation's | Four tables built (`TVAK`, `TVAP`, `TVKO` and the text tables), tested on synthetic data. Copy control, pricing and account determination are not read |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
 | 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check, and the flow from step to step: order item, delivery, invoice, accounting document | Built, tested on synthetic data, the flow from step to step included. Its link to an amount is not drawn: no amount is summed through the flow |
@@ -2169,8 +2215,9 @@ reports **say**. {{PRODUCT}} counts the middle one.
     description in `semantic_model_draft`, `ontology_draft` and `data_dictionary`, marked as declared and not counted.
     What is counted is the coverage: how many landed fields have a text in each language. A name that does not stand
     in a landed text table is never written;
-  - a field whose domain has fixed values (`DD07T`) is counted against the rows: the values outside them, with their
-    rows;
+  - a field whose domain has fixed values (`DD07L`, with their texts in `DD07T`) is counted against the rows: the
+    values outside them, with their rows. Without `DD07L`, the fixed values are those `DD07T` gives a text. Only single
+    values are read, not intervals;
   - order types (`VBAK.AUART` against `TVAK` and `TVAKT`) and item categories (`VBAP.PSTYV` against `TVAP` and
     `TVAPT`) get their texts. Rows whose code has no entry are counted, a code without a text is shown as its code,
     codes no row uses are listed as information (an extract can be a sample), and codes starting with Z or Y are
@@ -2189,6 +2236,12 @@ reports **say**. {{PRODUCT}} counts the middle one.
   like the decisions on keys and links. A finding you rejected is written into the data contract as "not a rule here",
   with your reason, instead of as a rule. Only findings with a number to decide on are listed: a rule that held for
   every row is not.
+- **The findings on the Decide screen of Krusgraph for Fabric.** In the workload, Decide shows the same findings in
+  their own section, **SAP rules to decide**, after the links: one card each with its sentence, its number, the rule
+  and where it was counted, and two choices, **A rule here** and **Not a rule here**, with **Undo**. **Check against
+  the rows** also counts the process flow, so its findings are there too. Your choice is kept in the item's review and
+  carried to the next one, like your decisions on keys and links. It changes nothing that is built, and **Accept all
+  that passed** never touches a finding. A source without these SAP tables sees Decide as before.
 - **Rules from code and BW as a file, counted.** Someone who can read the SAP system, such as your own SAP team, writes
   down terms, KPI definitions and rules in a JSON file. {{PRODUCT}} marks every entry as declared by a rules file and:
   - counts each rule against the rows, in one of three closed forms (always, never, follows), and reports back what
@@ -2211,13 +2264,11 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The Data Dictionary, a few customizing tables, the process flow, the review of their findings and a rules file are
-built (above). What is left follows the same pattern: declared, counted, accepted by a person. None of it is built, and
-no date is set.
+The Data Dictionary, a few customizing tables, the process flow, the review of their findings, those findings on the
+Decide screen of Krusgraph for Fabric and a rules file are built (above). What is left follows the same pattern:
+declared, counted, accepted by a person. None of it is built, and no date is set.
 
-1. **The findings on the Decide screen of Krusgraph for Fabric.** The review file holds them; the workload's screen
-   does not show them yet.
-2. **A rules file through the hosted tools.** Today only the open-source library reads it.
+1. **A rules file through the hosted tools.** Today only the open-source library reads it.
 
 What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
@@ -2249,33 +2300,37 @@ shape, made before a real example was seen, and it will change once one has been
   run on dictionary tables from an SAP system.
 - The process flow counted from step to step, its gold view, measures and two requests: built; tested on the synthetic
   demo, not run on an SAP system.
-- Field texts, fixed values, order types, item categories, the billing relevance rule and the company code check:
-  built; tested on the synthetic demo, not run on an SAP system.
+- Field texts, fixed values (from `DD07L`, or from `DD07T` when `DD07L` has not landed), order types, item categories,
+  the billing relevance rule and the company code check: built; tested on the synthetic demo, not run on an SAP system.
 - The findings as decisions in the review file, and rules from a file (provisional format version 0, read through
   the open-source library): built; tested on the synthetic demo, not run on an SAP system or on a file written by
   someone who reads one.
-- The findings on the workload's Decide screen and a rules file through the hosted tools: designed, not built.
+- The findings on the workload's Decide screen: built; tested on the synthetic demo, not run on an SAP system.
+- A rules file through the hosted tools: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
-- The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
-  table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
-  of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of `DD05S`, were found there.
-  **Not checked against SAP documentation**, because no public page we could open names them: `DD03L.KEYFLAG`; the
-  fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`, `CARD`); and
-  `DD05S.CHECKTABLE` and `CHECKFIELD`. They are used because the rules need them; if your mirrored tables name them
-  differently, the answer says which column was not found and the rule reads nothing. `JEST` and `TJ30` were not
-  checked; nothing is built on them.
+- The SAP names read are at one of three levels: found on SAP's public help pages (11 December 2026); **matches SAP's
+  standard data dictionary; not checked in a system** (the standard dictionary of SAP ECC and SAP S/4HANA, confirmed
+  on 13 December 2026, not by reading an SAP system); or **not checked against SAP documentation**. No name read today
+  is at the last level. If your mirrored tables name a field differently, the answer says which column was not found
+  and the rule reads nothing.
+- The dictionary step: the table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`,
+  `AS4LOCAL` and `POSITION` of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of
+  `DD05S`, were found on SAP's help pages. **Matches SAP's standard data dictionary; not checked in a system**:
+  `DD03L.KEYFLAG`; the fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`,
+  `CARD`); and `DD05S.CHECKTABLE` and `CHECKFIELD`. `JEST` and `TJ30` were not checked; nothing is built on them.
 - The process flow reads names found on SAP's help pages on 11 December 2026: the `VBFA` fields, `LIPS.VGBEL`,
   `VGPOS` and `VRKME`, `VBRP.VGBEL` and `VGPOS`, `LIKP.ERDAT`, `VBAP.ERDAT` and `VRKME`, and the billing document
-  categories it treats as credits and cancellations. **Not checked against SAP documentation**: `VBAP.KWMENG`,
-  `VBRK.BELNR` and `VBRK.GJAHR`, which the SAP pack already uses. `VBRP.AUBEL` and `AUPOS` are not compared, because
-  their names were not found as fields of `VBRP`.
+  categories it treats as credits and cancellations. **Matches SAP's standard data dictionary; not checked in a
+  system**: `VBAP.KWMENG` (the order quantity in the sales unit), and `VBRK.BELNR` and `VBRK.GJAHR`, the number and
+  fiscal year of the accounting document the invoice posted to. The invoice itself is `VBRK.VBELN`; the link to the
+  accounting document is `MANDT`, `BUKRS`, `BELNR` and `GJAHR` on both `VBRK` and `BKPF`. `VBRP.AUBEL` and `AUPOS`
+  are not compared, because their names were not found as fields of `VBRP`.
 - The texts and customizing step reads names found on SAP's help pages on 11 December 2026: `DD04T.DDLANGUAGE` and
   `DDTEXT`; `DD07T.DOMNAME`, `DDLANGUAGE`, `DOMVALUE_L` and `DDTEXT`; `DD03L.DOMNAME`; `TVAK.AUART`, `TVAKT.AUART` and
   `BEZEI`, `TVAPT.PSTYV` and `VTEXT`, `TVAP.FKREL` (a blank means not relevant for billing), and `TVKO.BUKRS` and
-  `VBRK.BUKRS`. **Not checked against SAP documentation**: `DD03L.ROLLNAME` and `DD04T.ROLLNAME`, the language field
-  `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`, and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links
-  an invoice to its sales organisation). `DD07L` is not read, because its domain field was not found; the fixed values
-  are those `DD07T` gives a text.
+  `VBRK.BUKRS`. **Matches SAP's standard data dictionary; not checked in a system**: `DD03L.ROLLNAME` and
+  `DD04T.ROLLNAME`, `DD07L.DOMNAME` and `DOMVALUE_L`, the language field `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`,
+  and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links an invoice to its sales organisation).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
@@ -2679,6 +2734,28 @@ A plan is a proposal, so read it before anything is built.
 **After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
+### Preview answers before you build
+
+Before anything is built, the dry run of `create_semantic_model` can show what each proposed measure would return. Pass `preview=true`: every measure of the draft is counted on your rows with read-only queries, under your own sign-in, and the answer gets `preview_answers`.
+
+**These are counts on the current rows, not a forecast.** They say what the measure returns on the rows as they are when you ask. The rows change, and the model may read silver or gold tables that do not exist yet, so the built model can answer differently after a refresh.
+
+Each preview answer carries:
+
+- **the number**: the measure's count or sum, and for most measures the top 5 groups of one dimension with the rest counted together;
+- **the SQL it ran**, so you can run it yourself;
+- **the relationship path** it used, each step with the plan's rule (R1, SAP pack, SAP flow);
+- **a fan-out check** of every join in that SQL: each join goes from the many side onto the whole key of the one side, so it adds no rows. A key that `validate_plan` counted as not unique is flagged and its query is not run. A measure that sums an amount at header level gets the trap written out: the same sum over the joined line rows and how many rows that join makes (for example 3 orders become 7 joined rows, factor 2.33).
+
+Strict mode is the default and the only mode:
+
+- only `COUNT` and `SUM` are read, never a row's value;
+- at most one grouping dimension, top 5 groups; a group of fewer than 3 rows is never shown on its own, and a sum over fewer than 3 rows is not shown;
+- a column flagged as personal data is never summed or grouped by, and no column of a table of people or addresses is grouped by; the answer lists what was left out and by which rule;
+- with `KRUSGRAPH_NO_ROW_VALUES` on, group labels are replaced by "group 1", "group 2" and so on.
+
+A measure whose DAX is not one of the forms the draft writes is listed as not previewed, with the reason; nothing is guessed. On SAP sources the six counting measures of the order-to-invoice flow are previewed first, counted from the view's definition over the source tables. At most 12 measures are previewed per call, within the call's time budget; narrow with `tables` to preview others.
+
 ### Keep your review
 
 <!-- figure:docs-film-keep-your-review -->
@@ -2705,6 +2782,24 @@ A review is worth keeping when the next report or app builds on the same tables.
 - **Limits.** A relationship you reject stays rejected in the file, but the other tools still infer it from the names;
   leave it out of what you build. A large schema may not fit one answer; `tables` limits the file to an area. The
   first answer ran live on 27 October 2026; reading a file back is unit-tested and has not run against a live workspace.
+
+#### The studio state (experimental)
+
+One versioned JSON per data product that gathers what the steps above already produced, for a page or a card to draw:
+`fabric_backend.studio_state.build(plan, review, validation=..., dry_runs=..., requirements=...)`. It is a library
+function only; no tool and no tool option returns it yet. It runs no query and changes nothing in Fabric.
+
+- **What it holds:** `graph` (tables with their key, relationships with the rule that made each, its certainty, review
+  and check status; nodes and edges in the `krusgraph-graph` format, version 1), `checks` (the review's one count of
+  keys and links), `decisions` (the links that wait for a person, why, and the counted evidence; the plan's own
+  questions; the decisions already made), `measures` (the semantic model draft's suggested measures with their reasons,
+  and a matched requirements list when given), `dry_runs` (one card per creating tool's dry-run answer; without one,
+  the offline drafts marked `draft`), `preview_answers` (an empty slot for now) and `log` (the check time, the change
+  list and entries you pass).
+- **Versioned:** `format` `krusgraph-studio-state`, `version` 1, and a `state_id` digest of everything but the log. The
+  same inputs give the same bytes.
+- **Limits:** experimental, tested on synthetic data only (the shop, the SAP demo and the mill samples). Names, types,
+  rules, decisions and counts only, no row values.
 
 ### Fix data issues
 
@@ -2734,6 +2829,45 @@ and prints a table of counts per fix at the end. An id that is only a question i
 stops the notebook before it writes anything. `create_silver_notebook` stays a dry run unless `dry_run=false`, and the
 notebook runs only when you run it. Unit-tested on 8 November 2026 on the six datasets of /check and the shop example
 (tests/test_n155_fix_plan.py); `fixes=true` has not been run against a live workspace.
+
+### Check SQL from an agent
+
+A data agent or a notebook assistant writes a SELECT, and its numbers look plausible. `validate_plan` with `query` set
+to that SELECT reads it against the plan before anyone reads the numbers, and answers under the key "query_check". The query
+itself is never run. Without `tables`, the check counts the keys and relationships of the tables the query names, so
+each join comes with its counts from the same call.
+
+- **Each join.** The column equalities between two tables (in `ON`, or in `WHERE` for a comma join) are compared with
+  the plan's relationships. The answer says *matches* with the relationship, the rule that made it (a K or R rule, a
+  cross-schema rule, or the SAP pack) and its counts (rows with a value, orphans); *partial* when the join uses only
+  some of the relationship's columns (`VBAP.VBELN = VBAK.VBELN` without `MANDT`); or *not covered by the plan*, with
+  the relationships the plan does have between the two tables. A table joined by no column equality at all is listed too.
+- **The total that doubles.** `SUM` or `AVG` over a header amount (`SUM(products.list_price)`, `SUM(VBAK.NETWR)`) in a
+  SELECT that joins the header to its line table on the relationship's columns: the join repeats the amount once per
+  line row, so the sum is too large and the average is weighted by the number of lines. The warning carries the
+  lines per header that `validate_plan` counted.
+- **What the plan does not know.** Tables that are not in the plan (or are in another schema) and columns that no
+  table of the FROM has.
+
+- **CTEs.** `WITH a AS (SELECT ...) SELECT ... FROM a JOIN ...` is read by putting each CTE where it is used, as a
+  derived table. A CTE over one table of the plan, or over such a CTE, keeps that table's columns and rows, so its joins
+  are compared with the plan's relationships like the table's own. A CTE grouped by the header's key (`GROUP BY MANDT,
+  VBELN` on `VBAP`) gives one row per header row: joined to the header, it is not a fan-out. A header amount summed
+  outside a CTE that joins the header to its lines is followed into the CTE, and the warning says so.
+- **Chains of joins.** Header, item, schedule line: `SUM(VBAK.NETWR)` over `VBAP` and on to `VBEP` repeats the order
+  value once per schedule line. When every step is a many-to-one relationship of the plan, joined from its many side,
+  the warning lists the chain. A table joined to the chain any other way, and not on its whole key, is *not judged*.
+
+What it reads: one SELECT in T-SQL or Spark SQL, with base and derived tables, simple CTEs, `INNER`, `LEFT`, `RIGHT`,
+`FULL` and `CROSS` joins with `ON`, comma joins, `UNION` and subqueries, `[name]`, `"name"` and `` `name` `` quoting and a
+`LIMIT` at the end. A recursive CTE (`WITH RECURSIVE`, or one that reads itself), a CTE with a column list, a `WITH`
+inside a CTE, `JOIN ... USING`, `APPLY`, `PIVOT`, `LATERAL VIEW`, a nested join, more than one statement or anything but
+a SELECT is answered *could not read*, with the reason and the line, and nothing is judged. A join that matches a
+relationship says what the plan says about that join, not that the query answers the question; a join the plan has no
+relationship for is not covered by the plan, not judged wrong.
+
+The same check runs on the example queries `create_data_agent` writes: see Agent Guard in
+[How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables).
 
 ### Match records across systems
 
@@ -2872,8 +3006,10 @@ or more keys and one or more links have passed the check
 #### The ontology and the data agent
 
 Microsoft documents that Fabric IQ's ontology agent and data agents can use an ontology as context; `create_ontology`
-names that as a step after creation. A data agent that `create_data_agent` builds is not connected to the ontology
-item. Its instructions use the same business names for the tables as the ontology draft, and the same checked joins
+names that as a step after creation. A data agent that `create_data_agent` builds reads the tables; with
+`ontology="<the ontology's name>"` it also gets the ontology item as another data source (a Fabric preview; see
+[Ask from Copilot](/docs/get-started/ask-from-copilot)). Not tried by us. Its instructions use the same business names
+for the tables as the ontology draft, and the same checked joins
 ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)).
 
 #### Ask the ontology over MCP
@@ -3785,7 +3921,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `list_sources` | {{status}} | {{changes}} | lakehouses, warehouses, SQL databases, Snowflake databases, mirrored databases and catalogs in the workspace, plus existing API for GraphQL items | `workspace` |
 | `list_tables` | {{status}} | {{changes}} | tables and columns with types in one schema; `tables` narrows to names or patterns (`["sales_*"]`), `detail` is `auto` (full up to 60 tables, then the column count per table), `full` or `summary` | `workspace`, `source`, `schema`, `tables`, `detail` |
 | `plan_backend` | {{status}} | {{changes}} | inferred keys and relationships, each with its rule, ambiguous columns, keyless tables, suggested composite keys, the names read through the synonym table (`synonyms`), a Mermaid ER diagram; rule R5 counts code and role columns the names left unlinked against the rows (the first {{R5_SAMPLE}} distinct values per candidate, at most {{R5_MAX_QUERIES}} counting queries; `counted_in_rows` says what it took and what was left); `tables` narrows the answer to names or patterns while the plan is still made from the whole schema, `detail` is `auto` (full up to 60 tables, then one line per key and relationship without field names or diagram), `full` or `summary`, `mermaid=false` leaves the diagram out; every answer stays under 60 000 characters and says when it was cut | `workspace`, `source`, `schema`, `keys`, `confirmed`, `tables`, `detail` |
-| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables` |
+| `validate_plan` | {{status}} | {{changes}} | checks the plan against the rows: is each key unique and free of NULLs, does every reference find its target (orphan count); one small counting query per key and relationship over the whole table, up to `max_items` of them (default {{VALIDATE_MAX_ITEMS}}; the summary says when fewer than the plan has were checked); returns counts and a verdict, no row values; by default a summary (totals, and every failing or not-counted check in full), `detail="full"` for every check; `fixes=true` adds a proposed fix per finding ([Fix data issues](#fix-data-issues)) and applies nothing; `query` checks an agent's SELECT against the plan ([Check SQL from an agent](#check-sql-from-an-agent)) | `workspace`, `source`, `schema`, `keys`, `confirmed`, `max_items`, `detail`, `fixes`, `review`, `tables`, `query` |
 | `sample_rows` | {{status}} | {{changes}} | the first n rows (at most 20) of one table, long text shortened, to check what a column means; columns that look like personal data come back as `***` with the rule, and the source's sensitivity label is named | `workspace`, `source`, `table`, `schema`, `n`, `show_personal_data` |
 | `create_backend` | {{status}} | {{changes}} | creates the API for GraphQL item with nested relationships, or updates the item of that name in place, keeping the field names it has for the same relationships; refuses an update that would drop relationships the API has unless `allow_removals=true`, and names the `confirmed` entries (with `field_name` and `reverse_name`) that keep them; returns the endpoint and the two portal steps; `dry_run=true` (default) returns what would be created or updated instead; it does not run `validate_plan` | `workspace`, `source`, `name`, `schema`, `writable`, `keys`, `confirmed`, `tables`, `allow_removals`, `dry_run` |
 | `describe_backend` | {{status}} | {{changes}} | types, fields and relationships of an existing API for GraphQL item, in the names a query uses, read from its definition (no introspection needed) | `workspace`, `api` |
@@ -3802,7 +3938,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `create_semantic_model` | {{status}} | {{changes}} | creates a Power BI semantic model item from the TMDL draft (Direct Lake on the SQL analytics endpoint) or updates the one of that name in place; it reads two counts first (read-only): the first and last date of the columns the date table relates to, so the calendar spans the data's whole years, and whether a quantity column of a decimal type holds whole numbers, so its sum is formatted `#,0` like a row count (`read_from_rows` says what was read); `dry_run=true` (default) returns the parts and the REST call only, and when a model of that name exists, a `diff` against it (read with getDefinition): tables, columns, relationships and measures added, changed and removed, what the update removes from outside the plan called out, `diff_summary` in one line and `changes_nothing` when they match; `diff: null` with "new item" when none exists, "not compared" with the reason when it cannot be read; needs `SemanticModel.ReadWrite.All` or `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
 | `create_report` | {{status}} | {{changes}} | creates a Power BI report item bound to an existing semantic model, with one page drawn from the model's own measures and columns (a PBIR definition built from the model's TMDL): cards for the row counts of business tables and the units, a clustered column chart by the date table's Year Month (or Month), a clustered bar chart by the most-referenced dimension and a table of the nearest dimension sorted by a measure with a total row; plain titles ("Orders", "Units by category"; other measures keep their names), a grid over 1280 × 720, a page title and a dated footnote, data labels, month and category slicers when those fields exist, and the Krusgraph theme (round n151); a plain SUM of a column the model does not sum, or of a header amount copied onto lines, is never drawn (`left_out` says why), and when nothing can be drawn the page is left blank; `empty_page=true` creates one blank page through Fabric's `creationPayload` and reads nothing of the model; a report of that name is left alone and the call answers `kind: already_exists`; `dry_run=true` (default) returns the REST call only; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and `SemanticModel.ReadWrite.All` to read the model; the page with visuals was created in Fabric on 7 November 2026; its n151 look is validated against Microsoft's published PBIR schemas and has not run live | `workspace`, `model`, `name`, `empty_page`, `dry_run` |
 | `create_views` | {{status}} | {{changes}} | `CREATE OR ALTER VIEW` in a schema of its own (default `krusgraph`, created if missing) on the source's SQL analytics endpoint or warehouse: one wide view per fact table with its dimensions, one per header table (`vw_orders`: each order with its customer and, once `orders.ship_to_id` is confirmed, its ship-to address), one per hard-to-read relationship; `dry_run=true` returns the SQL; needs the SQL right to create objects (Contributor) | `workspace`, `source`, `schema`, `views_schema`, `keys`, `confirmed`, `dry_run` |
-| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `dry_run` |
+| `create_data_agent` | {{status}} | {{changes}} | creates or updates a Fabric data agent through the staging REST API: the plan as instructions, the source as data source with the plan's tables selected, 5–10 question/T-SQL examples, then publishes; columns that look like personal data are left out of the instructions and the examples unless `show_personal_data=true` (the key stands in); `dry_run=true` returns instructions, examples and the calls; Agent Guard reads every example against the plan first and drops one with a doubled total or a join the plan does not cover, naming it under `agent_guard` ([How do I create a Fabric data agent from my tables?](/docs/answers/how-do-i-create-a-fabric-data-agent-from-my-tables)); `ontology=` adds an ontology of the workspace as another data source (a Fabric preview; not tried by us); needs `Item.ReadWrite.All` | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `publish`, `show_personal_data`, `ontology`, `dry_run` |
 | `create_ontology` | {{status}} | {{changes}} | creates a Fabric IQ ontology (preview) item from the plan or updates the one of that name in place: entity types with keys and properties, relationship types and Direct Lake-style bindings in the item's generation-2 definition; `dry_run=true` (default) returns the parts and the REST call only; needs `Item.ReadWrite.All` and Contributor on the workspace (`POST /workspaces/{id}/ontologies`, `updateDefinition`; fabric-rest-api-specs read 26 October 2026) | `workspace`, `source`, `name`, `schema`, `keys`, `confirmed`, `tables`, `dry_run` |
 | `app_starter` | {{status}} | {{changes}} | from an existing API's definition: a Lovable prompt with the data model and main views, a connection description, five GraphQL queries walking the relationships, the portal checklist, and the backend an app needs so that no secret reaches the browser: a Supabase edge function (service principal, client credentials, secrets as Supabase secrets), the frontend helper, and the per-user alternative | `workspace`, `api` |
 | `app_readiness` | {{status}} | {{changes}} | what an app still needs on an existing API: types without a key, types in no relationship, write access (from the definition), whether introspection is on (one introspection query to the endpoint), and "unknown" with the portal path for what the Fabric API cannot read (permissions, the tenant setting for service principals); a next step per item | `workspace`, `api` |
@@ -4351,6 +4487,8 @@ Microsoft publishes its own MCP servers for Fabric and Power BI, which manage wo
 5. Say yes, and the agent is created or updated in your workspace.
 
 **With {{PRODUCT}}:** `create_data_agent` writes the instructions (business names, safe and unsafe joins, amounts not to sum over lines) and the examples from the plan; only joins `validate=true` counted are called safe. Columns that look like personal data are left out unless you ask for them. `requirements_draft` matches the pasted questions. It needs the delegated permission `Item.ReadWrite.All`; without it the answer names the missing permission, and the dry run still works. The agent is Fabric's own item, and Fabric's AI answers there.
+
+**Agent Guard:** in the dry run, every example query and template `create_data_agent` writes, the requirement examples included, is read against the plan by the same check as [Check SQL from an agent](/docs/explore-and-check/check-sql-from-an-agent). An example that sums or averages a header amount over a one-to-many join, or joins on columns the plan has no relationship for, or on part of a relationship's columns, is dropped before anything is written; the answer's `agent_guard` names each dropped example with the reason, for example "fan-out: SUM(k.NETWR): sap_vbak.NETWR is on sap_vbak, one value per sap_vbak row; the join to sap_vbap repeats it on every sap_vbap row". Nothing is rewritten. An example the check cannot read is kept and named. Gold-view templates are not checked, because the views are not tables of the plan. The agent instructions also list the plan's relationships, under Handling common topics, and tell the agent to join only on them and to ask before any other join.
 
 **Status:**
 

@@ -38,14 +38,16 @@ MaxItems = Annotated[int, _d('Cap on counting queries (one per key and relations
 CsnPath = Annotated[str | None, _d('SAP CSN file or folder in Files. Default Files/krusgraph/csn/.')]
 CheckTables = Annotated[list[str] | None, _d('Names or globs: count only their keys and links. Default all.')]
 ResumeFrom = Annotated[int, _d('The resume_from of an answer cut by time or max_items. Default 0.')]
-SqlSums = Annotated[bool, _d('true also reads the SQL views\' definitions (no rows) and lists views that SUM a header '
-                             'amount after joining its line table, and views it could not read. Default false.')]
+SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amount over its line table (definitions '
+                             'only), and views not read. Default false.')]   # AG1: shorter, for CheckQuery
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
+CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
     'true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.')]
 RefreshOnce = Annotated[bool, _d('true: refresh the model once (dry_run=false). Default false.')]
+PreviewAnswers = Annotated[bool, _d('true (dry run): each measure counted on the rows now, sums and counts only, no row values.')]
 VerifyItems = Annotated[dict[str, str], _d(
     'Built items by kind (semantic_model, report, ontology, api, pipeline, app). Example: {"report": "shop_report"}.')]
 VerifySourceWorkspace = Annotated[str, _d('Source workspace, if not `workspace`.')]
@@ -183,6 +185,9 @@ PipelineSchedule = Annotated[dict | None, _d(
 ConfirmJobs = Annotated[str, _d(
     'The code the dry run gives in jobs.confirm, passed back only after the person has seen what runs and when and said '
     'yes. Required with dry_run=false when run_once or schedule is set; nothing runs or is scheduled without it.')]
+AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
+                                  'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
+                                  'Example: "shop_ontology".')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]

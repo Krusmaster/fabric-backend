@@ -90,6 +90,8 @@ class Tok:
     def name(self) -> str:
         """The identifier without its quotes."""
         if self.kind == "qid":
+            if self.text[0] == "`":                                     # AG1: Spark SQL's `name` (check_query)
+                return self.text[1:-1].replace("``", "`")
             return self.text[1:-1].replace("]]", "]") if self.text[0] == "[" else self.text[1:-1].replace('""', '"')
         return self.text
 
@@ -143,8 +145,8 @@ def tokens(text: str) -> list[Tok]:
             out.append(Tok("str", text[i:k + 1], line))
             line += text.count("\n", i, k + 1)
             i = k + 1
-        elif c in '["':
-            close = "]" if c == "[" else '"'
+        elif c in '["`':                                                # AG1: `name` is Spark SQL's quoted name
+            close = {"[": "]", '"': '"', "`": "`"}[c]
             j = i + 1
             while True:
                 k = text.find(close, j)
@@ -262,6 +264,8 @@ class Block:
         self.top = False
         self.children: list[list[Block]] = []           # subqueries in expressions and derived tables
         self.joins: list[tuple[Source, list[Tok]]] = []  # source and its ON condition as written
+        self.on: list[tuple[Source, list[Tok]]] = []     # AG1: source and the tokens of its ON condition alone
+        self.parts: dict[str, list[Tok]] = {}            # AG1: the clauses after FROM (WHERE, GROUP, HAVING, ORDER, ...)
 
 
 def _strip_semicolons(toks: list[Tok]) -> list[Tok]:
@@ -371,6 +375,7 @@ def parse_block(toks: list[Tok]) -> Block:
             raise Unreadable(f"{w} twice in one SELECT", toks[j].line)
         skip = 2 if w in ("GROUP", "ORDER") else 1
         parts[w] = toks[j + skip:end]
+    b.parts = parts
     if "INTO" in parts:
         raise Unreadable("SELECT ... INTO", toks[0].line)
     if "WINDOW" in parts:
@@ -511,6 +516,7 @@ def _parse_from(b: Block, toks: list[Tok]) -> None:
             _conditions(b, cond)
             _subqueries(b, cond)
             b.joins.append((src, toks[start:end]))
+            b.on.append((src, cond))
             i = end
         else:
             b.joins.append((src, []))
@@ -659,7 +665,9 @@ class _Ctx:
 
 
 def _describe(ctx: _Ctx, s: Source) -> None:
-    """What a source's rows are: a plan table's rows, a derived table over one plan table (its rows or grouped), or unknown."""
+    """What a source's rows are: a plan table's rows, a derived table over one plan table (its rows or grouped), or unknown.
+    AG2: the one source of a derived table may itself be a derived table over one plan table (a CTE read from another
+    CTE); its columns and grain carry through when they are known."""
     if not s.derived:
         s.table = ctx.table(s.parts)
         if s.table:
@@ -670,32 +678,47 @@ def _describe(ctx: _Ctx, s: Source) -> None:
     if len(blocks) != 1:
         return
     d = blocks[0]
-    if len(d.sources) != 1 or d.sources[0].derived or d.top:
+    if len(d.sources) != 1 or d.top:
         s.columns = _exposed(d, None, ctx)
         return
     inner = d.sources[0]
     _describe(ctx, inner)
-    if inner.table is None:
+    if inner.table is None or inner.columns is None:
         s.columns = _exposed(d, None, ctx)
         return
     s.table = inner.table
     s.columns = _exposed(d, inner, ctx)
+    if s.columns is None:
+        s.table = None
+        return
+    if inner.grain not in ("rows", "grouped"):
+        return                                                          # the inner rows are not known: nor are these
+    names = (inner.alias.lower(),) + (() if inner.derived else (inner.table.lower(),))
+
+    def outer_name(inner_col: str) -> str | None:
+        base = inner.columns.get(inner_col)
+        exposed = [k for k, v in s.columns.items() if base is not None and v == base]
+        return exposed[0] if exposed else None
     aggregated = any(True for _ in d.sums) or any(t.word in ("COUNT", "MIN", "MAX", "AVG", "COUNT_BIG") for t in d.select)
     if d.group:
         cols = []
         for piece in _split_commas(d.group):
             r = _ref(piece)
-            if r is None or (len(r) == 2 and r[0] not in (inner.alias.lower(), inner.table.lower())) or len(r) > 2:
+            if r is None or (len(r) == 2 and r[0] not in names) or len(r) > 2:
                 return                                                  # grouped by an expression: grain unknown
-            exposed = [k for k, v in (s.columns or {}).items() if v == r[-1]]
-            if not exposed:
+            name = outer_name(r[-1])
+            if name is None:
                 return                                                  # grouped by a column the derived table hides
-            cols.append(exposed[0])
+            cols.append(name)
         s.grain, s.group = "grouped", cols
     elif d.distinct or aggregated:
         return
-    else:
+    elif inner.grain == "rows":
         s.grain = "rows"
+    else:                                                               # AG2: rows of a grouped derived table
+        cols = [outer_name(c) for c in inner.group]
+        if all(cols):
+            s.grain, s.group = "grouped", cols
 
 
 def _split_commas(toks: list[Tok]) -> list[list[Tok]]:
@@ -713,9 +736,9 @@ def _exposed(d: Block, inner: Source | None, ctx: _Ctx) -> dict[str, str | None]
     out: dict[str, str | None] = {}
     for item in _split_commas(d.select):
         if len(item) == 1 and _is_op(item[0], "*") or (len(item) >= 2 and _is_op(item[-1], "*")):
-            if inner is None or inner.table is None:
+            if inner is None or inner.table is None or inner.columns is None:
                 return None
-            out.update({c: c for c in ctx.columns(inner.table)})
+            out.update(inner.columns)                                   # AG2: a derived inner gives its own columns
             continue
         alias = None
         if len(item) >= 3 and item[-2].word == "AS":
@@ -726,8 +749,9 @@ def _exposed(d: Block, inner: Source | None, ctx: _Ctx) -> dict[str, str | None]
             alias, item = item[-1].name.lower(), item[:-1]
         r = _ref(item)
         col = None
-        if r and inner is not None and inner.table and (len(r) == 1 or (len(r) == 2 and r[0] in (inner.alias.lower(), inner.table.lower()))):
-            col = r[-1] if r[-1] in ctx.columns(inner.table) else None
+        if r and inner is not None and inner.table and (len(r) == 1 or (len(r) == 2 and r[0] in (
+                (inner.alias.lower(),) + (() if inner.derived else (inner.table.lower(),))))):
+            col = (inner.columns or {}).get(r[-1])                      # the plan column behind it (AG2: through a CTE)
         name = alias or (r[-1] if r else None)
         if name is None:
             continue                                                    # an unnamed expression cannot be referenced
