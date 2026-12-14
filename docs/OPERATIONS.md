@@ -706,6 +706,18 @@ else. Not run against Azure yet; the `az` parameters were checked against the so
 (`storage entity query` returns `items` and `nextMarker`, `--marker nextpartitionkey=… nextrowkey=…` continues it;
 `storage entity insert --entity … --if-exists replace`).
 
+### 8.4 Fabric capacity and workspace chores: `tools/fabric_ops.sh`
+
+OPS1 (14 December 2026). Resume or suspend a Fabric capacity by name (found in every subscription you can see), move a
+workspace to another capacity, and check that a demo workspace is ready, with your own `az login` in Cloud Shell. It
+prints what it would do and does it only with `--apply`. See [FABRIC-OPS.md](FABRIC-OPS.md).
+
+```bash
+bash tools/fabric_ops.sh status
+bash tools/fabric_ops.sh demo-ready "<demo workspace>" <capacity name> --apply
+bash tools/fabric_ops.sh after-demo <capacity name> --apply
+```
+
 ## 9. Continuity: if the maintainer is unavailable
 
 What someone else needs to keep krusgraph.com running, in the order they will need it. No secret is written here;
