@@ -47,6 +47,7 @@ AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')
 DryRun = Annotated[bool, _d(
     'true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.')]
 RefreshOnce = Annotated[bool, _d('true: refresh the model once (dry_run=false). Default false.')]
+PreviewAnswers = Annotated[bool, _d('true (dry run): each measure counted on the rows now, sums and counts only, no row values.')]
 VerifyItems = Annotated[dict[str, str], _d(
     'Built items by kind (semantic_model, report, ontology, api, pipeline, app). Example: {"report": "shop_report"}.')]
 VerifySourceWorkspace = Annotated[str, _d('Source workspace, if not `workspace`.')]
@@ -269,10 +270,11 @@ Analysis = Annotated[str, _d('A7 (forecasting), A8 (RFM) or A3 (ABC/XYZ).')]
 OutputSchema = Annotated[str, _d('Schema the notebook writes its one result table to.')]
 # RQ1: requirements_draft, a pasted requirements list (for example a Copilot Workspace summary) matched by rules
 Requirements = Annotated[str, _d('Requirements, one per line (pasted). Up to 20.')]
-RequirementsWorkspace = Annotated[str, _d('Fabric workspace; empty with sample=true.')]
-RequirementsSource = Annotated[str, _d('Source; empty with sample=true.')]
-RequirementsValidate = Annotated[bool, _d('Count the joins used. Default true.')]
+RequirementsWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
+RequirementsSource = Annotated[str, _d('Source; empty with sample.')]
+RequirementsValidate = Annotated[bool, _d('Count the joins used.')]
 RequirementsSample = Annotated[bool, _d('true: synthetic SAP demo, offline.')]
+RequirementsSourcePlan = Annotated[bool, _d('true: add the source plan.')]
 AgentRequirements = Annotated[str | None, _d('Requirements list; answerable ones become example queries.')]
 # BL64: semantic_view_draft, the plan as Fabric semantic view YAML
 ViewDraftName = Annotated[str, _d('View and folder name.')]

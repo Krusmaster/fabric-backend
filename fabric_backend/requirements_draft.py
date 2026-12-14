@@ -59,7 +59,14 @@ APPROVAL = ("A person approves: read each requirement's state and evidence, answ
 # the first measure that matches is the requirement's measure; open items and late deliveries come before revenue,
 # because "unpaid invoices" names an invoice and "late deliveries per customer" is not revenue.
 SYNONYMS: dict[str, tuple[str, ...]] = {
-    # measures
+    # measures. SR3: the two flow measures come first, so "not invoiced" is not revenue and "open order items" not unpaid
+    "not_invoiced": ("delivered but not invoiced", "delivered not invoiced", "delivered, not invoiced", "not invoiced",
+                     "not yet invoiced", "not billed", "not yet billed", "unbilled", "uninvoiced",
+                     "levererat men inte fakturerat", "levererat men ej fakturerat", "inte fakturerat", "ej fakturerat",
+                     "ofakturerad"),
+    "open_order_items": ("open order item", "open order line", "open orders", "order backlog", "not delivered",
+                         "not yet delivered", "undelivered", "öppna orderrader", "öppna order", "ej levererad",
+                         "inte levererad", "olevererad"),
     "open_items": ("unpaid", "not paid", "open invoice", "open item", "outstanding", "overdue", "receivable", "dso",
                    "days sales outstanding", "obetal", "förfall", "kundfordring", "utestående", "öppna fakturor",
                    "öppna poster", "ej betal"),
@@ -90,7 +97,7 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "week": ("week", "weekly", "vecka", "veckovis"),
     "day": ("daily", "per day", "dag", "dagligen", "per dag"),
 }
-MEASURES = ("open_items", "late_delivery", "margin", "order_count", "order_value", "revenue", "quantity")
+MEASURES = ("not_invoiced", "open_order_items", "open_items", "late_delivery", "margin", "order_count", "order_value", "revenue", "quantity")
 GRAINS = ("day", "week", "month", "quarter", "year")
 
 # RQ2: what neither the SAP rules nor the general rules read. Each group: the phrases (matched at word starts, in this
@@ -193,6 +200,12 @@ def understand(text: str) -> dict:
     measures = [m for m in MEASURES if _has(t, m)]
     if "revenue" in measures and "open_items" in measures:            # "unpaid invoices": the invoice is the open item
         measures.remove("revenue")
+    for flow in ("not_invoiced", "open_order_items"):                  # SR3: "not invoiced" names an invoice, not revenue
+        if flow in measures:
+            measures = [m for m in measures if m not in ("revenue", "open_items", "order_count", "order_value")]
+            if flow == "not_invoiced" and "open_order_items" in measures:
+                measures.remove("open_order_items")                    # "delivered but not invoiced" is one measure
+            break
     if "revenue" in measures and "late_delivery" in measures:
         measures.remove("revenue")
     if "order_value" in measures and "order_count" in measures:
@@ -346,6 +359,8 @@ def _one(req: dict, P: _Plan, schema: str) -> dict:
     if m is None:
         return _question(req, u, "Which number should this show (revenue, order value, number of orders, quantity, "
                                  "late deliveries or unpaid invoices), and per what?", "RQ-U4")
+    if m in ("open_order_items", "not_invoiced"):
+        return _flow_items(req, u, P, schema, m)
     if m == "open_items":
         return _open_items(req, u, P)
     if m == "late_delivery":
@@ -356,6 +371,40 @@ def _one(req: dict, P: _Plan, schema: str) -> dict:
                                      "the pricing conditions (PRCD_ELEMENTS or KONV) with their cost condition")],
                 "say": "A margin needs the cost of what was sold; the SAP demo has net values only."}
     return _amounts(req, u, P, schema, m)
+
+
+FLOW_RULES = {"open_order_items": ("RQ-M6", "open", "order items with no delivery item in the document flow (VBFA)"),
+              "not_invoiced": ("RQ-M7", "not_invoiced", "order items with a delivery and no invoice in the document flow (VBFA)")}
+
+
+def _flow_items(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
+    """SR3: open order items (RQ-M6) and delivered, not invoiced (RQ-M7), counted through the document flow as
+    sap_flow reads it: whether a next document exists, never a sum through VBFA."""
+    from . import sap_flow
+    rule, which, what = FLOW_RULES[m]
+    need = [_missing("the order items", "VBAP")] if not P.table("VBAP") else []
+    if not P.table("VBFA"):
+        need.append(_missing("the document flow says which order items have a delivery and an invoice", "VBFA"))
+    if need or not sap_flow.applies(P.plan):
+        return {**req, "state": "missing", "understood": _said(u), "rule": rule,
+                "missing": need or [_missing("the document flow's columns", "VBFA")]}
+    if u["dims"] and set(u["dims"]) - {"customer"}:
+        return _question(req, u, f"This rule counts {what} per customer and per day, month or year. Which of those do "
+                                 "you mean?", "RQ-U7")
+    period = _period(f"i.{qi(P.col('VBAP', 'ERDAT'))}", u["grain"]) if u["grain"] in GRAIN_SQL and P.col("VBAP", "ERDAT") else None
+    sql = sap_flow.open_items_sql(P.plan, schema, which, "customer" in u["dims"], period)
+    cats = sap_flow.categories()
+    notes = [f"Counted per order item (VBAP) through VBFA, which is many to many: whether a next document exists, never a "
+             f"sum through the flow. Document categories as the SAP pack documents them for SAP ECC (delivery "
+             f"{', '.join(cats['delivery'])}; invoice {', '.join(cats['invoice'])}): confirm they are yours.",
+             "What counts as late or overdue is not set here: validate_plan's sap_flow shows these rows by age."]
+    if u["grain"] and not period:
+        notes.append(f"Per {u['grain']} is not drafted here: day, month or year of the order item's creation date (VBAP.ERDAT).")
+    return {**req, "state": "answerable", "understood": _said(u), "rule": rule, "measure": what,
+            "key": P.key_evidence(P.table("VBAP")), "checked": False, "notes": notes,
+            "columns": ["VBFA.VBTYP_V, VBTYP_N (document categories)", "VBAP.MANDT, VBELN, POSNR (the order item)"],
+            "tables": sorted(P.table(x) for x in ("VBAP", "VBFA", "VBAK") if P.table(x)), "query": f"-- {req['id']}: "
+            f"{req['text']}\n-- {what}; rule {rule} ({sap_flow.RULE_VERSION})\n{sql}"}
 
 
 def _open_items(req: dict, u: dict, P: _Plan) -> dict:
@@ -596,7 +645,9 @@ skulle kan ska är var har som så också hur många mycket vem vad vilka vilken
 # The measures the general rules cannot write: their own rule exists for SAP order to cash only (RQ-X0).
 SAP_ONLY = {"open_items": "unpaid or overdue items need a clearing date and payment terms",
             "late_delivery": "a late delivery compares the requested date with the date the goods left",
-            "margin": "a margin needs the cost of what was sold"}
+            "margin": "a margin needs the cost of what was sold",
+            "open_order_items": "open order items are read from the SAP document flow (VBFA)",
+            "not_invoiced": "delivered, not invoiced is read from the SAP document flow (VBFA)"}
 
 
 def _marker_patterns() -> list[re.Pattern]:
@@ -982,3 +1033,110 @@ def next_steps(call: dict, answer: dict) -> list[dict]:
     if out:
         out[0] = {**out[0], "primary": True}
     return out
+
+
+# ------------------------------------------------------------------ IN2: what a requirement needs, without a plan --------
+
+def needs(text: str) -> dict:
+    """What one requirement needs from the SAP order-to-cash tables, read on its words alone (round IN2): the same
+    rules as `draft` (SYNONYMS, DATASETS, FIELDS, FLOW_RULES), without a plan, so it answers before anything has
+    landed. {understood, measure, rule, tables: {pack table: [columns]}, links: [(from, to)], question?, notes?}.
+    The columns are the ones the rule's query reads (keys first); a personal-data column is never needed: a customer
+    is its number. A requirement the rules cannot read gets its question and no tables, as `draft` answers it."""
+    from . import sap_flow
+    rest, lines = unread(text)
+    if lines:
+        q = _unread_question({}, understand(rest), lines, "RQ-U8")
+        return {"understood": q["understood"], "measure": None, "rule": "RQ-U8", "tables": {}, "links": [],
+                "question": q["question"]}
+    u = understand(text)
+    m = u["measure"]
+    base = {"understood": _said(u), "measure": m}
+
+    def ask(question: str, rule: str) -> dict:
+        return {**base, "rule": rule, "tables": {}, "links": [], "question": question}
+
+    if len(u["measures"]) > 1:
+        return ask(f"This line asks for {' and '.join(u['measures'])}. Which one first? Write one measure per line.",
+                   "RQ-U1")
+    if m is None and u["sales_word"]:
+        return ask("Sales as invoiced revenue (billing documents, VBRK) or as order value (sales orders, VBAK)?", "RQ-U2")
+    if m is None and u["vague"]:
+        return ask("Best or top by which measure: revenue, order value, number of orders or quantity? And over which "
+                   "period?", "RQ-U3")
+    if m is None:
+        return ask("Which number should this show (revenue, order value, number of orders, quantity, late deliveries "
+                   "or unpaid invoices), and per what?", "RQ-U4")
+    tables: dict[str, list[str]] = {}
+
+    def need(table: str, *cols: str) -> None:
+        have = tables.setdefault(table, [])
+        have += [c for c in cols if c and c not in have]
+
+    item = ("MANDT", "VBELN", "POSNR")
+    if m in FLOW_RULES:
+        rule = FLOW_RULES[m][0]
+        if u["dims"] and set(u["dims"]) - {"customer"}:
+            return ask(f"This rule counts {FLOW_RULES[m][2]} per customer and per day, month or year. Which of those "
+                       "do you mean?", "RQ-U7")
+        need("VBAP", *item, "ERDAT" if u["grain"] in GRAIN_SQL else "")
+        need("VBFA", *sap_flow.NEEDED["VBFA"])
+        links = [("VBFA", "VBAP")]
+        if "customer" in u["dims"]:
+            need("VBAK", "MANDT", "VBELN", "KUNNR")
+            links.append(("VBAP", "VBAK"))
+        return {**base, "rule": rule, "tables": tables, "links": links}
+    if m == "open_items":
+        need("BSID", "ZFBDT")
+        return {**base, "rule": "RQ-X1", "tables": tables, "links": [],
+                "notes": ["Or BSAD (cleared items) with BSEG.AUGDT, or ACDOCA with its clearing date; in S/4HANA the "
+                          "open items are in ACDOCA."],
+                "question": "Unpaid on which date: today, or at the end of each month? And overdue from the baseline "
+                            "date (ZFBDT) plus the payment terms, or from the invoice date?"}
+    if m == "late_delivery":
+        need("LIKP", "MANDT", "VBELN", "WADAT_IST", "KUNAG" if "customer" in u["dims"] else "")
+        need("LIPS", *item, "VGBEL", "VGPOS")
+        need("VBEP", *item, "ETENR", "EDATU")
+        need("VBAP", *item)
+        return {**base, "rule": "RQ-M5", "tables": tables, "links": [("LIPS", "LIKP"), ("LIPS", "VBAP"), ("VBEP", "VBAP")],
+                "notes": ["LIKP.ERDAT is when the delivery was created, not when it left: the rule needs WADAT_IST."]}
+    if m == "margin":
+        need("VBAP", *item, "WAVWR")
+        return {**base, "rule": "RQ-X3", "tables": tables, "links": [],
+                "notes": ["Or the pricing conditions (PRCD_ELEMENTS or KONV) with their cost condition."]}
+    ds = DATASETS[m]
+    if u["role"] == "ship_to":
+        return ask("The ship-to party is on the delivery (LIKP.KUNNR) and in the partner rows (VBPA, PARVW WE), not on "
+                   "this document's header. Use the sold-to party instead, or the deliveries?", "RQ-U5")
+    cust = ds["customer"].get(u["role"])
+    if "customer" in u["dims"] and not cust:
+        return ask(f"The {u['role'].replace('_', '-')} of a sales order is a partner row (VBPA, PARVW RG), not a header "
+                   "field. Use the sold-to party (VBAK.KUNNR) instead?", "RQ-U6")
+    if u["grain"] and u["grain"] not in GRAIN_SQL:
+        return ask(f"Per {u['grain']}: Krusgraph's rules group by day, month or year. Which one?", "RQ-U7")
+    line_level = "material" in u["dims"] or m == "quantity"
+    h, i = ds["header"], ds["item"]
+    need(h, "MANDT", "VBELN")
+    links = []
+    if m in ("revenue", "order_value"):
+        need(h, ds["currency"])
+        if not line_level:
+            need(h, ds["amount"])
+    if "customer" in u["dims"]:
+        need(h, cust)
+    if "sales_org" in u["dims"]:
+        need(h, "VKORG")
+    if u["grain"]:
+        need(h, ds["date"])
+    if "country" in u["dims"]:
+        need(h, cust or "KUNNR")
+        need("KNA1", "MANDT", "KUNNR", "LAND1")
+        links.append((h, "KNA1"))
+    if line_level:
+        need(i, *item, "MATNR" if "material" in u["dims"] else "")
+        if m in ("revenue", "order_value"):
+            need(i, ds["amount"])
+        if m == "quantity":
+            need(i, ds["quantity"], ds["unit"])
+        links.insert(0, (i, h))
+    return {**base, "rule": ds["rule"], "tables": tables, "links": links}
