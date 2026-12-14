@@ -798,4 +798,11 @@ other directories are in [docs/MCP-REGISTRY.md](docs/MCP-REGISTRY.md). The Pytho
 
 ## License
 
-MIT
+**Draft (round LIC1), not in effect until reviewed and merged.** Krusgraph is source-available under the
+[Business Source License 1.1](LICENSE) (BSL): you may read, audit, test and evaluate the code, and run it in production
+for your own organisation's data and internal purposes. Offering it to others as a hosted or managed service, or
+selling, reselling or embedding it in a product or paid service, needs a commercial licence. Each version changes to the
+Apache License 2.0 four years after it is first published. Versions published up to and including commit
+`4d46ff3241f803e8e622f7589de08e15a2cc1be3` (14 December 2026) stay under the MIT licence
+([`LICENSES/MIT-before-2026-12-14.txt`](LICENSES/MIT-before-2026-12-14.txt)); third-party code keeps its own licence
+([`NOTICE`](NOTICE)). In plain words: [`docs/LICENSING.md`](docs/LICENSING.md). Contact: hello@krusgraph.com.
