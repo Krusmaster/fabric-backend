@@ -522,7 +522,8 @@ def test_docs_list_every_tool_the_server_defines_and_home_states_the_verificatio
     assert "never a cold start" not in docs and "well under a second" not in docs
     home = client.get("/").text
     from fabric_backend import tool_status as ts
-    assert "Check the plan against the data" in home and "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
+    assert "Check the plan against the data" in client.get(REPLAY_PAGE).text   # YT1: the replay's question, on its docs page now
+    assert "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
     llms = client.get("/llms.txt").text
     assert "`validate_plan`" in llms and "`describe_backend`" in llms and "/demo/validation.json" in llms
     assert "Forty-nine tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
