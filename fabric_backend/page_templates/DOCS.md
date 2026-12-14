@@ -1,7 +1,5 @@
 # {{PRODUCT}} docs
 
-**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
-
 **What {{PRODUCT}} does**
 
 See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.
@@ -13,6 +11,8 @@ See how your tables connect: the rule behind every proposed link, and the row co
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
 **Two ways in, one plan.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan).
+
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
 **Start here: pick your role**
 
@@ -2616,11 +2616,11 @@ How a plan is made, how to read it, how to check it against the rows before anyt
 
 ### Review, check, then create
 
-**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
-
 <!-- figure:docs-film-review-check-then-create -->
 In 43 seconds: read the plan, count it against the rows, then create after a dry run. [Film](/static/media/krusgraph-docs-review-check-then-create.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
+
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
 A plan is a proposal, so read it before anything is built.
 
