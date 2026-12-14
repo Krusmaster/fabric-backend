@@ -57,7 +57,27 @@ _LEADING = ("sap", "raw", "stg", "src", "bronze", "landing", "mirror", "mirrored
 
 
 def available() -> list[str]:
-    return sorted(p.name for p in PACKS.iterdir() if p.is_dir())
+    """The packs this build has: the ones in packs/ and, since round SAPX1, the ones the SAP pack plugin adds when it is
+    installed (private_ext.py). Without the plugin, `sap` is not among them and match_any never proposes it."""
+    from . import private_ext as plugins
+    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(plugins.plugin_packs()))
+
+
+def pack_dir(pack: str) -> Path:
+    """The directory a pack's files are read from (round SAPX1): packs/<pack> here, or the plugin's own."""
+    from . import private_ext as plugins
+    return plugins.plugin_packs().get(pack) or PACKS / pack
+
+
+def installed(pack: str = "sap") -> bool:
+    """Whether this build has the pack (round SAPX1: the SAP pack is part of the hosted service, see private_ext.py)."""
+    return pack in available()
+
+
+def cache_clear() -> None:
+    """Forget every pack read so far (private_ext.use, write_verified)."""
+    for f in (_load, _names, _own_names, _optional_links):
+        f.cache_clear()
 
 
 INCLUDE = ".include"      # PK1: packs/<pack>/<module>.include names a module of another pack to read, not copy
@@ -69,7 +89,7 @@ def _included(spec_file: Path) -> tuple[dict, str]:
     sources; relationships are taken where both tables are named, traps by id, sources where a kept claim cites them.
     The including pack's own modules set the rule, so the engine's label of the including pack does not change."""
     spec = json.loads(spec_file.read_text(encoding="utf-8"))
-    src = PACKS / spec["pack"] / f"{spec['module']}.json"
+    src = pack_dir(spec["pack"]) / f"{spec['module']}.json"
     m = json.loads(src.read_text(encoding="utf-8"))
     keep = set(spec["tables"])
     unknown = keep - {t["name"] for t in m["tables"]}
@@ -85,8 +105,13 @@ def _included(spec_file: Path) -> tuple[dict, str]:
 
 @lru_cache(maxsize=None)
 def _load(pack: str) -> str:
-    files = sorted(list((PACKS / pack).glob("*.json")) + list((PACKS / pack).glob("*" + INCLUDE)), key=lambda f: f.stem)
+    d = pack_dir(pack)
+    files = sorted(list(d.glob("*.json")) + list(d.glob("*" + INCLUDE)), key=lambda f: f.stem)
     if not files:
+        from . import private_ext as plugins
+        if pack in plugins.PLUGIN_PACKS:     # SAPX1: a pack the plugin adds, in a build without it: empty, never a guess
+            return json.dumps({"pack": pack, "modules": [], "variants": {}, "sources": {}, "tables": {}, "relationships": [],
+                               "traps": [], "rule": RULE, "installed": False, "note": plugins.NOT_INSTALLED})
         raise KeyError(f"no pack named {pack!r}; available: {', '.join(available())}")
     merged: dict = {"pack": pack, "modules": [], "variants": {}, "sources": {}, "tables": {}, "relationships": [], "traps": []}
     rule = None
@@ -110,7 +135,8 @@ def _load(pack: str) -> str:
 
 
 def load(pack: str = "sap") -> dict:
-    """The pack with all its modules merged: tables by name, relationships, sources, traps."""
+    """The pack with all its modules merged: tables by name, relationships, sources, traps. Since round SAPX1 the SAP
+    pack in a build without its plugin is empty ("installed": false): no table, no relationship, so nothing matches."""
     return json.loads(_load(pack))
 
 
@@ -761,6 +787,11 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
     from . import pack_manifest
     if export not in EXPORTS:
         raise PlanInputError(f"export: {export!r} is not one of {', '.join(EXPORTS)}")
+    if not installed("sap"):                                # SAPX1: the SAP pack is part of the hosted service
+        from . import private_ext as plugins
+        return {"summary": "the SAP pack is not installed in this build; nothing is recognised as SAP, and the plan is the "
+                           "generic rules' alone (K0-K5, R0-R5)",
+                "installed": False, "note": plugins.NOT_INSTALLED, "pack_tables": [], "modules": []}
     p = load("sap")
     if variant is not None and variant not in p["variants"]:
         raise PlanInputError(f"variant: {variant!r} is not one of {', '.join(p['variants'])}")
@@ -915,7 +946,8 @@ def write_verified(report: dict, pack: str = "sap") -> list[str]:
         if x["proposal"] == "verified":
             by_module.setdefault(x["module"], []).append(x)
     for module, items in by_module.items():
-        path = PACKS.parent / next(x["file"] for x in p["modules"] if x["module"] == module)   # PK1: an included module's own file
+        _, owner, name = next(x["file"] for x in p["modules"] if x["module"] == module).split("/")   # PK1: an included module's own file
+        path = pack_dir(owner) / name                                      # SAPX1: packs/ here or the plugin's
         lines = path.read_text(encoding="utf-8").split("\n")
         for x in items:
             r = {k: v for k, v in p["relationships"][x["index"]].items() if k != "module"}
@@ -938,8 +970,7 @@ def write_verified(report: dict, pack: str = "sap") -> list[str]:
         text = "\n".join(lines)
         json.loads(text)
         path.write_text(text, encoding="utf-8")
-    _load.cache_clear()
-    _names.cache_clear()
+    cache_clear()
     return changed
 
 

@@ -5,6 +5,9 @@
 !fabric_backend/
 !fabric_backend/**
 !deploy/constraints.txt
+# SAPX1: the SAP pack's wheel, which the deploy puts here before the build (vendor/README.md); never committed
+!vendor/
+!vendor/**
 # n168: the Krusgraph editor's sources; the Dockerfile builds them (stage "editor") into /app/workload-dist
 !workload/Workload/package.json
 !workload/Workload/package-lock.json

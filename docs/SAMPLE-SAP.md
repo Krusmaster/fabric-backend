@@ -1,5 +1,12 @@
 # The SAP-shaped sample ('sap_sd' and 'sap_mm')
 
+> **Since 14 December 2026 (round SAPX1)** the SAP pack is part of the hosted Krusgraph service and is not in the
+> open-source repository: its module files (`packs/sap/`), the SAP Data Dictionary, texts and customizing rules
+> (`ddic`, `sap_terms`) and the declared rules file reader (`declared_rules`) are in a private package the hosted
+> service installs. This repository runs without it: the SAP pack's rules do not fire, only the generic rules
+> apply, and `sap_pack_draft` says the pack is not installed (`fabric_backend/private_ext.py`). File names below that
+> point into `fabric_backend/packs/sap/` describe the hosted service's pack.
+
 **Synthetic, SAP-shaped, not SAP data.** Two small sets of tables with the structure of SAP ERP and SAP S/4HANA sales
 and purchasing tables, for demos, [/check](https://krusgraph.com/check) and films (round n202). No row comes from an SAP
 system, an SAP customer or SAP's own demo data. SAP and S/4HANA are named here only as the source of the structure.
@@ -42,8 +49,8 @@ accounts, partner numbers that differ from customer numbers, and conditions with
 
 ## The tables, and where each name comes from
 
-Every standard table and every column of a standard table is a name the repository's SAP pack already has
-(`fabric_backend/packs/sap/`, which cites SAP's public documentation for each table; [SAP.md](SAP.md)). A column the pack
+Every standard table and every column of a standard table is a name the SAP pack already has
+(`packs/sap/` of the SAP pack, which cites SAP's public documentation for each table; [SAP.md](SAP.md)). A column the pack
 does not name is not added, which has two visible consequences:
 
 - `MAKT` has only its key (`MANDT`, `MATNR`, `SPRAS`): the pack names no text column. It keeps one row per material
@@ -89,7 +96,7 @@ pack (`sap_sample.pack_columns`).
 
 The pack's sources were cited from public knowledge of SAP's documentation and are marked not fetched in the pack itself
 (help.sap.com could not be reached from the sessions that wrote it); see each entry in
-`fabric_backend/packs/sap/manifest.yaml`.
+the SAP pack's `packs/sap/manifest.yaml`.
 
 ### The customer-specific (Z) tables
 

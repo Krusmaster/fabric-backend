@@ -1,5 +1,5 @@
 # Remote MCP server for fabric-backend. Runs on any container host (Azure Container Apps, Fly, a VM).
-#   docker build -t fabric-backend-server .
+#   docker build --build-arg KRUSGRAPH_SAP_PACK=optional -t fabric-backend-server .
 #   docker run -p 8000:8000 -e FABRIC_TENANT_ID=... -e FABRIC_CLIENT_ID=... -e FABRIC_CLIENT_SECRET=... fabric-backend-server
 # The service principal needs: the workspaces it should see (Contributor), and the tenant setting
 # "Service principals can call Fabric public APIs". Put TLS in front (the directory requires https).
@@ -35,6 +35,22 @@ COPY pyproject.toml README.md ./
 COPY deploy/constraints.txt ./deploy/constraints.txt
 COPY fabric_backend ./fabric_backend
 RUN pip install --no-cache-dir -c deploy/constraints.txt ".[server]"     # exact versions: see deploy/constraints.txt
+# SAPX1: the SAP pack is part of the hosted service and is not in this repository (fabric_backend/private_ext.py). The deploy
+# puts its wheel (krusgraph_sap_pack-*.whl, built from the private repository) in vendor/ before the build, so no
+# credential ever reaches this build or a layer. KRUSGRAPH_SAP_PACK=required (the default, the hosted service's build)
+# stops the build when the wheel is missing or the engine cannot see the pack; an open-source build passes
+# --build-arg KRUSGRAPH_SAP_PACK=optional and runs with the generic rules alone.
+ARG KRUSGRAPH_SAP_PACK=required
+COPY vendor/ ./vendor/
+RUN set -eu; \
+    wheel=$(find vendor -maxdepth 1 -name 'krusgraph_sap_pack-*.whl' | sort | tail -n 1); \
+    if [ -n "$wheel" ]; then pip install --no-cache-dir --no-deps "$wheel"; fi; \
+    rm -rf vendor; \
+    case "$KRUSGRAPH_SAP_PACK" in \
+      required) python -c "import sys; from fabric_backend import private_ext as x; sys.exit(0 if x.sap_installed() else 'SAPX1: the SAP pack is required in this build but is not installed: ' + (x.errors().get(x.SAP_PACKAGE) or 'no krusgraph_sap_pack wheel in vendor/') + '; see vendor/README.md')" ;; \
+      optional) echo "SAPX1: building without requiring the SAP pack" ;; \
+      *) echo "KRUSGRAPH_SAP_PACK must be required or optional, not $KRUSGRAPH_SAP_PACK" >&2; exit 1 ;; \
+    esac
 COPY --from=editor /editor /app/workload-dist
 
 RUN useradd --uid 10001 --create-home app

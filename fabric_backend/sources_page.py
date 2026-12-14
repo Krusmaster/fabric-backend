@@ -234,10 +234,26 @@ def demo_tables(key: str) -> int:
     return len(import_module(f"fabric_backend.{s['demo']}").tables(**s.get("demo_kwargs", {})))
 
 
+def installed(key: str) -> bool:
+    """Whether this build has the source's pack (round SAPX1: the SAP pack is part of the hosted service, private_ext.py)."""
+    from . import sap_pack
+    return sap_pack.installed(next(s["pack"] for s in SOURCES if s["key"] == key))
+
+
+def not_installed_html(key: str) -> str:
+    from . import private_ext as plugins
+    name = next(s["name"] for s in SOURCES if s["key"] == key)
+    return (f'<p class="muted">The {e(name)} pack is part of the hosted Krusgraph service and is not in the open-source '
+            f'repository, so this build does not show it. {e(plugins.NOT_INSTALLED)}</p>')
+
+
 def summary() -> list[dict]:
-    """One row per source for the overview: the numbers Onto says and the table source -> raw tables -> data products."""
+    """One row per source for the overview: the numbers Onto says and the table source -> raw tables -> data products.
+    A source whose pack this build does not have (SAPX1) is left out."""
     out = []
     for s in SOURCES:
+        if not installed(s["key"]):
+            continue
         m = manifest(s["pack"])
         opened, not_opened = sources_read(s["pack"])
         out.append({**s, "tables": len(m["entities"]), "modules": len(m["modules"]),
@@ -421,6 +437,11 @@ def page_vars(path: str) -> dict[str, str]:
            "SRC_HONEST_TOP": " ".join(e(x) for x in HONESTY)}
     for s in SOURCES:
         k = s["key"].upper()
+        if not installed(s["key"]):                  # SAPX1: a pack this build does not have, said in one line
+            note = not_installed_html(s["key"])
+            out.update({f"SRC_{k}_TABLES": note, f"SRC_{k}_ROUTES": "", f"SRC_{k}_PRODUCTS": "", f"SRC_{k}_HONEST": "",
+                        f"SRC_{k}_COUNT": "0", f"SRC_{k}_DEMO": str(demo_tables(s["key"]))})
+            continue
         out[f"SRC_{k}_TABLES"] = tables_html(s["key"])
         out[f"SRC_{k}_ROUTES"] = routes_html(s["key"])
         out[f"SRC_{k}_PRODUCTS"] = products_html(s["key"])

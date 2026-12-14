@@ -1,5 +1,12 @@
 # SAP CDS views: the released views in the SAP pack
 
+> **Since 14 December 2026 (round SAPX1)** the SAP pack is part of the hosted Krusgraph service and is not in the
+> open-source repository: its module files (`packs/sap/`), the SAP Data Dictionary, texts and customizing rules
+> (`ddic`, `sap_terms`) and the declared rules file reader (`declared_rules`) are in a private package the hosted
+> service installs. This repository runs without it: the SAP pack's rules do not fire, only the generic rules
+> apply, and `sap_pack_draft` says the pack is not installed (`fabric_backend/private_ext.py`). File names below that
+> point into `fabric_backend/packs/sap/` describe the hosted service's pack.
+
 Round n230, 15 November 2026. The founder asked on 12 November 2026: "Does Krusgraph work for CDS views too? We need to
 test that." Until this round the SAP pack ([SAP.md](SAP.md)) knew tables (`VBAK`, `VBAP`, `KNA1`, `ACDOCA`) and not the
 views SAP S/4HANA publishes over them (`I_SalesDocument`, `I_SalesDocumentItem`, `I_Customer`, `I_JournalEntryItem`),
@@ -48,7 +55,7 @@ lakehouse?** If they are the view's names in any case, with or without `I_`, the
 
 ## 2. What the pack covers
 
-Three module files in `fabric_backend/packs/sap/`: `cds_order_to_cash.json`, `cds_master_data.json` and
+Three module files in the SAP pack's `packs/sap/`: `cds_order_to_cash.json`, `cds_master_data.json` and
 `cds_journal.json`. 19 views, 44 relationships (39 written from a named association), 9 traps. Every view has its
 key fields, the table it reads (`corresponds_to`), its amounts with their level and currency field, the fields in the
 source's own spelling (`source_columns`), and its sources with whether each was read.

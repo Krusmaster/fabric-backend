@@ -1,5 +1,12 @@
 # SAP tables: the SAP pack
 
+> **Since 14 December 2026 (round SAPX1)** the SAP pack is part of the hosted Krusgraph service and is not in the
+> open-source repository: its module files (`packs/sap/`), the SAP Data Dictionary, texts and customizing rules
+> (`ddic`, `sap_terms`) and the declared rules file reader (`declared_rules`) are in a private package the hosted
+> service installs. This repository runs without it: the SAP pack's rules do not fire, only the generic rules
+> apply, and `sap_pack_draft` says the pack is not installed (`fabric_backend/private_ext.py`). File names below that
+> point into `fabric_backend/packs/sap/` describe the hosted service's pack.
+
 General naming rules cannot read SAP. `VBAP.VBELN` is the order an item belongs to, `LIPS.VBELN` a delivery and
 `VBRP.VBELN` an invoice; every key starts with the client `MANDT`; the names are German abbreviations; amounts sit on
 both header and item. The SAP pack says these things outright, per table and per relationship, with the public source
@@ -11,7 +18,7 @@ SAP table and column names survive, with or without a prefix.
 
 ## What is in it
 
-`fabric_backend/packs/sap/` (format: `fabric_backend/packs/pack.schema.json`, checked by `tests/test_sap_pack.py`):
+`packs/sap/` of the SAP pack, part of the hosted service (format: `fabric_backend/packs/pack.schema.json`):
 
 | Module | Tables | Relationships |
 | --- | --- | --- |
@@ -275,7 +282,10 @@ Not built yet, in this order:
 
 ## Contributing
 
-1. Add or change a module in `fabric_backend/packs/sap/<module>.json`. Table and field names are facts; write every
+The SAP pack is part of the hosted Krusgraph service and is not in the open-source repository, so the steps below are
+for the maintainer's private package; a change to the open-source engine follows CONTRIBUTING.md as before.
+
+1. Add or change a module in `packs/sap/<module>.json` of the SAP pack. Table and field names are facts; write every
    description in your own words. Never copy SAP's short texts or any SAP source code.
 2. Only public sources: SAP's own documentation (help.sap.com, learning.sap.com), Microsoft's public material on SAP
    on Fabric. Add each to `sources` with `fetched` true only if you read it. Every table, relationship and trap needs at
@@ -284,6 +294,6 @@ Not built yet, in this order:
    installation (`test_no_customer_specific_tables`).
 4. A relationship that holds for some rows only gets a `condition`, and `"apply": false` when applying it would make
    `validate_plan` report orphans by design.
-5. Run `python -m pytest -q tests/test_sap_pack.py tests/test_sap_inference.py`; the numbers in
+5. Run the SAP pack's own tests (with this repository installed next to it); the numbers in its
    `tests/test_sap_inference.py` are asserted exactly, so a change to the pack shows up there and in
    [INFERENCE.md](INFERENCE.md).

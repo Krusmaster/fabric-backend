@@ -1,5 +1,12 @@
 # Knowledge packs: the manifest, how a pack is added, and what a pack is not
 
+> **Since 14 December 2026 (round SAPX1)** the SAP pack is part of the hosted Krusgraph service and is not in the
+> open-source repository: its module files (`packs/sap/`), the SAP Data Dictionary, texts and customizing rules
+> (`ddic`, `sap_terms`) and the declared rules file reader (`declared_rules`) are in a private package the hosted
+> service installs. This repository runs without it: the SAP pack's rules do not fire, only the generic rules
+> apply, and `sap_pack_draft` says the pack is not installed (`fabric_backend/private_ext.py`). File names below that
+> point into `fabric_backend/packs/sap/` describe the hosted service's pack.
+
 Round n77, 2 November 2026. A knowledge pack is what Krusgraph knows about a named source system before it has seen a
 row: the tables, their keys, the relationships between them, the amounts and their levels, and the traps a person
 falls into when joining them. Four packs exist: `sap` ([SAP.md](SAP.md), six modules for tables and, since round
@@ -9,7 +16,8 @@ n230, three for released CDS views, [SAP-CDS.md](SAP-CDS.md)), `younium_salesfor
 ([DYNAMICS365.md](DYNAMICS365.md), Dataverse and Business Central). A pack can read a module of another pack instead of
 copying it: `packs/<pack>/<module>.include` is JSON naming the pack, the module, the tables and the traps to take
 (`younium_salesforce/salesforce.include` takes nine objects of the `salesforce` pack), so one claim lives in one file.
-Each lives in `fabric_backend/packs/<pack>/`, one JSON file per module (`pack.schema.json` is their schema,
+Each lives in `fabric_backend/packs/<pack>/` (the `sap` pack, since round SAPX1, in the SAP pack's private package,
+read through `fabric_backend/private_ext.py`), one JSON file per module (`pack.schema.json` is their schema,
 `sap_pack.py` their loader), and since this round one **manifest** per pack,
 `fabric_backend/packs/<pack>/manifest.yaml`, in one shape for every pack.
 

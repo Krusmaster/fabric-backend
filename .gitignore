@@ -11,3 +11,6 @@ deploy/registration-backup-*.json
 deploy/table-backup-*/
 azure-result.json
 node_modules/
+
+# SAPX1: the SAP pack wheel the deploy puts in vendor/ (vendor/README.md)
+vendor/*.whl

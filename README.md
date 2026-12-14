@@ -129,9 +129,12 @@ https://krusgraph.com/mcp/connect in a browser; for coding agents, [INSTALL.md](
 To run your own:
 
 ```
-docker build -t fabric-backend-server . && docker run -p 8000:8000 \
+docker build --build-arg KRUSGRAPH_SAP_PACK=optional -t fabric-backend-server . && docker run -p 8000:8000 \
   -e FABRIC_TENANT_ID=... -e FABRIC_CLIENT_ID=... -e FABRIC_CLIENT_SECRET=... fabric-backend-server
 ```
+
+The SAP pack is part of the hosted service and is not in this open-source repository: a server you build yourself runs
+without it, and the generic rules apply ([vendor/README.md](vendor/README.md)).
 
 Streamable HTTP at `/mcp`, forty-nine tools, every one with a `title` and a `readOnlyHint`/`destructiveHint`
 (the directory requires it): `list_workspaces`, `list_sources`, `list_tables`, `plan_backend` (nothing deployed; suggests
