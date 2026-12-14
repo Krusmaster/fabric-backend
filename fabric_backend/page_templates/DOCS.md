@@ -1798,6 +1798,14 @@ match that rests on the table is listed under `synonyms` in `plan_backend` and o
 the weakest rule (R4), so the plan never hides that it translated a name. Measured on eleven schemas; the
 five public schemas that need no synonyms are unchanged to the number.
 
+**Krusgraph's own silver tables.** The silver step writes one text column per composite key and per composite link,
+named after the columns it joins (`MANDT` + `KUNNR` -> `MANDT_KUNNR_key`). A plan made on those silver tables reads
+them back: a table whose key (from the pack or a name rule) has its combined column takes that column as its key, and a
+link whose source has the combined column of its source columns becomes a one-column link to the target's combined key,
+with the same rule, also where the pack maps different names (`LIKP.MANDT_KUNAG_key` -> `KNA1.MANDT_KUNNR_key`). The
+link's note names the columns it combines. A `_key` column that matches no key or link of the plan stays unlinked, and
+`validate_plan` counts these links on the rows like any other.
+
 More on how they interact, with examples: https://github.com/Krusmaster/fabric-backend#how-the-relationships-are-inferred
 
 ### How {{PRODUCT}} uses graph theory
@@ -4201,7 +4209,11 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
   schemas (an order in one, its customer in another) are now proposed by name and counted on the rows; Accept is offered
   only where 95 % of the values are found and the key is unique, and only the links you accept are built. A column whose
   name does not follow the other table's (`kund_nr` for a customer, `ship_to_id` for an address) can be proposed too; it
-  needs 10 or more values found as well. Tested on synthetic tables, not yet run in Fabric.
+  needs 10 or more values found as well. Tested on synthetic tables, not yet run in Fabric. A lakehouse added from
+  another workspace than the item's now lists its schemas: Krusgraph looks for it where it is, says that it joins only
+  through a schema shortcut, and says in plain words when your sign-in cannot find or open it. A plan made on the
+  silver tables Krusgraph wrote reads their combined key columns (`MANDT_KUNNR_key`) as the tables' keys and links,
+  instead of listing them as unlinked references.
 - Dataverse tables that Link to Microsoft Fabric landed now get the Dynamics 365 knowledge pack's keys and links even
   when every table name is an ordinary word such as `account` or `contact`: the columns Link to Fabric adds
   (`IsDelete`, `SinkCreatedOn`) show where they came from, and the plan says so. Tested on synthetic tables only.

@@ -892,11 +892,15 @@ export interface SchemasAnswer {
   /** MLB1: only when asked (with_kind), for a lakehouse added to several: its type and whether it has schemas */
   item_type?: string;
   schemas_enabled?: boolean;
+  /** FIX1: with with_kind, the workspace the lakehouse is in */
+  workspace_id?: string;
+  /** FIX1: found elsewhere than the request said (another workspace, or the lakehouse of a SQL endpoint's id) */
+  located?: { workspace_id: string; item_id: string; name?: string; how: string[]; words: string };
 }
 
 export function schemas(
   workloadClient: WorkloadClientAPI,
-  source: { workspace: string; source: string; source_name: string; with_kind?: boolean },
+  source: { workspace: string; source: string; source_name: string; with_kind?: boolean; workspace_name?: string },
   opts: CallOptions = {}
 ): Promise<SchemasAnswer> {
   return call<SchemasAnswer>(workloadClient, "schemas", source, REQUEST_WAIT_MS, undefined, opts);
@@ -935,7 +939,7 @@ export interface ShortcutPlanRequest {
   workspace: string;
   source: string;
   source_name: string;
-  sources: { workspace: string; source: string; source_name: string; schemas: string[] }[];
+  sources: { workspace: string; source: string; source_name: string; schemas: string[]; workspace_name?: string }[];
   /** null: the lakehouse rule L2 suggests, or a new one; "new": a new one */
   product: { workspace: string; source: string; source_name: string } | "new" | null;
   item_name?: string;

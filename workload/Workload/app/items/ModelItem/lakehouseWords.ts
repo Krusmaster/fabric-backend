@@ -28,6 +28,19 @@ export const FLAT_SOURCE = "No schemas: Fabric documents no schema shortcut from
 export const NOT_LAKEHOUSE = "Only a lakehouse can be added: schema shortcuts point at lakehouse schemas.";
 export const FULL = "At most 10 lakehouses and 10 schemas in all: one shortcut each, and a lakehouse holds at most 10.";
 
+/** FIX1: under a lakehouse of another workspace than the item's, at the point of adding. Krusgraph reads lakehouses apart
+ * through no other route: a plan is one SQL connection, and the engine writes no three-part names across items
+ * (docs/MULTI-SOURCE.md); a schema shortcut puts them in one lakehouse, in any workspace. */
+export function otherWorkspaceLine(workspaceName?: string): string {
+  const where = workspaceName ? `another workspace, ${workspaceName}` : "another workspace";
+  return `In ${where}: it joins this one only through a schema shortcut in the lakehouse where they meet.`;
+}
+
+/** FIX1: what the engine said when the picker's ids pointed elsewhere (another workspace, a SQL endpoint's id). */
+export function locatedLine(name: string, words: string): string {
+  return `${name || "This lakehouse"}: ${words}`;
+}
+
 /** The default name of a new product lakehouse: `<item>_product` (shortcut_plan.new_product_name). */
 export function newProductName(itemName: string | undefined): string {
   let base = String(itemName ?? "").trim().replace(/[^A-Za-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "") || "krusgraph";
