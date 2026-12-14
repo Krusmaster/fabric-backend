@@ -154,7 +154,7 @@
   ],
   "never": "Krusgraph does not connect to SAP, runs no flow and keeps no secret: the source plan is a list to read and decide on. Nothing here is loaded, created or sent.",
   "not_built": [
-    "the landing drafts: a flow or table list that lands these objects (a later round)",
+    "a replication flow definition file: SAP publishes no schema for it, so the landing drafts (round IN5, source_landing.py) give a checklist, the documented commands and a table list instead",
     "reading the SAP mirror's metadata as declared keys (a later round)"
   ],
   "notes": [

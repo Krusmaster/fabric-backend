@@ -143,9 +143,41 @@ plan's `fulfilment` is filled in from what `plan_backend` and `validate_plan` se
 
 With `validate=false` nothing is counted and `fulfilment` stays `{"checked": false}`.
 
-Not built yet: the landing drafts (a flow or a table list that lands the objects, for example a replication flow into
-ADLS Gen2 that the Fabric SAP mirror reads) and reading the mirror's metadata. Krusgraph does not connect to SAP, runs
-no flow and keeps no secret; the source plan is a list for a person to read and decide on. Tested on synthetic data.
+**The landing drafts (round IN5, 13 December 2026).** Experimental, and nothing is built or run: the answer's
+`landing_drafts` say how the customer could land the objects, as two drafts the customer reads, changes and runs in
+their own tools with their own sign-in. Krusgraph does not log into SAP, SAP Datasphere, the storage account or any
+extraction tool, and no draft has a field for a credential, only placeholders such as `<space>` and
+`<adls_gen2_connection>` for the customer's own names. In the library: `fabric_backend.source_landing.drafts(plan)`,
+`datasphere(plan)` and `table_list(plan)`; the same source plan gives the same drafts, byte for byte.
+
+- **Adapter 1, `datasphere_replication_flow`:** a checklist and a command list for an SAP Datasphere replication flow
+  from the SAP system to an ADLS Gen2 container, the container Fabric's SAP mirroring reads. Per object: the table (and
+  the CDS views the SAP pack names for it), the load type (`Initial and Delta` where the pack names change-date
+  columns, `Initial Only` where it does not or no key is proposed; never delta only), the key, the columns needed and
+  the personal-data columns. The target settings the mirror reads: Parquet, delta grouping None, a folder of its own
+  per data product. The commands are only the documented ones: `npm install -g @sap/datasphere-cli`,
+  `datasphere login`, `datasphere objects replication-flows read` (an existing flow as a template),
+  `datasphere objects replication-flows create --space <space> --technical-name <flow_technical_name> --file-path
+  <definition_file> --no-deploy`, and `datasphere tasks replication-flows run` and `status`.
+  **What is not documented, and so not written:** the JSON schema of a flow definition (SAP's page says to learn it by
+  reading out an existing flow; no definition file is produced until a real one has been seen), a flag named dry run
+  (`--no-deploy` saves and validates without deploying), and how a schedule is created from the command line. The
+  draft says so under `not_documented`.
+- **Adapter 2, `table_list`** (`krusgraph.table_list/1`): a list for any extraction tool, per table its `columns`, its
+  `keyColumns` (what an open mirroring landing zone's `_metadata.json` holds), `delta_columns`, `rule_columns`, and
+  `personal_columns` marked with their rule and never needed. A table without a proposed key says `full_load_only`; no
+  key is guessed. The customer, or the tool's vendor, translates it into the tool's own configuration; no tool is
+  named, and the customer checks that their tool's route of reading from SAP is allowed under SAP's terms of use.
+  The keys are tested against the landing zone files of `fabric-backend sap-demo mirror` (round TB2): the same
+  `keyColumns`, read back by `sap_mirror.read`.
+
+Both drafts list the optional objects the SAP rules read (`BKPF`, `TVAK`, `TVAP`, the dictionary tables, and `VBFA`
+when no requirement needs it) as `role: rules`, `optional: true`. Without a source every object of the list is in the
+drafts. With a source, only what has not landed: missing, partial, or landed without the columns an SAP rule reads
+(`left_out` names the rest); when the drafts do not fit next to the requirements in one answer, the answer names the
+objects and the call without a source gives the full drafts. Not built: a flow definition file, the ADLS Gen2
+shortcut and the Mirrored SAP item in Fabric, and reading the mirror's metadata. Krusgraph does not connect to SAP,
+runs no flow and keeps no secret. Tested on synthetic data (`examples/sap_demo36` and TB2's landing files).
 
 ## What Microsoft Learn says (read 19 November 2026)
 
