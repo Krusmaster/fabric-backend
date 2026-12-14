@@ -39,6 +39,14 @@ def _no_existing_api_lookup(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_missing_reads(monkeypatch):
+    """AUTO2: the start path's "What is missing?" reads the workspace list and the chosen source. Tests that do not fake
+    those reads get "not read" (each row not verified), so they never call Fabric; tests of the block fake it themselves."""
+    from fabric_backend import server
+    monkeypatch.setattr(server, "_missing_reads", lambda workspace, source, ctx: (None, None))
+
+
+@pytest.fixture(autouse=True)
 def _no_create_remembered():
     """n227: the hosted server remembers a create whose outcome it does not know and does not send the same definition
     again (server._RECENT). Tests share one process, so each starts and ends with nothing remembered."""
