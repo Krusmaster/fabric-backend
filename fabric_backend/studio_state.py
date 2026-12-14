@@ -622,6 +622,25 @@ def _build_v2(plan: Plan, review: dict, *, validation, requirements, dry_runs, l
     return state
 
 
+def plan_of_review(review: dict) -> Plan:
+    """The plan a review file stands for, from its snapshot alone (tables, column types, keys and links with their
+    rules): what the state needs to draw it without reading the source again. Pure; the review is not changed."""
+    from .infer import Relationship
+    from .schema import Column, Schema, Table
+    snap = review.get("snapshot") or {}
+    s = Schema(schema=str(snap.get("schema") or (review.get("source") or {}).get("schema") or ""))
+    keys, keyless = {}, []
+    for name, t in (snap.get("tables") or {}).items():
+        s.tables[name] = Table(name, [Column(c, ty) for c, ty in (t.get("columns") or {}).items()], schema=s.schema)
+        if t.get("key"):
+            keys[name] = (list(t["key"]), t.get("key_rule") or "K3")
+        else:
+            keyless.append(name)
+    rels = [Relationship(r["source"], list(r["columns"]), r["target"], list(r["target_columns"]), r.get("rule") or "")
+            for r in snap.get("relationships") or []]
+    return Plan(schema=s, keys=keys, relationships=rels, keyless=sorted(keyless))
+
+
 def empty(product: str | None = None, log: list[dict] | None = None) -> dict:
     """A version 2 state with nothing read yet: every stage "Not started", the Source stage's next step to choose the
     data. What the view shows before the session has a plan."""

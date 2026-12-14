@@ -226,6 +226,8 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
                  "confirm": confirm, "basis": basis, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
                                                for x in cards if x["action"] in WRITES]}
     st.pop("run", None)
+    from .guided_studio import remember_dry
+    remember_dry(sid, cards)                                # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
     from .guided_app import log
     log("dry_run", items=len(cards), writes=len(st["dry"]["items"]), cross=place["cross"])
     v = {"stage": "dry_run", "who": "builder", "token": token, "target": place, "items": cards,
@@ -440,6 +442,8 @@ def verify(tokens, sid: str) -> dict:
         req = W.verify_request({"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"],
                                 "review": run["rv"], "created": made})
         out = W.run_verify(req)
+    from .guided_studio import remember_verify
+    remember_verify(sid, out)                               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     lines = verify_lines(out)

@@ -61,6 +61,7 @@ LOGOUT = PATH + "/logout"
 STEP = PATH + "/api/step"
 BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided_build.py)
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
+STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
 ENV = "KRUSGRAPH_APP_TENANTS"
 SESSION_COOKIE = "__Host-kg_app"
 FLOW_COOKIE = "__Host-kg_app_flow"
@@ -524,6 +525,7 @@ class App:
         self.step_limit = Limiter(parse("60/minute,1200/hour"), [])          # per session
         self.build_limit = Limiter(parse("120/minute,2400/hour"), [])        # per session; Create's progress is polled
         self.care_limit = Limiter(parse("60/minute,600/hour"), [])           # per session; AP3's reports read a lot
+        self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
 
     # -- what every route checks first
     def on(self) -> bool:
@@ -732,7 +734,9 @@ class App:
         text = str(data.get("text") or "").strip()[:NAME_MAX]
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
-        out = self.run(tokens, args)
+        from .guided_studio import capture
+        with capture(sid, args):                              # VL4b: keeps Check's review file only while the view is on
+            out = self.run(tokens, args)
         remember(sid, out)
         tap = data.get("decide")
         if step == "decide" and tap is not None:              # AP2: one tap on a decision card
@@ -889,6 +893,59 @@ class App:
             log("care_failed", action=act, error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def studio(self, request, body: bytes):
+        """POST /app/api/studio {action, ...} (VL4b, guided_studio.py): the studio view's read, with exactly the build
+        endpoint's locks, and only while KRUSGRAPH_STUDIO_VIEW is on (else the site's 404, as with /app closed). Actions:
+          state {product?, since?}                 the studio state of what this session holds; {unchanged, state_id}
+                                                   when `since` is the state now
+          definition {ref, state_id}               the definition text a dry-run card of that state refers to
+        Reads this session's memory only: no count, no Fabric call, no write; the state is stored nowhere."""
+        from starlette.responses import JSONResponse
+        from . import guided_studio as G
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+
+        def answer(payload: dict, status: int = 200):
+            return JSONResponse(payload, status_code=status, headers=nostore)
+        if not self.on() or not G.on():
+            return self.not_found(request)
+        if not self._same_origin(request) or not request.headers.get("content-type", "").startswith("application/json"):
+            return answer({"error": "This address takes JSON from Krusgraph's own page.", "kind": "bad_request"}, 403)
+        s = self.session(request)
+        if s is None:
+            return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
+        if self._limited(self.studio_limit, _digest(s["token"])[:24]):
+            return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        try:
+            data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or data.get("action") not in G.ACTIONS:
+            return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
+        sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
+        product = data.get("product")
+        if product is not None and (not isinstance(product, str) or len(product) > 40):
+            return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
+        try:
+            st = G.state(sid, s["who"], product)
+            if st.get("error"):
+                return answer({k: str(st[k])[:400] for k in ("error", "kind", "hint") if st.get(k)})
+            if data["action"] == "definition":
+                if data.get("state_id") != st["state_id"]:
+                    return answer({"error": "The state changed; read it again first.", "kind": "stale"})
+                refs = {(c.get("ref") or {}).get("id") for c in st["dry_runs"]}
+                if data.get("ref") not in refs:
+                    return answer({"error": "That reference is not in this state.", "kind": "not_found"})
+                return answer(G.definition(sid, data["ref"], st["state_id"]))
+            log("studio_state", stages=len(st.get("stages") or []))
+            if data.get("since") == st["state_id"]:
+                return answer({"unchanged": True, "state_id": st["state_id"]})
+            return answer(st)
+        except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
+            from .errors import explain
+            got = explain(exc, "/app studio")
+            log("studio_failed", error=type(exc).__name__, kind=got.get("kind"))
+            return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
+
     def _typed(self, tokens, args: dict, out: dict, text: str, sid: str = "") -> dict:
         """A typed name for the choice on screen: matched by fixed rules against the names start offered; one match
         is taken like a tap on it, otherwise the same step comes back with what matched. AP2b: when nothing here
@@ -927,7 +984,8 @@ class App:
                 route(CALLBACK, "GET", self.callback, threaded=True), route(LOGOUT, "POST", self.logout),
                 route(STEP, "POST", self.step, threaded=True, body=True),
                 route(BUILD, "POST", self.build, threaded=True, body=True),
-                route(CARE, "POST", self.care, threaded=True, body=True)]
+                route(CARE, "POST", self.care, threaded=True, body=True),
+                route(STUDIO, "POST", self.studio, threaded=True, body=True)]
 
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:

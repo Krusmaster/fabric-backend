@@ -33,3 +33,27 @@ What is honest about it:
   reason. The silver and gold notebooks are read back with the pipeline that writes them.
 - The dry run's difference is the action per item and the lines `verify_build` found different, not a line-by-line diff.
 - Lineage and the source plan are shown when they are given; `/app` does not read either yet.
+
+## The read endpoint (built, experimental, off by default)
+
+Round VL4b, 14 December 2026. `POST /app/api/studio` answers the studio state of what the signed-in session already
+holds. It exists only while `KRUSGRAPH_STUDIO_VIEW` is `1`, `true`, `yes` or `on` (read on every request) and `/app` itself
+is open; otherwise it is the site's ordinary 404 for every method, and the site serves the same bytes as without it.
+
+| Action | What it answers |
+| --- | --- |
+| `{"action": "state", "product"?, "since"?}` | The studio state, version 2; `{"unchanged": true, "state_id"}` when `since` is the state now. `product` is a data product the caretaker found in this session |
+| `{"action": "definition", "ref", "state_id"}` | The definition text a dry-run card of the current state refers to |
+
+The locks are `/app`'s, in the same order: allow-listed tenants and Entra sign-in, this site's Origin and JSON only, a
+session, a rate limit per session, `no-store` and `noindex` on every answer.
+
+Where the state comes from, and what it does not do:
+
+- From memory only: the review file of the session's last Check (kept while the switch is on), or of its last dry run,
+  with the decisions the guided path recorded; the dry run's cards; the items Create made; the last read-back; for a data
+  product the caretaker found, the Krusgraph item's review and outputs as the caretaker read them.
+- Asking for the state runs no count, no query and no Fabric call, and writes nothing. It is rebuilt on every request
+  and stored nowhere; it ends with the session (at most an hour). Several replicas do not share sessions.
+- No table row is in the state. Columns that look like personal data are named with their rule, never with a value.
+- Before a Check or a dry run in the session, every stage is "Not started".
