@@ -182,6 +182,17 @@ class Plan:
     # L1: what the tenant's earlier decisions did to this plan (decisions.plan's report: accepted keys and links applied
     # with the rule "decided", rejected ones not proposed, conflicts, what no longer applies). None: no decisions read.
     decisions: dict | None = None
+    # SR2: what the SAP Data Dictionary tables in the schema declared (ddic.plan's report: keys D1, links D2 with the
+    # declared cardinality counted D3, gaps D6, the comparison with the SAP pack D7). Its keys and links carry the rule
+    # "SAP DDIC"; validate_plan counts them. None: no dictionary tables in the schema.
+    ddic: dict | None = None
+    # SR4: SAP's texts and customizing as declared (sap_terms.check's report: data element texts D4, fixed values D5,
+    # order types and item categories C1/C2 with C5/C6, the counted rules C3 and C4). The drafts read their descriptions
+    # from it, marked as declared. None: no text or customizing tables in the schema.
+    sap_terms: dict | None = None
+    # SR5: a declared rules file (declared_rules.check's report: rules P1 and up counted, KPIs checked, terms applied as
+    # declared). Set by declared_rules.apply or plan_from(rules_file=...). None: no file given.
+    declared_rules: dict | None = None
 
     def summary(self) -> str:
         lines = [f"{len(self.schema)} tables, {len(self.keys)} with keys, {len(self.relationships)} relationships"]
@@ -232,6 +243,17 @@ class Plan:
             lines.append(f"{len(c['matched'])} table(s) described by CSN metadata ({', '.join(c['files'])}): {len(c['keys'])} key(s) and "
                          f"{len(c['links'])} link(s) declared, {len(c['not_applied'])} association(s) not applied (rule \"CSN metadata\"; "
                          "declared, not proven: validate_plan counts them) — see plan.csn")
+        if self.ddic:                                                  # SR2
+            d = self.ddic
+            lines.append(f"SAP Data Dictionary tables in the schema: {len(d['keys'])} key(s) and {len(d['links'])} link(s) declared, "
+                         f"{len(d['applied']['keys'])} key(s) and {len(d['applied']['links'])} link(s) put in the plan where the SAP pack "
+                         f"says otherwise or nothing, {len(d['not_applied'])} not applied, {len(d['missing_check_tables'])} check "
+                         "table(s) not landed (rule \"SAP DDIC\"; declared, not proven: validate_plan counts them) — see plan.ddic")
+        if self.sap_terms:                                             # SR4
+            t = self.sap_terms
+            lines.append(f"SAP texts and customizing in the schema: {sum(len(v) for v in t['texts'].values())} column text(s), "
+                         f"{len(t['codes'])} code list(s), {len(t['domains'])} field(s) with fixed values counted, {len(t['rules'])} "
+                         f"customizing rule(s) counted (rule \"SAP terms\"; declared, then counted) — see plan.sap_terms")
         if self.dataverse:                                             # BL42
             d = self.dataverse
             lines.append(f"{len(d['matched'])} table(s) described by Dataverse metadata ({', '.join(d['files'])}): {len(d['keys'])} key(s) and "
@@ -1129,12 +1151,25 @@ def _pack(schema: Schema, keys: dict[str, list[str]] | None) -> tuple[dict | Non
 
 def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, packs: bool = True,
          execute=None, sample: int | None = None, max_queries: int | None = None, profile: bool = False,
-         profile_queries: int | None = None) -> Plan:
+         profile_queries: int | None = None, declared=None) -> Plan:
     """packs=False plans by the name rules alone, as before the knowledge packs (for comparison). With `execute` (a
     read-only query callable over the same tables) R5 also counts code and role columns in the rows; without it the
     plan is exactly the plan by names. `sample` and `max_queries` bound R5 for a tool that plans in one call
     (plan_backend: the first `sample` distinct values of a column, at most `max_queries` counting queries); the
-    candidates left over are in plan.proposed, and plan.counted says what was counted."""
+    candidates left over are in plan.proposed, and plan.counted says what was counted. `declared` reads the rows of
+    declared metadata in the schema (round SR2: the SAP Data Dictionary tables, ddic.py) when `execute` is not given;
+    False never reads them. A schema without DD03L gets exactly the plan it got before."""
+    reader = execute if declared is None else declared              # SR2: the SAP Data Dictionary, when it has landed
+    if packs and reader not in (None, False):
+        from . import ddic, sap_terms
+        terms = sap_terms.present(schema)                           # SR4: SAP's texts and customizing
+        if ddic.present(schema) or terms:
+            p = (ddic.plan(schema, reader, keys=keys, confirmed=confirmed, execute=execute, sample=sample,
+                           max_queries=max_queries, profile=profile, profile_queries=profile_queries)[0] if ddic.present(schema) else
+                 plan(schema, keys, confirmed, packs, execute, sample, max_queries, profile, profile_queries, declared=False))
+            if terms:
+                p.sap_terms = sap_terms.check(p, schema, reader)
+            return p
     check_input(schema, keys, confirmed)
     keys, confirmed = exact_names(schema, keys, confirmed)          # n175: the metadata's spelling before any query
     summary, pack_keys, pack_rels, pack_tables = _pack(schema, keys) if packs else (None, {}, [], set())

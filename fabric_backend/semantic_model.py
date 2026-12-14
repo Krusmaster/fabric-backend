@@ -43,6 +43,7 @@ import re
 import uuid
 
 from . import multi_schema as _multi
+from . import sap_terms as _sap_terms
 from .infer import Plan, Relationship, _words
 
 COMPATIBILITY_LEVEL = 1604          # Direct Lake needs 1604 or higher (direct-lake-develop.md)
@@ -511,6 +512,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     if conformed:
         product_of = {**product_of, **{t: conformed["product"] for t in conformed["tables"]}}
     advanced = _prediction_tables(predictions, tables, kinds, keys, rels, gschema)    # AA1
+    flow = _flow_table(plan, gspec, tables, kinds, views, product_of, gschema)        # SR3: the SAP process flow view
     gp = Plan(Schema(tables, schema=gschema), keys=keys, relationships=rels, pack=getattr(plan, "pack", None))
     interfaces, iface_list = {}, []
     for r in rels:
@@ -523,6 +525,8 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     groups = []
     for d in products["domains"]:
         mine = [t for t in d["tables"] if t in views]
+        if flow and flow["product"] == d["name"]:
+            mine.append(flow["table"])
         reaches = sorted({i["target"] for i in iface_list if i["source"] in mine and i["target"] not in mine})
         if mine or not conformed:                                 # MLC2: a data product the shared customer emptied goes
             groups.append({"name": d["name"], "tables": mine, "reaches": reaches})
@@ -545,7 +549,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     n_f = sum(1 for k in kinds.values() if k == "fact")
     said = (f"Built on gold: reads the gold views in schema {gschema} ({n_f} fact view(s), {len(kinds) - n_f} dimension view(s), "
             f"a star schema), grouped into {len(groups)} data product(s): " + ", ".join(g["name"] for g in groups) + ".")
-    return {"plan": gp, "schema": gschema, "kinds": kinds, "product_of": {t: product_of[t] for t in views},
+    return {"plan": gp, "schema": gschema, "kinds": kinds, "product_of": {t: product_of[t] for t in views if t in product_of},
             "products": groups, "interfaces": interfaces, "said": said,
             "data_products": [{"name": g["name"], "perspective": g["name"], "tables": g["tables"], "display_folder": g["name"]} for g in groups],
             "interfaces_list": iface_list, "left_out": left_out, "fact_to_fact_left_out": f2f, "not_related": not_related,
@@ -553,6 +557,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
             "header_amounts_left_out": [{"view": x["view"], "table": x["table"], "column": x["column"]} for x in gspec.get("header_amounts_left_out", [])],
             "keys_checked": validation is not None,
             "advanced_analytics": advanced, "source_plan": plan, "made_from": made_from,
+            **({"sap_flow": flow} if flow else {}),
             **({"shared_customer": {"tables": list(conformed["tables"]), "replaces": dict(shared["replaces"]),
                                     "said": conformed["said"]}} if conformed else {})}
 
@@ -590,6 +595,28 @@ def _shared_tables(shared: dict, plan: Plan, tables: dict, kinds: dict, keys: di
     return {"tables": names, "product": SHARED_PRODUCT,
             "said": (f"The customer is shared across {_X.and_list([names_of.get(x, x) for x in shared.get('systems', [])])}: "
                      f"dim_customer and {len(names) - 1} re-keyed order tables, each related to dim_customer only.")}
+
+
+def _flow_table(plan: Plan, gspec: dict, tables: dict, kinds: dict, views: dict, product_of: dict, gschema: str) -> dict | None:
+    """Round SR3: the gold view of the SAP process flow (gold.spec's sap_flow) as a fact table of the model, with its
+    counting measures (sap_flow.measures), in the data product of the order items. It relates to nothing: its client,
+    order and item columns carry the order item, and a relationship would need a combined key. None without it."""
+    v = gspec.get("sap_flow")
+    if not v:
+        return None
+    from . import sap_flow
+    from .schema import Column, Table
+    name = v["name"].split(".", 1)[1]
+    if name in tables:
+        return None
+    tables[name] = Table(name, [Column(c["name"], c["type"]) for c in v["columns"]], schema=gschema)
+    kinds[name] = "fact"
+    vbap = sap_flow._T(plan).name.get("VBAP")
+    views[name] = {"fact": name, "tables": [name]}
+    if vbap in product_of:
+        product_of[name] = product_of[vbap]
+    return {"table": name, "product": product_of.get(vbap), "measures": sap_flow.measures(name, [f["column"] for f in v["flags"]]),
+            "said": f"{name}: one row per order item with the SAP flow's flags (rule {sap_flow.RULE}), counted by its measures"}
 
 
 def _prediction_tables(predictions, tables, kinds, keys, rels, gschema) -> dict:
@@ -802,6 +829,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     measures = [m for m in measures if (m["table"], m.get("column")) not in flat]   # a flat header amount: no plain sum
     more, flat = _levels.suggest(plan, chosen, measures, header_level, consumed, ref_cols, taken, validation, summarize_by, data_type, role_of)
     measures += more
+    flow = (on_gold or {}).get("sap_flow")                       # SR3: the flow view's counting measures, nothing else on it
+    if flow:
+        measures = [m for m in measures if m["table"] != flow["table"]] + [dict(m) for m in flow["measures"]]
     adv = (on_gold or {}).get("advanced_analytics", {}).get("measures") or {}
     if adv:                                                       # AA1: one measure per prediction table, nothing suggested
         measures = [m for m in measures if m["table"] not in adv] + [{"table": t, **m} for t, m in adv.items()]
@@ -809,6 +839,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     if changes and changes.get("changes"):                         # LFD3: the change list's measures, after every suggested one
         changed = _change_measures(changes, chosen, measures, "gold" if on_gold else "silver" if layer else "source")
         measures += changed["measures"]
+    if getattr(plan, "declared_rules", None):                     # SR5: KPIs from a declared rules file that passed their check
+        from . import declared_rules as _declared
+        measures += _declared.measures(plan.declared_rules, {t.name for t in chosen},
+                                       {x["name"].lower() for x in measures} | {x.name.lower() for x in chosen})
     from . import unused_objects as _unused                      # MK2: measures the person confirmed leaving out
     measures, left_out_measures = _unused.drop_measures(measures, getattr(original, "left_out_measures", None)
                                                         or getattr((on_gold or {}).get("source_plan"), "left_out_measures", None) or set(),
@@ -869,6 +903,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 summarize = "none"
                 lines.append(f"\t/// An amount at the level of {t.name}; {', '.join(header_level[(t.name, c.name)])} has several rows per "
                              f"{t.name} row. Not summed by default: use the measure, never a sum over the line rows.")
+            elif (said := _sap_terms.describe(plan, t.name, c.name)):   # SR4/SR5: declared, D4/C1/C2/D5 and a rules file
+                lines.append(f"\t/// {said}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")
             if is_key:

@@ -1,0 +1,887 @@
+{
+  "approval": "A person decides: the variant (SAP ECC or SAP S/4HANA), tables or CDS views, which objects to drop, the load type, and every key. The plan is a proposal.",
+  "counts": {
+    "landed": 15,
+    "missing": 1,
+    "partial": 0,
+    "required": 5,
+    "rules": 11
+  },
+  "fulfilment": {
+    "checked": false
+  },
+  "intent": "KPI for order to cash",
+  "links_expected": [
+    {
+      "from": "VBRK",
+      "on": [
+        "MANDT",
+        "BUKRS",
+        "BELNR",
+        "GJAHR"
+      ],
+      "rule": "SAP pack",
+      "to": "BKPF",
+      "to_columns": [
+        "MANDT",
+        "BUKRS",
+        "BELNR",
+        "GJAHR"
+      ]
+    },
+    {
+      "from": "VBAP",
+      "on": [
+        "MANDT",
+        "VBELN"
+      ],
+      "rule": "SAP pack",
+      "to": "VBAK",
+      "to_columns": [
+        "MANDT",
+        "VBELN"
+      ]
+    },
+    {
+      "from": "VBAK",
+      "on": [
+        "MANDT",
+        "KUNNR"
+      ],
+      "rule": "SAP pack",
+      "to": "KNA1",
+      "to_columns": [
+        "MANDT",
+        "KUNNR"
+      ]
+    },
+    {
+      "from": "VBAK",
+      "on": [
+        "MANDT",
+        "VKORG"
+      ],
+      "rule": "SAP pack",
+      "to": "TVKO",
+      "to_columns": [
+        "MANDT",
+        "VKORG"
+      ]
+    },
+    {
+      "from": "VBRK",
+      "on": [
+        "MANDT",
+        "KUNAG"
+      ],
+      "rule": "SAP pack",
+      "to": "KNA1",
+      "to_columns": [
+        "MANDT",
+        "KUNNR"
+      ]
+    },
+    {
+      "from": "VBRK",
+      "on": [
+        "MANDT",
+        "KUNRG"
+      ],
+      "rule": "SAP pack",
+      "to": "KNA1",
+      "to_columns": [
+        "MANDT",
+        "KUNNR"
+      ]
+    },
+    {
+      "from": "VBRK",
+      "on": [
+        "MANDT",
+        "VKORG"
+      ],
+      "rule": "SAP pack",
+      "to": "TVKO",
+      "to_columns": [
+        "MANDT",
+        "VKORG"
+      ]
+    },
+    {
+      "filter": "VBTYP_V in A, B, C, E, G, H, I, K, L",
+      "from": "VBFA",
+      "on": [
+        "MANDT",
+        "VBELV",
+        "POSNV"
+      ],
+      "rule": "SAP pack",
+      "to": "VBAP",
+      "to_columns": [
+        "MANDT",
+        "VBELN",
+        "POSNR"
+      ]
+    },
+    {
+      "filter": "VBTYP_N in A, B, C, E, G, H, I, K, L",
+      "from": "VBFA",
+      "on": [
+        "MANDT",
+        "VBELN"
+      ],
+      "rule": "SAP pack",
+      "to": "VBAK",
+      "to_columns": [
+        "MANDT",
+        "VBELN"
+      ]
+    },
+    {
+      "filter": "VBTYP_N in M, N, O, P, S, U",
+      "from": "VBFA",
+      "on": [
+        "MANDT",
+        "VBELN"
+      ],
+      "rule": "SAP pack",
+      "to": "VBRK",
+      "to_columns": [
+        "MANDT",
+        "VBELN"
+      ]
+    }
+  ],
+  "never": "Krusgraph does not connect to SAP, runs no flow and keeps no secret: the source plan is a list to read and decide on. Nothing here is loaded, created or sent.",
+  "not_built": [
+    "a replication flow definition file: SAP publishes no schema for it, so the landing drafts (round IN5, source_landing.py) give a checklist, the documented commands and a table list instead",
+    "reading the SAP mirror's metadata as declared keys (a later round)"
+  ],
+  "notes": [
+    "A view under forms.cds is one the SAP pack says reads this table (corresponds_to; released for SAP S/4HANA). Its columns have other names and are not mapped here; whether it can be extracted with delta at your company is not checked. \"CDS view: not mapped\" means the pack names no view for the table: none is guessed.",
+    "Proposed from the SAP pack's change-date columns: initial and delta where the pack names them, initial only where it does not. A person decides.",
+    "Personal-data columns are listed so a landing can leave them out; none is needed by a rule here.",
+    "Objects with role \"rules\" are optional: without them the SR rules that read them say so, and everything else works on the SAP pack."
+  ],
+  "objects": [
+    {
+      "columns": [
+        "WAERK",
+        "NETWR",
+        "KUNAG",
+        "FKDAT"
+      ],
+      "delta_columns": [
+        "ERDAT",
+        "AEDAT"
+      ],
+      "for": [
+        "SR3 F3",
+        "SR4 C4"
+      ],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per VBRK row: invoices, credit memos and cancellations; BillingDocumentType (FKART) and BillingDocumentIsCancelled decide whether to count them.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_BillingDocument"
+          }
+        ],
+        "table": "VBRK"
+      },
+      "found_as": "sap_vbrk",
+      "id": "VBRK",
+      "key": [
+        "MANDT",
+        "VBELN"
+      ],
+      "load": "initial_and_delta",
+      "missing_columns": [],
+      "missing_rule_columns": {
+        "SR3 F3": [
+          "BELNR",
+          "GJAHR"
+        ]
+      },
+      "needed_by": [
+        "R1",
+        "R3"
+      ],
+      "personal": [],
+      "role": "required",
+      "rule_columns": {
+        "SR3 F3": [
+          "BUKRS",
+          "BELNR",
+          "GJAHR"
+        ],
+        "SR4 C4": [
+          "BUKRS",
+          "VKORG"
+        ]
+      },
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Billing document, header"
+    },
+    {
+      "columns": [
+        "WAERK",
+        "KUNNR"
+      ],
+      "delta_columns": [
+        "ERDAT",
+        "AEDAT"
+      ],
+      "for": [
+        "SR4 C1"
+      ],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per VBAK row: orders, quotations, contracts and returns; SDDocumentCategory (VBTYP) and SalesDocumentType (AUART) tell them apart. The view has no client field.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_SalesDocument"
+          },
+          {
+            "note": "The VBAK rows that are sales orders (document category C) only; SalesOrder is VBELN. The same rows as I_SalesDocument restricted to orders.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_SalesOrder"
+          }
+        ],
+        "table": "VBAK"
+      },
+      "found_as": "sap_vbak",
+      "id": "VBAK",
+      "key": [
+        "MANDT",
+        "VBELN"
+      ],
+      "load": "initial_and_delta",
+      "missing_columns": [],
+      "needed_by": [
+        "R2",
+        "R4"
+      ],
+      "personal": [],
+      "role": "required",
+      "rule_columns": {
+        "SR4 C1": [
+          "AUART"
+        ]
+      },
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Sales document, header"
+    },
+    {
+      "columns": [
+        "MATNR",
+        "NETWR",
+        "ERDAT"
+      ],
+      "delta_columns": [
+        "ERDAT",
+        "AEDAT"
+      ],
+      "for": [
+        "SR4 C2",
+        "SR4 C3"
+      ],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per VBAP row.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_SalesDocumentItem"
+          },
+          {
+            "note": "The VBAP rows of sales orders only.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_SalesOrderItem"
+          }
+        ],
+        "table": "VBAP"
+      },
+      "found_as": "sap_vbap",
+      "id": "VBAP",
+      "key": [
+        "MANDT",
+        "VBELN",
+        "POSNR"
+      ],
+      "load": "initial_and_delta",
+      "missing_columns": [],
+      "missing_rule_columns": {
+        "SR4 C2": [
+          "PSTYV"
+        ],
+        "SR4 C3": [
+          "PSTYV"
+        ]
+      },
+      "needed_by": [
+        "R2",
+        "R4",
+        "R5"
+      ],
+      "personal": [],
+      "role": "required",
+      "rule_columns": {
+        "SR4 C2": [
+          "PSTYV"
+        ],
+        "SR4 C3": [
+          "PSTYV"
+        ]
+      },
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Sales document, items"
+    },
+    {
+      "columns": [
+        "LAND1"
+      ],
+      "delta_columns": [
+        "ERDAT"
+      ],
+      "for": [],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per KNA1 row.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_Customer"
+          }
+        ],
+        "table": "KNA1"
+      },
+      "found_as": "sap_kna1",
+      "id": "KNA1",
+      "key": [
+        "MANDT",
+        "KUNNR"
+      ],
+      "load": "initial_and_delta",
+      "missing_columns": [],
+      "needed_by": [
+        "R3"
+      ],
+      "personal": [
+        {
+          "column": "NAME1",
+          "rule": "P1"
+        },
+        {
+          "column": "NAME2",
+          "rule": "P1"
+        },
+        {
+          "column": "STRAS",
+          "rule": "P5"
+        },
+        {
+          "column": "PSTLZ",
+          "rule": "P5"
+        },
+        {
+          "column": "ORT01",
+          "rule": "P5"
+        },
+        {
+          "column": "TELF1",
+          "rule": "P3"
+        },
+        {
+          "column": "TELFX",
+          "rule": "P3"
+        }
+      ],
+      "role": "required",
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Customer master, general data"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "VBTYP_V"
+      ],
+      "delta_columns": [],
+      "for": [
+        "SR3 F1",
+        "SR4 C3"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "VBFA"
+      },
+      "found_as": "sap_vbfa",
+      "id": "VBFA",
+      "key": [
+        "MANDT",
+        "VBELV",
+        "POSNV",
+        "VBELN",
+        "POSNN",
+        "VBTYP_N"
+      ],
+      "key_note": "The key as documented for ECC; S/4HANA simplified the table and its key may differ by release (not verified).",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [
+        "R4",
+        "R5"
+      ],
+      "personal": [],
+      "role": "required",
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Sales document flow"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "TABNAME",
+        "FIELDNAME",
+        "AS4LOCAL",
+        "POSITION",
+        "KEYFLAG",
+        "ROLLNAME",
+        "DOMNAME"
+      ],
+      "delta_columns": [],
+      "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+      "for": [
+        "SR2 D1",
+        "SR2 D2",
+        "SR4 D4",
+        "SR4 D5"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "DD03L"
+      },
+      "found_as": "sap_dd03l",
+      "id": "DD03L",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR2 (ddic.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "TABNAME",
+        "FIELDNAME",
+        "AS4LOCAL",
+        "CHECKTABLE",
+        "CARDLEFT",
+        "CARD"
+      ],
+      "delta_columns": [],
+      "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+      "for": [
+        "SR2 D2",
+        "SR2 D3"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "DD08L"
+      },
+      "found_as": "sap_dd08l",
+      "id": "DD08L",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR2 (ddic.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "TABNAME",
+        "FIELDNAME",
+        "AS4LOCAL",
+        "PRIMPOS",
+        "FORTABLE",
+        "FORKEY",
+        "CHECKTABLE",
+        "CHECKFIELD"
+      ],
+      "delta_columns": [],
+      "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+      "for": [
+        "SR2 D2"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "DD05S"
+      },
+      "found_as": "sap_dd05s",
+      "id": "DD05S",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR2 (ddic.py)",
+      "status": "landed"
+    },
+    {
+      "columns": [],
+      "delta_columns": [
+        "CPUDT",
+        "AEDAT"
+      ],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR3 F3"
+      ],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per BKPF row.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_JournalEntry"
+          }
+        ],
+        "table": "BKPF"
+      },
+      "found_as": null,
+      "id": "BKPF",
+      "key": [
+        "MANDT",
+        "BUKRS",
+        "BELNR",
+        "GJAHR"
+      ],
+      "load": "initial_and_delta",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SAP pack, accounting_document",
+      "status": "missing",
+      "what": "Accounting document, header"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "ROLLNAME",
+        "DDLANGUAGE",
+        "DDTEXT"
+      ],
+      "delta_columns": [],
+      "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+      "for": [
+        "SR4 D4"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "DD04T"
+      },
+      "found_as": "sap_dd04t",
+      "id": "DD04T",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "DOMNAME",
+        "DDLANGUAGE",
+        "DOMVALUE_L",
+        "DDTEXT"
+      ],
+      "delta_columns": [],
+      "filter": "only the rows of this plan's tables, active version (AS4LOCAL = 'A')",
+      "for": [
+        "SR4 D5"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "DD07T"
+      },
+      "found_as": "sap_dd07t",
+      "id": "DD07T",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "MANDT",
+        "AUART"
+      ],
+      "delta_columns": [],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR4 C1"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "TVAK"
+      },
+      "found_as": "sap_tvak",
+      "id": "TVAK",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "MANDT",
+        "SPRAS",
+        "AUART",
+        "BEZEI"
+      ],
+      "delta_columns": [],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR4 C1"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "TVAKT"
+      },
+      "found_as": "sap_tvakt",
+      "id": "TVAKT",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "MANDT",
+        "PSTYV",
+        "FKREL"
+      ],
+      "delta_columns": [],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR4 C2",
+        "SR4 C3"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "TVAP"
+      },
+      "found_as": "sap_tvap",
+      "id": "TVAP",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "cds_note": "CDS view: not mapped",
+      "columns": [
+        "MANDT",
+        "SPRAS",
+        "PSTYV",
+        "VTEXT"
+      ],
+      "delta_columns": [],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR4 C2"
+      ],
+      "forms": {
+        "cds": [],
+        "table": "TVAPT"
+      },
+      "found_as": "sap_tvapt",
+      "id": "TVAPT",
+      "key": [],
+      "key_note": "not in the SAP pack: no key is proposed",
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SR4 (sap_terms.py)",
+      "status": "landed"
+    },
+    {
+      "columns": [
+        "BUKRS"
+      ],
+      "delta_columns": [],
+      "filter": "none proposed: the rule reads the whole table",
+      "for": [
+        "SR4 C4"
+      ],
+      "forms": {
+        "cds": [
+          {
+            "note": "One row per TVKO row.",
+            "variants": [
+              "s4hana"
+            ],
+            "view": "I_SalesOrganization"
+          }
+        ],
+        "table": "TVKO"
+      },
+      "found_as": "sap_tvko",
+      "id": "TVKO",
+      "key": [
+        "MANDT",
+        "VKORG"
+      ],
+      "load": "initial",
+      "missing_columns": [],
+      "needed_by": [],
+      "optional": true,
+      "personal": [],
+      "role": "rules",
+      "source": "SAP pack, order_to_cash",
+      "status": "landed",
+      "what": "Sales organizations"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Is the source SAP S/4HANA or SAP ECC? The plan does not guess it.",
+      "requirement": null
+    },
+    {
+      "question": "Tables or CDS views? Both forms are listed where the SAP pack names a view; nothing is proposed until you say.",
+      "requirement": null
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "measure": "revenue",
+      "needs": [
+        "VBRK"
+      ],
+      "rule": "RQ-M1",
+      "text": "Revenue per customer and month",
+      "understood": "revenue by customer per month"
+    },
+    {
+      "id": "R2",
+      "measure": "order_value",
+      "needs": [
+        "VBAK",
+        "VBAP"
+      ],
+      "rule": "RQ-M2",
+      "text": "Order value per material",
+      "understood": "order_value by material"
+    },
+    {
+      "id": "R3",
+      "measure": "revenue",
+      "needs": [
+        "VBRK",
+        "KNA1"
+      ],
+      "rule": "RQ-M1",
+      "text": "Revenue per country",
+      "understood": "revenue by country"
+    },
+    {
+      "id": "R4",
+      "measure": "open_order_items",
+      "needs": [
+        "VBAP",
+        "VBFA",
+        "VBAK"
+      ],
+      "rule": "RQ-M6",
+      "text": "Open order items per customer",
+      "understood": "open_order_items by customer"
+    },
+    {
+      "id": "R5",
+      "measure": "not_invoiced",
+      "needs": [
+        "VBAP",
+        "VBFA"
+      ],
+      "rule": "RQ-M7",
+      "text": "Delivered but not invoiced per month",
+      "understood": "not_invoiced per month"
+    }
+  ],
+  "source_plan_version": "IN2-1 (13 December 2026)",
+  "source_system": {
+    "kind": "sap",
+    "said_by": null,
+    "variant": "unknown"
+  },
+  "where": "names of the landed tables (no row read)"
+}

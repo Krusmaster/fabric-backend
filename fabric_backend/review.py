@@ -179,6 +179,16 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
     if tables is not None:
         items = [it for it in items if any(t.lower() in keep for t in _tables_of(it))]
     by_id = {it["id"]: it for it in items}
+    from . import sap_review as _sap_review                # SR5: the SAP findings, decided like the items, kept apart
+    found = _sap_review.findings(plan, (checks or {}).get("sap_flow"))
+    prev_found = {x["id"]: x for x in (previous or {}).get("findings", [])}
+    if not (checks or {}).get("sap_flow"):           # the flow is counted only with the checks: keep the last count of it
+        found += [{**x, "carried": "from the previous file; run review_plan with validate=true to count it again"}
+                  for i, x in prev_found.items() if x["rule"].startswith("F") and i not in {f["id"] for f in found}]
+    for x in found:
+        old = prev_found.get(x["id"])
+        x["review"], x["reason"] = (old["review"], old.get("reason", "")) if old and old["review"] != "proposed" else ("proposed", "")
+    found_by_id = {x["id"]: x for x in found}
 
     # the person's decisions: the previous file's first, then this call's
     prev_items = {it["id"]: it for it in (previous or {}).get("items", [])}
@@ -188,6 +198,12 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
         it["review"], it["reason"] = ("accepted", "") if it["rule"] in ("K1", "confirmed") else ("proposed", "")
         if old and old["review"] != "proposed":
             it["review"], it["reason"] = old["review"], old.get("reason", "")
+    for d in [d for d in decisions or [] if d.get("item") in found_by_id]:     # SR5: a finding's choice
+        if d.get("review", "accepted") not in REVIEW:
+            raise ReviewFileError(f"decision for {d['item']}: review must be one of {', '.join(REVIEW)}")
+        found_by_id[d["item"]]["review"] = d.get("review", "accepted")
+        found_by_id[d["item"]]["reason"] = str(d.get("reason", ""))[:500]
+    decisions = [d for d in decisions or [] if d.get("item") not in found_by_id]
     unknown = [d.get("item") for d in decisions or [] if d.get("item") not in by_id]
     if unknown:
         raise ReviewFileError(f"decisions name items that are not in this review: {unknown[:5]}; "
@@ -268,6 +284,8 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
                      "open": [{"id": x["id"], "kind": x["kind"], "state": x["state"], "reason": x["reason"]} for x in one["open"]],
                      "sentence": one["sentence"]}
     out["arguments"] = carried_arguments(out)
+    if found:                                                         # SR5: only when there is something to decide
+        out["findings"] = found
     if changes:
         out["changes"] = change_block(changes, previous.get("changes") or {"list": []} if previous else None)
     return out
@@ -420,6 +438,9 @@ def attention(review: dict) -> list[str]:
         if c.get("status") == "stale":
             out.append(f"Check is stale ({c.get('stale_because')}): {_what(it)}; run the checks again.")
     out += _open_counts(review)
+    if review.get("findings"):                                        # SR5
+        from . import sap_review as _sap_review
+        out += _sap_review.lines(review["findings"])
     for d in review.get("left_out_by_corrections", []):
         out.append(f"Not in the plan after your corrections: {d['relationship']} ({d['rule']}, proposed by the rules alone). "
                    f"Add it with confirmed if it should stay.")
@@ -476,6 +497,13 @@ def markdown(review: dict) -> str:
         check = c.get("status", "not_checked").replace("_", " ") + (f": {c['verdict']}" if c.get("verdict") else "")
         lines.append(f"| {_what(it)} | {it['review']} | {(it.get('reason') or '').replace('|', '/')} | "
                      f"{check.replace('|', '/')} | {c.get('checked_at', '')} |")
+    if review.get("findings"):                                        # SR5: one sentence, one number, two choices each
+        lines += ["", "## Findings to decide", "",
+                  "Accepted: this is a rule here, the rows that do not follow it are to be looked at. Rejected: not a rule "
+                  "here, the rows are as they should be.", "", "| Finding | Number | Source | Review | Reason |",
+                  "| --- | --- | --- | --- | --- |"]
+        lines += [f"| {x['sentence'].replace('|', '/')} | {x['number']} | {x['source']} | {x['review']} | "
+                  f"{(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
     sp = review.get("since_previous")
     if sp:
         ch = sp["changes"]

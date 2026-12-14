@@ -1,0 +1,13 @@
+MANDT,SPRAS,PSTYV,VTEXT
+100,E,TAN,Standard item
+100,D,TAN,Normalposition
+100,E,TANN,Free item
+100,D,TANN,Gratisposition
+100,E,ZTAN,Own item
+100,D,ZTAN,Eigene Position
+200,E,TAN,Standard item
+200,D,TAN,Normalposition
+200,E,TANN,Free item
+200,D,TANN,Gratisposition
+200,E,ZTAN,Own item
+200,D,ZTAN,Eigene Position
