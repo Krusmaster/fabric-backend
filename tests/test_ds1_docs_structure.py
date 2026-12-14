@@ -182,7 +182,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
                                          "Monitor ERP and Krusgraph",                  # DOC-MON
                                          "Intent-driven design"]                       # DOC-ID
-    assert by("Check") == ["Review, check, then create", "Preview answers before you build", "Keep your review", "Fix data issues",   # VL3
+    assert by("Check") == ["Review, check, then create", "Keep your review", "Fix data issues",
                             "Match records across systems"]
     assert by("Build") == ["One plan, five Fabric pieces", "Fabric IQ: the same graph as an ontology", "Shared ontology",
                            "Create a dbt flow", "Use with Lovable", "App access",

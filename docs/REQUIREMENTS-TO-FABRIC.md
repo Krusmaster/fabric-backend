@@ -129,6 +129,20 @@ source the list is read alone and every object is `missing`. On a schema with no
 own tables the general rules use, all landed; what a requirement lacks is listed under `gaps`, never as an invented
 table.
 
+**The fulfilment check (round IN3, 13 December 2026).** With a source and `validate=true` (the default), the source
+plan's `fulfilment` is filled in from what `plan_backend` and `validate_plan` see, counts only:
+
+- per object: landed with its row count, partial (the missing columns), or missing; its key as counted (unique, NULLs,
+  or how many rows repeat it); a name with a system prefix is said (`found as P01_vbrk`);
+- per requirement: `ready` (every object it needs has landed with the columns its rule reads, has rows, and its key is
+  unique), `blocked` with each gap named (`KNA1 has not landed`, `VBRK landed without FKDAT`, `KNA1 landed with 0
+  rows`, `VBAK 2 row(s) repeat the key MANDT, VBELN`), `not_counted`, or `question`. Rows that point at nothing are a
+  warning on the requirements that use that link;
+- per SAP rule (`SR3 F3` and the others): `ready` or `blocked`, with the gap (`BKPF has not landed`);
+- `landed_not_in_plan`: tables that landed but are not in the plan, so nothing arrives unasked.
+
+With `validate=false` nothing is counted and `fulfilment` stays `{"checked": false}`.
+
 Not built yet: the landing drafts (a flow or a table list that lands the objects, for example a replication flow into
 ADLS Gen2 that the Fabric SAP mirror reads) and reading the mirror's metadata. Krusgraph does not connect to SAP, runs
 no flow and keeps no secret; the source plan is a list for a person to read and decide on. Tested on synthetic data.

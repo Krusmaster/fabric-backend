@@ -1598,10 +1598,7 @@ Nothing in this tutorial creates or changes anything in Fabric.
    no matching row. Counts only, never a row value. If the check has not run, choose **Check against the rows**.
 7. **Go on to Decide.** Choose **Next: Decide**. The badges say how many passed, failed or were not checked. Open
    the list under them (for 13 keys and links it reads **Show the 13, one by one**) to see each key and link with its
-   count, its rule and its own **Accept** and **Reject**. On SAP tables whose dictionary, customizing or process flow
-   tables have landed, a section **SAP rules to decide** lists what those tables declare and the rows do not all follow,
-   one sentence and one number each, with **A rule here** and **Not a rule here**. Your choice is kept in the review;
-   nothing built changes, and **Accept all that passed** does not touch them.
+   count, its rule and its own **Accept** and **Reject**.
 
 #### What you see at the end
 
@@ -2100,7 +2097,7 @@ built, and what {{PRODUCT}} does not do.
 
 | Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
 | --- | --- | --- | --- |
-| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T`, `DD07L` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
 | 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). When `TVAK`, `TVAP` and their text tables have landed, order types and item categories get their texts, codes with no entry are counted, one setting is counted as a rule against the process flow, and an invoice's company code is compared with its sales organisation's | Four tables built (`TVAK`, `TVAP`, `TVKO` and the text tables), tested on synthetic data. Copy control, pricing and account determination are not read |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
 | 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check, and the flow from step to step: order item, delivery, invoice, accounting document | Built, tested on synthetic data, the flow from step to step included. Its link to an amount is not drawn: no amount is summed through the flow |
@@ -2165,9 +2162,8 @@ reports **say**. {{PRODUCT}} counts the middle one.
     description in `semantic_model_draft`, `ontology_draft` and `data_dictionary`, marked as declared and not counted.
     What is counted is the coverage: how many landed fields have a text in each language. A name that does not stand
     in a landed text table is never written;
-  - a field whose domain has fixed values (`DD07L`, with their texts in `DD07T`) is counted against the rows: the
-    values outside them, with their rows. Without `DD07L`, the fixed values are those `DD07T` gives a text. Only single
-    values are read, not intervals;
+  - a field whose domain has fixed values (`DD07T`) is counted against the rows: the values outside them, with their
+    rows;
   - order types (`VBAK.AUART` against `TVAK` and `TVAKT`) and item categories (`VBAP.PSTYV` against `TVAP` and
     `TVAPT`) get their texts. Rows whose code has no entry are counted, a code without a text is shown as its code,
     codes no row uses are listed as information (an extract can be a sample), and codes starting with Z or Y are
@@ -2186,12 +2182,6 @@ reports **say**. {{PRODUCT}} counts the middle one.
   like the decisions on keys and links. A finding you rejected is written into the data contract as "not a rule here",
   with your reason, instead of as a rule. Only findings with a number to decide on are listed: a rule that held for
   every row is not.
-- **The findings on the Decide screen of Krusgraph for Fabric.** In the workload, Decide shows the same findings in
-  their own section, **SAP rules to decide**, after the links: one card each with its sentence, its number, the rule
-  and where it was counted, and two choices, **A rule here** and **Not a rule here**, with **Undo**. **Check against
-  the rows** also counts the process flow, so its findings are there too. Your choice is kept in the item's review and
-  carried to the next one, like your decisions on keys and links. It changes nothing that is built, and **Accept all
-  that passed** never touches a finding. A source without these SAP tables sees Decide as before.
 - **Rules from code and BW as a file, counted.** Someone who can read the SAP system, such as your own SAP team, writes
   down terms, KPI definitions and rules in a JSON file. {{PRODUCT}} marks every entry as declared by a rules file and:
   - counts each rule against the rows, in one of three closed forms (always, never, follows), and reports back what
@@ -2214,11 +2204,13 @@ reports **say**. {{PRODUCT}} counts the middle one.
 
 #### Designed, not built
 
-The Data Dictionary, a few customizing tables, the process flow, the review of their findings, those findings on the
-Decide screen of Krusgraph for Fabric and a rules file are built (above). What is left follows the same pattern:
-declared, counted, accepted by a person. None of it is built, and no date is set.
+The Data Dictionary, a few customizing tables, the process flow, the review of their findings and a rules file are
+built (above). What is left follows the same pattern: declared, counted, accepted by a person. None of it is built, and
+no date is set.
 
-1. **A rules file through the hosted tools.** Today only the open-source library reads it.
+1. **The findings on the Decide screen of Krusgraph for Fabric.** The review file holds them; the workload's screen
+   does not show them yet.
+2. **A rules file through the hosted tools.** Today only the open-source library reads it.
 
 What the built steps need from you: the dictionary and customizing tables mirrored into Fabric next to the business
 tables. Most extracts hold business tables only. Whether your mirroring or extraction tool can land those tables, and
@@ -2250,37 +2242,33 @@ shape, made before a real example was seen, and it will change once one has been
   run on dictionary tables from an SAP system.
 - The process flow counted from step to step, its gold view, measures and two requests: built; tested on the synthetic
   demo, not run on an SAP system.
-- Field texts, fixed values (from `DD07L`, or from `DD07T` when `DD07L` has not landed), order types, item categories,
-  the billing relevance rule and the company code check: built; tested on the synthetic demo, not run on an SAP system.
+- Field texts, fixed values, order types, item categories, the billing relevance rule and the company code check:
+  built; tested on the synthetic demo, not run on an SAP system.
 - The findings as decisions in the review file, and rules from a file (provisional format version 0, read through
   the open-source library): built; tested on the synthetic demo, not run on an SAP system or on a file written by
   someone who reads one.
-- The findings on the workload's Decide screen: built; tested on the synthetic demo, not run on an SAP system.
-- A rules file through the hosted tools: designed, not built.
+- The findings on the workload's Decide screen and a rules file through the hosted tools: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
-- The SAP names read are at one of three levels: found on SAP's public help pages (11 December 2026); **matches SAP's
-  standard data dictionary; not checked in a system** (the standard dictionary of SAP ECC and SAP S/4HANA, confirmed
-  on 13 December 2026, not by reading an SAP system); or **not checked against SAP documentation**. No name read today
-  is at the last level. If your mirrored tables name a field differently, the answer says which column was not found
-  and the rule reads nothing.
-- The dictionary step: the table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`,
-  `AS4LOCAL` and `POSITION` of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of
-  `DD05S`, were found on SAP's help pages. **Matches SAP's standard data dictionary; not checked in a system**:
-  `DD03L.KEYFLAG`; the fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`,
-  `CARD`); and `DD05S.CHECKTABLE` and `CHECKFIELD`. `JEST` and `TJ30` were not checked; nothing is built on them.
+- The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
+  table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
+  of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of `DD05S`, were found there.
+  **Not checked against SAP documentation**, because no public page we could open names them: `DD03L.KEYFLAG`; the
+  fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`, `CARD`); and
+  `DD05S.CHECKTABLE` and `CHECKFIELD`. They are used because the rules need them; if your mirrored tables name them
+  differently, the answer says which column was not found and the rule reads nothing. `JEST` and `TJ30` were not
+  checked; nothing is built on them.
 - The process flow reads names found on SAP's help pages on 11 December 2026: the `VBFA` fields, `LIPS.VGBEL`,
   `VGPOS` and `VRKME`, `VBRP.VGBEL` and `VGPOS`, `LIKP.ERDAT`, `VBAP.ERDAT` and `VRKME`, and the billing document
-  categories it treats as credits and cancellations. **Matches SAP's standard data dictionary; not checked in a
-  system**: `VBAP.KWMENG` (the order quantity in the sales unit), and `VBRK.BELNR` and `VBRK.GJAHR`, the number and
-  fiscal year of the accounting document the invoice posted to. The invoice itself is `VBRK.VBELN`; the link to the
-  accounting document is `MANDT`, `BUKRS`, `BELNR` and `GJAHR` on both `VBRK` and `BKPF`. `VBRP.AUBEL` and `AUPOS`
-  are not compared, because their names were not found as fields of `VBRP`.
+  categories it treats as credits and cancellations. **Not checked against SAP documentation**: `VBAP.KWMENG`,
+  `VBRK.BELNR` and `VBRK.GJAHR`, which the SAP pack already uses. `VBRP.AUBEL` and `AUPOS` are not compared, because
+  their names were not found as fields of `VBRP`.
 - The texts and customizing step reads names found on SAP's help pages on 11 December 2026: `DD04T.DDLANGUAGE` and
   `DDTEXT`; `DD07T.DOMNAME`, `DDLANGUAGE`, `DOMVALUE_L` and `DDTEXT`; `DD03L.DOMNAME`; `TVAK.AUART`, `TVAKT.AUART` and
   `BEZEI`, `TVAPT.PSTYV` and `VTEXT`, `TVAP.FKREL` (a blank means not relevant for billing), and `TVKO.BUKRS` and
-  `VBRK.BUKRS`. **Matches SAP's standard data dictionary; not checked in a system**: `DD03L.ROLLNAME` and
-  `DD04T.ROLLNAME`, `DD07L.DOMNAME` and `DOMVALUE_L`, the language field `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`,
-  and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links an invoice to its sales organisation).
+  `VBRK.BUKRS`. **Not checked against SAP documentation**: `DD03L.ROLLNAME` and `DD04T.ROLLNAME`, the language field
+  `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`, and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links
+  an invoice to its sales organisation). `DD07L` is not read, because its domain field was not found; the fixed values
+  are those `DD07T` gives a text.
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.
@@ -2684,28 +2672,6 @@ A plan is a proposal, so read it before anything is built.
 **After the build: verify.** In 47 seconds: verify_build reads each item back and compares it with the dry run, by rules, not by AI. [Film](/static/media/krusgraph-docs-verify-what-was-built.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
 
-### Preview answers before you build
-
-Before anything is built, the dry run of `create_semantic_model` can show what each proposed measure would return. Pass `preview=true`: every measure of the draft is counted on your rows with read-only queries, under your own sign-in, and the answer gets `preview_answers`.
-
-**These are counts on the current rows, not a forecast.** They say what the measure returns on the rows as they are when you ask. The rows change, and the model may read silver or gold tables that do not exist yet, so the built model can answer differently after a refresh.
-
-Each preview answer carries:
-
-- **the number**: the measure's count or sum, and for most measures the top 5 groups of one dimension with the rest counted together;
-- **the SQL it ran**, so you can run it yourself;
-- **the relationship path** it used, each step with the plan's rule (R1, SAP pack, SAP flow);
-- **a fan-out check** of every join in that SQL: each join goes from the many side onto the whole key of the one side, so it adds no rows. A key that `validate_plan` counted as not unique is flagged and its query is not run. A measure that sums an amount at header level gets the trap written out: the same sum over the joined line rows and how many rows that join makes (for example 3 orders become 7 joined rows, factor 2.33).
-
-Strict mode is the default and the only mode:
-
-- only `COUNT` and `SUM` are read, never a row's value;
-- at most one grouping dimension, top 5 groups; a group of fewer than 3 rows is never shown on its own, and a sum over fewer than 3 rows is not shown;
-- a column flagged as personal data is never summed or grouped by, and no column of a table of people or addresses is grouped by; the answer lists what was left out and by which rule;
-- with `KRUSGRAPH_NO_ROW_VALUES` on, group labels are replaced by "group 1", "group 2" and so on.
-
-A measure whose DAX is not one of the forms the draft writes is listed as not previewed, with the reason; nothing is guessed. On SAP sources the six counting measures of the order-to-invoice flow are previewed first, counted from the view's definition over the source tables. At most 12 measures are previewed per call, within the call's time budget; narrow with `tables` to preview others.
-
 ### Keep your review
 
 <!-- figure:docs-film-keep-your-review -->
@@ -2732,24 +2698,6 @@ A review is worth keeping when the next report or app builds on the same tables.
 - **Limits.** A relationship you reject stays rejected in the file, but the other tools still infer it from the names;
   leave it out of what you build. A large schema may not fit one answer; `tables` limits the file to an area. The
   first answer ran live on 27 October 2026; reading a file back is unit-tested and has not run against a live workspace.
-
-#### The studio state (experimental)
-
-One versioned JSON per data product that gathers what the steps above already produced, for a page or a card to draw:
-`fabric_backend.studio_state.build(plan, review, validation=..., dry_runs=..., requirements=...)`. It is a library
-function only; no tool and no tool option returns it yet. It runs no query and changes nothing in Fabric.
-
-- **What it holds:** `graph` (tables with their key, relationships with the rule that made each, its certainty, review
-  and check status; nodes and edges in the `krusgraph-graph` format, version 1), `checks` (the review's one count of
-  keys and links), `decisions` (the links that wait for a person, why, and the counted evidence; the plan's own
-  questions; the decisions already made), `measures` (the semantic model draft's suggested measures with their reasons,
-  and a matched requirements list when given), `dry_runs` (one card per creating tool's dry-run answer; without one,
-  the offline drafts marked `draft`), `preview_answers` (an empty slot for now) and `log` (the check time, the change
-  list and entries you pass).
-- **Versioned:** `format` `krusgraph-studio-state`, `version` 1, and a `state_id` digest of everything but the log. The
-  same inputs give the same bytes.
-- **Limits:** experimental, tested on synthetic data only (the shop, the SAP demo and the mill samples). Names, types,
-  rules, decisions and counts only, no row values.
 
 ### Fix data issues
 
@@ -3873,7 +3821,7 @@ unless `confirmed` names them otherwise, and their `keep_with_confirmed` entries
 | `analysis_plan` | {{status}} | {{changes}} | which of ten SAP order-to-cash analyses (forecasting, RFM, ABC/XYZ, cohorts, margin, DSO, OTIF, price, credit risk, returns) the schema's data supports, by deterministic rules over the plan and counts of the rows (never a value; no AI): per analysis readiness (ready, partial, missing), a score, "Recommended because …", what is missing, the tables and columns it uses and the next step; `land_next` names the tables that would unlock the most | `schema`, `profile`, `weights`, `document_types`, `max_items`, `keys`, `confirmed` |
 | `analysis_notebook_draft` | {{status}} | {{changes}} | a PySpark notebook for A7 (forecasting), A8 (RFM segmentation) or A3 (ABC/XYZ), wired to the tables `analysis_plan` found: its reason, a data check against the plan's counts, and the analysis with Fabric Data Science's features (MLflow experiments, AutoML for A7, k-means for A8); it writes one table in `output_schema` when you run it. Creates nothing and runs nothing | `analysis`, `schema`, `output_schema`, `weights`, `document_types`, `keys`, `confirmed` |
 | `semantic_view_draft` | {{status}} | {{changes}} | the plan as a Fabric semantic view (preview): one YAML file for the lakehouse folder `Context/Semantic Views/<name>/` with a dataset per table, the semantic model draft's active relationships whose one side `validate_plan` counted unique (one column per side; the rule and the counts as comments) and the row count of each fact table as a DAX metric; links on composite keys are listed under `needs_key_column` with the silver column that fixes each; with `silver=true` the datasets are the silver tables and those links relate on the combined key columns the silver step writes, so the silver notebook must run before the view is published. Writes nothing to OneLake and publishes nothing; docs/SEMANTIC-VIEWS.md | `workspace`, `source`, `name`, `schema`, `tables`, `validate`, `show_personal_data`, `silver` |
-| `requirements_draft` | {{status}} | {{changes}} | a pasted requirements list (for example the list Copilot summarised in a Copilot Workspace; nothing is read from the Workspace) matched to the SAP order-to-cash tables, joins and measures by fixed word lists and the SAP pack's names (no AI): per requirement answerable now, answerable with a trap (a header amount that repeats on every line, a join with rows that point at nothing), missing data (which table or field) or unclear (one question), with the counted evidence and a T-SQL query per answerable one, each with its id; the ids travel to `create_data_agent` (`requirements=`, as example queries) and the tables to `gold_views_draft` and `semantic_model_draft`. On a plan with no SAP table, general rules write a count, a sum or an average per table, column, day, month or year over `answer_query_draft`'s join path. Each word no rule reads (a budget, last year, why, a forecast ...) is named on a line "not read: ...", and that requirement gets no query. `sample=true` runs it on the synthetic SAP demo, offline. `source_plan=true` adds the source plan: the SAP objects the list needs (key, columns, delta and personal-data columns, a proposed load type, the requirement or SAP rule that needs each, and CDS views only where the SAP pack names one), each landed, partial or missing; experimental, tested on synthetic data. Never a row value; docs/REQUIREMENTS-TO-FABRIC.md | `requirements`, `workspace`, `source`, `schema`, `validate`, `sample`, `source_plan` |
+| `requirements_draft` | {{status}} | {{changes}} | a pasted requirements list (for example the list Copilot summarised in a Copilot Workspace; nothing is read from the Workspace) matched to the SAP order-to-cash tables, joins and measures by fixed word lists and the SAP pack's names (no AI): per requirement answerable now, answerable with a trap (a header amount that repeats on every line, a join with rows that point at nothing), missing data (which table or field) or unclear (one question), with the counted evidence and a T-SQL query per answerable one, each with its id; the ids travel to `create_data_agent` (`requirements=`, as example queries) and the tables to `gold_views_draft` and `semantic_model_draft`. On a plan with no SAP table, general rules write a count, a sum or an average per table, column, day, month or year over `answer_query_draft`'s join path. Each word no rule reads (a budget, last year, why, a forecast ...) is named on a line "not read: ...", and that requirement gets no query. `sample=true` runs it on the synthetic SAP demo, offline. `source_plan=true` adds the source plan: the SAP objects the list needs (key, columns, delta and personal-data columns, a proposed load type, the requirement or SAP rule that needs each, and CDS views only where the SAP pack names one), each landed, partial or missing, and with `validate=true` a fulfilment check from the counted rows: per requirement and per SAP rule ready or blocked, with the gap that blocks it; experimental, tested on synthetic data. Never a row value; docs/REQUIREMENTS-TO-FABRIC.md | `requirements`, `workspace`, `source`, `schema`, `validate`, `sample`, `source_plan` |
 {{#IF MATCH_RECORDS_ON}}| `match_records` | {{status}} | {{changes}} | the same records (customers) in two or three tables, in one lakehouse or in lakehouses and warehouses of one workspace, counted on a key normalised by rules N1-N4: matched, only in one side, duplicated within a side, and conflicts on the compare columns you name, per pair and for all sides, each count with its SQL and a few masked example keys; nothing is merged, fuzzy-matched or written. `sample=true` runs it on the synthetic CRM, ERP and MDM customers, offline; [Match records across systems](#match-records-across-systems) | `sides`, `workspace`, `entity`, `sample`, `show_personal_data` |
 {{/IF}}
 When a call cannot be completed, the tool answers with three fields instead of a bare failure: `error` (what

@@ -1750,12 +1750,6 @@
       "title": "Pipeline",
       "type": "string"
      },
-     "preview": {
-      "default": false,
-      "description": "true (dry run): each measure counted on the rows now, sums and counts only, no row values.",
-      "title": "Preview",
-      "type": "boolean"
-     },
      "refresh": {
       "default": false,
       "description": "true: refresh the model once (dry_run=false). Default false.",

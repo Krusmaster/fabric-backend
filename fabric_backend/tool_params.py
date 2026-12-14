@@ -46,7 +46,6 @@ AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')
 DryRun = Annotated[bool, _d(
     'true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.')]
 RefreshOnce = Annotated[bool, _d('true: refresh the model once (dry_run=false). Default false.')]
-PreviewAnswers = Annotated[bool, _d('true (dry run): each measure counted on the rows now, sums and counts only, no row values.')]
 VerifyItems = Annotated[dict[str, str], _d(
     'Built items by kind (semantic_model, report, ontology, api, pipeline, app). Example: {"report": "shop_report"}.')]
 VerifySourceWorkspace = Annotated[str, _d('Source workspace, if not `workspace`.')]

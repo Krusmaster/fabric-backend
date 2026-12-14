@@ -122,7 +122,7 @@ def test_missing_data_says_not_counted():
     r = plan(s, declared=ex).sap_terms
     why = {x["rule"]: x["why"] for x in r["not_counted"]}
     assert "TVAP has not landed" in why["C2"] and "TVAP has not landed" in why["C3-1"]
-    assert "SPRAS" in why["C1"] and "standard data dictionary; not checked in a system" in why["C1"]
+    assert "SPRAS" in why["C1"] and "not checked" in why["C1"]
 
 
 def test_the_drafts_carry_what_is_declared(demo):
@@ -136,7 +136,7 @@ def test_the_drafts_carry_what_is_declared(demo):
     md = dictionary.data_dictionary(p, "src", "sap", tables={"sap_vbak"})
     assert "| Order type (SAP data element text, DD04T; declared, not counted)" in md
     assert "## SAP texts, codes and customizing rules (declared, then counted)" in md and "C3-1: The rule is followed by 10" in md
-    for name in sap_terms.STANDARD_DICTIONARY_NAMES:
+    for name in sap_terms.NOT_CHECKED:
         assert name in md
 
 
