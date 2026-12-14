@@ -665,7 +665,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "build-all";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1018,6 +1018,9 @@ export interface StepExtra {
   refresh_only?: boolean;
   /** W2: the agent card's Select tables now: the agent's step again, its tables waited for (bounded) and selected */
   select_tables?: boolean;
+  /** ACC3: Build everything that passed; the engine leaves out of the plan what did not pass the row check and was not
+   * accepted by a person, whatever the review sent says */
+  only_passed?: boolean;
 }
 
 /** n197: an item a Create sent to Fabric, recorded before its answer (outputs.json pending). */
@@ -1203,6 +1206,14 @@ export interface AccessAnswer {
   trial_ends?: string;
   offer_url?: string;
   notice?: string;
+  /** ACC3: Build everything that passed is switched on on this engine (KRUSGRAPH_BUILD_ALL); absent when off */
+  build_all?: boolean;
+}
+
+/** ACC3: the summary of Build everything that passed (POST /workload/v1/build-all, docs/BUILD-EVERYTHING-THAT-PASSED.md).
+ * Read only: the source and schemas are read and checked, and the dry run of the press is made; nothing is written. */
+export function buildAll<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  return call<T>(workloadClient, "build-all", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
 export async function access(workloadClient: WorkloadClientAPI, fetchImpl?: Fetch): Promise<AccessAnswer | null> {

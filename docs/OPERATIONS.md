@@ -768,6 +768,7 @@ each line says where one lives.
 | `KRUSGRAPH_USAGE_LOG` | on | `0` turns the usage line off |
 | `KRUSGRAPH_USAGE_SALT` | unset | counts organisations as salted hashes |
 | `KRUSGRAPH_METRICS_TOKEN` | unset (404) | enables `/metrics` for this bearer token (32+ characters) |
+| `KRUSGRAPH_BUILD_ALL` | `0` | ACC3: Build everything that passed in the Krusgraph item, `POST /workload/v1/build-all`; needs the engine of the hosted service installed ([BUILD-EVERYTHING-THAT-PASSED.md](BUILD-EVERYTHING-THAT-PASSED.md)) |
 | `KRUSGRAPH_ACTIVITY_DATES` | `0` | RT1: four activity days per customer organisation in its existing row; the list at `/admin/customers` |
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |

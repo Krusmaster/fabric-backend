@@ -198,6 +198,8 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
         it["review"], it["reason"] = ("accepted", "") if it["rule"] in ("K1", "confirmed") else ("proposed", "")
         if old and old["review"] != "proposed":
             it["review"], it["reason"] = old["review"], old.get("reason", "")
+            if old.get("accepted_by") == DEFAULT and old["review"] == "accepted":   # ACC3: carried, then held to may_default below
+                it["accepted_by"], it["accepted_how"] = DEFAULT, old.get("accepted_how", "")
     for d in [d for d in decisions or [] if d.get("item") in found_by_id]:     # SR5: a finding's choice
         if d.get("review", "accepted") not in REVIEW:
             raise ReviewFileError(f"decision for {d['item']}: review must be one of {', '.join(REVIEW)}")
@@ -213,6 +215,10 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
             raise ReviewFileError(f"decision for {d['item']}: review must be one of {', '.join(REVIEW)}")
         by_id[d["item"]]["review"] = d.get("review", "accepted")
         by_id[d["item"]]["reason"] = str(d.get("reason", ""))[:500]
+        by_id[d["item"]].pop("accepted_by", None)                 # ACC3: a person's decision replaces the default's
+        by_id[d["item"]].pop("accepted_how", None)
+        if d.get("by") == DEFAULT and by_id[d["item"]]["review"] == "accepted":
+            by_id[d["item"]]["accepted_by"], by_id[d["item"]]["accepted_how"] = DEFAULT, str(d.get("how", ""))[:200]
 
     # the checks: this call's, else the previous file's where nothing they rest on changed, else stale or not checked
     fresh = {}
@@ -260,6 +266,11 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
         if x["state"] == "not_counted" and it["check"].get("status") == "not_checked" and x["reason"] != _counts.NOT_ASKED:
             it["check"]["not_counted"] = x["reason"]
 
+    for it in items:                                                  # ACC3: the default's acceptance, while it holds
+        if it.get("accepted_by") == DEFAULT and not _build_all().may_default({**it, "review": "proposed"}):
+            it["review"], it["reason"] = "proposed", ""
+            it.pop("accepted_by", None), it.pop("accepted_how", None)
+
     # what the rules alone proposed that the corrections took out of the plan (a key on the referencing column, say)
     final_rels = {rel_id(r.source, r.source_cols, r.target) for r in plan.relationships}
     dropped = [{"id": rel_id(r.source, r.source_cols, r.target), "rule": r.rule,
@@ -283,6 +294,10 @@ def build(plan: Plan, base: Plan, source: dict, *, decisions: list[dict] | None 
     out["counts"] = {"keys": one["keys"], "links": one["links"], "questions": len(out["open_questions"]),
                      "open": [{"id": x["id"], "kind": x["kind"], "state": x["state"], "reason": x["reason"]} for x in one["open"]],
                      "sentence": one["sentence"]}
+    by_default = sum(1 for it in items if it.get("accepted_by") == DEFAULT)
+    if by_default:                                                    # ACC3: the two groups, only when the default accepted any
+        out["counts"]["accepted_by_default"] = by_default
+        out["counts"]["accepted_by_person"] = sum(1 for it in items if it["review"] == "accepted") - by_default
     out["arguments"] = carried_arguments(out)
     if found:                                                         # SR5: only when there is something to decide
         out["findings"] = found
@@ -332,6 +347,22 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
 # the values alone, NEEDS_PERSON_RULES), and an item a person left open. A link the names prove (R0-R3, the SAP pack)
 # and passed its check does not wait for anyone; neither does a key.
 NEEDS_PERSON_RULES = ("R4", "R5", "R6")
+
+# Build everything that passed (round ACC3; its engine is part of the hosted service, fabric_backend/build_all.py is the
+# seam): an acceptance the button's default gave is marked `accepted_by: "default"` with `accepted_how` ("rule K2, counted
+# 2026-12-14"), apart from a person's acceptance, which carries no such field. A person's later decision on the item
+# removes the mark; the default's acceptance lasts only while the engine still allows it (build_all.may_default), so
+# without the engine it goes back to proposed. A file without a default's acceptance is byte for byte what it was.
+DEFAULT = "default"
+
+
+def _build_all():
+    from . import build_all
+    return build_all
+
+
+def accepted_by_default(it: dict) -> bool:
+    return it.get("review") == "accepted" and it.get("accepted_by") == DEFAULT
 
 
 def across_schemas(it: dict) -> bool:
@@ -495,7 +526,8 @@ def markdown(review: dict) -> str:
     for it in review["items"]:
         c = it.get("check", {})
         check = c.get("status", "not_checked").replace("_", " ") + (f": {c['verdict']}" if c.get("verdict") else "")
-        lines.append(f"| {_what(it)} | {it['review']} | {(it.get('reason') or '').replace('|', '/')} | "
+        said = it["review"] + (f" by default ({it.get('accepted_how')})" if accepted_by_default(it) else "")   # ACC3
+        lines.append(f"| {_what(it)} | {said} | {(it.get('reason') or '').replace('|', '/')} | "
                      f"{check.replace('|', '/')} | {c.get('checked_at', '')} |")
     if review.get("findings"):                                        # SR5: one sentence, one number, two choices each
         lines += ["", "## Findings to decide", "",
@@ -545,7 +577,8 @@ def summary(review: dict) -> str:
     else:
         passed, failed, stale, rest = n(ck, "passed"), n(ck, "failed"), n(ck, "stale"), n(ck, "not_checked")
     return (f"{n(lambda it: it['type'], 'key')} keys and {n(lambda it: it['type'], 'relationship')} relationships: "
-            f"{n(rv, 'accepted')} accepted, {n(rv, 'rejected')} rejected, {n(rv, 'open')} open, {n(rv, 'proposed')} still "
+            f"{n(rv, 'accepted')} accepted" + (f" ({c['accepted_by_default']} by default)" if c and c.get("accepted_by_default") else "")
+            + f", {n(rv, 'rejected')} rejected, {n(rv, 'open')} open, {n(rv, 'proposed')} still "
             f"proposed; checks: {passed} passed, {failed} failed, {stale} stale, "
             f"{rest} not checked." + _other_words(review.get("other_checks")) + (f" One count: {c['sentence']}" if c else ""))
 

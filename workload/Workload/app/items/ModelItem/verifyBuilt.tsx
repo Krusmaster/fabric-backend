@@ -11,7 +11,7 @@
  * Nothing is written. The editor (ModelItemEditor.tsx) provides the call through VerifyContext; where nothing provides
  * it (a test of a view alone, an older host) the button is not shown.
  */
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 
 export type VerifyState = "verified" | "differs" | "not checked";
 
@@ -64,6 +64,8 @@ export interface VerifyAnswer {
 export interface VerifySource {
   /** Runs the verifier on what this Krusgraph item built; rejects when the engine cannot be reached. */
   run: () => Promise<VerifyAnswer>;
+  /** ACC3: the Create of Build everything that passed whose result is shown: Verify reads back once by itself for it */
+  auto?: string;
 }
 
 export const VerifyContext = createContext<VerifySource | undefined>(undefined);
@@ -210,15 +212,22 @@ export function VerifyResult(props: { answer: VerifyAnswer }) {
 export function VerifyButton(props: { built: number; busy?: boolean }) {
   const source = useContext(VerifyContext);
   const [state, setState] = useState<{ busy?: boolean; answer?: VerifyAnswer; error?: string }>({});
+  const autoDone = useRef<string>();
+  useEffect(() => {                                     // ACC3: once per Create of Build everything that passed
+    if (!source?.auto || props.built <= 0 || props.busy || autoDone.current === source.auto) return;
+    autoDone.current = source.auto;
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.auto, props.built, props.busy]);
   if (!source || props.built <= 0) return null;
-  const run = async () => {
+  async function run() {
     setState({ busy: true });
     try {
       setState({ answer: await source.run() });
     } catch {
       setState({ error: "The verifier could not be reached just now. Nothing was changed; try again." });
     }
-  };
+  }
   return (
     <section className="krusgraph-verify" aria-label={VERIFY_LABEL}>
       <p>
