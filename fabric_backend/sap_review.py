@@ -65,7 +65,7 @@ def findings(plan, flow: dict | None = None) -> list[dict]:
             vals = ", ".join(repr(x["value"]) for x in d["outside"])
             out.append(_f("D5", f"{d['table']}.{d['column']}",
                           f"{d['outside_rows']} {d['table']} row(s) hold a {d['column']} value outside its fixed values ({vals}).",
-                          d["outside_rows"], "SAP Data Dictionary (DD07T), counted", f"d5-{d['table']}-{d['column']}"))
+                          d["outside_rows"], f"SAP Data Dictionary ({d.get('values_from', 'DD07T')}), counted", f"d5-{d['table']}-{d['column']}"))
     for kind, c in (st.get("codes") or {}).items():
         bad = [x for e in c["clients"].values() for x in e["not_in_customizing"]]
         n = sum(x["rows"] for x in bad)
