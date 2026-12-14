@@ -63,7 +63,9 @@ def test_the_home_page_has_the_facade_where_the_replay_was(client):
     # without JavaScript: a plain link to the film on youtube.com, with a name that says where it goes
     links = re.findall(r'<a ([^>]*)>', fac)
     assert len(links) == 1 and f'href="https://www.youtube.com/watch?v={VIDEO_ID}"' in links[0]
-    assert f'aria-label="Play the film on YouTube: {TITLE} (8 min 14 s)"' in links[0]
+    # its name is the visible title and length, led by hidden words saying where it goes (axe: label-content-name-mismatch)
+    assert "aria-label" not in links[0]
+    assert '<span class="visually-hidden">Play the film on YouTube: </span>' in fac
     # the local poster, a play button and the title with its length; the muted line under it, word for word
     assert f'<img src="{pages.DEMO_FILM_POSTER}" width="1280" height="630" alt=""' in fac
     assert 'class="demo-yt-play" aria-hidden="true"' in fac
@@ -80,13 +82,24 @@ def test_the_served_html_has_no_player_and_loads_nothing_from_youtube(client):
     assert re.findall(r"https://www\.youtube[^\"'<\s]*", html) == [f"https://www.youtube.com/watch?v={VIDEO_ID}"]
 
 
+def _webp_size(data):
+    """Width and height from a WebP header (VP8X, VP8 or VP8L), without an image library."""
+    kind = data[12:16]
+    if kind == b"VP8X":
+        return (int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1)
+    if kind == b"VP8 ":
+        return (int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF)
+    if kind == b"VP8L":
+        b = int.from_bytes(data[21:25], "little")
+        return ((b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1)
+    raise AssertionError(kind)
+
+
 def test_the_poster_is_a_small_local_webp(client):
     path = ROOT / "fabric_backend" / pages.DEMO_FILM_POSTER.lstrip("/")
     data = path.read_bytes()
     assert data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) < 60_000
-    from PIL import Image
-    with Image.open(path) as im:
-        assert im.size == (1280, 630)
+    assert _webp_size(data) == (1280, 630)
     r = client.get(pages.DEMO_FILM_POSTER)
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
 

@@ -581,12 +581,11 @@ def demo_film_html(video_id: str | None = None) -> str:
     if not _YOUTUBE_ID.fullmatch(vid):
         return ""
     title = html.escape(DEMO_FILM_TITLE)
-    m, s = DEMO_FILM_LENGTH.split(":")
     return (f'    <figure class="demo-yt" id="demo-film" data-yt-id="{vid}" data-yt-title="{title}">\n'
-            f'      <a class="demo-yt-facade" href="https://www.youtube.com/watch?v={vid}" rel="noopener"'
-            f' aria-label="Play the film on YouTube: {title} ({int(m)} min {int(s)} s)">\n'
+            f'      <a class="demo-yt-facade" href="https://www.youtube.com/watch?v={vid}" rel="noopener">\n'
             f'        <img src="{DEMO_FILM_POSTER}" width="1280" height="630" alt="" loading="lazy" decoding="async">\n'
             f'        <span class="demo-yt-bar"><span class="demo-yt-play" aria-hidden="true"></span>'
+            f'<span class="visually-hidden">Play the film on YouTube: </span>'
             f'<span class="demo-yt-title"><span class="demo-yt-name">{title}</span> <span class="demo-yt-len">{DEMO_FILM_LENGTH}</span></span></span>\n'
             f'      </a>\n'
             f'      <figcaption class="muted tiny">{html.escape(DEMO_FILM_NOTE)}</figcaption>\n'
