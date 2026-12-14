@@ -4189,7 +4189,7 @@
     "read_only_hint": true,
     "title": "Match requirements to the checked SAP data (by rules) (experimental)"
    },
-   "description": "Matches pasted requirements (one per line) to checked SAP order-to-cash data by rules, no AI. Returns JSON: per\nrequirement answerable, trap, missing or unclear, evidence, a T-SQL query, ids. Errors: {error, kind, hint}.",
+   "description": "Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "requirements": {
@@ -4211,19 +4211,25 @@
      },
      "source": {
       "default": "",
-      "description": "Source; empty with sample=true.",
+      "description": "Source; empty with sample.",
       "title": "Source",
       "type": "string"
      },
+     "source_plan": {
+      "default": false,
+      "description": "true: add the source plan.",
+      "title": "Source Plan",
+      "type": "boolean"
+     },
      "validate": {
       "default": true,
-      "description": "Count the joins used. Default true.",
+      "description": "Count the joins used.",
       "title": "Validate",
       "type": "boolean"
      },
      "workspace": {
       "default": "",
-      "description": "Fabric workspace; empty with sample=true.",
+      "description": "Workspace; empty with sample.",
       "title": "Workspace",
       "type": "string"
      }
