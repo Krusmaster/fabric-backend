@@ -7,6 +7,12 @@ requirement or SAP business rule (SR2 to SR4) that needs it; and, when a source 
 landed (`landed`), has landed without some of the columns (`partial`), or has not landed (`missing`).
 
     build(text, schema=None, plan=None) -> the source plan (a dict; json.dumps(..., sort_keys=True) is the file)
+    fulfil(sp, schema, plan, validation, execute=None)
+                                        -> the same plan with `fulfilment` filled in (round IN3): per object landed
+                                           (with its rows), partial (the columns missing) or missing, its key and links
+                                           as validate_plan counted them, and per requirement and per SR rule whether
+                                           it can be answered now (ready, blocked, not_counted, question) and which gap
+                                           blocks it
 
 A pure function, no AI and no language model: requirements_draft.needs (its fixed word lists, DATASETS and FIELDS),
 the SAP pack's tables (key, delta, personal, variants, relationships, and the CDS views it says read a table:
@@ -29,8 +35,16 @@ On a schema no SAP rule reads (no SAP table has landed), the general rules of re
 plan's own tables each requirement uses: those are the objects, all landed by definition, and what a requirement lacks
 is listed under `gaps` with the reason, never as an invented object.
 
-Not built here (said in the plan's `not_built`): the drafts that land the objects (a replication flow, a table list for
-an extraction tool) and reading the SAP mirror's metadata. Tested on synthetic data (examples/sap_demo36 and the
+The fulfilment check (round IN3, 13 December 2026) reads only counts: validate_plan's keys (rows, distinct, NULLs)
+and links (orphans) on the plan, and one COUNT per landed table validate_plan counted no key for (the dictionary and
+customizing tables; at most MAX_COUNTS). A requirement is ready when every object it needs has landed with the columns
+its rule reads, has rows, and its key is unique and never empty; rows that point at nothing are a warning, as in
+requirements_draft's traps. An SR rule is ready when its tables and columns have landed. Landed tables the plan does
+not list are named (`landed_not_in_plan`), so nothing arrives unasked.
+
+Not built here (said in the plan's `not_built`): reading the SAP mirror's metadata, and a replication flow definition
+file. The drafts that land the objects (a checklist with commands, a table list for an extraction tool) are in
+source_landing.py (round IN5). Tested on synthetic data (examples/sap_demo36 and the
 synthetic shop), not run on an SAP system.
 """
 from __future__ import annotations
@@ -38,7 +52,8 @@ from __future__ import annotations
 VERSION = "IN2-1 (13 December 2026)"
 NEVER = ("Krusgraph does not connect to SAP, runs no flow and keeps no secret: the source plan is a list to read and "
          "decide on. Nothing here is loaded, created or sent.")
-NOT_BUILT = ["the landing drafts: a flow or table list that lands these objects (a later round)",
+NOT_BUILT = ["a replication flow definition file: SAP publishes no schema for it, so the landing drafts (round IN5, "
+             "source_landing.py) give a checklist, the documented commands and a table list instead",
              "reading the SAP mirror's metadata as declared keys (a later round)"]
 APPROVAL = ("A person decides: the variant (SAP ECC or SAP S/4HANA), tables or CDS views, which objects to drop, the "
             "load type, and every key. The plan is a proposal.")
@@ -354,3 +369,174 @@ def dumps(source_plan: dict) -> str:
     import json
     return json.dumps(source_plan, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
+
+
+# ------------------------------------------------------------------ IN3: the fulfilment check -----------------------------
+# The source plan against what plan_backend and validate_plan see: per object landed (with its rows), partial (with the
+# columns that are missing) or missing, and the key and links counted on the rows; per requirement and per SR rule
+# whether it can be answered now, and which gap blocks it. Counts only: no row value is read or returned.
+
+FULFIL_VERSION = "IN3-1 (13 December 2026)"
+MAX_COUNTS = 20                       # row counts run here for landed objects validate_plan counted no key for
+STATES = ("ready", "blocked", "not_counted", "question")
+
+
+def _count_rows(execute, schema_name: str, table: str):
+    from .evidence import qi
+    ref = f"{qi(schema_name)}.{qi(table)}" if schema_name else qi(table)
+    try:
+        rows = list(execute(f"SELECT COUNT_BIG(*) AS n FROM {ref}"))
+    except Exception:                                                    # noqa: BLE001 - said as not counted
+        return None
+    return int(next(iter(rows[0].values()))) if rows else None
+
+
+def _key_check(k: dict | None) -> dict:
+    if k is None or k.get("rows") is None:
+        return {"state": "not_counted"}
+    rows, nulls, distinct = int(k.get("rows") or 0), int(k.get("nulls") or 0), int(k.get("distinct") or 0)
+    out = {"columns": list(k.get("columns") or []), "rows": rows, "nulls": nulls, "distinct": distinct}
+    if nulls:
+        return {**out, "state": "nulls", "verdict": k.get("verdict")}
+    if rows and distinct < rows:
+        return {**out, "state": "not_unique", "duplicates": rows - distinct, "verdict": k.get("verdict")}
+    return {**out, "state": "unique"}
+
+
+def _link_check(link: dict, found: dict[str, str], counted: dict) -> dict:
+    src, tgt = found.get(link["from"]), found.get(link["to"])
+    out = {"from": link["from"], "to": link["to"], "on": link["on"]}
+    if link.get("filter"):
+        out["filter"] = link["filter"]
+    if not src or not tgt:
+        return {**out, "state": "not_landed"}
+    v = counted.get((src.lower(), tuple(c.upper() for c in link["on"]), tgt.lower()))
+    if v is None or v.get("orphans") is None:
+        return {**out, "state": "not_counted"}
+    n = int(v.get("orphans") or 0)
+    return {**out, "state": "orphans" if n else "holds", "orphans": n, "rows_with_value": v.get("rows_with_value")}
+
+
+def fulfil(sp: dict, schema, plan, validation: dict | None, execute=None) -> dict:
+    """The source plan with `fulfilment` filled in (a new dict; `sp` is not changed). `validation` is validate_plan's
+    answer on `plan` (None: nothing was counted, and every requirement is not_counted); `execute` counts the rows of
+    landed objects that validate_plan counted no key for (dictionary and customizing tables), at most MAX_COUNTS."""
+    import copy
+    from . import requirements_draft as rq
+    from . import sap_pack
+    out = copy.deepcopy(sp)
+    objects = out.get("objects") or []
+    keys = {k["table"].lower(): k for k in (validation or {}).get("keys") or []}
+    counted = {(r["source"].lower(), tuple(c.upper() for c in r["columns"]), r["target"].lower()): r
+               for r in (validation or {}).get("relationships") or []}
+    found = {o["id"]: o["found_as"] for o in objects if o.get("found_as")}
+    schema_name = getattr(getattr(plan, "schema", None), "schema", "") or getattr(schema, "schema", "") or ""
+    budget = [MAX_COUNTS]
+    per: dict[str, dict] = {}
+    for o in objects:
+        f = {"id": o["id"], "status": o["status"], "found_as": o.get("found_as"), "problems": []}
+        if o["status"] == "missing":
+            f["problems"].append({"problem": "missing", "says": "has not landed"})
+            per[o["id"]] = f
+            continue
+        if o.get("found_as") and sap_pack.table_name(o["found_as"]) != o["id"]:
+            f["name"] = f"found as {o['found_as']}"
+        if o["missing_columns"]:
+            f["problems"].append({"problem": "missing_columns", "columns": list(o["missing_columns"]),
+                                  "says": "landed without " + ", ".join(o["missing_columns"])})
+        k = keys.get(o["found_as"].lower())
+        f["key"] = _key_check(k) if o.get("key") else {"state": "no_key", "says": o.get("key_note", "no key proposed")}
+        rows = f["key"].get("rows")
+        if rows is None and execute is not None and validation is not None and budget[0] > 0:
+            budget[0] -= 1
+            rows = _count_rows(execute, schema_name, o["found_as"])
+        f["rows"] = rows
+        if rows == 0:
+            f["problems"].append({"problem": "empty", "says": "landed with 0 rows"})
+        if f["key"]["state"] == "not_unique":
+            f["problems"].append({"problem": "key_not_unique", "says": f"{f['key']['duplicates']} row(s) repeat the key "
+                                                                       f"{', '.join(f['key']['columns'])}"})
+        elif f["key"]["state"] == "nulls":
+            f["problems"].append({"problem": "key_nulls", "says": f"{f['key']['nulls']} row(s) have no value in the key"})
+        per[o["id"]] = f
+    links = [_link_check(lk, found, counted) for lk in out.get("links_expected") or []]
+    for lk in links:
+        if lk["state"] == "orphans":
+            lk["says"] = f"{lk['orphans']} row(s) of {lk['from']} point at no {lk['to']} row ({', '.join(lk['on'])})"
+    blocking = ("missing", "empty", "key_not_unique", "key_nulls")
+    by_id = {o["id"]: o for o in objects}
+
+    def gaps(table: str, columns=None) -> list[str]:
+        f = per.get(table)
+        if f is None:
+            return [f"{table} is not in the source plan"]
+        said = [f"{table} {p['says']}" for p in f["problems"] if p["problem"] in blocking]
+        o = by_id[table]
+        lacking = list(o.get("missing_columns") or [])
+        for cols in (o.get("missing_rule_columns") or {}).values():
+            lacking += [c for c in cols if c not in lacking]
+        lacking = [c for c in lacking if columns is None or c in columns]
+        if lacking and f["status"] != "missing":
+            said.append(f"{table} landed without {', '.join(lacking)}")
+        return said
+
+    def counted_ok(table: str) -> bool:
+        f = per.get(table) or {}
+        return (f.get("key") or {}).get("state") in ("unique", "no_key") and f.get("rows") is not None
+
+    reqs = []
+    for r in out.get("requirements") or []:
+        need = rq.needs(r["text"])["tables"] if out["source_system"]["kind"] == "sap" else {t: None for t in r["needs"]}
+        blocked = [g for t, cols in need.items() for g in gaps(t, cols)]
+        if r.get("question") or r.get("state") == "unclear":
+            state = "question"
+        elif out["source_system"]["kind"] != "sap" and r.get("state") == "missing":
+            state, blocked = "blocked", blocked + [g["what"] for g in out.get("gaps") or [] if g["needed_by"] == r["id"]]
+        elif blocked:
+            state = "blocked"
+        elif not need:
+            state = "question"
+        elif validation is None or not all(counted_ok(t) for t in need):
+            state = "not_counted"
+        else:
+            state = "ready"
+        x = {"id": r["id"], "state": state, "needs": list(need)}
+        if blocked:
+            x["blocked_by"] = blocked
+        warn = [lk["says"] for lk in links if lk.get("says") and lk["from"] in need and lk["to"] in need]
+        if warn:
+            x["warnings"] = warn
+        reqs.append(x)
+    rule_list = []
+    used = []
+    for o in objects:
+        used += [r for r in o.get("for") or [] if r not in used]
+    from_rules = rules()
+    for rule in sorted(used, key=lambda r: list(from_rules).index(r) if r in from_rules else 99):
+        spec = from_rules.get(rule) or {"tables": {}}
+        blocked = [g for t, cols in spec["tables"].items() for g in gaps(t, cols)]
+        rule_list.append({"rule": rule, "what": spec.get("what"), "state": "blocked" if blocked else "ready",
+                          **({"blocked_by": blocked} if blocked else {})})
+    landed_ids = set(found)
+    extra = []
+    if schema is not None and out["source_system"]["kind"] == "sap":
+        for t in schema:
+            n = sap_pack.pack_table(t.name) or sap_pack.table_name(t.name)
+            if n not in {o["id"] for o in objects} and t.name not in found.values():
+                extra.append(t.name)
+    counts = {s: sum(1 for x in reqs if x["state"] == s) for s in STATES}
+    rule_counts = {s: sum(1 for x in rule_list if x["state"] == s) for s in ("ready", "blocked")}
+    summary = (f"{counts['ready']} of {len(reqs)} requirement(s) ready on the landed rows, {counts['blocked']} blocked, "
+               f"{counts['not_counted']} not counted, {counts['question']} with a question; "
+               f"{rule_counts['ready']} of {len(rule_list)} SAP rule(s) have what they read")
+    out["fulfilment"] = {
+        "checked": validation is not None, "rule_version": FULFIL_VERSION, "summary": summary,
+        "objects": [per[o["id"]] for o in objects], "links": links, "requirements": reqs, "rules": rule_list,
+        "counts": {"requirements": counts, "rules": rule_counts, "objects_landed": len(landed_ids)},
+        "landed_not_in_plan": sorted(extra),
+        "note": ("Counted on the rows by validate_plan (keys and links) and, for a landed table it counted no key for, "
+                 "one COUNT per table; never a row value. A requirement is ready when every object it needs has "
+                 "landed with the columns it reads, is not empty and its key is unique; rows that point at nothing "
+                 "are a warning, as in requirements_draft. Tables that landed but are not in the plan are listed, so "
+                 "nothing arrives unasked (a landing that takes a whole folder brings them).")}
+    return out

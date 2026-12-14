@@ -34,10 +34,8 @@ and H (returns), K (credit memo request) and T (returns delivery) on SAP's BI co
 cancellations are H, K, T, N, O and S; the pro forma U is not counted as an invoice. A person confirms the reading: which
 categories are a delivery and an invoice at their company (`categories` overrides each list).
 
-Field names: the ones read were found on SAP's help pages, except those in STANDARD_DICTIONARY_NAMES, which match SAP's
-standard data dictionary (SAP ECC and SAP S/4HANA) and are not checked in a system (sap_names.py holds the levels;
-marked here and on the docs page). VBRK.BELNR and VBRK.GJAHR are the accounting document (FI) number and fiscal year the
-invoice posted to; the billing document itself is VBRK.VBELN everywhere here. NOT_CHECKED is empty.
+Field names: the ones read are checked against SAP's help pages, except those in NOT_CHECKED (used because the SAP pack
+already uses them; marked here and on the docs page, in this one place).
 
 Tested on the synthetic SAP demo's business-rules extension (sap_demo36.rules_tables), not run on an SAP system.
 
@@ -51,7 +49,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import sap_names as _names
 from .dialects import of as dialect_of
 
 RULE = "SAP flow"
@@ -59,8 +56,7 @@ RULE_VERSION = "SR3-1 (11 December 2026)"
 VIEW = "sap_order_item_flow"
 CREDIT = ("H", "K", "T", "N", "O", "S")
 PRO_FORMA = ("U",)
-STANDARD_DICTIONARY_NAMES = ("VBAP.KWMENG", "VBRK.BELNR", "VBRK.GJAHR")      # sap_names.STANDARD_DICTIONARY
-NOT_CHECKED: tuple[str, ...] = ()                                            # sap_names.NOT_CHECKED: none today
+NOT_CHECKED = ("VBAP.KWMENG", "VBRK.BELNR", "VBRK.GJAHR")
 BANDS = ((30, "0 to 30 days"), (90, "31 to 90 days"), (365, "91 to 365 days"), (None, "over 365 days"))
 NEEDED = {"VBAP": ("MANDT", "VBELN", "POSNR"), "VBFA": ("MANDT", "VBELV", "POSNV", "VBELN", "POSNN", "VBTYP_N", "VBTYP_V")}
 STATUS = ("counted on the rows; VBFA is many to many, so each step counts whether a next document exists, never a sum "
@@ -285,7 +281,7 @@ def check(plan, rows, as_of: str | None = None, categories_: dict | None = None,
     t = _T(plan)
     cats = categories(categories_)
     report = {"rule": RULE, "version": RULE_VERSION, "status": STATUS, "categories": {k: list(v) for k, v in cats.items()},
-              "name_levels": _names.report(STANDARD_DICTIONARY_NAMES, NOT_CHECKED), "staircase": [], "not_counted": []}
+              "not_checked_names": list(NOT_CHECKED), "staircase": [], "not_counted": []}
     miss = t.missing("VBAP", *NEEDED["VBAP"]) + t.missing("VBFA", *NEEDED["VBFA"])
     if miss:
         report["not_counted"].append({"rule": "F1-F8", "why": "not counted: " + ", ".join(miss) + " has not landed"})

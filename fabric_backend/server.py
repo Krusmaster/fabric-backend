@@ -3799,24 +3799,6 @@ def _refresh_once(workspace_id: str, model_id: str, ctx) -> dict:
         return {"status": "failed", "reason": type(e).__name__, "hint": portal}
 
 
-def _preview_answers(workspace, source, schema, p, info, name, tables, draft, ctx) -> dict:
-    """VL3: what each measure the dry run proposes would return on the source rows now (preview_answers.py, strict
-    mode). A model that reads the gold views is previewed with the measures of its draft on the source tables."""
-    from . import preview_answers as _preview
-    measures = draft["summary"].get("measures") or []
-    if (draft["summary"].get("reads") or {}).get("layer") == "gold":
-        measures = _semantic_model.draft(p, info, name, tables)["summary"].get("measures") or []
-    try:
-        _s, execute = _connected(workspace, source, schema, ctx)
-    except Exception as e:                                                # noqa: BLE001 - the dry run stands without it
-        return {"mode": _preview.MODE, "said": _preview.SAID, "answers": [],
-                "not_previewed": [{"measure": "all", "why": f"the source could not be read ({type(e).__name__})"}]}
-    try:
-        return _preview.preview(p, measures, execute, validation=checked_validation(p))
-    finally:
-        getattr(execute, "close", lambda: None)()
-
-
 def _marked(description: str, p, schema: str) -> str:
     """WB2 (#55): the description with Krusgraph's plan marker (workload_api.MARK), so the next steps after a pipeline
     of the same plan know this model is one of it. Unchanged when the mark cannot be computed."""
@@ -3855,7 +3837,7 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                           confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, dry_run: _p.DryRun = True,
                           refresh: _p.RefreshOnce = False, check: _p.CreateCheck = "", silver_schema: _p.ReadSilverSchema = "",
                           pipeline: _p.LayerPipeline = "", target_lakehouse: _p.TargetLakehouse = "", roles: _p.ModelRoles = None,
-                          preview: _p.PreviewAnswers = False, ctx: Context = None) -> str:
+                          ctx: Context = None) -> str:
     """Creates a Power BI semantic model item in Fabric with the plan's keys and relationships, from
     semantic_model_draft's TMDL (Direct Lake), or updates the item of that name in place. Requires workspace, source
     and name; SemanticModel.ReadWrite.All or Item.ReadWrite.All and Contributor on the workspace. Returns JSON with the parts and the REST call; with dry_run=false also the result,
@@ -3872,7 +3854,6 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     check_tables(p.schema, tables)
-    source_info = info                                         # VL3: the preview counts on the source tables
     accepted = _security_roles.accepted_columns(p, roles)     # BL46: an unknown role is refused before anything is read
     og, no_gold = _gold_possible(MODEL_ON_GOLD.get(), info)     # LS1: no gold views on a lakehouse without schemas
     if accepted and og and not tables:
@@ -3962,8 +3943,6 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                     "diff_summary": f"Not compared: refresh=true only refreshes {name}; its definition is not sent, so nothing in it changes."}
         else:
             out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
-        if preview:                                                # VL3: sample answers per measure, strict mode
-            out["preview_answers"] = _preview_answers(workspace, source, schema, p, source_info, name, tables, draft, ctx)
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)
@@ -4585,11 +4564,13 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
                        source_plan: _p.RequirementsSourcePlan = False, ctx: Context = None) -> str:
     """Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.
     Errors: {error, kind, hint}."""
-    from . import requirements_draft as _rq, source_plan as _sp
+    from . import requirements_draft as _rq, source_landing as _sl, source_plan as _sp
     if source_plan and not sample and not (workspace or source):     # IN2: what the list needs, before anything has landed
-        out = {"source_plan": _sp.build(requirements), "where": "no source was read: every object is listed as missing",
+        sp = _sp.build(requirements)
+        out = {"source_plan": sp, "landing_drafts": _sl.drafts(sp),    # IN5: how the customer lands it (drafts, not run)
+               "where": "no source was read: every object is listed as missing",
                "note": "Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")}
-        return _compact.bounded(out, MAX_RESULT_CHARS)
+        return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
     if sample:
         from . import sap_demo as _sap_demo
         s, execute = _sap_demo.sqlite()
@@ -4603,17 +4584,25 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
     try:
         p = _hosted_plan(s, None, None, execute) if not sample else make_plan(s)
         counted = _evidence.validate(p, execute, max_items=200) if validate else None
+        plan_out = None
+        if source_plan:                                               # IN2: the objects the list needs, landed or not
+            plan_out = _sp.build(requirements, s, p)
+            if counted is not None:                                   # IN3: checked against the rows (counts only)
+                plan_out = _sp.fulfil(plan_out, s, p, counted, execute)
     finally:
         getattr(execute, "close", lambda: None)()
     out = _rq.draft(p, requirements, counted, schema)
-    if source_plan:                                                   # IN2: the objects the list needs, landed or not
-        out["source_plan"] = _sp.build(requirements, s, p)
+    if plan_out is not None:
+        out["source_plan"] = plan_out
+        out["landing_drafts"] = _sl.drafts(plan_out, only=_sl.NOT_LANDED)   # IN5: only what has not landed yet
+        if len(json.dumps(out, indent=2, default=str)) > MAX_RESULT_CHARS - 6000:   # room for the card and the notes
+            out["landing_drafts"] = _sl.short(out["landing_drafts"])
     out["kg_card"] = _rq.card(out)
     out["where"] = ("the synthetic SAP demo (fabric_backend/sap_demo.py, SQLite, offline)" if sample
                     else f"{source} ({schema}), read-only")
     out["note"] = ("Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")
                    + " The list is pasted: Microsoft Learn documents no API to read a Copilot Workspace (19 November 2026).")
-    return _compact.bounded(out, MAX_RESULT_CHARS)
+    return _compact.bounded(out, MAX_RESULT_CHARS, drop=("landing_drafts",))
 
 
 def _silver(workspace, source, schema, silver_schema, order_by, keys, confirmed, tables, ctx, show_personal_data=False, fixes=None,

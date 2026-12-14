@@ -117,7 +117,7 @@ import {
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
 import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
-import { CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
+import { CreatedItem, ItemCache, RemovedItem, ReviewFile } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
@@ -569,13 +569,6 @@ export function ModelItemEditor(props: PageProps) {
   function onLink(id: string, status: "accepted" | "rejected" | "proposed") {
     setDef((d) => (d.review ? { ...d, review: decideLink(d.review, id, status) } : d));
     whileQuiet.current?.push((r) => decideLink(r, id, status));
-    setDirty(true);
-  }
-
-  /** SR6a: a tap on an SAP finding; review.json keeps it and the next review carries it. Nothing built changes. */
-  function onFinding(id: string, status: "accepted" | "rejected" | "proposed") {
-    setDef((d) => (d.review ? { ...d, review: decideFinding(d.review, id, status) } : d));
-    whileQuiet.current?.push((r) => decideFinding(r, id, status));
     setDirty(true);
   }
 
@@ -1637,7 +1630,6 @@ export function ModelItemEditor(props: PageProps) {
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
             onMatch={onMatch}
             onLink={onLink}
-            onFinding={onFinding}
             onMultiDemo={(dryRun, confirm) => engine.multiDemo<MultiDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
           />
