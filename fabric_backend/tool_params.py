@@ -184,6 +184,9 @@ PipelineSchedule = Annotated[dict | None, _d(
 ConfirmJobs = Annotated[str, _d(
     'The code the dry run gives in jobs.confirm, passed back only after the person has seen what runs and when and said '
     'yes. Required with dry_run=false when run_once or schedule is set; nothing runs or is scheduled without it.')]
+AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
+                                  'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
+                                  'Example: "shop_ontology".')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]
@@ -266,11 +269,10 @@ Analysis = Annotated[str, _d('A7 (forecasting), A8 (RFM) or A3 (ABC/XYZ).')]
 OutputSchema = Annotated[str, _d('Schema the notebook writes its one result table to.')]
 # RQ1: requirements_draft, a pasted requirements list (for example a Copilot Workspace summary) matched by rules
 Requirements = Annotated[str, _d('Requirements, one per line (pasted). Up to 20.')]
-RequirementsWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
-RequirementsSource = Annotated[str, _d('Source; empty with sample.')]
-RequirementsValidate = Annotated[bool, _d('Count the joins used.')]
+RequirementsWorkspace = Annotated[str, _d('Fabric workspace; empty with sample=true.')]
+RequirementsSource = Annotated[str, _d('Source; empty with sample=true.')]
+RequirementsValidate = Annotated[bool, _d('Count the joins used. Default true.')]
 RequirementsSample = Annotated[bool, _d('true: synthetic SAP demo, offline.')]
-RequirementsSourcePlan = Annotated[bool, _d('true: add the source plan.')]
 AgentRequirements = Annotated[str | None, _d('Requirements list; answerable ones become example queries.')]
 # BL64: semantic_view_draft, the plan as Fabric semantic view YAML
 ViewDraftName = Annotated[str, _d('View and folder name.')]
