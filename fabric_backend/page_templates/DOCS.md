@@ -2100,7 +2100,7 @@ built, and what {{PRODUCT}} does not do.
 
 | Layer | Where it lives in SAP | {{PRODUCT}} today | Status |
 | --- | --- | --- | --- |
-| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
+| 1. Data Dictionary | The system's own description of every table: fields and keys (`DD03L`), foreign keys with their check tables (`DD08L`), field texts in several languages (`DD04T`), domains with fixed values. Customer tables (Z tables) are described there too | When `DD03L` (and optionally `DD08L`, `DD05S`, `DD02L`) has landed next to the business tables, reads the declared keys and foreign keys as candidates, counted against the rows. With `DD04T`, `DD07L` and `DD07T`, field texts become descriptions marked as declared, and a domain's fixed values are counted against the rows | Keys, foreign keys, field texts and fixed values built, tested on synthetic data |
 | 2. Customizing | Settings held in tables: sales document types (`TVAK`), item categories (`TVAP`), company codes (`T001`), sales organisations (`TVKO`), copy control, pricing, account determination | The SAP pack knows the keys and links of some organisation and code tables (`T001`, `TVKO` among them). When `TVAK`, `TVAP` and their text tables have landed, order types and item categories get their texts, codes with no entry are counted, one setting is counted as a rule against the process flow, and an invoice's company code is compared with its sales organisation's | Four tables built (`TVAK`, `TVAP`, `TVKO` and the text tables), tested on synthetic data. Copy control, pricing and account determination are not read |
 | 3. Status and release | Object status (`JEST`, `TJ30`) and the release strategies of purchasing, a part of who may approve what | Nothing | Not designed |
 | 4. Transaction data across the process | Order (`VBAK`, `VBAP`) to delivery (`LIKP`, `LIPS`) to invoice (`VBRK`, `VBRP`) to accounting (`BKPF`, `ACDOCA`), tied by the document flow `VBFA` | The SAP pack's keys with `MANDT` and its links, counted against the rows when you run the check, and the flow from step to step: order item, delivery, invoice, accounting document | Built, tested on synthetic data, the flow from step to step included. Its link to an amount is not drawn: no amount is summed through the flow |
@@ -2165,8 +2165,9 @@ reports **say**. {{PRODUCT}} counts the middle one.
     description in `semantic_model_draft`, `ontology_draft` and `data_dictionary`, marked as declared and not counted.
     What is counted is the coverage: how many landed fields have a text in each language. A name that does not stand
     in a landed text table is never written;
-  - a field whose domain has fixed values (`DD07T`) is counted against the rows: the values outside them, with their
-    rows;
+  - a field whose domain has fixed values (`DD07L`, with their texts in `DD07T`) is counted against the rows: the
+    values outside them, with their rows. Without `DD07L`, the fixed values are those `DD07T` gives a text. Only single
+    values are read, not intervals;
   - order types (`VBAK.AUART` against `TVAK` and `TVAKT`) and item categories (`VBAP.PSTYV` against `TVAP` and
     `TVAPT`) get their texts. Rows whose code has no entry are counted, a code without a text is shown as its code,
     codes no row uses are listed as information (an extract can be a sample), and codes starting with Z or Y are
@@ -2249,34 +2250,37 @@ shape, made before a real example was seen, and it will change once one has been
   run on dictionary tables from an SAP system.
 - The process flow counted from step to step, its gold view, measures and two requests: built; tested on the synthetic
   demo, not run on an SAP system.
-- Field texts, fixed values, order types, item categories, the billing relevance rule and the company code check:
-  built; tested on the synthetic demo, not run on an SAP system.
+- Field texts, fixed values (from `DD07L`, or from `DD07T` when `DD07L` has not landed), order types, item categories,
+  the billing relevance rule and the company code check: built; tested on the synthetic demo, not run on an SAP system.
 - The findings as decisions in the review file, and rules from a file (provisional format version 0, read through
   the open-source library): built; tested on the synthetic demo, not run on an SAP system or on a file written by
   someone who reads one.
 - The findings on the workload's Decide screen: built; tested on the synthetic demo, not run on an SAP system.
 - A rules file through the hosted tools: designed, not built.
 - Reading ABAP code and parsing SAP BW: not planned.
-- The SAP names used by the dictionary step were checked against SAP's public help pages on 11 December 2026. The
-  table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`, `AS4LOCAL` and `POSITION`
-  of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of `DD05S`, were found there.
-  **Not checked against SAP documentation**, because no public page we could open names them: `DD03L.KEYFLAG`; the
-  fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`, `CARD`); and
-  `DD05S.CHECKTABLE` and `CHECKFIELD`. They are used because the rules need them; if your mirrored tables name them
-  differently, the answer says which column was not found and the rule reads nothing. `JEST` and `TJ30` were not
-  checked; nothing is built on them.
+- The SAP names read are at one of three levels: found on SAP's public help pages (11 December 2026); **matches SAP's
+  standard data dictionary; not checked in a system** (the standard dictionary of SAP ECC and SAP S/4HANA, confirmed
+  on 13 December 2026, not by reading an SAP system); or **not checked against SAP documentation**. No name read today
+  is at the last level. If your mirrored tables name a field differently, the answer says which column was not found
+  and the rule reads nothing.
+- The dictionary step: the table names `DD02L`, `DD03L`, `DD05S` and `DD08L`, and the fields `TABNAME`, `FIELDNAME`,
+  `AS4LOCAL` and `POSITION` of `DD03L`, and `TABNAME`, `FIELDNAME`, `AS4LOCAL`, `PRIMPOS`, `FORTABLE` and `FORKEY` of
+  `DD05S`, were found on SAP's help pages. **Matches SAP's standard data dictionary; not checked in a system**:
+  `DD03L.KEYFLAG`; the fields of `DD08L` read here (`TABNAME`, `FIELDNAME`, `AS4LOCAL`, `CHECKTABLE`, `CARDLEFT`,
+  `CARD`); and `DD05S.CHECKTABLE` and `CHECKFIELD`. `JEST` and `TJ30` were not checked; nothing is built on them.
 - The process flow reads names found on SAP's help pages on 11 December 2026: the `VBFA` fields, `LIPS.VGBEL`,
   `VGPOS` and `VRKME`, `VBRP.VGBEL` and `VGPOS`, `LIKP.ERDAT`, `VBAP.ERDAT` and `VRKME`, and the billing document
-  categories it treats as credits and cancellations. **Not checked against SAP documentation**: `VBAP.KWMENG`,
-  `VBRK.BELNR` and `VBRK.GJAHR`, which the SAP pack already uses. `VBRP.AUBEL` and `AUPOS` are not compared, because
-  their names were not found as fields of `VBRP`.
+  categories it treats as credits and cancellations. **Matches SAP's standard data dictionary; not checked in a
+  system**: `VBAP.KWMENG` (the order quantity in the sales unit), and `VBRK.BELNR` and `VBRK.GJAHR`, the number and
+  fiscal year of the accounting document the invoice posted to. The invoice itself is `VBRK.VBELN`; the link to the
+  accounting document is `MANDT`, `BUKRS`, `BELNR` and `GJAHR` on both `VBRK` and `BKPF`. `VBRP.AUBEL` and `AUPOS`
+  are not compared, because their names were not found as fields of `VBRP`.
 - The texts and customizing step reads names found on SAP's help pages on 11 December 2026: `DD04T.DDLANGUAGE` and
   `DDTEXT`; `DD07T.DOMNAME`, `DDLANGUAGE`, `DOMVALUE_L` and `DDTEXT`; `DD03L.DOMNAME`; `TVAK.AUART`, `TVAKT.AUART` and
   `BEZEI`, `TVAPT.PSTYV` and `VTEXT`, `TVAP.FKREL` (a blank means not relevant for billing), and `TVKO.BUKRS` and
-  `VBRK.BUKRS`. **Not checked against SAP documentation**: `DD03L.ROLLNAME` and `DD04T.ROLLNAME`, the language field
-  `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`, and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links
-  an invoice to its sales organisation). `DD07L` is not read, because its domain field was not found; the fixed values
-  are those `DD07T` gives a text.
+  `VBRK.BUKRS`. **Matches SAP's standard data dictionary; not checked in a system**: `DD03L.ROLLNAME` and
+  `DD04T.ROLLNAME`, `DD07L.DOMNAME` and `DOMVALUE_L`, the language field `SPRAS` of `TVAKT` and `TVAPT`, `TVAP.PSTYV`,
+  and `TVKO.VKORG` and `VBRK.VKORG` (on which the SAP pack already links an invoice to its sales organisation).
 
 *Krusgraph is independent and not affiliated with, endorsed by or sponsored by SAP or Microsoft. SAP, ABAP, SAP BW,
 SAP S/4HANA and SAP Datasphere are trademarks or registered trademarks of SAP SE in Germany and other countries.

@@ -3,6 +3,7 @@ keyless tables, ambiguous columns, the ER diagram, and — when given — the co
 No business meaning is written; a blank Description column is left for the owner."""
 from __future__ import annotations
 
+from . import sap_names as _sap_names
 from . import sap_terms as _sap_terms
 from .infer import CROSS_RULES, PACK_RULE, PACK_RULES, Plan, RULES
 
@@ -87,7 +88,8 @@ def data_dictionary(plan: Plan, source: str, schema: str, validation: dict | Non
         out += ["", "## SAP texts, codes and customizing rules (declared, then counted)", "",
                 f"Rule {_sap_terms.RULE} ({_sap_terms.RULE_VERSION}), {terms['provenance']}. A description above stands in a "
                 "landed SAP text table (DD04T, DD07T, TVAKT, TVAPT); a code without a text is shown as its code. Field names "
-                "not checked against SAP's documentation: " + ", ".join(terms["not_checked_names"]) + ".", ""]
+                "that " + _sap_names.STANDARD_DICTIONARY + ": "
+                + ", ".join(terms["name_levels"][_sap_names.STANDARD_DICTIONARY]) + ".", ""]
         out += [f"- {_cell(line)}" for line in terms.get("summary", [])]
     dr = getattr(whole, "declared_rules", None)
     if dr:                                                               # SR5: a declared rules file, counted
