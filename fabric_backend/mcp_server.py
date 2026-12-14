@@ -412,7 +412,7 @@ def ontology_draft(name: str = "ontology", schema: str = "dbo", keys: dict[str, 
 @safe
 def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
                   max_items: int = 60, detail: str = "summary", profile: bool | dict = False,
-                  tables: list[str] | None = None, resume_from: int = 0) -> str:
+                  tables: list[str] | None = None, resume_from: int = 0, query: str | None = None) -> str:
     """Check the plan's keys and relationships against the rows: is each key unique and free of NULLs, does every
     reference find its target (orphan count). One counting query per key and relationship, read-only. detail="summary"
     (default) gives the verdict line, totals, and every failing or not-counted check with its counts and rule, passing
@@ -420,12 +420,18 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
     NULL share, distinct count and whether number min/max are below/above zero ({"numbers": [lo, hi], "dates": [from,
     to]} states ranges): one query per table within max_items, never a value. n226: links are counted by importance,
     each after its target's key, within one time budget per call; tables= scopes the check and resume_from goes on
-    where an answer cut by time or max_items stopped. Every item has an evidence state, and coverage one headline."""
+    where an answer cut by time or max_items stopped. Every item has an evidence state, and coverage one headline.
+    query (AG1): one SELECT (T-SQL or Spark SQL) checked against the plan and these counts (query_check: each join and
+    its relationship, rule and counts, or not covered by the plan; a header amount summed over a one-to-many join;
+    unknown tables and columns); without tables=, the tables the query names are counted. The query is never run."""
     from . import coverage as _coverage, profile as _profile
     detail = _evidence.pick_detail(detail)
     _profile.options(profile)
     with _connection(schema) as execute:
         p = _plan_on(execute, schema, keys, confirmed)
+        if query and not tables:                                        # AG1: count the tables the query names
+            from . import query_check as _query_check
+            tables = _query_check.tables_named(p, query) or None
         keep = _compact.match_tables(p.schema, tables)
         full, prof = _profile.validate_with_profile(p, execute, max(1, min(int(max_items), 200)), profile,
                                                     tables=sorted(keep) if keep is not None else None,
@@ -439,13 +445,9 @@ def validate_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None,
             out["confirmed_without_match"] = warned
         if (decided := _graphs.r3_targets(p, full)):            # E5 (XB1): several R3 targets, the counts decide
             out["r3_targets"] = {"rule": _graphs.R3_TARGETS_RULE, "groups": decided}
-        from . import sap_flow as _sap_flow                            # SR3: the SAP process flow, F1 to F8, counted
-        if not resume_from and _sap_flow.applies(p):
-            flow = _sap_flow.check(p, execute)
-            out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
-        if getattr(p, "sap_terms", None):                               # SR4: counted when the plan was made
-            from . import sap_terms as _sap_terms
-            out["sap_terms"] = p.sap_terms if detail != "summary" else _sap_terms.digest(p.sap_terms)
+        if query:                                                       # AG1: the query against the plan and these counts
+            from . import query_check as _query_check
+            out["query_check"] = _query_check.check(p, query, full)
         return json.dumps(out, indent=2, default=str)
 
 
@@ -481,10 +483,6 @@ def review_plan(schema: str = "dbo", keys: dict[str, list[str]] | None = None, c
         p, base = _plan_on(execute, schema, k, c), _plan_on(execute, schema)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
-        if checks is not None:                                         # SR5: the flow's findings for the review
-            from . import sap_flow as _sap_flow
-            if _sap_flow.applies(p):
-                checks["sap_flow"] = _sap_flow.check(p, execute)
     rv = _review.build(p, base, {"platform": _platform().name, "schema": schema}, decisions=decisions, checks=checks,
                        previous=prev, tables=sorted(keep) if keep is not None else None,
                        checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
