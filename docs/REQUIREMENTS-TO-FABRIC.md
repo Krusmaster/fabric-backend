@@ -96,6 +96,43 @@ run in SQLite and compared with the same numbers counted in Python:
 | Order value per customer | trap (`RQ-G2`) | quantity times `products.list_price`: a list price, not the price paid, said as the trap |
 | Number of orders per customer vs budget | unclear | `not read: vs budget (no rule reads a budget ...)` |
 
+## The source plan: which SAP objects a list needs (round IN2, 13 December 2026)
+
+`requirements_draft` with `source_plan=true` adds a **source plan** to the answer: for the same pasted list, which
+source objects the requirements need and whether each has landed. Experimental; tested on synthetic data only
+(`examples/sap_demo36` and the synthetic shop), not run on an SAP system or a live workspace. The same function is in
+the library: `fabric_backend.source_plan.build(text, schema, plan)`; `source_plan.dumps(...)` writes it as a file with
+sorted keys, the same bytes for the same list, pack and landed tables.
+
+Per object (an SAP table such as `VBRK`):
+
+- `needed_by`: the requirement ids that need it, and `for`: the SAP business rules (SR2 to SR4: `SR2 D1`, `SR3 F3`,
+  `SR4 C1` ...) that read it. An object no requirement and no rule needs is not listed.
+- `key`, `delta_columns` and `personal` from the SAP pack; `columns`: the columns the requirement's rule reads
+  (`requirements_draft`'s word lists and field glossary, read without a plan); `rule_columns`: what a rule reads on
+  top. Personal-data columns are listed so a landing can leave them out; none is proposed as needed (a customer is its
+  number).
+- `load`: a proposal, `initial_and_delta` where the pack names change-date columns, `initial` where it does not.
+- `forms`: the table, and `cds`: the CDS views the SAP pack says read that table (its `corresponds_to`, released for
+  SAP S/4HANA, for example `I_BillingDocument` for `VBRK`). Where the pack names none the object says
+  `CDS view: not mapped`; no view name is written from memory, and view columns are not mapped to table columns.
+- `role`: `required` (a requirement needs it) or `rules` (only an SR rule reads it: the dictionary tables `DD03L`,
+  `DD08L`, `DD05S`, `DD04T`, `DD07T`, the customizing tables `TVAK`, `TVAKT`, `TVAP`, `TVAPT`, `TVKO`, and `BKPF`).
+  Objects for rules are optional.
+- `status`: `landed`, `partial` (with `missing_columns`) or `missing`, by the names of the tables in the source
+  (`VBRK`, `sap_vbrk`, `P01_VBRK`); `missing_rule_columns` says which rule a missing column on a landed table stops.
+
+Also: the requirements with their rule and the objects each needs, the SAP pack's relationships between the listed
+objects (`links_expected`), counts, and questions. The variant (SAP ECC or SAP S/4HANA) is asked, never guessed, and so
+is tables or CDS views. A requirement the rules cannot read gets its question and no objects. Without a workspace and
+source the list is read alone and every object is `missing`. On a schema with no SAP table, the objects are the plan's
+own tables the general rules use, all landed; what a requirement lacks is listed under `gaps`, never as an invented
+table.
+
+Not built yet: the landing drafts (a flow or a table list that lands the objects, for example a replication flow into
+ADLS Gen2 that the Fabric SAP mirror reads) and reading the mirror's metadata. Krusgraph does not connect to SAP, runs
+no flow and keeps no secret; the source plan is a list for a person to read and decide on. Tested on synthetic data.
+
 ## What Microsoft Learn says (read 19 November 2026)
 
 Only learn.microsoft.com and microsoft.com were read. No undocumented or private endpoint was called.

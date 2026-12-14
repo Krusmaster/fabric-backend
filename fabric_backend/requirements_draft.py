@@ -1033,3 +1033,110 @@ def next_steps(call: dict, answer: dict) -> list[dict]:
     if out:
         out[0] = {**out[0], "primary": True}
     return out
+
+
+# ------------------------------------------------------------------ IN2: what a requirement needs, without a plan --------
+
+def needs(text: str) -> dict:
+    """What one requirement needs from the SAP order-to-cash tables, read on its words alone (round IN2): the same
+    rules as `draft` (SYNONYMS, DATASETS, FIELDS, FLOW_RULES), without a plan, so it answers before anything has
+    landed. {understood, measure, rule, tables: {pack table: [columns]}, links: [(from, to)], question?, notes?}.
+    The columns are the ones the rule's query reads (keys first); a personal-data column is never needed: a customer
+    is its number. A requirement the rules cannot read gets its question and no tables, as `draft` answers it."""
+    from . import sap_flow
+    rest, lines = unread(text)
+    if lines:
+        q = _unread_question({}, understand(rest), lines, "RQ-U8")
+        return {"understood": q["understood"], "measure": None, "rule": "RQ-U8", "tables": {}, "links": [],
+                "question": q["question"]}
+    u = understand(text)
+    m = u["measure"]
+    base = {"understood": _said(u), "measure": m}
+
+    def ask(question: str, rule: str) -> dict:
+        return {**base, "rule": rule, "tables": {}, "links": [], "question": question}
+
+    if len(u["measures"]) > 1:
+        return ask(f"This line asks for {' and '.join(u['measures'])}. Which one first? Write one measure per line.",
+                   "RQ-U1")
+    if m is None and u["sales_word"]:
+        return ask("Sales as invoiced revenue (billing documents, VBRK) or as order value (sales orders, VBAK)?", "RQ-U2")
+    if m is None and u["vague"]:
+        return ask("Best or top by which measure: revenue, order value, number of orders or quantity? And over which "
+                   "period?", "RQ-U3")
+    if m is None:
+        return ask("Which number should this show (revenue, order value, number of orders, quantity, late deliveries "
+                   "or unpaid invoices), and per what?", "RQ-U4")
+    tables: dict[str, list[str]] = {}
+
+    def need(table: str, *cols: str) -> None:
+        have = tables.setdefault(table, [])
+        have += [c for c in cols if c and c not in have]
+
+    item = ("MANDT", "VBELN", "POSNR")
+    if m in FLOW_RULES:
+        rule = FLOW_RULES[m][0]
+        if u["dims"] and set(u["dims"]) - {"customer"}:
+            return ask(f"This rule counts {FLOW_RULES[m][2]} per customer and per day, month or year. Which of those "
+                       "do you mean?", "RQ-U7")
+        need("VBAP", *item, "ERDAT" if u["grain"] in GRAIN_SQL else "")
+        need("VBFA", *sap_flow.NEEDED["VBFA"])
+        links = [("VBFA", "VBAP")]
+        if "customer" in u["dims"]:
+            need("VBAK", "MANDT", "VBELN", "KUNNR")
+            links.append(("VBAP", "VBAK"))
+        return {**base, "rule": rule, "tables": tables, "links": links}
+    if m == "open_items":
+        need("BSID", "ZFBDT")
+        return {**base, "rule": "RQ-X1", "tables": tables, "links": [],
+                "notes": ["Or BSAD (cleared items) with BSEG.AUGDT, or ACDOCA with its clearing date; in S/4HANA the "
+                          "open items are in ACDOCA."],
+                "question": "Unpaid on which date: today, or at the end of each month? And overdue from the baseline "
+                            "date (ZFBDT) plus the payment terms, or from the invoice date?"}
+    if m == "late_delivery":
+        need("LIKP", "MANDT", "VBELN", "WADAT_IST", "KUNAG" if "customer" in u["dims"] else "")
+        need("LIPS", *item, "VGBEL", "VGPOS")
+        need("VBEP", *item, "ETENR", "EDATU")
+        need("VBAP", *item)
+        return {**base, "rule": "RQ-M5", "tables": tables, "links": [("LIPS", "LIKP"), ("LIPS", "VBAP"), ("VBEP", "VBAP")],
+                "notes": ["LIKP.ERDAT is when the delivery was created, not when it left: the rule needs WADAT_IST."]}
+    if m == "margin":
+        need("VBAP", *item, "WAVWR")
+        return {**base, "rule": "RQ-X3", "tables": tables, "links": [],
+                "notes": ["Or the pricing conditions (PRCD_ELEMENTS or KONV) with their cost condition."]}
+    ds = DATASETS[m]
+    if u["role"] == "ship_to":
+        return ask("The ship-to party is on the delivery (LIKP.KUNNR) and in the partner rows (VBPA, PARVW WE), not on "
+                   "this document's header. Use the sold-to party instead, or the deliveries?", "RQ-U5")
+    cust = ds["customer"].get(u["role"])
+    if "customer" in u["dims"] and not cust:
+        return ask(f"The {u['role'].replace('_', '-')} of a sales order is a partner row (VBPA, PARVW RG), not a header "
+                   "field. Use the sold-to party (VBAK.KUNNR) instead?", "RQ-U6")
+    if u["grain"] and u["grain"] not in GRAIN_SQL:
+        return ask(f"Per {u['grain']}: Krusgraph's rules group by day, month or year. Which one?", "RQ-U7")
+    line_level = "material" in u["dims"] or m == "quantity"
+    h, i = ds["header"], ds["item"]
+    need(h, "MANDT", "VBELN")
+    links = []
+    if m in ("revenue", "order_value"):
+        need(h, ds["currency"])
+        if not line_level:
+            need(h, ds["amount"])
+    if "customer" in u["dims"]:
+        need(h, cust)
+    if "sales_org" in u["dims"]:
+        need(h, "VKORG")
+    if u["grain"]:
+        need(h, ds["date"])
+    if "country" in u["dims"]:
+        need(h, cust or "KUNNR")
+        need("KNA1", "MANDT", "KUNNR", "LAND1")
+        links.append((h, "KNA1"))
+    if line_level:
+        need(i, *item, "MATNR" if "material" in u["dims"] else "")
+        if m in ("revenue", "order_value"):
+            need(i, ds["amount"])
+        if m == "quantity":
+            need(i, ds["quantity"], ds["unit"])
+        links.insert(0, (i, h))
+    return {**base, "rule": ds["rule"], "tables": tables, "links": links}

@@ -4581,10 +4581,15 @@ def analysis_notebook_draft(workspace: _p.Workspace, source: _p.Source, analysis
 @mcp.tool(title="Match requirements to the checked SAP data (by rules)", annotations=RO)
 @safe
 def requirements_draft(requirements: _p.Requirements, workspace: _p.RequirementsWorkspace = "", source: _p.RequirementsSource = "",
-                       schema: _p.Schema = "dbo", validate: _p.RequirementsValidate = True, sample: _p.RequirementsSample = False, ctx: Context = None) -> str:
-    """Matches pasted requirements (one per line) to checked SAP order-to-cash data by rules, no AI. Returns JSON: per
-    requirement answerable, trap, missing or unclear, evidence, a T-SQL query, ids. Errors: {error, kind, hint}."""
-    from . import requirements_draft as _rq
+                       schema: _p.Schema = "dbo", validate: _p.RequirementsValidate = True, sample: _p.RequirementsSample = False,
+                       source_plan: _p.RequirementsSourcePlan = False, ctx: Context = None) -> str:
+    """Matches requirements to checked SAP data by rules, no AI. Returns JSON per requirement: state, evidence, T-SQL.
+    Errors: {error, kind, hint}."""
+    from . import requirements_draft as _rq, source_plan as _sp
+    if source_plan and not sample and not (workspace or source):     # IN2: what the list needs, before anything has landed
+        out = {"source_plan": _sp.build(requirements), "where": "no source was read: every object is listed as missing",
+               "note": "Rules and word lists, no AI. " + _tool_status.answer_note("requirements_draft")}
+        return _compact.bounded(out, MAX_RESULT_CHARS)
     if sample:
         from . import sap_demo as _sap_demo
         s, execute = _sap_demo.sqlite()
@@ -4601,6 +4606,8 @@ def requirements_draft(requirements: _p.Requirements, workspace: _p.Requirements
     finally:
         getattr(execute, "close", lambda: None)()
     out = _rq.draft(p, requirements, counted, schema)
+    if source_plan:                                                   # IN2: the objects the list needs, landed or not
+        out["source_plan"] = _sp.build(requirements, s, p)
     out["kg_card"] = _rq.card(out)
     out["where"] = ("the synthetic SAP demo (fabric_backend/sap_demo.py, SQLite, offline)" if sample
                     else f"{source} ({schema}), read-only")
