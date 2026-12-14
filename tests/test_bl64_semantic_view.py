@@ -148,22 +148,6 @@ def test_each_relationship_carries_its_rule_and_counts_as_a_comment(counted):
         assert {"rule", "rows_with_value", "matched", "orphans"} <= set(r)
 
 
-def test_composite_keys_are_listed_under_needs_key_column_and_never_written(counted):
-    for name in ("sap_sd", "sap_demo"):
-        p, _v, d = _draft(counted, name)
-        need = d["needs_key_column"]
-        assert need["relationships"], name
-        assert "combined key column in silver or gold" in need["say"]
-        written = {(r["from"], r["to"]) for r in _doc(d).get("relationships", [])}
-        for x in need["relationships"]:
-            assert len(x["columns"]) > 1 or len(p.keys[x["to"]][0]) > 1
-            assert (x["from"], x["to"]) not in written
-            assert x["rule"] and x["counts"]
-    _p, _v, d = _draft(counted, "sap_sd")
-    pairs = {(x["from"], tuple(x["columns"]), x["to"]) for x in d["needs_key_column"]["relationships"]}
-    assert ("VBAP", ("MANDT", "VBELN"), "VBAK") in pairs
-
-
 def test_a_key_the_counts_show_is_not_unique_is_never_a_to_side(counted):
     p, v, d = _draft(counted, "shop_faults")
     dup = semantic_model.keys_not_unique(p, v)

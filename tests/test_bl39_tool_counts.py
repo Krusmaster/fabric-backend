@@ -48,14 +48,6 @@ def test_the_planted_faults_now_say_five_links_fail():
     assert r["validate"]["summary"].startswith("5 of 6 keys unique, 5 of 7 relationships")      # what it said before
 
 
-def test_what_followed_the_counts_is_kept():
-    s, ex = sap_demo.sqlite()
-    p = infer_plan(s)
-    v = evidence.validate(p, ex, 10)
-    said = server._one_count_summary(p, v, None)
-    assert "15 not counted" in said and said.endswith("Checked 10 of 51; raise max_items to check the rest.")
-
-
 def test_the_hosted_answer_on_several_lakehouses_says_the_one_count(monkeypatch):
     mlh = pytest.importorskip("fixtures.multi_lakehouse")
     e = mlh.EXPECTED["c"]

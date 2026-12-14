@@ -84,36 +84,6 @@ def test_layout_b_plans_each_source_lakehouse_and_suggests_the_product_lakehouse
 
 
 # ------------------------------------------------------------------------------------------------ (c) schemas in one
-def test_layout_c_one_plan_over_sap_and_crm_keys_tables_schema_dot_table(monkeypatch):
-    e = mlh.EXPECTED["c"]
-    ws = mlh.install(monkeypatch, "c")
-    p = json.loads(server.plan_backend(workspace=W, source="sales_product_lh", schema=e["schema"], detail="full"))
-    tables = set(p["keys"]) | {t for t in p.get("keyless") or []}
-    assert len(tables) == e["tables"] and all(t.split(".")[0] in e["schemas"] for t in tables)
-    assert all(x in tables for x in e["examples"])
-    assert p["keys"]["sap.KNA1"]["columns"] == ["MANDT", "KUNNR"]               # the SAP pack in sap ...
-    assert p["keys"]["crm.Account"]["columns"] == ["Id"]                        # ... and the Salesforce pack in crm
-    assert p["pack"]["by_schema"] == {"sap": "sap", "crm": "salesforce"}
-    assert p["summary"].startswith(f"{e['tables']} tables, {e['tables']} with keys")
-    assert "recognised by a pack per schema" in p["summary"]
-    assert len(ws.connections) == 1                                             # both schemas on one connection
-    whole = infer.plan(multi_schema.combine([ws.read_schema("sales_product_lh", n) for n in ("sap", "crm")]))
-    rels = {(r.source, r.target) for r in whole.relationships}                  # every link (the answer is cut for size)
-    assert ("sap.VBAK", "sap.KNA1") in rels and ("crm.Contact", "crm.Account") in rels
-    assert all(r.source.split(".")[0] == r.target.split(".")[0] for r in whole.relationships)   # none guessed across
-    assert "sap_KNA1" in whole.mermaid()                                        # the map's names stay valid
-
-
-def test_layout_c_the_join_check_counts_across_the_two_schemas_on_one_connection(monkeypatch):
-    e = mlh.EXPECTED["c"]
-    ws = mlh.install(monkeypatch, "c")
-    v = json.loads(server.validate_plan(workspace=W, source="sales_product_lh", schema=e["schema"],
-                                        confirmed=[e["link"]], detail="full"))
-    link = next(r for r in v["relationships"] if r["source"] == "crm.Account" and r["target"] == "sap.KNA1")
-    assert link["rows_with_value"] == e["link_values"] and link["orphans"] == e["link_values"] - e["link_found"]
-    assert len(ws.connections) == 1
-    q = next(x for x in ws.connections[0].queries if "SAP_Customer_No__c" in x and "orphans" in x)
-    assert "[crm].[Account]" in q and "[sap].[KNA1]" in q                      # one query, two schemas
 
 
 def test_layout_c_start_offers_both_schemas_as_one_plan_and_checks_it(monkeypatch):

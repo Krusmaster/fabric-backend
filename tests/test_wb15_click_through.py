@@ -133,29 +133,6 @@ def test_one_total_and_the_numbers_only_go_up(run):
     assert {s["of"] for s in run["steps"]} == {5}
 
 
-def test_the_header_matches_what_the_step_shows(run):
-    by = {s["key"]: s for s in run["steps"]}
-    for key in ("data", "check", "decide", "dry_run", "create"):
-        assert by[key]["short"] == sf.SHORT[key], key
-    assert by["data"]["chosen"] == "demo › demo_lh › dbo ✓" and by["data"]["choices"] == 0
-    assert "Change" in by["data"]["buttons"] and "Mascots: on" not in by["data"]["buttons"]
-    assert not any(s["map"] for s in run["steps"])                # the map is under Details, on tap
-    assert "17 tables, 24 links, 1 needs you." in run["checkText"]
-    assert "header amounts would count twice" in run["checkText"]
-    assert by["decide"]["decisions"] == 1 and by["check"]["decisions"] == 0
-    assert by["dry_run"]["dryButtons"] == ["Dry run everything"]
-    assert run["dryLines"] == ["✓ demo_lh_pipeline", "✓ demo_lh_model", "✓ demo_lh_agent"]
-    assert by["create"]["confirm"] and not by["dry_run"]["confirm"]
-    assert by["confirmed"]["creates"] and all(c.startswith("Create demo_lh_") for c in by["confirmed"]["creates"])
-    assert by["done"]["buttons"] == ["Open in Fabric", "Add a source", "Schedule it"]
-
-
-def test_sm2_two_or_three_buttons_plus_next_on_every_step(run):
-    for s in run["steps"]:
-        rest = [b for b in s["buttons"] if not b.startswith("Next") and b != "Details"]
-        assert len(rest) <= 3, (s["key"], s["buttons"])
-
-
 def test_the_mascot_is_visible_at_the_top_of_every_step(run):
     for s in run["steps"]:
         assert s["mascot"], (s["key"], run["scheme"])
@@ -165,23 +142,6 @@ def test_the_mascot_is_visible_at_the_top_of_every_step(run):
 def test_every_step_fits_on_one_phone_screen_the_dry_run_included(run):
     for s in run["steps"]:
         assert not s["scroll"], (s["key"], s["bottom"], run["scheme"])
-
-
-def test_rapid_alternating_decisions_end_in_the_last_tap_everywhere(run):
-    assert [t["label"] for t in run["tapStates"]] == ["Accept", "Change to Reject", "Change to Accept", "Change to Reject"]
-    assert all(t["offWhileRunning"] for t in run["tapStates"])
-    assert run["decisionShown"] == "rejected"                 # the card
-    assert "sap_vbap.MANDT+VBELN → sap_vbak: rejected" in run["dryDetails"]   # the next step
-    assert run["state"]["decisions"][-1] == {"item": VBAP, "review": "rejected", "reason": "decided on the start card"}
-
-
-def test_a_rejected_link_is_absent_from_the_dry_runs(run):
-    d = run["dryRuns"]
-    assert "runs silver_dbo, then gold_dbo, then demo_lh_pipeline_check" in d["Dry run: silver and gold"]
-    model = d["Dry run: semantic model"]
-    assert "23 relationships" in model and "24 relationships" not in model
-    for label, text in d.items():
-        assert "1 relationship left out by your decision" in text, label
 
 
 def test_no_button_puts_function_call_syntax_in_the_chat(run):
@@ -233,49 +193,6 @@ def test_the_latest_tap_wins_and_older_arguments_never_undo_it():
     assert s["decisions"][0]["review"] == "accepted" and s["confirmed"] == link
     assert flow_state.state("someone else", "demo", "demo_lh", "dbo") is None
     assert s["seq"] > 0
-
-
-def test_a_new_card_from_typed_text_continues_from_the_shared_state(monkeypatch):
-    fake.install(monkeypatch)
-    a = json.loads(server.start(**B, step="decide", plan={"decisions": [{"item": VBAP, "review": "rejected"}]}))
-    assert a["found"]["decisions"][0]["state"] == "rejected"
-    b = json.loads(server.start(**B, step="dry_run"))            # Claude's call: no plan in its arguments
-    assert b["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
-    assert b["step"]["n"] == 4 and b["seq"] > a["seq"]
-
-
-def test_decisions_flow_into_every_building_tool(monkeypatch):
-    fake.install(monkeypatch)
-    server.start(**B, step="decide", plan={"decisions": [{"item": VBAP, "review": "rejected"}]})
-    for tool in ("create_semantic_model", "create_data_agent", "create_pipeline", "semantic_model_draft"):
-        args = {**B, "name": f"x_{tool}"}
-        if tool.startswith("create_"):
-            args["dry_run"] = True
-        d = json.loads(getattr(server, tool)(**args))
-        assert not d.get("error"), (tool, d.get("error"))
-        assert d["your_decisions"]["left_out"] == ["sap_vbap.MANDT+VBELN → sap_vbak"], tool
-    model = json.loads(server.semantic_model_draft(**B))
-    assert model["your_decisions"]["note"] == "1 relationship left out by your decision."
-    flow_state.clear()
-    plain = json.loads(server.semantic_model_draft(**B))
-    assert "your_decisions" not in plain
-
-
-def test_an_accepted_link_is_passed_as_confirmed(monkeypatch):
-    fake.install(monkeypatch)
-    start = json.loads(server.start(**B, step="decide"))
-    accept = [x for x in start["actions"] if x.get("decision") == "accepted"][0]
-    server.start(**accept["arguments"])
-    seen = {}
-    real = server._plan
-
-    def spy(workspace, source, schema, keys, confirmed, ctx, *a, **k):
-        seen["confirmed"] = confirmed
-        return real(workspace, source, schema, keys, confirmed, ctx, *a, **k)
-    monkeypatch.setattr(server, "_plan", spy)
-    d = json.loads(server.create_data_agent(**B, name="demo_lh_agent", dry_run=True))
-    assert seen["confirmed"] and seen["confirmed"][0]["source"] == "sap_vbap"
-    assert "accepted by your decision" in d["your_decisions"]["note"]
 
 
 def test_one_numbering_for_the_coach_the_card_and_claudes_text():

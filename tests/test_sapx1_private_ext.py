@@ -181,3 +181,46 @@ def test_more_than_one_private_package_each_with_its_parts(fake, monkeypatch):
         assert plugins.attr("ddic", "RULE", {}) == "fake dictionary"          # listed by both: the first package's
         assert plugins.part("not_a_part") is None
         assert plugins.plugin_packs() == {"sap": FAKE / "fake_sap_pack" / "packs" / "sap"}   # no PACKS: adds no pack
+
+
+# ------------------------------------------------------------------ /check's in-browser engine
+
+def _zip_names() -> list[str]:
+    import io
+    import zipfile
+    from fabric_backend import browser_check
+    browser_check._ZIP = None
+    try:
+        return zipfile.ZipFile(io.BytesIO(browser_check.engine_zip())).namelist()
+    finally:
+        browser_check._ZIP = None
+
+
+def test_the_engine_zip_carries_a_private_package_only_when_it_opts_in(fake, monkeypatch):
+    assert not any(n.startswith("fake_sap_pack/") for n in _zip_names())          # BROWSER unset: server only
+    assert plugins.browser_files() == []
+    monkeypatch.setattr(fake, "BROWSER", True, raising=False)
+    names = _zip_names()
+    assert {"fake_sap_pack/__init__.py", "fake_sap_pack/ddic.py", "fake_sap_pack/packs/sap/alpha.json"} <= set(names)
+    assert not any(n.startswith("fake_sap_pack/") and n.endswith(".md") for n in names)
+
+
+def test_without_the_pack_the_engine_zip_is_fabric_backend_alone(without):
+    names = _zip_names()
+    assert names and all(n.startswith("fabric_backend/") for n in names)
+    assert not any(n.startswith("fabric_backend/packs/sap/") for n in names)
+
+
+@pytest.mark.parametrize("style", ["upper", "lower", "prefix"])
+def test_match_with_and_without_prefix(fake, style):
+    """The engine (sap_pack.match, public) finds a pack's tables as ALPHA_HEAD, alpha_head and sap_alpha_head, with
+    upper- or lower-case columns: shown on the fake pack's invented tables (evidence register E06)."""
+    name = {"upper": str.upper, "lower": str.lower, "prefix": lambda n: "sap_" + n.lower()}[style]
+    col = str.upper if style == "upper" else str.lower
+    tables = [Table(name("alpha_head"), [Column(col("ZCLI")), Column(col("ZDOC")), Column(col("ZNAME"))]),
+              Table(name("alpha_item"), [Column(col("ZCLI")), Column(col("ZDOC")), Column(col("ZPOS")), Column(col("ZQTY"))])]
+    m = sap_pack.match(Schema({t.name: t for t in tables}))
+    assert m is not None and sorted(m.tables.values()) == ["ALPHA_HEAD", "ALPHA_ITEM"]
+    item = next(t for t, n in m.tables.items() if n == "ALPHA_ITEM")
+    assert [c.upper() for c in m.keys[item]] == ["ZCLI", "ZDOC", "ZPOS"]
+    assert {(m.tables[r["source"]], m.tables[r["target"]]) for r in m.relationships} == {("ALPHA_ITEM", "ALPHA_HEAD")}

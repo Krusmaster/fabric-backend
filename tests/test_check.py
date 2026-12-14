@@ -59,35 +59,6 @@ def test_every_finding_says_how_much_of_the_rows_it_checked():
     assert all(f["checked"] == "Not counted: a list of columns has no rows, so this rests on the names alone." for f in cols["findings"] + cols["suggestions"])
 
 
-def test_the_result_carries_domain_drafts_proposal_and_contracts():
-    """n63: /check's engine runs domains.draft on the same plan; the page draws it and offers each contract."""
-    from fabric_backend import domains
-    from fabric_backend.infer import plan
-    r = bc.analyze("sample")
-    d = r["domains"]
-    assert [(x["name"], x["tables"]) for x in d["domains"]] == [("customers", ["addresses", "customers", "order_items", "orders"]),
-                                                                 ("products", ["categories", "products"])]
-    src, _ = bc._source("sample", None, "")
-    pair = lambda xs: [(i["source"], i["target"]) for i in xs]     # the weights differ: here validate_plan's counts are given
-    assert pair(d["interfaces"]) == pair(domains.propose_plan(plan(src.schema))["interfaces"]) == [("order_items", "products")]
-    c = d["domains"][0]
-    assert c["keys"]["order_items"] == ["order_id", "line_no"] and all(x["source"] in c["tables"] and x["target"] in c["tables"] for x in c["relationships"])
-    assert {"what": "key of customers", "verdict": "unique in all 10 rows"} in c["checks"]
-    assert d["contracts"]["customers"].startswith("# ODCS v3.2.0") and "kind: DataContract" in d["contracts"]["customers"]
-    sap = bc.analyze("sap")["domains"]
-    assert [x["name"] for x in sap["domains"]] == ["order-to-cash", "customer master"] and "public SAP" in sap["domains"][0]["name_reason"]
-
-
-@pytest.mark.parametrize("kind", ["sample", "sap", "crm", "billing", "mill", "sap_sd", "sap_mm"])
-def test_the_examples_report_each_engine_step_with_its_time(kind):
-    events = []
-    r = bc.analyze(kind, emit=events.append)
-    assert [e["step"] for e in events] == ["read", "keys", "relationships", "validate", "suggest", "domains", "findings"]
-    assert all(isinstance(e["ms"], int) and e["detail"] for e in events)
-    assert events[1]["tables"] == r["tables"] and events[2]["relationships"] == r["relationships"]
-    assert events[-1]["result"] == r and r["verdict"]["headline"]["title"] == "Enough to start"
-
-
 def test_the_salesforce_erp_link_is_found_only_in_the_rows():
     r = bc.analyze("crm")
     assert not any(x["source"] == "Account" and x["target"] == "customers" for x in r["relationships"])   # no name rule links them
@@ -95,12 +66,6 @@ def test_the_salesforce_erp_link_is_found_only_in_the_rows():
     titles = [f["title"] for f in r["findings"]]
     assert "Contact.AccountId → Account: 1 orphan(s)" in titles and "sales_orders.customer_no → customers: 1 orphan(s)" in titles
     assert any(f["check"] == "amount_level" for f in r["findings"])
-
-
-def test_the_sap_example_uses_the_pack_and_the_synthetic_demo():
-    r = bc.analyze("sap")
-    assert {x["rule"] for x in r["relationships"]} == {"SAP pack"} and len(r["tables"]) == 17
-    assert any(f["check"] == "relationship" and "orphan" in f["title"] for f in r["findings"])
 
 
 def test_the_subscription_billing_example_is_read_through_the_younium_salesforce_pack():
@@ -188,133 +153,6 @@ sys.path.insert(0, str(ROOT / "tests"))
 from test_browser import CHROMIUM, _playwright_available, site  # noqa: E402,F401  the same local server fixture
 
 
-@pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
-def test_in_a_browser_no_request_carries_the_files(site):
-    out = subprocess.run(["node", str(ROOT / "tests/check_browser.js"), site] + ([CHROMIUM] if CHROMIUM else []),
-                         capture_output=True, text=True, timeout=400)
-    assert out.returncode == 0, out.stderr[-2000:]
-    r = json.loads(out.stdout.strip().splitlines()[-1])
-    assert not r["leaks"] and not r["foreign"] and not r["errors"], r
-    assert all(x.startswith("GET ") for x in r["requests"]), r["requests"]
-    assert r["page_fetch"] == "blocked"
-    assert "orphan" in r["files_text"] and "Enough to start" in r["sample_text"] and "amount_level" in r["sample_text"]
-    assert r["steps"][:2] == ["Python runtime", "The engine"] and "validate_plan: counted in the rows" in r["steps"]
-    assert r["steps_while_running"] == 0, "with reduced motion the steps appear only when the run is done"
-    assert r["crm_suggested_edges"] == 1 and r["sap_text"].count("SAP pack") > 0
-    assert min(r["contrast"]) >= 4.5, r["contrast"]
-    assert r["focused"] == "check-sample" and not r["overflow_375"] and not r["overflow_1280"]
-    # n53: Ask Onto on the shop example: the questions come from what the engine found, the answers from its result
-    assert r["ask_questions"] == ["Why does this total come out twice?", "What should I check first?", "Why is there no key on audit_log?",
-                                  "These 4 tables hang together as customers. Package them as a data product?",
-                                  "How do I get this into Power BI?", "Can I ask my own questions?"], r["ask_questions"]
-    total = r["ask"]["total"]["text"]
-    assert "Summed over the joined lines (order_lines)" in total and "Summed once per header (orders)" in total
-    assert "2,000" in total and "1,000" in total and "amount_level" in total
-    assert "rule K3" in r["ask"]["key"]["text"] and r["ask"]["key"]["lit"] == 1
-    # n75: the coverage line under the state and a `checked` line on every finding card, from the result
-    assert r["coverage"]["line"] == "Counted in the rows: all 6 keys and all 6 relationships of the plan, each over the whole table."
-    assert r["coverage"]["onFirstScreen"] and r["coverage"]["cards"] >= 4 and all(c.startswith(("Checked on all ", "Counted on all rows of ")) for c in r["coverage"]["checked"]), r["coverage"]
-    assert r["files_coverage"].startswith("Counted in the rows: all 2 keys and all 1 relationship of the plan") and "Checked on all 2 rows of orders: 2 with a value." in r["files_text"]
-    assert "Yes, in Claude." in r["ask"]["own"]["text"] and "Connect" in r["ask"]["own"]["text"]
-    assert all(a["expanded"] == "true" for a in r["ask"].values())
-    assert r["ask_powerbi_focus"] == "check-model-h"
-    assert not r["ask_requests"], r["ask_requests"]                   # answered from the result: no request at all
-    assert r["ask_plain"] == {"figure": "none", "list": "block", "n": 6}
-    # n63: the domains on the map, labelled (never colour alone) and tinted in both themes, and the data-product answer
-    d = r["domains"]
-    assert d["tinted"] == 6 and sorted(set(d["tags"])) == ["customers", "products"] and d["ifaces"] == 1, d
-    assert "Proposed domains" in d["list"] and "order_items.product_id → products" in d["list"], d["list"]
-    assert all(len(v) == 2 for v in r["domain_fill"].values()) and r["domain_fill"]["light"] != r["domain_fill"]["dark"], r["domain_fill"]
-    prod = r["ask"]["product"]["text"]
-    assert "A data product is a set of tables" in prod and "validate_plan counted" in prod and "unique in all" in prod and "[object" not in prod, prod
-    assert ["Connect to my Fabric", "/start", None] in r["ask"]["product"]["html_links"]
-    assert r["contract"]["name"] == "customers.odcs.yaml" and "apiVersion: v3.2.0" in r["contract"]["text"] and "kind: DataContract" in r["contract"]["text"]
-    assert not r["ask_overflow_375"] and not r["ask_overflow_1280"]
-    # n68: the domain buttons on Salesforce + ERP (two domains, no interface between them: the list once ended in "nullnullnull")
-    cd = r["crm_domains"]
-    assert "null" not in cd["before"]["list"] and cd["before"]["pressed"] == ["false", "false"] and cd["before"]["focus"] is False
-    assert cd["before"]["question"] == "These 3 tables hang together as Account. Package them as a data product?"
-    assert cd["one"]["pressed"] == ["false", "true"] and cd["one"]["focus"] is True and cd["one"]["on"] == 3 and cd["one"]["onEdges"] == 2
-    assert cd["one"]["opacities"] == ["0.22", "1"] and cd["one"]["transition"] == "0s", cd["one"]            # dimmed, still, under reduced motion
-    assert cd["one"]["question"] == "Package sales_orders as a data product?" and cd["one_links"] == ["sales_orders.odcs.yaml"]
-    assert cd["two"]["pressed"] == ["true", "true"] and cd["two"]["on"] == 6 and cd["two"]["opacities"] == ["1"]
-    assert cd["all"]["pressed"] == ["false", "false"] and cd["all"]["focus"] is False and cd["all"]["on"] == 0 and "null" not in cd["all"]["list"]
-    # n55: the guided demo on /check, started from the address, four steps by keyboard, each marking the map
-    assert [g["title"] for g in r["guide"]] == ["How the tables connect", "Here the total doubles", "A suggestion to decide on", "On to Power BI or an app"]
-    assert [g["lit"] for g in r["guide"][:3]] == [1, 1, 1] and "2,000" in r["guide"][1]["text"] and "ship_to_id" in r["guide"][2]["text"]
-    assert r["guide_next_disabled"] is True and not r["guide_overflow_375"] and "Accepted on this page" in r["guide_decided"]
-    assert r["guide_plain"]["figure"] == "none" and r["guide_plain"]["text"] > 100
-    assert r["plain_idle"] == {"check": None, "guide": True}
-    for k, label in (("sample", "A total that doubles"), ("sap", "SAP sales tables"), ("crm", "Salesforce + ERP")):
-        g = r["industries"][k]
-        assert g["url"] == "/check?example=" + k and "Done: the example “" + label + "”" in g["status"] and g["guide"] is True, (k, g)
-    # n73: the finding first: the state line, the most important finding and the folded list under the status line and
-    # before the map; the engine's steps folded under the map. Four findings since n71: the keyless audit_log, the
-    # suggestion, the synthetic total that doubles, and products.list_price over order_items
-    assert r["folded"] == {"open": False, "summary": "Show all 4 findings", "line": "Enough to start · 4 things to check", "order": True, "findingsInside": True}
-    fs = r["first_screen"]
-    assert (fs["width"], fs["height"]) == (1280, 720) and 0 <= fs["verdictTop"] and fs["topFindingBottom"] <= fs["height"], fs   # seen without scrolling at 1280 px
-    assert fs["mostImportant"].startswith("Most important: ") and fs["mapTop"] > fs["verdictBottom"], fs
-    e = r["engine"]
-    assert e["open"] is False and e["summary"] == "How the engine got here" and e["stepsInside"] and e["steps"] >= 7 and e["opened"] is True, e
-    assert r["top_marks"] == {"lit": 1, "pressed": "true"}
-    # n79: the evidence report as a download that says what it holds, with the status Draft
-    ev = r["evidence"]
-    assert ev and not ev["hidden"] and ev["download"] == "shop_evidence_report.md", ev
-    assert ev["text"] == "Download evidence report", ev                              # n95: short, no file name, no tag
-    # n80: beside it, the ontology as RDF/XML for Ontology Playground: what it holds, Draft, and how it is opened there
-    rd = r["rdfxml"]
-    assert rd and rd["download"] == "shop_ontology.rdf" and rd["head"].startswith('<?xml version="1.0" encoding="UTF-8"?>\n<rdf:RDF'), rd
-    assert rd["text"] == "Download ontology", rd
-    # n95: the description under each button, as plain text, and the status said once above the list
-    items = {d["text"]: d for d in r["dl_items"]}
-    for d in r["dl_items"]:
-        assert d["children"] == 0 and d["desc"] and d["desc"] not in d["text"], d       # no description, tag or file name inside a button
-        assert not re.search(r"\.(md|rdf|zip|yaml)\b|Draft|Experimental|Tested end to end", d["text"]), d
-    assert items["Download evidence report"]["desc"].startswith("For a hand-over (Markdown): source, time, engine version") and "no row values" in items["Download evidence report"]["desc"]
-    assert items["Download ontology"]["desc"] == ("For Microsoft's Ontology Playground (RDF/XML): 7 entity types with their columns and 6 relationships, "
-                                                  "the rule in each description; no row values. Open it there with Import / Export.")
-    assert items["Download evidence report"]["status"] == ["These files are drafts for you to review."] == items["Download ontology"]["status"]
-    assert "Gustav tried" not in r["sample_text"] and "Gustav tried" not in (ROOT / "fabric_backend/static/check.js").read_text()
-    # n78: four example buttons at 375 and 1280 px, none outside the viewport, and Subscription billing runs to the end
-    for w in ("375", "1280"):
-        bl = r["billing"][w]
-        assert bl["ids"] == ["check-sample", "check-sap", "check-crm", "check-billing", "check-mill", "check-sap_sd", "check-sap_mm"] and bl["inside"] and not bl["overflow"], (w, bl)
-        assert "Subscription billing" in bl["label"] and "Younium + Salesforce" in bl["label"] and "Synthetic" not in bl["label"]
-        assert "Done: the example “Subscription billing”" in bl["status"] and not bl["overflowAfter"], (w, bl["status"])
-        assert "Younium + Salesforce pack" in bl["text"] and "SAP pack" not in bl["text"] and "external_crm_id" in bl["text"] and bl["ms"] > 0, w   # n79
-    # n192: the manufacturing sample has a row of its own, loads and runs to the end with the planted problems
-    for w in ("375", "1280"):
-        m = r["mill"][w]
-        assert "Manufacturing sample" in m["label"] and "Synthetic" not in m["label"] and m["inside"] and not m["overflow"], (w, m)
-        # n202: a row of its own on a phone; on a wide screen it shares the row with the two SAP-shaped samples
-        assert (m["full"] and not m["withSap"]) if w == "375" else (m["half"] and m["withSap"]), (w, m)
-    assert "Done: the example “Manufacturing sample”" in r["mill"]["status"] and r["mill"]["ms"] > 0, r["mill"]["status"]
-    assert "stg_supplier_prices" in r["mill"]["text"] and "machine_events" in r["mill"]["text"] and "orphan" in r["mill"]["text"]
-    # n202: the SAP-shaped sample beside the shop and the mill, inside the viewport, and it loads and runs
-    for w in ("375", "1280"):
-        sp = r["sap_sd"][w]
-        assert "SAP-shaped sample" in sp["label"] and "synthetic" not in sp["label"].lower() and "not from an SAP system" not in sp["label"] and sp["inside"] and not sp["overflow"], (w, sp)
-    assert "Done: the example “SAP-shaped sample: order to invoice”" in r["sap_sd"]["status"] and r["sap_sd"]["ms"] > 0, r["sap_sd"]["status"]
-    assert "VBAK.NETWR" in r["sap_sd"]["text"] and "ZSD_ORDER_EXT" in r["sap_sd"]["text"] and "SAP pack" in r["sap_sd"]["text"]
-    assert len(r["finding_marks"]) == 1 and "audit_log" in r["finding_marks"][0]
-    # n73: one order through "A total that doubles": order_id 1, 1 000 on the order, 2 000 over its two lines, in the
-    # finding, in Onto's answer, in the Power BI preview and in the contract; every download button says what the file
-    # holds and its status word
-    so = r["same_order"]
-    for text in (so["finding"], total, so["preview"]):
-        assert "order_id 1" in text and "counts it twice" in text, text
-    assert "2,000" in so["preview"] and "1,000" in so["preview"] and "orders.order_amount" in so["preview"] and "not in this model" in so["preview"], so["preview"]
-    assert "1 000" in so["finding"] and "2 000" in so["finding"]
-    c = r["contract"]["text"]
-    assert "amountLevel.orders.order_amount" in c and "order_id 1 is 1 000 on its orders row" in c and "counts it twice (2 000)" in c, c[-900:]
-    assert so["labels"] == ["Download Power BI project"], so["labels"]
-    assert items["Download Power BI project"]["desc"] == "The model (.pbip) with the plan's keys and relationships as checked in the rows, and an empty report page."
-    assert r["ask"]["product"]["dl"] == [[0, "ODCS 3.2 YAML: schema, keys, relationships and the checks that passed, with the total that doubles.",
-                                          ["This file is a draft for you to review."]]], r["ask"]["product"]["dl"]
-    assert ["Download data contract", "#", "customers.odcs.yaml"] in r["ask"]["product"]["html_links"], r["ask"]["product"]["html_links"]
-
-
 def test_the_privacy_sentence_matches_what_the_page_sends(client):
     """n40: check.js sends two events, so the page must not claim it sends nothing, and must say what it does send."""
     js = (ROOT / "fabric_backend/static/check.js").read_text()
@@ -332,25 +170,6 @@ def test_the_privacy_sentence_matches_what_the_page_sends(client):
 
 # ------------------------------------------------------------------ n49: go further from the graph ----------------
 from fabric_backend import browser_build as bb, tool_status as ts  # noqa: E402
-
-
-@pytest.mark.parametrize("kind", ["sample", "sap", "crm"])
-def test_build_gives_a_power_bi_project_and_an_app_starter_from_the_same_plan(kind):
-    r = bb.build(kind)
-    model = zipfile.ZipFile(io.BytesIO(__import__("base64").b64decode(r["downloads"][f"{r['name']}_model.zip"])))
-    names = model.namelist()
-    pbip = json.loads(model.read(f"{r['name']}_model.pbip"))
-    assert pbip["artifacts"] == [{"report": {"path": f"{r['name']}_model.Report"}}]
-    pbir = json.loads(model.read(f"{r['name']}_model.Report/definition.pbir"))
-    assert pbir["datasetReference"]["byPath"]["path"] == f"../{r['name']}_model.SemanticModel"
-    assert f"{r['name']}_model.SemanticModel/definition/model.tmdl" in names and f"{r['name']}_model.SemanticModel/definition.pbism" in names
-    readme = model.read("README.md").decode()
-    assert "Status: a draft for you to review" in readme and "last tried live" not in readme and "docs/" not in readme   # n234
-    assert "Opened in Power BI Desktop on 30 October 2026" in readme
-    app = zipfile.ZipFile(io.BytesIO(__import__("base64").b64decode(r["downloads"][f"{r['name']}_app.zip"])))
-    assert "app/rayfin/connectors/data/schema.ts" in app.namelist() and "app/lovable-prompt.md" in app.namelist()
-    assert r["status"] == {"model": "Draft", "app_starter": "Draft"}          # n234: one plain word, no test record
-    assert r["report"]["has_data"] and r["report"]["measures"] and r["app"]["kpis"]
 
 
 def test_the_report_puts_the_right_total_beside_the_wrong_one_counted_in_the_rows():
@@ -534,3 +353,163 @@ def test_in_a_browser_the_download_buttons_keep_their_text_inside(site):
         assert not run["pageOverflow"], k
         for i in run["items"]:
             assert not i["outside"] and not i["overflow"] and not i["offPage"], (k, i)
+
+
+@pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
+def test_in_a_browser_no_request_carries_the_files(site):
+    out = subprocess.run(["node", str(ROOT / "tests/check_browser.js"), site] + ([CHROMIUM] if CHROMIUM else []),
+                         capture_output=True, text=True, timeout=400)
+    assert out.returncode == 0, out.stderr[-2000:]
+    r = json.loads(out.stdout.strip().splitlines()[-1])
+    assert not r["leaks"] and not r["foreign"] and not r["errors"], r
+    assert all(x.startswith("GET ") for x in r["requests"]), r["requests"]
+    assert r["page_fetch"] == "blocked"
+    assert "orphan" in r["files_text"] and "Enough to start" in r["sample_text"] and "amount_level" in r["sample_text"]
+    assert r["steps"][:2] == ["Python runtime", "The engine"] and "validate_plan: counted in the rows" in r["steps"]
+    assert r["steps_while_running"] == 0, "with reduced motion the steps appear only when the run is done"
+    # SAPX1: /check's engine runs without the SAP pack (private_ext.BROWSER is False for the SAP pack): no SAP pack rule
+    assert r["crm_suggested_edges"] == 1 and "SAP pack" not in r["sap_text"]
+    assert min(r["contrast"]) >= 4.5, r["contrast"]
+    assert r["focused"] == "check-sample" and not r["overflow_375"] and not r["overflow_1280"]
+    # n53: Ask Onto on the shop example: the questions come from what the engine found, the answers from its result
+    assert r["ask_questions"] == ["Why does this total come out twice?", "What should I check first?", "Why is there no key on audit_log?",
+                                  "These 4 tables hang together as customers. Package them as a data product?",
+                                  "How do I get this into Power BI?", "Can I ask my own questions?"], r["ask_questions"]
+    total = r["ask"]["total"]["text"]
+    assert "Summed over the joined lines (order_lines)" in total and "Summed once per header (orders)" in total
+    assert "2,000" in total and "1,000" in total and "amount_level" in total
+    assert "rule K3" in r["ask"]["key"]["text"] and r["ask"]["key"]["lit"] == 1
+    # n75: the coverage line under the state and a `checked` line on every finding card, from the result
+    assert r["coverage"]["line"] == "Counted in the rows: all 6 keys and all 6 relationships of the plan, each over the whole table."
+    assert r["coverage"]["onFirstScreen"] and r["coverage"]["cards"] >= 4 and all(c.startswith(("Checked on all ", "Counted on all rows of ")) for c in r["coverage"]["checked"]), r["coverage"]
+    assert r["files_coverage"].startswith("Counted in the rows: all 2 keys and all 1 relationship of the plan") and "Checked on all 2 rows of orders: 2 with a value." in r["files_text"]
+    assert "Yes, in Claude." in r["ask"]["own"]["text"] and "Connect" in r["ask"]["own"]["text"]
+    assert all(a["expanded"] == "true" for a in r["ask"].values())
+    assert r["ask_powerbi_focus"] == "check-model-h"
+    assert not r["ask_requests"], r["ask_requests"]                   # answered from the result: no request at all
+    assert r["ask_plain"] == {"figure": "none", "list": "block", "n": 6}
+    # n63: the domains on the map, labelled (never colour alone) and tinted in both themes, and the data-product answer
+    d = r["domains"]
+    assert d["tinted"] == 6 and sorted(set(d["tags"])) == ["customers", "products"] and d["ifaces"] == 1, d
+    assert "Proposed domains" in d["list"] and "order_items.product_id → products" in d["list"], d["list"]
+    assert all(len(v) == 2 for v in r["domain_fill"].values()) and r["domain_fill"]["light"] != r["domain_fill"]["dark"], r["domain_fill"]
+    prod = r["ask"]["product"]["text"]
+    assert "A data product is a set of tables" in prod and "validate_plan counted" in prod and "unique in all" in prod and "[object" not in prod, prod
+    assert ["Connect to my Fabric", "/start", None] in r["ask"]["product"]["html_links"]
+    assert r["contract"]["name"] == "customers.odcs.yaml" and "apiVersion: v3.2.0" in r["contract"]["text"] and "kind: DataContract" in r["contract"]["text"]
+    assert not r["ask_overflow_375"] and not r["ask_overflow_1280"]
+    # n68: the domain buttons on Salesforce + ERP (two domains, no interface between them: the list once ended in "nullnullnull")
+    cd = r["crm_domains"]
+    assert "null" not in cd["before"]["list"] and cd["before"]["pressed"] == ["false", "false"] and cd["before"]["focus"] is False
+    assert cd["before"]["question"] == "These 3 tables hang together as Account. Package them as a data product?"
+    assert cd["one"]["pressed"] == ["false", "true"] and cd["one"]["focus"] is True and cd["one"]["on"] == 3 and cd["one"]["onEdges"] == 2
+    assert cd["one"]["opacities"] == ["0.22", "1"] and cd["one"]["transition"] == "0s", cd["one"]            # dimmed, still, under reduced motion
+    assert cd["one"]["question"] == "Package sales_orders as a data product?" and cd["one_links"] == ["sales_orders.odcs.yaml"]
+    assert cd["two"]["pressed"] == ["true", "true"] and cd["two"]["on"] == 6 and cd["two"]["opacities"] == ["1"]
+    assert cd["all"]["pressed"] == ["false", "false"] and cd["all"]["focus"] is False and cd["all"]["on"] == 0 and "null" not in cd["all"]["list"]
+    # n55: the guided demo on /check, started from the address, four steps by keyboard, each marking the map
+    assert [g["title"] for g in r["guide"]] == ["How the tables connect", "Here the total doubles", "A suggestion to decide on", "On to Power BI or an app"]
+    assert [g["lit"] for g in r["guide"][:3]] == [1, 1, 1] and "2,000" in r["guide"][1]["text"] and "ship_to_id" in r["guide"][2]["text"]
+    assert r["guide_next_disabled"] is True and not r["guide_overflow_375"] and "Accepted on this page" in r["guide_decided"]
+    assert r["guide_plain"]["figure"] == "none" and r["guide_plain"]["text"] > 100
+    assert r["plain_idle"] == {"check": None, "guide": True}
+    for k, label in (("sample", "A total that doubles"), ("sap", "SAP sales tables"), ("crm", "Salesforce + ERP")):
+        g = r["industries"][k]
+        assert g["url"] == "/check?example=" + k and "Done: the example “" + label + "”" in g["status"] and g["guide"] is True, (k, g)
+    # n73: the finding first: the state line, the most important finding and the folded list under the status line and
+    # before the map; the engine's steps folded under the map. Four findings since n71: the keyless audit_log, the
+    # suggestion, the synthetic total that doubles, and products.list_price over order_items
+    assert r["folded"] == {"open": False, "summary": "Show all 4 findings", "line": "Enough to start · 4 things to check", "order": True, "findingsInside": True}
+    fs = r["first_screen"]
+    assert (fs["width"], fs["height"]) == (1280, 720) and 0 <= fs["verdictTop"] and fs["topFindingBottom"] <= fs["height"], fs   # seen without scrolling at 1280 px
+    assert fs["mostImportant"].startswith("Most important: ") and fs["mapTop"] > fs["verdictBottom"], fs
+    e = r["engine"]
+    assert e["open"] is False and e["summary"] == "How the engine got here" and e["stepsInside"] and e["steps"] >= 7 and e["opened"] is True, e
+    assert r["top_marks"] == {"lit": 1, "pressed": "true"}
+    # n79: the evidence report as a download that says what it holds, with the status Draft
+    ev = r["evidence"]
+    assert ev and not ev["hidden"] and ev["download"] == "shop_evidence_report.md", ev
+    assert ev["text"] == "Download evidence report", ev                              # n95: short, no file name, no tag
+    # n80: beside it, the ontology as RDF/XML for Ontology Playground: what it holds, Draft, and how it is opened there
+    rd = r["rdfxml"]
+    assert rd and rd["download"] == "shop_ontology.rdf" and rd["head"].startswith('<?xml version="1.0" encoding="UTF-8"?>\n<rdf:RDF'), rd
+    assert rd["text"] == "Download ontology", rd
+    # n95: the description under each button, as plain text, and the status said once above the list
+    items = {d["text"]: d for d in r["dl_items"]}
+    for d in r["dl_items"]:
+        assert d["children"] == 0 and d["desc"] and d["desc"] not in d["text"], d       # no description, tag or file name inside a button
+        assert not re.search(r"\.(md|rdf|zip|yaml)\b|Draft|Experimental|Tested end to end", d["text"]), d
+    assert items["Download evidence report"]["desc"].startswith("For a hand-over (Markdown): source, time, engine version") and "no row values" in items["Download evidence report"]["desc"]
+    assert items["Download ontology"]["desc"] == ("For Microsoft's Ontology Playground (RDF/XML): 7 entity types with their columns and 6 relationships, "
+                                                  "the rule in each description; no row values. Open it there with Import / Export.")
+    assert items["Download evidence report"]["status"] == ["These files are drafts for you to review."] == items["Download ontology"]["status"]
+    assert "Gustav tried" not in r["sample_text"] and "Gustav tried" not in (ROOT / "fabric_backend/static/check.js").read_text()
+    # n78: four example buttons at 375 and 1280 px, none outside the viewport, and Subscription billing runs to the end
+    for w in ("375", "1280"):
+        bl = r["billing"][w]
+        assert bl["ids"] == ["check-sample", "check-sap", "check-crm", "check-billing", "check-mill", "check-sap_sd", "check-sap_mm"] and bl["inside"] and not bl["overflow"], (w, bl)
+        assert "Subscription billing" in bl["label"] and "Younium + Salesforce" in bl["label"] and "Synthetic" not in bl["label"]
+        assert "Done: the example “Subscription billing”" in bl["status"] and not bl["overflowAfter"], (w, bl["status"])
+        assert "Younium + Salesforce pack" in bl["text"] and "SAP pack" not in bl["text"] and "external_crm_id" in bl["text"] and bl["ms"] > 0, w   # n79
+    # n192: the manufacturing sample has a row of its own, loads and runs to the end with the planted problems
+    for w in ("375", "1280"):
+        m = r["mill"][w]
+        assert "Manufacturing sample" in m["label"] and "Synthetic" not in m["label"] and m["inside"] and not m["overflow"], (w, m)
+        # n202: a row of its own on a phone; on a wide screen it shares the row with the two SAP-shaped samples
+        assert (m["full"] and not m["withSap"]) if w == "375" else (m["half"] and m["withSap"]), (w, m)
+    assert "Done: the example “Manufacturing sample”" in r["mill"]["status"] and r["mill"]["ms"] > 0, r["mill"]["status"]
+    assert "stg_supplier_prices" in r["mill"]["text"] and "machine_events" in r["mill"]["text"] and "orphan" in r["mill"]["text"]
+    # n202: the SAP-shaped sample beside the shop and the mill, inside the viewport, and it loads and runs
+    for w in ("375", "1280"):
+        sp = r["sap_sd"][w]
+        assert "SAP-shaped sample" in sp["label"] and "synthetic" not in sp["label"].lower() and "not from an SAP system" not in sp["label"] and sp["inside"] and not sp["overflow"], (w, sp)
+    assert "Done: the example “SAP-shaped sample: order to invoice”" in r["sap_sd"]["status"] and r["sap_sd"]["ms"] > 0, r["sap_sd"]["status"]
+    # SAPX1: without the SAP pack in /check's engine the SAP-shaped sample gets the generic rules alone (K0-K5, R0-R5)
+    assert "VBAK" in r["sap_sd"]["text"] and "rule K3" in r["sap_sd"]["text"] and "SAP pack" not in r["sap_sd"]["text"]
+    assert len(r["finding_marks"]) == 1 and "audit_log" in r["finding_marks"][0]
+    # n73: one order through "A total that doubles": order_id 1, 1 000 on the order, 2 000 over its two lines, in the
+    # finding, in Onto's answer, in the Power BI preview and in the contract; every download button says what the file
+    # holds and its status word
+    so = r["same_order"]
+    for text in (so["finding"], total, so["preview"]):
+        assert "order_id 1" in text and "counts it twice" in text, text
+    assert "2,000" in so["preview"] and "1,000" in so["preview"] and "orders.order_amount" in so["preview"] and "not in this model" in so["preview"], so["preview"]
+    assert "1 000" in so["finding"] and "2 000" in so["finding"]
+    c = r["contract"]["text"]
+    assert "amountLevel.orders.order_amount" in c and "order_id 1 is 1 000 on its orders row" in c and "counts it twice (2 000)" in c, c[-900:]
+    assert so["labels"] == ["Download Power BI project"], so["labels"]
+    assert items["Download Power BI project"]["desc"] == "The model (.pbip) with the plan's keys and relationships as checked in the rows, and an empty report page."
+    assert r["ask"]["product"]["dl"] == [[0, "ODCS 3.2 YAML: schema, keys, relationships and the checks that passed, with the total that doubles.",
+                                          ["This file is a draft for you to review."]]], r["ask"]["product"]["dl"]
+    assert ["Download data contract", "#", "customers.odcs.yaml"] in r["ask"]["product"]["html_links"], r["ask"]["product"]["html_links"]
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("kind", [v for v in (["sample", "sap", "crm"]) if not (v == 'sap')])
+def test_build_gives_a_power_bi_project_and_an_app_starter_from_the_same_plan(kind):
+    r = bb.build(kind)
+    model = zipfile.ZipFile(io.BytesIO(__import__("base64").b64decode(r["downloads"][f"{r['name']}_model.zip"])))
+    names = model.namelist()
+    pbip = json.loads(model.read(f"{r['name']}_model.pbip"))
+    assert pbip["artifacts"] == [{"report": {"path": f"{r['name']}_model.Report"}}]
+    pbir = json.loads(model.read(f"{r['name']}_model.Report/definition.pbir"))
+    assert pbir["datasetReference"]["byPath"]["path"] == f"../{r['name']}_model.SemanticModel"
+    assert f"{r['name']}_model.SemanticModel/definition/model.tmdl" in names and f"{r['name']}_model.SemanticModel/definition.pbism" in names
+    readme = model.read("README.md").decode()
+    assert "Status: a draft for you to review" in readme and "last tried live" not in readme and "docs/" not in readme   # n234
+    assert "Opened in Power BI Desktop on 30 October 2026" in readme
+    app = zipfile.ZipFile(io.BytesIO(__import__("base64").b64decode(r["downloads"][f"{r['name']}_app.zip"])))
+    assert "app/rayfin/connectors/data/schema.ts" in app.namelist() and "app/lovable-prompt.md" in app.namelist()
+    assert r["status"] == {"model": "Draft", "app_starter": "Draft"}          # n234: one plain word, no test record
+    assert r["report"]["has_data"] and r["report"]["measures"] and r["app"]["kpis"]
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("kind", [v for v in (["sample", "sap", "crm", "billing", "mill", "sap_sd", "sap_mm"]) if not (v in ('sap', 'sap_sd', 'sap_mm'))])
+def test_the_examples_report_each_engine_step_with_its_time(kind):
+    events = []
+    r = bc.analyze(kind, emit=events.append)
+    assert [e["step"] for e in events] == ["read", "keys", "relationships", "validate", "suggest", "domains", "findings"]
+    assert all(isinstance(e["ms"], int) and e["detail"] for e in events)
+    assert events[1]["tables"] == r["tables"] and events[2]["relationships"] == r["relationships"]
+    assert events[-1]["result"] == r and r["verdict"]["headline"]["title"] == "Enough to start"

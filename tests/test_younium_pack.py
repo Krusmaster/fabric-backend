@@ -34,19 +34,6 @@ def _pack(name: str) -> str:
 
 # ---------------------------------------------------------------- the pack's files
 
-def test_two_modules_and_a_consistent_merge():
-    assert [f.name for f in PACK_FILES] == ["salesforce.include", "younium.json"]       # PK1: Salesforce read from packs/salesforce
-    p = sap_pack.load("younium_salesforce")
-    assert [m["file"] for m in p["modules"]] == ["packs/salesforce/salesforce.json", "packs/younium_salesforce/younium.json"]
-    assert sap_pack.problems(p) == []
-    assert set(p["tables"]) == {"ACCOUNTS", "PRODUCTS", "CHARGE_PLANS", "CHARGES", "SUBSCRIPTIONS", "SUBSCRIPTION_VERSIONS", "SUBSCRIPTION_CHARGES",
-                                "SALES_ORDERS", "INVOICES", "INVOICE_LINES", "PAYMENTS",
-                                "ACCOUNT", "CONTACT", "OPPORTUNITY", "OPPORTUNITYLINEITEM", "PRODUCT2", "PRICEBOOKENTRY", "ORDER", "ORDERITEM", "CONTRACT"}
-    assert {"salesforce", "sap", "younium_salesforce"} <= set(sap_pack.available())     # PK2 adds dynamics365 beside them
-    sf = sap_pack.load("salesforce")                                      # PK1: one truth: the included tables are the pack's own
-    assert all(p["tables"][n] == {**sf["tables"][n]} for n in sf["tables"] if n in p["tables"])
-    assert p["rule"] == "Younium + Salesforce pack"
-
 
 def test_the_relationships_the_round_asked_for_are_there():
     p = sap_pack.load("younium_salesforce")
@@ -121,13 +108,6 @@ def test_camel_case_columns_match_the_snake_case_pack():
     assert got == {("accounts", ("externalCrmId",), "Account", ("Id",), "salesforce_account"),
                    ("subscriptions", ("accountId",), "accounts", ("id",), "account"),
                    ("subscriptions", ("invoiceAccountId",), "accounts", ("id",), "invoice_account")}
-
-
-def test_the_sap_pack_still_matches_the_same_way():
-    from tests import sap_support
-    for style in ("upper", "lower", "prefix"):
-        m = sap_pack.match(sap_support.schema(style=style))
-        assert len(m.tables) == len(sap_support.schema(style=style)) and sap_pack.match_any(sap_support.schema(style=style)).pack == "sap"
 
 
 def test_match_any_takes_the_pack_that_recognises_most(run):
@@ -286,27 +266,6 @@ def _same(a, b):
     assert a.pack == b.pack and a.ambiguous == b.ambiguous and a.keyless == b.keyless and len(a.extended) == len(b.extended)
 
 
-@pytest.mark.parametrize("name", ["shop", "sap", "crm", "traps"])
-def test_the_other_benchmark_sets_plan_as_before(name, monkeypatch):
-    import sys
-    sys.path.insert(0, str(ROOT / "examples" / "benchmark"))
-    import benchmark
-    src = benchmark.source(name)
-    try:
-        _same(plan(src.schema, execute=src.execute), _old_engine_plan(src.schema, monkeypatch, execute=src.execute))
-        assert (plan(src.schema).pack or {}).get("pack") == ("sap" if name == "sap" else None)
-    finally:
-        if getattr(src, "close", None):
-            src.close()
-
-
-def test_the_shop_and_sap_plans_are_the_ones_before(monkeypatch):
-    from tests import sap_support
-    for schema in [seed.schema("shop"), sap_support.schema(), sap_support.schema(style="prefix")]:
-        _same(plan(schema), _old_engine_plan(schema, monkeypatch))
-    assert plan(seed.schema("shop")).pack is None and plan(sap_support.schema()).pack["pack"] == "sap"
-
-
 def test_salesforce_objects_alone_do_not_light_the_pack():
     """The crm set: Account, Contact and Opportunity are tables the pack knows, but every one is marked common_name."""
     t = bc.crm_tables()
@@ -355,3 +314,18 @@ def test_only_ordinary_names_are_marked_and_no_sap_table_is():
     assert marked == {"ACCOUNTS", "PRODUCTS", "CHARGES", "SUBSCRIPTIONS", "SALES_ORDERS", "INVOICES", "INVOICE_LINES", "PAYMENTS",
                       "ACCOUNT", "CONTACT", "OPPORTUNITY", "ORDER", "ORDERITEM", "CONTRACT"}
     assert not any(t.get("common_name") for t in sap_pack.load("sap")["tables"].values())
+
+
+# SAPX1: the cases that need the SAP pack are in the private krusgraph-sap-pack repository
+@pytest.mark.parametrize("name", [v for v in (["shop", "sap", "crm", "traps"]) if not (v == 'sap')])
+def test_the_other_benchmark_sets_plan_as_before(name, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "examples" / "benchmark"))
+    import benchmark
+    src = benchmark.source(name)
+    try:
+        _same(plan(src.schema, execute=src.execute), _old_engine_plan(src.schema, monkeypatch, execute=src.execute))
+        assert (plan(src.schema).pack or {}).get("pack") == ("sap" if name == "sap" else None)
+    finally:
+        if getattr(src, "close", None):
+            src.close()

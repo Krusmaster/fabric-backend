@@ -219,15 +219,6 @@ def test_untemplatable_tables_and_types_are_reported_not_guessed(shop):
     assert "[note],  -- varchar: varchar without a length" in sql and "cast([note]" not in sql
 
 
-def test_a_pack_gives_business_names_and_the_dedup_order():
-    p = plan(sap_support.schema(["VBAK", "VBAP", "KNA1"]))
-    files = dbt.project(p, "sap", "dbo", "erp")["files"]
-    vbak = files["models/staging/sap/stg_sap__vbak.sql"]
-    assert "VBAK: Sales document, header (sap pack)" in vbak
-    assert "partition by [MANDT], [VBELN] order by [ERDAT] desc, [AEDAT] desc" in vbak
-    assert "VBAK: Sales document, header" in files["models/staging/sap/_stg_sap__models.yml"]
-
-
 def test_the_project_is_deterministic(shop, amount_demo):
     for p, validation, _ in (shop, amount_demo):
         a = json.dumps(dbt.project(p, "s", p.schema.schema, "db", validation), sort_keys=False)

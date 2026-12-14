@@ -20,6 +20,9 @@ The contract a private package keeps (API 1), all of it module attributes of the
     PARTS: tuple[str, ...]       the modules it provides, imported as `<package>.<part>`; a public shim module of the
                                  same name (`fabric_backend.ddic`, `.sap_terms`, `.declared_rules`) hands every
                                  attribute on to the part (shim())
+    BROWSER: bool                optional, default False: whether /check's in-browser engine (browser_check.engine_zip,
+                                 a public download) may carry the package's .py files and pack files. False keeps the
+                                 package on the server only; /check then runs without it, like the open-source build
 
     packages()           -> the private packages found, in the order of PACKAGES
     installed(package)   -> whether that package was found (default: the SAP pack's package)
@@ -28,6 +31,7 @@ The contract a private package keeps (API 1), all of it module attributes of the
     part(name)           -> the first package's module `name` among their PARTS, or None
     attr(part, name, fallback) -> what a public shim module hands on: the part's attribute, or the fallback's
     errors()             -> {package: why it was not used} for a package that is there but could not be used
+    browser_files()      -> [(path in the zip, file)] of the packages with BROWSER = True, for /check's engine zip
     use(*modules)        -> tests only: a context manager that puts (fake) packages in place, then restores
 """
 from __future__ import annotations
@@ -134,12 +138,30 @@ def attr(part_name: str, name: str, fallback: dict):
     raise AttributeError(f"{part_name}.{name}: {NOT_INSTALLED}")
 
 
+def browser_files() -> list[tuple[str, Path]]:
+    """The files of each package that sets BROWSER = True, as (path in /check's engine zip, file): its .py files and
+    its pack files (.json, .include), as the engine zip takes fabric_backend's own. None without such a package."""
+    out = []
+    for m in packages():
+        if getattr(m, "BROWSER", False) is not True or not getattr(m, "__file__", None):
+            continue
+        root = Path(m.__file__).resolve().parent
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root)
+            if not p.is_file() or "__pycache__" in rel.parts:
+                continue
+            if p.suffix == ".py" or ("packs" in rel.parts and p.suffix in (".json", ".include")):
+                out.append((f"{m.__name__}/{rel.as_posix()}", p))
+    return out
+
+
 def _clear_caches() -> None:
-    from . import sap_pack, sources_page
+    from . import browser_check, sap_pack, sources_page
     for module in (sap_pack, sources_page):
         for value in list(vars(module).values()):
             if callable(getattr(value, "cache_clear", None)):
                 value.cache_clear()
+    browser_check._ZIP = None                                  # /check's engine zip is built again, with or without
 
 
 @contextmanager

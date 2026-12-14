@@ -111,17 +111,6 @@ def test_an_own_schema_the_start_tool_picked_is_not_picked_here():
 
 # ------------------------------------------------------------------ 3. the same count everywhere -----------------------
 
-def test_tiles_sentence_and_map_count_the_same_tables(journey):
-    c, _ = journey
-    v = s.step(c, {"workspace": "demo", "source": "demo_lh", "schema": "shop", "step": "check"}).json()
-    assert v["stage"] == "check"
-    total = len(v["map"]["tables"])
-    assert total == 18 and v["counts"]["tables"] == 18 and v["counts"]["keyed"] == 17
-    assert v["say"].startswith("18 tables, ")
-    assert v["lines"][0] == ("17 of the 18 tables have a key the rules could prove; 1 has none (sap_notes), so no "
-                             "link can point at it and no key of its is counted.")
-    assert [t["name"] for t in v["map"]["tables"] if not t["key"]] == ["sap_notes"]
-
 
 def test_a_check_where_every_table_has_a_key_is_as_before():
     out = {"stage": "check", "say": "2 tables, 1 links, nothing needs you.", "counts": {"tables": 2, "links": 1},

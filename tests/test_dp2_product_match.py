@@ -155,19 +155,6 @@ def test_the_same_schema_gives_the_same_answer(unknown):
 
 # ------------------------------------------------------------------ the known packs ----------------------------------
 
-def test_the_sap_demo_coverage_answer(sap):
-    _, a = sap
-    assert all(x["source"] == "pack" for x in a["tables"])
-    o2c = next(x for x in a["processes"] if x["process"] == "order_to_cash")
-    assert o2c["present"] == ["customer", "product", "sales_order", "delivery", "invoice"]
-    assert o2c["missing"] == ["open_item", "payment"]
-    assert o2c["line"] == ("Order to cash: 5 of 7 products present; receivables and payables and payment missing, so a "
-                           "question like “Which customers have unpaid invoices past their due date?” cannot be answered.")
-    assert "Which deliveries left later than the customer was promised?" in o2c["can_answer"]
-    assert {c["question"] for c in o2c["cannot_answer"]} >= {"How many days do customers take to pay?"}
-    assert _by(a, "sap_vbap")["confidence"] == "high"
-    _golden("sap_demo", a)
-
 
 def test_the_salesforce_demo():
     p, v, _ = _counted(salesforce_demo.sqlite())

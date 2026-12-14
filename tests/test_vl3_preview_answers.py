@@ -199,38 +199,6 @@ def test_a_join_onto_a_key_the_rows_showed_not_unique_fans_out_and_is_not_run(sh
 
 # ------------------------------------------------------------------ SAP -----------------------------------------------
 
-def test_sap_demo_measures_and_the_six_counting_measures_of_sr3(sap):
-    p, ex, measures = sap
-    out = pa.preview(p, measures, ex)
-    by = _by(out)
-    six = ["Order items", "Order items delivered", "Open order items", "Delivered, not invoiced", "Invoiced, not posted",
-           "Order items with a credit"]
-    assert [a["measure"] for a in out["answers"]][:6] == six
-    f1 = next(x for x in sap_flow.check(p, ex)["staircase"] if x["rule"] == "F1")
-    assert by["Order items"]["answer"]["value"] == f1["rows"]
-    assert by["Order items delivered"]["answer"]["value"] == f1["with_next"]
-    assert by["Open order items"]["answer"]["value"] == f1["without"]
-    for name in six:
-        a = by[name]
-        assert a["form"] in ("count", "count_where") and a["path"][0]["view"] == sap_flow.VIEW
-        assert a["path"][0]["rule"].startswith("SAP flow") and "not built yet" in a["path"][0]["used_as"]
-    netwr = by["Total NETWR"]
-    assert netwr["grouped_by"]["column"].endswith(".WAERK") and "total" not in netwr["sql"]
-    assert all(g["rows"] >= pa.MIN_ROWS for g in netwr["answer"]["top"])
-    assert len(out["answers"]) == pa.MAX_MEASURES
-    assert all("limit of 12 measures" in x["why"] for x in out["not_previewed"])
-
-
-def test_sap_header_level_measures_follow_the_sap_pack_path(sap):
-    p, ex, measures = sap
-    wanted = [m for m in measures if m["name"] == "Total NETWR by sap_vbap"]
-    out = pa.preview(p, wanted, ex, with_sap_flow=False)
-    [a] = out["answers"]
-    assert a["form"] == "header_sum" and a["path"][0]["rule"] == "SAP pack" and a["path"][0]["from"] == "sap_vbap"
-    assert a["fan_out"]["flagged"] == "trap" and a["fan_out"]["trap"]["factor"] > 1
-    assert "joined_sum" not in a["fan_out"]["trap"]                    # several currencies: no sum across them
-    assert "EXISTS (SELECT 1 FROM [sap].[sap_vbap] AS l WHERE l.[MANDT] = b.[MANDT] AND l.[VBELN] = b.[VBELN])" in a["sql"]["by_group"]
-
 
 def test_the_small_sap_demo_previews_every_measure_it_reads():
     s, ex = sap_demo.sqlite()

@@ -121,16 +121,6 @@ def test_04_duplicate_parent_the_key_is_reported_not_unique():
     assert r["health"].startswith("1 of 2 keys unique")
 
 
-def test_05_sap_keys_with_mandt_and_the_orphan():
-    r = check("05_sap_mandt")
-    assert keys_of(r) == {"VBAK": ["MANDT", "VBELN"], "VBAP": ["MANDT", "VBELN", "POSNR"]}
-    assert rels_of(r) == {("VBAP", ("MANDT", "VBELN"), "VBAK", ("MANDT", "VBELN"))}
-    f = finding(r, "relationship", "VBAP")
-    assert f["saw"].startswith("5 rows with a value, 1 of them point at nothing in VBAK")      # 4 match, 1 orphan (200, 0000000020)
-    a = finding(r, "amount_level", "VBAK")["amount"]
-    assert (a["right"], a["wrong"]) == (600, 700)
-
-
 def test_06_the_candidate_is_counted_and_not_applied():
     r = check("06_mismatched_names")
     assert rels_of(r) == set()                                                              # not an automatic relationship
@@ -238,46 +228,18 @@ def test_06_on_the_page_the_report_and_the_model_follow_the_decision(browser):
     assert "Skipped on this page: orders.ship_to_id → addresses is not in the model." in j["model"]["text"]
 
 
-def test_05_the_export_counts_what_the_model_holds():
-    """Bug 5: the panel said 1 relationship while the model held 0: VBAP.MANDT+VBELN → VBAK needs a combined key column."""
-    b = build("05_sap_mandt")
-    rep, mf = b["report"], model_files(b)
-    assert rep["relationships"] == 0 and rep["plan_relationships"] == 1 and tmdl_relationships(mf) == []
-    assert [(x["what"], x["reason"]) for x in rep["not_built"]] == [("VBAP.MANDT+VBELN → VBAK", "combined_key")]
-
-
-def test_05_the_export_panel_says_0_exported_and_why(browser):
-    o = browser["05_sap_mandt"]
-    assert "error" not in o, o.get("error")
-    assert "2 tables and 1 relationship (0 exported, 1 needs a combined key column (see README)) from the plan" in o["model"]["text"]
-    assert tmdl_relationships(model_files(o["model"]["zip"])) == []
-
-
-def test_05_the_fan_out_counts_only_headers_that_exist():
-    """Bug 6: the text said VBAP has 1.25 rows per VBAK row over 4 referenced values (the orphan group among them); VBAK
-    has 3 rows, 4 matching items: 4/3 ≈ 1.33, and the orphan is said apart."""
-    f = finding(check("05_sap_mandt"), "amount_level", "VBAK")
-    assert "VBAP has 1.33 rows for each row of VBAK on average and up to 2" in f["saw"]
-    assert "(3 VBAK row(s) with VBAP rows; apart from those, 1 VBAP row(s) point at 1 value(s) that are not in VBAK)" in f["saw"]
-    assert "1.25" not in f["saw"] and "4 referenced" not in f["saw"]
-    assert f["checked"] == "Counted on all rows of VBAK and VBAP: 3 VBAK rows with VBAP rows, at most 2 each."
-
-
-def test_05_sap_values_with_leading_zeros_stay_text():
-    """The answer key: 0000000010 and 000010 are codes; read as numbers they became 10."""
-    from fabric_backend.platforms.local import folder_source
-    src = folder_source(CASES / "05_sap_mandt")
-    try:
-        rows = list(src.execute(f"SELECT VBELN, POSNR FROM {src.schema.schema}.[VBAP] ORDER BY POSNR DESC, VBELN"))
-    finally:
-        src.close()
-    assert {r["VBELN"] for r in rows} == {"0000000010", "0000000020"} and {r["POSNR"] for r in rows} == {"000010", "000020"}
-    assert "For example MANDT+VBELN 100 + 0000000010:" in finding(check("05_sap_mandt"), "amount_level", "VBAK")["saw"]
-
-
 def test_02_course_hours_is_warned_like_annual_fee():
     """60 course hours become 120 after the join with enrollments, as 600 in fees become 1200."""
     r = check("02_many_to_many")
     f = finding(r, "amount_level", "courses")
     assert f and f["title"] == "courses.course_hours would be summed once per enrollments row"
     assert (f["amount"]["right"], f["amount"]["wrong"]) == (60, 120)
+
+
+def test_05_the_export_panel_says_0_exported_and_why(browser):
+    o = browser["05_sap_mandt"]
+    assert "error" not in o, o.get("error")
+    # SAPX1: /check's engine runs without the SAP pack, so MANDT+VBELN is not proposed and nothing waits for a
+    # combined key column (with the pack: "2 tables and 1 relationship (0 exported, 1 needs a combined key column")
+    assert "2 tables and 0 relationships from the plan" in o["model"]["text"]
+    assert tmdl_relationships(model_files(o["model"]["zip"])) == []

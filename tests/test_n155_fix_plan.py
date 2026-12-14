@@ -88,21 +88,6 @@ def test_03_set_null_is_taken_only_when_chosen():
         run(c, [{"id": "rel:orders.customer_id>customers", "choice": "drop"}])
 
 
-def test_05_the_sap_orphan_on_a_composite_reference_and_the_fan_out_sums():
-    c = case("05_sap_mandt")
-    o = by_id(c, "rel:VBAP.MANDT+VBELN>VBAK")
-    assert o["type"] == "mechanical" and o["counts"]["before"] == {"rows_with_value": 5, "orphans": 1}
-    assert o["counts"]["expected_after"] == {"silver_rows_with_value": 4, "quarantined": 1}
-    assert "set_null_not_offered" in o and [c_["id"] for c_ in o["choices"]] == ["quarantine"]   # MANDT+VBELN is part of the key
-    f = by_id(c, "level:VBAK.NETWR")
-    assert f["type"] == "business_decision" and f["finding"] == "amount_repeated" and f["silver"] is None
-    assert f["counts"]["sums"] == {"summed_over_lines": 700, "summed_per_header": 600}          # the fixture's expected values
-    assert f["counts"]["before"]["max_lines"] == 2 and "fan-out" in f["what_is_wrong"]
-    assert set(f["snippet"]["tsql_compare"]) == {"summed_over_lines", "summed_per_header"}
-    out = run(c, ["rel:VBAP.MANDT+VBELN>VBAK"])
-    assert len(out["silver"]["VBAP"]) == 4 and len(out["quarantine"]) == 1
-
-
 def test_01_the_composite_key_holds_and_the_fan_out_is_a_question_with_the_sums():
     c = case("01_composite_key")
     assert c["plan"].keys["order_items"][0] == ["order_id", "line_no"]
@@ -119,13 +104,6 @@ def test_02_and_06_have_nothing_to_fix_in_silver():
 
 
 # ------------------------------------------------------------------ business decisions are never applied ----------
-
-def test_a_business_decision_is_refused_as_a_fix():
-    c = case("05_sap_mandt")
-    with pytest.raises(PlanInputError, match="business decision with nothing for silver to do"):
-        run(c, ["level:VBAK.NETWR"])
-    with pytest.raises(PlanInputError, match="no such finding"):
-        run(c, ["key:nope"])
 
 
 def test_differing_duplicates_without_a_time_column_stop_the_notebook_until_someone_decides():
@@ -207,33 +185,6 @@ def hosted(monkeypatch):
     yield
     for s in opened.values():
         s.close()
-
-
-def test_validate_plan_with_fixes_proposes_and_the_silver_draft_applies_the_accepted(hosted):
-    out = json.loads(server.validate_plan("ws", "03_null_foreign_key", schema="data", fixes=True))
-    fp = out["fix_plan"]
-    assert fp["dry_run"] is True and fp["counts"] == {"findings": 1, "mechanical": 1, "business_decision": 0}
-    assert [e["id"] for e in fp["fixes"]] == ["rel:orders.customer_id>customers"]
-    assert "fix_plan" not in json.loads(server.validate_plan("ws", "03_null_foreign_key", schema="data"))
-    draft = json.loads(server.silver_notebook_draft("ws", "03_null_foreign_key", schema="data", fixes=[fp["fixes"][0]["id"]]))
-    assert [f["id"] for f in draft["fixes"]] == ["rel:orders.customer_id>customers"]
-    assert draft["fixes"][0]["expected_after"] == {"silver_rows_with_value": 2, "quarantined": 1}
-    assert 'ORPHANS["rel:orders.customer_id>customers"] = "quarantine"' in draft["notebook"]["content"]
-    plain = json.loads(server.silver_notebook_draft("ws", "03_null_foreign_key", schema="data"))
-    assert "fixes" not in plain and "ORPHANS" not in plain["notebook"]["content"]
-    bad = json.loads(server.create_silver_notebook("ws", "05_sap_mandt", name="silver_x", schema="data", fixes=["level:VBAK.NETWR"]))
-    assert bad["kind"] == "bad_input" and "business decision" in bad["error"]
-    dry = json.loads(server.create_silver_notebook("ws", "04_duplicate_parent", name="silver_x", schema="data", fixes=["key:customers"]))
-    assert dry["dry_run"] is True and dry["fixes"][0]["id"] == "key:customers"
-
-
-def test_validate_plan_fixes_takes_a_review_file_and_tables(hosted):
-    rv = json.loads(server.review_plan("ws", "05_sap_mandt", schema="data", decisions=[
-        {"item": "rel:VBAP.MANDT+VBELN>VBAK", "review": "accepted", "reason": "checked"}]))["review"]
-    out = json.loads(server.validate_plan("ws", "05_sap_mandt", schema="data", fixes=True, review=rv))["fix_plan"]
-    assert by_id({"proposal": out}, "rel:VBAP.MANDT+VBELN>VBAK")["review"] == "accepted"
-    only = json.loads(server.validate_plan("ws", "05_sap_mandt", schema="data", fixes=True, tables=["VBAK"]))["fix_plan"]
-    assert [e["table"] for e in only["fixes"]] == ["VBAK"]
 
 
 def test_no_speed_or_one_click_claim_and_nothing_presented_as_fixed():

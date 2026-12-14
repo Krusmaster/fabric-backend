@@ -132,7 +132,8 @@ const { chromium } = require("playwright");
       .observe(document.getElementById("check-steps"), { childList: true });
   });
   await page.click("#check-sap");
-  await until(() => document.documentElement.dataset.check === "done" && !!document.documentElement.dataset.checkMs && document.body.textContent.includes("SAP pack"));
+  // SAPX1: /check's engine runs without the SAP pack (private_ext.BROWSER), so the wait is for the run, not for its rule
+  await until(() => document.documentElement.dataset.check === "done" && !!document.documentElement.dataset.checkMs && document.body.textContent.includes("Done: the example “SAP sales tables”"));
   out.steps_while_running = await page.evaluate(() => window.__stepsBeforeResult);
   out.sap_text = await page.textContent("#check-run");
   await page.click("#check-crm");

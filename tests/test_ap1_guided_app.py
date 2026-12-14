@@ -236,40 +236,6 @@ def journey(monkeypatch, keys):
     c.__exit__(None, None, None)
 
 
-def test_the_read_steps_run_the_start_engine_with_the_sessions_own_tokens(journey):
-    import wb15_fake
-    c, a, seen, token = journey
-    first = s.step(c, {}).json()
-    assert first["stage"] == "workspace" and first["who"] == "onto"
-    assert [x["label"] for x in first["choices"]] == ["demo", "sales_archive"]
-    assert seen["fabric"] == ["Bearer " + s.RecordingOBO.expected(token, FABRIC_SCOPE)]     # the person's own token
-    assert {(t, sc) for _, t, sc in a._obo.calls} == {(s.TID, FABRIC_SCOPE)}
-
-    chosen = s.step(c, first["choices"][0]["arguments"]).json()
-    assert chosen["stage"] == "data" and chosen["line"] == "demo › demo_lh › dbo ✓"         # one source, one schema
-    assert chosen["buttons"][0] == {"label": "Next: Check", "primary": True,
-                                    "arguments": {"workspace": "demo", "source": "demo_lh", "schema": "dbo", "step": "check"}}
-
-    check = s.step(c, chosen["buttons"][0]["arguments"]).json()
-    assert check["stage"] == "check" and check["who"] == "thinker"
-    assert check["say"] == "17 tables, 24 links, 1 needs you."
-    assert check["counts"]["tables"] == 17 and check["counts"]["hold"] == 40 and check["counts"]["checks"] == 41
-    assert len(check["map"]["tables"]) == 17 and len(check["map"]["links"]) == 24
-    assert any(r["state"] == "failed" and r["orphans"] == 1 for r in check["map"]["links"])     # the planted orphan
-    assert check["next"] == guided_app.NEXT_LINE                                             # AP2: Decide comes next
-    assert [b["label"] for b in check["buttons"]] == ["Next: Decide"]
-    assert seen["sql"] and set(seen["sql"]) == {s.RecordingOBO.expected(token, SQL_SCOPE)}
-    scopes = {sc for _, t, sc in a._obo.calls if t == s.TID}         # Fabric, SQL, and OneLake's read of CSN files
-    assert {FABRIC_SCOPE, SQL_SCOPE} <= scopes <= {FABRIC_SCOPE, SQL_SCOPE, STORAGE_SCOPE}
-    assert {u for u, _, _ in a._obo.calls} == {hashlib.sha256(token.encode()).hexdigest()[:12]}
-    assert wb15_fake.WRITES == []                                                             # nothing was written
-    # the guided path's shared state is the person's (the session's digest), never the shared "local"
-    who = flow_state.who_of({"oid": "person-1", "tid": s.TID}, None)
-    assert flow_state.state(who, "demo", "demo_lh", "dbo") and not flow_state.state("local", "demo", "demo_lh", "dbo")
-    text = json.dumps(check)
-    assert token not in text and s.TID not in text
-
-
 @pytest.mark.parametrize("step", ["dry_run", "create", "done", "latest"])
 def test_the_steps_that_write_are_refused_here(journey, monkeypatch, step):
     c, _, _, _ = journey

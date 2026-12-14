@@ -25,10 +25,6 @@ def _manifest(pack: str) -> dict:
     return pm.load(pack)
 
 
-def test_every_pack_has_a_manifest_and_the_two_packs_are_there():
-    assert pm.available() == PACKS and {"salesforce", "sap", "younium_salesforce"} <= set(PACKS)
-
-
 @pytest.mark.parametrize("pack", PACKS)
 def test_the_manifest_follows_the_schema(pack):
     jsonschema = pytest.importorskip("jsonschema")
@@ -50,20 +46,6 @@ def test_every_rule_in_the_pack_files_has_a_row_in_the_manifest_and_the_other_wa
     for s in m["sources"]:                                                # verified is the module file's fetched, never more
         assert s["verified"] == p["sources"][s["id"]]["fetched"]
         assert s["accessed"] is None or s["verified"]
-
-
-def test_the_check_sees_a_rule_missing_on_either_side_and_a_changed_one():
-    m = _manifest("sap")
-    gone = dict(m, candidate_relationships=m["candidate_relationships"][1:])
-    assert any(x.startswith("candidate_relationships: in the module files but not in the manifest: ") for x in pm.problems(gone, "sap"))
-    extra = dict(m, traps=m["traps"] + [{**m["traps"][0], "name": "made_up"}])
-    assert "traps: in the manifest but not in the module files: made_up" in pm.problems(extra, "sap")
-    changed = dict(m, candidate_relationships=[{**m["candidate_relationships"][0], "cardinality": "one-to-one"}] + m["candidate_relationships"][1:])
-    assert any(x.endswith("differs in cardinality") for x in pm.problems(changed, "sap"))
-    bad = dict(m, traps=[{**m["traps"][0], "check": "hope"}] + m["traps"][1:])
-    assert any("check 'hope' is not one of" in x for x in pm.problems(bad, "sap"))
-    assert any("reviewed_by" in x for x in pm.problems(dict(m, reviewed_by="someone"), "sap"))
-    assert any("reviewed_at" in x for x in pm.problems(dict(m, review_status="reviewed"), "sap"))
 
 
 @pytest.mark.parametrize("pack", PACKS)
@@ -138,27 +120,6 @@ def test_the_benchmark_facit_and_the_candidate_relationships_agree(pack):
     # the traps the facit plants are traps the manifest explains with an automated check
     checks = {t["check"] for t in m["traps"]}
     assert ("amount_level" in checks) == bool(facit["traps"]["doubled"]) and ("referential_integrity" in checks) == bool(facit["traps"]["orphans"])
-
-
-def test_validation_names_what_validate_plan_can_check():
-    m = _manifest("sap")
-    by = {(r["from"], r["to"]): r for r in m["candidate_relationships"]}
-    assert by[("VBAP.MANDT+VBELN", "VBAK.MANDT+VBELN")]["validation"] == ["referential_integrity", "cardinality", "amount_level"]
-    assert by[("VBAK.MANDT+KUNNR", "KNA1.MANDT+KUNNR")]["validation"] == ["referential_integrity", "cardinality"]
-    assert by[("VBRK.MANDT+BUKRS+BELNR+GJAHR", "BKPF.MANDT+BUKRS+BELNR+GJAHR")]["cardinality"] == "one-to-one"
-    assert not by[("VBPA.MANDT+VBELN", "VBAK.MANDT+VBELN")]["applied"]
-    assert all(set(r["validation"]) <= set(pm.VALIDATIONS) and r["rule"] == "SAP pack" for r in m["candidate_relationships"])
-
-
-def test_the_draft_names_the_manifest_without_changing_its_shape():
-    before = {"summary", "status", "variant_hint", "tables", "relationships", "not_applied", "missing_tables", "missing_columns",
-              "client_dropped", "amounts", "traps", "next"}
-    out = sap_pack.draft(plan(sap_support.schema(style="prefix")), "sap")
-    assert set(out) == before | {"pack_manifest"}
-    assert out["pack_manifest"] == {"id": "sap", "version": _manifest("sap")["version"], "review_status": "proposed"}
-    from fabric_backend import seed
-    none = sap_pack.draft(plan(seed.schema()))
-    assert set(none) == {"summary", "pack_tables", "modules", "pack_manifest"}
 
 
 def test_the_doc_describes_the_format_the_review_step_and_what_a_pack_is_not():

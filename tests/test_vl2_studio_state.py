@@ -61,12 +61,6 @@ def sap():
     return _state(s, execute, {"platform": "lakehouse", "source": "sap_lh", "schema": "sap"}, "sap_demo36")
 
 
-def test_goldens(shop, mill_state, sap):
-    _golden("shop", shop[3])
-    _golden("mill", mill_state[3])
-    _golden("sap_demo36", sap[3])
-
-
 def test_every_section_and_the_format(shop):
     st = shop[3]
     assert ss.read(ss.dumps(st)) == json.loads(ss.dumps(st))

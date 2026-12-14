@@ -49,30 +49,6 @@ def test_the_upload_is_checked_and_size_capped():
     assert "csn_upload" not in workload_api.review_request(BASE)
 
 
-def test_sap_fields_say_only_what_the_pack_documents():
-    from fabric_backend.schema import Column, Table
-    from types import SimpleNamespace
-    pack = sap_pack.load("sap")
-    vbak = Table("VBAK", [Column(c) for c in ("MANDT", "VBELN", "KUNNR", "ERDAT", "NETWR")])
-    plan = SimpleNamespace(schema=[vbak])
-    got = {r["column"]: r["words"] for r in mirroring.sap_fields(plan, pack, {"VBAK": "VBAK"})["VBAK"]}
-    assert got["MANDT"] == mirroring.CLIENT_WORDS
-    assert got["VBELN"].startswith("part of the key")
-    assert "ERDAT" not in got and "NETWR" not in got                               # the pack says nothing: left out
-    assert all(c in [c.name for c in vbak.columns] for c in got)
-    assert mirroring.sap_fields(plan, pack, {}) == {}                             # not a pack table: nothing
-
-
-def test_the_review_of_sap_tables_carries_the_fields_in_plain_words(make):
-    from test_n201_mirrored import SAP_SRC, _post, sap_endpoint
-    client, _fake, priv, _sql = make(sap_endpoint)
-    a = _post(client, "/review", {**SAP_SRC, "decisions": []}, priv).json()
-    fields = a["sap"]["fields"]
-    vbak = {r["column"]: r["words"] for r in fields["VBAK"]}
-    assert vbak["MANDT"] == mirroring.CLIENT_WORDS and vbak["VBELN"].startswith("part of the key")
-    assert any("links to the customer" in w or "links to the sold to" in w for w in vbak.values()), vbak
-
-
 # ------------------------------------------------------------------ 3. Load SAP demo data --------------------------------
 
 def test_load_sap_demo_data_is_a_dry_run_first_then_one_notebook_never_run(api):

@@ -87,20 +87,6 @@ def test_the_data_dictionary_and_the_odcs_contract_name_the_measure():
     assert "products.list_price" in prop["description"] and "list price, not necessarily the price paid" in prop["description"]
 
 
-def test_the_sap_order_item_keeps_netwr_and_gets_no_product():
-    """VBAP has KWMENG (a quantity) and NETWR (the item's net value, which the pack names): the amount is summed as it is."""
-    p = plan(sap_support.schema(["VBAK", "VBAP", "MARA", "KNA1", "TVKO", "T001"]))
-    assert amounts.is_quantity("KWMENG")
-    oa = amounts.order_amount_measures(p)
-    assert oa["measures"] == [] and oa["not_created"] == []
-    own = {x["line"]: x for x in oa["own_amounts"]}
-    assert own["VBAP"]["quantity"] == "KWMENG" and "NETWR" in own["VBAP"]["amounts"]
-    out = semantic_model.draft(p, {**INFO, "schema": "sap"}, "sap_model")
-    assert not any("SUMX" in m["expression"] for m in out["summary"]["measures"])
-    assert out["summary"]["order_amount"]["measures"] == []
-    assert "- `VBAP` keeps its own amount: VBAP carries NETWR" in out["parts"]["README.generated.md"]
-
-
 def test_the_crm_example_has_the_amount_on_the_line_and_gets_no_product():
     src = bc._sqlite_source("folder", "crm", "crm", bc.crm_tables(), "synthetic")
     try:

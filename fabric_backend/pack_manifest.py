@@ -54,7 +54,13 @@ def available() -> list[str]:
 def load(pack: str) -> dict:
     """The manifest as a dict. Read without PyYAML (SRC3): the server image has no PyYAML (it is in the test extra
     only), and the public /sources pages read the manifests. tests/test_src3_no_yaml.py checks that parse() gives what
-    yaml.safe_load gives for every manifest."""
+    yaml.safe_load gives for every manifest.
+    SAPX1: the manifest of a pack only a private extension adds (the SAP pack), in a build without it, is empty with
+    "installed": false, like sap_pack.load."""
+    from . import private_ext
+    if pack in private_ext.PLUGIN_PACKS and not path(pack).is_file():
+        return {"id": pack, "installed": False, "note": private_ext.NOT_INSTALLED, "title": "", "modules": [], "sources": [],
+                "entities": [], "candidate_relationships": [], "traps": [], "fixtures": {}}
     return parse(path(pack).read_text(encoding="utf-8"))
 
 

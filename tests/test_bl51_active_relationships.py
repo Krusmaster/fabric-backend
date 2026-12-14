@@ -89,55 +89,6 @@ def _tmdl_relationships(parts: dict) -> list[tuple[str, str, bool]]:
 
 # ------------------------------------------------------------------ the SAP-shaped sample (F1 XA2) ---------------------
 
-def test_on_sap_sd_the_order_header_keeps_its_items_and_its_customer(sap_sd):
-    p, v = sap_sd
-    before, _ = semantic_model.active_relationships(p, p.relationships)
-    assert ("VBAP", "VBAK") not in _pairs(before) and ("VBAK", "KNA1") not in _pairs(before)      # F1's finding, without counts
-    assert ("ZSD_ORDER_EXT", "LIKP") in _pairs(before)
-    active, inactive = semantic_model.active_relationships(p, p.relationships, v)
-    assert {("VBAP", "VBAK"), ("VBAK", "KNA1"), ("LIKP", "KNA1"), ("VBRK", "KNA1"), ("VBAP", "MARA")} <= _pairs(active)
-    why = {(r.source, r.target): w for r, w in inactive}
-    for target in ("LIKP", "VBRK"):                     # the R3 guesses that match nothing: never active, with the count
-        assert ("ZSD_ORDER_EXT", target) not in _pairs(active)
-        assert why[("ZSD_ORDER_EXT", target)].startswith("counted with no match: 301 of 301 rows with a value point at nothing")
-    assert ("ZSD_ORDER_EXT", "VBAK") in _pairs(active)          # the one that matches (300 of 301) is the one
-    assert _filter_routes_ok(sorted(_pairs(active)))
-
-
-def test_the_draft_on_the_silver_layer_follows_the_counts_and_explains_each_link(sap_sd):
-    p, v = sap_sd
-    d = semantic_model.draft(p, {**LAKEHOUSE, "schema": "sap_sd"}, "m", validation=v)
-    rels = _tmdl_relationships(d["parts"])
-    on = {(a, b) for a, b, act in rels if act}
-    assert {("VBAP", "VBAK"), ("VBAK", "KNA1")} <= on
-    assert ("ZSD_ORDER_EXT", "LIKP") not in on
-    assert _filter_routes_ok(sorted(on))                # calendar included
-    s = d["summary"]
-    by = s["active_by_counts"]
-    assert by["rule"] == semantic_model.COUNTED_SAID and "never active" in by["rule"]
-    assert len(by["relationships"]) == s["relationships_active"] + s["relationships_inactive"]
-    for x in by["relationships"]:
-        assert "BL51 rule" in x["why"] and x["state"] in ("holds", "fails", "no_rows", "not_counted")
-        assert x["active"] == x["why"].startswith("active:")
-        assert isinstance(x["rows_with_value"], int) and isinstance(x["matched"], int)
-        assert x["counted_columns"][0] == "MANDT"           # the silver column is said with the columns that were counted
-    vbap = next(x for x in by["relationships"] if (x["source"], x["target"]) == ("VBAP", "VBAK"))
-    assert vbap["active"] and vbap["state"] == "fails" and vbap["orphans"] == vbap["rows_with_value"] - vbap["matched"] > 0
-    readme = d["parts"]["README.generated.md"]
-    assert "### What the counts decided" in readme and semantic_model.COUNTED_SAID in readme
-    # the calendar: orders, deliveries and invoices each by their own date (the line tables through their header)
-    dates = {x["fact"]: x["active"] for x in s["date_table"]["related"]}
-    assert dates == {"VBAK": True, "VBAP": False, "LIKP": True, "LIPS": False, "VBRK": True, "VBRP": False}
-
-
-def test_no_row_value_is_written(sap_sd):
-    p, v = sap_sd
-    d = semantic_model.draft(p, {**LAKEHOUSE, "schema": "sap_sd"}, "m", validation=v)
-    said = json.dumps(d["summary"]["active_by_counts"]) + d["parts"]["README.generated.md"].split("### What the counts decided")[1]
-    values = {str(x) for rows in sap_sample.rows("sap_sd").values() for row in rows for x in row
-              if isinstance(x, str) and len(x) >= 5}
-    assert values and not [x for x in values if x in said]
-
 
 # ------------------------------------------------------------------ the planted link without a match --------------------
 
@@ -151,13 +102,6 @@ def test_on_shop_faults_the_planted_link_without_a_match_is_inactive():
     assert ("newsletter_signups", "customers") in _pairs(before)                      # without counts: as before
     d = semantic_model.draft(p, {**LAKEHOUSE, "schema": shop_faults.SCHEMA}, "m", validation=v)
     assert ("newsletter_signups", "customers", True) not in _tmdl_relationships(d["parts"])
-
-
-def test_a_link_with_some_rows_pointing_at_nothing_stays_usable():
-    p, v = _counted("sap_demo")
-    active, _ = semantic_model.active_relationships(p, p.relationships, v)
-    assert ("sap_vbap", "sap_vbak") in _pairs(active)            # 1 of 6 rows point at nothing: counted with matches
-    assert _filter_routes_ok(sorted(_pairs(active)))
 
 
 # ------------------------------------------------------------------ ambiguity: one column, several tables (F1 XB1) ------

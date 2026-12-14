@@ -80,67 +80,7 @@ def test_without_counts_or_without_a_group_nothing_changes(name):
     assert "r3_targets" not in json.dumps(d["summary"])
 
 
-def test_on_sap_sd_the_plan_and_the_model_without_counts_are_as_before(sap_sd):
-    p, _v, _src = sap_sd
-    assert [r.target for r in p.relationships if (r.source, r.source_cols) == SAP_SD] == ["VBAK", "LIKP", "VBRK"]
-    assert all(r.rule == "R3" for r in p.relationships if r.source == SAP_SD[0]) and p.ambiguous == []
-    assert graphs.r3_targets(p, None) == []
-    d = semantic_model.draft(p, {**LAKEHOUSE, "schema": "sap_sd"}, "m")
-    assert "active_by_counts" not in d["summary"] and "R3 links to several tables" not in d["parts"]["README.generated.md"]
-
-
 # ------------------------------------------------------------------ one match picks (sap_sd) --------------------------
-
-def test_on_sap_sd_the_counts_pick_vbak(sap_sd):
-    p, v, _src = sap_sd
-    [g] = graphs.r3_targets(p, v)
-    assert (g["source"], g["columns"], g["decision"], g["chosen"]) == ("ZSD_ORDER_EXT", ["MANDT", "VBELN"], "counts_pick", "VBAK")
-    by = {t["target"]: (t["rows_with_value"], t["matched"], t["orphans"]) for t in g["targets"]}
-    assert by == {"VBAK": (301, 300, 1), "LIKP": (301, 0, 301), "VBRK": (301, 0, 301)}
-    assert "the link to VBAK is the one" in g["why"] and "refuted, counted with no match: LIKP, VBRK" in g["why"]
-    # the model draws the same: VBAK active, LIKP and VBRK never
-    active, _ = semantic_model.active_relationships(p, p.relationships, v)
-    assert ("ZSD_ORDER_EXT", "VBAK") in _pairs(active)
-    assert not {("ZSD_ORDER_EXT", "LIKP"), ("ZSD_ORDER_EXT", "VBRK")} & _pairs(active)
-
-
-def test_the_model_summary_and_readme_say_the_decision(sap_sd):
-    p, v, _src = sap_sd
-    d = semantic_model.draft(p, {**LAKEHOUSE, "schema": "sap_sd"}, "m", validation=v)
-    [g] = d["summary"]["active_by_counts"]["r3_targets"]
-    assert g["decision"] == "counts_pick" and g["chosen"] == "VBAK"
-    on = {(x["source"], x["target"]): x["active"] for x in d["summary"]["active_by_counts"]["relationships"]
-          if x["source"] == "ZSD_ORDER_EXT"}
-    assert on == {("ZSD_ORDER_EXT", "VBAK"): True, ("ZSD_ORDER_EXT", "LIKP"): False, ("ZSD_ORDER_EXT", "VBRK"): False}
-    assert f"- {g['why']}." in d["parts"]["README.generated.md"].split("### What the counts decided")[1]
-
-
-def test_validate_plans_answer_carries_the_decision(sap_sd, monkeypatch):
-    """The local server's validate_plan over the sap_sd rows: `r3_targets` with the rule and the group, counts only."""
-    from fabric_backend import mcp_server
-    p, _v, src = sap_sd
-    monkeypatch.delenv("KRUSGRAPH_PLATFORM", raising=False)
-    monkeypatch.delenv("KRUSGRAPH_CSN", raising=False)
-    monkeypatch.setattr(mcp_server, "_execute_factory", lambda schema: (lambda sql: src.execute(sql)))
-    monkeypatch.setattr(mcp_server, "_plan_on", lambda ex, schema, keys=None, confirmed=None, decisions=True: infer_plan(src.schema))
-    for detail in ("full", "summary"):
-        out = json.loads(mcp_server.validate_plan(schema="sap_sd", detail=detail))
-        assert out["r3_targets"]["rule"] == graphs.R3_TARGETS_RULE
-        [g] = out["r3_targets"]["groups"]
-        assert (g["source"], g["decision"], g["chosen"]) == ("ZSD_ORDER_EXT", "counts_pick", "VBAK")
-
-
-def test_a_max_items_cut_never_splits_the_group(sap_sd):
-    p, _v, src = sap_sd
-    queue = evidence.check_order(p)
-    at = [n for n, (k, x) in enumerate(queue) if k == "rel" and p.relationships[x].source == "ZSD_ORDER_EXT"]
-    assert at == list(range(at[0], at[0] + 3))           # the three links next to each other
-    for m in range(1, len(queue) + 1):
-        v = evidence.validate(p, src.execute, m)
-        got = sorted(r["target"] for r in v["relationships"] if r["source"] == "ZSD_ORDER_EXT")
-        assert got in ([], ["LIKP", "VBAK", "VBRK"]), m
-        if got:
-            assert graphs.r3_targets(p, v)[0]["chosen"] == "VBAK"
 
 
 # ------------------------------------------------------------------ zero match refutes ----------------------------------
@@ -197,13 +137,3 @@ def test_a_group_partly_counted_is_not_decided_without_matches():
 
 
 # ------------------------------------------------------------------ counts only --------------------------------------
-
-def test_no_row_value_is_written(sap_sd):
-    p, v, _src = sap_sd
-    d = semantic_model.draft(p, {**LAKEHOUSE, "schema": "sap_sd"}, "m", validation=v)
-    said = json.dumps(graphs.r3_targets(p, v)) + json.dumps(d["summary"]["active_by_counts"]["r3_targets"]) + graphs.R3_TARGETS_RULE
-    values = {str(x) for rows in sap_sample.rows("sap_sd").values() for row in rows for x in row
-              if isinstance(x, str) and len(x) >= 5}
-    assert values and not [x for x in values if x in said]
-    p2, v2 = _r3_db([1, 2, 4, 50])
-    assert "Alpha AB" not in json.dumps(graphs.r3_targets(p2, v2))

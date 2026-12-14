@@ -169,19 +169,6 @@ def test_two_links_with_one_match_each_still_leave_the_choice_to_a_person():
 
 # ------------------------------------------------------------------ 3. gold, analyze_schema and join_path --------------
 
-def test_analyze_schema_follows_the_models_active_set(sap_sd):
-    p, v = sap_sd
-    a = graphs.analyze(p, v)
-    model, _ = semantic_model.active_relationships(p, p.relationships, v)
-    assert sorted((e["source"], e["target"], tuple(e["columns"])) for e in a["active_relationships"]) == \
-        sorted((r.source, r.target, tuple(r.source_cols)) for r in model)
-    assert ("VBAP", "VBAK") in {(e["source"], e["target"]) for e in a["active_relationships"]}
-    off = {(e["source"], e["target"]): e["why"] for e in a["inactive_relationships"]}
-    assert off[("ZSD_ORDER_EXT", "LIKP")].startswith("counted with no match: 301 of 301")
-    assert "chosen by validate_plan's counts, as in the semantic model" in a["summary"]
-    assert a["active_by_counts"]["rule"] == semantic_model.COUNTED_SAID
-    json.dumps(a)                                                                 # the answer stays plain JSON
-
 
 @pytest.mark.parametrize("name", ["shop", "shop_faults", "sap_demo"])
 def test_without_counts_analyze_and_join_path_are_as_before(name):
@@ -199,22 +186,6 @@ def test_without_counts_analyze_and_join_path_are_as_before(name):
         assert "active_by_counts" not in j and not any("active" in s for x in j["paths"] for s in x["steps"])
 
 
-def test_join_path_follows_the_active_set_with_counts(sap_sd):
-    p, v = sap_sd
-    before = paths.join_path(p, "ZSD_ORDER_EXT", "LIKP")
-    assert before["safest"]["tables"] == ["ZSD_ORDER_EXT", "LIKP"]                 # the R3 guess, 0 of 301 matching
-    j = paths.join_path(p, "ZSD_ORDER_EXT", "LIKP", validation=v)
-    assert j["active_by_counts"] is True
-    assert j["safest"]["tables"] == ["ZSD_ORDER_EXT", "VBAK", "KNA1", "LIKP"]
-    assert all(s["active"] for s in j["safest"]["steps"])
-    assert "keeps active by validate_plan's counts" in j["safest"]["why"] and "a shorter path uses a relationship" in j["safest"]["why"]
-    [direct] = [x for x in j["paths"] if x["hops"] == 1]
-    assert direct["steps"][0]["active"] is False
-    assert direct["steps"][0]["inactive_why"].startswith("counted with no match: 301 of 301")
-    # the shortest paths themselves are the same as without counts; only the marks are added
-    assert [x["tables"] for x in j["paths"]] == [x["tables"] for x in before["paths"]]
-
-
 def test_join_path_says_when_only_an_inactive_link_connects():
     """Two tables connected only through links the counts refute: the path is given, and said to need USERELATIONSHIP."""
     p = _ambiguous_plan()
@@ -228,25 +199,6 @@ def _gold_sap_sd(sap_sd):
     p, v = sap_sd
     g = gold.spec(p, GOLD_INFO, "silver", "gold", dimensions=True)
     return p, v, g, semantic_model.gold_model(p, g, v)
-
-
-def test_the_model_on_gold_follows_the_counts(sap_sd):
-    p, v, g, og = _gold_sap_sd(sap_sd)
-    d = semantic_model.draft_on_gold(p, GOLD_INFO, g, "m", validation=v)
-    by = d["summary"]["active_by_counts"]
-    assert by["rule"] == semantic_model.COUNTED_SAID
-    on = {(a, b) for a, b, act in _tmdl_relationships(d["parts"]) if act}
-    assert _filter_routes_ok(sorted(on))                                          # Power BI's rule, the calendar included
-    # every gold link is counted as the source link it was made from, and said so when that link is another table's
-    entries = {(x["source"], x["target"]): x for x in by["relationships"]}
-    assert entries[("VBAP", "KNA1")]["counted_link"] == "VBAK.MANDT+KUNNR -> KNA1"
-    assert entries[("VBAP", "KNA1")]["state"] == "holds" and entries[("VBAP", "KNA1")]["active"]
-    # the star: an item view keeps both its customer and its material (the forest by certainty cut one of them)
-    gp = og["plan"]
-    forest, _, _ = semantic_model.active_set(gp, gp.relationships, v, counted=False)
-    assert ("VBAP", "MARA") not in _pairs(forest) and ("VBAP", "MARA") in _pairs(
-        semantic_model.active_set(gp, gp.relationships, v, og["source_plan"], basis=og["made_from"])[0])
-    assert {("VBAP", "MARA"), ("VBAP", "KNA1"), ("LIPS", "MARA"), ("VBRK", "T001")} <= {(a.split(".")[0], b.split(".")[0]) for a, b in on}
 
 
 def test_the_model_on_gold_never_activates_a_link_the_counts_refute():
@@ -285,18 +237,6 @@ def test_the_shop_model_on_gold_with_counts_obeys_power_bis_rule():
     assert _filter_routes_ok(sorted(on))
     assert ("order_items", "customers") in on                                     # the line view's customer, as counted
     assert all(x["state"] == "holds" for x in d["summary"]["active_by_counts"]["relationships"])
-
-
-def test_sap_demo_on_gold_with_counts_obeys_power_bis_rule():
-    schema, execute = sap_demo.sqlite()
-    p = infer_plan(schema)
-    v = evidence.validate(p, execute, max_items=200)
-    info = {"item_name": "sap_lh", "item_kind": "Lakehouse", "schema": "sap", "schemas_enabled": True}
-    g = gold.spec(p, info, "silver", "gold", dimensions=True)
-    d = semantic_model.draft_on_gold(p, info, g, "m", validation=v)
-    assert "active_by_counts" in d["summary"]
-    on = {(a.split(".")[0], b.split(".")[0]) for a, b, act in _tmdl_relationships(d["parts"]) if act}
-    assert _filter_routes_ok(sorted(on))
 
 
 def test_gold_model_records_the_source_link_of_each_gold_link(sap_sd):

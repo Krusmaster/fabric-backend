@@ -761,7 +761,11 @@ def plan_with(schema, pack: str, **kwargs):
 
 
 def table_info(pack_table: str, pack: str = "sap") -> dict:
-    return load(pack)["tables"][pack_table]
+    tables = load(pack)["tables"]
+    if pack_table not in tables and not installed(pack):
+        from . import private_ext as plugins
+        raise plugins.NotInstalled(f"the {pack} pack's table {pack_table}")
+    return tables[pack_table]
 
 
 def amounts(m: Match) -> list[dict]:

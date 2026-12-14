@@ -73,20 +73,6 @@ def test_the_shop_split_over_five_schemas_ground_truth(ws):
     assert full["queries"] == len(full["candidates"]) == 22 and len(r["candidates"]) == 12   # one statement per candidate
 
 
-def test_the_sap_demo_split_into_sd_mm_and_fi_finds_the_packs_links_across(ws):
-    truth = F.sap_truth()
-    r = _measure(ws, F.SAP, F.SAP_SCHEMA)
-    acc = accuracy(r, truth)
-    assert len(truth) == 20
-    assert acc == {"x2": {"found": 20, "missed": 0, "other": 0, "planted_false_proposed": 0},
-                   "x3": {"found": 19, "missed": 1, "false": 0}}
-    by = {_key(c): c for c in r["candidates"]}
-    assert by[("sd.VBAP", ("MANDT", "MATNR"), "mm.MARA")]["counts"]["offer"] == "accept"   # SD and MM in two schemas
-    assert all(c["shape"] == "pack" for c in r["candidates"])
-    missed = by[("sd.KNVK", ("MANDT", "LIFNR"), "mm.LFA1")]["counts"]
-    assert missed["source_filled"] == 0 and "no value" in missed["why_not"][0]      # the demo's KNVK.LIFNR is blank
-
-
 @pytest.mark.parametrize("name", ["multi_lakehouse sap+crm", "same_name_schemas web+store", "multi_system", "sap_sample sd+mm"])
 def test_the_earlier_rounds_fixtures_get_no_candidate(name):
     """Nothing crosses their schemas as a foreign key (MLC's customer numbers are cross_match's): no false candidate."""

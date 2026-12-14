@@ -95,26 +95,6 @@ def test_column_names_are_read_without_case():
     assert m is not None and m.lit_by["tables"] == sorted(ORDINARY)
 
 
-def test_a_stronger_sap_match_is_never_overridden():
-    sap = {"VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "NETWR"], "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR"],
-           "KNA1": ["MANDT", "KUNNR", "NAME1"]}
-    two_dv = _landed({t: ORDINARY[t] for t in ("account", "contact")})
-    m = sap_pack.match_any(_schema({**sap, **two_dv}))
-    assert m.pack == "sap" and not m.lit_by                                # SAP 3 tables, Dataverse 2: SAP
-    tie = sap_pack.match_any(_schema({**{t: sap[t] for t in ("VBAK", "VBAP")}, **two_dv}))
-    assert tie.pack == "sap"                                               # a tie goes to the pack named by its own tables
-
-
-def test_mixed_sap_and_more_dataverse_tables_reads_the_larger_and_landing_says_ambiguous():
-    sap = {"VBAK": ["MANDT", "VBELN", "AUART", "KUNNR", "NETWR"], "VBAP": ["MANDT", "VBELN", "POSNR", "MATNR", "NETWR"]}
-    s = _schema({**sap, **_landed(ORDINARY)})
-    p = plan(s)
-    assert p.pack["pack"] == "dynamics365" and p.pack["lit_by"]["of"] == 6
-    got = landing.detect(s, "Lakehouse", p.pack)
-    assert any(a["shape"] == "system" for a in got["ambiguous"])           # one plan reads one pack: still said
-    assert got["applied"] is False                                         # not a clean Dataverse landing: a hint only
-
-
 def test_another_pack_with_its_own_names_and_more_tables_wins():
     younium = {"subscriptions": ["id", "account_id", "status"],
                "subscription_versions": ["id", "subscription_id", "version"],

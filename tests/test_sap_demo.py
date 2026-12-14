@@ -23,45 +23,6 @@ def _pack(name: str) -> str:
     return sap_pack.table_name(name)
 
 
-def test_every_table_is_recognised_with_its_key(run):
-    schema, p, validation, _ = run
-    assert len(p.pack["tables"]) == sap_demo.EXPECTED["tables"] == len(schema)
-    assert all(k["verdict"].startswith("unique") for k in validation["keys"])
-
-
-def test_only_the_planted_orphan_needs_review(run):
-    report = run[3]
-    review = {(x["source"], x["target"]) for x in report["relationships"] if x["proposal"] == "review"}
-    assert review == set(sap_demo.EXPECTED["review"])
-    no_evidence = {(x["source"], x["target"]) for x in report["relationships"] if x["proposal"] == "no evidence"}
-    assert no_evidence == set(sap_demo.EXPECTED["no_evidence"])
-    verified = {(x["source"], x["target"]) for x in report["relationships"] if x["proposal"] == "verified"}
-    assert set(sap_demo.EXPECTED["verified_at_least"]) <= verified
-
-
-def test_the_client_column_keeps_the_two_clients_apart(run):
-    rel = {(_pack(r["source"]), _pack(r["target"])): r for r in run[2]["relationships"]}
-    assert rel[("VBAP", "VBAK")]["orphans"] == 1                  # only 0000000009: client 200's item finds client 200's order
-
-
-def test_the_header_amount_is_found_with_its_lines_counted(run):
-    header, line, column = sap_demo.EXPECTED["header_amount"]
-    f = next(f for f in run[2]["amount_levels"]["findings"] if (_pack(f["header"]), _pack(f["line"])) == (header, line))
-    assert column in f["amount_columns"] and f["rows_per_header"]["max_lines"] == 3
-
-
-def test_addresses_valid_today_in_the_standard_version(run):
-    rel = {(_pack(r["source"]), _pack(r["target"])): r for r in run[2]["relationships"]}
-    kna1 = rel[("KNA1", "ADRC")]
-    assert (kna1["rows_with_value"], kna1["orphans"], kna1["several"]) == (3, 0, 0)   # one row each despite version I and the old period
-    assert (rel[("VBPA", "ADRC")]["rows_with_value"], rel[("VBPA", "ADRC")]["orphans"]) == (1, 0)
-
-
-def test_personal_columns_are_flagged(run):
-    flagged = {(_pack(t), c) for t, c in privacy.personal_columns(run[0])}
-    assert set(sap_demo.EXPECTED["masked"]) <= flagged
-
-
 def test_a_run_on_the_demo_cannot_be_recorded_as_verified(run):
     report = sap_pack.verification(run[2], sap_demo.DEMO_WHERE, "2026-10-28")
     with pytest.raises(ValueError, match="synthetic rows"):
@@ -102,15 +63,3 @@ def test_the_one_cell_notebook_holds_the_same_rows_and_is_committed():
     assert {n: [tuple(r) for r in t["rows"]] for n, t in data.items()} == {n: [tuple(r) for r in rows] for n, (_, _, rows) in sap_demo.tables().items()}
     committed = Path(__file__).resolve().parent.parent / "examples" / "sap_demo" / "load_sap_demo_inline.py"
     assert committed.read_text(encoding="utf-8") == nb, "regenerate: fabric-backend sap-demo --notebook examples/sap_demo/load_sap_demo_inline.py"
-
-
-
-def test_extended_sql_has_no_subquery_inside_an_aggregate(run):
-    """SQL Server (Fabric's SQL endpoint) refuses SUM over a subquery (error 130), which SQLite accepts: the
-    correlated count must sit in a derived table, not inside SUM. Found in the live run of LIVE-TEST-SAP.md part 0."""
-    import re
-    p = run[1]
-    assert p.extended
-    for r in p.extended:
-        sql = evidence.extended_sql("dbo", r)
-        assert not re.search(r"SUM\(CASE WHEN \(SELECT", sql), sql

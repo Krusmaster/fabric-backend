@@ -583,5 +583,9 @@ def engine_zip() -> bytes:
                 if p.suffix == ".py" or (rel.parts[0] == "packs" and p.suffix in (".json", ".include")):   # PK1: .include
                     z.writestr(zipfile.ZipInfo(f"fabric_backend/{rel.as_posix()}", (2026, 1, 1, 0, 0, 0)), p.read_bytes(),
                                zipfile.ZIP_DEFLATED)
+            # SAPX1: a private package (the SAP pack) only when it opts in with BROWSER = True (private_ext.py)
+            from . import private_ext
+            for name, p in private_ext.browser_files():
+                z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), p.read_bytes(), zipfile.ZIP_DEFLATED)
         _ZIP = buf.getvalue()
     return _ZIP

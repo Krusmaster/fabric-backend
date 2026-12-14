@@ -109,13 +109,6 @@ def test_a_name_from_another_workspace_is_found_with_a_way_there(run):
     assert run["goChip"] == "Go to demo › demo_lh › shop"
 
 
-def test_the_check_counts_the_same_tables_everywhere(run):
-    assert run["kpis"][0].split() == ["18", "tables", "read"]
-    assert run["mapSummary"] == "The map: 18 tables, 24 links"
-    assert run["firstLine"].startswith("17 of the 18 tables have a key") and "sap_notes" in run["firstLine"]
-    assert guided_app.NOTHING_WRITTEN in run["closing"]
-
-
 def test_it_fits_a_phone(run):
     assert run["overflow"] <= 0
     assert run["chipMin"] >= 44

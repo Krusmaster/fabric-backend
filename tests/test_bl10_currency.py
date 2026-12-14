@@ -66,70 +66,6 @@ def test_names_that_carry_a_currency_or_a_unit():
     assert all(amounts.is_quantity_like(c) for c in ("MENGE", "KWMENG", "LFIMG", "FKIMG", "quantity", "antal"))
 
 
-def test_the_currency_is_found_in_the_table_or_in_the_document_header(sap):
-    p, _ = sap
-    assert amounts.label_columns(p, "sap_vbap", "NETWR", "currency")["columns"] == [("sap_vbap", "WAERK")]
-    assert amounts.label_columns(p, "sap_vbap", "KWMENG", "unit")["columns"] == [("sap_vbap", "VRKME")]
-    vbrp = amounts.label_columns(p, "sap_vbrp", "NETWR", "currency")           # the invoice line: the currency is on VBRK
-    assert vbrp["where"] == "header" and vbrp["columns"] == [("sap_vbrk", "WAERK")]
-    assert amounts.label_columns(p, "sap_ekpo", "NETWR", "currency")["columns"] == [("sap_ekko", "WAERS")]
-    assert amounts.label_columns(p, "sap_acdoca", "WSL", "currency")["columns"] == [("sap_acdoca", "RWCUR")]
-    assert amounts.label_columns(p, "sap_acdoca", "HSL", "currency")["columns"] == [("sap_acdoca", "RHCUR")]
-    assert amounts.label_columns(p, "sap_ekbe", "DMBTR", "currency")["where"] == "missing"   # company code currency
-    assert amounts.document_headers(p, "sap_vbrp") == ["sap_vbrk"]          # not VBAP (AUBEL) and not MARA (MATNR)
-
-
-def test_no_suggested_sum_mixes_currencies_or_units_on_the_sap_demo(sap):
-    p, d = sap
-    checked = 0
-    for m in d["summary"]["measures"]:
-        for t, c in _summed(m["expression"]):
-            col = next(x for x in p.schema.tables[t].columns if x.name == c)
-            assert not amounts.is_unit_price(c, col.data_type), m
-            kind = "unit" if amounts.is_quantity_like(c, col.data_type) and "RELATED" not in m["expression"] else "currency"
-            labels = amounts.label_columns(p, t, c, kind)["columns"]
-            if not labels:
-                continue
-            g = GUARD.match(m["expression"])
-            assert g, (m["name"], m["expression"])
-            assert set(re.findall(r"HASONEVALUE\('([^']+)'\[([^\]]+)\]\)", g.group(1))) == set(labels), m["name"]
-            checked += 1
-    assert checked >= 25                                                     # the SAP demo's amounts and quantities
-    by = {(m["table"], m["name"]): m for m in d["summary"]["measures"]}
-    assert by[("sap_vbap", "Total NETWR")]["expression"] == "IF(HASONEVALUE('sap_vbap'[WAERK]), SUM('sap_vbap'[NETWR]))"
-    assert by[("sap_vbap", "Total KWMENG")]["expression"] == "IF(HASONEVALUE('sap_vbap'[VRKME]), SUM('sap_vbap'[KWMENG]))"
-    assert by[("sap_vbrp", "Total NETWR (sap_vbrp)")]["expression"] == "IF(HASONEVALUE('sap_vbrk'[WAERK]), SUM('sap_vbrp'[NETWR]))"
-    assert "amounts in several currencies are not added up" in by[("sap_vbap", "Total NETWR")]["why"]
-    assert "(not counted)" in by[("sap_vbap", "Total NETWR")]["why"]
-    assert not any("DMBTR" in m["expression"] for m in d["summary"]["measures"])   # its currency is in no table here
-    _parses_and_resolves(d)
-
-
-def test_a_sign_column_is_noted_in_the_description(sap):
-    _, d = sap
-    m = next(x for x in d["summary"]["measures"] if x["table"] == "sap_ekbe" and "WRBTR" in x["expression"])
-    assert "sign: sap_ekbe.SHKZG marks each row as debit or credit" in m["why"]
-    assert "SHKZG" not in m["expression"]
-    assert "/// Suggested by Krusgraph:" in d["parts"]["definition/tables/sap_ekbe.tmdl"]
-    assert "sign:" not in next(x for x in d["summary"]["measures"] if x["table"] == "sap_vbap" and x["name"] == "Total NETWR")["why"]
-
-
-def test_one_counted_currency_keeps_the_plain_sum_and_two_keep_the_guard():
-    _, one = _draft(counts=True)
-    by = {(m["table"], m["name"]): m for m in one["summary"]["measures"]}
-    m = by[("sap_vbap", "Total NETWR")]
-    assert m["expression"] == "SUM('sap_vbap'[NETWR])" and "counted with one value" in m["why"]
-
-    def sek(ex):                                                             # one synthetic order line in SEK
-        _update(ex, SEK)
-    _, two = _draft(counts=True, rows=sek)
-    by = {(m["table"], m["name"]): m for m in two["summary"]["measures"]}
-    m = by[("sap_vbap", "Total NETWR")]
-    assert m["expression"] == "IF(HASONEVALUE('sap_vbap'[WAERK]), SUM('sap_vbap'[NETWR]))"
-    assert "counted: sap_vbap.WAERK 2 values" in m["why"]
-    assert by[("sap_vbak", "Total NETWR (sap_vbak)")]["expression"] == "SUM('sap_vbak'[NETWR])"   # VBAK still one currency
-
-
 def test_the_sum_the_guard_prevents_is_a_real_mix():
     """The same rows in SQL: with one line in SEK, the plain sum adds EUR and SEK; per currency they stay apart."""
     s, ex = sap_demo.sqlite()
@@ -161,20 +97,3 @@ def test_the_shop_has_no_currency_column_and_its_measures_do_not_change():
     assert d["summary"]["measures"] and not any("HASONEVALUE" in m["expression"] for m in d["summary"]["measures"])
     assert not any(amounts.is_currency_column(c.name, c.data_type) or amounts.is_unit_column(c.name, c.data_type)
                    for t in p.schema for c in t.columns)
-
-
-def test_respect_units_drops_what_cannot_be_kept_apart_and_says_why(sap):
-    p, _ = sap
-    chosen = list(p.schema)
-    ms = [{"table": "sap_ekbe", "column": "DMBTR", "name": "x", "expression": "SUM('sap_ekbe'[DMBTR])", "why": "w"},
-          {"table": "sap_ekbe", "column": "WRBTR", "name": "y", "expression": "SUM('sap_ekbe'[WRBTR])", "why": "w"},
-          {"table": "sap_ekbe", "column": None, "name": "z", "expression": "COUNTROWS('sap_ekbe')", "why": "w"}]
-    dropped = level_measures.respect_units(p, chosen, ms, None)
-    assert [m["name"] for m in dropped] == ["x"] and dropped[0]["not_summed"].startswith("amounts in several currencies")
-    assert ms[1]["expression"].startswith("IF(HASONEVALUE('sap_ekbe'[WAERS])") and ms[2]["expression"] == "COUNTROWS('sap_ekbe')"
-    again = level_measures.respect_units(p, chosen, ms[1:], None)            # applied once: no double guard
-    assert again == [] and ms[1]["expression"].count("HASONEVALUE") == 1
-    # the model without the header: the currency is not in the model, so no sum is suggested
-    lines_only = [t for t in chosen if t.name != "sap_vbrk"]
-    m = {"table": "sap_vbrp", "column": "NETWR", "name": "n", "expression": "SUM('sap_vbrp'[NETWR])", "why": "w"}
-    assert level_measures.respect_units(p, lines_only, [m], None) == [m] and "sap_vbrk.WAERK is not in the model" in m["not_summed"]

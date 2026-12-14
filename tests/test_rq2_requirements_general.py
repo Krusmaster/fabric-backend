@@ -174,17 +174,6 @@ def test_an_unread_word_is_named_on_the_shop(shop, text, word):
     assert word in r["question"]
 
 
-@pytest.mark.parametrize("text,word", [("Revenue per customer vs budget", "vs budget"),
-                                       ("Revenue per customer and month compared to last year", "last year"),
-                                       ("Why is revenue per customer down", "why"),
-                                       ("Forecast of revenue per month", "forecast")])
-def test_an_unread_word_is_named_on_the_sap_demo_too(sap, text, word):
-    p, v = sap
-    [r] = rq.draft(p, text, v, "sap")["requirements"]
-    assert r["state"] == "unclear" and r["rule"] == "RQ-U8" and "query" not in r
-    assert any(x.startswith(f"not read: {word} (") for x in r["not_read"])
-
-
 def test_a_word_no_table_or_column_reads_is_named(shop):
     r = _one(shop, "Number of orders per customer in Sweden")
     assert r["state"] == "unclear" and r["not_read"] == ["not read: sweden (no rule, table or column of this plan reads it)"]
@@ -208,11 +197,3 @@ def test_unread_is_a_fixed_list():
 
 
 # ------------------------------------------------------------------ SAP stays as it was --------------------------------
-
-def test_the_sap_demo_answer_is_unchanged(sap):
-    from test_rq1_requirements_draft import DEMO_LIST
-    p, v = sap
-    out = rq.draft(p, DEMO_LIST, v, "sap")
-    text = json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False, default=str) + "\n"
-    assert text == (Path(__file__).parent / "golden" / "rq1_sap_demo.json").read_text(encoding="utf-8")
-    assert all("not_read" not in x for x in out["requirements"]) and "general_rule_version" not in out

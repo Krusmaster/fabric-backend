@@ -64,37 +64,6 @@ def test_the_command_exits_one_when_a_file_is_stale_and_names_it(tmp_path, monke
     assert sr.stale() == []
 
 
-def test_every_pack_module_has_a_file_and_a_new_module_would_get_one(monkeypatch):
-    covered = {(e["pack"], m) for e in sr.files() for m in e["modules"]}
-    for pack in sap_pack.available():
-        merged = sap_pack.load(pack)
-        own = {m["module"] for m in merged["modules"] if m["file"].startswith(f"packs/{pack}/")}
-        assert {(pack, m) for m in own} <= covered, pack
-    monkeypatch.setattr(sr, "FILES", sr.FILES[1:])                       # sap order_to_cash no longer named
-    extra = [e for e in sr.files() if e["modules"] == ["order_to_cash"]]
-    assert extra and extra[0]["file"] == "sap-order-to-cash"
-
-
-def test_every_table_relationship_and_trap_of_the_packs_is_in_exactly_one_file():
-    texts = generated()
-    tables = rels = traps = 0
-    for pack in sap_pack.available():
-        merged = sap_pack.load(pack)
-        own = {m["module"] for m in merged["modules"] if m["file"].startswith(f"packs/{pack}/")}
-        for t in (t for t in merged["tables"].values() if t["module"] in own):
-            line = sr.table_line(t)[0]
-            assert sum(text.count(line + "\n") for text in texts.values()) == 1, (pack, t["name"])
-            tables += 1
-        for r in (r for r in merged["relationships"] if r["module"] in own):
-            line = sr.relationship_line(r)
-            assert sum(text.count(line + "\n") for text in texts.values()) == 1, (pack, line)
-            rels += 1
-        for t in (t for t in merged["traps"] if t["module"] in own):
-            assert sum(text.count(f"(`{t['id']}`)") for text in texts.values()) == 1, (pack, t["id"])
-            traps += 1
-    assert (tables, rels, traps) == (148, 404, 82)                      # SK1's count of the four packs at a1711299
-
-
 def test_links_between_two_systems_are_in_cross_system_and_named_from_the_younium_file():
     cross = generated()[f"{sr.CROSS}.md"]
     assert "ACCOUNTS.EXTERNAL_CRM_ID -> ACCOUNT.ID" in cross and "(Salesforce and Younium)" in cross
@@ -250,3 +219,34 @@ def test_the_docs_page_covers_the_three_surfaces_and_quotes_both_plan_lists():
                    "Pro, Max, Ultra, Team and Enterprise", "python -m fabric_backend.skill_reference --write", "nothing is published"):
         assert needle.lower() in doc.lower(), needle
     assert "Round SK2" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+
+def test_every_pack_module_has_a_file_and_a_new_module_would_get_one(monkeypatch):
+    covered = {(e["pack"], m) for e in sr.files() for m in e["modules"]}
+    for pack in sr.public_packs():                                       # SAPX1: the packs in this repository
+        merged = sap_pack.load(pack)
+        own = {m["module"] for m in merged["modules"] if m["file"].startswith(f"packs/{pack}/")}
+        assert {(pack, m) for m in own} <= covered, pack
+    monkeypatch.setattr(sr, "FILES", tuple(f for f in sr.FILES if f[0] != "salesforce"))   # Salesforce no longer named
+    extra = [e for e in sr.files() if e["pack"] == "salesforce" and e["modules"] == ["salesforce"]]
+    assert extra and extra[0]["file"] == "salesforce-salesforce"
+
+
+def test_every_table_relationship_and_trap_of_the_packs_is_in_exactly_one_file():
+    texts = generated()
+    tables = rels = traps = 0
+    for pack in sr.public_packs():                                       # SAPX1: the packs in this repository
+        merged = sap_pack.load(pack)
+        own = {m["module"] for m in merged["modules"] if m["file"].startswith(f"packs/{pack}/")}
+        for t in (t for t in merged["tables"].values() if t["module"] in own):
+            line = sr.table_line(t)[0]
+            assert sum(text.count(line + "\n") for text in texts.values()) == 1, (pack, t["name"])
+            tables += 1
+        for r in (r for r in merged["relationships"] if r["module"] in own):
+            line = sr.relationship_line(r)
+            assert sum(text.count(line + "\n") for text in texts.values()) == 1, (pack, line)
+            rels += 1
+        for t in (t for t in merged["traps"] if t["module"] in own):
+            assert sum(text.count(f"(`{t['id']}`)") for text in texts.values()) == 1, (pack, t["id"])
+            traps += 1
+    assert (tables, rels, traps) == (69, 215, 37)       # Salesforce, Dynamics 365 and Younium (SAPX1: the SAP pack left)

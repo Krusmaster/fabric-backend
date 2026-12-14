@@ -376,40 +376,6 @@ def test_no_statement_of_the_profile_selects_a_row_value():
 
 # ------------------------------------------------------------------ a pack table by its key columns -----------------
 
-def test_a_renamed_sap_table_is_recognised_by_its_key_columns():
-    tables, rows, _truth = corpus.sap("sap_sd", corpus.RENAMED)
-    schema, execute = db(tables, rows, "sap_renamed")
-    p = plan(schema)                                                # no rows needed: the columns say it
-    assert {t: v["pack_table"] for t, v in p.pack["by_signature"].items()} == {
-        "material_master": "MARA", "sales_doc_header": "VBAK", "sales_doc_item": "VBAP", "delivery_header": "LIKP",
-        "delivery_item": "LIPS", "billing_header": "VBRK", "billing_item": "VBRP"}
-    assert p.keys["sales_doc_item"] == (["MANDT", "VBELN", "POSNR"], "SAP pack")
-    assert "sales_doc_item.MANDT+VBELN -> sales_doc_header [SAP pack]" in links(p)
-    assert p.pack["tables"]["sales_doc_header"] == "VBAK"           # the schema's name, the pack's name
-    assert "the key of VBAK (VBELN)" in p.pack["by_signature"]["sales_doc_header"]["why"]
-    assert coverage.states(p)["key:sales_doc_header"] == coverage.PACK
-    counted = plan(schema, execute=execute, profile=True)           # still a candidate until counted, in the same call
-    assert coverage.states(counted)["key:sales_doc_header"] == coverage.COUNTED_UNIQUE
-
-
-def test_the_signature_leaves_alone_what_it_cannot_tell_apart():
-    """An extension table keyed like VBAK, and a table that merely has a KUNNR column, are not pack tables."""
-    tables, rows, _truth = corpus.sap("sap_sd", corpus.RENAMED)
-    schema, _execute = db(tables, rows, "sap_renamed")
-    found, unresolved = propose.signature_aliases(schema)
-    assert "order_extension" not in found and "customer_master" not in found and "kam_assignment" not in found
-    assert unresolved["order_extension"].startswith("its first columns are the key of VBAK, VBUK, LIKP, VBRK")
-    plain = plan(corpus.database("shop", *corpus.shop()[:2])[0])
-    assert plain.pack is None
-
-
-def test_a_schema_the_pack_knows_by_name_is_planned_as_before():
-    from fabric_backend import sap_sample
-    s = sap_sample.schema("sap_sd")
-    p = plan(s)
-    assert "by_signature" not in p.pack and len(p.pack["tables"]) == 10
-    assert p.pack.get("signature_unresolved", {}).keys() <= {"ZSD_ORDER_EXT"}
-
 
 def test_type_classes():
     assert [propose.type_class(t) for t in ("int", "BIGINT", "nvarchar", "varchar(20)", "STRING", "uniqueidentifier")] == [

@@ -17,12 +17,12 @@ no data, connects to nothing and has no scripts.
   `model-hygiene.md`, `cross-system.md` (its introduction) and `counting.md` (the counts as SQL). `NOTICE.md` holds the licence and the
   independence line.
 - **Generated files**: one reference file per system area, written from `fabric_backend/packs/` by
-  `python -m fabric_backend.skill_reference --write`: `sap-order-to-cash.md`, `sap-procure-to-pay.md`,
-  `sap-finance.md`, `sap-business-partner.md`, `sap-cds-views.md`, `dynamics365-dataverse.md`,
-  `dynamics365-business-central.md`, `salesforce.md`, `younium.md`; the list of links between two systems in
+  `python -m fabric_backend.skill_reference --write`: `dynamics365-dataverse.md`,
+  `dynamics365-business-central.md`, `salesforce.md`, `younium.md` (the SAP pack is part of the hosted service and is
+  not in the open-source repository, so the skill has no SAP files); the list of links between two systems in
   `cross-system.md`; the system table in `SKILL.md`; the pack versions in `NOTICE.md`.
 
-Each generated file opens with the pack's status, from its manifest: today **"Status: proposed."** for all four packs,
+Each generated file opens with the pack's status, from its manifest: today **"Status: proposed."** for every pack in the repository,
 the number of cited sources that were opened when the pack was written, and the number of links counted on a real
 system (0). A source that was not opened says "Not opened; cited from public knowledge and unverified". A link the pack
 lists but does not apply says "listed, not applied" with its condition.

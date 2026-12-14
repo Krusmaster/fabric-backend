@@ -19,7 +19,7 @@ async function boot(id) {
                                      fetch(ENGINE).then((r) => { if (!r.ok) throw new Error("engine " + r.status); return r.arrayBuffer(); })]);
   py.FS.writeFile("/engine.zip", new Uint8Array(zip));
   const n = py.runPython("import sys, zipfile\n_z = zipfile.ZipFile('/engine.zip')\n_z.extractall('/engine')\nsys.path.insert(0, '/engine')\n"
-                         + "import fabric_backend.browser_check\nlen([x for x in _z.namelist() if x.endswith('.py')])");
+                         + "import fabric_backend.browser_check\nlen([x for x in _z.namelist() if x.startswith('fabric_backend/') and x.endswith('.py')])");
   step(id, { step: "engine", title: "The engine", detail: n + " Python files of fabric_backend (infer.py, schema.py, evidence.py, graphs.py…) and sqlite3 loaded", ms: Math.round(performance.now() - t) });
   return py;
 }

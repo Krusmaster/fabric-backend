@@ -38,30 +38,6 @@ def test_nothing_is_ranked_before_the_check(sap):
     assert len(tc.get("/e2e/log").json()["fabric_calls"]) == before          # not even a read of Fabric
 
 
-def test_the_sap_sample_ranks_a7_and_a3_ready_with_their_notebooks(sap):
-    tc, post, gs, _, checked = sap
-    r = post("/analysis", {**src(gs, "sap_sd"), "review": checked})
-    assert r.status_code == 200, r.text
-    out = r.json()
-    assert out["applies"] is True and out["rule_version"] == "ap-o2c-1"
-    by = {e["analysis"]: e for e in out["recommendations"]}
-    assert [e["analysis"] for e in out["recommendations"]][:4] == ["A7", "A8", "A3", "A4"]   # AP2's worked example
-    assert by["A7"]["readiness"] == "ready" and by["A3"]["readiness"] == "ready" and by["A8"]["readiness"] == "partial"
-    assert by["A7"]["because"].startswith("Recommended because: ")
-    for a in ("A7", "A3"):
-        nb = by[a]["notebook"]
-        assert nb["filename"].endswith(".ipynb") and nb["name"].startswith("krusgraph_a")
-        doc = json.loads(nb["ipynb"])
-        assert doc["nbformat"] == 4 and len(doc["cells"]) == nb["cells"] == 8
-        assert "sap_sd" in nb["code"] and "krusgraph.analysis" in nb["code"]
-    assert "notebook" not in by["A8"]                                        # partial: no notebook offered
-    assert all("notebook" not in e for e in out["recommendations"] if e["analysis"] not in ("A7", "A3"))
-    missing = [e for e in out["recommendations"] if e["readiness"] == "missing"]
-    assert missing and all(e["missing"] and e["because"].startswith("Not recommended yet because: ") for e in missing)
-    assert out["land_next"] and out["note"].startswith(W.NOTHING_CHANGED) and "no AI" in out["note"]
-    assert tc.get("/e2e/log").json()["created"] == []                        # nothing created
-
-
 def test_the_answer_reads_only(sap):
     tc, post, gs, _, checked = sap
     import sys
@@ -72,15 +48,6 @@ def test_the_answer_reads_only(sap):
     assert mod.ddl == [] and tc.get("/e2e/log").json()["created"] == []
     calls = tc.get("/e2e/log").json()["fabric_calls"][before:]
     assert calls and all(c.startswith("get ") for c in calls)               # Fabric only read
-
-
-def test_a_rejected_link_is_left_out_of_the_plan(sap):
-    tc, post, gs, _, checked = sap
-    rid = "rel:VBRP.MANDT+MATNR>MARA"                                         # the billing item's material link
-    rejected = {**checked, "items": [{**i, "review": "rejected"} if i["id"] == rid else i for i in checked["items"]]}
-    by = {e["analysis"]: e for e in post("/analysis", {**src(gs, "sap_sd"), "review": rejected}).json()["recommendations"]}
-    assert by["A3"]["readiness"] == "missing" and "notebook" not in by["A3"]  # ABC/XYZ needs the material link
-    assert by["A7"]["readiness"] == "ready" and "notebook" in by["A7"]
 
 
 def test_the_shop_schema_has_nothing_sap_to_rank(client):  # noqa: F811

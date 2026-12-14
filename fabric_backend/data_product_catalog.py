@@ -324,7 +324,7 @@ def coverage(source: str, mapping: dict | None = None, catalog: dict | None = No
         by_role: dict[str, list[str]] = {}
         strong: set[str] = set()
         for name, entries in sorted(mapped.items()):
-            if ents[name]["module"] not in modules:
+            if name not in ents or ents[name]["module"] not in modules:     # SAPX1: a pack this build lacks
                 continue
             for e in entries:
                 if e["product"] == pid:

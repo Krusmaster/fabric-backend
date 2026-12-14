@@ -563,7 +563,8 @@ What is measured or recorded, and where; no claim beyond what these say.
 - **Benchmark** on four synthetic sets (shop, SAP-shaped, Salesforce-shaped + ERP, built traps) against an approximation
   of Power BI's documented autodetect rules and dbt-style tests, with its limitations stated:
   [examples/benchmark/README.md](examples/benchmark/README.md); `tests/test_benchmark.py` checks that a new run gives the
-  same table. Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
+  same results (here for every set but the SAP-shaped one, whose figures need the SAP pack: the SAP pack is part of the
+  hosted service and is not in the open-source repository). Inference on eleven schemas from names alone: [docs/INFERENCE.md](docs/INFERENCE.md).
 - **What drives a Fabric capacity's cost**, in five steps for a capacity admin (Cost Management, the Capacity Metrics
   app, Query Insights, common causes, pause or reserve), from Microsoft Learn and not measured by Krusgraph:
   [docs/CAPACITY-COST.md](docs/CAPACITY-COST.md).

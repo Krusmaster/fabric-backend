@@ -146,15 +146,6 @@ def test_two_runs_give_the_same_tags_and_no_tag_has_a_date():
     assert counted == ["Krusgraph", "krusgraph-checked", "domain: customers", "domain: products"]
 
 
-def test_a_sap_plan_gets_the_sap_tag():
-    p = _sap_plan()
-    assert catalog.pack_ids(p) == ["sap"]
-    out = catalog.draft(p, _info("sap_lh", "sap"), [], NAMES, SCHEMAS)
-    tags = out["items"][0]["tags"]
-    assert tags[:2] == ["Krusgraph", "krusgraph-sap"] and all(_allowed(t) for t in tags)
-    assert catalog.pack_ids(_shop()) == []
-
-
 def test_the_tag_set_is_documented_in_the_answer_and_the_doc():
     out = _draft(_shop())
     assert out["tag_set"] == catalog.TAG_SET

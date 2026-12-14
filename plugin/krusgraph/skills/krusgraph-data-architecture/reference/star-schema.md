@@ -27,7 +27,7 @@
 One order can point at several customers: the sold-to, ship-to, bill-to and payer parties (SAP keeps them as partner
 functions; other systems as separate reference columns). Each is a separate relationship from the fact to the same
 customer dimension. Name each role. A report that filters "customer" must say which role it means. SAP's partner
-functions are in `sap-order-to-cash.md` (table VBPA, trap `partners`).
+functions are in the SAP pack (table VBPA, trap `partners`).
 
 A role column is the row's own reference: the order's ship-to party is the one the order names, not every address or
 partner its customer has. Joining through the customer instead repeats the order once per address.
