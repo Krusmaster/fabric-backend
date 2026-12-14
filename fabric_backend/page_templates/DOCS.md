@@ -1,5 +1,7 @@
 # {{PRODUCT}} docs
 
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
+
 **What {{PRODUCT}} does**
 
 See how your tables connect: the rule behind every proposed link, and the row counts once you run the check.
@@ -2614,6 +2616,8 @@ How a plan is made, how to read it, how to check it against the rows before anyt
 
 ### Review, check, then create
 
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
+
 <!-- figure:docs-film-review-check-then-create -->
 In 43 seconds: read the plan, count it against the rows, then create after a dry run. [Film](/static/media/krusgraph-docs-review-check-then-create.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
@@ -3511,6 +3515,8 @@ You decide, then the dry run, 43 seconds: Accept or reject each key and link wit
 <!-- /figure -->
 
 ### Next steps with other workloads
+
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
 After a Create, and on the Data product page, the item shows **Next, with other Fabric workloads**. The suggestions are
 rules over what the check counted (rows, distinct values and orphans per key and link) and what this item already
