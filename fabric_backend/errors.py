@@ -125,10 +125,9 @@ def _answer(kind: str, error: str) -> dict:
 # AUTO3: the one click path for putting a workspace on a capacity, for every answer, page and step that names it.
 # Learn, Create workspaces, "Reassign a workspace to a different capacity" (ms.date 30 January 2026, read 14 December
 # 2026): "Open the workspace settings and choose Workspace type. Information about the current workspace type is
-# displayed. Select Edit." The page does not name License info; AUTO2 kept it as the name on older screens.
+# displayed. Select Edit." AUTO4: that is the only path named; the older name for the setting is no longer given.
 WORKSPACE_TYPE_STEPS = ("Workspace settings", "Workspace type", "Edit")
 WORKSPACE_TYPE_PATH = " → ".join(WORKSPACE_TYPE_STEPS)
-WORKSPACE_TYPE_OLDER = "License info on older screens"
 LEARN_PAUSE_RESUME = "https://learn.microsoft.com/fabric/enterprise/pause-resume"
 LEARN_REASSIGN = "https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity"
 LEARN_ASSIGN_CALL = "https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity"
@@ -170,8 +169,7 @@ def capacity_fixes(case: str, workspace_id: str = "") -> list[dict]:
               "learn": LEARN_PAUSE_RESUME, "note": "Resuming also resumes billing."}
     assign = {"fix": "Assign the workspace to a capacity that is active",
               "who": "A workspace admin who is also admin or contributor on the active capacity",
-              "click_path": f"Fabric → the workspace → {WORKSPACE_TYPE_STEPS[0]} → {WORKSPACE_TYPE_STEPS[1]} "
-                            f"({WORKSPACE_TYPE_OLDER}) → {WORKSPACE_TYPE_STEPS[2]} → a Fabric type and the active capacity",
+              "click_path": f"Fabric → the workspace → {WORKSPACE_TYPE_PATH} → a Fabric type and the active capacity",
               "learn": LEARN_REASSIGN,
               "call": {"method": "POST", "url": f"{FABRIC_API}/v1/workspaces/{wid}/assignToCapacity",
                        "body": {"capacityId": "<the id of an active capacity>"},

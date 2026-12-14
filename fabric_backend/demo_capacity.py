@@ -78,10 +78,10 @@ ENV_WORKSPACES = "KRUSGRAPH_DEMO_CAPACITY_WORKSPACES"
 ENV_IDLE = "KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES"
 ENV_WAIT = "KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS"
 ENV_KEEP = "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL"
-SETTINGS = (ENV_ID, ENV_WORKSPACES, ENV_IDLE, ENV_WAIT, ENV_KEEP)
-# AUTO3: optional and read only here, so it is not in SETTINGS (deploy/azure_containerapp.py's OPERATOR_VALUES carries
-# those across a full deploy run; this one is set by hand on the app, docs/DEMO-CAPACITY-ON-DEMAND.md).
+# AUTO3: optional, the demo capacity's Fabric id. AUTO4: in SETTINGS like the others, so deploy/azure_containerapp.py's
+# OPERATOR_VALUES carries it across a full deploy run (tests/test_ca1_capacity_on_demand.py checks the two agree).
 ENV_FABRIC_ID = "KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID"
+SETTINGS = (ENV_ID, ENV_WORKSPACES, ENV_IDLE, ENV_WAIT, ENV_KEEP, ENV_FABRIC_ID)
 
 ARM = "https://management.azure.com"
 ARM_RESOURCE = "https://management.azure.com/"

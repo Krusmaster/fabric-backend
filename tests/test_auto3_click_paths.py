@@ -22,13 +22,14 @@ def test_the_shared_path_is_learns():
 def test_every_capacity_answer_names_the_shared_path():
     for case in ("not_active", "no_capacity"):
         assign = next(f for f in errors.capacity_fixes(case) if f["fix"].startswith("Assign"))
-        assert "Workspace settings → Workspace type (License info on older screens) → Edit" in assign["click_path"]
+        assert f"the workspace → {PATH} → a Fabric type" in assign["click_path"]          # AUTO4: Learn's path only
+        assert "License info" not in assign["click_path"] and "older screens" not in assign["click_path"]
     na = errors.classify_http(400, json.dumps({"errorCode": "CapacityNotActive", "message": "x"}))
     no = errors.classify_http(400, json.dumps({"errorCode": "WorkspaceNotOnCapacity", "message": "x"}))
     assert PATH in na["hint"] and PATH in no["hint"]
     row = next(r for r in missing.block(workspace={"id": "w", "name": "w", "capacity_id": None}, sources=[{"name": "lh"}])["rows"]
                if r["need"] == "capacity")
-    assert "Workspace type" in row["click_path"] and "License info →" not in row["click_path"]
+    assert "Workspace type" in row["click_path"] and "License info" not in row["click_path"]
     assert PATH in dc.OTHER_CAPACITY_HINT
 
 
@@ -53,7 +54,8 @@ def _files():
                 yield p
 
 
-def test_license_info_is_named_only_as_the_older_screens_name():
+def test_license_info_is_no_longer_named():
+    """AUTO4: Learn names only Workspace settings → Workspace type → Edit; no page, answer or doc gives the older name."""
     stale = []
     for p in _files():
         rel = p.relative_to(ROOT).as_posix()
@@ -61,7 +63,7 @@ def test_license_info_is_named_only_as_the_older_screens_name():
             continue
         text = p.read_text(encoding="utf-8", errors="ignore")
         for line in text.splitlines():
-            if "License info" in line and "older screens" not in line and "WORKSPACE_TYPE_OLDER" not in line:
+            if "License info" in line or "WORKSPACE_TYPE_OLDER" in line:
                 stale.append(f"{rel}: {line.strip()[:120]}")
     assert not stale, stale
 
@@ -176,7 +178,18 @@ def test_the_whole_hook_with_the_setting(demo):
     assert out["demo_capacity"]["by"] == "capacity id" and demo.calls == ["state"]    # only before()'s read
 
 
-def test_the_setting_is_documented_and_stays_out_of_the_deploy_list():
+def test_the_setting_is_documented_and_carried_by_a_full_deploy():
+    """AUTO4: in SETTINGS and in deploy/'s OPERATOR_VALUES, so a full deploy run keeps it; the doc no longer says it
+    must be set again by hand after one."""
+    import importlib.util
     doc = (ROOT / "docs" / "DEMO-CAPACITY-ON-DEMAND.md").read_text(encoding="utf-8")
-    assert dc.ENV_FABRIC_ID in doc and "adds it as an app setting" in doc
-    assert dc.ENV_FABRIC_ID not in dc.SETTINGS
+    assert dc.ENV_FABRIC_ID in doc and "adds it as an app setting by hand once" in doc
+    assert "sets it again after a full deploy run" not in doc and "not in `OPERATOR_VALUES`" not in doc
+    assert dc.ENV_FABRIC_ID in dc.SETTINGS
+    spec = importlib.util.spec_from_file_location("azure_containerapp", ROOT / "deploy" / "azure_containerapp.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    assert d.OPERATOR_VALUES["demo_capacity_fabric_id"] == dc.ENV_FABRIC_ID
+    carried = d.carried_flags({}, {dc.ENV_FABRIC_ID: " " + DEMO_FABRIC + " "})
+    assert carried == {dc.ENV_FABRIC_ID: DEMO_FABRIC}
+    assert d.carried_flags({"demo_capacity_fabric_id": DEMO_FABRIC}, {dc.ENV_FABRIC_ID: OTHER}) == {}

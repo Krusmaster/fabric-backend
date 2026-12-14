@@ -36,7 +36,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass, field
 
-from .errors import LEARN_REASSIGN, WORKSPACE_TYPE_OLDER, WORKSPACE_TYPE_STEPS
+from .errors import LEARN_REASSIGN, WORKSPACE_TYPE_STEPS
 
 MP_PATH = "/marketplace/admin-steps"
 TRIAL_PATH = "/welcome/admin-steps"
@@ -187,7 +187,7 @@ def steps(app_client_id: str = "", tenant: str = "", consent_state: str = "", si
              "Choose a Fabric workspace type and assign a Fabric capacity (F SKU, P SKU or trial) to the workspace, or "
              "have the capacity's administrator resume a paused one. Per-user licences such as Power BI Pro alone do "
              "not provide one.",
-             way="both", evidence="first_check_at", note=f"{WORKSPACE_TYPE_OLDER[0].upper()}{WORKSPACE_TYPE_OLDER[1:]}.",
+             way="both", evidence="first_check_at",
              links=(("Microsoft Fabric", FABRIC), ("Learn: Reassign a workspace to a different capacity", LEARN_REASSIGN))),
         Step("add-workload", "capacity", f"Add {product} (preview) to the capacity or workspace", f"{product} (preview)",
              ("Fabric", "the capacity or workspace", "additional workloads"),
