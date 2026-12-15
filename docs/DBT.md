@@ -18,7 +18,11 @@ notebooks, T-SQL views or Dataflow Gen2 fit, and which draft goes with each, all
 Since round DBT1 the project has a folder `tests/krusgraph_checks/` of singular tests (a `.sql` file that returns the
 failing rows; dbt passes it when it returns none). Each file starts with a comment that says which Krusgraph check or
 pack rule it comes from and what was counted. They are T-SQL for dbt-fabric with no CTE (the adapter rejects nested CTEs,
-and dbt compiles a test inside one) and no dbt-utils (dbt-fabric's documentation says it is not supported).
+and dbt compiles a test inside one) and no dbt-utils, so the project needs no package. The sources differ on dbt-utils:
+dbt Labs' page on Fabric configurations says "Not supported at this time. However, dbt-fabric offers some dbt-utils
+macros" ([its source on GitHub](https://github.com/dbt-labs/docs.getdbt.com/blob/current/website/docs/reference/resource-configs/fabric-configs.md)),
+while the [microsoft/dbt-fabric README](https://github.com/microsoft/dbt-fabric) lists `dbt-labs/dbt_utils` release 1.4.1
+as a reviewed package with "Existing Fabric overrides" (both read 15 December 2026). Krusgraph's draft uses neither.
 
 | Test | From | Fails when |
 | --- | --- | --- |

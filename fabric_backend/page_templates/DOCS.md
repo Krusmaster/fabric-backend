@@ -3216,7 +3216,9 @@ and the project is built from that checked plan:
   others are left out and listed with the reason. A header amount is never in a mart at line grain, and child rows are
   summed to the header before the join.
 - `tests/`: a key or a relationship over several columns as a singular test. dbt_utils' `unique_combination_of_columns`
-  is not used, because dbt-fabric's documentation says dbt-utils is not supported; no package is needed.
+  is not used, so no package is needed. The sources differ on dbt-utils (read 15 December 2026): dbt Labs' page on Fabric
+  configurations says it is not supported at this time, and the dbt-fabric README lists dbt_utils 1.4.1 as reviewed, with
+  Fabric overrides.
 
 `fixes` takes the ids accepted from `validate_plan(fixes=true)` (see *Fix data issues*) and writes them as staging
 logic: the latest row by the accepted column, a row whose reference has no parent left out (a NULL reference is kept),
