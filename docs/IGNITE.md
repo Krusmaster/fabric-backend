@@ -82,7 +82,7 @@ Source: [Manage surge protection, Workspace-level surge protection](https://lear
 
 ## Known with the switch on
 
-- The golden answers and listing (`tests/test_golden.py`) record the switch off, so they differ when it is on; so does
-  the read-only listing size guard in `tests/test_tool_descriptions.py` (85 157 characters with it on, the cap being
-  84 850). CI runs with the switch off.
+- The golden answers and listing (`tests/test_golden.py`) record the switch off, so they differ when it is on. The read-only listing stays under its size cap with the switch on (84 817 characters, cap 84 850; 84 465 off):
+  room was made by cutting repetition from nine existing read-only tool descriptions, not by raising the cap
+  (`tests/test_igf1_ignite.py` checks it).
 - Item 3 applies to the answers that pass through the tools' common error handling (`errors.safe`).

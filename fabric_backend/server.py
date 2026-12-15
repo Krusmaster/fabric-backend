@@ -961,9 +961,9 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
           sample: _p.StartSample = False, ctx: Context = None) -> str:
     """A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my
     data', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,
-    the rows and the doubled totals, counted), decide, a dry run of everything, then create after a second confirmation
-    of the names. Returns JSON {step, path, actions: [{tool, arguments, say}],
-    after}: each action is an existing tool; after is the next start call. Changes nothing. Errors: {error, kind, hint}."""
+    rows and doubled totals, counted), decide, a dry run, then create after a second confirmation of the names.
+    Returns JSON {step, path, actions: [{tool, arguments, say}], after}: each action is an existing tool; after is
+    the next start call. Changes nothing. Errors: {error, kind, hint}."""
     if (step or "").strip().lower() == _start_flow.LATEST:  # BL47 (#104): the card asks whether it is still the latest
         return json.dumps(_start_latest(workspace, source, schema, bool(sample), ctx))
     plan = dict(plan) if isinstance(plan, dict) else {}
@@ -1598,12 +1598,11 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None,
                  refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
     """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
-    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each
-    with its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid
-    ER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);
-    unconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend
-    builds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is
-    planned. Errors: {error, kind, hint}."""
+    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: keys and relationships each with its
+    rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER
+    diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries); unconfirmed
+    candidates stay proposed. Changes nothing. Without schema, a source with several schemas gets {choose_schema,
+    schemas} and nothing is planned. Errors: {error, kind, hint}."""
     meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
     if meta is not None:
         return _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
@@ -1843,10 +1842,10 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
-    """Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),
+    """Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
-    For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts
-    and each item's evidence state, never row values; past the call's time budget, "not checked (time)" and a
+    For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns
+    counts and each item's evidence state, never row values; past the time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
     from . import privacy as _privacy, profile as _profile
     detail = _evidence.pick_detail(detail)
@@ -2633,8 +2632,7 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     relationships with cardinality and filter direction, one active path per table pair, suggested measures that sum
     at the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and
     source. Returns JSON {path: content} for the definition folder plus README.generated.md listing the decisions to
-    check. Changes nothing; create_semantic_model creates the item, compare_semantic_model checks an existing model.
-    Errors: {error, kind, hint}."""
+    check. Changes nothing; create_semantic_model creates the item. Errors: {error, kind, hint}."""
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
     checked = None
@@ -3073,12 +3071,12 @@ def dbt_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "
                tables: _p.TablesShown = None, arguments_block: _p.ArgumentsBlock = True, project: _p.DbtProject = False,
                check_rows: _p.CheckRows = False, quality: _p.Quality = None, profile: _p.DbtProfile = False,
                fixes: _p.AcceptedFixes = None, ctx: Context = None) -> str:
-    """Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column relationships,
-    composite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core 1.12 (Fabric
-    Warehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over relationships check_rows
-    counted many-to-one, child facts summed before the join; untemplated parts and TODOs listed. quality: the same
-    checks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml. Can sit beside dbt Labs' dbt-mcp,
-    which runs dbt. Requires workspace and source. Returns YAML text, or JSON files for a project.
+    """Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column
+    relationships, composite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core
+    1.12 (Fabric Warehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over
+    relationships check_rows counted many-to-one, child facts summed before the join; untemplated parts and TODOs
+    listed. quality: the same checks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml.
+    Requires workspace and source. Returns YAML text, or JSON files for a project.
     Read-only (check_rows counts rows); creates nothing, runs no dbt. Errors: {error, kind, hint}."""
     validation, resolved = None, None
     if fixes:                                                           # n156: the accepted fixes need the counts
@@ -6505,9 +6503,9 @@ def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:
 def verify_build(workspace: _p.Workspace, source: _p.Source, items: _p.VerifyItems, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesOnly = None, silver_schema: _p.ReadSilverSchema = "",
                  source_workspace: _p.VerifySourceWorkspace = "", ctx: Context = None) -> str:
-    """After a Create: verifies built items by rules, not by AI: reads each back, compares it with its dry run, recounts
-    a report's cards from the rows with SQL, flags doubled totals and what never refreshed or ran. Requires
-    workspace, source and items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.
+    """After a Create: verifies built items by rules, not by AI: reads each back against its dry run, recounts a
+    report's cards from the rows, flags doubled totals and what never refreshed or ran. Requires workspace, source
+    and items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.
     Errors: {error, kind, hint}."""
     return json.dumps(_verify_built(workspace, source, items, schema, keys, confirmed, tables, ctx, silver_schema=silver_schema,
                                     source_workspace=source_workspace),
@@ -6660,11 +6658,12 @@ def _lineage_edges(workspace_id: str, item: dict, schema: str, tables: set[str],
 @safe
 def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", table: _p.LineageTable = None,
             format: _p.LineageFormat = "graph", runs: _p.LineageRuns = None, ctx: Context = None) -> str:
-    """Shows which Fabric objects in the workspace build on a source's tables: GraphQL APIs, semantic models, views on the
-    SQL endpoint and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), objects per
-    table, tables nothing uses, items that could not be read, and with table, what a change to it reaches; format="openlineage" returns OpenLineage events
-    instead; runs=<pipeline or notebook> returns its latest runs, per-activity status and Fabric's error text with a
-    heuristic category and next step. Read-only: starts, cancels and fixes nothing. Errors: {error, kind, hint}."""
+    """Shows which Fabric items in the workspace build on a source's tables: GraphQL APIs, semantic models, SQL
+    endpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per
+    table, unused tables, items that could not be read, and with table, what a change to it reaches;
+    format="openlineage" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,
+    per-activity status and Fabric's error text with a heuristic category and next step. Read-only: starts, cancels
+    and fixes nothing. Errors: {error, kind, hint}."""
     if runs:                                                                # n143: run results, no SQL connection
         return _run_results(workspace, runs, ctx)
     s, execute = _connected(workspace, source, schema, ctx)
@@ -6749,10 +6748,9 @@ def describe_definition(body: dict) -> dict:
 @safe
 def describe_backend(workspace: _p.Workspace, api: _p.StarterApi, ctx: Context = None) -> str:
     """Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.
-    Requires workspace and an API that create_backend has created (list_sources lists them). Returns JSON {types:
-    [{type, query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's
-    definition, so introspection can be off; changes nothing. query_graphql runs a query. Errors: {error, kind,
-    hint}."""
+    Requires workspace and an API create_backend created (list_sources lists them). Returns JSON {types: [{type,
+    query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's definition,
+    so introspection can be off; changes nothing. Errors: {error, kind, hint}."""
     headers = _headers(ctx)
     workspace = _workspace_id(workspace, headers)
     api_id = _api_id(workspace, api, headers)
@@ -6811,10 +6809,10 @@ def _check_query(query: str) -> str | None:
 @safe
 def query_graphql(workspace: _p.Workspace, api: _p.Api, query: _p.Query = "", variables: _p.Variables = None, question: _p.GraphqlQuestion = None,
                   tables: _p.GraphqlTables = None, source: _p.GraphqlSource = None, schema: _p.Schema = "dbo", ctx: Context = None) -> str:
-    """Runs a read-only GraphQL query against an API for GraphQL item; given question instead of query, it builds the query
-    as answer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and
-    source. Returns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions
-    are refused; changes nothing. describe_backend gives the field names. Errors: {error, kind, hint}."""
+    """Runs a read-only GraphQL query against an API for GraphQL item; given question instead, it builds the query as
+    answer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and source.
+    Returns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions are
+    refused; changes nothing. Errors: {error, kind, hint}."""
     import requests
     if not query and not question:
         return json.dumps({"error": "Give a GraphQL query, or a question with the tables it is about.", "kind": "bad_input",

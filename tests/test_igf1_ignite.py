@@ -348,3 +348,31 @@ def test_the_website_is_the_same_with_the_switch_on_and_off(monkeypatch):
         with TestClient(server.build_app()) as c:
             seen[value] = [(c.get(p).status_code, c.get(p).text) for p in pages]
     assert seen[""] == seen["1"]
+
+
+# ------------------------------------------------------------------ the listing size guard, switch on ------------------
+
+READ_ONLY_CAP = 84_850          # the cap of tests/test_tool_descriptions.py::test_read_only_listing_stays_small, unchanged
+
+
+def _read_only_size() -> int:
+    """Measured as test_read_only_listing_stays_small measures it: the read-only tools of tools/list as compact JSON,
+    descriptions after inspect.cleandoc (conftest lists every tool, KRUSGRAPH_ADVANCED_TOOLS=1)."""
+    import inspect
+    ro = [t.model_dump(by_alias=True, exclude_none=True, mode="json") for t in asyncio.run(server.mcp.list_tools())
+          if t.annotations and t.annotations.read_only_hint]
+    for t in ro:
+        t["description"] = inspect.cleandoc(t.get("description", ""))
+    return len(json.dumps({"tools": ro}, separators=(",", ":"), ensure_ascii=False))
+
+
+def test_with_the_switch_on_the_read_only_listing_stays_under_the_cap(monkeypatch):
+    """IGF1 follow-up (15 December 2026): refresh_metadata on plan_backend and validate_plan adds 352 characters to the
+    read-only listing when the switch is on. Room was made by cutting repetition from nine existing read-only tool
+    descriptions (the PR lists each before and after), not by raising the cap: 84 465 off, 84 817 on."""
+    monkeypatch.setenv(ignite.ENV, "1")
+    on_size = _read_only_size()
+    monkeypatch.delenv(ignite.ENV)
+    off_size = _read_only_size()
+    assert on_size <= READ_ONLY_CAP, f"read-only tools/list with {ignite.ENV}=1 is {on_size} characters"
+    assert off_size < on_size                        # the switch is what adds refresh_metadata

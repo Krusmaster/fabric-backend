@@ -2236,7 +2236,7 @@
     "read_only_hint": true,
     "title": "dbt schema.yml with source tests"
    },
-   "description": "Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column relationships,\ncomposite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core 1.12 (Fabric\nWarehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over relationships check_rows\ncounted many-to-one, child facts summed before the join; untemplated parts and TODOs listed. quality: the same\nchecks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml. Can sit beside dbt Labs' dbt-mcp,\nwhich runs dbt. Requires workspace and source. Returns YAML text, or JSON files for a project.\nRead-only (check_rows counts rows); creates nothing, runs no dbt. Errors: {error, kind, hint}.",
+   "description": "Writes a dbt sources file: unique and not_null on key columns, relationships tests on single-column\nrelationships, composite ones as comments. project=true: a dbt project draft for dbt-fabric 1.12 on dbt-core\n1.12 (Fabric Warehouse T-SQL): typed, de-duplicated staging models; marts per domain joined only over\nrelationships check_rows counted many-to-one, child facts summed before the join; untemplated parts and TODOs\nlisted. quality: the same checks as Great Expectations and/or Soda drafts; profile: a Fabric profiles.yml.\nRequires workspace and source. Returns YAML text, or JSON files for a project.\nRead-only (check_rows counts rows); creates nothing, runs no dbt. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "arguments_block": {
@@ -2402,7 +2402,7 @@
     "read_only_hint": true,
     "title": "Describe a GraphQL API"
    },
-   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and an API that create_backend has created (list_sources lists them). Returns JSON {types:\n[{type, query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's\ndefinition, so introspection can be off; changes nothing. query_graphql runs a query. Errors: {error, kind,\nhint}.",
+   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and an API create_backend created (list_sources lists them). Returns JSON {types: [{type,\nquery_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's definition,\nso introspection can be off; changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -2988,7 +2988,7 @@
     "read_only_hint": true,
     "title": "Lineage: what builds on a source's tables"
    },
-   "description": "Shows which Fabric objects in the workspace build on a source's tables: GraphQL APIs, semantic models, views on the\nSQL endpoint and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), objects per\ntable, tables nothing uses, items that could not be read, and with table, what a change to it reaches; format=\"openlineage\" returns OpenLineage events\ninstead; runs=<pipeline or notebook> returns its latest runs, per-activity status and Fabric's error text with a\nheuristic category and next step. Read-only: starts, cancels and fixes nothing. Errors: {error, kind, hint}.",
+   "description": "Shows which Fabric items in the workspace build on a source's tables: GraphQL APIs, semantic models, SQL\nendpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per\ntable, unused tables, items that could not be read, and with table, what a change to it reaches;\nformat=\"openlineage\" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,\nper-activity status and Fabric's error text with a heuristic category and next step. Read-only: starts, cancels\nand fixes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "format": {
@@ -3327,7 +3327,7 @@
     "read_only_hint": true,
     "title": "Plan keys and relationships (nothing deployed)"
    },
-   "description": "Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP\ntables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: summary, keys and relationships each\nwith its rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid\nER diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries);\nunconfirmed candidates stay proposed. Changes nothing. validate_plan checks it against the rows; create_backend\nbuilds the API. Without schema, a source with several schemas gets {choose_schema, schemas} and nothing is\nplanned. Errors: {error, kind, hint}.",
+   "description": "Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP\ntables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: keys and relationships each with its\nrule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER\ndiagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries); unconfirmed\ncandidates stay proposed. Changes nothing. Without schema, a source with several schemas gets {choose_schema,\nschemas} and nothing is planned. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -3975,7 +3975,7 @@
     "read_only_hint": true,
     "title": "Run a GraphQL query"
    },
-   "description": "Runs a read-only GraphQL query against an API for GraphQL item; given question instead of query, it builds the query\nas answer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and\nsource. Returns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions\nare refused; changes nothing. describe_backend gives the field names. Errors: {error, kind, hint}.",
+   "description": "Runs a read-only GraphQL query against an API for GraphQL item; given question instead, it builds the query as\nanswer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and source.\nReturns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions are\nrefused; changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -4596,7 +4596,7 @@
     "read_only_hint": true,
     "title": "Draft a Power BI semantic model (TMDL, nothing created)"
    },
-   "description": "Drafts the plan as a Power BI semantic model in TMDL (Direct Lake on the source's SQL analytics endpoint):\nrelationships with cardinality and filter direction, one active path per table pair, suggested measures that sum\nat the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and\nsource. Returns JSON {path: content} for the definition folder plus README.generated.md listing the decisions to\ncheck. Changes nothing; create_semantic_model creates the item, compare_semantic_model checks an existing model.\nErrors: {error, kind, hint}.",
+   "description": "Drafts the plan as a Power BI semantic model in TMDL (Direct Lake on the source's SQL analytics endpoint):\nrelationships with cardinality and filter direction, one active path per table pair, suggested measures that sum\nat the right level (validate=true also counts header amounts repeated in a flat table). Requires workspace and\nsource. Returns JSON {path: content} for the definition folder plus README.generated.md listing the decisions to\ncheck. Changes nothing; create_semantic_model creates the item. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -4951,7 +4951,7 @@
     "read_only_hint": true,
     "title": "Start Krusgraph: a guided path (experimental)"
    },
-   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,\nthe rows and the doubled totals, counted), decide, a dry run of everything, then create after a second confirmation\nof the names. Returns JSON {step, path, actions: [{tool, arguments, say}],\nafter}: each action is an existing tool; after is the next start call. Changes nothing. Errors: {error, kind, hint}.",
+   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,\nrows and doubled totals, counted), decide, a dry run, then create after a second confirmation of the names.\nReturns JSON {step, path, actions: [{tool, arguments, say}], after}: each action is an existing tool; after is\nthe next start call. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirm": {
@@ -5126,7 +5126,7 @@
     "read_only_hint": true,
     "title": "Check a schema's keys and links against the rows"
    },
-   "description": "Checks the plan against the rows: is each key unique, non-null, how many references find no target (orphans),\nand header amounts a join would repeat on lines (doubled totals).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns counts\nand each item's evidence state, never row values; past the call's time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
+   "description": "Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),\nand header amounts a join would repeat on lines (doubled totals).\nFor \"check shop\", \"run a check\". Requires workspace and source; keys, confirmed as in plan_backend. Returns\ncounts and each item's evidence state, never row values; past the time budget, \"not checked (time)\" and a\nresume_from. Read-only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -5315,7 +5315,7 @@
     "read_only_hint": true,
     "title": "Verify what was built (by rules, no AI) (experimental)"
    },
-   "description": "After a Create: verifies built items by rules, not by AI: reads each back, compares it with its dry run, recounts\na report's cards from the rows with SQL, flags doubled totals and what never refreshed or ran. Requires\nworkspace, source and items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.\nErrors: {error, kind, hint}.",
+   "description": "After a Create: verifies built items by rules, not by AI: reads each back against its dry run, recounts a\nreport's cards from the rows, flags doubled totals and what never refreshed or ran. Requires workspace, source\nand items. Returns JSON per item: verified, differs or not checked, and why. Changes nothing.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
