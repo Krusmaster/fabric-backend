@@ -401,6 +401,8 @@ def verify_section(p: dict) -> tuple[dict, dict]:
     req = W.verify_request({"workspace": p["c"]["workspace"], "source": p["c"]["source"], "source_name": p["c"]["source"],
                             "schema": p["c"]["schema"], "review": p["review"], "created": p["created"]})
     out = W.run_verify(req)
+    from .guided_studio import remember_product
+    remember_product(p, "studio_verify", out)               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
     if out.get("error"):
         return _section("verify", "unknown", [f"Not read: {_cut(out['error'], 200)}"]), {}
     c = out.get("counts") or {}
@@ -458,6 +460,8 @@ def drift_section(p: dict, health_sig: dict | None = None) -> tuple[dict, dict]:
     now = server._review_file(c["workspace"], c["source"], c["schema"], None, None, None, p["review"], False, None, 60, None)
     since = now.get("since_previous") or {}
     ch = since.get("changes") or {}
+    from .guided_studio import remember_product
+    remember_product(p, "studio_drift", ch)                 # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
     lines = []
     for kind, words in DRIFT_WORDS:
         xs = ch.get(kind) or []
