@@ -203,9 +203,25 @@ def claude_panel(markdown: bool = False) -> str:
     film = "" if markdown else film_html()
     return (f'<div class="cg-panel" role="tabpanel" id="claude" aria-labelledby="tab-claude" data-client="claude">'
             f'<span class="cg-alias" id="step-3"></span>'
-            f'<h3 class="cg-panel-h">Add {p} to Claude</h3>{film}'
+            f'<h3 class="cg-panel-h">Add {p} to Claude</h3>{film}{_directory(v)}'
             f'<ol class="cg-steps">{"".join(steps)}</ol>'
             f'{{{{TRY_IN_CLAUDE}}}}</div>')
+
+
+def _directory(v: dict[str, str]) -> str:
+    """DIRLINK1: the first, easiest way in Claude, from Krusgraph's listing in Claude's connector directory (a community
+    connector); empty where pages._vars() has no listing (any host but the hosted krusgraph.com)."""
+    if not v.get("CLAUDE_DIRECTORY"):
+        return ""
+    p = _e(v["PRODUCT"])
+    return (f'<div class="cg-note cg-directory" id="claude-directory"><h4 class="cg-step-h">The easiest way: Claude’s connector directory</h4>'
+            f'<p>{p} is listed in Claude’s connector directory as a community connector. Open '
+            f'<a href="{_e(v["CLAUDE_DIRECTORY"])}" rel="noopener">{p}’s listing in Claude’s connector directory</a>, choose '
+            f'<strong>Connect</strong> and sign in with your <strong>Microsoft work account</strong>. The listing’s server '
+            f'address is <code>{_e(v["CLAUDE_DIRECTORY_SERVER"])}</code>. Your organisation’s Entra admin consent is still '
+            f'needed once: if Microsoft says you need an administrator’s approval, send the '
+            f'<a href="#it-admin">box for your IT admin</a> below.</p>'
+            f'<p class="muted">Or add {p} as a custom connector, step by step:</p></div>')
 
 
 def _no_registration(name: str) -> str:

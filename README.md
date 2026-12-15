@@ -9,7 +9,9 @@
   Fabric only with `dry_run=false`. Independent; not affiliated with Microsoft.
 - **Who it is for**: data engineers, BI developers and analysts whose data is in Microsoft Fabric (SAP tables
   included), and the AI assistants they work with.
-- **How to connect**: add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
+- **How to connect**: in Claude, the easiest way is Krusgraph's
+  [listing in Claude's connector directory](https://claude.ai/directory/connectors/krusgraph) (a community connector,
+  server address `https://krusgraph.com/mcp`): choose Connect and sign in with Microsoft. Or add `https://krusgraph.com/mcp/connect` as a remote MCP server (streamable HTTP) in Claude, VS
   Code, Cursor or another MCP client, then sign in with your Microsoft work account; every call runs with your own
   Fabric permissions. Start with the `start` tool, or say "start Krusgraph". No Fabric at hand:
   [krusgraph.com/check](https://krusgraph.com/check) runs in the browser.
@@ -115,7 +117,10 @@ The agent can then say *"give me a GraphQL API over orders, customers and produc
 
 ## Remote server (Krusgraph: Claude, VS Code, Cursor and other MCP clients)
 
-Add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
+The easiest way in Claude: Krusgraph is listed in Claude's connector directory as a community connector. Open
+[Krusgraph's listing](https://claude.ai/directory/connectors/krusgraph), choose Connect and sign in with your Microsoft
+work account; the listing's server address is `https://krusgraph.com/mcp`. Or, as a custom connector:
+add `https://krusgraph.com/mcp/connect` in Claude under + → Plugins → Add → Add custom connector, keep
 "Register automatically" selected and sign in with your Microsoft work account; your Entra admin consents once
 (https://krusgraph.com/start has the steps, https://krusgraph.com/docs the details). Why /mcp/connect: on 8 November
 2026 Claude's new connector dialog registers itself as a client, which `https://krusgraph.com/mcp` does not offer
