@@ -1,43 +1,106 @@
 /* VL4c (14 December 2026, experimental): the studio view in /app, loaded only while KRUSGRAPH_STUDIO_VIEW is on. The
    list is the page: one ordered list of seven stages, in the journey's order. From 900 px wide (and not "As list") the
    same list items are laid out on a grid so they read as a map; the connectors are drawn by CSS with no text and carry
-   no meaning. Only the site's tokens (site.css), so light and dark follow the theme; targets are at least 44 px high;
+   no meaning. The site's tokens (site.css) and, from VL5, the view's own --studio-* tokens below, so light and dark follow
+   the theme; targets are at least 44 px high;
    nothing scrolls sideways at 320 px; forced colours keep borders and focus in system colours. */
-.studio-bar { max-width: 760px; margin: 0 auto 10px; display: flex; gap: 8px; justify-content: flex-end }
+/* VL5 (15 December 2026, experimental): the prototype's palette, as values only, for this view alone. Hex like site.css
+   (which writes every colour in hex); the oklch each value was converted from is in the comment. The dark values follow
+   the site's theme mechanism exactly as site.css does: the system preference unless data-theme="light", and
+   data-theme="dark" always. Two values are derived, not copied: --studio-success-ink and --studio-warning-ink are the
+   prototype's success and warning with a lower lightness (same hue and chroma), because the light ones are below 4.5:1
+   for text on the view's backgrounds; the prototype's own values stay for borders (3:1). The mascot colours are fills
+   with dark text in both themes (--studio-on-mascot); their inks are for text and lines. */
+:root {
+  --studio-bg: #FDF9F5;            /* oklch(0.983 0.006 60) */
+  --studio-fg: #18181C;            /* oklch(0.21 0.008 285) */
+  --studio-card: #FFFFFF;
+  --studio-border: #E9DFD8;        /* oklch(0.91 0.014 60) */
+  --studio-muted: #59535B;         /* oklch(0.45 0.015 320) */
+  --studio-primary: #3E6644;       /* oklch(0.47 0.07 148), sage */
+  --studio-on-primary: #FFFFFF;
+  --studio-accent: #E3EFE4;        /* oklch(0.94 0.02 148) */
+  --studio-accent-fg: #234328;     /* oklch(0.35 0.06 148) */
+  --studio-ring: #638C69;          /* oklch(0.6 0.07 148) */
+  --studio-success: #298646;       /* oklch(0.55 0.13 150) */
+  --studio-success-ink: #187A3B;   /* oklch(0.51 0.13 150), derived for text */
+  --studio-warning: #BB7400;       /* oklch(0.62 0.14 70) */
+  --studio-warning-ink: #9D5900;   /* oklch(0.53 0.14 70), derived for text */
+  --studio-warning-bg: #FFF0CC;    /* oklch(0.96 0.05 85) */
+  --studio-onto: #99B79C;          /* oklch(0.75 0.05 148) */
+  --studio-onto-ink: #3E6644;      /* oklch(0.47 0.07 148) */
+  --studio-thinker: #A39BDA;       /* oklch(0.72 0.09 290) */
+  --studio-thinker-ink: #504799;   /* oklch(0.45 0.13 285) */
+  --studio-builder: #F07456;       /* oklch(0.7 0.16 35) */
+  --studio-builder-ink: #A7391E;   /* oklch(0.5 0.15 35) */
+  --studio-on-mascot: #18181C;     /* the light foreground, on a mascot fill in both themes */
+  --studio-radius: 22px;           /* 1.375rem */
+  --studio-chip-radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --studio-bg: #1E1A17; --studio-fg: #F4EDE8; --studio-card: #2B2522; --studio-border: #423C38; --studio-muted: #BDB3AA;
+    --studio-primary: #99B79C; --studio-on-primary: #18181C; --studio-accent: #2B3A2D; --studio-accent-fg: #C2E1C5;
+    --studio-ring: #99B79C; --studio-success: #6CC581; --studio-success-ink: #6CC581; --studio-warning: #E9B452;
+    --studio-warning-ink: #E9B452; --studio-warning-bg: #402F1C;
+    --studio-onto-ink: #A4C9A8; --studio-thinker-ink: #BCB6EE; --studio-builder-ink: #FFA189;
+  }
+}
+:root[data-theme="dark"] {
+    --studio-bg: #1E1A17; --studio-fg: #F4EDE8; --studio-card: #2B2522; --studio-border: #423C38; --studio-muted: #BDB3AA;
+    --studio-primary: #99B79C; --studio-on-primary: #18181C; --studio-accent: #2B3A2D; --studio-accent-fg: #C2E1C5;
+    --studio-ring: #99B79C; --studio-success: #6CC581; --studio-success-ink: #6CC581; --studio-warning: #E9B452;
+    --studio-warning-ink: #E9B452; --studio-warning-bg: #402F1C;
+    --studio-onto-ink: #A4C9A8; --studio-thinker-ink: #BCB6EE; --studio-builder-ink: #FFA189;
+}
+
+.studio-bar { max-width: 760px; margin: 0 auto 10px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }
 .studio-tab { min-height: 44px; min-width: 72px }
-.studio-tab[aria-pressed="true"] { background: var(--lav-soft); color: var(--lav-ink); border-color: var(--lav-ink); font-weight: 800 }
+/* VL6: with the agent pane, one control of three (Guided path | Ask the data agent | Map), one row down to 320 px */
+.studio-bar.has-ask { justify-content: stretch; flex-wrap: nowrap; gap: 6px }
+.studio-bar.has-ask .studio-tab { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap }
+@media (max-width: 420px) { .studio-bar.has-ask .studio-tab { font-size: 14px; padding-left: 6px; padding-right: 6px } }
+.studio-tab[aria-pressed="true"] { background: var(--studio-accent); color: var(--studio-accent-fg); border-color: var(--studio-primary); font-weight: 800 }
 .studio-fail { max-width: 760px; margin: 0 auto 10px }
 .studio {
-  max-width: 1180px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  max-width: 1180px; margin: 0 auto; background: var(--studio-card); color: var(--studio-fg); border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius);
   box-shadow: var(--shadow); padding: 14px 16px 18px; min-width: 0;
 }
-.studio-head { display: grid; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px }
+.studio-head { display: grid; gap: 4px; border-bottom: 1px solid var(--studio-border); padding-bottom: 10px; margin-bottom: 12px }
 .studio-head h2 { font-size: 20px; margin: 0 }
 .studio-head p { margin: 0 }
 .studio-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px }
 .studio-tools .btn { min-height: 44px }
-.studio-tools .btn[aria-pressed="true"] { background: var(--lav-soft); color: var(--lav-ink) }
+.studio-tools .btn[aria-pressed="true"] { background: var(--studio-accent); color: var(--studio-accent-fg); border-color: var(--studio-primary) }
 .studio-note { margin: 0 0 10px; color: var(--coral-ink); font-weight: 700 }
 .studio-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0 }
 .studio-stage {
   position: relative; min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-s);
-  background: var(--bg); padding: 0 12px 10px;
+  background: var(--studio-bg); padding: 0 12px 10px;
 }
 .studio-h3 { margin: 0; font-size: 16px; max-width: none }
 .studio-node {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; min-height: 44px;
-  padding: 10px 0; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: calc(100% + 12px); min-height: 44px;
+  margin: 0 -6px; padding: 10px 6px; background: none; border: 0; color: var(--studio-fg); font: inherit; text-align: left; cursor: pointer;
 }
-.studio-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px }
-.studio-name { font-family: var(--font-head); font-weight: 600 }
-.studio-n { color: var(--muted) }
-.studio-state { font-weight: 800; white-space: nowrap; justify-self: end }
+/* VL5: the ring shows on keyboard focus only, with the same inner space on every side and the chip radius */
+.studio-node:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 0; border-radius: var(--studio-chip-radius) }
+.studio-name { font-family: var(--font-head); font-weight: 600; overflow-wrap: anywhere }
+.studio-n { color: var(--studio-muted) }
+/* VL5: the state sits on its own row under the title, so the title keeps its line at every width */
+.studio-state { font-weight: 800; white-space: nowrap; justify-self: start }
 .studio-mark { display: inline-block; min-width: 1.4em; text-align: center }
 .studio-line { grid-column: 1 / -1; font-weight: 400; font-size: 14px; overflow-wrap: anywhere }
 .studio-reason, .studio-next { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere }
 .studio-reason { color: var(--coral-ink); font-weight: 700 }
 .studio-ev { margin-top: 8px; border-top: 1px dashed var(--line-strong); padding-top: 8px; display: grid; gap: 8px; min-width: 0 }
 .studio-ev h4 { margin: 4px 0 0; font-size: 14px }
+.studio-ev h5 { margin: 4px 0 0; font-size: 13px }
+.studio-path { margin: 0; padding-left: 18px; overflow-wrap: anywhere }
+.studio-form { display: grid; gap: 6px; min-width: 0 }
+.studio-req { width: 100%; box-sizing: border-box; min-height: 88px; font: inherit; padding: 8px; color: inherit; background: transparent; border: 1px solid var(--line-strong); border-radius: 6px }
+.studio-next .btn, .studio-read { min-height: 44px }
 .studio-ev p { margin: 0 }
 .studio-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
 .studio-table table { font-size: 13px; width: 100% }
@@ -48,18 +111,43 @@
 .studio-badge { background: var(--mustard-soft); color: var(--mustard-ink); border-radius: 8px; padding: 1px 6px; font-weight: 700 }
 .studio-def { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; font-family: var(--mono); font-size: 12px;
   background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 6px 0 0 }
-.studio-def:focus-visible { outline: 3px solid var(--focus) }
+.studio-def:focus-visible, .studio-req:focus-visible { outline: 3px solid var(--studio-ring) }
 .studio-rules summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center }
 .studio-rules dt { font-weight: 800 }
 .studio-rules dd { margin: 0 0 6px 12px; overflow-wrap: anywhere }
 .studio-ev .btn { min-height: 44px }
 .studio-ev a { display: inline-flex; align-items: center; min-height: 44px }
 
-/* the state is said in words; the colour of the left edge only repeats it */
-.studio-stage.st-checked, .studio-stage.st-verified { border-left: 6px solid var(--sage-d) }
+/* the state is said in words; the colour of the left edge and of the mark only repeats it (VL5: success and warning
+   from the prototype's palette; a failure keeps the site's coral, which the palette has no value for) */
+.studio-stage.st-checked, .studio-stage.st-verified { border-left: 6px solid var(--studio-success) }
 .studio-stage.st-failed, .studio-stage.st-drift, .studio-stage.st-needs_permission { border-left: 6px solid var(--coral-d) }
-.studio-stage.st-waits, .studio-stage.st-dry_run_ready, .studio-stage.st-proposed { border-left: 6px solid var(--mustard-d) }
+.studio-stage.st-waits, .studio-stage.st-dry_run_ready, .studio-stage.st-proposed { border-left: 6px solid var(--studio-warning) }
 .studio-stage.st-built, .studio-stage.st-started { border-left: 6px solid var(--lav-d) }
+.st-checked .studio-mark, .st-verified .studio-mark { color: var(--studio-success-ink) }
+.st-failed .studio-mark, .st-drift .studio-mark, .st-needs_permission .studio-mark { color: var(--coral-ink) }
+.st-waits .studio-state, .st-dry_run_ready .studio-state, .st-proposed .studio-state {
+  background: var(--studio-warning-bg); color: var(--studio-fg); border-radius: var(--studio-chip-radius); padding: 0 8px;
+}
+.st-waits .studio-mark, .st-dry_run_ready .studio-mark, .st-proposed .studio-mark { color: var(--studio-warning-ink) }
+
+/* VL5: each stage's accent is its mascot, by the stage's id (studio_state.STAGES): Onto (green) finds and checks
+   (Source, Plan, Lineage), Thinker (lavender) decides and reviews (Decisions, Dry runs), Builder (coral) builds and
+   verifies (Built items, Read-back). The accent is a line on top in the mascot's ink and the stage's number on the
+   mascot's fill; the stage's name says the same, so nothing depends on the colour. */
+.studio-stage { --studio-stage: var(--studio-onto); --studio-stage-ink: var(--studio-onto-ink); border-top: 4px solid var(--studio-stage-ink) }
+.studio-stage[data-stage="decisions"], .studio-stage[data-stage="dry_runs"] { --studio-stage: var(--studio-thinker); --studio-stage-ink: var(--studio-thinker-ink) }
+.studio-stage[data-stage="built"], .studio-stage[data-stage="read_back"] { --studio-stage: var(--studio-builder); --studio-stage-ink: var(--studio-builder-ink) }
+.studio-stage .studio-n {
+  display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 6px; text-align: center; border-radius: var(--studio-chip-radius);
+  background: var(--studio-stage); color: var(--studio-on-mascot); font-weight: 700;
+}
+
+/* VL5: the view's primary actions (Read the list, Read lineage) in the palette's sage */
+.studio .btn.studio-read { background: var(--studio-primary); color: var(--studio-on-primary); border-color: var(--studio-primary) }
+.studio .btn:focus-visible, .studio-tab:focus-visible, .studio-rules summary:focus-visible, .studio-ev a:focus-visible {
+  outline: 3px solid var(--studio-ring); outline-offset: 2px;
+}
 
 /* the map: the same list on a grid, from 900 px, unless "As list" */
 @media (min-width: 900px) {
@@ -74,7 +162,80 @@
 @media (forced-colors: active) {
   .studio-stage { border: 1px solid CanvasText }
   .studio-stage::after { border-color: CanvasText !important }
-  .studio-node:focus-visible, .studio-def:focus-visible { outline: 3px solid Highlight }
+  .studio-node:focus-visible, .studio-def:focus-visible, .studio-req:focus-visible { outline: 3px solid Highlight }
   .studio-tab[aria-pressed="true"] { border: 2px solid Highlight }
+  .studio-stage .studio-n, .studio-state { border: 1px solid CanvasText }
+  .studio .btn.studio-read { border: 2px solid ButtonText }
+  .studio .btn:focus-visible, .studio-tab:focus-visible, .studio-rules summary:focus-visible, .studio-ev a:focus-visible { outline: 3px solid Highlight }
 }
-.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden] { display: none }
+/* VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on, from 1100 px (studio.js adds .kg-split to the
+   chat's wrap only then) the chat is the left column and the map the right one; both fill the window below the header
+   (--kg-split-h, set by studio.js), each scrolls on its own, and the chat's input row stays at the bottom of its column.
+   Below 1100 px nothing here applies and the Chat | Map tabs stay. */
+.app-wrap.kg-split {
+  display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch;
+  max-width: 1640px; height: var(--kg-split-h, 80vh); padding-bottom: 12px; box-sizing: border-box;
+}
+.kg-split > .app-chat { max-width: none; margin: 0; min-height: 0; height: 100%; display: flex; flex-direction: column }
+.kg-split > .app-chat > .app-head, .kg-split > .app-chat > .app-input { flex: none }
+.kg-split > .app-chat > .app-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
+.kg-split > .studio-root { min-height: 0; height: 100%; min-width: 0 }
+.kg-split .studio { max-width: none; height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain }
+.kg-split .studio-bar, .kg-split .studio-fail { display: none }
+.kg-split .studio:not(.as-list) .studio-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px }
+.kg-split .studio:not(.as-list) .studio-stage::after { display: none }
+@media (min-width: 1500px) {
+  .kg-split .studio:not(.as-list) .studio-stages { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+
+/* VL6: what was counted, in the map's column: two figures and one row per key and link with its rule */
+.studio-counted { margin: 0 0 14px; padding: 4px 14px; border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius); background: var(--studio-bg); min-width: 0 }
+.studio-counted-box { margin: 0; padding: 0; background: none; border: 0; border-radius: 0 }
+.studio-counted-box[open] { padding-bottom: 8px }
+.studio-counted-box > * + * { margin-top: 8px }
+.studio-counted .studio-counted-sum { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+  padding: 8px 0 8px 22px; margin: 0; position: relative; font: 400 14px var(--font-body); color: var(--studio-muted) }
+.studio-counted-sum:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.studio-counted-h { margin: 0; font-size: 16px; font-family: var(--font-head); font-weight: 600; color: var(--studio-fg) }
+/* the disclosures in what was counted show whether they are open: a chevron, turned down when open */
+.studio-counted summary::-webkit-details-marker { display: none }
+.studio-counted summary { list-style: none }
+.studio-counted summary::before { content: ""; position: absolute; left: 4px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) }
+.studio-counted details[open] > summary::before { transform: rotate(45deg); margin-top: -7px }
+.studio-counted .studio-counted-sum::before { top: 21px }
+.studio-ck-every summary, .studio-counted .studio-rules summary { position: relative; padding-left: 20px }
+.studio-counted .studio-table td { white-space: normal }
+.studio-kpis { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.studio-kpi { display: grid; gap: 0; padding: 6px 12px; line-height: 1.35; border-radius: var(--studio-chip-radius); background: var(--studio-card);
+  border: 1px solid var(--studio-border); border-left: 6px solid var(--studio-success) }
+.studio-kpi.bad { border-left-color: var(--coral-d) }
+.studio-kpi.none { border-left-color: var(--studio-border) }
+.studio-kpi-l { font-size: 13px; color: var(--studio-muted); font-weight: 700 }
+.studio-kpi-v { font-family: var(--font-head); font-size: 20px; font-weight: 600; line-height: 1.2 }
+.studio-kpi.none .studio-kpi-v { font-size: 15px }
+.studio-kpi-s { font-size: 13px }
+.studio-counted .studio-table table { table-layout: fixed }
+.studio-counted .studio-table th:nth-child(2), .studio-counted .studio-table td:nth-child(2) { width: 6.5em }
+.studio-counted .studio-table th:nth-child(3), .studio-counted .studio-table td:nth-child(3) { width: 7.5em }
+.studio-ck-name { display: block }
+.studio-ck-kind { font-weight: 800 }
+.studio-ck-counted { display: block; font-size: 12px; color: var(--studio-muted) }
+.studio-ck-all { margin: 0; font-weight: 700; color: var(--studio-success-ink) }
+.studio-counted-box details { margin: 0; padding: 0 12px; border-radius: var(--studio-chip-radius); background: var(--studio-card) }
+.studio-counted-box details[open] { padding-bottom: 8px }
+.studio-ck-every summary, .studio-counted .studio-rules summary {
+  cursor: pointer; font: 700 15px var(--font-body); min-height: 44px; display: flex; align-items: center; margin: 0;
+}
+.studio-ck-every summary:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.studio-counted tr.ck-failed td:nth-child(3) { color: var(--coral-ink); font-weight: 800 }
+.studio-counted tr.ck-passed td:nth-child(3) { color: var(--studio-success-ink); font-weight: 700 }
+.studio-counted tr.is-new { background: var(--studio-accent) }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-counted tr.is-new { animation: studio-arrive 1.6s ease-out 1 forwards }
+  @keyframes studio-arrive { from { background: var(--studio-accent) } to { background: transparent } }
+}
+@media (forced-colors: active) { .studio-kpi { border: 1px solid CanvasText } }
+
+.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden] { display: none }
