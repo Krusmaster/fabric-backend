@@ -1496,8 +1496,11 @@ def _start_review(workspace: str, source: str, schema: str, step: str, plan: dic
     if now not in ("check", "decide"):                      # SM2: Check counts the map, the rows and the totals itself
         return None
     try:
-        return _review_file(c["workspace"], c["source"], c["schema"], plan.get("keys"), plan.get("confirmed"), None, None,
-                            True, None, 60, ctx, products=now == "check")
+        rv = _review_file(c["workspace"], c["source"], c["schema"], plan.get("keys"), plan.get("confirmed"), None, None,
+                          True, None, 60, ctx, products=now == "check")
+        from . import guided_studio                         # VL4b: kept for /app's studio view only while it is on
+        guided_studio.saw_review(rv)
+        return rv
     except Exception as e:                                       # noqa: BLE001 - the step keeps its review_plan button
         return {"error": (str(e) or type(e).__name__).splitlines()[0][:200]}
 

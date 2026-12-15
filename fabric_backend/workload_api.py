@@ -375,6 +375,11 @@ def _item_name(v, what: str) -> str:
     return v.strip()
 
 
+def _studio_on() -> bool:
+    from .guided_studio import on
+    return on()
+
+
 def build_request(body) -> dict:
     """Two forms. Phase 1 (n166): name plus outputs ["graphql"], answered as before. n174: outputs as a list of
     {kind, name} (report: model, the name or id of an existing semantic model, or omitted for the one this build makes),
@@ -412,6 +417,8 @@ def build_request(body) -> dict:
             c["jobs"] = _jobs_request(o["jobs"])
         if o["kind"] == "semantic_model" and o.get("roles") is not None:   # BL46: the role candidates the person accepted
             c["roles"] = _roles_request(o["roles"])
+        if o["kind"] == "semantic_model" and o.get("preview") is True and _studio_on():   # VL4f: VL3's preview answers,
+            c["preview"] = True                                                          # dry run only, view switch on
         if o["kind"] == "report" and o.get("model") not in (None, ""):
             if not isinstance(o["model"], str) or len(o["model"]) > 123:
                 raise BadRequest("report.model: the name or id of an existing semantic model, or empty for the one this build makes")
@@ -3685,6 +3692,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
             S.PIPELINE_JOBS.reset(token)
     elif kind == "semantic_model":
         accepted = {"roles": o["roles"]} if o.get("roles") else {}   # BL46: only when the person accepted a role
+        if o.get("preview") and dry_run:                           # VL4f: preview answers (strict mode); never on a Create
+            accepted["preview"] = True
         text = S.create_semantic_model(name=o["name"], **accepted, **layers, **common)
     elif kind == "ontology":
         text = S.create_ontology(name=o["name"], **layers, **common)
