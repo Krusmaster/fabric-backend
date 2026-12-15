@@ -737,7 +737,10 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
    [grant admin consent](https://login.microsoftonline.com/organizations/adminconsent?client_id={{CLIENT_ID}}&redirect_uri={{CONSENT_URL_ENC}}).
    This lets the connector call Fabric and SQL as each signed-in user. It allows nothing more. Microsoft then sends the
    admin to [{{DOMAIN}}/consent/done](/consent/done). That page says whether the consent was granted, and what to do next if it was not.
-2. **In Claude:** {{CLAUDE_PATH}}, with the URL
+2. **In Claude:** {{#IF CLAUDE_DIRECTORY}}{{PRODUCT}} is listed in Claude's connector directory as a community connector.
+   The easiest way: open [{{PRODUCT}}'s listing in Claude's connector directory]({{CLAUDE_DIRECTORY}}), choose **Connect**
+   and sign in with your Microsoft work account. The listing's server address is `{{CLAUDE_DIRECTORY_SERVER}}`.
+   Or add it as a custom connector: {{/IF}}{{CLAUDE_PATH}}, with the URL
    `{{CLAUDE_URL}}`. {{#IF CLIENT_REGISTRATION}}Keep **Register automatically** selected (no client ID or secret), add it,
    and sign in with your Microsoft work account now. {{CLAUDE_WHY}} VS Code, Cursor and other MCP clients that sign in on
    their own use the same `{{CONNECT_URL}}` ([below](#other-mcp-clients)).{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}Sign in with your Microsoft work account. {{/IF}}{{#IF NO_CLIENT_REGISTRATION}}The hosted service supports Claude, and Claude is the client

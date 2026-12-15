@@ -171,7 +171,7 @@ def test_every_link_on_the_page_and_in_install_md_resolves(env):  # noqa: F811
     md = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
     for link in set(re.findall(r"https://krusgraph\.com(/[^\s)`]*)", md)):
         path, _, frag = link.partition("#")
-        if path.startswith("/mcp/connect"):
+        if path.startswith("/mcp/connect") or path == "/mcp":    # MCP endpoints, not pages (DIRLINK1: the listing's server address)
             continue
         r = c.get(path, headers=BROWSER, follow_redirects=True)
         assert r.status_code == 200, link

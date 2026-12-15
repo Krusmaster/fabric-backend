@@ -296,8 +296,13 @@ def install_md(connect_url: str = HOSTED_CONNECT_URL) -> str:
     a coding agent, any other agent, and the manual JSON config."""
     c = _status()
     cmd = commands(connect_url)
-    from .pages import mcp_base
+    from .pages import CLAUDE_DIRECTORY_SERVER, CLAUDE_DIRECTORY_URL, _directory_on, mcp_base
     site = mcp_base(connect_url, "/mcp/connect")     # BF1: parsed, never cut at the first "/mcp"
+    # DIRLINK1: the listing in Claude's connector directory first, for the hosted server only
+    directory = (f"The easiest way: open Krusgraph's listing in Claude's connector directory ({CLAUDE_DIRECTORY_URL}), a "
+                 f"community connector,\nchoose Connect and sign in with Microsoft; the listing's server address is "
+                 f"`{CLAUDE_DIRECTORY_SERVER}`. Or as a custom connector: "
+                 if _directory_on(site + "/mcp") else "")
     exp = lambda name: " Experimental: not tried with this client yet." if c.get(name) == "Experimental" else ""
     return f"""# Install the Krusgraph MCP server
 
@@ -332,7 +337,7 @@ Optional, the data architecture skill (no second server), inside Claude Code:
 
 ## Claude (claude.ai and the desktop app)
 
-Not a terminal step: the user does it. {CLAUDE_PATH}, name `Krusgraph`, URL `{connect_url}`, keep "Register
+Not a terminal step: the user does it. {directory}{CLAUDE_PATH}, name `Krusgraph`, URL `{connect_url}`, keep "Register
 automatically" selected, then connect and sign in with Microsoft. With pictures: {site}/start#claude
 
 ## Cursor

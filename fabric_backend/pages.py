@@ -185,6 +185,8 @@ def _vars() -> dict[str, str]:
         # connectors added before.
         "CLAUDE_URL": (mcp_base(url) + "/mcp/connect") if _registration_on() else url,
         "CLAUDE_WHY": CLAUDE_WHY if _registration_on() else "",
+        # DIRLINK1: the listing in Claude's connector directory, on the hosted krusgraph.com only (empty elsewhere)
+        "CLAUDE_DIRECTORY": CLAUDE_DIRECTORY_URL if _directory_on(url) else "", "CLAUDE_DIRECTORY_SERVER": CLAUDE_DIRECTORY_SERVER,
         "CLAUDE_PATH": CLAUDE_PATH,                                       # CN1: the menu path in Claude, one source (start_guide.py)
         # n146: one instruction for Claude Code on every page that gives one (llms.txt, and {{CLAUDE_CODE_CONNECT}} for /docs)
         "CLAUDE_CODE_CONNECT": _claude_code_connect(product.lower(), url, domain),
@@ -227,6 +229,18 @@ def _default_tools() -> tuple[str, ...]:
 # n169: one line on why Claude uses /mcp/connect (shown wherever the Claude address is given, registration on only)
 CLAUDE_WHY = ("Why /mcp/connect: Claude’s connector dialog now registers itself as a client, and /mcp/connect is the address "
               "that accepts that; connectors added earlier with /mcp keep working.")
+# DIRLINK1 (15 December 2026): Krusgraph's listing in Claude's connector directory, a community connector, and the
+# server address the listing gives. Shown only where the public MCP address is that address (the hosted krusgraph.com),
+# so a self-hosted copy never sends its users to someone else's listing (as discovery.glama_json).
+CLAUDE_DIRECTORY_URL = "https://claude.ai/directory/connectors/krusgraph"
+CLAUDE_DIRECTORY_SERVER = "https://krusgraph.com/mcp"
+
+
+def _directory_on(url: str | None = None) -> bool:
+    url = os.environ.get("MCP_PUBLIC_URL", "") if url is None else url
+    return url.strip().rstrip("/") == CLAUDE_DIRECTORY_SERVER
+
+
 from .start_guide import CLAUDE_PATH  # noqa: E402  (CN1: the menu path in Claude; /start, the docs, the home page, llms.txt)
 CLAUDE_STEP = "keep “Register automatically” selected (no client ID or secret), add it, then sign in with Microsoft now"
 

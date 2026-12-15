@@ -31,7 +31,8 @@ Optional, the data architecture skill (no second server), inside Claude Code:
 
 ## Claude (claude.ai and the desktop app)
 
-Not a terminal step: the user does it. + → Plugins → Add → Add custom connector, name `Krusgraph`, URL `https://krusgraph.com/mcp/connect`, keep "Register
+Not a terminal step: the user does it. The easiest way: open Krusgraph's listing in Claude's connector directory (https://claude.ai/directory/connectors/krusgraph), a community connector,
+choose Connect and sign in with Microsoft; the listing's server address is `https://krusgraph.com/mcp`. Or as a custom connector: + → Plugins → Add → Add custom connector, name `Krusgraph`, URL `https://krusgraph.com/mcp/connect`, keep "Register
 automatically" selected, then connect and sign in with Microsoft. With pictures: https://krusgraph.com/start#claude
 
 ## Cursor
