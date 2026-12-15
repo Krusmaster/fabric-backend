@@ -830,7 +830,7 @@ def _start_options(workspace: str, source: str, schema: str, sample: bool, ctx, 
     except Exception as e:                                       # noqa: BLE001 - the step keeps its listing button
         from .errors import explain
         said = explain(e)                                        # AUTO2: the kind, for "What is missing?"
-        return {"step": now, "error": str(said.get("error") or "could not be read")[:200], "kind": said.get("kind"),   # CAP1: never the raw exception (a URL)
+        return {"step": now, "error": str(said.get("error") or "could not be read")[:200], "kind": said.get("kind"),   # CAP2: never the raw exception (a URL)
                 **({"capacity_case": said["capacity_case"]} if said.get("capacity_case") else {})}
     return {"step": now, "items": items}
 
@@ -1019,7 +1019,7 @@ STOP_LINE = "I stop here: the next step would read the tables and stop on the sa
 
 
 def _start_stop(out: dict, missing: dict) -> None:
-    """CAP1: what blocks reading the tables stops the path at this step. The answer says what is missing and who fixes
+    """CAP2: what blocks reading the tables stops the path at this step. The answer says what is missing and who fixes
     it, and not the step's own question ("Which schema ... shall I read?"); the choices are Check again (this step once
     more, after the fix), Choose another workspace and Start over; the next step (`after`) and the step's own choices
     and read error are left out: the block says it in plain words."""

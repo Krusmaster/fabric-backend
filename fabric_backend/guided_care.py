@@ -668,11 +668,26 @@ def report(tokens, sid: str, pid) -> dict:
             a["link"] = pipeline_jobs.run_link(sig["pipeline"]["workspace"], sig["pipeline"]["id"], sig["pipeline"]["name"], None)["pipeline"]
     p["actions"] = {a["act"] for a in actions}
     bad = [s["title"] for s in sections if s["state"] == "bad"]
-    say = (f"{p['name']}: " + ("all is well. Nothing needs you." if not bad and not actions else
-                               (f"{len(bad)} of {len(sections)} parts need a look." if bad else "a few things to look at.")))
+    say = f"{p['name']}: " + headline(sections, actions)
     log("care_report", sections=len(sections), bad=len(bad), actions=len(actions))
     return {"product": summary_of(p), "say": say, "sections": sections, "actions": actions, "note": NOTHING_DONE,
             "title": CHECKED_BY, "budget": CARE_SECONDS}
+
+
+def headline(sections: list[dict], actions: list[dict]) -> str:
+    """Round RPT1: the report's headline from the sections' own states, so it never says "all is well" above a section
+    that is worth a look ("warn") or needs a look ("bad"). "Nothing yet" ("none") and "Not read" ("unknown") are not
+    findings and do not count."""
+    bad = sum(s["state"] == "bad" for s in sections)
+    warn = sum(s["state"] == "warn" for s in sections)
+    n = len(sections)
+    if bad and warn:
+        return f"{bad} of {n} parts {'needs' if bad == 1 else 'need'} a look, {warn} more {'is' if warn == 1 else 'are'} worth a look."
+    if bad:
+        return f"{bad} of {n} parts {'needs' if bad == 1 else 'need'} a look."
+    if warn:
+        return f"{warn} of {n} parts {'is' if warn == 1 else 'are'} worth a look."
+    return "a few things to look at." if actions else "all is well. Nothing needs you."
 
 
 def progress(sid: str, pid) -> dict:

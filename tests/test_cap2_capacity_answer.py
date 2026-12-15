@@ -1,4 +1,4 @@
-"""CAP1: when the start path finds that the workspace's capacity is not active (or anything else that blocks reading the
+"""CAP2: when the start path finds that the workspace's capacity is not active (or anything else that blocks reading the
 tables), it stops at that step: no next question ("Which schema ...?"), no raw HTTP exception text or Fabric URL, and
 the choices Check again, Choose another workspace and Start over. The same answer feeds the MCP start tool and /app.
 Synthetic HTTP answers and stubbed reads only: no test reaches Fabric or Azure. Names and ids are invented."""
