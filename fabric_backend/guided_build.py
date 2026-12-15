@@ -49,11 +49,15 @@ from .guided_app import MAX_SESSIONS, NAME_MAX, Store
 DRY_TTL = 900                     # seconds a dry run's token stays fresh
 OUTPUTS = (("silver_notebook", "silver"), ("gold_views", "gold"), ("pipeline", "pipeline"), ("semantic_model", "model"),
            ("report", "report"), ("data_agent", "agent"))
+# VL4e: the API for GraphQL and the ontology, offered only while KRUSGRAPH_STUDIO_VIEW is on (guided_studio.on), through
+# the same dry run, confirm and Create; the workload's build already knows both (create_backend, create_ontology)
+OUTPUTS_STUDIO = (("graphql", "api"), ("ontology", "ontology"))
 REVIEWS = {"accepted": "Accepted", "rejected": "Rejected", "skipped": "Skipped for now"}
 DEFINITION_MAX = 24000            # characters of one item's definition shown under "Show definition"
 DEFINITION_KEYS = {"silver_notebook": ("notebook", "steps"), "gold_views": ("notebook", "views"),
                    "pipeline": ("pipeline", "steps"), "semantic_model": ("parts",), "report": ("report",),
-                   "data_agent": ("agent",)}
+                   "data_agent": ("agent",), "graphql": ("summary", "definition"),
+                   "ontology": ("summary", "parts")}
 BADGE = {"create": "New", "update": "Update in place", "skip": "Already built", "choose": "Waits for your choice",
          "refuse": "Not written", "error": "Not written"}
 WRITES = ("create", "update")     # the actions Create carries out; every other card writes nothing
@@ -76,9 +80,11 @@ def _state(sid: str) -> dict:
 def outputs(source: str, schema: str, names: dict | None = None) -> list[dict]:
     """The items a dry run shows, named as the start path names them (start_flow.base_name): <stem>_silver, ...; AP3:
     an update in place keeps the names the data product's items have (`names`, {kind: name})."""
+    from .guided_studio import on as studio_on
     from .start_flow import base_name
     stem = base_name(source, schema)
-    return [{"kind": k, "name": str((names or {}).get(k) or f"{stem}_{suffix}")[:123]} for k, suffix in OUTPUTS]
+    kinds = OUTPUTS + (OUTPUTS_STUDIO if studio_on() else ())     # VL4e: two more kinds, only with the view's switch on
+    return [{"kind": k, "name": str((names or {}).get(k) or f"{stem}_{suffix}")[:123]} for k, suffix in kinds]
 
 
 def _ours(st: dict, basis: dict | None, *more: list) -> list[dict]:
@@ -114,13 +120,16 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
 
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
-             created: list[dict], only: list[str] | None = None, model: str | None = None, names: dict | None = None) -> dict:
+             created: list[dict], only: list[str] | None = None, model: str | None = None, names: dict | None = None,
+             preview: bool = False) -> dict:
     """The workload's build request (workload_api.build_request: its checks, its shape)."""
     from . import server, workload_api as W
     ws_id = server._workspace_id(c["workspace"], server._headers(None))
     outs = outputs(c["source"], c["schema"], names)
     if model:
         outs = [{**o, "model": model} if o["kind"] == "report" else o for o in outs]
+    if preview and dry_run:                                 # VL4f: the studio view's preview answers (switch on only)
+        outs = [{**o, "preview": True} if o["kind"] == "semantic_model" else o for o in outs]
     body = {"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"], "review": rv,
             "outputs": outs, "dry_run": dry_run, "created": created, "skip_built": not dry_run,
             "update": list(update) or None, "confirm": dict(confirm) or None,
@@ -212,8 +221,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     with server.workload_tokens(tokens):
         kept = flow(tokens, c)
         rv = review(c, kept, (basis or {}).get("previous"))
+        from .guided_studio import on as studio_on
         out = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
-                                        names=(basis or {}).get("names")))
+                                        names=(basis or {}).get("names"), preview=studio_on()))
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     token = token_of(c, kept, target, update, rv, out, basis)
@@ -226,6 +236,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
                  "confirm": confirm, "basis": basis, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
                                                for x in cards if x["action"] in WRITES]}
     st.pop("run", None)
+    from .guided_studio import remember_dry
+    remember_dry(sid, cards, next((((x.get("answer") or {}).get("preview_answers")) for x in out.get("outputs") or []
+                                   if x.get("output") == "semantic_model"), None))   # VL4b/VL4f: only while the view is on
     from .guided_app import log
     log("dry_run", items=len(cards), writes=len(st["dry"]["items"]), cross=place["cross"])
     v = {"stage": "dry_run", "who": "builder", "token": token, "target": place, "items": cards,
@@ -440,6 +453,8 @@ def verify(tokens, sid: str) -> dict:
         req = W.verify_request({"workspace": ws_id, "source": c["source"], "source_name": c["source"], "schema": c["schema"],
                                 "review": run["rv"], "created": made})
         out = W.run_verify(req)
+    from .guided_studio import remember_verify
+    remember_verify(sid, out)                               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     lines = verify_lines(out)

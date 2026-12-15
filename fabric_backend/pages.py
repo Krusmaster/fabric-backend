@@ -1424,6 +1424,11 @@ def static_file(path: str) -> Path | None:
     """Resolve a /static/<path> request to a file inside the package's static dir, or None."""
     if not path or len(path) > 200 or path.startswith("/") or path.endswith("/") or ".." in path.split("/"):
         return None
+    if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
+        from .guided_studio import on as studio_on
+        from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on
+        if not studio_on() and not (agent_on() and path in ("studio/agent.js", "studio/agent.css", "studio/studio.css")):
+            return None
     try:
         p = (STATIC_DIR / path).resolve()
         p.relative_to(STATIC_DIR.resolve())

@@ -210,7 +210,9 @@ def build(plan: Plan, review: dict, *, validation: dict | None = None, requireme
           dry_runs: list[dict] | None = None, lineage: dict | None = None, preview_answers: list[dict] | None = None,
           log: list[dict] | None = None, product: str | None = None, version: int = 1,
           app_cards: list[dict] | None = None, built: list[dict] | None = None, verify: dict | None = None,
-          drift: dict | None = None, source_plan: dict | None = None) -> dict:
+          drift: dict | None = None, source_plan: dict | None = None, preview: dict | None = None,
+          lineage_answer: dict | None = None, lineage_readable: bool = False, landing: dict | None = None,
+          requirements_readable: bool = False) -> dict:
     """The studio state of one data product. `review`: review.build's file for `plan` (with its checks when counted).
     `dry_runs`: [{"tool": "create_semantic_model", "answer": {...}}] as the creating tools answered. `product`: a
     name for the data product; the review's plan id otherwise. Nothing is written or sent.
@@ -218,13 +220,18 @@ def build(plan: Plan, review: dict, *, validation: dict | None = None, requireme
     version=2 (VL4a) adds the sections the module's docstring names from these inputs, all optional: `app_cards`, AP2's
     dry-run cards (guided_build.card) in place of `dry_runs`; `built`, the items Create made ({id, name, type, output,
     workspace}); `verify`, workload_api.run_verify's answer; `drift`, a snapshot_diff (the review's since_previous
-    otherwise); `source_plan`, source_plan.build or fulfil's answer."""
+    otherwise); `source_plan`, source_plan.build or fulfil's answer. VL4f: `preview`, VL3's preview_answers from AP2's
+    dry run (labels dropped, preview_section); `lineage_answer`, the lineage tool's graph answer read in the view (or its
+    error); `lineage_readable`, whether the caller can read lineage itself (the view's Read lineage). VL4h: `landing`,
+    IN5's landing drafts for `source_plan` (text to copy); `requirements_readable`, whether the view takes a pasted list."""
     if version not in VERSIONS:
         raise ValueError(f"Studio state version {version!r} is not one this server builds {VERSIONS}.")
     if version == 2:
         return _build_v2(plan, review, validation=validation, requirements=requirements, dry_runs=dry_runs,
                                lineage=lineage, preview_answers=preview_answers, log=log, product=product,
-                               app_cards=app_cards, built=built, verify=verify, drift=drift, source_plan=source_plan)
+                               app_cards=app_cards, built=built, verify=verify, drift=drift, source_plan=source_plan,
+                               preview=preview, lineage_answer=lineage_answer, lineage_readable=lineage_readable,
+                               landing=landing, requirements_readable=requirements_readable)
     review = _review.read(review)
     body = {
         "graph": graph(plan, review, validation, lineage),
@@ -287,7 +294,7 @@ STATUS = {"not_started": ("○", "Not started"), "proposed": ("◐", "Proposed, 
 # server that runs the step never trusts it. VL4c draws them as text only; VL4d makes them buttons.
 NEXT_ACTIONS = {"choose_data": False, "check": False, "decide": False, "dry_run": False, "create": True,
                 "choose_update": False, "verify": False, "update_in_place": True, "recheck": False,
-                "refresh_model": True, "run_pipeline": True}
+                "refresh_model": True, "run_pipeline": True, "read_lineage": False}
 NOT_IN_APP = "Not offered in /app yet: {what}."
 SAP_PACK_WORDS = "Krusgraph's list of known SAP keys and links (the SAP pack)"
 
@@ -403,7 +410,31 @@ def drift_section(review: dict, drift: dict | None, edges: list[dict]) -> dict:
     return {"status": "changed" if changes else "unchanged", "changes": changes, "links_failing": failing}
 
 
-def source_plan_section(sp: dict | None) -> dict:
+SOURCE_PLAN_SCOPE = ("The word lists cover SAP order-to-cash only: a requirement outside it gets a question, never an "
+                     "invented object.")
+
+
+def landing_section(d: dict | None) -> dict | None:
+    """IN5's landing drafts (source_landing.drafts) as text to copy: what to land, each object's load type, key,
+    columns and why, and the checklist. Drafts, not run: nothing here runs them. None without drafts. Pure."""
+    if not isinstance(d, dict):
+        return None
+    if not d.get("applies"):
+        return {"applies": False, "why": str(d.get("why") or ""), "text": ""}
+    lines = [str(d.get("summary") or ""), f"State: {d.get('state')}. {d.get('runs_it')}", ""]
+    for t in (d.get("table_list") or {}).get("tables") or []:
+        role = t.get("role") or ""
+        lines.append(f"{t.get('object')} ({role}{', optional' if t.get('optional') else ''}, {t.get('status')}): "
+                     f"load {str(t.get('load') or '').replace('_', ' ')}; key {', '.join(t.get('keyColumns') or []) or 'none'}; "
+                     f"columns {', '.join(t.get('columns') or [])}. {t.get('why') or ''}".rstrip())
+    steps = (d.get("datasphere_replication_flow") or {}).get("checklist") or []
+    if steps:
+        lines += ["", "Checklist (SAP Datasphere replication flow into ADLS Gen2):"]
+        lines += [f"{x.get('step')}. {x.get('what')}: {x.get('do')}" for x in steps if isinstance(x, dict)]
+    return {"applies": True, "summary": str(d.get("summary") or ""), "text": "\n".join(lines).strip()}
+
+
+def source_plan_section(sp: dict | None, landing: dict | None = None) -> dict:
     """IN2/IN3's source plan as the Source stage shows it: per object landed, partial (missing columns named) or
     missing; per requirement ready, blocked (each gap named), not counted or a question. Names only."""
     if not sp:
@@ -416,12 +447,20 @@ def source_plan_section(sp: dict | None) -> dict:
     if ful.get("checked"):
         reqs = [{k: r[k] for k in ("id", "state", "needs", "blocked_by", "warnings") if k in r} for r in ful.get("requirements") or []]
     else:
-        reqs = [{"id": r.get("id"), "state": "not_counted", "text": r.get("text")} for r in sp.get("requirements") or []
+        reqs = [{"id": r.get("id"), "state": "not_counted", "text": r.get("text"),
+                 **({"understood": r["understood"]} if "understood" in r else {}),
+                 **({"needs": list(r["needs"] or [])} if "needs" in r else {})} for r in sp.get("requirements") or []
                 if isinstance(r, dict)]
     out = {"status": "counted" if ful.get("checked") else "names_only", "objects": objects, "requirements": reqs,
            "questions": [q.get("question") for q in sp.get("questions") or [] if isinstance(q, dict)]}
     if ful.get("summary"):
         out["summary"] = ful["summary"]
+    if landing is not None:                                 # VL4h: read in the view from a pasted list
+        out["scope"] = SOURCE_PLAN_SCOPE
+        out["source_system"] = str((sp.get("source_system") or {}).get("kind") or "unknown")
+        lt = landing_section(landing)
+        if lt is not None:
+            out["landing"] = lt
     return out
 
 
@@ -469,8 +508,11 @@ def stages(state: dict) -> list[dict]:
             said = ", ".join(f"{_plural(len(v), k.split('_')[0][:-1])} {k.split('_')[1]}" for k, v in src.items())
             line += ". Source: " + said
             reason = f"the source differs from the plan: {said}"
-        out.append(_stage("source", status, line, None, why=NOT_IN_APP.format(what="a requirements list is read by the source plan in your MCP client") if
-                          sp["status"] == "not_given" else "The source plan is read; land what is missing in Fabric.",
+        out.append(_stage("source", status, line, None, why=(
+            ("Paste a requirements list under this stage: the source plan says which source objects it needs."
+             if state.get("requirements_readable") else
+             NOT_IN_APP.format(what="a requirements list is read by the source plan in your MCP client"))
+            if sp["status"] == "not_given" else "The source plan is read; land what is missing in Fabric."),
                           reason=reason))
     # 2 Plan
     if not has_plan:
@@ -565,15 +607,85 @@ def stages(state: dict) -> list[dict]:
         out.append(_stage("read_back", "verified" if c.get("verified") else "built", line, _next("verify", "Read back again")))
     # 7 Lineage
     items = [n for n in state["graph"]["nodes"] if n["type"] == "item"]
-    if items:
+    lin = state.get("lineage")
+    if lin is not None and has_plan:                       # VL4f: read in the view, with the person's own sign-in
+        again = _next("read_lineage", "Read lineage again")
+        if lin["status"] == "error":
+            out.append(_stage("lineage", "failed", "Not read", again, reason=lin.get("error") or "the lineage tool answered an error"))
+        elif items:
+            uses = [e for e in state["graph"]["edges"] if e["type"] == "builds_on"]
+            line = f"{_plural(len(items), 'item')} build on {_plural(len({e['from'] for e in uses}), 'table')}"
+            out.append(_stage("lineage", "checked", line + (f"; {_plural(lin['skipped'], 'item')} could not be read" if lin["skipped"] else ""), again))
+        else:
+            out.append(_stage("lineage", "checked", "Nothing in the workspace builds on these tables yet"
+                              + (f"; {_plural(lin['skipped'], 'item')} could not be read" if lin["skipped"] else ""), again))
+    elif items:
         uses = [e for e in state["graph"]["edges"] if e["type"] == "builds_on"]
         out.append(_stage("lineage", "checked", f"{_plural(len(items), 'item')} build on {_plural(len({e['from'] for e in uses}), 'table')}",
                           None, why=NOT_IN_APP.format(what="lineage is read again by the lineage tool in your MCP client")))
+    elif has_plan and state.get("lineage_readable"):
+        out.append(_stage("lineage", "not_started", "Not read yet", _next("read_lineage", "Read lineage")))
     else:
         out.append(_stage("lineage", "not_started", "Not read yet", None, why=NOT_IN_APP.format(what="lineage is read by the lineage tool in your MCP client")))
     for s in out:
         check_stage(s)
     return out
+
+
+# ------------------------------------------------------------------ preview answers and lineage (VL4f) ---------------
+
+PREVIEW_KEEP = ("measure", "table", "form", "grouped_by")
+
+
+def preview_section(answer: dict | None) -> dict:
+    """VL3's preview answers (create_semantic_model's dry run with preview=true) as the state keeps them: one number
+    per measure with its row count, the relationship path with each step's rule, and the fan-out verdict. Group labels
+    are never kept (design VL4, decision 6: numbers only): the top groups, the rest and the labels are dropped here, so
+    no value a row holds is in the state, whatever KRUSGRAPH_NO_ROW_VALUES says. Pure."""
+    note = "Filled by the preview answers (VL3) of this session's dry run; none yet."
+    if not isinstance(answer, dict) or not isinstance(answer.get("answers"), list):
+        return {"status": "not_computed", "items": [], "note": note}
+    items = []
+    for a in answer["answers"]:
+        if not isinstance(a, dict):
+            continue
+        got = a.get("answer") if isinstance(a.get("answer"), dict) else {}
+        fo = a.get("fan_out") if isinstance(a.get("fan_out"), dict) else {}
+        it = {k: a[k] for k in PREVIEW_KEEP if a.get(k) is not None}
+        if isinstance(it.get("grouped_by"), dict):           # the column it would group by is a name; no label is kept
+            it["grouped_by"] = {k: v for k, v in it["grouped_by"].items() if k in ("column", "table", "why", "rule")}
+        it["rows"], it["value"] = got.get("rows"), got.get("value")
+        it["said"] = str(a.get("said") or got.get("said") or "")
+        it["path"] = [{"from": x.get("from"), "to": x.get("to"), "rule": x.get("rule"), "rule_words": rule_words(x.get("rule"))}
+                      for x in a.get("path") or [] if isinstance(x, dict)]
+        it["fan_out"] = {"verdict": fo.get("verdict"), "joins": [{"join": j.get("join"), "verdict": j.get("verdict")}
+                                                               for j in fo.get("joins") or [] if isinstance(j, dict)]}
+        trap = fo.get("trap") if isinstance(fo.get("trap"), dict) else None
+        if trap:
+            it["fan_out"]["trap"] = str(trap.get("said") or "")
+        items.append(it)
+    return {"status": "given", "mode": answer.get("mode"), "said": answer.get("said"), "rules": list(answer.get("rules") or []),
+            "items": items,
+            "not_previewed": [{"measure": x.get("measure"), "why": x.get("why")} for x in answer.get("not_previewed") or []
+                              if isinstance(x, dict)],
+            "excluded_columns": [{"column": x.get("column"), "rule": x.get("rule"), "why": x.get("why")}
+                                 for x in answer.get("excluded_columns") or [] if isinstance(x, dict)],
+            "labels": "left out: the view shows numbers only, never a group's label"}
+
+
+def lineage_section(answer: dict | None) -> dict | None:
+    """The lineage tool's graph answer as the state keeps it: nodes and edges (object names, never a row), the items
+    that could not be read and the tables nothing uses. None when lineage was not read in this session. Pure."""
+    if not isinstance(answer, dict):
+        return None
+    if answer.get("error"):
+        return {"status": "error", "error": str(answer.get("error"))[:400], "kind": answer.get("kind")}
+    return {"status": "read", "nodes": [{"id": n.get("id"), "kind": n.get("kind"), "name": n.get("name")}
+                                        for n in answer.get("nodes") or [] if isinstance(n, dict) and n.get("id")],
+            "edges": [{"from": e.get("from"), "to": e.get("to"), "via": e.get("via"), "certain": bool(e.get("certain"))}
+                      for e in answer.get("edges") or [] if isinstance(e, dict) and e.get("from") and e.get("to")],
+            "skipped": sk if isinstance(sk := answer.get("skipped"), int) else len(sk or []), "unused_tables": list(answer.get("unused_tables") or []),
+            "summary": str(answer.get("summary") or "")}
 
 
 def check_stage(s: dict) -> None:
@@ -588,7 +700,10 @@ def check_stage(s: dict) -> None:
 
 
 def _build_v2(plan: Plan, review: dict, *, validation, requirements, dry_runs, lineage, preview_answers, log, product,
-              app_cards, built, verify, drift, source_plan) -> dict:
+              app_cards, built, verify, drift, source_plan, preview=None, lineage_answer=None,
+              lineage_readable=False, landing=None, requirements_readable=False) -> dict:
+    if lineage is None and isinstance(lineage_answer, dict) and not lineage_answer.get("error"):
+        lineage = lineage_answer
     state = build(plan, review, validation=validation, requirements=requirements, dry_runs=dry_runs, lineage=lineage,
                   preview_answers=preview_answers, product=product)
     state.pop("state_id")
@@ -615,11 +730,38 @@ def _build_v2(plan: Plan, review: dict, *, validation, requirements, dry_runs, l
     state["built"] = built_items(built)
     state["verify"] = verify_section(verify, state["built"])
     state["drift"] = drift_section(rv, drift, state["graph"]["edges"])
-    state["source_plan"] = source_plan_section(source_plan)
-    state["stages"] = stages(state)
+    state["source_plan"] = source_plan_section(source_plan, landing if source_plan else None)
+    if requirements_readable:                            # VL4h: the view takes a pasted list for this source
+        state["source_plan"]["in_view"] = True
+    if preview is not None:                              # VL4f: AP2's dry run in the view, labels never kept
+        state["preview_answers"] = (preview if isinstance(preview, dict) and preview.get("status") in ("given", "not_computed")
+                                    and "answers" not in preview else preview_section(preview))   # kept already sectioned
+    lin = lineage_section(lineage_answer)
+    if lin is not None:
+        state["lineage"] = lin
+    state["stages"] = stages({**state, "lineage_readable": lineage_readable, "requirements_readable": requirements_readable})
     state["state_id"] = "state-" + _digest(state)[:16]
     state["log"] = _log(rv, log)
     return state
+
+
+def plan_of_review(review: dict) -> Plan:
+    """The plan a review file stands for, from its snapshot alone (tables, column types, keys and links with their
+    rules): what the state needs to draw it without reading the source again. Pure; the review is not changed."""
+    from .infer import Relationship
+    from .schema import Column, Schema, Table
+    snap = review.get("snapshot") or {}
+    s = Schema(schema=str(snap.get("schema") or (review.get("source") or {}).get("schema") or ""))
+    keys, keyless = {}, []
+    for name, t in (snap.get("tables") or {}).items():
+        s.tables[name] = Table(name, [Column(c, ty) for c, ty in (t.get("columns") or {}).items()], schema=s.schema)
+        if t.get("key"):
+            keys[name] = (list(t["key"]), t.get("key_rule") or "K3")
+        else:
+            keyless.append(name)
+    rels = [Relationship(r["source"], list(r["columns"]), r["target"], list(r["target_columns"]), r.get("rule") or "")
+            for r in snap.get("relationships") or []]
+    return Plan(schema=s, keys=keys, relationships=rels, keyless=sorted(keyless))
 
 
 def empty(product: str | None = None, log: list[dict] | None = None) -> dict:
