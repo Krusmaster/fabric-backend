@@ -197,9 +197,9 @@
     }
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);
     if (!buttons.length) buttons = [{ label: 'Start over', arguments: { step: 'workspace' } }];
-    var legend = v.stage === 'workspace' ? 'Choose a workspace' : v.stage === 'source' ? 'Choose a source' :
+    var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? 'Choose a workspace' : v.stage === 'source' ? 'Choose a source' :
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
-    var typed = (v.choices && v.choices.length) ? Object.assign({}, state, { step: v.stage }) : null;
+    var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
     offer(legend, buttons, typed);
   }
 

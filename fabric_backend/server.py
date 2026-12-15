@@ -829,7 +829,7 @@ def _start_options(workspace: str, source: str, schema: str, sample: bool, ctx, 
     except Exception as e:                                       # noqa: BLE001 - the step keeps its listing button
         from .errors import explain
         said = explain(e)                                        # AUTO2: the kind, for "What is missing?"
-        return {"step": now, "error": (str(e) or type(e).__name__).splitlines()[0][:200], "kind": said.get("kind"),
+        return {"step": now, "error": str(said.get("error") or "could not be read")[:200], "kind": said.get("kind"),   # CAP1: never the raw exception (a URL)
                 **({"capacity_case": said["capacity_case"]} if said.get("capacity_case") else {})}
     return {"step": now, "items": items}
 
@@ -1009,12 +1009,34 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     if missing:                                            # AUTO2: what blocks this workspace, said before any table is read
         out["missing"] = missing
         if missing["blocking"] and missing["blocking"] != (["source"] if out.get("stage") == "source" else None):
-            out["say"] = f"{missing['say']} {out.get('say') or ''}".strip()
-            if isinstance(out.get("after"), dict):
-                out["after"] = {**out["after"], "secondary": True,
-                                "why": "Fix what is missing first: the next step reads the tables and would stop there."}
+            _start_stop(out, missing)
     out["seq"] = kept.get("seq") or 0
     return json.dumps(out, indent=2)
+
+
+STOP_LINE = "I stop here: the next step would read the tables and stop on the same thing."
+
+
+def _start_stop(out: dict, missing: dict) -> None:
+    """CAP1: what blocks reading the tables stops the path at this step. The answer says what is missing and who fixes
+    it, and not the step's own question ("Which schema ... shall I read?"); the choices are Check again (this step once
+    more, after the fix), Choose another workspace and Start over; the next step (`after`) and the step's own choices
+    and read error are left out: the block says it in plain words."""
+    now = str(out.get("stage") or "")
+    chosen = {k: v for k, v in (out.get("chosen") or {}).items() if k in ("workspace", "source", "schema") and v}
+    again = {**{k: v for k, v in chosen.items() if now != "workspace"}, "step": now}
+    buttons = [_start_flow._call("Check again", _start_flow.TOOL, again, kind="choose")]
+    if now != "workspace":
+        buttons.append(_start_flow._call("Choose another workspace", _start_flow.TOOL, {"step": "workspace"}, kind="choose"))
+    buttons.append(_start_flow._call("Start over", _start_flow.TOOL, {}, kind="choose"))
+    buttons[0]["hint"] = "Once it is fixed"
+    out["say"] = f"{missing['say']} {STOP_LINE}"
+    out["actions"] = buttons + [a for a in out.get("actions") or [] if isinstance(a, dict) and a.get("kind") == "sample"]
+    out["stopped"] = missing["blocking"][0]
+    out["then"] = ("Stopped: once what is missing is fixed, call start again with the same arguments (Check again), or "
+                   "with step=\"workspace\" to choose another workspace.")
+    for k in ("after", "choices", "choices_error"):
+        out.pop(k, None)
 
 
 def _start_saved(workspace: str, source: str, schema: str, step: str, plan: dict, sample: bool, ctx) -> dict | None:
