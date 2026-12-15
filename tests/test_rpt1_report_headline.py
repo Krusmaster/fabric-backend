@@ -57,9 +57,10 @@ def test_nothing_yet_alone_is_not_a_finding(app, monkeypatch):
     (["none", "none", "none", "none"], [], "all is well. Nothing needs you."),
     (["none", "none", "warn", "ok"], [], "1 of 4 parts is worth a look."),
     (["warn", "ok", "warn", "ok"], [], "2 of 4 parts are worth a look."),
-    (["bad", "ok", "ok", "ok"], [], "1 of 4 parts need a look."),
-    (["bad", "warn", "ok", "ok"], [], "1 of 4 parts need a look, 1 more is worth a look."),
-    (["bad", "warn", "warn", "none"], [], "1 of 4 parts need a look, 2 more are worth a look."),
+    (["bad", "ok", "ok", "ok"], [], "1 of 4 parts needs a look."),
+    (["bad", "bad", "ok", "ok"], [], "2 of 4 parts need a look."),
+    (["bad", "warn", "ok", "ok"], [], "1 of 4 parts needs a look, 1 more is worth a look."),
+    (["bad", "warn", "warn", "none"], [], "1 of 4 parts needs a look, 2 more are worth a look."),
     (["ok", "ok", "ok", "ok"], [{"act": "refresh_model"}], "a few things to look at."),
 ])
 def test_the_headline_is_the_sections_states(states, actions, said):

@@ -682,9 +682,9 @@ def headline(sections: list[dict], actions: list[dict]) -> str:
     warn = sum(s["state"] == "warn" for s in sections)
     n = len(sections)
     if bad and warn:
-        return f"{bad} of {n} parts need a look, {warn} more {'is' if warn == 1 else 'are'} worth a look."
+        return f"{bad} of {n} parts {'needs' if bad == 1 else 'need'} a look, {warn} more {'is' if warn == 1 else 'are'} worth a look."
     if bad:
-        return f"{bad} of {n} parts need a look."
+        return f"{bad} of {n} parts {'needs' if bad == 1 else 'need'} a look."
     if warn:
         return f"{warn} of {n} parts {'is' if warn == 1 else 'are'} worth a look."
     return "a few things to look at." if actions else "all is well. Nothing needs you."
