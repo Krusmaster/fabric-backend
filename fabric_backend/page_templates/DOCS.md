@@ -3224,6 +3224,9 @@ or the reference set to NULL with `{"id": ..., "choice": "set_null"}`. Moving a 
 notebook. The SQL of each file is checked to parse as T-SQL and the YAML to load, in unit tests on the shop example and
 the /check datasets (tests/test_n156_dbt_flow.py, 8 November 2026); dbt itself has not been run on these files.
 
+Whether dbt, PySpark notebooks, T-SQL views or Dataflow Gen2 fits your team, and which draft goes with each, all from
+the same checked plan: [the guide in the repository]({{GITHUB}}/blob/main/docs/CHOOSE-DBT-OR-NOTEBOOKS.md).
+
 ### Use with Lovable
 
 <!-- figure:docs-film-app-on-onelake -->

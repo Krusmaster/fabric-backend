@@ -10,6 +10,9 @@ code is `fabric_backend/dbt.py` and `fabric_backend/dbt_checks.py`; the tests ar
 
 Krusgraph writes the files and runs nothing: no dbt command, no Warehouse change. A person reads them and runs dbt.
 
+Not sure dbt is the path for your team? [CHOOSE-DBT-OR-NOTEBOOKS.md](CHOOSE-DBT-OR-NOTEBOOKS.md) says when dbt, PySpark
+notebooks, T-SQL views or Dataflow Gen2 fit, and which draft goes with each, all from the same checked plan.
+
 ## The tests Krusgraph writes from its checks
 
 Since round DBT1 the project has a folder `tests/krusgraph_checks/` of singular tests (a `.sql` file that returns the
