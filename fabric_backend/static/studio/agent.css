@@ -1,6 +1,7 @@
 /* VL6 (15 December 2026, experimental): the agent pane in /app's chat column (agent.js), loaded only while
-   KRUSGRAPH_AGENT_PANE is on. The view's tokens from studio.css (sage primary, the 22 px radius, Fredoka and Nunito by
-   the site's own font tokens); targets are at least 44 px high; nothing scrolls sideways at 320 px. */
+   KRUSGRAPH_AGENT_PANE is on. Only VL5's --studio-* tokens from studio.css (sage primary, Thinker's lavender for the
+   Experimental badge and the answer's edge, the 22 px radius) and the site's coral for errors, Fredoka and Nunito by the
+   site's own font tokens; no colour of its own; targets are at least 44 px high; nothing scrolls sideways at 320 px. */
 .agent-tabs { display: flex; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--card-2); flex-wrap: wrap }
 .agent-tab {
   min-height: 44px; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
@@ -27,10 +28,11 @@
 .agent-by { margin: 0 0 6px; font-size: 13px; color: var(--studio-muted); font-weight: 700; overflow-wrap: anywhere }
 .agent-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 .agent-wait { margin: 0 }
-.agent-problem { padding: 10px 14px; border-radius: var(--studio-radius); background: var(--studio-warning-bg); color: var(--studio-fg);
-  border: 1px solid var(--studio-warning); display: grid; gap: 4px; overflow-wrap: anywhere }
+/* an error is coral, as the view's failed stages (VL5: coral for errors; no colour of the pane's own) */
+.agent-problem { padding: 10px 14px; border-radius: var(--studio-radius); background: var(--studio-card); color: var(--studio-fg);
+  border: 1px solid var(--studio-border); border-left: 6px solid var(--coral-d); display: grid; gap: 4px; overflow-wrap: anywhere }
 .agent-problem p { margin: 0 }
-.agent-problem-h { font-weight: 800 }
+.agent-problem-h { font-weight: 800; color: var(--coral-ink) }
 .agent-form { display: grid; gap: 6px; min-width: 0; border-top: 1px solid var(--line); padding-top: 10px }
 .agent-form label { font-weight: 700 }
 .agent-pick { display: grid; gap: 4px }

@@ -146,6 +146,22 @@ def test_the_pane_switch_adds_its_own_parts_and_files(monkeypatch, keys):
 def test_package_data_and_listing_unchanged():
     assert '"static/studio/*"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
+
+def test_no_new_colours_only_vl5s_tokens_and_coral_for_errors():
+    """Gustav approved VL5's palette and stage-to-mascot mapping: the pane and the split add no colour of their own."""
+    import re
+    studio = (ROOT / "fabric_backend" / "static" / "studio")
+    css = studio.joinpath("agent.css").read_text(encoding="utf-8")
+    split = studio.joinpath("studio.css").read_text(encoding="utf-8").split("/* VL6 (15 December 2026", 1)[1]
+    for text in (css, split):
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(", text)
+        used = set(re.findall(r"var\(--([a-z0-9-]+)", text))
+        colours = {u for u in used if not u.startswith(("studio-", "font-", "kg-split-"))}   # kg-split-h: a height
+        assert colours <= {"coral-d", "coral-ink", "line", "line-strong", "card", "card-2"}, colours
+    assert "var(--coral-d)" in css and "var(--coral-ink)" in css          # an error is coral
+    assert ".studio-stage[data-stage=\"decisions\"], .studio-stage[data-stage=\"dry_runs\"] { --studio-stage: var(--studio-thinker)" in (
+        studio.joinpath("studio.css").read_text(encoding="utf-8"))       # VL5's mascots, unchanged
+
 # ------------------------------------------------------------------ the pane with a fake data agent -----------------
 
 @pytest.fixture
