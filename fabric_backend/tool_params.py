@@ -188,6 +188,11 @@ ConfirmJobs = Annotated[str, _d(
 AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
                                   'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
                                   'Example: "shop_ontology".')]
+# IGF1 (ignite.py): listed only with KRUSGRAPH_IGNITE on; off, they are left out of tools/list and ignored.
+RefreshMetadata = Annotated[bool, _d('true: refresh the lakehouse\'s SQL endpoint metadata, then read. Default false.')]
+AgentSemanticModel = Annotated[str, _d('A semantic model of the workspace, name or id, or "built" for the one Krusgraph '
+                                       'built from this source and schema, to add as another data source of the agent '
+                                       '(the agent answers over it with DAX). Default "": none.')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]
