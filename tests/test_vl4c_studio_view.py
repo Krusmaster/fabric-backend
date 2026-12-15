@@ -369,3 +369,9 @@ def test_vl5_forced_colours_keep_borders_and_focus(run):
     assert f["forced"] and f["focus"] == "studio-node-plan"
     assert f["outline"] != "none" and f["outlineWidth"] >= 2
     assert all(b == "solid" for b in f["borders"]), f
+
+
+def test_vl5_each_stage_title_keeps_one_line(run):
+    # the state word sits on its own row under the title, so at 1280 and 390 px no title wraps under it
+    wrapped = {(st["id"], st["titleLines"]) for f in run["fixtures"].values() for st in f["colours"]["stages"] if st["titleLines"] != 1}
+    assert wrapped == set(), (run["width"], wrapped)

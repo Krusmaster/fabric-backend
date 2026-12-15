@@ -77,13 +77,15 @@
 }
 .studio-h3 { margin: 0; font-size: 16px; max-width: none }
 .studio-node {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; min-height: 44px;
-  padding: 10px 0; background: none; border: 0; color: var(--studio-fg); font: inherit; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: calc(100% + 12px); min-height: 44px;
+  margin: 0 -6px; padding: 10px 6px; background: none; border: 0; color: var(--studio-fg); font: inherit; text-align: left; cursor: pointer;
 }
-.studio-node:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px; border-radius: 6px }
-.studio-name { font-family: var(--font-head); font-weight: 600 }
+/* VL5: the ring shows on keyboard focus only, with the same inner space on every side and the chip radius */
+.studio-node:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 0; border-radius: var(--studio-chip-radius) }
+.studio-name { font-family: var(--font-head); font-weight: 600; overflow-wrap: anywhere }
 .studio-n { color: var(--studio-muted) }
-.studio-state { font-weight: 800; white-space: nowrap; justify-self: end }
+/* VL5: the state sits on its own row under the title, so the title keeps its line at every width */
+.studio-state { font-weight: 800; white-space: nowrap; justify-self: start }
 .studio-mark { display: inline-block; min-width: 1.4em; text-align: center }
 .studio-line { grid-column: 1 / -1; font-weight: 400; font-size: 14px; overflow-wrap: anywhere }
 .studio-reason, .studio-next { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere }

@@ -52,7 +52,8 @@ async function colours(page) {
         accent: getComputedStyle(num).backgroundColor, ink: cs.borderTopColor,
         number: ratio(rgb(getComputedStyle(num).color), bgOf(num)), top: ratio(rgb(cs.borderTopColor), bg),
         left: ratio(rgb(cs.borderLeftColor), bg), mark: ratio(rgb(getComputedStyle(mark).color), bgOf(mark)),
-        word: ratio(rgb(getComputedStyle(word).color), bgOf(word)) });
+        word: ratio(rgb(getComputedStyle(word).color), bgOf(word)),
+        titleLines: Math.round(li.querySelector('.studio-name').getBoundingClientRect().height / parseFloat(getComputedStyle(li.querySelector('.studio-name')).lineHeight)) });
     });
     document.querySelectorAll('.studio .btn.studio-read').forEach((b) => {
       if (b.offsetParent) out.primary.push(ratio(rgb(getComputedStyle(b).color), bgOf(b)));
