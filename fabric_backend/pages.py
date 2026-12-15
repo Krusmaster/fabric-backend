@@ -1438,6 +1438,10 @@ def static_file(path: str) -> Path | None:
     """Resolve a /static/<path> request to a file inside the package's static dir, or None."""
     if not path or len(path) > 200 or path.startswith("/") or path.endswith("/") or ".." in path.split("/"):
         return None
+    if path.split("/")[0] == "chips":                      # CHK1: /check's chips, only while KRUSGRAPH_CHECK_CHIPS is on
+        from .check_chips import on as chips_on
+        if not chips_on():
+            return None
     if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
         from .guided_studio import on as studio_on
         from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on
@@ -2085,6 +2089,9 @@ def render(path: str) -> str:
     if path == "/check":                                                   # n154: the chat's plan, inline (chat_plan_html)
         body += "\n" + chat_plan_html()
     head = json_ld() if path == "/" else ""
+    if path == "/check":                                                   # CHK1: the chips and the card, only with their switch on
+        from .check_chips import apply as chips_apply
+        body, head = chips_apply(body, head)
     if path == "/":                                                        # SE1: Bing Webmaster Tools' site verification
         from .discovery import BING_SITE_AUTH
         head = f'<meta name="msvalidate.01" content="{html.escape(BING_SITE_AUTH, quote=True)}" />\n' + head
