@@ -234,7 +234,8 @@ def remember(sid: str, out: dict) -> None:
     st = SEEN.get(sid) or {}
     place = _place(out)
     names = [str(a.get("label")) for a in out.get("actions") or []
-             if isinstance(a, dict) and a.get("kind") == "choose" and a.get("label") and "+" not in str(a["label"])]
+             if isinstance(a, dict) and a.get("kind") == "choose" and a.get("label") and "+" not in str(a["label"])
+             and not out.get("stopped")]                  # CAP1: Check again, Start over are not names
     if place is not None and names:
         st[place] = names[:60]
     c = out.get("chosen") or {}
@@ -342,7 +343,9 @@ def view(out: dict) -> dict:
         buttons.append({"label": "Change", "arguments": {"step": "workspace"}})
     if buttons:
         v["buttons"] = buttons
-    if stage == "schema" and v.get("choices"):
+    if out.get("stopped"):                            # CAP1: what blocks reading stops the path; its choices are not names
+        v["stopped"] = str(out["stopped"])
+    elif stage == "schema" and v.get("choices"):
         _schema_choices(v)
     if stage == "check":
         v["lines"] = [str(x) for x in out.get("lines") or []][:6]
