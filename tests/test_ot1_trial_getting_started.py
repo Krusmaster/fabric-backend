@@ -245,13 +245,22 @@ def test_no_trial_line_with_the_switch_off(api, subs, monkeypatch):
     assert "Your organisation's trial" not in c.get("/welcome").text
 
 
+def _without_hidden_values(html: str) -> str:
+    """The page with the value of every hidden input removed: those values are machine tokens, not words a reader sees."""
+    def strip(tag: re.Match) -> str:
+        t = tag.group(0)
+        return re.sub(r'\svalue="[^"]*"', "", t) if re.search(r'\stype="hidden"', t) else t
+    return re.sub(r"<input\b[^>]*>", strip, html)
+
+
 def test_buy_pointer_uses_the_offer_url_and_names_no_price(api, subs, monkeypatch):
     monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", "https://marketplace.microsoft.com/en-us/product/x")
     c, _ = signed_in(api, subs, monkeypatch)
     text = c.get("/welcome").text
     assert '<a href="https://marketplace.microsoft.com/en-us/product/x">Buy through Microsoft Marketplace</a>' in text
     assert pages.marketplace_url() in text
-    lower = text.lower()
+    # Hidden inputs carry random tokens (csrf) that can spell "usd" or "eur" by chance; scan everything else.
+    lower = _without_hidden_values(text).lower()
     for banned in ("$", "€", "sek", "usd", "eur", "per user", "per month", "/month", "price", "minute", "seconds",
                    "instantly", "quick", "faster", "the only", "certified", "partner", "endorsed", "free of charge"):
         assert banned not in lower, banned

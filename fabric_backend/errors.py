@@ -463,6 +463,13 @@ def _bounded_call(fn, sig, args, kwargs) -> bool:
     return bool(dry) if dry is not inspect.Parameter.empty else True
 
 
+def _surge(text):
+    """IGF1 (ignite.py, item 3): a capacity or throttled answer names workspace-level surge protection when
+    KRUSGRAPH_IGNITE is on; unchanged otherwise."""
+    from .ignite import with_surge
+    return with_surge(text)
+
+
 def safe(fn):
     """Decorator for MCP tools: exceptions become the JSON answer; the signature stays intact for the schema.
     n226: the call runs under one time budget (budget.py; not a creating call), and an answer made from a plan gets
@@ -479,12 +486,12 @@ def safe(fn):
         noted = coverage.begin()
         try:
             with budget.call(bounded=_bounded_call(fn, sig, args, kwargs)):
-                return coverage.with_coverage(with_schema_used(fn(*args, **kwargs)), fn.__name__)
+                return _surge(coverage.with_coverage(with_schema_used(fn(*args, **kwargs)), fn.__name__))
         except Exception as exc:  # noqa: BLE001 — every failure gets the same treatment: explained, never leaked
             answer = explain(exc, where_from(fn, args, kwargs))
             if os.environ.get("KRUSGRAPH_DEBUG_ERRORS"):
                 answer["debug"] = f"{type(exc).__module__}.{type(exc).__name__}"
-            return json.dumps(answer, indent=2)
+            return _surge(json.dumps(answer, indent=2))
         finally:
             coverage.end(noted)
             SCHEMA_USED.reset(token)
