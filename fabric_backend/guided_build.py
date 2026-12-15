@@ -49,11 +49,15 @@ from .guided_app import MAX_SESSIONS, NAME_MAX, Store
 DRY_TTL = 900                     # seconds a dry run's token stays fresh
 OUTPUTS = (("silver_notebook", "silver"), ("gold_views", "gold"), ("pipeline", "pipeline"), ("semantic_model", "model"),
            ("report", "report"), ("data_agent", "agent"))
+# VL4e: the API for GraphQL and the ontology, offered only while KRUSGRAPH_STUDIO_VIEW is on (guided_studio.on), through
+# the same dry run, confirm and Create; the workload's build already knows both (create_backend, create_ontology)
+OUTPUTS_STUDIO = (("graphql", "api"), ("ontology", "ontology"))
 REVIEWS = {"accepted": "Accepted", "rejected": "Rejected", "skipped": "Skipped for now"}
 DEFINITION_MAX = 24000            # characters of one item's definition shown under "Show definition"
 DEFINITION_KEYS = {"silver_notebook": ("notebook", "steps"), "gold_views": ("notebook", "views"),
                    "pipeline": ("pipeline", "steps"), "semantic_model": ("parts",), "report": ("report",),
-                   "data_agent": ("agent",)}
+                   "data_agent": ("agent",), "graphql": ("summary", "definition"),
+                   "ontology": ("summary", "parts")}
 BADGE = {"create": "New", "update": "Update in place", "skip": "Already built", "choose": "Waits for your choice",
          "refuse": "Not written", "error": "Not written"}
 WRITES = ("create", "update")     # the actions Create carries out; every other card writes nothing
@@ -76,9 +80,11 @@ def _state(sid: str) -> dict:
 def outputs(source: str, schema: str, names: dict | None = None) -> list[dict]:
     """The items a dry run shows, named as the start path names them (start_flow.base_name): <stem>_silver, ...; AP3:
     an update in place keeps the names the data product's items have (`names`, {kind: name})."""
+    from .guided_studio import on as studio_on
     from .start_flow import base_name
     stem = base_name(source, schema)
-    return [{"kind": k, "name": str((names or {}).get(k) or f"{stem}_{suffix}")[:123]} for k, suffix in OUTPUTS]
+    kinds = OUTPUTS + (OUTPUTS_STUDIO if studio_on() else ())     # VL4e: two more kinds, only with the view's switch on
+    return [{"kind": k, "name": str((names or {}).get(k) or f"{stem}_{suffix}")[:123]} for k, suffix in kinds]
 
 
 def _ours(st: dict, basis: dict | None, *more: list) -> list[dict]:

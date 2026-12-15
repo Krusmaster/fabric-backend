@@ -161,6 +161,11 @@ def _fixtures() -> dict:
                "unused_tables": ["reviews"], "skipped": [{"item": "x"}], "summary": "2 objects build on the shop's tables"}
     out["preview_lineage"] = ss.build(p, rv, validation=v, version=2, app_cards=cards, preview=answer,
                                       lineage_answer=lineage, lineage_readable=True)
+    # VL4h: the Source stage with a pasted list (every object missing: no SAP table in the shop) and its landing drafts
+    from fabric_backend import source_landing, source_plan
+    sp = source_plan.build("Revenue per customer per month\nOpen orders not yet delivered")
+    out["requirements"] = ss.build(p, rv, validation=v, version=2, source_plan=sp, requirements_readable=True,
+                                   landing=source_landing.drafts(sp, only=source_landing.NOT_LANDED))
     out["lineage_unread"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True)
     out["lineage_error"] = ss.build(p, rv, validation=v, version=2, lineage_readable=True,
                                     lineage_answer={"error": "You have no access to that workspace.", "kind": "no_access"})
@@ -289,6 +294,13 @@ def test_preview_answers_and_lineage_are_drawn_as_text_lists(run):
     assert run["lineageRead"]["focus"] == "studio-node-lineage" and run["lineageRead"]["word"] in ("Checked", "Failed")
 
 
+def test_the_source_stage_takes_a_list_and_shows_the_drafts_as_text(run):
+    f = run["fixtures"]["requirements"]
+    assert "Requirements read (2)" in f["text"] and "Landing drafts" in f["text"] and "SAP order-to-cash only" in f["text"]
+    assert f["words"][0] == "Failed" and "Why: missing:" in f["text"]
+    assert run["requirementsRead"]["focus"] == "studio-node-source" and run["requirementsRead"]["rows"] >= 1
+
+
 def test_a_name_with_markup_is_text_and_runs_nothing(run):
     f = run["fixtures"]["markup"]
     assert ATTACK in f["text"] and f["imgs"] == 0 and run["attack"]
@@ -311,3 +323,55 @@ def test_it_fits_a_phone_and_every_target_is_big_enough(run):
 def test_with_the_script_blocked_the_chat_works_as_before(served):
     out = _node(served, 390, 844, "light", block="1")
     assert out["bar"] == 0 and out["chatVisible"] and out["chips"] >= 1
+
+
+# ------------------------------------------------------------------ VL5: the prototype's palette, in Chromium ----------
+
+MASCOT = {"source": "onto", "plan": "onto", "lineage": "onto", "decisions": "thinker", "dry_runs": "thinker",
+          "built": "builder", "read_back": "builder"}
+UNMARKED = {"not_started", "mystery_state"}                 # the states without a coloured left edge
+
+
+def test_vl5_every_text_and_state_colour_meets_aa(run):
+    """Contrast as Chromium computes it, on every fixture state: the stage's number on its mascot fill, the state's word
+    and mark 4.5:1 (text); the accent line on top, the state's left edge, the selected tab's edge and the focus ring
+    3:1 (WCAG 1.4.11)."""
+    low = []
+    for name, f in run["fixtures"].items():
+        c = f["colours"]
+        for st in c["stages"]:
+            for k, need in (("number", 4.5), ("word", 4.5), ("mark", 4.5), ("top", 3), ("left", 3)):
+                if k == "left" and st["status"] in UNMARKED:          # no coloured edge: the plain 1 px border
+                    continue
+                if st[k] < need:
+                    low.append((name, st["id"], st["status"], k, st[k]))
+        low += [(name, "primary action", p) for p in c["primary"] if p < 4.5]
+        if c["ring"]["contrast"] < 3 or c["ring"]["style"] == "none" or c["ring"]["width"] < 2:
+            low.append((name, "focus ring", c["ring"]))
+    assert low == [], low[:20]
+    tab = run["fixtures"]["empty"]["colours"]["tab"]
+    assert tab["text"] >= 4.5 and tab["edge"] >= 3, tab
+    assert any(f["colours"]["primary"] for f in run["fixtures"].values())   # a primary action was measured
+
+
+def test_vl5_each_stage_has_its_mascot_accent(run):
+    stages = run["fixtures"]["checked_waits"]["colours"]["stages"]
+    assert [st["id"] for st in stages] == [sid for sid, _ in ss.STAGES]
+    by = {}
+    for st in stages:
+        by.setdefault(MASCOT[st["id"]], set()).add((st["accent"], st["ink"]))
+    assert all(len(v) == 1 for v in by.values()), by                  # one accent per mascot
+    assert len({v for s_ in by.values() for v in s_}) == 3             # and three different ones
+
+
+def test_vl5_forced_colours_keep_borders_and_focus(run):
+    f = run["forced"]
+    assert f["forced"] and f["focus"] == "studio-node-plan"
+    assert f["outline"] != "none" and f["outlineWidth"] >= 2
+    assert all(b == "solid" for b in f["borders"]), f
+
+
+def test_vl5_each_stage_title_keeps_one_line(run):
+    # the state word sits on its own row under the title, so at 1280 and 390 px no title wraps under it
+    wrapped = {(st["id"], st["titleLines"]) for f in run["fixtures"].values() for st in f["colours"]["stages"] if st["titleLines"] != 1}
+    assert wrapped == set(), (run["width"], wrapped)

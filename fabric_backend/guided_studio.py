@@ -5,6 +5,9 @@
     POST /app/api/studio {action: "definition", ref, state_id}     the definition text a dry-run card refers to
     POST /app/api/studio {action: "lineage", product?}             VL4f: reads lineage (server.lineage, read-only) with
                                                                    the person's own sign-in, for the next state
+    POST /app/api/studio {action: "requirements", text, product?}  VL4h: a pasted requirements list read by the source
+                                                                   plan's fixed word lists (source_plan.build, as
+                                                                   requirements_draft reads it), for the next state
 
 Off by default. The route is the site's ordinary 404 for every method unless KRUSGRAPH_STUDIO_VIEW is 1, true, yes or
 on (read on every request) AND /app itself is open (KRUSGRAPH_APP_TENANTS names a tenant, Entra sign-in). With the
@@ -38,7 +41,8 @@ from .guided_app import MAX_SESSIONS, SESSION_TTL, Store
 
 ENV = "KRUSGRAPH_STUDIO_VIEW"
 ON = ("1", "true", "yes", "on")
-ACTIONS = ("state", "definition", "lineage")
+ACTIONS = ("state", "definition", "lineage", "requirements")
+MAX_LIST_CHARS = 3000                   # a pasted requirements list (the request body is at most guided_app.MAX_BODY)
 STUDIO = Store(MAX_SESSIONS)            # per session digest: {"check": {c, review}} captured from the start tool's Check
 _LOCK = threading.Lock()
 _CAPTURE: contextvars.ContextVar = contextvars.ContextVar("krusgraph_studio_capture", default=None)
@@ -47,6 +51,14 @@ _CAPTURE: contextvars.ContextVar = contextvars.ContextVar("krusgraph_studio_capt
 def on() -> bool:
     """KRUSGRAPH_STUDIO_VIEW, read on every request; off unless 1, true, yes or on."""
     return os.environ.get(ENV, "").strip().lower() in ON
+
+
+SPLIT_ENV = "KRUSGRAPH_STUDIO_SPLIT"     # VL6: chat left, map right from 1100 px; only with KRUSGRAPH_STUDIO_VIEW on
+
+
+def split_on() -> bool:
+    """VL6: KRUSGRAPH_STUDIO_SPLIT, read on every request; on only with KRUSGRAPH_STUDIO_VIEW on as well."""
+    return on() and os.environ.get(SPLIT_ENV, "").strip().lower() in ON
 
 
 # ------------------------------------------------------------------ what the session already holds ------------------
@@ -171,9 +183,41 @@ def state(sid: str, who: str, product: str | None = None) -> dict:
                       if b.get("workspace") else {})} for b in h["created"] if isinstance(b, dict)]
     c = h["c"] or {}
     readable = bool(c) and all(c.get(k) for k in ("workspace", "source", "schema"))
+    req = _kept_for(sid, "requirements", c) if readable else None
     return ss.build(plan, rv, version=2, product=h["product"], app_cards=h["cards"], built=built, verify=h["verify"],
                     drift=h["drift"], preview=h.get("preview"), lineage_answer=_lineage_of(sid, c) if readable else None,
-                    lineage_readable=readable)
+                    lineage_readable=readable, source_plan=(req or {}).get("source_plan"),
+                    landing=(req or {}).get("landing"), requirements_readable=readable)
+
+
+def _kept_for(sid: str, what: str, c: dict):
+    return ((STUDIO.get(sid) or {}).get(what) or {}).get(_place(c))
+
+
+def read_requirements(sid: str, who: str, text, product: str | None = None) -> dict:
+    """VL4h: a pasted requirements list, read by the source plan (source_plan.build: requirements_draft's fixed word
+    lists and the SAP pack, no AI) against the names of the tables this session's plan holds, with IN5's landing drafts
+    for what has not landed (source_landing.drafts: text, not run). Pure: no row is read, nothing connects, nothing is
+    written; kept in this session's memory for the next state."""
+    from . import source_landing, source_plan, studio_state as ss
+    from .review import read as read_review
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_LIST_CHARS:
+        return {"error": f"Paste the requirements as text, one per line, at most {MAX_LIST_CHARS} characters.",
+                "kind": "bad_request"}
+    h = held(sid, who, product)
+    if h.get("error"):
+        return h
+    c = h["c"] or {}
+    if h["review"] is None or not all(c.get(k) for k in ("workspace", "source", "schema")):
+        return {"error": "Choose the data first: the list is read against the tables of a checked source.", "kind": "not_found"}
+    plan = ss.plan_of_review(read_review(h["review"]))
+    sp = source_plan.build(text, plan.schema, plan)
+    kept_req = {"source_plan": sp, "landing": source_landing.drafts(sp, only=source_landing.NOT_LANDED)}
+    with _LOCK:
+        kept = dict(STUDIO.get(sid) or {})
+        kept["requirements"] = {**(kept.get("requirements") or {}), _place(c): kept_req}
+        STUDIO.put(sid, kept, time.time() + SESSION_TTL)
+    return {"read": True, "requirements": len(sp.get("requirements") or []), "objects": len(sp.get("objects") or [])}
 
 
 def _place(c: dict) -> str:
@@ -256,5 +300,6 @@ def page_parts() -> dict | None:
         return None
     v = studio_version()
     return {"head": f'<link rel="stylesheet" href="/static/{STATIC_SUB}/studio.css?v={v}">',
-            "body": '  <div class="studio-root" id="studio-root" data-api="/app/api/studio"></div>',
+            "body": '  <div class="studio-root" id="studio-root" data-api="/app/api/studio"'
+                    + (' data-split="1"' if split_on() else '') + '></div>',
             "script": f'\n<script src="/static/{STATIC_SUB}/studio.js?v={v}" defer></script>'}
