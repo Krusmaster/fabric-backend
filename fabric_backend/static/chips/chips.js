@@ -43,8 +43,19 @@
   function say(label, nodes) {
     log.append(el("div", { class: "chk-msg chk-you" }, el("span", { class: "chk-who" }, "You"), el("p", null, label)),
       el("div", { class: "chk-msg chk-onto" }, el("span", { class: "chk-who" }, "Onto"), ...nodes.filter(Boolean)));
-    const last = log.lastElementChild;
-    if (last && last.scrollIntoView) last.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "nearest" });
+    // the row of chips in view, clear of the site's fixed "Try a demo" button (chips.css: scroll-margin-bottom); when
+    // the answer is too long for both, its start instead, and the row below the window, out of the button's way
+    const last = log.lastElementChild, how = still() ? "auto" : "smooth";
+    if (!last || !row.scrollIntoView) return;
+    row.scrollIntoView({ behavior: "auto", block: "nearest" });
+    const top = last.getBoundingClientRect().top;
+    if (top < 88) {
+      last.scrollIntoView({ behavior: "auto", block: "start" });
+      const r = row.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > window.innerHeight - 96) window.scrollBy({ top: r.bottom - window.innerHeight + 96, behavior: "auto" });
+    } else if (how === "smooth") {
+      row.scrollIntoView({ behavior: how, block: "nearest" });
+    }
   }
 
   // ------------------------------------------------------------------ what the page already shows
@@ -83,6 +94,19 @@
   }
 
   // ------------------------------------------------------------------ the chips: each answers from the page, or is not shown
+  // one of Ask Onto's own questions (its words and its answer), when Ask Onto offers it for this run
+  function askChip(id) {
+    return {
+      label: () => text(askButton(id)),
+      ready: () => !!askButton(id),
+      answer: async () => {
+        const b = askButton(id);
+        if (b.getAttribute("aria-expanded") !== "true") b.click();
+        const a = $("check-ask-answer");
+        return [...a.children].filter((x) => !x.classList.contains("check-ask-said")).map(copy);
+      },
+    };
+  }
   const CHIPS = {
     keys: {
       label: () => "Check the keys",
@@ -95,16 +119,8 @@
       ready: () => stepKind() === "map" && !!linkLine(),
       answer: () => [copy(linkLine()), engineStep("Relationships"), engineStep("validate_plan")],
     },
-    total: {
-      label: () => text(askButton("total")),
-      ready: () => !!askButton("total"),
-      answer: async () => {
-        const b = askButton("total");
-        if (b.getAttribute("aria-expanded") !== "true") b.click();
-        const a = $("check-ask-answer");
-        return [...a.children].filter((x) => !x.classList.contains("check-ask-said")).map(copy);
-      },
-    },
+    total: askChip("total"),
+    first: askChip("first"),
     unsure: {
       label: () => { const w = text(suggestionCode()); return "Why is " + w.slice(w.indexOf(".") + 1) + " unsure?"; },
       ready: () => !!suggestionItem(),
@@ -140,11 +156,14 @@
     },
   };
   const BY_STEP = { map: ["keys", "link"], total: ["total"], decide: ["unsure"], build: [] };
+  const answered = new Set();             // chips answered at the step on screen: each answer is given once per step
 
   function chosen() {
     const ids = BY_STEP[stepKind()].slice();
     if (dryRunShown()) ids.push("model", "own"); else ids.push("build");
-    return ids.filter((id) => CHIPS[id].ready()).slice(0, 4);
+    ids.push("first");                    // Ask Onto's "What should I check first?", when a chip of the step is used up
+    const open = ids.filter((id) => !answered.has(id) && CHIPS[id].ready());
+    return open.filter((id) => id !== "first" || open.length <= 2).slice(0, 4);
   }
 
   let busy = false, drawn = "";
@@ -165,11 +184,13 @@
     row.hidden = !ids.length;
     const back = had && row.querySelector('[data-chip="' + had + '"]');
     if (back) back.focus({ preventScroll: true });
+    else if (had) (row.querySelector(".chk-chip") || guide.querySelector("#check-guide-next")).focus({ preventScroll: true });
   }
   async function ask(id, label) {
     if (busy) return;
     busy = true;
     row.setAttribute("aria-busy", "true");
+    answered.add(id);
     try { say(label, await CHIPS[id].answer()); } finally { busy = false; row.removeAttribute("aria-busy"); schedule(); }
   }
 
@@ -188,7 +209,7 @@
     queued = true;
     Promise.resolve().then(() => {
       queued = false;
-      if (guide.dataset.step !== step) { step = guide.dataset.step || null; log.replaceChildren(); drawn = ""; }
+      if (guide.dataset.step !== step) { step = guide.dataset.step || null; log.replaceChildren(); answered.clear(); drawn = ""; }
       syncCard();
       draw();
     });

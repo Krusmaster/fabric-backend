@@ -16,7 +16,7 @@ const exe = process.env.PLAYWRIGHT_CHROMIUM || "";
   const W = Number(width);
   const ctx = await browser.newContext({ viewport: { width: W, height: Number(height) }, colorScheme: scheme, reducedMotion: "reduce", deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  const out = { errors: [], violations: [], overflow: [], steps: {} };
+  const out = { errors: [], violations: [], overflow: [], inView: [], steps: {} };
   const requests = [];
   page.on("request", (r) => requests.push(r.method() + " " + r.url()));
   page.on("pageerror", (e) => out.errors.push(e.message));
@@ -41,11 +41,36 @@ const exe = process.env.PLAYWRIGHT_CHROMIUM || "";
     await until((k) => document.querySelectorAll("#chk-log .chk-msg").length >= k + 2, n);
     return page.evaluate(() => { const m = [...document.querySelectorAll("#chk-log .chk-msg")].slice(-2); return { you: m[0].textContent, onto: m[1].textContent }; });
   }
-  async function shot(name, sel) {
+  // the viewport as a visitor sees it, with `sel` brought into view the way the script brings it (scroll-margin kept)
+  async function shot(name, sel, block) {
     if (!shots) return;
     fs.mkdirSync(shots, { recursive: true });
-    await page.locator(sel).screenshot({ path: path.join(shots, name) });
+    await page.evaluate(([q, b]) => document.querySelector(q).scrollIntoView({ block: b }), [sel, block]);
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: path.join(shots, name) });
   }
+  // nothing of the chips, the log or the card past the viewport's edges; a chip in view is not under another element
+  // (the site's fixed "Try a demo" button)
+  async function inView(where) {
+    out.inView.push({ where, ...await page.evaluate(() => {
+      const W = window.innerWidth, H = window.innerHeight, bad = [], covered = [];
+      const row = document.getElementById("chk-chips"), rr = row.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll("#chk-chat, #chk-chips, #chk-log .chk-msg, #check-own:not([hidden]), #check-own:not([hidden]) .check-own-card, #check-own:not([hidden]) a")];
+      for (const b of boxes) { const r = b.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > W)) bad.push(b.id || b.className); }
+      for (const c of row.querySelectorAll(".chk-chip")) {
+        const r = c.getBoundingClientRect();
+        if (r.left < rr.left - 1) bad.push("chip left of its row: " + c.textContent);
+        const left = Math.max(r.left, rr.left, 0), right = Math.min(r.right, rr.right, W);
+        const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, H);
+        if (right - left < 4 || bottom - top < 4) continue;                  // scrolled out of the row or the window
+        const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        if (!hit || !c.contains(hit)) covered.push(c.textContent + " under " + (hit ? hit.className || hit.tagName : "nothing"));
+      }
+      return { bad, covered };
+    }) });
+  }
+  // every message the visitor sent at the step on screen, once each
+  const sent = () => page.evaluate(() => [...document.querySelectorAll("#chk-log .chk-you p")].map((p) => p.textContent));
 
   await page.goto(base + "/check?example=sample&guide=1");
   await until(() => !!document.documentElement.dataset.checkMs && document.getElementById("check-guide").dataset.step === "1"
@@ -62,16 +87,23 @@ const exe = process.env.PLAYWRIGHT_CHROMIUM || "";
     keyLog: document.getElementById("chk-log").getAttribute("role") + "/" + document.getElementById("chk-log").getAttribute("aria-live") }));
   out.steps.map = { chips: await chips(), card: await cardShown() };
   out.steps.map.keys = await ask("Check the keys");
-  out.steps.map.link = await ask("Explain this link");
+  await inView("map, after a chip");
+  out.steps.map.afterKeys = await chips();
   // the keyboard: Enter on a focused chip sends it
-  await page.focus('#chk-chips .chk-chip[data-chip="keys"]');
+  await page.focus('#chk-chips .chk-chip[data-chip="link"]');
   const before = await page.evaluate(() => document.querySelectorAll("#chk-log .chk-msg").length);
   await page.keyboard.press("Enter");
   await until((k) => document.querySelectorAll("#chk-log .chk-msg").length >= k + 2, before);
+  out.steps.map.link = await page.evaluate(() => { const m = [...document.querySelectorAll("#chk-log .chk-msg")].slice(-2); return { you: m[0].textContent, onto: m[1].textContent }; });
   out.steps.map.keyboard = true;
+  out.steps.map.afterLink = await chips();
+  out.steps.map.focusAfter = await page.evaluate(() => document.activeElement && (document.activeElement.dataset.chip || document.activeElement.id));
+  out.steps.map.first = await ask(out.steps.map.afterLink.find((x) => x !== "Show what would be built"));
+  out.steps.map.sent = await sent();
   await overflow("map, answers");
+  await inView("map, answers");
   await axe("map, answers");
-  if (W === 1280 && scheme === "light") await shot("chk1-1280-light-chips.png", "#check-guide");
+  if (W === 1280 && scheme === "light") await shot("chk1-1280-light-chips.png", "#chk-chips", "end");
 
   await page.click("#check-guide-next");
   await until(() => document.getElementById("check-guide").dataset.step === "2");
@@ -82,6 +114,8 @@ const exe = process.env.PLAYWRIGHT_CHROMIUM || "";
   await until(() => document.getElementById("check-guide").dataset.step === "3");
   out.steps.decide = { title: await page.textContent("#check-guide-h"), chips: await chips(), card: await cardShown() };
   out.steps.decide.answer = await ask(out.steps.decide.chips[0]);
+  out.steps.decide.after = await chips();
+  await inView("decision");
   await overflow("decision");
   await axe("decision");
 
@@ -97,11 +131,16 @@ const exe = process.env.PLAYWRIGHT_CHROMIUM || "";
   out.steps.build.own = await ask("Try on my own tables");
   await page.waitForTimeout(50);
   out.steps.build.focus = await page.evaluate(() => document.activeElement && document.activeElement.id);
+  out.steps.build.after = await chips();
+  out.steps.decide.sent = await sent();
+  await inView("after the dry run, the card");
+  await page.evaluate(() => document.getElementById("chk-chips").scrollIntoView({ block: "end" }));
+  await inView("after the dry run, the chips");
   await overflow("after the dry run");
   await axe("after the dry run");
-  if (W === 390 && scheme === "dark") await shot("chk1-390-dark-chips.png", "#check-guide");
-  if (W === 390 && scheme === "dark") await shot("chk1-390-dark-card.png", "#check-own");
-  if (W === 1280 && scheme === "light") await shot("chk1-1280-light-card.png", "#check-own");
+  if (W === 390 && scheme === "dark") await shot("chk1-390-dark-chips.png", "#chk-chips", "end");
+  if (W === 390 && scheme === "dark") await shot("chk1-390-dark-card.png", "#check-own", "center");
+  if (W === 1280 && scheme === "light") await shot("chk1-1280-light-card.png", "#check-own", "center");
 
   await page.click("#check-guide-next");
   await until(() => document.getElementById("check-guide").dataset.step === "4");

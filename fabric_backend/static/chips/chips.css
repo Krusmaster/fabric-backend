@@ -2,7 +2,9 @@
    on /check and the card "Try this on your own tables". site.css's tokens only, no colour of its own: a chip looks
    like Ask Onto's choice buttons (coral-soft, ink, the focus token), pill-shaped; the row scrolls sideways on a narrow
    screen, never the page. */
+/* scroll-margin-bottom: a message or the row brought into view stays clear of the site's fixed Try a demo button */
 .chk-chat{display:grid;gap:10px;margin-top:12px;min-width:0}
+.chk-msg,.chk-chips,.check-own{scroll-margin-bottom:96px;scroll-margin-top:88px}
 .chk-log{display:grid;gap:8px;min-width:0}
 .chk-log:empty{display:none}
 .chk-msg{min-width:0;max-width:100%;border-radius:var(--radius-s);padding:8px 12px;overflow-wrap:anywhere}

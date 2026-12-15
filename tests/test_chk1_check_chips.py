@@ -201,13 +201,27 @@ def run(request, site):
 def test_browser_chips_per_step_from_the_engine(run):
     s = run["steps"]
     assert s["map"]["chips"] == ["Check the keys", "Explain this link", "Show what would be built"]
+    assert s["map"]["afterKeys"] == ["Explain this link", "Show what would be built"]
+    assert s["map"]["afterLink"] == ["Show what would be built", "What should I check first?"]
+    assert s["map"]["focusAfter"] == "build"                          # the focus stays in the row, on the next chip
     assert s["total"]["title"] == "Here the total doubles" and s["total"]["log"] == 0       # a new step starts a fresh log
     assert s["total"]["chips"] == ["Why does this total come out twice?", "Show what would be built"]
     assert s["decide"]["title"] == "A suggestion to decide on"
     assert s["decide"]["chips"] == ["Why is ship_to_id unsure?", "Show what would be built"]
-    assert s["build"]["chips"] == ["Why is ship_to_id unsure?", "Explain the semantic model", "Try on my own tables"]
+    assert s["decide"]["after"] == ["Show what would be built", "What should I check first?"]
+    assert s["build"]["chips"] == ["Explain the semantic model", "Try on my own tables"]
+    assert s["build"]["after"] == ["What should I check first?"]
     assert s["last"]["chips"] == ["Explain the semantic model", "Try on my own tables"]
-    assert all(2 <= len(x["chips"]) <= 4 for x in (s["map"], s["total"], s["decide"], s["build"], s["last"]))
+    assert all(2 <= len(x["chips"]) <= 4 for x in (s["map"], s["total"], s["decide"], s["last"]))
+
+
+def test_browser_an_answered_chip_leaves_the_row_and_no_answer_comes_twice(run):
+    s = run["steps"]
+    for step in ("map", "decide"):
+        assert len(s[step]["sent"]) == len(set(s[step]["sent"])), s[step]["sent"]
+    assert s["map"]["sent"] == ["Check the keys", "Explain this link", "What should I check first?"]
+    assert s["decide"]["sent"] == ["Why is ship_to_id unsure?", "Show what would be built", "Explain the semantic model", "Try on my own tables"]
+    assert s["map"]["first"]["you"] == "YouWhat should I check first?" and s["map"]["first"]["onto"].startswith("Onto")
 
 
 def test_browser_each_chip_sends_its_text_and_answers_from_the_page(run):
@@ -239,5 +253,6 @@ def test_browser_keyboard_axe_no_sideways_scroll_reduced_motion_no_request(run):
     assert p["row"] == "auto" and p["wrap"] == "nowrap" and p["transition"] == "0s"
     assert run["violations"] == [], run["violations"]
     assert all(o["px"] <= 0 for o in run["overflow"]), run["overflow"]
+    assert len(run["inView"]) == 5 and all(not o["bad"] and not o["covered"] for o in run["inView"]), run["inView"]
     assert not run["errors"], run["errors"]
     assert run["requests"] == [] and run["allGet"] and run["foreign"] == []
