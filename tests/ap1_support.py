@@ -82,7 +82,8 @@ def entra_app(monkeypatch, keys, tenants: str | None = TID):
     monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
     monkeypatch.setenv("MCP_PUBLIC_URL", CFG.public_url)
     for k in ("KRUSGRAPH_CLIENT_REGISTRATION", "KRUSGRAPH_WORKLOAD_CLIENT_ID", "KRUSGRAPH_WORKLOAD_CLIENT_SECRET",
-              "KRUSGRAPH_WORKLOAD_APP_ID_URI", "KRUSGRAPH_WORKLOAD_HOST"):
+              "KRUSGRAPH_WORKLOAD_APP_ID_URI", "KRUSGRAPH_WORKLOAD_HOST",
+              "KRUSGRAPH_BUILD_PATH"):                   # DBTC1: off unless a test switches it on
         monkeypatch.delenv(k, raising=False)
     if tenants is None:
         monkeypatch.delenv(guided_app.ENV, raising=False)

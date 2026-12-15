@@ -18,6 +18,10 @@ from the engine's read-only readers (the pipeline's runs, the health check, veri
 most three fixes as buttons, chosen by fixed rules; a fix that writes has a preview, a confirm dialog and a one-use
 token, as Create has. Its endpoint is /app/api/care; "Update the build in place" is AP2's dry run on the product's basis.
 
+DBTC1 (build_path.py) adds, behind KRUSGRAPH_BUILD_PATH (off by default), one optional step after the check: "How do
+you build today?" with four answers that each name the Krusgraph draft that fits and the guide's section. It calls no
+tool and creates nothing; switched off, every answer of this page is as before.
+
 Closed by default. Every route answers the site's ordinary 404 unless KRUSGRAPH_APP_TENANTS names at least one tenant id
 (comma separated, read on every request) and the server runs with Entra sign-in. A sign-in from a tenant that is not on
 the list gets the same 404 and no session. The page is not linked from the navigation, the sitemap, robots.txt or
@@ -737,6 +741,10 @@ class App:
         if not isinstance(data, dict):
             return answer({"error": "The step is not readable.", "kind": "bad_request"}, 400)
         step = str(data.get("step") or "").strip().lower()
+        from . import build_path
+        if step == build_path.STEP and build_path.on():       # DBTC1: routes to a draft; reads and creates nothing
+            log("build_path", path=data.get("path") if data.get("path") in build_path.PATHS else None)
+            return answer(build_path.answer(data))
         if step not in READ_STEPS:
             return answer({"error": "The dry run and Create have their own address on this page (/app/api/build).",
                            "kind": "wrong_step"}, 400)
@@ -774,6 +782,8 @@ class App:
             remember_rules(sid, v["decisions"])
         if v.get("stage") == "check":
             v["closing"] = closing_line(sid)
+            if build_path.on() and not v.get("error"):      # DBTC1: off by default; off, this answer is unchanged
+                build_path.offer(v)
         return answer(v)
 
     def build(self, request, body: bytes):
