@@ -7,8 +7,10 @@ how someone sees what a paid feature would do.
 
 Paid features (docs/ENTITLEMENTS.md; reading is free, creating and operating is paid):
   create         the creating tools with dry_run=false: create_semantic_model, create_views, create_data_agent,
-                 create_ontology, create_silver_notebook (create_backend stays free: one API per workspace is the free
-                 tier, and counting APIs needs a store of call records, which does not exist)
+                 create_ontology, create_silver_notebook, create_gold_views, create_pipeline, create_report and
+                 publish_catalog (create_backend stays free: one API per workspace is the free tier, and counting APIs
+                 needs a store of call records, which does not exist). Round ENT1: every creating tool
+                 (switches.creates) but create_backend is here or in drift_monitor, and a test keeps it so
   lineage        lineage
   drift_monitor  drift_monitor_draft and create_drift_monitor, its dry run included (the dry run returns the same
                  notebook and pipeline as the draft, so a free dry run would give the paid feature away)
@@ -38,7 +40,8 @@ import time
 from urllib.parse import quote, urlsplit
 
 FEATURES = {
-    "create": {"create_semantic_model", "create_views", "create_data_agent", "create_ontology", "create_silver_notebook"},
+    "create": {"create_semantic_model", "create_views", "create_data_agent", "create_ontology", "create_silver_notebook",
+               "create_gold_views", "create_pipeline", "create_report", "publish_catalog"},
     "lineage": {"lineage"},
     "drift_monitor": {"drift_monitor_draft", "create_drift_monitor"},
 }
