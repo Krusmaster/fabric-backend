@@ -62,6 +62,7 @@ STEP = PATH + "/api/step"
 BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided_build.py)
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
+AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
 ENV = "KRUSGRAPH_APP_TENANTS"
 SESSION_COOKIE = "__Host-kg_app"
 FLOW_COOKIE = "__Host-kg_app_flow"
@@ -487,6 +488,11 @@ def page_html(name: str = "") -> str:
 <script type="application/json" id="app-lines">{json.dumps(lines, ensure_ascii=False).replace("<", "\\u003c")}</script>
 <script src="/static/app.js?v={asset_version()}" defer></script>"""
     head = f'<link rel="stylesheet" href="/static/app.css?v={asset_version()}">'
+    from .guided_agent import page_parts as agent_parts
+    agent = agent_parts()                    # VL6: None while KRUSGRAPH_AGENT_PANE is off, and the page is as before
+    if agent is not None:
+        body = body.replace('\n  <noscript>', "\n" + agent["body"] + '\n  <noscript>', 1) + agent["script"]
+        head += agent["head"]
     from .guided_studio import page_parts
     studio = page_parts()                    # VL4c: None while KRUSGRAPH_STUDIO_VIEW is off, and the page is as before
     if studio is not None:
@@ -532,6 +538,7 @@ class App:
         self.build_limit = Limiter(parse("120/minute,2400/hour"), [])        # per session; Create's progress is polled
         self.care_limit = Limiter(parse("60/minute,600/hour"), [])           # per session; AP3's reports read a lot
         self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
+        self.agent_limit = Limiter(parse("20/minute,200/hour"), [])          # per session; VL6: each question reaches Fabric
 
     # -- what every route checks first
     def on(self) -> bool:
@@ -759,6 +766,8 @@ class App:
         if text:
             out = self._typed(tokens, args, out, text, sid)
             remember(sid, out)
+        from .guided_agent import saw_step
+        saw_step(sid, out)                                    # VL6: the chosen workspace, only while the pane is on
         v = view(out) if not out.get("match") else {**view(out), "match": out["match"]}
         if v.get("decisions"):
             from .guided_build import remember_rules
@@ -966,6 +975,54 @@ class App:
             log("studio_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def agent(self, request, body: bytes):
+        """POST /app/api/agent {action, ...} (VL6, guided_agent.py): the agent pane, with exactly the studio endpoint's
+        locks, and only while KRUSGRAPH_AGENT_PANE is on (else the site's 404). Actions:
+          agents                      the data agents in the workspace the guided path chose (a read)
+          ask {agent, question}       one question to one of them, answered by the Fabric data agent itself with the
+                                      person's own sign-in
+        It never creates, changes or deletes an item (guided_agent.allowed), and keeps neither question nor answer."""
+        from starlette.responses import JSONResponse
+        from . import guided_agent as A
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+
+        def answer(payload: dict, status: int = 200):
+            return JSONResponse(payload, status_code=status, headers=nostore)
+        if not self.on() or not A.on():
+            return self.not_found(request)
+        if not self._same_origin(request) or not request.headers.get("content-type", "").startswith("application/json"):
+            return answer({"error": "This address takes JSON from Krusgraph's own page.", "kind": "bad_request"}, 403)
+        s = self.session(request)
+        if s is None:
+            return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
+        if self._limited(self.agent_limit, _digest(s["token"])[:24]):
+            return answer({"error": "Too many questions at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        try:
+            data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or data.get("action") not in A.ACTIONS or (
+                data["action"] == "ask" and not (isinstance(data.get("agent"), str) and len(data["agent"]) <= 64)):
+            return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
+        sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
+        client = A.client_for(SessionTokens(self.obo, s["token"], s["tid"], s["who"]))
+        try:
+            if data["action"] == "agents":
+                got = A.agents(client, sid, s["who"])
+                log("agent_list", agents=len(got.get("agents") or []), kind=got.get("kind"))
+            else:
+                got = A.ask(client, sid, s["who"], data["agent"], data.get("question"))
+                log("agent_ask", answered=bool(got.get("answer")), kind=got.get("kind"))   # never the question or answer
+            return answer(got)
+        except A.AgentError as exc:
+            log("agent_failed", kind=exc.kind)
+            return answer({k: v for k, v in (("error", exc.error), ("kind", exc.kind), ("hint", exc.hint)) if v})
+        except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
+            from .errors import explain
+            got = explain(exc, "/app agent")
+            log("agent_failed", error=type(exc).__name__, kind=got.get("kind"))
+            return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
+
     def _typed(self, tokens, args: dict, out: dict, text: str, sid: str = "") -> dict:
         """A typed name for the choice on screen: matched by fixed rules against the names start offered; one match
         is taken like a tap on it, otherwise the same step comes back with what matched. AP2b: when nothing here
@@ -1005,7 +1062,8 @@ class App:
                 route(STEP, "POST", self.step, threaded=True, body=True),
                 route(BUILD, "POST", self.build, threaded=True, body=True),
                 route(CARE, "POST", self.care, threaded=True, body=True),
-                route(STUDIO, "POST", self.studio, threaded=True, body=True)]
+                route(STUDIO, "POST", self.studio, threaded=True, body=True),
+                route(AGENT, "POST", self.agent, threaded=True, body=True)]
 
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:
