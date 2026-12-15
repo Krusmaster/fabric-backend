@@ -53,6 +53,14 @@ def on() -> bool:
     return os.environ.get(ENV, "").strip().lower() in ON
 
 
+SPLIT_ENV = "KRUSGRAPH_STUDIO_SPLIT"     # VL6: chat left, map right from 1100 px; only with KRUSGRAPH_STUDIO_VIEW on
+
+
+def split_on() -> bool:
+    """VL6: KRUSGRAPH_STUDIO_SPLIT, read on every request; on only with KRUSGRAPH_STUDIO_VIEW on as well."""
+    return on() and os.environ.get(SPLIT_ENV, "").strip().lower() in ON
+
+
 # ------------------------------------------------------------------ what the session already holds ------------------
 
 class capture:
@@ -292,5 +300,6 @@ def page_parts() -> dict | None:
         return None
     v = studio_version()
     return {"head": f'<link rel="stylesheet" href="/static/{STATIC_SUB}/studio.css?v={v}">',
-            "body": '  <div class="studio-root" id="studio-root" data-api="/app/api/studio"></div>',
+            "body": '  <div class="studio-root" id="studio-root" data-api="/app/api/studio"'
+                    + (' data-split="1"' if split_on() else '') + '></div>',
             "script": f'\n<script src="/static/{STATIC_SUB}/studio.js?v={v}" defer></script>'}

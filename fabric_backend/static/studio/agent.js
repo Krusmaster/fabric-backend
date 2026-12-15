@@ -1,0 +1,200 @@
+/* VL6 (15 December 2026, experimental): the agent pane in /app's chat column. Loaded only while KRUSGRAPH_AGENT_PANE is
+   on (guided_agent.page_parts). Next to the guided path (a second tab in the chat column), the person asks free-text
+   questions of a Fabric data agent in the workspace the guided path chose. The answer is the data agent's own, from
+   POST /app/api/agent, which calls the data agent's API in Fabric with the person's own sign-in (experimental: not yet
+   tried live). Krusgraph hosts no model. The pane only asks and reads: it sends `agents` and `ask` to /app/api/agent and
+   nothing else; changes to Fabric are made in the guided path. Text from the server is set as text, never as markup.
+   Keyboard order: the chat column's tabs, the chat (or the pane), then the map. New answers are announced by the
+   answers' own polite live region. Without this script the chat is as before. */
+(function () {
+  'use strict';
+  var root = document.getElementById('agent-root');
+  var chat = document.querySelector('.app-chat');
+  var log = document.getElementById('app-log');
+  var input = document.getElementById('app-input');
+  var head = chat && chat.querySelector('.app-head');
+  if (!root || !chat || !log || !input || !head) return;
+  var API = root.getAttribute('data-api') || '/app/api/agent';
+  var agents = [];
+  var workspace = null;
+  var loading = false;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function post(body) {
+    return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body) }).then(function (r) {
+      if (r.status === 401) { window.location.assign('/app/login'); return new Promise(function () {}); }
+      return r.json().catch(function () { return { error: 'The answer could not be read.', kind: 'error' }; });
+    }).catch(function () { return { error: 'Krusgraph could not be reached.', kind: 'error' }; });
+  }
+
+  // ---- the chat column's two tabs: the guided path (the chat as it is) and the pane
+  var bar = el('div', 'agent-tabs');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'In this column');
+  var bGuided = el('button', 'agent-tab', 'Guided path');
+  var bAsk = el('button', 'agent-tab', 'Ask the data agent');
+  bGuided.type = bAsk.type = 'button';
+  bGuided.setAttribute('aria-controls', 'app-log');
+  bAsk.setAttribute('aria-controls', 'agent-pane');
+  add(bar, bGuided, bAsk);
+  head.parentNode.insertBefore(bar, head.nextSibling);
+
+  // ---- the pane, after the chat's input row, so the keyboard reaches it after the chat and before the map
+  var pane = el('section', 'agent-pane');
+  pane.id = 'agent-pane';
+  pane.setAttribute('aria-labelledby', 'agent-h');
+  pane.hidden = true;
+  var top = el('div', 'agent-top');
+  var h2 = el('h2', null, 'Ask your data agent');
+  h2.id = 'agent-h';
+  add(top, h2, el('span', 'agent-badge', 'Experimental'));
+  var lede = el('p', 'muted tiny agent-lede', 'Your question goes to the Fabric data agent in your workspace, with your own sign-in. ' +
+    'The answer is the data agent\'s own: Krusgraph hosts no model. This pane only asks and reads; changes to Fabric are made in the guided path.');
+  var status = el('div', 'agent-status');
+  var answers = el('ol', 'agent-answers');
+  answers.setAttribute('aria-live', 'polite');           // a list with a live region (role="log" would hide the list)
+  answers.setAttribute('aria-relevant', 'additions');
+  answers.setAttribute('aria-label', 'Answers from the data agent');
+  var form = el('form', 'agent-form');
+  form.hidden = true;
+  form.noValidate = true;
+  var pickWrap = el('div', 'agent-pick');
+  var qId = 'agent-q';
+  var qLab = el('label', null, 'Your question');
+  qLab.htmlFor = qId;
+  var q = el('textarea', 'agent-q');
+  q.id = qId;
+  q.rows = 3;
+  q.maxLength = 1000;
+  q.setAttribute('aria-describedby', 'agent-q-hint');
+  var hint = el('p', 'muted tiny', 'Asks and reads only. Enter sends; Shift+Enter adds a line.');
+  hint.id = 'agent-q-hint';
+  var send = el('button', 'btn small agent-send', 'Ask');
+  send.type = 'submit';
+  add(form, pickWrap, qLab, q, add(el('div', 'agent-row'), hint, send));
+  add(pane, top, lede, status, answers, form);
+  input.parentNode.insertBefore(pane, input.nextSibling);
+  root.remove();
+  // the chat's log keeps its polite live region; its list semantics come back (role="log" on an <ol> hides them)
+  if (log.getAttribute('role') === 'log') { log.removeAttribute('role'); log.setAttribute('aria-live', 'polite'); }
+
+  function tab(ask) {
+    bGuided.setAttribute('aria-pressed', ask ? 'false' : 'true');
+    bAsk.setAttribute('aria-pressed', ask ? 'true' : 'false');
+    log.hidden = !!ask;
+    input.hidden = !!ask;
+    pane.hidden = !ask;
+    chat.classList.toggle('agent-on', !!ask);
+    if (ask) load();
+  }
+  tab(false);
+  bGuided.addEventListener('click', function () { tab(false); });
+  bAsk.addEventListener('click', function () { tab(true); });
+
+  // ---- which data agent answers: the ones in the workspace the guided path chose
+  var select = null;
+  function chosen() {
+    var id = select ? select.value : (agents[0] && agents[0].id);
+    return agents.filter(function (a) { return a.id === id; })[0] || null;
+  }
+  function toGuided() {
+    tab(false);
+    var chips = Array.prototype.slice.call(input.querySelectorAll('button:not([disabled])'));
+    var dry = chips.filter(function (b) { return /dry run/i.test(b.textContent || ''); })[0];
+    var target = dry || chips[0] || bGuided;
+    target.focus();
+  }
+  function load() {
+    if (loading) return;
+    loading = true;
+    status.textContent = '';
+    status.appendChild(el('p', 'muted', 'Looking for data agents in your workspace.'));
+    post({ action: 'agents' }).then(function (v) {
+      loading = false;
+      status.textContent = '';
+      pickWrap.textContent = '';
+      select = null;
+      agents = v.agents || [];
+      workspace = v.workspace || null;
+      status.setAttribute('data-kind', v.kind || (v.error ? 'error' : 'ready'));
+      if (v.error) {
+        form.hidden = true;
+        add(status, problem(v));
+        return;
+      }
+      if (!agents.length) {
+        form.hidden = true;
+        var b = el('button', 'btn small agent-go', v.kind === 'no_agent' ? 'Go to the dry run in the guided path' : 'Go to the guided path');
+        b.type = 'button';
+        b.addEventListener('click', toGuided);
+        add(status, el('p', null, v.say || 'There is no data agent to ask yet.'), b);
+        return;
+      }
+      form.hidden = false;
+      if (agents.length === 1) {
+        add(pickWrap, el('p', 'agent-who', 'Asks ' + agents[0].name + ' in ' + workspace + '.'));
+      } else {
+        var lab = el('label', null, 'Data agent in ' + workspace);
+        lab.htmlFor = 'agent-pick';
+        select = el('select', 'agent-select');
+        select.id = 'agent-pick';
+        agents.forEach(function (a) { var o = el('option', null, a.name); o.value = a.id; select.appendChild(o); });
+        add(pickWrap, lab, select);
+      }
+    });
+  }
+
+  function problem(v) {
+    var box = el('div', 'agent-problem');
+    box.setAttribute('data-kind', v.kind || 'error');
+    var title = v.kind === 'consent' ? 'A permission is missing' : v.kind === 'no_access' ? 'No access' : v.kind === 'not_found' ? 'Not found' : 'That did not work';
+    add(box, el('p', 'agent-problem-h', title), el('p', null, v.error || 'The data agent did not answer.'), v.hint ? el('p', 'muted tiny', v.hint) : null);
+    return box;
+  }
+
+  // ---- one question, one answer, with who answered and that it ran with the person's sign-in
+  function ask() {
+    var text = q.value.trim();
+    var a = chosen();
+    if (!text || !a || send.disabled) return;
+    send.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    var li = el('li', 'agent-turn');
+    add(li, add(el('p', 'agent-you'), el('span', 'agent-label', 'You asked '), el('span', null, text)));
+    var wait = el('p', 'muted agent-wait', 'Asking ' + a.name + '.');
+    li.appendChild(wait);
+    answers.appendChild(li);
+    post({ action: 'ask', agent: a.id, question: text }).then(function (v) {
+      send.disabled = false;
+      form.removeAttribute('aria-busy');
+      wait.remove();
+      if (v.error) {
+        li.setAttribute('data-kind', v.kind || 'error');
+        li.appendChild(problem(v));
+      } else {
+        li.setAttribute('data-kind', 'answer');
+        var ans = el('div', 'agent-answer');
+        add(ans, el('p', 'agent-by', 'Answered by the data agent ' + (v.agent || a.name) + ' in ' + (v.workspace || workspace) +
+          ', with your own sign-in.'), el('p', 'agent-text', v.answer || '(The data agent gave no text.)'));
+        li.appendChild(ans);
+        q.value = '';
+      }
+      if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
+  });
+  window.KrusgraphAgent = { tab: tab, reload: function () { loading = false; load(); } };
+})();

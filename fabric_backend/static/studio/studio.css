@@ -164,4 +164,59 @@
   .studio .btn.studio-read { border: 2px solid ButtonText }
   .studio .btn:focus-visible, .studio-tab:focus-visible, .studio-rules summary:focus-visible, .studio-ev a:focus-visible { outline: 3px solid Highlight }
 }
-.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden] { display: none }
+/* VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on, from 1100 px (studio.js adds .kg-split to the
+   chat's wrap only then) the chat is the left column and the map the right one; both fill the window below the header
+   (--kg-split-h, set by studio.js), each scrolls on its own, and the chat's input row stays at the bottom of its column.
+   Below 1100 px nothing here applies and the Chat | Map tabs stay. */
+.app-wrap.kg-split {
+  display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch;
+  max-width: 1640px; height: var(--kg-split-h, 80vh); padding-bottom: 12px; box-sizing: border-box;
+}
+.kg-split > .app-chat { max-width: none; margin: 0; min-height: 0; height: 100%; display: flex; flex-direction: column }
+.kg-split > .app-chat > .app-head, .kg-split > .app-chat > .app-input { flex: none }
+.kg-split > .app-chat > .app-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
+.kg-split > .studio-root { min-height: 0; height: 100%; min-width: 0 }
+.kg-split .studio { max-width: none; height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain }
+.kg-split .studio-bar, .kg-split .studio-fail { display: none }
+.kg-split .studio:not(.as-list) .studio-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px }
+.kg-split .studio:not(.as-list) .studio-stage::after { display: none }
+@media (min-width: 1500px) {
+  .kg-split .studio:not(.as-list) .studio-stages { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+
+/* VL6: what was counted, in the map's column: two figures and one row per key and link with its rule */
+.studio-counted { display: grid; gap: 8px; margin: 0 0 14px; align-content: start; padding: 12px 14px; border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius); background: var(--studio-bg); min-width: 0 }
+.studio-counted-h { margin: 0; font-size: 16px; font-family: var(--font-head) }
+.studio-kpis { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.studio-kpi { display: grid; gap: 0; padding: 6px 12px; line-height: 1.35; border-radius: var(--studio-chip-radius); background: var(--studio-card);
+  border: 1px solid var(--studio-border); border-left: 6px solid var(--studio-success) }
+.studio-kpi.bad { border-left-color: var(--coral-d) }
+.studio-kpi.none { border-left-color: var(--studio-border) }
+.studio-kpi-l { font-size: 13px; color: var(--studio-muted); font-weight: 700 }
+.studio-kpi-v { font-family: var(--font-head); font-size: 20px; font-weight: 600; line-height: 1.2 }
+.studio-kpi.none .studio-kpi-v { font-size: 15px }
+.studio-kpi-s { font-size: 13px }
+.studio-counted .studio-table table { table-layout: fixed }
+.studio-counted .studio-table th:nth-child(2), .studio-counted .studio-table td:nth-child(2) { width: 6.5em }
+.studio-counted .studio-table th:nth-child(3), .studio-counted .studio-table td:nth-child(3) { width: 7.5em }
+.studio-ck-name { display: block }
+.studio-ck-kind { font-weight: 800 }
+.studio-ck-counted { display: block; font-size: 12px; color: var(--studio-muted) }
+.studio-ck-all { margin: 0; font-weight: 700; color: var(--studio-success-ink) }
+.studio-counted details { margin: 0; padding: 0 12px; border-radius: var(--studio-chip-radius); background: var(--studio-card) }
+.studio-counted details[open] { padding-bottom: 8px }
+.studio-ck-every summary, .studio-counted .studio-rules summary {
+  cursor: pointer; font: 700 15px var(--font-body); min-height: 44px; display: flex; align-items: center; margin: 0;
+}
+.studio-ck-every summary:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.studio-counted tr.ck-failed td:nth-child(3) { color: var(--coral-ink); font-weight: 800 }
+.studio-counted tr.ck-passed td:nth-child(3) { color: var(--studio-success-ink); font-weight: 700 }
+.studio-counted tr.is-new { background: var(--studio-accent) }
+@media (prefers-reduced-motion: no-preference) {
+  .studio-counted tr.is-new { animation: studio-arrive 1.6s ease-out 1 forwards }
+  @keyframes studio-arrive { from { background: var(--studio-accent) } to { background: transparent } }
+}
+@media (forced-colors: active) { .studio-kpi { border: 1px solid CanvasText } }
+
+.app-chat[hidden], .studio[hidden], .studio-ev[hidden], .studio-def[hidden], .studio-note[hidden], .studio-bar[hidden] { display: none }

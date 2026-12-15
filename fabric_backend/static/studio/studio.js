@@ -3,13 +3,22 @@
    every state, word, count and next step is a field of that JSON. The list is the page; on a wide screen CSS lays the
    same list out as a map. Names come from a customer's schema, so everything is set as text, never as markup.
    Every button here reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. The next steps are
-   shown as words (VL4d makes them buttons). Without this script, or when the state cannot be read, the chat is as before. */
+   shown as words (VL4d makes them buttons). Without this script, or when the state cannot be read, the chat is as before.
+   VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on as well (data-split="1"), from 1100 px wide the
+   chat sits on the left and the map on the right, both shown; the map is read again after every step the chat takes
+   (a new entry in the chat's log), and "What was counted" shows the keys and links that hold or fail with the rule that
+   produced each, from the state's own checks (the view counts nothing). Below 1100 px the Chat | Map tabs stay. */
 (function () {
   'use strict';
   var root = document.getElementById('studio-root');
   var chat = document.querySelector('.app-chat');
   if (!root || !chat) return;
   var API = root.getAttribute('data-api') || '/app/api/studio';
+  var SPLIT = root.getAttribute('data-split') === '1';                       // VL6
+  var wide = SPLIT && window.matchMedia ? window.matchMedia('(min-width: 1100px)') : null;
+  var wrap = chat.parentNode;
+  var broken = false;                                                       // the state could not be read: no split
+  function splitNow() { return !!(wide && wide.matches) && !broken; }
   var KEY = 'krusgraph.studio.aslist';
   var state = null;
   var shown = {};
@@ -71,10 +80,13 @@
   note.hidden = true;
   var list = el('ol', 'studio-stages');
   list.setAttribute('aria-label', 'The stages of this data product');
-  add(sec, head, live, note, list);
+  var countBox = SPLIT ? el('section', 'studio-counted') : null;            // VL6: what was counted, as it arrives
+  if (countBox) countBox.setAttribute('aria-labelledby', 'studio-counted-h');
+  add(sec, head, live, note, countBox, list);
   root.appendChild(sec);
 
   function view(map) {
+    if (splitNow()) { chat.hidden = false; sec.hidden = false; return; }   // VL6: side by side, both shown
     bChat.setAttribute('aria-pressed', map ? 'false' : 'true');
     bMap.setAttribute('aria-pressed', map ? 'true' : 'false');
     chat.hidden = !!map;
@@ -463,18 +475,99 @@
     return li;
   }
 
+  // ---- VL6: what was counted, from the state's own checks and the rule of each key and link (the view counts nothing)
+  var CHECK_WORDS = { passed: 'holds', failed: 'fails', not_checked: 'not counted', no_rows: 'no rows to count' };
+  function checkRows(st) {
+    var rows = [];
+    st.graph.nodes.forEach(function (n) {
+      if (n.type === 'table' && n.key) rows.push({ id: n.key.id || ('key:' + n.name), kind: 'Key', name: n.name + ' (' + n.key.columns.join(', ') + ')',
+        rule: n.key.rule, check: n.key.check, counted: n.key.counted ? counted(n.key.counted, true) : '' });
+    });
+    st.graph.edges.forEach(function (e) {
+      if (e.type === 'relationship') rows.push({ id: e.id, kind: 'Link', name: tableName(e.from) + '.' + e.columns.join('+') + ' to ' + tableName(e.to),
+        rule: e.rule, check: e.check, counted: e.counted ? counted(e.counted, false) : '' });
+    });
+    var order = { failed: 0, not_checked: 2, passed: 3 };
+    return rows.sort(function (a, b) { return (order[a.check] === undefined ? 1 : order[a.check]) - (order[b.check] === undefined ? 1 : order[b.check]); });
+  }
+  function tally(c) {
+    if (!c || !c.total) return null;
+    var rest = [];
+    if (c.fails) rest.push(c.fails + ' fail');
+    if (c.not_counted) rest.push(c.not_counted + ' not counted');
+    if (c.no_rows) rest.push(c.no_rows + ' without rows');
+    return { big: c.holds + ' of ' + c.total, small: 'hold' + (rest.length ? '; ' + rest.join(', ') : ''), bad: !!c.fails };
+  }
+  var seenChecks = null;
+  var everyOpen = false;
+  function drawCounted(st, before) {
+    if (!countBox) return '';
+    countBox.textContent = '';
+    var h = el('h3', 'studio-counted-h', 'What was counted');
+    h.id = 'studio-counted-h';
+    var c = st.checks || {};
+    add(countBox, h);
+    var kpis = el('ul', 'studio-kpis');
+    kpis.setAttribute('aria-label', 'Keys and links, counted against the rows');
+    [['Keys', c.keys], ['Links', c.links]].forEach(function (x) {
+      var t = tally(x[1]);
+      var li = el('li', 'studio-kpi' + (t && t.bad ? ' bad' : '') + (t ? '' : ' none'));
+      add(li, el('span', 'studio-kpi-l', x[0]), el('span', 'studio-kpi-v', t ? t.big : 'not counted yet'), t ? el('span', 'studio-kpi-s', t.small) : null);
+      kpis.appendChild(li);
+    });
+    countBox.appendChild(kpis);
+    var rows = checkRows(st);
+    var was = seenChecks;
+    seenChecks = {};
+    rows.forEach(function (r) { seenChecks[r.id] = r.check; });
+    if (!rows.length) {
+      add(countBox, el('p', 'muted tiny', 'Nothing counted in this session yet: the chat\'s Check counts the keys and links against the rows.'));
+      return '';
+    }
+    function rowsTable(caption, rs) {
+      var t = table(caption, ['Key or link', 'Rule', 'Result'], rs.map(function (r) {
+        var cell = add(el('div'), add(el('span', 'studio-ck-name'), el('span', 'studio-ck-kind', r.kind + ' '), el('span', null, r.name)),
+                       r.counted ? el('span', 'studio-ck-counted', r.counted) : null);
+        return [cell, r.rule, CHECK_WORDS[r.check] || r.check];
+      }));
+      var trs = t.querySelectorAll('tbody tr');
+      rs.forEach(function (r, i) {
+        trs[i].className = 'ck-' + String(r.check).replace(/[^a-z_]/g, '') + (was && was[r.id] !== r.check ? ' is-new' : '');
+      });
+      return t;
+    }
+    var attention = rows.filter(function (r) { return r.check !== 'passed'; });
+    if (attention.length) add(countBox, rowsTable('Fail or not counted (' + attention.length + ')', attention));
+    else add(countBox, el('p', 'studio-ck-all', 'Every key and link that was counted holds.'));
+    var all = el('details', 'studio-ck-every');
+    all.open = everyOpen;
+    all.addEventListener('toggle', function () { everyOpen = all.open; });
+    add(all, el('summary', null, 'Every key and link, with the rule that produced it (' + rows.length + ')'), rowsTable('Every key and link (' + rows.length + ')', rows));
+    add(countBox, all, rules(st),
+        el('p', 'muted tiny', 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' + c.checked_at : '') + '. The map counts nothing itself.'));
+    if (!before) return '';
+    var said = [];
+    [['Keys', c.keys, (before.checks || {}).keys], ['Links', c.links, (before.checks || {}).links]].forEach(function (x) {
+      var now = tally(x[1]), then = tally(x[2]);
+      if (now && (!then || now.big !== then.big || now.small !== then.small)) said.push(x[0] + ': ' + now.big + ' ' + now.small + '.');
+    });
+    return said.length ? 'Counted. ' + said.join(' ') : '';
+  }
+
   function draw(st) {
     var before = state;
     state = st;
     list.textContent = '';
     (st.stages || []).forEach(function (s) { list.appendChild(stage(st, s)); });
     when.textContent = st.checks && st.checks.checked_at ? 'Keys and links counted ' + st.checks.checked_at + '.' : 'Nothing counted in this session yet.';
+    var countedSaid = drawCounted(st, before);
     if (before && before.stages) {
       var said = [];
       st.stages.forEach(function (s, i) {
         var o = before.stages[i] || {};
         if (o.status !== s.status || o.line !== s.line) said.push(s.name + ': ' + (s.word || s.status) + '. ' + s.line + (s.reason ? ' Why: ' + s.reason : ''));
       });
+      if (countedSaid) said.unshift(countedSaid);
       live.textContent = said.join(' ');
     }
   }
@@ -490,6 +583,7 @@
     }).catch(function () {
       bAgain.disabled = false;
       if (!state) {
+        if (splitNow()) { broken = true; layout(); }                       // VL6: back to the chat alone
         view(false);
         var p = el('p', 'muted tiny studio-fail', 'The map could not be shown; the chat works as before.');
         bar.parentNode.insertBefore(p, chat);
@@ -500,6 +594,47 @@
       }
       return false;
     });
+  }
+
+  // ---- VL6: the split view from 1100 px, and a read after every step the chat takes
+  function height() {                                        // the two columns fill the window below the header
+    var top = wrap.getBoundingClientRect().top + (window.scrollY || 0);
+    wrap.style.setProperty('--kg-split-h', Math.max(560, Math.round(window.innerHeight - top - 12)) + 'px');
+  }
+  function layout() {
+    var on = splitNow();
+    wrap.classList.toggle('kg-split', on);
+    bar.hidden = on;
+    if (on) {
+      height();
+      view(true);
+      if (!state && !reading) { reading = true; read().then(function () { reading = false; }); }
+    } else {
+      wrap.style.removeProperty('--kg-split-h');
+      view(bMap.getAttribute('aria-pressed') === 'true');
+    }
+  }
+  var pending = null, reading = false, again = false;
+  function afterStep() {
+    if (pending) clearTimeout(pending);
+    pending = setTimeout(function () {
+      pending = null;
+      if (!splitNow() && sec.hidden) return;                 // the map is not shown: it is read when Map is pressed
+      if (reading) { again = true; return; }
+      reading = true;
+      read().then(function () { reading = false; if (again) { again = false; afterStep(); } });
+    }, 300);
+  }
+  var chatLog = document.getElementById('app-log');
+  if (SPLIT && chatLog && chatLog.getAttribute('role') === 'log') {      // the log stays a polite live region, and a list
+    chatLog.removeAttribute('role');
+    chatLog.setAttribute('aria-live', 'polite');
+  }
+  if (SPLIT && chatLog && window.MutationObserver) new MutationObserver(afterStep).observe(chatLog, { childList: true });
+  if (wide) {
+    if (wide.addEventListener) wide.addEventListener('change', layout); else if (wide.addListener) wide.addListener(layout);
+    window.addEventListener('resize', function () { if (splitNow()) height(); });
+    layout();
   }
 
   bChat.addEventListener('click', function () { view(false); });
