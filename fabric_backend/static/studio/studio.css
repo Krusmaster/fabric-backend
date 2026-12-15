@@ -54,8 +54,12 @@
     --studio-onto-ink: #A4C9A8; --studio-thinker-ink: #BCB6EE; --studio-builder-ink: #FFA189;
 }
 
-.studio-bar { max-width: 760px; margin: 0 auto 10px; display: flex; gap: 8px; justify-content: flex-end }
+.studio-bar { max-width: 760px; margin: 0 auto 10px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }
 .studio-tab { min-height: 44px; min-width: 72px }
+/* VL6: with the agent pane, one control of three (Guided path | Ask the data agent | Map), one row down to 320 px */
+.studio-bar.has-ask { justify-content: stretch; flex-wrap: nowrap; gap: 6px }
+.studio-bar.has-ask .studio-tab { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap }
+@media (max-width: 420px) { .studio-bar.has-ask .studio-tab { font-size: 14px; padding-left: 6px; padding-right: 6px } }
 .studio-tab[aria-pressed="true"] { background: var(--studio-accent); color: var(--studio-accent-fg); border-color: var(--studio-primary); font-weight: 800 }
 .studio-fail { max-width: 760px; margin: 0 auto 10px }
 .studio {
@@ -185,9 +189,24 @@
 }
 
 /* VL6: what was counted, in the map's column: two figures and one row per key and link with its rule */
-.studio-counted { display: grid; gap: 8px; margin: 0 0 14px; align-content: start; padding: 12px 14px; border: 1px solid var(--studio-border);
+.studio-counted { margin: 0 0 14px; padding: 4px 14px; border: 1px solid var(--studio-border);
   border-radius: var(--studio-radius); background: var(--studio-bg); min-width: 0 }
-.studio-counted-h { margin: 0; font-size: 16px; font-family: var(--font-head) }
+.studio-counted-box { margin: 0; padding: 0; background: none; border: 0; border-radius: 0 }
+.studio-counted-box[open] { padding-bottom: 8px }
+.studio-counted-box > * + * { margin-top: 8px }
+.studio-counted .studio-counted-sum { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+  padding: 8px 0 8px 22px; margin: 0; position: relative; font: 400 14px var(--font-body); color: var(--studio-muted) }
+.studio-counted-sum:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.studio-counted-h { margin: 0; font-size: 16px; font-family: var(--font-head); font-weight: 600; color: var(--studio-fg) }
+/* the disclosures in what was counted show whether they are open: a chevron, turned down when open */
+.studio-counted summary::-webkit-details-marker { display: none }
+.studio-counted summary { list-style: none }
+.studio-counted summary::before { content: ""; position: absolute; left: 4px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) }
+.studio-counted details[open] > summary::before { transform: rotate(45deg); margin-top: -7px }
+.studio-counted .studio-counted-sum::before { top: 21px }
+.studio-ck-every summary, .studio-counted .studio-rules summary { position: relative; padding-left: 20px }
+.studio-counted .studio-table td { white-space: normal }
 .studio-kpis { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
 .studio-kpi { display: grid; gap: 0; padding: 6px 12px; line-height: 1.35; border-radius: var(--studio-chip-radius); background: var(--studio-card);
   border: 1px solid var(--studio-border); border-left: 6px solid var(--studio-success) }
@@ -204,8 +223,8 @@
 .studio-ck-kind { font-weight: 800 }
 .studio-ck-counted { display: block; font-size: 12px; color: var(--studio-muted) }
 .studio-ck-all { margin: 0; font-weight: 700; color: var(--studio-success-ink) }
-.studio-counted details { margin: 0; padding: 0 12px; border-radius: var(--studio-chip-radius); background: var(--studio-card) }
-.studio-counted details[open] { padding-bottom: 8px }
+.studio-counted-box details { margin: 0; padding: 0 12px; border-radius: var(--studio-chip-radius); background: var(--studio-card) }
+.studio-counted-box details[open] { padding-bottom: 8px }
 .studio-ck-every summary, .studio-counted .studio-rules summary {
   cursor: pointer; font: 700 15px var(--font-body); min-height: 44px; display: flex; align-items: center; margin: 0;
 }

@@ -5,7 +5,9 @@
    tried live). Krusgraph hosts no model. The pane only asks and reads: it sends `agents` and `ask` to /app/api/agent and
    nothing else; changes to Fabric are made in the guided path. Text from the server is set as text, never as markup.
    Keyboard order: the chat column's tabs, the chat (or the pane), then the map. New answers are announced by the
-   answers' own polite live region. Without this script the chat is as before. */
+   answers' own polite live region. Without this script the chat is as before. With the studio view on, below the split
+   width the studio's one view control holds all three choices (Guided path, Ask the data agent, Map) and hides this
+   column's own two tabs; it reads `asking` and hears `onchange` (studio.js). */
 (function () {
   'use strict';
   var root = document.getElementById('agent-root');
@@ -96,7 +98,9 @@
     pane.hidden = !ask;
     chat.classList.toggle('agent-on', !!ask);
     if (ask) load();
+    if (api.onchange) api.onchange(!!ask);
   }
+  var api = { bar: bar, onchange: null, asking: function () { return !pane.hidden; } };
   tab(false);
   bGuided.addEventListener('click', function () { tab(false); });
   bAsk.addEventListener('click', function () { tab(true); });
@@ -196,5 +200,7 @@
   q.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
   });
-  window.KrusgraphAgent = { tab: tab, reload: function () { loading = false; load(); } };
+  api.tab = tab;
+  api.reload = function () { loading = false; load(); };
+  window.KrusgraphAgent = api;
 })();

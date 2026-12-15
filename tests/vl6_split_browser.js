@@ -3,7 +3,9 @@
 // a fake data agent). The sign-in takes AP1's real path; the chat is driven by its own buttons up to the dry run.
 //
 // Usage: node vl6_split_browser.js <origin> <width> <height> <scheme> <fixtures.json> <axe.min.js> <mode: full|none> [shots dir]
-// Prints JSON {errors, violations, split, counted, order, pane, overflow, minTarget, reducedMotion, ...}.
+// Prints JSON {errors, violations, split, counted, order, pane, overflow, minTarget, reducedMotion, control, countedOpen, ...}.
+// Below 1100 px the view is one control of three (Guided path | Ask the data agent | Map); from 1100 px the chat column
+// has its own two tabs and the map stands beside it.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -34,6 +36,13 @@ async function shot(page, name) {
   fs.mkdirSync(shots, { recursive: true });
   await page.screenshot({ path: path.join(shots, name) });
 }
+
+// a choice in whichever view control is shown: the one control of three below 1100 px, the chat column's tabs above
+async function choose(page, label) {
+  await page.locator('.studio-tab:visible, .agent-tab:visible').filter({ hasText: new RegExp('^' + label + '$') }).first().click();
+}
+const pressed = (page) => page.evaluate(() => [...document.querySelectorAll('.studio-tab, .agent-tab')]
+  .filter((b) => b.offsetParent && b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent));
 
 // the chat's own buttons, the first one each time, until a button whose label matches `stop` (clicked when `click`)
 async function drive(page, stop, click, onStep) {
@@ -67,13 +76,23 @@ async function drive(page, stop, click, onStep) {
 
   if (mode === 'none') {                              // no data agent in the workspace: the pane offers the dry run
     await drive(page, /dry run/i, false);
-    await page.locator('.agent-tab', { hasText: 'Ask the data agent' }).click();
+    await choose(page, 'Ask the data agent');
     await page.waitForFunction(() => { const s = document.querySelector('.agent-status'); return s && s.getAttribute('data-kind') && s.getAttribute('data-kind') !== 'ready' && s.querySelector('button'); }, null, { timeout: 15000 });
     const status = page.locator('.agent-status');
     out.none = { kind: await status.getAttribute('data-kind'), text: await status.innerText(), button: await status.locator('button').innerText() };
     out.violations.push(...await axe(page, 'pane, no agent'));
     await shot(page, `agent-none-${W}-${scheme}.png`);
+    // "Go to the dry run" only moves the focus: no request, no new entry in the chat, the same buttons offered
+    const chips = () => page.locator('#app-input .app-chip').evaluateAll((ns) => ns.map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    const logCount = () => page.locator('#app-log > *').count();
+    const before = { log: await logCount(), chips: await chips() };
+    recording = [];
     await status.locator('button').click();
+    await page.waitForTimeout(1200);
+    out.none.requestsAfterGo = recording;
+    recording = null;
+    out.none.logSame = (await logCount()) === before.log;
+    out.none.chipsSame = JSON.stringify(await chips()) === JSON.stringify(before.chips);
     out.none.focusAfter = await page.evaluate(() => (document.activeElement && document.activeElement.textContent || '').replace(/\s+/g, ' ').trim());
     await browser.close();
     process.stdout.write(JSON.stringify(out));
@@ -115,9 +134,27 @@ async function drive(page, stop, click, onStep) {
     await shot(page, `chat-${W}-${scheme}.png`);
   }
 
-  // the pane: a second tab in the chat column
+  // below 1100 px: one control of three, before the chat, the pane and the map; the column's own tabs are hidden
+  if (W < 1100) {
+    out.control = await page.evaluate(() => {
+      const bar = document.querySelector('.studio-bar');
+      const pos = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const ids = ['app-log', 'agent-pane', 'studio'].map((i) => document.getElementById(i));
+      return {
+        buttons: [...bar.querySelectorAll('button')].map((b) => b.textContent),
+        controls: [...bar.querySelectorAll('button')].map((b) => b.getAttribute('aria-controls')),
+        role: bar.getAttribute('role'), label: bar.getAttribute('aria-label'),
+        agentTabsHidden: document.querySelector('.agent-tabs').hidden && !document.querySelector('.agent-tabs').offsetParent,
+        visibleControls: [...document.querySelectorAll('.studio-bar, .agent-tabs')].filter((n) => n.offsetParent).length,
+        first: pos(bar, ids[0]) && pos(ids[0], ids[1]) && pos(ids[1], ids[2]),
+      };
+    });
+    out.control.pressed = { start: await pressed(page) };
+  }
+
+  // the pane: a second tab in the chat column (from 1100 px), the second choice of the one control (below)
   recording = [];
-  await page.locator('.agent-tab', { hasText: 'Ask the data agent' }).click();
+  await choose(page, 'Ask the data agent');
   await page.locator('.agent-form').waitFor({ state: 'visible', timeout: 15000 });
   out.answersLive = await page.locator('.agent-answers').getAttribute('aria-live');
   // keyboard order: from the column's first tab, Tab walks the chat, then the pane, then the map
@@ -160,17 +197,49 @@ async function drive(page, stop, click, onStep) {
   out.pane.requests = recording;
   recording = null;
   out.violations.push(...await axe(page, 'pane with answers'));
-  if (W < 1100) await shot(page, `agent-${W}-${scheme}.png`);
-  out.minTarget = await page.locator('.agent-tab, .agent-pane .btn, .agent-q, .studio-tools .btn, .studio-ck-every summary').evaluateAll(
+  if (W < 1100) {
+    out.control.pressed.ask = await pressed(page);
+    out.control.askShows = { log: await page.locator('#app-log').isVisible(), pane: await page.locator('#agent-pane').isVisible(), map: await page.locator('#studio').isVisible() };
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, `agent-${W}-${scheme}.png`);
+  }
+  out.minTarget = await page.locator('.agent-tab, .studio-tab, .agent-pane .btn, .agent-q, .studio-tools .btn, .studio-ck-every summary, .studio-counted-sum').evaluateAll(
     (ns) => Math.min(...ns.filter((n) => n.offsetParent).map((n) => n.getBoundingClientRect().height)));
   out.overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  await page.locator('.agent-tab', { hasText: 'Guided path' }).click();
+  if (W < 1100) {                                     // the third choice: the map, with what was counted
+    await choose(page, 'Map');
+    await page.locator('.studio-stage').first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(400);
+    out.control.pressed.map = await pressed(page);
+    out.control.mapShows = { log: await page.locator('#app-log').isVisible(), pane: await page.locator('#agent-pane').isVisible(), map: await page.locator('#studio').isVisible() };
+    out.violations.push(...await axe(page, 'map choice'));
+    out.overflow = Math.max(out.overflow, await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, `map-${W}-${scheme}.png`);
+  }
+  await choose(page, 'Guided path');
+  if (W < 1100) out.control.pressed.guided = await pressed(page);
 
   // reduced motion: a newly counted row is marked without an animation
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate((f) => { window.KrusgraphStudio.draw(f.checked_waits); window.KrusgraphStudio.draw(f.failed); }, FIXTURES);
   out.reducedMotion = await page.evaluate(() => { const n = document.querySelector('.studio-counted tr.is-new'); return n ? getComputedStyle(n).animationName : 'no new row'; });
   out.overflow = Math.max(out.overflow, await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+
+  // "What was counted" opens itself while a key or link fails or was not counted and closes when every one holds;
+  // the person's own open or close is kept until that verdict changes
+  const openNow = () => page.evaluate(() => { const d = document.querySelector('.studio-counted-box'); return { open: d.open, attention: d.getAttribute('data-attention') }; });
+  out.countedOpen = {};
+  for (const name of ['dry_run_ready', 'failed']) {
+    await page.evaluate((st) => window.KrusgraphStudio.draw(st), FIXTURES[name]);
+    out.countedOpen[name] = await openNow();
+  }
+  await page.locator('.studio-counted-sum').click();            // the person closes it while a link fails
+  await page.evaluate((st) => window.KrusgraphStudio.draw(st), FIXTURES.failed);
+  out.countedOpen.closedByHand = await openNow();
+  await page.evaluate((st) => window.KrusgraphStudio.draw(st), FIXTURES.dry_run_ready);
+  await page.evaluate((st) => window.KrusgraphStudio.draw(st), FIXTURES.failed);
+  out.countedOpen.failsAgain = await openNow();
   out.html = await page.content();
   await browser.close();
   process.stdout.write(JSON.stringify(out));

@@ -154,14 +154,18 @@ Round VL6, 15 December 2026. A second switch, `KRUSGRAPH_STUDIO_SPLIT`, takes ef
 
 - **Chat left, map right, from 1100 px wide.** The guided chat is the left column and the map the right one, both
   shown; each column fills the window below the site's header and scrolls on its own, and the chat's buttons stay at
-  the bottom of its column. Below 1100 px the **Chat | Map** control stays as it was.
+  the bottom of its column. Below 1100 px the **Chat | Map** control stays as it was; with the agent pane on as well it
+  is one control of three, **Guided path | Ask the data agent | Map**, and the chat column's own two tabs are shown
+  only in the split view.
 - **The map follows the chat.** After every step the chat takes (a new entry in its conversation), the map reads its
   state again. Reading the state runs no count and no Fabric call, as before.
 - **What was counted.** At the top of the map: keys and links that hold out of those counted, how many fail, have no
   rows or were not counted, and each key and link that fails or was not counted, with the rule that produced it (K0-K6,
   R0-R6 or SAP pack) and what was counted. Every key and link is behind a disclosure. The numbers are the chat's Check
   as the studio state holds it; the view adds no count. A row that changed since the last read is marked (without an
-  animation when the system asks for reduced motion), and the polite live region says the new totals.
+  animation when the system asks for reduced motion), and the polite live region says the new totals. The whole box is
+  a disclosure: open while a key or link fails or was not counted, closed when every one holds, with the totals in its
+  summary line. If the person opens or closes it, that choice stays until the verdict changes.
 - **The chat's log is a list.** While the split or the agent pane is on, the chat's log keeps its polite live region
   but loses `role="log"`, so assistive technology reads its entries as list items (axe-core's `listitem` rule). With
   the switches off the page is unchanged.
@@ -185,7 +189,8 @@ the question nor the answer is kept or written to a log line.
 - **Who answered.** Each answer says which data agent answered, in which workspace, and that it ran with the person's
   own sign-in. Only a data agent listed in the chosen workspace is asked.
 - **No data agent yet.** The pane says so and offers **Go to the dry run in the guided path**, which moves the focus to
-  the chat's dry-run button. The dry run shows the data agent Krusgraph would create and writes nothing.
+  the chat's dry-run button. It sends no request and does not start the dry run: the person presses that button. The
+  dry run shows the data agent Krusgraph would create and writes nothing.
 - **When it fails.** A missing permission is said as kind `consent`, no access as `no_access`, an endpoint Fabric does
   not find (for example a data agent that is not published) as `not_found`, each with a hint.
 - **Accessible.** The keyboard reaches the chat, then the pane, then the map. New answers are announced by the

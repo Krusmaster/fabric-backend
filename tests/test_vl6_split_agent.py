@@ -470,6 +470,40 @@ def test_browser_split_at_1280_tabs_below(run):
         assert not run["split"] and not run["barHidden"] and run["chatVisible"] and not run["mapVisible"]
 
 
+def test_browser_below_1100_one_control_of_three_choices(run):
+    if run["width"] >= 1100:
+        assert "control" not in run
+        return
+    c = run["control"]
+    assert c["buttons"] == ["Guided path", "Ask the data agent", "Map"]
+    assert c["controls"] == ["app-log", "agent-pane", "studio"]
+    assert c["role"] == "group" and c["label"] == "View"
+    assert c["agentTabsHidden"] and c["visibleControls"] == 1          # the chat column's own two tabs are not shown
+    assert c["first"]                                                  # the control, then the chat, the pane and the map
+    assert c["pressed"] == {"start": ["Guided path"], "ask": ["Ask the data agent"], "map": ["Map"], "guided": ["Guided path"]}
+    assert c["askShows"] == {"log": False, "pane": True, "map": False}
+    assert c["mapShows"] == {"log": False, "pane": False, "map": True}
+
+
+def _needs_attention(st) -> bool:
+    """What studio.js decides from the state's own checks: open while a key or link fails or was not counted."""
+    rows = [n["key"]["check"] for n in st["graph"]["nodes"] if n.get("type") == "table" and n.get("key")]
+    rows += [e["check"] for e in st["graph"]["edges"] if e.get("type") == "relationship"]
+    c = st.get("checks") or {}
+    tallies = [c.get("keys") or {}, c.get("links") or {}]
+    return not rows or any(r != "passed" for r in rows) or any(t.get("fails") or t.get("not_counted") or t.get("no_rows") for t in tallies)
+
+
+def test_browser_what_was_counted_opens_on_a_failure_and_closes_when_all_hold(run):
+    f = vl4c._fixtures()
+    assert not _needs_attention(f["dry_run_ready"]) and _needs_attention(f["failed"])
+    o = run["countedOpen"]
+    assert o["dry_run_ready"] == {"open": False, "attention": "false"}     # every key and link holds: closed
+    assert o["failed"] == {"open": True, "attention": "true"}              # a link fails: open
+    assert o["closedByHand"] == {"open": False, "attention": "true"}       # the person's close is kept while it fails
+    assert o["failsAgain"] == {"open": True, "attention": "true"}          # all held in between: open again on the failure
+
+
 def test_browser_the_counted_checks_show_with_their_rule(run):
     c = run["counted"]
     if run["width"] >= 1100:
@@ -501,12 +535,24 @@ def test_browser_no_axe_violation_no_sideways_scroll_and_reduced_motion(run):
     assert run["token"] not in run["html"] and s.TID not in run["html"]
 
 
-def test_browser_no_agent_yet_offers_the_dry_run(served):
+@pytest.fixture(scope="module")
+def none_run(served):
     served["agents"].agents = []
     try:
-        out = _node(served, 1280, 900, "light", mode="none")
+        return _node(served, 1280, 900, "light", mode="none")
     finally:
         served["agents"].agents = [{"id": AGENT_ID, "name": "Alpha sales agent"}]
+
+
+def test_browser_no_agent_yet_offers_the_dry_run(none_run):
+    out = none_run
     assert out["errors"] == []
     assert out["none"]["kind"] == "no_agent" and "no data agent" in out["none"]["text"]
     assert out["none"]["button"] == "Go to the dry run in the guided path" and out["none"]["focusAfter"] != ""
+
+
+def test_browser_go_to_the_dry_run_moves_the_focus_and_makes_no_request(none_run):
+    n = none_run["none"]
+    assert n["requestsAfterGo"] == []                    # nothing sent: the dry run is started by the person, in the chat
+    assert n["logSame"] and n["chipsSame"]
+    assert "dry run" in n["focusAfter"].lower()          # the focus is on the chat's own dry run button

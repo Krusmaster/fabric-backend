@@ -7,7 +7,10 @@
    VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on as well (data-split="1"), from 1100 px wide the
    chat sits on the left and the map on the right, both shown; the map is read again after every step the chat takes
    (a new entry in the chat's log), and "What was counted" shows the keys and links that hold or fail with the rule that
-   produced each, from the state's own checks (the view counts nothing). Below 1100 px the Chat | Map tabs stay. */
+   produced each, from the state's own checks (the view counts nothing). Below 1100 px the Chat | Map tabs stay; with
+   the agent pane on as well (agent.js, loaded first), they are one control of three: Guided path | Ask the data agent |
+   Map, and the chat column's own two tabs are shown only in the split view. "What was counted" is a disclosure, open
+   while a key or link fails or was not counted, closed when every one holds. */
 (function () {
   'use strict';
   var root = document.getElementById('studio-root');
@@ -55,7 +58,18 @@
   var bChat = el('button', 'btn ghost small studio-tab', 'Chat');
   var bMap = el('button', 'btn ghost small studio-tab', 'Map');
   bChat.type = bMap.type = 'button';
-  add(bar, bChat, bMap);
+  var AG = window.KrusgraphAgent || null;                                    // VL6: the agent pane, one control of three
+  var bAsk = null;
+  if (AG) {
+    bChat.textContent = 'Guided path';
+    bAsk = el('button', 'btn ghost small studio-tab', 'Ask the data agent');
+    bAsk.type = 'button';
+    bChat.setAttribute('aria-controls', 'app-log');
+    bAsk.setAttribute('aria-controls', 'agent-pane');
+    bMap.setAttribute('aria-controls', 'studio');
+    bar.classList.add('has-ask');
+  }
+  add(bar, bChat, bAsk, bMap);
   chat.parentNode.insertBefore(bar, chat);
 
   var sec = el('section', 'studio');
@@ -87,7 +101,9 @@
 
   function view(map) {
     if (splitNow()) { chat.hidden = false; sec.hidden = false; return; }   // VL6: side by side, both shown
-    bChat.setAttribute('aria-pressed', map ? 'false' : 'true');
+    var ask = !map && !!(AG && AG.asking());
+    bChat.setAttribute('aria-pressed', map || ask ? 'false' : 'true');
+    if (bAsk) bAsk.setAttribute('aria-pressed', ask ? 'true' : 'false');
     bMap.setAttribute('aria-pressed', map ? 'true' : 'false');
     chat.hidden = !!map;
     sec.hidden = !map;
@@ -98,6 +114,9 @@
   }
   view(false);
   asList(store(true));
+  function bars() { if (AG) AG.bar.hidden = !splitNow(); }                // one control at a time
+  bars();
+  if (AG) AG.onchange = function () { if (!splitNow() && !sec.hidden) return; view(false); };
 
   // ---- the evidence of each stage, as text and small tables
   function table(caption, heads, rows) {
@@ -500,13 +519,28 @@
   }
   var seenChecks = null;
   var everyOpen = false;
+  var userOpen = null;                                      // the person's own open or close, kept while the verdict stays
   function drawCounted(st, before) {
     if (!countBox) return '';
     countBox.textContent = '';
+    var c = st.checks || {};
+    var rows = checkRows(st);
+    // open while a key or link fails or was not counted (or nothing was counted yet); closed when every one holds
+    var attention = !rows.length || rows.some(function (r) { return r.check !== 'passed'; }) ||
+      [c.keys, c.links].some(function (x) { return !!(x && (x.fails || x.not_counted || x.no_rows)); });
+    if (userOpen && userOpen.attention !== attention) userOpen = null;
+    var box = el('details', 'studio-counted-box');
+    box.open = userOpen ? userOpen.open : attention;
+    box.setAttribute('data-attention', attention ? 'true' : 'false');
+    var sum = el('summary', 'studio-counted-sum');
     var h = el('h3', 'studio-counted-h', 'What was counted');
     h.id = 'studio-counted-h';
-    var c = st.checks || {};
-    add(countBox, h);
+    var brief = [['Keys', c.keys], ['Links', c.links]].map(function (x) { var t = tally(x[1]); return t ? x[0] + ' ' + t.big + ' ' + t.small : null; })
+      .filter(Boolean).join('. ');
+    add(sum, h, el('span', 'studio-counted-brief', brief ? brief + '.' : 'Nothing counted yet.'));
+    sum.addEventListener('click', function () { userOpen = { attention: attention, open: !box.open }; });
+    add(box, sum);
+    countBox.appendChild(box);
     var kpis = el('ul', 'studio-kpis');
     kpis.setAttribute('aria-label', 'Keys and links, counted against the rows');
     [['Keys', c.keys], ['Links', c.links]].forEach(function (x) {
@@ -515,13 +549,12 @@
       add(li, el('span', 'studio-kpi-l', x[0]), el('span', 'studio-kpi-v', t ? t.big : 'not counted yet'), t ? el('span', 'studio-kpi-s', t.small) : null);
       kpis.appendChild(li);
     });
-    countBox.appendChild(kpis);
-    var rows = checkRows(st);
+    box.appendChild(kpis);
     var was = seenChecks;
     seenChecks = {};
     rows.forEach(function (r) { seenChecks[r.id] = r.check; });
     if (!rows.length) {
-      add(countBox, el('p', 'muted tiny', 'Nothing counted in this session yet: the chat\'s Check counts the keys and links against the rows.'));
+      add(box, el('p', 'muted tiny', 'Nothing counted in this session yet: the chat\'s Check counts the keys and links against the rows.'));
       return '';
     }
     function rowsTable(caption, rs) {
@@ -536,14 +569,14 @@
       });
       return t;
     }
-    var attention = rows.filter(function (r) { return r.check !== 'passed'; });
-    if (attention.length) add(countBox, rowsTable('Fail or not counted (' + attention.length + ')', attention));
-    else add(countBox, el('p', 'studio-ck-all', 'Every key and link that was counted holds.'));
+    var needs = rows.filter(function (r) { return r.check !== 'passed'; });
+    if (needs.length) add(box, rowsTable('Fail or not counted (' + needs.length + ')', needs));
+    else add(box, el('p', 'studio-ck-all', 'Every key and link that was counted holds.'));
     var all = el('details', 'studio-ck-every');
     all.open = everyOpen;
     all.addEventListener('toggle', function () { everyOpen = all.open; });
     add(all, el('summary', null, 'Every key and link, with the rule that produced it (' + rows.length + ')'), rowsTable('Every key and link (' + rows.length + ')', rows));
-    add(countBox, all, rules(st),
+    add(box, all, rules(st),
         el('p', 'muted tiny', 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' + c.checked_at : '') + '. The map counts nothing itself.'));
     if (!before) return '';
     var said = [];
@@ -584,6 +617,7 @@
       bAgain.disabled = false;
       if (!state) {
         if (splitNow()) { broken = true; layout(); }                       // VL6: back to the chat alone
+        bars();
         view(false);
         var p = el('p', 'muted tiny studio-fail', 'The map could not be shown; the chat works as before.');
         bar.parentNode.insertBefore(p, chat);
@@ -605,6 +639,7 @@
     var on = splitNow();
     wrap.classList.toggle('kg-split', on);
     bar.hidden = on;
+    bars();
     if (on) {
       height();
       view(true);
@@ -637,7 +672,8 @@
     layout();
   }
 
-  bChat.addEventListener('click', function () { view(false); });
+  bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); });
+  if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
   bMap.addEventListener('click', function () { view(true); read(); });
   bAgain.addEventListener('click', function () { read(); });
   bList.addEventListener('click', function () {
