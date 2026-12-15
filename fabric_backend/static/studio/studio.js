@@ -1,0 +1,685 @@
+/* VL4c (14 December 2026, experimental): the studio view in /app, read-only. Loaded only while KRUSGRAPH_STUDIO_VIEW
+   is on (guided_studio.page_parts). It draws the studio state that POST /app/api/studio answers and computes nothing:
+   every state, word, count and next step is a field of that JSON. The list is the page; on a wide screen CSS lays the
+   same list out as a map. Names come from a customer's schema, so everything is set as text, never as markup.
+   Every button here reads: Chat | Map, Read again, As list, a stage's evidence, Show definition. The next steps are
+   shown as words (VL4d makes them buttons). Without this script, or when the state cannot be read, the chat is as before.
+   VL6 (15 December 2026, experimental): with KRUSGRAPH_STUDIO_SPLIT on as well (data-split="1"), from 1100 px wide the
+   chat sits on the left and the map on the right, both shown; the map is read again after every step the chat takes
+   (a new entry in the chat's log), and "What was counted" shows the keys and links that hold or fail with the rule that
+   produced each, from the state's own checks (the view counts nothing). Below 1100 px the Chat | Map tabs stay; with
+   the agent pane on as well (agent.js, loaded first), they are one control of three: Guided path | Ask the data agent |
+   Map, and the chat column's own two tabs are shown only in the split view. "What was counted" is a disclosure, open
+   while a key or link fails or was not counted, closed when every one holds. */
+(function () {
+  'use strict';
+  var root = document.getElementById('studio-root');
+  var chat = document.querySelector('.app-chat');
+  if (!root || !chat) return;
+  var API = root.getAttribute('data-api') || '/app/api/studio';
+  var SPLIT = root.getAttribute('data-split') === '1';                       // VL6
+  var wide = SPLIT && window.matchMedia ? window.matchMedia('(min-width: 1100px)') : null;
+  var wrap = chat.parentNode;
+  var broken = false;                                                       // the state could not be read: no split
+  function splitNow() { return !!(wide && wide.matches) && !broken; }
+  var KEY = 'krusgraph.studio.aslist';
+  var state = null;
+  var shown = {};
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function store(get, value) {
+    try {
+      if (get) return window.localStorage.getItem(KEY) === '1';
+      window.localStorage.setItem(KEY, value ? '1' : '0');
+    } catch (e) { /* a private window: the choice is not kept */ }
+    return false;
+  }
+  function post(body) {
+    return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body) }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok && !j.error) j.error = 'The map could not be read.'; return j; });
+    });
+  }
+
+  // ---- the frame: Chat | Map, the map's header, the live region, the list
+  var bar = el('div', 'studio-bar');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'View');
+  var bChat = el('button', 'btn ghost small studio-tab', 'Chat');
+  var bMap = el('button', 'btn ghost small studio-tab', 'Map');
+  bChat.type = bMap.type = 'button';
+  var AG = window.KrusgraphAgent || null;                                    // VL6: the agent pane, one control of three
+  var bAsk = null;
+  if (AG) {
+    bChat.textContent = 'Guided path';
+    bAsk = el('button', 'btn ghost small studio-tab', 'Ask the data agent');
+    bAsk.type = 'button';
+    bChat.setAttribute('aria-controls', 'app-log');
+    bAsk.setAttribute('aria-controls', 'agent-pane');
+    bMap.setAttribute('aria-controls', 'studio');
+    bar.classList.add('has-ask');
+  }
+  add(bar, bChat, bAsk, bMap);
+  chat.parentNode.insertBefore(bar, chat);
+
+  var sec = el('section', 'studio');
+  sec.id = 'studio';
+  sec.setAttribute('aria-labelledby', 'studio-h');
+  sec.hidden = true;
+  var head = el('div', 'studio-head');
+  var h2 = el('h2', null, 'Map of this data product');
+  h2.id = 'studio-h';
+  var lede = el('p', 'muted tiny studio-lede', 'Read-only: the map shows what this session has read. Nothing is written to Fabric from it.');
+  var when = el('p', 'muted tiny studio-when');
+  var tools = el('div', 'studio-tools');
+  var bAgain = el('button', 'btn ghost small', 'Read again');
+  var bList = el('button', 'btn ghost small', 'As list');
+  bAgain.type = bList.type = 'button';
+  add(tools, bAgain, bList);
+  add(head, h2, lede, when, tools);
+  var live = el('p', 'visually-hidden');
+  live.setAttribute('aria-live', 'polite');
+  live.id = 'studio-live';
+  var note = el('p', 'studio-note');
+  note.hidden = true;
+  var list = el('ol', 'studio-stages');
+  list.setAttribute('aria-label', 'The stages of this data product');
+  var countBox = SPLIT ? el('section', 'studio-counted') : null;            // VL6: what was counted, as it arrives
+  if (countBox) countBox.setAttribute('aria-labelledby', 'studio-counted-h');
+  add(sec, head, live, note, countBox, list);
+  root.appendChild(sec);
+
+  function view(map) {
+    if (splitNow()) { chat.hidden = false; sec.hidden = false; return; }   // VL6: side by side, both shown
+    var ask = !map && !!(AG && AG.asking());
+    bChat.setAttribute('aria-pressed', map || ask ? 'false' : 'true');
+    if (bAsk) bAsk.setAttribute('aria-pressed', ask ? 'true' : 'false');
+    bMap.setAttribute('aria-pressed', map ? 'true' : 'false');
+    chat.hidden = !!map;
+    sec.hidden = !map;
+  }
+  function asList(on) {
+    sec.classList.toggle('as-list', !!on);
+    bList.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  view(false);
+  asList(store(true));
+  function bars() { if (AG) AG.bar.hidden = !splitNow(); }                // one control at a time
+  bars();
+  if (AG) AG.onchange = function () { if (!splitNow() && !sec.hidden) return; view(false); };
+
+  // ---- the evidence of each stage, as text and small tables
+  function table(caption, heads, rows) {
+    var wrap = el('div', 'studio-table');
+    var t = el('table', 'check-list');
+    add(t, el('caption', 'studio-cap', caption));
+    var tr = el('tr');
+    heads.forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; tr.appendChild(th); });
+    add(t, add(el('thead'), tr));
+    var tb = el('tbody');
+    rows.forEach(function (r) {
+      var row = el('tr');
+      r.forEach(function (c) {
+        var td = el('td');
+        if (c && c.nodeType) td.appendChild(c); else td.textContent = c === undefined || c === null ? '' : String(c);
+        row.appendChild(td);
+      });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return add(wrap, t);
+  }
+  function personal(cols) {
+    var ul = el('ul', 'studio-badges');
+    (cols || []).forEach(function (p) {
+      add(ul, el('li', 'studio-badge', p.column + ': personal data (' + p.rule + ')'));
+    });
+    return ul;
+  }
+  function rules(st) {
+    var seen = {};
+    st.graph.nodes.forEach(function (n) { if (n.key && n.key.rule_words) seen[n.key.rule] = n.key.rule_words; });
+    st.graph.edges.forEach(function (e) { if (e.rule_words) seen[e.rule] = e.rule_words; });
+    var names = Object.keys(seen).sort();
+    if (!names.length) return null;
+    var d = el('details', 'studio-rules');
+    add(d, el('summary', null, 'The rules in words (' + names.length + ')'));
+    var dl = el('dl');
+    names.forEach(function (r) { add(dl, el('dt', null, r), el('dd', null, seen[r])); });
+    return add(d, dl);
+  }
+  function counted(c, keys) {
+    if (!c) return 'not counted';
+    if (keys) return c.rows + ' rows, ' + c.distinct + ' distinct, ' + c.nulls + ' empty';
+    return c.rows_with_value + ' rows with a value, ' + c.orphans + ' point at nothing';
+  }
+  function tableName(id) { return String(id || '').replace(/^table:/, ''); }
+
+  var EVIDENCE = {
+    source: function (st) {
+      var box = el('div');
+      var tables = st.graph.nodes.filter(function (n) { return n.type === 'table'; });
+      var sp = st.source_plan;
+      if (sp && sp.in_view) requirementsForm(box);
+      if (sp && sp.status !== 'not_given') {
+        if (sp.requirements && sp.requirements.length) {
+          add(box, table('Requirements read (' + sp.requirements.length + ')', ['Id', 'Requirement', 'Read as', 'Needs', 'State'],
+            sp.requirements.map(function (r) {
+              return [r.id, r.text || '', r.understood || '', (r.needs || []).join(', '), r.state === 'not_counted' ? 'not counted against the rows' : r.state];
+            })));
+        }
+        add(box, table('Objects of the requirements list', ['Object', 'State', 'Landed as', 'Missing columns'],
+          sp.objects.map(function (o) { return [o.id, o.status, o.found_as || '', (o.missing_columns || []).join(', ')]; })));
+        if (sp.questions && sp.questions.length) {
+          var qs = el('ul');
+          sp.questions.forEach(function (q) { add(qs, el('li', null, q)); });
+          add(box, el('h4', null, 'Questions for you (' + sp.questions.length + ')'), qs);
+        }
+        if (sp.scope) add(box, el('p', 'muted tiny', sp.scope));
+        if (sp.landing) landing(box, sp.landing);
+      }
+      if (tables.length) {
+        add(box, table('Tables read (' + tables.length + ')', ['Table', 'Role', 'Columns', 'Personal data'],
+          tables.map(function (n) { return [n.name, n.role || '', n.columns, n.personal ? personal(n.personal) : 'none flagged by name']; })));
+        add(box, el('p', 'muted tiny', 'Personal data is recognised by column name, pack lists and catalog tags, never by reading values; no value is shown here.'));
+      }
+      return box;
+    },
+    plan: function (st) {
+      var box = el('div');
+      var keys = st.graph.nodes.filter(function (n) { return n.type === 'table' && n.key; });
+      var links = st.graph.edges.filter(function (e) { return e.type === 'relationship'; });
+      add(box, table('Keys (' + keys.length + ')', ['Table', 'Key', 'Rule', 'Counted', 'Check'],
+        keys.map(function (n) { return [n.name, n.key.columns.join(', '), n.key.rule, counted(n.key.counted, true), n.key.check]; })));
+      add(box, table('Links (' + links.length + ')', ['From', 'To', 'Rule', 'Counted', 'Check'],
+        links.map(function (e) { return [tableName(e.from) + '.' + e.columns.join('+'), tableName(e.to), e.rule, counted(e.counted, false), e.check + (e.open ? ', waits for you' : '')]; })));
+      add(box, rules(st));
+      add(box, el('p', 'muted tiny', 'Checked by rules, not by AI. Counted against the rows' + (st.checks.checked_at ? ' ' + st.checks.checked_at : '') + '.'));
+      return box;
+    },
+    decisions: function (st) {
+      var box = el('div');
+      var d = st.decisions;
+      if (d.open.length) {
+        var ul = el('ul', 'studio-list');
+        d.open.forEach(function (x) {
+          var li = add(el('li'), el('strong', null, x.id), el('span', null, ' (rule ' + x.rule + '). ' + (x.why || '')));
+          if (x.evidence && x.evidence.length) {
+            var ev = el('ul');
+            x.evidence.forEach(function (t) { add(ev, el('li', null, t)); });
+            li.appendChild(ev);
+          }
+          ul.appendChild(li);
+        });
+        add(box, el('h4', null, 'Waits for you (' + d.open.length + ')'), ul);
+      }
+      if (d.questions.length) {
+        var q = el('ul', 'studio-list');
+        d.questions.forEach(function (x) { add(q, el('li', null, x.question)); });
+        add(box, el('h4', null, 'Questions (' + d.questions.length + ')'), q);
+      }
+      var m = el('ul', 'studio-list');
+      d.made.forEach(function (x) { add(m, el('li', null, x.id + ': ' + x.review + ' by you' + (x.reason ? ' (' + x.reason + ')' : ''))); });
+      add(box, el('h4', null, 'Decided (' + d.made.length + ')'), d.made.length ? m : el('p', 'muted', 'Nothing decided yet.'));
+      return box;
+    },
+    dry_runs: function (st) {
+      var box = el('div');
+      var cards = st.dry_runs.filter(function (c) { return c.state !== 'draft'; });
+      if (!cards.length) return add(box, el('p', 'muted', 'No dry run in this session yet. The dry run writes nothing.'));
+      add(box, table('What a Create would do (' + cards.length + ')', ['Item', 'Type', 'Would', 'Why', 'Definition'],
+        cards.map(function (c) {
+          var cell = el('div');
+          if (c.ref) {
+            var b = el('button', 'btn ghost small');
+            var bWord = el('span', null, 'Show definition');
+            add(b, bWord, el('span', 'visually-hidden', ' of ' + c.name));
+            b.type = 'button';
+            var pre = el('pre', 'studio-def');
+            pre.hidden = true;
+            pre.tabIndex = 0;
+            b.addEventListener('click', function () {
+              if (!pre.hidden) { pre.hidden = true; bWord.textContent = 'Show definition'; return; }
+              b.disabled = true;
+              post({ action: 'definition', ref: c.ref.id, state_id: st.state_id }).then(function (j) {
+                b.disabled = false;
+                pre.textContent = j.text || j.error || 'Not read.';
+                pre.hidden = false;
+                bWord.textContent = 'Hide definition';
+              }, function () { b.disabled = false; });
+            });
+            add(cell, b, pre);
+          }
+          return [c.name, c.type || c.kind, c.badge || c.action, c.words || (c.consent && c.consent.error) || '', cell];
+        })));
+      add(box, el('p', 'muted tiny', 'A dry run writes nothing. Create writes only the names you confirm, in the chat.'));
+      preview(box, st.preview_answers);
+      return box;
+    },
+    built: function (st) {
+      var box = el('div');
+      if (!st.built.length) return add(box, el('p', 'muted', 'Nothing was built in this session.'));
+      var ul = el('ul', 'studio-list');
+      st.built.forEach(function (b) {
+        var li = add(el('li'), el('span', null, b.name + ' (' + (b.type || b.output || '') + ') '));
+        if (b.url && /^https:\/\/app\.fabric\.microsoft\.com\//.test(b.url)) {
+          var a = add(el('a', null, 'Open in Fabric'), el('span', 'visually-hidden', ': ' + b.name + ' (opens a new tab)'));
+          a.href = b.url;
+          a.rel = 'noopener noreferrer';
+          a.target = '_blank';
+          li.appendChild(a);
+        }
+        ul.appendChild(li);
+      });
+      return add(box, ul);
+    },
+    read_back: function (st) {
+      var box = el('div');
+      var v = st.verify;
+      if (v.status !== 'read') return add(box, el('p', 'muted', v.status === 'error' ? (v.error || 'Not read back.') : 'Not read back yet.'));
+      add(box, table('Read back by verify_build (' + v.items.length + ')', ['Item', 'State', 'What was read'],
+        v.items.map(function (x) {
+          var said = el('div', null, x.said);
+          if (x.differences) {
+            var ul = el('ul');
+            x.differences.forEach(function (t) { add(ul, el('li', null, t)); });
+            said.appendChild(ul);
+          }
+          return [x.item, x.state, said];
+        })));
+      add(box, el('p', 'muted tiny', 'Checked by rules, not by AI.'));
+      return box;
+    },
+    lineage: function (st) {
+      var box = el('div');
+      var lin = st.lineage;
+      var items = st.graph.nodes.filter(function (n) { return n.type === 'item'; });
+      if (lin && lin.status === 'error') return add(box, el('p', 'muted', 'Lineage was not read: ' + (lin.error || 'an error')));
+      if (!items.length) {
+        add(box, el('p', 'muted', lin ? 'Nothing in the workspace builds on these tables yet.' : 'Lineage has not been read in this session.'));
+        if (lin && lin.skipped) add(box, el('p', 'muted tiny', plural(lin.skipped, 'item') + ' could not be read.'));
+        return box;
+      }
+      if (lin && lin.summary) add(box, el('p', null, lin.summary));
+      var ul = el('ul', 'studio-list');
+      items.forEach(function (n) {
+        var li = add(el('li'), el('span', null, (n.name || n.id) + ' builds on:'));
+        var inner = el('ul');
+        st.graph.edges.filter(function (e) { return e.type === 'builds_on' && e.to === n.id; })
+          .forEach(function (e) { add(inner, el('li', null, tableName(e.from) + (e.via ? ' (' + e.via + ')' : ''))); });
+        li.appendChild(inner);
+        ul.appendChild(li);
+      });
+      add(box, ul);
+      if (lin && lin.unused_tables && lin.unused_tables.length) {
+        add(box, el('p', 'muted tiny', 'Used by nothing we can see: ' + lin.unused_tables.join(', ') + '.'));
+      }
+      if (lin && lin.skipped) add(box, el('p', 'muted tiny', plural(lin.skipped, 'item') + ' could not be read.'));
+      add(box, el('p', 'muted tiny', 'Read by the lineage tool with your own sign-in. It reads table and item names and writes nothing.'));
+      return box;
+    }
+  };
+
+  // ---- VL4h: a pasted requirements list, read by the source plan's fixed word lists (no AI), and the landing drafts
+  var reqText = '';
+  function requirementsForm(box) {
+    var id = 'studio-req';
+    var lab = el('label', null, 'Requirements list, one per line');
+    lab.htmlFor = id;
+    var ta = el('textarea', 'studio-req');
+    ta.id = id;
+    ta.rows = 5;
+    ta.maxLength = 3000;
+    ta.value = reqText;
+    ta.setAttribute('aria-describedby', id + '-hint');
+    var hint = el('p', 'muted tiny', 'Read by fixed word lists, no AI. The lists cover SAP order-to-cash only. Nothing is read from the rows and nothing is written.');
+    hint.id = id + '-hint';
+    var b = el('button', 'btn ghost small studio-read', 'Read the list');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      reqText = ta.value;
+      b.disabled = true;
+      post({ action: 'requirements', text: reqText }).then(function (j) {
+        b.disabled = false;
+        return read().then(function () {
+          var node = document.getElementById('studio-node-source');
+          if (node) node.focus();
+          if (j.error) { note.textContent = 'The list was not read: ' + j.error; note.hidden = false; }
+        });
+      }, function () { b.disabled = false; });
+    });
+    add(box, add(el('div', 'studio-form'), lab, ta, hint, b));
+  }
+
+  function landing(box, ld) {
+    add(box, el('h4', null, 'Landing drafts'));
+    if (!ld.applies) return add(box, el('p', 'muted', ld.why || 'No landing drafts for this list.'));
+    var pre = el('pre', 'studio-def', ld.text);
+    pre.tabIndex = 0;
+    pre.setAttribute('aria-label', 'Landing drafts, text to copy');
+    var b = el('button', 'btn ghost small', 'Copy the drafts');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      try {
+        navigator.clipboard.writeText(ld.text).then(function () { live.textContent = 'The drafts were copied.'; },
+          function () { live.textContent = 'Copying was not allowed; select the text instead.'; });
+      } catch (e) { live.textContent = 'Copying was not allowed; select the text instead.'; }
+    });
+    add(box, el('p', 'muted tiny', 'Drafts, not run: a person runs each step with their own sign-in.'), b, pre);
+    return box;
+  }
+
+  // ---- VL3's preview answers in the dry run: numbers only, never a group's label
+  function preview(box, pa) {
+    add(box, el('h4', null, 'Preview answers'));
+    if (!pa || pa.status !== 'given') {
+      return add(box, el('p', 'muted', 'No preview answers in this session. They come with the dry run of a semantic model.'));
+    }
+    if (pa.said) add(box, el('p', 'muted tiny', pa.said));
+    if (pa.items.length) {
+      add(box, table('What each measure would answer on the rows now (' + pa.items.length + ')',
+        ['Measure', 'Rows', 'Answer', 'Path', 'Fan-out'],
+        pa.items.map(function (x) {
+          var path = el('div');
+          if (x.path.length) {
+            var ol = el('ol', 'studio-path');
+            x.path.forEach(function (p) { add(ol, el('li', null, p.from + ' to ' + p.to + ' (' + p.rule + (p.rule_words ? ': ' + p.rule_words : '') + ')')); });
+            path.appendChild(ol);
+          } else {
+            path.textContent = 'one table';
+          }
+          var fo = el('div', null, x.fan_out.verdict || '');
+          if (x.fan_out.trap) add(fo, el('p', 'tiny', x.fan_out.trap));
+          var value = x.value === null || x.value === undefined ? (x.said || 'not shown') : String(x.value);
+          return [x.measure + (x.table ? ' (' + x.table + ')' : ''), x.rows === null || x.rows === undefined ? '' : String(x.rows), value, path, fo];
+        })));
+    }
+    if (pa.not_previewed && pa.not_previewed.length) {
+      var np = el('ul');
+      pa.not_previewed.forEach(function (x) { add(np, el('li', null, x.measure + ': ' + x.why)); });
+      add(box, el('h5', null, 'Not previewed (' + pa.not_previewed.length + ')'), np);
+    }
+    if (pa.excluded_columns && pa.excluded_columns.length) {
+      var ex = el('ul');
+      pa.excluded_columns.forEach(function (x) { add(ex, el('li', null, x.column + ': ' + (x.rule || '') + (x.why ? ', ' + x.why : ''))); });
+      add(box, el('h5', null, 'Left out by strict mode (' + pa.excluded_columns.length + ')'), ex);
+    }
+    if (pa.rules && pa.rules.length) {
+      var d = el('details');
+      add(d, el('summary', null, 'Strict mode rules'));
+      var ru = el('ul');
+      pa.rules.forEach(function (r) { add(ru, el('li', null, r)); });
+      add(box, add(d, ru));
+    }
+    add(box, el('p', 'muted tiny', 'Numbers only: the view never shows a group\'s label.'));
+    return box;
+  }
+
+  // ---- VL4f: lineage is read in the view itself (read-only); every other next step stays in the chat (VL4d)
+  function readLineage(b) {
+    b.disabled = true;
+    live.textContent = 'Reading lineage.';
+    return post({ action: 'lineage' }).then(function (j) {
+      b.disabled = false;
+      return read().then(function () {
+        var node = document.getElementById('studio-node-lineage');
+        if (node) node.focus();               // the map was drawn again: keep the place on its stage
+        if (j.error) {
+          note.textContent = 'Lineage could not be read: ' + j.error;
+          note.hidden = false;
+        }
+      });
+    }, function () {
+      b.disabled = false;
+      note.textContent = 'Lineage could not be read.';
+      note.hidden = false;
+    });
+  }
+
+  // ---- one stage: its heading button (the node), its state in words, its reason, its next step in words, its evidence
+  function stage(st, s) {
+    var li = el('li', 'studio-stage st-' + String(s.status).replace(/[^a-z_]/g, ''));
+    li.setAttribute('data-stage', s.id);
+    var h = el('h3', 'studio-h3');
+    var b = el('button', 'studio-node');
+    b.type = 'button';
+    b.id = 'studio-node-' + s.id;
+    var evId = 'studio-ev-' + s.id;
+    b.setAttribute('aria-controls', evId);
+    b.setAttribute('aria-expanded', shown[s.id] ? 'true' : 'false');
+    var mark = el('span', 'studio-mark', s.mark || '');
+    mark.setAttribute('aria-hidden', 'true');
+    add(b, el('span', 'visually-hidden', 'Stage ' + s.n + ' of ' + s.of + ', '),
+        add(el('span', 'studio-name'), el('span', 'studio-n', s.n + ' '), el('span', null, s.name)),
+        el('span', 'visually-hidden', '. '),
+        add(el('span', 'studio-state'), mark, el('span', 'studio-word', s.word || s.status)),
+        el('span', 'visually-hidden', '. '),
+        el('span', 'studio-line', s.line));
+    h.appendChild(b);
+    li.appendChild(h);
+    if (s.reason) add(li, el('p', 'studio-reason', 'Why: ' + s.reason));
+    if (s.next && s.next.action === 'read_lineage') {
+      var rb = el('button', 'btn ghost small studio-read', s.next.label);
+      rb.type = 'button';
+      rb.addEventListener('click', function () { readLineage(rb); });
+      add(li, add(el('p', 'studio-next'), rb, el('span', 'muted tiny', ' Reads table and item names with your sign-in; writes nothing.')));
+    } else if (s.next) add(li, el('p', 'studio-next', 'Next step, in the chat: ' + s.next.label + (s.next.writes ? ' (writes, after a dry run and your confirm)' : '')));
+    else if (s.why) add(li, el('p', 'studio-next muted', s.why));
+    var ev = el('div', 'studio-ev');
+    ev.id = evId;
+    ev.setAttribute('role', 'region');
+    ev.setAttribute('aria-labelledby', b.id);
+    ev.hidden = !shown[s.id];
+    var draw = EVIDENCE[s.id];
+    ev.appendChild(draw ? draw(st) : el('p', null, 'No evidence for this stage.'));
+    li.appendChild(ev);
+    b.addEventListener('click', function () {
+      shown[s.id] = ev.hidden;
+      ev.hidden = !ev.hidden;
+      b.setAttribute('aria-expanded', ev.hidden ? 'false' : 'true');
+    });
+    ev.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { shown[s.id] = false; ev.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); }
+    });
+    return li;
+  }
+
+  // ---- VL6: what was counted, from the state's own checks and the rule of each key and link (the view counts nothing)
+  var CHECK_WORDS = { passed: 'holds', failed: 'fails', not_checked: 'not counted', no_rows: 'no rows to count' };
+  function checkRows(st) {
+    var rows = [];
+    st.graph.nodes.forEach(function (n) {
+      if (n.type === 'table' && n.key) rows.push({ id: n.key.id || ('key:' + n.name), kind: 'Key', name: n.name + ' (' + n.key.columns.join(', ') + ')',
+        rule: n.key.rule, check: n.key.check, counted: n.key.counted ? counted(n.key.counted, true) : '' });
+    });
+    st.graph.edges.forEach(function (e) {
+      if (e.type === 'relationship') rows.push({ id: e.id, kind: 'Link', name: tableName(e.from) + '.' + e.columns.join('+') + ' to ' + tableName(e.to),
+        rule: e.rule, check: e.check, counted: e.counted ? counted(e.counted, false) : '' });
+    });
+    var order = { failed: 0, not_checked: 2, passed: 3 };
+    return rows.sort(function (a, b) { return (order[a.check] === undefined ? 1 : order[a.check]) - (order[b.check] === undefined ? 1 : order[b.check]); });
+  }
+  function tally(c) {
+    if (!c || !c.total) return null;
+    var rest = [];
+    if (c.fails) rest.push(c.fails + ' fail');
+    if (c.not_counted) rest.push(c.not_counted + ' not counted');
+    if (c.no_rows) rest.push(c.no_rows + ' without rows');
+    return { big: c.holds + ' of ' + c.total, small: 'hold' + (rest.length ? '; ' + rest.join(', ') : ''), bad: !!c.fails };
+  }
+  var seenChecks = null;
+  var everyOpen = false;
+  var userOpen = null;                                      // the person's own open or close, kept while the verdict stays
+  function drawCounted(st, before) {
+    if (!countBox) return '';
+    countBox.textContent = '';
+    var c = st.checks || {};
+    var rows = checkRows(st);
+    // open while a key or link fails or was not counted (or nothing was counted yet); closed when every one holds
+    var attention = !rows.length || rows.some(function (r) { return r.check !== 'passed'; }) ||
+      [c.keys, c.links].some(function (x) { return !!(x && (x.fails || x.not_counted || x.no_rows)); });
+    if (userOpen && userOpen.attention !== attention) userOpen = null;
+    var box = el('details', 'studio-counted-box');
+    box.open = userOpen ? userOpen.open : attention;
+    box.setAttribute('data-attention', attention ? 'true' : 'false');
+    var sum = el('summary', 'studio-counted-sum');
+    var h = el('h3', 'studio-counted-h', 'What was counted');
+    h.id = 'studio-counted-h';
+    var brief = [['Keys', c.keys], ['Links', c.links]].map(function (x) { var t = tally(x[1]); return t ? x[0] + ' ' + t.big + ' ' + t.small : null; })
+      .filter(Boolean).join('. ');
+    add(sum, h, el('span', 'studio-counted-brief', brief ? brief + '.' : 'Nothing counted yet.'));
+    sum.addEventListener('click', function () { userOpen = { attention: attention, open: !box.open }; });
+    add(box, sum);
+    countBox.appendChild(box);
+    var kpis = el('ul', 'studio-kpis');
+    kpis.setAttribute('aria-label', 'Keys and links, counted against the rows');
+    [['Keys', c.keys], ['Links', c.links]].forEach(function (x) {
+      var t = tally(x[1]);
+      var li = el('li', 'studio-kpi' + (t && t.bad ? ' bad' : '') + (t ? '' : ' none'));
+      add(li, el('span', 'studio-kpi-l', x[0]), el('span', 'studio-kpi-v', t ? t.big : 'not counted yet'), t ? el('span', 'studio-kpi-s', t.small) : null);
+      kpis.appendChild(li);
+    });
+    box.appendChild(kpis);
+    var was = seenChecks;
+    seenChecks = {};
+    rows.forEach(function (r) { seenChecks[r.id] = r.check; });
+    if (!rows.length) {
+      add(box, el('p', 'muted tiny', 'Nothing counted in this session yet: the chat\'s Check counts the keys and links against the rows.'));
+      return '';
+    }
+    function rowsTable(caption, rs) {
+      var t = table(caption, ['Key or link', 'Rule', 'Result'], rs.map(function (r) {
+        var cell = add(el('div'), add(el('span', 'studio-ck-name'), el('span', 'studio-ck-kind', r.kind + ' '), el('span', null, r.name)),
+                       r.counted ? el('span', 'studio-ck-counted', r.counted) : null);
+        return [cell, r.rule, CHECK_WORDS[r.check] || r.check];
+      }));
+      var trs = t.querySelectorAll('tbody tr');
+      rs.forEach(function (r, i) {
+        trs[i].className = 'ck-' + String(r.check).replace(/[^a-z_]/g, '') + (was && was[r.id] !== r.check ? ' is-new' : '');
+      });
+      return t;
+    }
+    var needs = rows.filter(function (r) { return r.check !== 'passed'; });
+    if (needs.length) add(box, rowsTable('Fail or not counted (' + needs.length + ')', needs));
+    else add(box, el('p', 'studio-ck-all', 'Every key and link that was counted holds.'));
+    var all = el('details', 'studio-ck-every');
+    all.open = everyOpen;
+    all.addEventListener('toggle', function () { everyOpen = all.open; });
+    add(all, el('summary', null, 'Every key and link, with the rule that produced it (' + rows.length + ')'), rowsTable('Every key and link (' + rows.length + ')', rows));
+    add(box, all, rules(st),
+        el('p', 'muted tiny', 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' + c.checked_at : '') + '. The map counts nothing itself.'));
+    if (!before) return '';
+    var said = [];
+    [['Keys', c.keys, (before.checks || {}).keys], ['Links', c.links, (before.checks || {}).links]].forEach(function (x) {
+      var now = tally(x[1]), then = tally(x[2]);
+      if (now && (!then || now.big !== then.big || now.small !== then.small)) said.push(x[0] + ': ' + now.big + ' ' + now.small + '.');
+    });
+    return said.length ? 'Counted. ' + said.join(' ') : '';
+  }
+
+  function draw(st) {
+    var before = state;
+    state = st;
+    list.textContent = '';
+    (st.stages || []).forEach(function (s) { list.appendChild(stage(st, s)); });
+    when.textContent = st.checks && st.checks.checked_at ? 'Keys and links counted ' + st.checks.checked_at + '.' : 'Nothing counted in this session yet.';
+    var countedSaid = drawCounted(st, before);
+    if (before && before.stages) {
+      var said = [];
+      st.stages.forEach(function (s, i) {
+        var o = before.stages[i] || {};
+        if (o.status !== s.status || o.line !== s.line) said.push(s.name + ': ' + (s.word || s.status) + '. ' + s.line + (s.reason ? ' Why: ' + s.reason : ''));
+      });
+      if (countedSaid) said.unshift(countedSaid);
+      live.textContent = said.join(' ');
+    }
+  }
+
+  function read() {
+    note.hidden = true;
+    bAgain.disabled = true;
+    return post(state ? { action: 'state', since: state.state_id } : { action: 'state' }).then(function (j) {
+      bAgain.disabled = false;
+      if (j.error || (!j.unchanged && !j.stages)) throw new Error(j.error || 'no state');
+      if (!j.unchanged) draw(j);
+      return true;
+    }).catch(function () {
+      bAgain.disabled = false;
+      if (!state) {
+        if (splitNow()) { broken = true; layout(); }                       // VL6: back to the chat alone
+        bars();
+        view(false);
+        var p = el('p', 'muted tiny studio-fail', 'The map could not be shown; the chat works as before.');
+        bar.parentNode.insertBefore(p, chat);
+        bMap.disabled = true;
+      } else {
+        note.textContent = 'The map could not be read again; it shows what was read before.';
+        note.hidden = false;
+      }
+      return false;
+    });
+  }
+
+  // ---- VL6: the split view from 1100 px, and a read after every step the chat takes
+  function height() {                                        // the two columns fill the window below the header
+    var top = wrap.getBoundingClientRect().top + (window.scrollY || 0);
+    wrap.style.setProperty('--kg-split-h', Math.max(560, Math.round(window.innerHeight - top - 12)) + 'px');
+  }
+  function layout() {
+    var on = splitNow();
+    wrap.classList.toggle('kg-split', on);
+    bar.hidden = on;
+    bars();
+    if (on) {
+      height();
+      view(true);
+      if (!state && !reading) { reading = true; read().then(function () { reading = false; }); }
+    } else {
+      wrap.style.removeProperty('--kg-split-h');
+      view(bMap.getAttribute('aria-pressed') === 'true');
+    }
+  }
+  var pending = null, reading = false, again = false;
+  function afterStep() {
+    if (pending) clearTimeout(pending);
+    pending = setTimeout(function () {
+      pending = null;
+      if (!splitNow() && sec.hidden) return;                 // the map is not shown: it is read when Map is pressed
+      if (reading) { again = true; return; }
+      reading = true;
+      read().then(function () { reading = false; if (again) { again = false; afterStep(); } });
+    }, 300);
+  }
+  var chatLog = document.getElementById('app-log');
+  if (SPLIT && chatLog && chatLog.getAttribute('role') === 'log') {      // the log stays a polite live region, and a list
+    chatLog.removeAttribute('role');
+    chatLog.setAttribute('aria-live', 'polite');
+  }
+  if (SPLIT && chatLog && window.MutationObserver) new MutationObserver(afterStep).observe(chatLog, { childList: true });
+  if (wide) {
+    if (wide.addEventListener) wide.addEventListener('change', layout); else if (wide.addListener) wide.addListener(layout);
+    window.addEventListener('resize', function () { if (splitNow()) height(); });
+    layout();
+  }
+
+  bChat.addEventListener('click', function () { if (AG) AG.tab(false); view(false); });
+  if (bAsk) bAsk.addEventListener('click', function () { AG.tab(true); view(false); });
+  bMap.addEventListener('click', function () { view(true); read(); });
+  bAgain.addEventListener('click', function () { read(); });
+  bList.addEventListener('click', function () {
+    var on = bList.getAttribute('aria-pressed') !== 'true';
+    asList(on);
+    store(false, on);
+  });
+  window.KrusgraphStudio = { draw: function (st) { view(true); draw(st); }, state: function () { return state; } };
+})();
