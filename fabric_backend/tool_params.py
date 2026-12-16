@@ -135,6 +135,7 @@ Tmdl = Annotated[dict[str, str] | None, _d(
     'Default: none. Example: {"definition/relationships.tmdl": "relationship …"}.')]
 Start = Annotated[str, _d('Table the path starts at. Example: "order_items".')]
 End = Annotated[str, _d('Table the path ends at. Example: "customers".')]
+JoinRole = Annotated[str | None, _d('Your question\'s role: "ship to".')]
 Check = Annotated[int, _d('How many top candidates are counted against the data. Default 15. Example: 5.')]
 SourceName = Annotated[str | None, _d('Name of the dbt source. Default: the schema name. Example: "shop".')]
 ArgumentsBlock = Annotated[bool, _d('true (default) puts test arguments under arguments: (dbt 1.10.5+); false writes '

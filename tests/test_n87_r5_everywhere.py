@@ -57,7 +57,7 @@ def test_the_other_tools_no_longer_say_the_link_is_missing(fabric):
 
 def test_join_path_takes_the_direct_relationship(fabric):
     out = json.loads(server.join_path(**SRC, start="orders", end="addresses"))
-    safest = out["safest"]
+    safest = out["paths"][0] if out["safest"].get("same_as") == "paths[0]" else out["safest"]   # JPATH1: a reference when it is the first path
     assert safest["hops"] == 1 and safest["steps"][0]["rule"] == "R5" and safest["steps"][0]["on"] == ["ship_to_id = address_id"]
     assert "customers" not in safest["tables"]
 

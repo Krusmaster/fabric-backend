@@ -611,11 +611,12 @@ def semantic_model_draft(name: str = "semantic_model", schema: str = "dbo", keys
 @_tool("How two tables connect", RO)
 @safe
 def join_path(start: str, end: str, schema: str = "dbo", keys: dict[str, list[str]] | None = None,
-              confirmed: list[dict] | None = None) -> str:
+              confirmed: list[dict] | None = None, role: str | None = None) -> str:
     """How two tables connect through the plan: the shortest chain of relationships with the rule per hop and a ready
-    T-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing."""
+    T-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing. role: words of your
+    question naming which of several equally short paths you mean ("ship to")."""
     p = _plan(schema, keys=keys, confirmed=confirmed)
-    return json.dumps(_paths.join_path(p, start, end, dialect=_dialect()), indent=2)
+    return json.dumps(_paths.join_path(p, start, end, dialect=_dialect(), role=role, compact=True), indent=2)
 
 
 @_tool("Data dictionary (Markdown)", RO)

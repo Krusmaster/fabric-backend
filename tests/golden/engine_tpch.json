@@ -865,8 +865,8 @@
   ]
  },
  "join_paths": {
-  "bytes": 40452,
-  "sha256": "3f23a19521859867bb949f7c35f6d73aac41a1d5ce1b14ac1c85c48cd05e3053"
+  "bytes": 42872,
+  "sha256": "19f063548a6421822d6f676f69de0bc64f9cc7ed8458598c7c92e0672dc0c6c8"
  },
  "key_sql": {
   "CUSTOMER": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [C_CUSTKEY] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [C_CUSTKEY] FROM [dbo].[CUSTOMER] WHERE [C_CUSTKEY] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[CUSTOMER]",

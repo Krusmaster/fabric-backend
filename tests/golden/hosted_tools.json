@@ -1383,264 +1383,22 @@
     "unlinked_reference_columns": 0
    },
    "data_products": {
-    "how": "By rules, no AI: table and column names read through a word list in English, German and Swedish, the plan's keys and links, and the row counts. high = names and keys agree and the rows confirm it; medium = names and keys agree, the rows not counted; low = one signal only or the rows disagree, a hint and never counted as present.",
     "line": "Data products: Order to cash: 3 of 7 products present; delivery, customer invoice, receivables and payables and payment missing, so a question like “Which deliveries left later than the customer was promised?” cannot be answered.",
-    "processes": [
-     {
-      "can_answer": [
-       "How many active customers do we have per country and sales organisation?",
-       "Which customers buy from more than one company in the group?",
-       "Which products sell the most per month?",
-       "Which products have no sales in the last year?",
-       "What is the order intake per customer and month?",
-       "Which order lines are not delivered yet?"
-      ],
-      "cannot_answer": [
-       "Which deliveries left later than the customer was promised? (delivery (outbound shipment) is missing)",
-       "What share of order lines was delivered in full and on time? (delivery (outbound shipment) is missing)",
-       "What is the revenue per customer and month? (customer invoice (billing) is missing)",
-       "Which products have the highest credit-memo share? (customer invoice (billing) is missing)",
-       "Which customers have unpaid invoices past their due date? (receivables and payables (open and cleared items) is missing)",
-       "What do we owe our suppliers per due week? (receivables and payables (open and cleared items) is missing)"
-      ],
-      "checked": [],
-      "line": "Order to cash: 3 of 7 products present; delivery, customer invoice, receivables and payables and payment missing, so a question like “Which deliveries left later than the customer was promised?” cannot be answered.",
-      "missing": [
-       "delivery",
-       "invoice",
-       "open_item",
-       "payment"
-      ],
-      "partial": [],
-      "present": [
-       "customer",
-       "product",
-       "sales_order"
-      ],
-      "title": "Order to cash"
-     },
-     {
-      "can_answer": [
-       "Which products sell the most per month?",
-       "Which products have no sales in the last year?"
-      ],
-      "cannot_answer": [
-       "How many suppliers do we buy from per purchasing organisation? (supplier is missing)",
-       "Which suppliers are also customers? (supplier is missing)",
-       "What do we spend per supplier and month? (purchase order (header and line) is missing)",
-       "Which purchase order lines are overdue for delivery? (purchase order (header and line) is missing)",
-       "Do suppliers deliver on the date they confirmed? (goods receipt is missing)",
-       "What has been received but not invoiced yet? (goods receipt is missing)"
-      ],
-      "checked": [],
-      "line": "Procure to pay: 1 of 7 products present; supplier, purchase order, goods receipt, supplier invoice, receivables and payables and payment missing, so a question like “How many suppliers do we buy from per purchasing organisation?” cannot be answered.",
-      "missing": [
-       "supplier",
-       "purchase_order",
-       "goods_receipt",
-       "supplier_invoice",
-       "open_item",
-       "payment"
-      ],
-      "partial": [],
-      "present": [
-       "product"
-      ],
-      "title": "Procure to pay"
-     },
-     {
-      "can_answer": [
-       "What is the order intake per customer and month?",
-       "Which order lines are not delivered yet?",
-       "What is the average order value per sales organisation?"
-      ],
-      "cannot_answer": [
-       "Which accounts in our target segment have no open opportunity? (account (crm) is missing)",
-       "How many accounts does each sales representative own? (account (crm) is missing)",
-       "Which contacts at our top accounts have had no activity in 90 days? (contact is missing)",
-       "How many leads per source and month became opportunities? (lead is missing)",
-       "How long does a lead take to be qualified? (lead is missing)",
-       "What is the weighted pipeline per quarter and sales representative? (opportunity (pipeline) is missing)"
-      ],
-      "checked": [],
-      "line": "Lead to cash: 1 of 7 products present; account, contact, lead, opportunity, quote and customer invoice missing, so a question like “Which accounts in our target segment have no open opportunity?” cannot be answered.",
-      "missing": [
-       "crm_account",
-       "contact",
-       "lead",
-       "opportunity",
-       "quote",
-       "invoice"
-      ],
-      "partial": [],
-      "present": [
-       "sales_order"
-      ],
-      "title": "Lead to cash"
-     },
-     {
-      "can_answer": [
-       "Which products sell the most per month?",
-       "Which products have no sales in the last year?"
-      ],
-      "cannot_answer": [
-       "Which accounts in our target segment have no open opportunity? (account (crm) is missing)",
-       "How many accounts does each sales representative own? (account (crm) is missing)",
-       "Which contacts at our top accounts have had no activity in 90 days? (contact is missing)",
-       "How long does it take to resolve a case per product? (case or ticket (customer service) is missing)",
-       "Which customers open the most cases? (case or ticket (customer service) is missing)",
-       "How many customer meetings did each sales representative have last month? (activity (calls, meetings, tasks, e-mails) is missing)"
-      ],
-      "checked": [],
-      "line": "Customer service: 1 of 5 products present; account, contact, case or ticket and activity missing, so a question like “Which accounts in our target segment have no open opportunity?” cannot be answered.",
-      "missing": [
-       "crm_account",
-       "contact",
-       "case",
-       "activity"
-      ],
-      "partial": [],
-      "present": [
-       "product"
-      ],
-      "title": "Customer service"
-     },
-     {
-      "can_answer": [
-       "How many active customers do we have per country and sales organisation?",
-       "Which customers buy from more than one company in the group?"
-      ],
-      "cannot_answer": [
-       "What is the MRR per customer and month? (subscription or contract is missing)",
-       "How much recurring revenue did we lose to churn last quarter? (subscription or contract is missing)",
-       "What is the revenue per customer and month? (customer invoice (billing) is missing)",
-       "Which products have the highest credit-memo share? (customer invoice (billing) is missing)",
-       "How many days do customers take to pay? (payment is missing)",
-       "Which payments are not matched to an invoice? (payment is missing)"
-      ],
-      "checked": [],
-      "line": "Subscription: 1 of 4 products present; subscription or contract, customer invoice and payment missing, so a question like “What is the MRR per customer and month?” cannot be answered.",
-      "missing": [
-       "subscription",
-       "invoice",
-       "payment"
-      ],
-      "partial": [],
-      "present": [
-       "customer"
-      ],
-      "title": "Subscription"
-     },
-     {
-      "can_answer": [
-       "Which products sell the most per month?",
-       "Which products have no sales in the last year?"
-      ],
-      "cannot_answer": [
-       "Which companies and plants belong to the group? (organisation and company is missing)",
-       "Which business unit owns this record? (organisation and company is missing)",
-       "How much stock do we hold per product and plant at month end? (inventory movement and stock is missing)",
-       "Which products have not moved for six months? (inventory movement and stock is missing)",
-       "Do suppliers deliver on the date they confirmed? (goods receipt is missing)",
-       "What has been received but not invoiced yet? (goods receipt is missing)"
-      ],
-      "checked": [],
-      "line": "Inventory: 1 of 5 products present; organisation and company, inventory movement and stock, goods receipt and delivery missing, so a question like “Which companies and plants belong to the group?” cannot be answered.",
-      "missing": [
-       "organisation",
-       "inventory_movement",
-       "goods_receipt",
-       "delivery"
-      ],
-      "partial": [],
-      "present": [
-       "product"
-      ],
-      "title": "Inventory"
-     }
-    ],
-    "products": {
-     "customer": {
-      "checked": false,
-      "missing_roles": [],
-      "state": "present",
-      "tables": {
-       "master": [
-        "customers"
-       ]
-      }
-     },
-     "product": {
-      "checked": false,
-      "missing_roles": [],
-      "state": "present",
-      "tables": {
-       "master": [
-        "products"
-       ]
-      }
-     },
-     "sales_order": {
-      "checked": false,
-      "missing_roles": [],
-      "state": "present",
-      "tables": {
-       "header": [
-        "orders"
-       ],
-       "line": [
-        "order_items"
-       ]
-      }
-     }
+    "more": "detail=\"full\" (or validate_plan) has each process's questions and each table's role, confidence and evidence",
+    "processes": {
+     "Customer service": "1 of 5 present; missing: crm_account, contact, case, activity",
+     "Inventory": "1 of 5 present; missing: organisation, inventory_movement, goods_receipt, delivery",
+     "Lead to cash": "1 of 7 present; missing: crm_account, contact, lead, opportunity, quote, invoice",
+     "Order to cash": "3 of 7 present; missing: delivery, invoice, open_item, payment",
+     "Procure to pay": "1 of 7 present; missing: supplier, purchase_order, goods_receipt, supplier_invoice, open_item, payment",
+     "Subscription": "1 of 4 present; missing: subscription, invoice, payment"
     },
-    "rule_version": "DP2-1 (21 November 2026)",
-    "tables": [
-     {
-      "confidence": "medium",
-      "evidence": [
-       "the table name reads as customers: customer",
-       "customer_id reads as the business key (customer_number)",
-       "3 relationship(s) of the plan point at it"
-      ],
-      "product": "customer",
-      "role": "master",
-      "table": "customers"
-     },
-     {
-      "confidence": "medium",
-      "evidence": [
-       "the table name reads as order + items: sales order (header and line)",
-       "order_id+line_no reads as the business key (order_number, line_number)",
-       "its lines point at orders through order_id (plan relationship (R1))"
-      ],
-      "product": "sales_order",
-      "role": "line",
-      "table": "order_items"
-     },
-     {
-      "confidence": "medium",
-      "evidence": [
-       "the table name reads as orders: sales order (header and line)",
-       "order_id reads as the business key (order_number)",
-       "order_items holds its lines by order_id"
-      ],
-      "product": "sales_order",
-      "role": "header",
-      "table": "orders"
-     },
-     {
-      "confidence": "medium",
-      "evidence": [
-       "the table name reads as products: product or material",
-       "product_id reads as the business key (product_number)",
-       "1 relationship(s) of the plan point at it"
-      ],
-      "product": "product",
-      "role": "master",
-      "table": "products"
-     }
-    ]
+    "tables": {
+     "customers": "customer",
+     "order_items": "sales_order",
+     "orders": "sales_order",
+     "products": "product"
+    }
    },
    "detail": "summary",
    "evidence": {
@@ -6813,28 +6571,14 @@
  {
   "answer": {
    "coverage": {
-    "counted_means": "counted over the whole table in this call; a key or link by name only is a candidate until counted",
-    "headline": "7 tables: 6 with a counted key, 0 with a key by name only, 1 without a key; 7 links proposed, 1 counted, 1 hold; 0 columns that look like references are unlinked.",
-    "keys": {
-     "states": {
-      "counted unique": 6
-     },
-     "with_key": 6,
-     "without_key": 1
-    },
+    "headline": "customers: key counted unique; categories: key counted unique; 4 link(s) on these paths: 4 by name only.",
     "links": {
-     "counted": 1,
-     "counted_in_a_sample": 0,
-     "hold": 1,
-     "proposed": 7,
-     "states": {
-      "by name only": 6,
-      "counted and holds": 1
-     }
+     "rel:order_items.order_id>orders": "by name only",
+     "rel:order_items.product_id>products": "by name only",
+     "rel:orders.customer_id>customers": "by name only",
+     "rel:products.category_id>categories": "by name only"
     },
-    "next": "validate_plan counts the keys and links (by importance, within the call's time budget)",
-    "tables": 7,
-    "unlinked_reference_columns": 0
+    "next": "validate_plan counts the keys and links against the rows"
    },
    "end": "categories",
    "paths": [
@@ -6898,62 +6642,7 @@
     }
    ],
    "safest": {
-    "cost": 5.0,
-    "hops": 4,
-    "sql": "SELECT TOP (100) t0.[customer_id] AS [customers_customer_id], t4.[id], t4.[name]\nFROM [shop].[customers] AS t0\nJOIN [shop].[orders] AS t1 ON t0.[customer_id] = t1.[customer_id]\nJOIN [shop].[order_items] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[products] AS t3 ON t2.[product_id] = t3.[product_id]\nJOIN [shop].[categories] AS t4 ON t3.[category_id] = t4.[id]",
-    "steps": [
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "one-to-many",
-      "from": "customers",
-      "on": [
-       "customer_id = customer_id"
-      ],
-      "rule": "R1",
-      "to": "orders"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "one-to-many",
-      "from": "orders",
-      "on": [
-       "order_id = order_id"
-      ],
-      "rule": "R1",
-      "to": "order_items"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "many-to-one",
-      "from": "order_items",
-      "on": [
-       "product_id = product_id"
-      ],
-      "rule": "R1",
-      "to": "products"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "many-to-one",
-      "from": "products",
-      "on": [
-       "category_id = id"
-      ],
-      "rule": "R1",
-      "to": "categories"
-     }
-    ],
-    "tables": [
-     "customers",
-     "orders",
-     "order_items",
-     "products",
-     "categories"
-    ],
+    "same_as": "paths[0]",
     "why": "the shortest path is also the safest"
    },
    "start": "customers"
@@ -6984,28 +6673,11 @@
  {
   "answer": {
    "coverage": {
-    "counted_means": "counted over the whole table in this call; a key or link by name only is a candidate until counted",
-    "headline": "7 tables: 6 with a counted key, 0 with a key by name only, 1 without a key; 7 links proposed, 1 counted, 1 hold; 0 columns that look like references are unlinked.",
-    "keys": {
-     "states": {
-      "counted unique": 6
-     },
-     "with_key": 6,
-     "without_key": 1
-    },
+    "headline": "audit_log: no key; customers: key counted unique; 1 link(s) on these paths: 1 by name only.",
     "links": {
-     "counted": 1,
-     "counted_in_a_sample": 0,
-     "hold": 1,
-     "proposed": 7,
-     "states": {
-      "by name only": 6,
-      "counted and holds": 1
-     }
+     "rel:audit_log.customer_id>customers": "by name only"
     },
-    "next": "validate_plan counts the keys and links (by importance, within the call's time budget)",
-    "tables": 7,
-    "unlinked_reference_columns": 0
+    "next": "validate_plan counts the keys and links against the rows"
    },
    "end": "customers",
    "paths": [
@@ -7033,26 +6705,7 @@
     }
    ],
    "safest": {
-    "cost": 1.25,
-    "hops": 1,
-    "sql": "SELECT TOP (100) t0.[event] AS [audit_log_event], t1.[customer_id], t1.[name], t1.[country]\nFROM [shop].[audit_log] AS t0\nJOIN [shop].[customers] AS t1 ON t0.[customer_id] = t1.[customer_id]",
-    "steps": [
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "many-to-one",
-      "from": "audit_log",
-      "on": [
-       "customer_id = customer_id"
-      ],
-      "rule": "R1",
-      "to": "customers"
-     }
-    ],
-    "tables": [
-     "audit_log",
-     "customers"
-    ],
+    "same_as": "paths[0]",
     "why": "the shortest path is also the safest"
    },
    "start": "audit_log"

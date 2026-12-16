@@ -1680,7 +1680,7 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
             body["csn"] = csn_digest
         if landed:
             body["landing"] = landed
-        _with_products(body, products)
+        _with_products(body, _products_short(products))                  # JPATH1: names and counts; detail="full" has the rest
         if cross:
             body["cross_schema"] = cross
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
@@ -1726,6 +1726,30 @@ def _data_products(p, validation: dict | None = None, execute=None) -> dict | No
         return _dpm.brief(_dpm.suggest(p, validation, execute), max_tables=25)
     except Exception:                                                    # noqa: BLE001 - never breaks the plan or check
         return None
+
+
+def _products_short(products: dict | None) -> dict | None:
+    """JPATH1: data_products for plan_backend's summary: the line, each process by name with its counts, and each table's
+    product. The processes' questions and each table's role, confidence and evidence stay in detail="full" and in
+    validate_plan's answer (measured in examples/graph_map_measure: most of the summary on a small schema)."""
+    if not products:
+        return products
+    out = {"line": products.get("line", "")}
+    procs = products.get("processes") or []
+    if procs:
+        out["processes"] = {p["title"]: (f"{len(p.get('present') or [])} of "
+                                         f"{len(p.get('present') or []) + len(p.get('partial') or []) + len(p.get('missing') or [])} present"
+                                         + (f", {len(p['partial'])} partial" if p.get("partial") else "")
+                                         + (f"; missing: {', '.join(p['missing'])}" if p.get("missing") else ""))
+                            for p in procs}
+    tables = products.get("tables") or []
+    if tables:
+        out["tables"] = {t["table"]: t["product"] for t in tables}
+    if products.get("tables_not_shown"):
+        out["tables_not_shown"] = products["tables_not_shown"]
+    out["more"] = ("detail=\"full\" (or validate_plan) has each process's questions and each table's role, confidence "
+                   "and evidence")
+    return out
 
 
 def _with_products(body: dict, products: dict | None) -> None:
@@ -3015,14 +3039,13 @@ def compare_semantic_model(workspace: _p.Workspace, source: _p.Source, model: _p
 @mcp.tool(title="Shortest join path between two tables", annotations=RO)
 @safe
 def join_path(workspace: _p.Workspace, source: _p.Source, start: _p.Start, end: _p.End, schema: _p.Schema = "dbo",
-              keys: _p.Keys = None, confirmed: _p.Confirmed = None, ctx: Context = None) -> str:
+              keys: _p.Keys = None, confirmed: _p.Confirmed = None, role: _p.JoinRole = None, ctx: Context = None) -> str:
     """Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns
-    JSON with each hop and its rule, every equally short path and a T-SQL SELECT … JOIN; without a path, the missing
-    relationship as a confirmed entry. Metadata only; changes nothing. answer_query_draft drafts a query for a whole
-    question. Errors: {error, kind, hint}."""
+    each hop's rule, each equally short path (role picks one), T-SQL; with no path, the missing link as a confirmed
+    entry. Metadata only. Errors: {error, kind, hint}."""
     p, _, _ = _plan(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    return json.dumps(_paths.join_path(p, start, end), indent=2)
+    return json.dumps(_paths.join_path(p, start, end, role=role, compact=True), indent=2)   # JPATH1
 
 
 @mcp.tool(title="Analyse the schema as a graph (roles, centrality, areas, ambiguity)", annotations=RO)

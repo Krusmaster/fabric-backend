@@ -1684,8 +1684,8 @@
   ]
  },
  "join_paths": {
-  "bytes": 117241,
-  "sha256": "084d115d9bc9b60ec39f92f2cfeb9b4540b1702283a8444496483f40fd828b4e"
+  "bytes": 130219,
+  "sha256": "e51e833492e4159d147413e23b1ce49e95279e3bf04e1089522a6e976bb8190f"
  },
  "key_sql": {
   "actor": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [actor_id] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [actor_id] FROM [dbo].[actor] WHERE [actor_id] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[actor]",

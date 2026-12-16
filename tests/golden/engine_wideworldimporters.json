@@ -24,8 +24,8 @@
   "sha256": "f5e9976aac556365a80a0721df33ef48fbe17140f5c8303b4c9f16c43a16283a"
  },
  "join_paths": {
-  "bytes": 370096,
-  "sha256": "b82e044a5023950f0b0b9d26321ac55497fc95c13c458daf5cf41a48090e5fb0"
+  "bytes": 419942,
+  "sha256": "21b1b0a8bc0930f66f6c2b2d87e2bebfae731861708c065e8fef7f86b3acde4a"
  },
  "key_sql": {
   "BuyingGroups": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [BuyingGroupID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [BuyingGroupID] FROM [dbo].[BuyingGroups] WHERE [BuyingGroupID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[BuyingGroups]",

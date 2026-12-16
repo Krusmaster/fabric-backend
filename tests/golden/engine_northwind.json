@@ -1212,8 +1212,8 @@
   ]
  },
  "join_paths": {
-  "bytes": 67150,
-  "sha256": "052f8c14e6d2704a4de59d26324641e0795eedbcff086dcc4d2724a3dec4f488"
+  "bytes": 70166,
+  "sha256": "428301ef15b8f14998545703d72631d26f863df1810e526dd6eb03439296f503"
  },
  "key_sql": {
   "Categories": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [CategoryID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [CategoryID] FROM [dbo].[Categories] WHERE [CategoryID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[Categories]",

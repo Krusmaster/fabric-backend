@@ -218,6 +218,7 @@
   {
    "id": "sap-10",
    "question": "How does a billing header connect to its payer?",
+   "role": "payer",
    "start": "sap_vbrk",
    "end": "sap_kna1",
    "path": [
@@ -435,6 +436,7 @@
   {
    "id": "sap-18",
    "question": "How does a billing item connect to the payer of its billing document?",
+   "role": "payer",
    "start": "sap_vbrp",
    "end": "sap_kna1",
    "path": [
@@ -544,5 +546,6 @@
     }
    ]
   }
- ]
+ ],
+ "role": "role: added in round JPATH1, the words of the question that name the role, passed to join_path(role=...); the keys are unchanged"
 }

@@ -2145,30 +2145,14 @@
  {
   "answer": {
    "coverage": {
-    "counted_means": "counted over the whole table in this call; a key or link by name only is a candidate until counted",
-    "headline": "7 tables: 0 with a counted key, 6 with a key by name only, 1 without a key; 6 links proposed, 0 counted, 0 hold; 1 column that looks like a reference is unlinked.",
-    "keys": {
-     "states": {
-      "by name only": 6
-     },
-     "with_key": 6,
-     "without_key": 1
-    },
+    "headline": "customers: key by name only; categories: key by name only; 4 link(s) on these paths: 4 by name only.",
     "links": {
-     "counted": 0,
-     "counted_in_a_sample": 0,
-     "hold": 0,
-     "proposed": 6,
-     "states": {
-      "by name only": 6
-     }
+     "rel:order_items.order_id>orders": "by name only",
+     "rel:order_items.product_id>products": "by name only",
+     "rel:orders.customer_id>customers": "by name only",
+     "rel:products.category_id>categories": "by name only"
     },
-    "next": "validate_plan counts the keys and links (by importance, within the call's time budget)",
-    "tables": 7,
-    "unlinked_first": [
-     "orders.ship_to_id"
-    ],
-    "unlinked_reference_columns": 1
+    "next": "validate_plan counts the keys and links against the rows"
    },
    "end": "categories",
    "paths": [
@@ -2232,62 +2216,7 @@
     }
    ],
    "safest": {
-    "cost": 5.0,
-    "hops": 4,
-    "sql": "SELECT TOP (100) t0.[customer_id] AS [customers_customer_id], t4.[id], t4.[name]\nFROM [shop].[customers] AS t0\nJOIN [shop].[orders] AS t1 ON t0.[customer_id] = t1.[customer_id]\nJOIN [shop].[order_items] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[products] AS t3 ON t2.[product_id] = t3.[product_id]\nJOIN [shop].[categories] AS t4 ON t3.[category_id] = t4.[id]",
-    "steps": [
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "one-to-many",
-      "from": "customers",
-      "on": [
-       "customer_id = customer_id"
-      ],
-      "rule": "R1",
-      "to": "orders"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "one-to-many",
-      "from": "orders",
-      "on": [
-       "order_id = order_id"
-      ],
-      "rule": "R1",
-      "to": "order_items"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "many-to-one",
-      "from": "order_items",
-      "on": [
-       "product_id = product_id"
-      ],
-      "rule": "R1",
-      "to": "products"
-     },
-     {
-      "certainty": 0.8,
-      "cost": 1.25,
-      "direction": "many-to-one",
-      "from": "products",
-      "on": [
-       "category_id = id"
-      ],
-      "rule": "R1",
-      "to": "categories"
-     }
-    ],
-    "tables": [
-     "customers",
-     "orders",
-     "order_items",
-     "products",
-     "categories"
-    ],
+    "same_as": "paths[0]",
     "why": "the shortest path is also the safest"
    },
    "start": "customers"

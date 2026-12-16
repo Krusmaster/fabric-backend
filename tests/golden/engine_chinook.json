@@ -1021,8 +1021,8 @@
   ]
  },
  "join_paths": {
-  "bytes": 51883,
-  "sha256": "bb7f61fd074935c4f257cd66f18cda0f4af9498a4841490fccfccda2f8fc3fff"
+  "bytes": 52585,
+  "sha256": "76a1193322cb1585ad81bc7ee3e57c2ba62348c208a1b73207d9a99407703547"
  },
  "key_sql": {
   "Album": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [AlbumId] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [AlbumId] FROM [dbo].[Album] WHERE [AlbumId] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[Album]",

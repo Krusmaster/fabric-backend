@@ -681,6 +681,7 @@
    "paths": [
     {
      "cost": 6.25,
+     "fan_out": "goes up to customers and down again: each categories row is joined to every addresses row that shares its customers row, not to one row of its own, and totals can repeat",
      "hops": 5,
      "sql": "SELECT TOP (100) t0.[id] AS [categories_id], t5.[address_id], t5.[customer_id], t5.[city]\nFROM [shop].[categories] AS t0\nJOIN [shop].[products] AS t1 ON t0.[id] = t1.[category_id]\nJOIN [shop].[order_items] AS t2 ON t1.[product_id] = t2.[product_id]\nJOIN [shop].[orders] AS t3 ON t2.[order_id] = t3.[order_id]\nJOIN [shop].[customers] AS t4 ON t3.[customer_id] = t4.[customer_id]\nJOIN [shop].[addresses] AS t5 ON t4.[customer_id] = t5.[customer_id]",
      "steps": [
@@ -752,6 +753,7 @@
    ],
    "safest": {
     "cost": 6.25,
+    "fan_out": "goes up to customers and down again: each categories row is joined to every addresses row that shares its customers row, not to one row of its own, and totals can repeat",
     "hops": 5,
     "sql": "SELECT TOP (100) t0.[id] AS [categories_id], t5.[address_id], t5.[customer_id], t5.[city]\nFROM [shop].[categories] AS t0\nJOIN [shop].[products] AS t1 ON t0.[id] = t1.[category_id]\nJOIN [shop].[order_items] AS t2 ON t1.[product_id] = t2.[product_id]\nJOIN [shop].[orders] AS t3 ON t2.[order_id] = t3.[order_id]\nJOIN [shop].[customers] AS t4 ON t3.[customer_id] = t4.[customer_id]\nJOIN [shop].[addresses] AS t5 ON t4.[customer_id] = t5.[customer_id]",
     "steps": [
@@ -828,6 +830,7 @@
    "paths": [
     {
      "cost": 6.25,
+     "fan_out": "goes up to customers and down again: each categories row is joined to every audit_log row that shares its customers row, not to one row of its own, and totals can repeat",
      "hops": 5,
      "sql": "SELECT TOP (100) t0.[id] AS [categories_id], t5.[event], t5.[customer_id], t5.[happened_at]\nFROM [shop].[categories] AS t0\nJOIN [shop].[products] AS t1 ON t0.[id] = t1.[category_id]\nJOIN [shop].[order_items] AS t2 ON t1.[product_id] = t2.[product_id]\nJOIN [shop].[orders] AS t3 ON t2.[order_id] = t3.[order_id]\nJOIN [shop].[customers] AS t4 ON t3.[customer_id] = t4.[customer_id]\nJOIN [shop].[audit_log] AS t5 ON t4.[customer_id] = t5.[customer_id]",
      "steps": [
@@ -899,6 +902,7 @@
    ],
    "safest": {
     "cost": 6.25,
+    "fan_out": "goes up to customers and down again: each categories row is joined to every audit_log row that shares its customers row, not to one row of its own, and totals can repeat",
     "hops": 5,
     "sql": "SELECT TOP (100) t0.[id] AS [categories_id], t5.[event], t5.[customer_id], t5.[happened_at]\nFROM [shop].[categories] AS t0\nJOIN [shop].[products] AS t1 ON t0.[id] = t1.[category_id]\nJOIN [shop].[order_items] AS t2 ON t1.[product_id] = t2.[product_id]\nJOIN [shop].[orders] AS t3 ON t2.[order_id] = t3.[order_id]\nJOIN [shop].[customers] AS t4 ON t3.[customer_id] = t4.[customer_id]\nJOIN [shop].[audit_log] AS t5 ON t4.[customer_id] = t5.[customer_id]",
     "steps": [
@@ -1773,6 +1777,7 @@
    "paths": [
     {
      "cost": 5.0,
+     "fan_out": "goes up to customers and down again: each products row is joined to every addresses row that shares its customers row, not to one row of its own, and totals can repeat",
      "hops": 4,
      "sql": "SELECT TOP (100) t0.[product_id] AS [products_product_id], t4.[address_id], t4.[customer_id], t4.[city]\nFROM [shop].[products] AS t0\nJOIN [shop].[order_items] AS t1 ON t0.[product_id] = t1.[product_id]\nJOIN [shop].[orders] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[customers] AS t3 ON t2.[customer_id] = t3.[customer_id]\nJOIN [shop].[addresses] AS t4 ON t3.[customer_id] = t4.[customer_id]",
      "steps": [
@@ -1832,6 +1837,7 @@
    ],
    "safest": {
     "cost": 5.0,
+    "fan_out": "goes up to customers and down again: each products row is joined to every addresses row that shares its customers row, not to one row of its own, and totals can repeat",
     "hops": 4,
     "sql": "SELECT TOP (100) t0.[product_id] AS [products_product_id], t4.[address_id], t4.[customer_id], t4.[city]\nFROM [shop].[products] AS t0\nJOIN [shop].[order_items] AS t1 ON t0.[product_id] = t1.[product_id]\nJOIN [shop].[orders] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[customers] AS t3 ON t2.[customer_id] = t3.[customer_id]\nJOIN [shop].[addresses] AS t4 ON t3.[customer_id] = t4.[customer_id]",
     "steps": [
@@ -1896,6 +1902,7 @@
    "paths": [
     {
      "cost": 5.0,
+     "fan_out": "goes up to customers and down again: each products row is joined to every audit_log row that shares its customers row, not to one row of its own, and totals can repeat",
      "hops": 4,
      "sql": "SELECT TOP (100) t0.[product_id] AS [products_product_id], t4.[event], t4.[customer_id], t4.[happened_at]\nFROM [shop].[products] AS t0\nJOIN [shop].[order_items] AS t1 ON t0.[product_id] = t1.[product_id]\nJOIN [shop].[orders] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[customers] AS t3 ON t2.[customer_id] = t3.[customer_id]\nJOIN [shop].[audit_log] AS t4 ON t3.[customer_id] = t4.[customer_id]",
      "steps": [
@@ -1955,6 +1962,7 @@
    ],
    "safest": {
     "cost": 5.0,
+    "fan_out": "goes up to customers and down again: each products row is joined to every audit_log row that shares its customers row, not to one row of its own, and totals can repeat",
     "hops": 4,
     "sql": "SELECT TOP (100) t0.[product_id] AS [products_product_id], t4.[event], t4.[customer_id], t4.[happened_at]\nFROM [shop].[products] AS t0\nJOIN [shop].[order_items] AS t1 ON t0.[product_id] = t1.[product_id]\nJOIN [shop].[orders] AS t2 ON t1.[order_id] = t2.[order_id]\nJOIN [shop].[customers] AS t3 ON t2.[customer_id] = t3.[customer_id]\nJOIN [shop].[audit_log] AS t4 ON t3.[customer_id] = t4.[customer_id]",
     "steps": [

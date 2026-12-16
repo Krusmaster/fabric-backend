@@ -549,7 +549,7 @@
    "open_world_hint": true,
    "read_only_hint": true
   },
-  "description": "How two tables connect through the plan: the shortest chain of relationships with the rule per hop and a ready\nT-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing.",
+  "description": "How two tables connect through the plan: the shortest chain of relationships with the rule per hop and a ready\nT-SQL SELECT … JOIN …, the safest chain by certainty, or which relationship is missing. role: words of your\nquestion naming which of several equally short paths you mean (\"ship to\").",
   "input_schema": {
    "properties": {
     "confirmed": {
@@ -589,6 +589,18 @@
      ],
      "default": null,
      "title": "Keys"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Role"
     },
     "schema": {
      "default": "dbo",
