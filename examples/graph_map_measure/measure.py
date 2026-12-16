@@ -16,6 +16,9 @@ rows in an in-memory SQLite database, and the characters of every tool answer ar
 Each arm is counted two ways: per question as if the question were asked in a fresh session (the one-time read
 included), and cumulatively over the questions of one session, where a table read once is not read again. join_path's
 answer is compared with the hand-written answer key. The comparison is a rules check of join_path, not of a model.
+Round JPATH1 re-ran it after changing join_path and the plan summary. A question whose words name a role (bill-to,
+payer; its `role` field, the question's own words) is also asked once more with join_path(role=...), and that answer is
+compared with the key as well (`first_with_role`); the map arm still counts the call without role.
 
     python examples/graph_map_measure/measure.py                 # all four schemas; writes results.json and results.csv
     python examples/graph_map_measure/measure.py --schema shop   # one schema, printed, nothing written
@@ -175,8 +178,8 @@ class Tools:
         half = len(tables) // 2
         return self.plan_untruncated(tables[:half]) + self.plan_untruncated(tables[half:])
 
-    def join_path(self, start: str, end: str) -> str:
-        return server.join_path(WORKSPACE, SOURCE, start, end, schema=self.schema)
+    def join_path(self, start: str, end: str, role: str | None = None) -> str:
+        return server.join_path(WORKSPACE, SOURCE, start, end, schema=self.schema, role=role)
 
     def columns(self, tables: list[str]) -> list[str]:
         """Every column of `tables` with list_tables(detail="full"), in as many calls as it takes for no answer to be cut
@@ -209,6 +212,14 @@ def path_tables(q: dict) -> list[str]:
     for h in q["path"]:
         out.append(h["to"])
     return list(dict.fromkeys(out))
+
+
+def safest_of(jp: dict) -> dict | None:
+    """join_path's safest path; since JPATH1 it can refer to the first path ({"same_as": "paths[0]"})."""
+    s = jp.get("safest")
+    if s and s.get("same_as") == "paths[0]":
+        return jp["paths"][0] if jp.get("paths") else None
+    return s or None
 
 
 def describe(p: dict) -> str:
@@ -294,7 +305,14 @@ def _measure(name: str, qdoc: dict, tools: Tools) -> dict:
             jp_parts[k] = jp_parts.get(k, 0) + v
         key = key_path(q)
         listed = [answered_path(p) for p in jp.get("paths", [])]
-        safest = answered_path(jp["safest"]) if jp.get("safest") else None
+        best = safest_of(jp)
+        safest = answered_path(best) if best else None
+        with_role = None
+        if q.get("role"):                                              # JPATH1: the question's own words for the role
+            jr = json.loads(tools.join_path(q["start"], q["end"], role=q["role"]))
+            with_role = {"role": q["role"], "chars": len(json.dumps(jr, indent=2)),
+                         "first": describe(jr["paths"][0]) if jr.get("paths") else "",
+                         "match": bool(jr.get("paths")) and answered_path(jr["paths"][0]) == key}
         rows.append({
             "id": q["id"], "start": q["start"], "end": q["end"], "key_hops": len(key), "path_tables": pts,
             "fresh_session": {"direct_path": fresh_direct.size(), "direct_all": direct_all.size(),
@@ -302,8 +320,10 @@ def _measure(name: str, qdoc: dict, tools: Tools) -> dict:
             "join_path_answer": Count.of(jp_text).size(),
             "cumulative": {"direct_path": cum_direct.size(), "direct_all": direct_all.size(), "map": cum_map.size()},
             "join_path": {"paths": len(listed), "hops": len(listed[0]) if listed else None,
-                          "first": describe(jp["paths"][0]) if listed else "", "safest": describe(jp.get("safest") or {}),
-                          "note": jp.get("note", "")},
+                          "first": describe(jp["paths"][0]) if listed else "", "safest": describe(best or {}),
+                          "note": jp.get("note", ""), "choose": bool(jp.get("choose")), "held_back": bool(jp.get("held_back")),
+                          "conditional_first": bool(listed) and bool(jp["paths"][0].get("conditional"))},
+            "with_role": with_role,
             "match": {"first": bool(listed) and listed[0] == key, "listed": key in listed, "safest": safest == key},
         })
     n = len(rows)
@@ -327,6 +347,9 @@ def _measure(name: str, qdoc: dict, tools: Tools) -> dict:
         "join_path_vs_answer_key": {"first_path": sum(r["match"]["first"] for r in rows),
                                     "among_listed_paths": sum(r["match"]["listed"] for r in rows),
                                     "safest_path": sum(r["match"]["safest"] for r in rows), "of": n,
+                                    "first_path_with_role": sum((r["with_role"]["match"] if r["with_role"] else r["match"]["first"]) for r in rows),
+                                    "asked_with_role": [r["id"] for r in rows if r["with_role"]],
+                                    "says_choose": [r["id"] for r in rows if r["join_path"]["choose"]],
                                     "first_path_differs": [r["id"] for r in rows if not r["match"]["first"]]},
         "join_path_parts_chars_all_questions": dict(sorted(jp_parts.items(), key=lambda kv: -kv[1])),
         "per_question": rows,
@@ -336,7 +359,7 @@ def _measure(name: str, qdoc: dict, tools: Tools) -> dict:
 # ------------------------------------------------------------------ output ---------------------------------------------
 
 def run(names=SCHEMAS) -> dict:
-    return {"round": "GRAPH1-M0", "phase": 0, "model": None, "tokenizer": TOKENIZER,
+    return {"round": "GRAPH1-M0, re-run in JPATH1", "phase": 0, "model": None, "tokenizer": TOKENIZER,
             "sample_rows_n": SAMPLE_N, "schemas": [measure(n) for n in names]}
 
 
@@ -347,14 +370,15 @@ def write(result: dict, folder: Path = HERE) -> None:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["schema", "tables", "question", "start", "end", "key_hops"]
                    + [f"fresh_{a}_chars" for a in arms] + [f"cum_{a}_chars" for a in arms] + [f"cum_{a}_pieces" for a in arms]
-                   + ["join_path_chars", "join_path_paths", "match_first", "match_listed", "match_safest"])
+                   + ["join_path_chars", "join_path_paths", "match_first", "match_listed", "match_safest", "match_first_with_role"])
         for sch in result["schemas"]:
             for r in sch["per_question"]:
                 w.writerow([sch["schema"], sch["tables"], r["id"], r["start"], r["end"], r["key_hops"]]
                            + [r["fresh_session"][a]["chars"] for a in arms] + [r["cumulative"][a]["chars"] for a in arms]
                            + [r["cumulative"][a]["tokens_pieces"] for a in arms]
                            + [r["join_path_answer"]["chars"], r["join_path"]["paths"], int(r["match"]["first"]),
-                              int(r["match"]["listed"]), int(r["match"]["safest"])])
+                              int(r["match"]["listed"]), int(r["match"]["safest"]),
+                              "" if r["with_role"] is None else int(r["with_role"]["match"])])
 
 
 def summary_lines(result: dict) -> list[str]:

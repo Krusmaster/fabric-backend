@@ -965,8 +965,8 @@
   "sha256": "004e646c4f22ed36fd97ebe75852bd114f7bfd8282e4030c9177cecb5afbea35"
  },
  "join_paths": {
-  "bytes": 165914,
-  "sha256": "aa9803d94b28dd4bb9801f7aa8a6cf6b6a8b4393e43690cd4c28026db06f3b79"
+  "bytes": 193777,
+  "sha256": "08e2b837a812116b72a51e54a9718324715a8a72d6d79e8fd6fc13dad342d908"
  },
  "key_sql": {
   "City": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [City Key] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [City Key] FROM [dbo].[City] WHERE [City Key] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[City]",

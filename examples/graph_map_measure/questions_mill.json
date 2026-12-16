@@ -44,6 +44,7 @@
   {
    "id": "mill-03",
    "question": "How does a sales order connect to its bill-to customer?",
+   "role": "bill-to",
    "start": "sales_orders",
    "end": "customers",
    "path": [
@@ -63,6 +64,7 @@
   {
    "id": "mill-04",
    "question": "How does a sales order connect to its ship-to customer?",
+   "role": "ship-to",
    "start": "sales_orders",
    "end": "customers",
    "path": [
@@ -231,6 +233,7 @@
   {
    "id": "mill-13",
    "question": "How does a bill of materials line connect to its component item?",
+   "role": "component",
    "start": "bill_of_materials",
    "end": "items",
    "path": [
@@ -304,6 +307,7 @@
   {
    "id": "mill-17",
    "question": "How does a delivery connect to the customer it is shipped to?",
+   "role": "shipped to",
    "start": "deliveries",
    "end": "customers",
    "path": [
@@ -370,6 +374,7 @@
   {
    "id": "mill-19",
    "question": "How does a purchase order line connect to the supplier it was ordered from?",
+   "role": "ordered from",
    "start": "purchase_order_lines",
    "end": "suppliers",
    "path": [
@@ -396,5 +401,6 @@
    ],
    "note": "the item's own supplier (items.supplier_id) is a different road of the same length; the order's supplier is asked for"
   }
- ]
+ ],
+ "role": "role: added in round JPATH1, the words of the question that name the role, passed to join_path(role=...); the keys are unchanged"
 }

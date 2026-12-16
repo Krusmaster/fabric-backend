@@ -1,5 +1,5 @@
 {
- "round": "GRAPH1-M0",
+ "round": "GRAPH1-M0, re-run in JPATH1",
  "phase": 0,
  "model": null,
  "tokenizer": "two local approximations, not a model's tokenizer: chars/4 rounded up (as examples/agent_benchmark uses), and pieces, the count of the regular expression \\w+|[^\\w\\s] (a word or one punctuation mark)",
@@ -18,13 +18,13 @@
     },
     "list_tables_auto_gives_columns": true,
     "plan_summary": {
-     "chars": 14001,
-     "tokens_chars_div_4": 3501,
-     "tokens_pieces": 3105
+     "chars": 3986,
+     "tokens_chars_div_4": 997,
+     "tokens_pieces": 1026
     },
     "plan_summary_truncated": false,
     "plan_summary_parts_chars": {
-     "data_products": 10658,
+     "data_products": 1127,
      "coverage": 735,
      "evidence": 496,
      "relationships": 441,
@@ -39,9 +39,9 @@
      "synonyms": 2
     },
     "plan_summary_untruncated": {
-     "chars": 14001,
-     "tokens_chars_div_4": 3501,
-     "tokens_pieces": 3105,
+     "chars": 3986,
+     "tokens_chars_div_4": 997,
+     "tokens_pieces": 1026,
      "calls": 1
     },
     "direct_all": {
@@ -63,33 +63,57 @@
      "tokens_pieces": 2528
     },
     "map": {
-     "chars": 45595,
-     "tokens_chars_div_4": 11399,
-     "tokens_pieces": 11975
+     "chars": 20821,
+     "tokens_chars_div_4": 5206,
+     "tokens_pieces": 5764
     },
     "map_with_untruncated_plan": {
-     "chars": 45595,
-     "tokens_chars_div_4": 11399,
-     "tokens_pieces": 11975
+     "chars": 20821,
+     "tokens_chars_div_4": 5206,
+     "tokens_pieces": 5764
     }
    },
    "map_not_larger": {
     "one_session_vs_direct_path": [],
-    "one_session_vs_direct_all": [],
-    "fresh_session_vs_direct_path": [],
-    "fresh_session_vs_direct_all": []
+    "one_session_vs_direct_all": [
+     "shop-01",
+     "shop-02",
+     "shop-03",
+     "shop-04"
+    ],
+    "fresh_session_vs_direct_path": [
+     "shop-10",
+     "shop-12"
+    ],
+    "fresh_session_vs_direct_all": [
+     "shop-01",
+     "shop-02",
+     "shop-03",
+     "shop-04",
+     "shop-05",
+     "shop-06",
+     "shop-07",
+     "shop-08",
+     "shop-09",
+     "shop-10",
+     "shop-11",
+     "shop-12"
+    ]
    },
    "join_path_vs_answer_key": {
     "first_path": 12,
     "among_listed_paths": 12,
     "safest_path": 12,
     "of": 12,
+    "first_path_with_role": 12,
+    "asked_with_role": [],
+    "says_choose": [],
     "first_path_differs": []
    },
    "join_path_parts_chars_all_questions": {
-    "paths": 9912,
-    "safest": 9708,
-    "coverage": 8820,
+    "paths": 10096,
+    "coverage": 3733,
+    "safest": 912,
     "start": 134,
     "end": 128
    },
@@ -115,15 +139,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16097,
-       "tokens_chars_div_4": 4025,
-       "tokens_pieces": 3698
+       "chars": 5045,
+       "tokens_chars_div_4": 1262,
+       "tokens_pieces": 1332
       }
      },
      "join_path_answer": {
-      "chars": 2096,
-      "tokens_chars_div_4": 524,
-      "tokens_pieces": 593
+      "chars": 1059,
+      "tokens_chars_div_4": 265,
+      "tokens_pieces": 306
      },
      "cumulative": {
       "direct_path": {
@@ -137,9 +161,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16097,
-       "tokens_chars_div_4": 4025,
-       "tokens_pieces": 3698
+       "chars": 5045,
+       "tokens_chars_div_4": 1262,
+       "tokens_pieces": 1332
       }
      },
      "join_path": {
@@ -147,8 +171,12 @@
       "hops": 1,
       "first": "orders(customer_id = customer_id)customers",
       "safest": "orders(customer_id = customer_id)customers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -176,15 +204,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16223,
-       "tokens_chars_div_4": 4056,
-       "tokens_pieces": 3730
+       "chars": 5110,
+       "tokens_chars_div_4": 1278,
+       "tokens_pieces": 1348
       }
      },
      "join_path_answer": {
-      "chars": 2222,
-      "tokens_chars_div_4": 556,
-      "tokens_pieces": 625
+      "chars": 1124,
+      "tokens_chars_div_4": 281,
+      "tokens_pieces": 322
      },
      "cumulative": {
       "direct_path": {
@@ -198,9 +226,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 18319,
-       "tokens_chars_div_4": 4580,
-       "tokens_pieces": 4323
+       "chars": 6169,
+       "tokens_chars_div_4": 1543,
+       "tokens_pieces": 1654
       }
      },
      "join_path": {
@@ -208,8 +236,12 @@
       "hops": 1,
       "first": "order_items(order_id = order_id)orders",
       "safest": "order_items(order_id = order_id)orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -237,15 +269,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16245,
-       "tokens_chars_div_4": 4062,
-       "tokens_pieces": 3730
+       "chars": 5128,
+       "tokens_chars_div_4": 1282,
+       "tokens_pieces": 1348
       }
      },
      "join_path_answer": {
-      "chars": 2244,
-      "tokens_chars_div_4": 561,
-      "tokens_pieces": 625
+      "chars": 1142,
+      "tokens_chars_div_4": 286,
+      "tokens_pieces": 322
      },
      "cumulative": {
       "direct_path": {
@@ -259,9 +291,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 20563,
-       "tokens_chars_div_4": 5141,
-       "tokens_pieces": 4948
+       "chars": 7311,
+       "tokens_chars_div_4": 1828,
+       "tokens_pieces": 1976
       }
      },
      "join_path": {
@@ -269,8 +301,12 @@
       "hops": 1,
       "first": "order_items(product_id = product_id)products",
       "safest": "order_items(product_id = product_id)products",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -298,15 +334,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16048,
-       "tokens_chars_div_4": 4012,
-       "tokens_pieces": 3686
+       "chars": 5028,
+       "tokens_chars_div_4": 1257,
+       "tokens_pieces": 1326
       }
      },
      "join_path_answer": {
-      "chars": 2047,
-      "tokens_chars_div_4": 512,
-      "tokens_pieces": 581
+      "chars": 1042,
+      "tokens_chars_div_4": 261,
+      "tokens_pieces": 300
      },
      "cumulative": {
       "direct_path": {
@@ -320,9 +356,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 22610,
-       "tokens_chars_div_4": 5653,
-       "tokens_pieces": 5529
+       "chars": 8353,
+       "tokens_chars_div_4": 2089,
+       "tokens_pieces": 2276
       }
      },
      "join_path": {
@@ -330,8 +366,12 @@
       "hops": 1,
       "first": "products(category_id = id)categories",
       "safest": "products(category_id = id)categories",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -359,15 +399,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16132,
-       "tokens_chars_div_4": 4033,
-       "tokens_pieces": 3698
+       "chars": 5070,
+       "tokens_chars_div_4": 1268,
+       "tokens_pieces": 1332
       }
      },
      "join_path_answer": {
-      "chars": 2131,
-      "tokens_chars_div_4": 533,
-      "tokens_pieces": 593
+      "chars": 1084,
+      "tokens_chars_div_4": 271,
+      "tokens_pieces": 306
      },
      "cumulative": {
       "direct_path": {
@@ -381,9 +421,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 24741,
-       "tokens_chars_div_4": 6186,
-       "tokens_pieces": 6122
+       "chars": 9437,
+       "tokens_chars_div_4": 2360,
+       "tokens_pieces": 2582
       }
      },
      "join_path": {
@@ -391,8 +431,12 @@
       "hops": 1,
       "first": "addresses(customer_id = customer_id)customers",
       "safest": "addresses(customer_id = customer_id)customers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -420,15 +464,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16091,
-       "tokens_chars_div_4": 4023,
-       "tokens_pieces": 3698
+       "chars": 5051,
+       "tokens_chars_div_4": 1263,
+       "tokens_pieces": 1332
       }
      },
      "join_path_answer": {
-      "chars": 2090,
-      "tokens_chars_div_4": 523,
-      "tokens_pieces": 593
+      "chars": 1065,
+      "tokens_chars_div_4": 267,
+      "tokens_pieces": 306
      },
      "cumulative": {
       "direct_path": {
@@ -442,9 +486,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 26831,
-       "tokens_chars_div_4": 6708,
-       "tokens_pieces": 6715
+       "chars": 10502,
+       "tokens_chars_div_4": 2626,
+       "tokens_pieces": 2888
       }
      },
      "join_path": {
@@ -452,8 +496,12 @@
       "hops": 1,
       "first": "orders(ship_to_id = address_id)addresses",
       "safest": "orders(ship_to_id = address_id)addresses",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -482,15 +530,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16815,
-       "tokens_chars_div_4": 4204,
-       "tokens_pieces": 3892
+       "chars": 5489,
+       "tokens_chars_div_4": 1373,
+       "tokens_pieces": 1445
       }
      },
      "join_path_answer": {
-      "chars": 2814,
-      "tokens_chars_div_4": 704,
-      "tokens_pieces": 787
+      "chars": 1503,
+      "tokens_chars_div_4": 376,
+      "tokens_pieces": 419
      },
      "cumulative": {
       "direct_path": {
@@ -504,9 +552,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 29645,
-       "tokens_chars_div_4": 7412,
-       "tokens_pieces": 7502
+       "chars": 12005,
+       "tokens_chars_div_4": 3002,
+       "tokens_pieces": 3307
       }
      },
      "join_path": {
@@ -514,8 +562,12 @@
       "hops": 2,
       "first": "order_items(product_id = product_id)products -> products(category_id = id)categories",
       "safest": "order_items(product_id = product_id)products -> products(category_id = id)categories",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -544,15 +596,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16858,
-       "tokens_chars_div_4": 4215,
-       "tokens_pieces": 3904
+       "chars": 5502,
+       "tokens_chars_div_4": 1376,
+       "tokens_pieces": 1451
       }
      },
      "join_path_answer": {
-      "chars": 2857,
-      "tokens_chars_div_4": 715,
-      "tokens_pieces": 799
+      "chars": 1516,
+      "tokens_chars_div_4": 379,
+      "tokens_pieces": 425
      },
      "cumulative": {
       "direct_path": {
@@ -566,9 +618,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 32502,
-       "tokens_chars_div_4": 8126,
-       "tokens_pieces": 8301
+       "chars": 13521,
+       "tokens_chars_div_4": 3381,
+       "tokens_pieces": 3732
       }
      },
      "join_path": {
@@ -576,8 +628,12 @@
       "hops": 2,
       "first": "order_items(order_id = order_id)orders -> orders(customer_id = customer_id)customers",
       "safest": "order_items(order_id = order_id)orders -> orders(customer_id = customer_id)customers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -605,15 +661,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16112,
-       "tokens_chars_div_4": 4028,
-       "tokens_pieces": 3698
+       "chars": 5048,
+       "tokens_chars_div_4": 1262,
+       "tokens_pieces": 1331
       }
      },
      "join_path_answer": {
-      "chars": 2111,
-      "tokens_chars_div_4": 528,
-      "tokens_pieces": 593
+      "chars": 1062,
+      "tokens_chars_div_4": 266,
+      "tokens_pieces": 305
      },
      "cumulative": {
       "direct_path": {
@@ -627,9 +683,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 34613,
-       "tokens_chars_div_4": 8654,
-       "tokens_pieces": 8894
+       "chars": 14583,
+       "tokens_chars_div_4": 3646,
+       "tokens_pieces": 4037
       }
      },
      "join_path": {
@@ -637,8 +693,12 @@
       "hops": 1,
       "first": "audit_log(customer_id = customer_id)customers",
       "safest": "audit_log(customer_id = customer_id)customers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -669,15 +729,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 18075,
-       "tokens_chars_div_4": 4519,
-       "tokens_pieces": 4244
+       "chars": 6255,
+       "tokens_chars_div_4": 1564,
+       "tokens_pieces": 1653
       }
      },
      "join_path_answer": {
-      "chars": 4074,
-      "tokens_chars_div_4": 1019,
-      "tokens_pieces": 1139
+      "chars": 2269,
+      "tokens_chars_div_4": 568,
+      "tokens_pieces": 627
      },
      "cumulative": {
       "direct_path": {
@@ -691,9 +751,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 38687,
-       "tokens_chars_div_4": 9672,
-       "tokens_pieces": 10033
+       "chars": 16852,
+       "tokens_chars_div_4": 4213,
+       "tokens_pieces": 4664
       }
      },
      "join_path": {
@@ -701,8 +761,12 @@
       "hops": 4,
       "first": "customers(customer_id = customer_id)orders -> orders(order_id = order_id)order_items -> order_items(product_id = product_id)products -> products(category_id = id)categories",
       "safest": "customers(customer_id = customer_id)orders -> orders(order_id = order_id)order_items -> order_items(product_id = product_id)products -> products(category_id = id)categories",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -731,15 +795,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 16825,
-       "tokens_chars_div_4": 4207,
-       "tokens_pieces": 3896
+       "chars": 5656,
+       "tokens_chars_div_4": 1414,
+       "tokens_pieces": 1488
       }
      },
      "join_path_answer": {
-      "chars": 2824,
-      "tokens_chars_div_4": 706,
-      "tokens_pieces": 791
+      "chars": 1670,
+      "tokens_chars_div_4": 418,
+      "tokens_pieces": 462
      },
      "cumulative": {
       "direct_path": {
@@ -753,9 +817,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 41511,
-       "tokens_chars_div_4": 10378,
-       "tokens_pieces": 10824
+       "chars": 18522,
+       "tokens_chars_div_4": 4631,
+       "tokens_pieces": 5126
       }
      },
      "join_path": {
@@ -763,8 +827,12 @@
       "hops": 2,
       "first": "audit_log(customer_id = customer_id)customers -> customers(customer_id = customer_id)orders",
       "safest": "audit_log(customer_id = customer_id)customers -> customers(customer_id = customer_id)orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -795,15 +863,15 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 18085,
-       "tokens_chars_div_4": 4522,
-       "tokens_pieces": 4256
+       "chars": 6285,
+       "tokens_chars_div_4": 1572,
+       "tokens_pieces": 1664
       }
      },
      "join_path_answer": {
-      "chars": 4084,
-      "tokens_chars_div_4": 1021,
-      "tokens_pieces": 1151
+      "chars": 2299,
+      "tokens_chars_div_4": 575,
+      "tokens_pieces": 638
      },
      "cumulative": {
       "direct_path": {
@@ -817,9 +885,9 @@
        "tokens_pieces": 2528
       },
       "map": {
-       "chars": 45595,
-       "tokens_chars_div_4": 11399,
-       "tokens_pieces": 11975
+       "chars": 20821,
+       "tokens_chars_div_4": 5206,
+       "tokens_pieces": 5764
       }
      },
      "join_path": {
@@ -827,8 +895,12 @@
       "hops": 4,
       "first": "categories(id = category_id)products -> products(product_id = product_id)order_items -> order_items(order_id = order_id)orders -> orders(ship_to_id = address_id)addresses",
       "safest": "categories(id = category_id)products -> products(product_id = product_id)order_items -> order_items(order_id = order_id)orders -> orders(ship_to_id = address_id)addresses",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -850,14 +922,14 @@
     },
     "list_tables_auto_gives_columns": true,
     "plan_summary": {
-     "chars": 22086,
-     "tokens_chars_div_4": 5522,
-     "tokens_pieces": 4671
+     "chars": 7272,
+     "tokens_chars_div_4": 1818,
+     "tokens_pieces": 1624
     },
     "plan_summary_truncated": false,
     "plan_summary_parts_chars": {
-     "data_products": 15471,
      "evidence": 1801,
+     "data_products": 1457,
      "relationships": 1346,
      "coverage": 890,
      "keys": 770,
@@ -871,9 +943,9 @@
      "synonyms": 2
     },
     "plan_summary_untruncated": {
-     "chars": 22086,
-     "tokens_chars_div_4": 5522,
-     "tokens_pieces": 4671,
+     "chars": 7272,
+     "tokens_chars_div_4": 1818,
+     "tokens_pieces": 1624,
      "calls": 1
     },
     "direct_all": {
@@ -895,26 +967,62 @@
      "tokens_pieces": 9297
     },
     "map": {
-     "chars": 79765,
-     "tokens_chars_div_4": 19942,
-     "tokens_pieces": 19608
+     "chars": 42215,
+     "tokens_chars_div_4": 10554,
+     "tokens_pieces": 10562
     },
     "map_with_untruncated_plan": {
-     "chars": 79765,
-     "tokens_chars_div_4": 19942,
-     "tokens_pieces": 19608
+     "chars": 42215,
+     "tokens_chars_div_4": 10554,
+     "tokens_pieces": 10562
     }
    },
    "map_not_larger": {
-    "one_session_vs_direct_path": [],
+    "one_session_vs_direct_path": [
+     "mill-02",
+     "mill-03",
+     "mill-06",
+     "mill-07",
+     "mill-08",
+     "mill-09",
+     "mill-10",
+     "mill-11",
+     "mill-12",
+     "mill-13",
+     "mill-14",
+     "mill-15",
+     "mill-16",
+     "mill-17"
+    ],
     "one_session_vs_direct_all": [
      "mill-01",
      "mill-02",
      "mill-03",
      "mill-04",
-     "mill-05"
+     "mill-05",
+     "mill-06",
+     "mill-07",
+     "mill-08",
+     "mill-09",
+     "mill-10",
+     "mill-11",
+     "mill-12",
+     "mill-13",
+     "mill-14",
+     "mill-15",
+     "mill-16",
+     "mill-17"
     ],
-    "fresh_session_vs_direct_path": [],
+    "fresh_session_vs_direct_path": [
+     "mill-02",
+     "mill-09",
+     "mill-10",
+     "mill-11",
+     "mill-12",
+     "mill-15",
+     "mill-17",
+     "mill-18"
+    ],
     "fresh_session_vs_direct_all": [
      "mill-01",
      "mill-02",
@@ -942,6 +1050,22 @@
     "among_listed_paths": 19,
     "safest_path": 16,
     "of": 19,
+    "first_path_with_role": 19,
+    "asked_with_role": [
+     "mill-03",
+     "mill-04",
+     "mill-13",
+     "mill-17",
+     "mill-19"
+    ],
+    "says_choose": [
+     "mill-03",
+     "mill-04",
+     "mill-13",
+     "mill-17",
+     "mill-18",
+     "mill-19"
+    ],
     "first_path_differs": [
      "mill-04",
      "mill-17",
@@ -950,9 +1074,9 @@
    },
    "join_path_parts_chars_all_questions": {
     "paths": 20393,
-    "coverage": 16910,
-    "safest": 14733,
-    "note": 396,
+    "coverage": 6260,
+    "choose": 3111,
+    "safest": 1444,
     "start": 335,
     "end": 237
    },
@@ -978,15 +1102,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24723,
-       "tokens_chars_div_4": 6181,
-       "tokens_pieces": 5338
+       "chars": 8558,
+       "tokens_chars_div_4": 2140,
+       "tokens_pieces": 1952
       }
      },
      "join_path_answer": {
-      "chars": 2637,
-      "tokens_chars_div_4": 660,
-      "tokens_pieces": 667
+      "chars": 1286,
+      "tokens_chars_div_4": 322,
+      "tokens_pieces": 328
      },
      "cumulative": {
       "direct_path": {
@@ -1000,9 +1124,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24723,
-       "tokens_chars_div_4": 6181,
-       "tokens_pieces": 5338
+       "chars": 8558,
+       "tokens_chars_div_4": 2140,
+       "tokens_pieces": 1952
       }
      },
      "join_path": {
@@ -1010,8 +1134,12 @@
       "hops": 1,
       "first": "sales_order_lines(sales_order_id = sales_order_id)sales_orders",
       "safest": "sales_order_lines(sales_order_id = sales_order_id)sales_orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1039,15 +1167,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24628,
-       "tokens_chars_div_4": 6157,
-       "tokens_pieces": 5362
+       "chars": 8486,
+       "tokens_chars_div_4": 2122,
+       "tokens_pieces": 1964
       }
      },
      "join_path_answer": {
-      "chars": 2542,
-      "tokens_chars_div_4": 636,
-      "tokens_pieces": 691
+      "chars": 1214,
+      "tokens_chars_div_4": 304,
+      "tokens_pieces": 340
      },
      "cumulative": {
       "direct_path": {
@@ -1061,9 +1189,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 27265,
-       "tokens_chars_div_4": 6817,
-       "tokens_pieces": 6029
+       "chars": 9772,
+       "tokens_chars_div_4": 2443,
+       "tokens_pieces": 2292
       }
      },
      "join_path": {
@@ -1071,8 +1199,12 @@
       "hops": 1,
       "first": "sales_order_lines(item_id = item_id)items",
       "safest": "sales_order_lines(item_id = item_id)items",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1100,15 +1232,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 25297,
-       "tokens_chars_div_4": 6325,
-       "tokens_pieces": 5527
+       "chars": 9670,
+       "tokens_chars_div_4": 2418,
+       "tokens_pieces": 2251
       }
      },
      "join_path_answer": {
-      "chars": 3211,
-      "tokens_chars_div_4": 803,
-      "tokens_pieces": 856
+      "chars": 2398,
+      "tokens_chars_div_4": 600,
+      "tokens_pieces": 627
      },
      "cumulative": {
       "direct_path": {
@@ -1122,9 +1254,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 30476,
-       "tokens_chars_div_4": 7619,
-       "tokens_pieces": 6885
+       "chars": 12170,
+       "tokens_chars_div_4": 3043,
+       "tokens_pieces": 2919
       }
      },
      "join_path": {
@@ -1132,7 +1264,16 @@
       "hops": 1,
       "first": "sales_orders(bill_to_customer_id = customer_id)customers",
       "safest": "sales_orders(bill_to_customer_id = customer_id)customers",
-      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "bill-to",
+      "chars": 2122,
+      "first": "sales_orders(bill_to_customer_id = customer_id)customers",
+      "match": true
      },
      "match": {
       "first": true,
@@ -1161,15 +1302,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 25297,
-       "tokens_chars_div_4": 6325,
-       "tokens_pieces": 5527
+       "chars": 9670,
+       "tokens_chars_div_4": 2418,
+       "tokens_pieces": 2251
       }
      },
      "join_path_answer": {
-      "chars": 3211,
-      "tokens_chars_div_4": 803,
-      "tokens_pieces": 856
+      "chars": 2398,
+      "tokens_chars_div_4": 600,
+      "tokens_pieces": 627
      },
      "cumulative": {
       "direct_path": {
@@ -1183,9 +1324,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 33687,
-       "tokens_chars_div_4": 8422,
-       "tokens_pieces": 7741
+       "chars": 14568,
+       "tokens_chars_div_4": 3642,
+       "tokens_pieces": 3546
       }
      },
      "join_path": {
@@ -1193,7 +1334,16 @@
       "hops": 1,
       "first": "sales_orders(bill_to_customer_id = customer_id)customers",
       "safest": "sales_orders(bill_to_customer_id = customer_id)customers",
-      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "ship-to",
+      "chars": 2739,
+      "first": "sales_orders(ship_to_customer_id = customer_id)customers",
+      "match": true
      },
      "match": {
       "first": false,
@@ -1222,15 +1372,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24713,
-       "tokens_chars_div_4": 6179,
-       "tokens_pieces": 5366
+       "chars": 8557,
+       "tokens_chars_div_4": 2140,
+       "tokens_pieces": 1968
       }
      },
      "join_path_answer": {
-      "chars": 2627,
-      "tokens_chars_div_4": 657,
-      "tokens_pieces": 695
+      "chars": 1285,
+      "tokens_chars_div_4": 322,
+      "tokens_pieces": 344
      },
      "cumulative": {
       "direct_path": {
@@ -1244,9 +1394,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 36314,
-       "tokens_chars_div_4": 9079,
-       "tokens_pieces": 8436
+       "chars": 15853,
+       "tokens_chars_div_4": 3964,
+       "tokens_pieces": 3890
       }
      },
      "join_path": {
@@ -1254,8 +1404,12 @@
       "hops": 1,
       "first": "deliveries(sales_order_id = sales_order_id, line_no = line_no)sales_order_lines",
       "safest": "deliveries(sales_order_id = sales_order_id, line_no = line_no)sales_order_lines",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1283,15 +1437,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24791,
-       "tokens_chars_div_4": 6198,
-       "tokens_pieces": 5338
+       "chars": 8610,
+       "tokens_chars_div_4": 2153,
+       "tokens_pieces": 1952
       }
      },
      "join_path_answer": {
-      "chars": 2705,
-      "tokens_chars_div_4": 677,
-      "tokens_pieces": 667
+      "chars": 1338,
+      "tokens_chars_div_4": 335,
+      "tokens_pieces": 328
      },
      "cumulative": {
       "direct_path": {
@@ -1305,9 +1459,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 39019,
-       "tokens_chars_div_4": 9755,
-       "tokens_pieces": 9103
+       "chars": 17191,
+       "tokens_chars_div_4": 4298,
+       "tokens_pieces": 4218
       }
      },
      "join_path": {
@@ -1315,8 +1469,12 @@
       "hops": 1,
       "first": "purchase_order_lines(purchase_order_id = purchase_order_id)purchase_orders",
       "safest": "purchase_order_lines(purchase_order_id = purchase_order_id)purchase_orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1344,15 +1502,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24504,
-       "tokens_chars_div_4": 6126,
-       "tokens_pieces": 5306
+       "chars": 8433,
+       "tokens_chars_div_4": 2109,
+       "tokens_pieces": 1936
       }
      },
      "join_path_answer": {
-      "chars": 2418,
-      "tokens_chars_div_4": 605,
-      "tokens_pieces": 635
+      "chars": 1161,
+      "tokens_chars_div_4": 291,
+      "tokens_pieces": 312
      },
      "cumulative": {
       "direct_path": {
@@ -1366,9 +1524,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 41437,
-       "tokens_chars_div_4": 10360,
-       "tokens_pieces": 9738
+       "chars": 18352,
+       "tokens_chars_div_4": 4588,
+       "tokens_pieces": 4530
       }
      },
      "join_path": {
@@ -1376,8 +1534,12 @@
       "hops": 1,
       "first": "purchase_orders(supplier_id = supplier_id)suppliers",
       "safest": "purchase_orders(supplier_id = supplier_id)suppliers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1405,15 +1567,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24374,
-       "tokens_chars_div_4": 6094,
-       "tokens_pieces": 5306
+       "chars": 8343,
+       "tokens_chars_div_4": 2086,
+       "tokens_pieces": 1936
       }
      },
      "join_path_answer": {
-      "chars": 2288,
-      "tokens_chars_div_4": 572,
-      "tokens_pieces": 635
+      "chars": 1071,
+      "tokens_chars_div_4": 268,
+      "tokens_pieces": 312
      },
      "cumulative": {
       "direct_path": {
@@ -1427,9 +1589,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 43725,
-       "tokens_chars_div_4": 10932,
-       "tokens_pieces": 10373
+       "chars": 19423,
+       "tokens_chars_div_4": 4856,
+       "tokens_pieces": 4842
       }
      },
      "join_path": {
@@ -1437,8 +1599,12 @@
       "hops": 1,
       "first": "items(supplier_id = supplier_id)suppliers",
       "safest": "items(supplier_id = supplier_id)suppliers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1466,15 +1632,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24607,
-       "tokens_chars_div_4": 6152,
-       "tokens_pieces": 5306
+       "chars": 8502,
+       "tokens_chars_div_4": 2126,
+       "tokens_pieces": 1936
       }
      },
      "join_path_answer": {
-      "chars": 2521,
-      "tokens_chars_div_4": 631,
-      "tokens_pieces": 635
+      "chars": 1230,
+      "tokens_chars_div_4": 308,
+      "tokens_pieces": 312
      },
      "cumulative": {
       "direct_path": {
@@ -1488,9 +1654,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 46246,
-       "tokens_chars_div_4": 11562,
-       "tokens_pieces": 11008
+       "chars": 20653,
+       "tokens_chars_div_4": 5164,
+       "tokens_pieces": 5154
       }
      },
      "join_path": {
@@ -1498,8 +1664,12 @@
       "hops": 1,
       "first": "production_orders(work_center_code = work_center_code)work_centers",
       "safest": "production_orders(work_center_code = work_center_code)work_centers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1527,15 +1697,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24958,
-       "tokens_chars_div_4": 6240,
-       "tokens_pieces": 5378
+       "chars": 8703,
+       "tokens_chars_div_4": 2176,
+       "tokens_pieces": 1972
       }
      },
      "join_path_answer": {
-      "chars": 2872,
-      "tokens_chars_div_4": 718,
-      "tokens_pieces": 707
+      "chars": 1431,
+      "tokens_chars_div_4": 358,
+      "tokens_pieces": 348
      },
      "cumulative": {
       "direct_path": {
@@ -1549,9 +1719,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 49118,
-       "tokens_chars_div_4": 12280,
-       "tokens_pieces": 11715
+       "chars": 22084,
+       "tokens_chars_div_4": 5521,
+       "tokens_pieces": 5502
       }
      },
      "join_path": {
@@ -1559,8 +1729,12 @@
       "hops": 1,
       "first": "production_operations(production_order_id = production_order_id)production_orders",
       "safest": "production_operations(production_order_id = production_order_id)production_orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1588,15 +1762,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24653,
-       "tokens_chars_div_4": 6164,
-       "tokens_pieces": 5318
+       "chars": 8523,
+       "tokens_chars_div_4": 2131,
+       "tokens_pieces": 1942
       }
      },
      "join_path_answer": {
-      "chars": 2567,
-      "tokens_chars_div_4": 642,
-      "tokens_pieces": 647
+      "chars": 1251,
+      "tokens_chars_div_4": 313,
+      "tokens_pieces": 318
      },
      "cumulative": {
       "direct_path": {
@@ -1610,9 +1784,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 51685,
-       "tokens_chars_div_4": 12922,
-       "tokens_pieces": 12362
+       "chars": 23335,
+       "tokens_chars_div_4": 5834,
+       "tokens_pieces": 5820
       }
      },
      "join_path": {
@@ -1620,8 +1794,12 @@
       "hops": 1,
       "first": "production_orders(sales_order_id = sales_order_id)sales_orders",
       "safest": "production_orders(sales_order_id = sales_order_id)sales_orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1649,15 +1827,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24741,
-       "tokens_chars_div_4": 6186,
-       "tokens_pieces": 5318
+       "chars": 8590,
+       "tokens_chars_div_4": 2148,
+       "tokens_pieces": 1942
       }
      },
      "join_path_answer": {
-      "chars": 2655,
-      "tokens_chars_div_4": 664,
-      "tokens_pieces": 647
+      "chars": 1318,
+      "tokens_chars_div_4": 330,
+      "tokens_pieces": 318
      },
      "cumulative": {
       "direct_path": {
@@ -1671,9 +1849,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 54340,
-       "tokens_chars_div_4": 13585,
-       "tokens_pieces": 13009
+       "chars": 24653,
+       "tokens_chars_div_4": 6164,
+       "tokens_pieces": 6138
       }
      },
      "join_path": {
@@ -1681,8 +1859,12 @@
       "hops": 1,
       "first": "inventory_transactions(purchase_order_id = purchase_order_id)purchase_orders",
       "safest": "inventory_transactions(purchase_order_id = purchase_order_id)purchase_orders",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1710,15 +1892,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 25562,
-       "tokens_chars_div_4": 6391,
-       "tokens_pieces": 5593
+       "chars": 9829,
+       "tokens_chars_div_4": 2458,
+       "tokens_pieces": 2295
       }
      },
      "join_path_answer": {
-      "chars": 3476,
-      "tokens_chars_div_4": 869,
-      "tokens_pieces": 922
+      "chars": 2557,
+      "tokens_chars_div_4": 640,
+      "tokens_pieces": 671
      },
      "cumulative": {
       "direct_path": {
@@ -1732,9 +1914,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 57816,
-       "tokens_chars_div_4": 14454,
-       "tokens_pieces": 13931
+       "chars": 27210,
+       "tokens_chars_div_4": 6803,
+       "tokens_pieces": 6809
       }
      },
      "join_path": {
@@ -1742,7 +1924,16 @@
       "hops": 1,
       "first": "bill_of_materials(component_item_id = item_id)items",
       "safest": "bill_of_materials(component_item_id = item_id)items",
-      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "component",
+      "chars": 2294,
+      "first": "bill_of_materials(component_item_id = item_id)items",
+      "match": true
      },
      "match": {
       "first": true,
@@ -1771,15 +1962,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24752,
-       "tokens_chars_div_4": 6188,
-       "tokens_pieces": 5346
+       "chars": 8567,
+       "tokens_chars_div_4": 2142,
+       "tokens_pieces": 1956
       }
      },
      "join_path_answer": {
-      "chars": 2666,
-      "tokens_chars_div_4": 667,
-      "tokens_pieces": 675
+      "chars": 1295,
+      "tokens_chars_div_4": 324,
+      "tokens_pieces": 332
      },
      "cumulative": {
       "direct_path": {
@@ -1793,9 +1984,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 60482,
-       "tokens_chars_div_4": 15121,
-       "tokens_pieces": 14606
+       "chars": 28505,
+       "tokens_chars_div_4": 7127,
+       "tokens_pieces": 7141
       }
      },
      "join_path": {
@@ -1803,8 +1994,12 @@
       "hops": 1,
       "first": "machine_events(work_center_code = work_center_code)work_centers",
       "safest": "machine_events(work_center_code = work_center_code)work_centers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1832,15 +2027,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24480,
-       "tokens_chars_div_4": 6120,
-       "tokens_pieces": 5342
+       "chars": 8397,
+       "tokens_chars_div_4": 2100,
+       "tokens_pieces": 1954
       }
      },
      "join_path_answer": {
-      "chars": 2394,
-      "tokens_chars_div_4": 599,
-      "tokens_pieces": 671
+      "chars": 1125,
+      "tokens_chars_div_4": 282,
+      "tokens_pieces": 330
      },
      "cumulative": {
       "direct_path": {
@@ -1854,9 +2049,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 62876,
-       "tokens_chars_div_4": 15719,
-       "tokens_pieces": 15277
+       "chars": 29630,
+       "tokens_chars_div_4": 7408,
+       "tokens_pieces": 7471
       }
      },
      "join_path": {
@@ -1864,8 +2059,12 @@
       "hops": 1,
       "first": "item_prices(item_id = item_id)items",
       "safest": "item_prices(item_id = item_id)items",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1893,15 +2092,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 24540,
-       "tokens_chars_div_4": 6135,
-       "tokens_pieces": 5306
+       "chars": 8466,
+       "tokens_chars_div_4": 2117,
+       "tokens_pieces": 1938
       }
      },
      "join_path_answer": {
-      "chars": 2454,
-      "tokens_chars_div_4": 614,
-      "tokens_pieces": 635
+      "chars": 1194,
+      "tokens_chars_div_4": 299,
+      "tokens_pieces": 314
      },
      "cumulative": {
       "direct_path": {
@@ -1915,9 +2114,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 65330,
-       "tokens_chars_div_4": 16333,
-       "tokens_pieces": 15912
+       "chars": 30824,
+       "tokens_chars_div_4": 7706,
+       "tokens_pieces": 7785
       }
      },
      "join_path": {
@@ -1925,8 +2124,12 @@
       "hops": 1,
       "first": "stg_supplier_prices(supplier_id = supplier_id)suppliers",
       "safest": "stg_supplier_prices(supplier_id = supplier_id)suppliers",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -1955,15 +2158,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 26372,
-       "tokens_chars_div_4": 6593,
-       "tokens_pieces": 5806
+       "chars": 10580,
+       "tokens_chars_div_4": 2645,
+       "tokens_pieces": 2469
       }
      },
      "join_path_answer": {
-      "chars": 4286,
-      "tokens_chars_div_4": 1072,
-      "tokens_pieces": 1135
+      "chars": 3308,
+      "tokens_chars_div_4": 827,
+      "tokens_pieces": 845
      },
      "cumulative": {
       "direct_path": {
@@ -1977,9 +2180,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 69616,
-       "tokens_chars_div_4": 17404,
-       "tokens_pieces": 17047
+       "chars": 34132,
+       "tokens_chars_div_4": 8533,
+       "tokens_pieces": 8630
       }
      },
      "join_path": {
@@ -1987,7 +2190,16 @@
       "hops": 2,
       "first": "deliveries(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
       "safest": "deliveries(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
-      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "shipped to",
+      "chars": 3886,
+      "first": "deliveries(sales_order_id = sales_order_id)sales_orders -> sales_orders(ship_to_customer_id = customer_id)customers",
+      "match": true
      },
      "match": {
       "first": false,
@@ -2018,15 +2230,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 27820,
-       "tokens_chars_div_4": 6955,
-       "tokens_pieces": 6085
+       "chars": 11863,
+       "tokens_chars_div_4": 2966,
+       "tokens_pieces": 2687
       }
      },
      "join_path_answer": {
-      "chars": 5734,
-      "tokens_chars_div_4": 1434,
-      "tokens_pieces": 1414
+      "chars": 4591,
+      "tokens_chars_div_4": 1148,
+      "tokens_pieces": 1063
      },
      "cumulative": {
       "direct_path": {
@@ -2040,9 +2252,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 75350,
-       "tokens_chars_div_4": 18838,
-       "tokens_pieces": 18461
+       "chars": 38723,
+       "tokens_chars_div_4": 9681,
+       "tokens_pieces": 9693
       }
      },
      "join_path": {
@@ -2050,8 +2262,12 @@
       "hops": 3,
       "first": "production_operations(production_order_id = production_order_id)production_orders -> production_orders(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
       "safest": "production_operations(production_order_id = production_order_id)production_orders -> production_orders(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
-      "note": "2 paths of 3 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2080,15 +2296,15 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 26501,
-       "tokens_chars_div_4": 6626,
-       "tokens_pieces": 5818
+       "chars": 10764,
+       "tokens_chars_div_4": 2691,
+       "tokens_pieces": 2493
       }
      },
      "join_path_answer": {
-      "chars": 4415,
-      "tokens_chars_div_4": 1104,
-      "tokens_pieces": 1147
+      "chars": 3492,
+      "tokens_chars_div_4": 873,
+      "tokens_pieces": 869
      },
      "cumulative": {
       "direct_path": {
@@ -2102,9 +2318,9 @@
        "tokens_pieces": 9297
       },
       "map": {
-       "chars": 79765,
-       "tokens_chars_div_4": 19942,
-       "tokens_pieces": 19608
+       "chars": 42215,
+       "tokens_chars_div_4": 10554,
+       "tokens_pieces": 10562
       }
      },
      "join_path": {
@@ -2112,7 +2328,16 @@
       "hops": 2,
       "first": "purchase_order_lines(item_id = item_id)items -> items(supplier_id = supplier_id)suppliers",
       "safest": "purchase_order_lines(item_id = item_id)items -> items(supplier_id = supplier_id)suppliers",
-      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "ordered from",
+      "chars": 4081,
+      "first": "purchase_order_lines(purchase_order_id = purchase_order_id)purchase_orders -> purchase_orders(supplier_id = supplier_id)suppliers",
+      "match": true
      },
      "match": {
       "first": false,
@@ -2135,16 +2360,16 @@
     },
     "list_tables_auto_gives_columns": true,
     "plan_summary": {
-     "chars": 30546,
-     "tokens_chars_div_4": 7637,
-     "tokens_pieces": 7444
+     "chars": 12287,
+     "tokens_chars_div_4": 3072,
+     "tokens_pieces": 3518
     },
     "plan_summary_truncated": false,
     "plan_summary_parts_chars": {
-     "data_products": 18690,
      "relationships": 3024,
      "evidence": 1856,
      "extended_relationships": 1710,
+     "data_products": 1477,
      "landing": 1377,
      "keys": 817,
      "coverage": 773,
@@ -2158,9 +2383,9 @@
      "synonyms": 2
     },
     "plan_summary_untruncated": {
-     "chars": 30546,
-     "tokens_chars_div_4": 7637,
-     "tokens_pieces": 7444,
+     "chars": 12287,
+     "tokens_chars_div_4": 3072,
+     "tokens_pieces": 3518,
      "calls": 1
     },
     "direct_all": {
@@ -2182,45 +2407,82 @@
      "tokens_pieces": 7041
     },
     "map": {
-     "chars": 80203,
-     "tokens_chars_div_4": 20051,
-     "tokens_pieces": 22290
+     "chars": 47790,
+     "tokens_chars_div_4": 11948,
+     "tokens_pieces": 14123
     },
     "map_with_untruncated_plan": {
-     "chars": 80203,
-     "tokens_chars_div_4": 20051,
-     "tokens_pieces": 22290
+     "chars": 47790,
+     "tokens_chars_div_4": 11948,
+     "tokens_pieces": 14123
     }
    },
    "map_not_larger": {
     "one_session_vs_direct_path": [],
-    "one_session_vs_direct_all": [],
+    "one_session_vs_direct_all": [
+     "sap-01",
+     "sap-02",
+     "sap-03",
+     "sap-04",
+     "sap-05",
+     "sap-06",
+     "sap-07",
+     "sap-08",
+     "sap-09"
+    ],
     "fresh_session_vs_direct_path": [],
-    "fresh_session_vs_direct_all": []
-   },
-   "join_path_vs_answer_key": {
-    "first_path": 13,
-    "among_listed_paths": 15,
-    "safest_path": 13,
-    "of": 20,
-    "first_path_differs": [
+    "fresh_session_vs_direct_all": [
+     "sap-01",
+     "sap-02",
+     "sap-03",
+     "sap-04",
+     "sap-05",
+     "sap-06",
+     "sap-07",
+     "sap-08",
+     "sap-09",
      "sap-10",
+     "sap-11",
      "sap-12",
      "sap-13",
+     "sap-14",
      "sap-15",
      "sap-16",
+     "sap-17",
      "sap-18",
+     "sap-19",
      "sap-20"
     ]
    },
+   "join_path_vs_answer_key": {
+    "first_path": 18,
+    "among_listed_paths": 20,
+    "safest_path": 17,
+    "of": 20,
+    "first_path_with_role": 20,
+    "asked_with_role": [
+     "sap-10",
+     "sap-18"
+    ],
+    "says_choose": [
+     "sap-10",
+     "sap-18"
+    ],
+    "first_path_differs": [
+     "sap-10",
+     "sap-18"
+    ]
+   },
    "join_path_parts_chars_all_questions": {
-    "coverage": 15460,
-    "paths": 15263,
-    "safest": 13316,
-    "note": 840,
+    "paths": 21894,
+    "coverage": 6337,
+    "safest": 1784,
+    "choose": 858,
+    "note": 544,
+    "not_offered": 265,
+    "held_back": 225,
     "start": 200,
-    "end": 200,
-    "suggestions": 8
+    "end": 200
    },
    "per_question": [
     {
@@ -2244,15 +2506,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33057,
-       "tokens_chars_div_4": 8265,
-       "tokens_pieces": 8219
+       "chars": 13560,
+       "tokens_chars_div_4": 3390,
+       "tokens_pieces": 3919
       }
      },
      "join_path_answer": {
-      "chars": 2511,
-      "tokens_chars_div_4": 628,
-      "tokens_pieces": 775
+      "chars": 1273,
+      "tokens_chars_div_4": 319,
+      "tokens_pieces": 401
      },
      "cumulative": {
       "direct_path": {
@@ -2266,9 +2528,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33057,
-       "tokens_chars_div_4": 8265,
-       "tokens_pieces": 8219
+       "chars": 13560,
+       "tokens_chars_div_4": 3390,
+       "tokens_pieces": 3919
       }
      },
      "join_path": {
@@ -2276,8 +2538,12 @@
       "hops": 1,
       "first": "sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak",
       "safest": "sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2305,15 +2571,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33187,
-       "tokens_chars_div_4": 8297,
-       "tokens_pieces": 8251
+       "chars": 13632,
+       "tokens_chars_div_4": 3408,
+       "tokens_pieces": 3937
       }
      },
      "join_path_answer": {
-      "chars": 2641,
-      "tokens_chars_div_4": 661,
-      "tokens_pieces": 807
+      "chars": 1345,
+      "tokens_chars_div_4": 337,
+      "tokens_pieces": 419
      },
      "cumulative": {
       "direct_path": {
@@ -2327,9 +2593,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 35698,
-       "tokens_chars_div_4": 8925,
-       "tokens_pieces": 9026
+       "chars": 14905,
+       "tokens_chars_div_4": 3727,
+       "tokens_pieces": 4338
       }
      },
      "join_path": {
@@ -2337,8 +2603,12 @@
       "hops": 1,
       "first": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap",
       "safest": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2366,15 +2636,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32945,
-       "tokens_chars_div_4": 8237,
-       "tokens_pieces": 8175
+       "chars": 13533,
+       "tokens_chars_div_4": 3384,
+       "tokens_pieces": 3905
       }
      },
      "join_path_answer": {
-      "chars": 2399,
-      "tokens_chars_div_4": 600,
-      "tokens_pieces": 731
+      "chars": 1246,
+      "tokens_chars_div_4": 312,
+      "tokens_pieces": 387
      },
      "cumulative": {
       "direct_path": {
@@ -2388,9 +2658,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 38097,
-       "tokens_chars_div_4": 9525,
-       "tokens_pieces": 9757
+       "chars": 16151,
+       "tokens_chars_div_4": 4038,
+       "tokens_pieces": 4725
       }
      },
      "join_path": {
@@ -2398,8 +2668,12 @@
       "hops": 1,
       "first": "sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
       "safest": "sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2427,15 +2701,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32889,
-       "tokens_chars_div_4": 8223,
-       "tokens_pieces": 8135
+       "chars": 13476,
+       "tokens_chars_div_4": 3369,
+       "tokens_pieces": 3877
       }
      },
      "join_path_answer": {
-      "chars": 2343,
-      "tokens_chars_div_4": 586,
-      "tokens_pieces": 691
+      "chars": 1189,
+      "tokens_chars_div_4": 298,
+      "tokens_pieces": 359
      },
      "cumulative": {
       "direct_path": {
@@ -2449,9 +2723,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 40440,
-       "tokens_chars_div_4": 10110,
-       "tokens_pieces": 10448
+       "chars": 17340,
+       "tokens_chars_div_4": 4335,
+       "tokens_pieces": 5084
       }
      },
      "join_path": {
@@ -2459,8 +2733,12 @@
       "hops": 1,
       "first": "sap_vbap(MANDT = MANDT, MATNR = MATNR)sap_mara",
       "safest": "sap_vbap(MANDT = MANDT, MATNR = MATNR)sap_mara",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2488,15 +2766,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32889,
-       "tokens_chars_div_4": 8223,
-       "tokens_pieces": 8135
+       "chars": 13476,
+       "tokens_chars_div_4": 3369,
+       "tokens_pieces": 3877
       }
      },
      "join_path_answer": {
-      "chars": 2343,
-      "tokens_chars_div_4": 586,
-      "tokens_pieces": 691
+      "chars": 1189,
+      "tokens_chars_div_4": 298,
+      "tokens_pieces": 359
      },
      "cumulative": {
       "direct_path": {
@@ -2510,9 +2788,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 42783,
-       "tokens_chars_div_4": 10696,
-       "tokens_pieces": 11139
+       "chars": 18529,
+       "tokens_chars_div_4": 4633,
+       "tokens_pieces": 5443
       }
      },
      "join_path": {
@@ -2520,8 +2798,12 @@
       "hops": 1,
       "first": "sap_makt(MANDT = MANDT, MATNR = MATNR)sap_mara",
       "safest": "sap_makt(MANDT = MANDT, MATNR = MATNR)sap_mara",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2549,15 +2831,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32961,
-       "tokens_chars_div_4": 8241,
-       "tokens_pieces": 8171
+       "chars": 13512,
+       "tokens_chars_div_4": 3378,
+       "tokens_pieces": 3895
       }
      },
      "join_path_answer": {
-      "chars": 2415,
-      "tokens_chars_div_4": 604,
-      "tokens_pieces": 727
+      "chars": 1225,
+      "tokens_chars_div_4": 307,
+      "tokens_pieces": 377
      },
      "cumulative": {
       "direct_path": {
@@ -2571,9 +2853,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 45198,
-       "tokens_chars_div_4": 11300,
-       "tokens_pieces": 11866
+       "chars": 19754,
+       "tokens_chars_div_4": 4939,
+       "tokens_pieces": 5820
       }
      },
      "join_path": {
@@ -2581,8 +2863,12 @@
       "hops": 1,
       "first": "sap_lips(MANDT = MANDT, VBELN = VBELN)sap_likp",
       "safest": "sap_lips(MANDT = MANDT, VBELN = VBELN)sap_likp",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2610,15 +2896,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33123,
-       "tokens_chars_div_4": 8281,
-       "tokens_pieces": 8231
+       "chars": 13632,
+       "tokens_chars_div_4": 3408,
+       "tokens_pieces": 3935
       }
      },
      "join_path_answer": {
-      "chars": 2577,
-      "tokens_chars_div_4": 645,
-      "tokens_pieces": 787
+      "chars": 1345,
+      "tokens_chars_div_4": 337,
+      "tokens_pieces": 417
      },
      "cumulative": {
       "direct_path": {
@@ -2632,9 +2918,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 47775,
-       "tokens_chars_div_4": 11944,
-       "tokens_pieces": 12653
+       "chars": 21099,
+       "tokens_chars_div_4": 5275,
+       "tokens_pieces": 6237
       }
      },
      "join_path": {
@@ -2642,8 +2928,12 @@
       "hops": 1,
       "first": "sap_lips(MANDT = MANDT, VGBEL = VBELN, VGPOS = POSNR)sap_vbap",
       "safest": "sap_lips(MANDT = MANDT, VGBEL = VBELN, VGPOS = POSNR)sap_vbap",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2671,15 +2961,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33081,
-       "tokens_chars_div_4": 8271,
-       "tokens_pieces": 8231
+       "chars": 13572,
+       "tokens_chars_div_4": 3393,
+       "tokens_pieces": 3925
       }
      },
      "join_path_answer": {
-      "chars": 2535,
-      "tokens_chars_div_4": 634,
-      "tokens_pieces": 787
+      "chars": 1285,
+      "tokens_chars_div_4": 322,
+      "tokens_pieces": 407
      },
      "cumulative": {
       "direct_path": {
@@ -2693,9 +2983,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 50310,
-       "tokens_chars_div_4": 12578,
-       "tokens_pieces": 13440
+       "chars": 22384,
+       "tokens_chars_div_4": 5596,
+       "tokens_pieces": 6644
       }
      },
      "join_path": {
@@ -2703,8 +2993,12 @@
       "hops": 1,
       "first": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk",
       "safest": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2732,15 +3026,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33123,
-       "tokens_chars_div_4": 8281,
-       "tokens_pieces": 8231
+       "chars": 13632,
+       "tokens_chars_div_4": 3408,
+       "tokens_pieces": 3935
       }
      },
      "join_path_answer": {
-      "chars": 2577,
-      "tokens_chars_div_4": 645,
-      "tokens_pieces": 787
+      "chars": 1345,
+      "tokens_chars_div_4": 337,
+      "tokens_pieces": 417
      },
      "cumulative": {
       "direct_path": {
@@ -2754,9 +3048,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 52887,
-       "tokens_chars_div_4": 13222,
-       "tokens_pieces": 14227
+       "chars": 23729,
+       "tokens_chars_div_4": 5933,
+       "tokens_pieces": 7061
       }
      },
      "join_path": {
@@ -2764,8 +3058,12 @@
       "hops": 1,
       "first": "sap_vbrp(MANDT = MANDT, AUBEL = VBELN, AUPOS = POSNR)sap_vbap",
       "safest": "sap_vbrp(MANDT = MANDT, AUBEL = VBELN, AUPOS = POSNR)sap_vbap",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2793,15 +3091,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33764,
-       "tokens_chars_div_4": 8441,
-       "tokens_pieces": 8437
+       "chars": 14794,
+       "tokens_chars_div_4": 3699,
+       "tokens_pieces": 4286
       }
      },
      "join_path_answer": {
-      "chars": 3218,
-      "tokens_chars_div_4": 805,
-      "tokens_pieces": 993
+      "chars": 2507,
+      "tokens_chars_div_4": 627,
+      "tokens_pieces": 768
      },
      "cumulative": {
       "direct_path": {
@@ -2815,9 +3113,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 56105,
-       "tokens_chars_div_4": 14027,
-       "tokens_pieces": 15220
+       "chars": 26236,
+       "tokens_chars_div_4": 6559,
+       "tokens_pieces": 7829
       }
      },
      "join_path": {
@@ -2825,7 +3123,16 @@
       "hops": 1,
       "first": "sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
       "safest": "sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
-      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "payer",
+      "chars": 2948,
+      "first": "sap_vbrk(MANDT = MANDT, KUNRG = KUNNR)sap_kna1",
+      "match": true
      },
      "match": {
       "first": false,
@@ -2854,15 +3161,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32825,
-       "tokens_chars_div_4": 8207,
-       "tokens_pieces": 8115
+       "chars": 13444,
+       "tokens_chars_div_4": 3361,
+       "tokens_pieces": 3867
       }
      },
      "join_path_answer": {
-      "chars": 2279,
-      "tokens_chars_div_4": 570,
-      "tokens_pieces": 671
+      "chars": 1157,
+      "tokens_chars_div_4": 290,
+      "tokens_pieces": 349
      },
      "cumulative": {
       "direct_path": {
@@ -2876,9 +3183,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 58384,
-       "tokens_chars_div_4": 14596,
-       "tokens_pieces": 15891
+       "chars": 27393,
+       "tokens_chars_div_4": 6849,
+       "tokens_pieces": 8178
       }
      },
      "join_path": {
@@ -2886,8 +3193,12 @@
       "hops": 1,
       "first": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko",
       "safest": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -2915,15 +3226,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 31656,
-       "tokens_chars_div_4": 7914,
-       "tokens_pieces": 7726
+       "chars": 14326,
+       "tokens_chars_div_4": 3582,
+       "tokens_pieces": 4100
       }
      },
      "join_path_answer": {
-      "chars": 1110,
-      "tokens_chars_div_4": 278,
-      "tokens_pieces": 282
+      "chars": 2039,
+      "tokens_chars_div_4": 510,
+      "tokens_pieces": 582
      },
      "cumulative": {
       "direct_path": {
@@ -2937,22 +3248,26 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 59494,
-       "tokens_chars_div_4": 14874,
-       "tokens_pieces": 16173
+       "chars": 29432,
+       "tokens_chars_div_4": 7358,
+       "tokens_pieces": 8760
       }
      },
      "join_path": {
-      "paths": 0,
-      "hops": null,
-      "first": "",
-      "safest": "",
-      "note": "no chain of relationships connects sap_kna1 and sap_adrc; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_kna1(MANDT = CLIENT, ADRNR = ADDRNUMBER)sap_adrc",
+      "safest": "sap_kna1(MANDT = CLIENT, ADRNR = ADDRNUMBER)sap_adrc",
+      "note": "the first path is conditional: it holds only for the rows its step's `conditional` names, and that condition is in its SQL's ON clause",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": true
      },
+     "with_role": null,
      "match": {
-      "first": false,
-      "listed": false,
-      "safest": false
+      "first": true,
+      "listed": true,
+      "safest": true
      }
     },
     {
@@ -2976,15 +3291,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 31656,
-       "tokens_chars_div_4": 7914,
-       "tokens_pieces": 7726
+       "chars": 14520,
+       "tokens_chars_div_4": 3630,
+       "tokens_pieces": 4137
       }
      },
      "join_path_answer": {
-      "chars": 1110,
-      "tokens_chars_div_4": 278,
-      "tokens_pieces": 282
+      "chars": 2233,
+      "tokens_chars_div_4": 559,
+      "tokens_pieces": 619
      },
      "cumulative": {
       "direct_path": {
@@ -2998,22 +3313,26 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 60604,
-       "tokens_chars_div_4": 15151,
-       "tokens_pieces": 16455
+       "chars": 31665,
+       "tokens_chars_div_4": 7917,
+       "tokens_pieces": 9379
       }
      },
      "join_path": {
-      "paths": 0,
-      "hops": null,
-      "first": "",
-      "safest": "",
-      "note": "no chain of relationships connects sap_adr6 and sap_adrc; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_adr6(CLIENT = CLIENT, ADDRNUMBER = ADDRNUMBER, DATE_FROM = DATE_FROM)sap_adrc",
+      "safest": "sap_adr6(CLIENT = CLIENT, ADDRNUMBER = ADDRNUMBER, DATE_FROM = DATE_FROM)sap_adrc",
+      "note": "the first path is conditional: it holds only for the rows its step's `conditional` names, and that condition is in its SQL's ON clause",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": true
      },
+     "with_role": null,
      "match": {
-      "first": false,
-      "listed": false,
-      "safest": false
+      "first": true,
+      "listed": true,
+      "safest": true
      }
     },
     {
@@ -3037,15 +3356,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 32945,
-       "tokens_chars_div_4": 8237,
-       "tokens_pieces": 8175
+       "chars": 13534,
+       "tokens_chars_div_4": 3384,
+       "tokens_pieces": 3905
       }
      },
      "join_path_answer": {
-      "chars": 2399,
-      "tokens_chars_div_4": 600,
-      "tokens_pieces": 731
+      "chars": 1247,
+      "tokens_chars_div_4": 312,
+      "tokens_pieces": 387
      },
      "cumulative": {
       "direct_path": {
@@ -3059,9 +3378,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 63003,
-       "tokens_chars_div_4": 15751,
-       "tokens_pieces": 17186
+       "chars": 32912,
+       "tokens_chars_div_4": 8228,
+       "tokens_pieces": 9766
       }
      },
      "join_path": {
@@ -3069,8 +3388,12 @@
       "hops": 1,
       "first": "sap_knvk(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
       "safest": "sap_knvk(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3098,15 +3421,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33873,
-       "tokens_chars_div_4": 8469,
-       "tokens_pieces": 8463
+       "chars": 14302,
+       "tokens_chars_div_4": 3576,
+       "tokens_pieces": 4080
       }
      },
      "join_path_answer": {
-      "chars": 3327,
-      "tokens_chars_div_4": 832,
-      "tokens_pieces": 1019
+      "chars": 2015,
+      "tokens_chars_div_4": 504,
+      "tokens_pieces": 562
      },
      "cumulative": {
       "direct_path": {
@@ -3120,21 +3443,25 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 66330,
-       "tokens_chars_div_4": 16583,
-       "tokens_pieces": 18205
+       "chars": 34927,
+       "tokens_chars_div_4": 8732,
+       "tokens_pieces": 10328
       }
      },
      "join_path": {
       "paths": 1,
-      "hops": 2,
-      "first": "sap_vbpa(MANDT = MANDT, KUNNR = KUNNR)sap_kna1 -> sap_kna1(MANDT = MANDT, KUNNR = KUNNR)sap_vbak",
-      "safest": "sap_vbpa(MANDT = MANDT, KUNNR = KUNNR)sap_kna1 -> sap_kna1(MANDT = MANDT, KUNNR = KUNNR)sap_vbak",
-      "note": ""
+      "hops": 1,
+      "first": "sap_vbpa(MANDT = MANDT, VBELN = VBELN)sap_vbak",
+      "safest": "",
+      "note": "",
+      "choose": false,
+      "held_back": true,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
-      "first": false,
-      "listed": false,
+      "first": true,
+      "listed": true,
       "safest": false
      }
     },
@@ -3159,15 +3486,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 31656,
-       "tokens_chars_div_4": 7914,
-       "tokens_pieces": 7726
+       "chars": 14368,
+       "tokens_chars_div_4": 3592,
+       "tokens_pieces": 4162
       }
      },
      "join_path_answer": {
-      "chars": 1110,
-      "tokens_chars_div_4": 278,
-      "tokens_pieces": 282
+      "chars": 2081,
+      "tokens_chars_div_4": 521,
+      "tokens_pieces": 644
      },
      "cumulative": {
       "direct_path": {
@@ -3181,22 +3508,26 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 67440,
-       "tokens_chars_div_4": 16860,
-       "tokens_pieces": 18487
+       "chars": 37008,
+       "tokens_chars_div_4": 9252,
+       "tokens_pieces": 10972
       }
      },
      "join_path": {
-      "paths": 0,
-      "hops": null,
-      "first": "",
-      "safest": "",
-      "note": "no chain of relationships connects sap_vbfa and sap_vbap; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbfa(MANDT = MANDT, VBELV = VBELN, POSNV = POSNR)sap_vbap",
+      "safest": "sap_vbfa(MANDT = MANDT, VBELV = VBELN, POSNV = POSNR)sap_vbap",
+      "note": "the first path is conditional: it holds only for the rows its step's `conditional` names, and that condition is in its SQL's ON clause",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": true
      },
+     "with_role": null,
      "match": {
-      "first": false,
-      "listed": false,
-      "safest": false
+      "first": true,
+      "listed": true,
+      "safest": true
      }
     },
     {
@@ -3222,15 +3553,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 34689,
-       "tokens_chars_div_4": 8673,
-       "tokens_pieces": 8699
+       "chars": 14580,
+       "tokens_chars_div_4": 3645,
+       "tokens_pieces": 4211
       }
      },
      "join_path_answer": {
-      "chars": 4143,
-      "tokens_chars_div_4": 1036,
-      "tokens_pieces": 1255
+      "chars": 2293,
+      "tokens_chars_div_4": 574,
+      "tokens_pieces": 693
      },
      "cumulative": {
       "direct_path": {
@@ -3244,9 +3575,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 71583,
-       "tokens_chars_div_4": 17896,
-       "tokens_pieces": 19742
+       "chars": 39301,
+       "tokens_chars_div_4": 9826,
+       "tokens_pieces": 11665
       }
      },
      "join_path": {
@@ -3254,8 +3585,12 @@
       "hops": 3,
       "first": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap -> sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak -> sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
       "safest": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap -> sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak -> sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3284,15 +3619,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 35001,
-       "tokens_chars_div_4": 8751,
-       "tokens_pieces": 8803
+       "chars": 15773,
+       "tokens_chars_div_4": 3944,
+       "tokens_pieces": 4567
       }
      },
      "join_path_answer": {
-      "chars": 4455,
-      "tokens_chars_div_4": 1114,
-      "tokens_pieces": 1359
+      "chars": 3486,
+      "tokens_chars_div_4": 872,
+      "tokens_pieces": 1049
      },
      "cumulative": {
       "direct_path": {
@@ -3306,9 +3641,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 76038,
-       "tokens_chars_div_4": 19010,
-       "tokens_pieces": 21101
+       "chars": 42787,
+       "tokens_chars_div_4": 10697,
+       "tokens_pieces": 12714
       }
      },
      "join_path": {
@@ -3316,7 +3651,16 @@
       "hops": 2,
       "first": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk -> sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
       "safest": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk -> sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
-      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
+     },
+     "with_role": {
+      "role": "payer",
+      "chars": 4256,
+      "first": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk -> sap_vbrk(MANDT = MANDT, KUNRG = KUNNR)sap_kna1",
+      "match": true
      },
      "match": {
       "first": false,
@@ -3346,15 +3690,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 33601,
-       "tokens_chars_div_4": 8401,
-       "tokens_pieces": 8351
+       "chars": 13916,
+       "tokens_chars_div_4": 3479,
+       "tokens_pieces": 4006
       }
      },
      "join_path_answer": {
-      "chars": 3055,
-      "tokens_chars_div_4": 764,
-      "tokens_pieces": 907
+      "chars": 1629,
+      "tokens_chars_div_4": 408,
+      "tokens_pieces": 488
      },
      "cumulative": {
       "direct_path": {
@@ -3368,9 +3712,9 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 79093,
-       "tokens_chars_div_4": 19774,
-       "tokens_pieces": 22008
+       "chars": 44416,
+       "tokens_chars_div_4": 11104,
+       "tokens_pieces": 13202
       }
      },
      "join_path": {
@@ -3378,8 +3722,12 @@
       "hops": 2,
       "first": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko -> sap_tvko(MANDT = MANDT, BUKRS = BUKRS)sap_t001",
       "safest": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko -> sap_tvko(MANDT = MANDT, BUKRS = BUKRS)sap_t001",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3408,15 +3756,15 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 31656,
-       "tokens_chars_div_4": 7914,
-       "tokens_pieces": 7726
+       "chars": 15661,
+       "tokens_chars_div_4": 3916,
+       "tokens_pieces": 4439
       }
      },
      "join_path_answer": {
-      "chars": 1110,
-      "tokens_chars_div_4": 278,
-      "tokens_pieces": 282
+      "chars": 3374,
+      "tokens_chars_div_4": 844,
+      "tokens_pieces": 921
      },
      "cumulative": {
       "direct_path": {
@@ -3430,22 +3778,26 @@
        "tokens_pieces": 7041
       },
       "map": {
-       "chars": 80203,
-       "tokens_chars_div_4": 20051,
-       "tokens_pieces": 22290
+       "chars": 47790,
+       "tokens_chars_div_4": 11948,
+       "tokens_pieces": 14123
       }
      },
      "join_path": {
-      "paths": 0,
-      "hops": null,
-      "first": "",
-      "safest": "",
-      "note": "no chain of relationships connects sap_adr6 and sap_kna1; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+      "paths": 1,
+      "hops": 2,
+      "first": "sap_adr6(CLIENT = CLIENT, ADDRNUMBER = ADDRNUMBER, DATE_FROM = DATE_FROM)sap_adrc -> sap_adrc(CLIENT = MANDT, ADDRNUMBER = ADRNR)sap_kna1",
+      "safest": "sap_adr6(CLIENT = CLIENT, ADDRNUMBER = ADDRNUMBER, DATE_FROM = DATE_FROM)sap_adrc -> sap_adrc(CLIENT = MANDT, ADDRNUMBER = ADRNR)sap_kna1",
+      "note": "the first path is conditional: it holds only for the rows its step's `conditional` names, and that condition is in its SQL's ON clause",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": true
      },
+     "with_role": null,
      "match": {
-      "first": false,
-      "listed": false,
-      "safest": false
+      "first": true,
+      "listed": true,
+      "safest": true
      }
     }
    ]
@@ -3463,13 +3815,13 @@
     },
     "list_tables_auto_gives_columns": true,
     "plan_summary": {
-     "chars": 48856,
-     "tokens_chars_div_4": 12214,
-     "tokens_pieces": 9239
+     "chars": 59996,
+     "tokens_chars_div_4": 14999,
+     "tokens_pieces": 11111
     },
     "plan_summary_truncated": true,
     "plan_summary_parts_chars": {
-     "relationships": 27266,
+     "relationships": 38094,
      "keys": 15312,
      "evidence": 2843,
      "coverage": 877,
@@ -3484,9 +3836,9 @@
      "synonyms": 2
     },
     "plan_summary_untruncated": {
-     "chars": 107963,
-     "tokens_chars_div_4": 26991,
-     "tokens_pieces": 19480,
+     "chars": 111191,
+     "tokens_chars_div_4": 27798,
+     "tokens_pieces": 20210,
      "calls": 2
     },
     "direct_all": {
@@ -3508,14 +3860,14 @@
      "tokens_pieces": 185189
     },
     "map": {
-     "chars": 102075,
-     "tokens_chars_div_4": 25519,
-     "tokens_pieces": 23175
+     "chars": 91746,
+     "tokens_chars_div_4": 22937,
+     "tokens_pieces": 19266
     },
     "map_with_untruncated_plan": {
-     "chars": 161182,
-     "tokens_chars_div_4": 40296,
-     "tokens_pieces": 33416
+     "chars": 142941,
+     "tokens_chars_div_4": 35736,
+     "tokens_pieces": 28365
     }
    },
    "map_not_larger": {
@@ -3565,15 +3917,22 @@
     "among_listed_paths": 17,
     "safest_path": 17,
     "of": 17,
+    "first_path_with_role": 17,
+    "asked_with_role": [],
+    "says_choose": [
+     "s300-13",
+     "s300-17"
+    ],
     "first_path_differs": []
    },
    "join_path_parts_chars_all_questions": {
-    "paths": 19858,
-    "safest": 15875,
-    "coverage": 12716,
+    "paths": 20064,
+    "coverage": 5811,
+    "safest": 1292,
+    "choose": 1259,
     "end": 275,
     "start": 260,
-    "note": 198
+    "note": 66
    },
    "per_question": [
     {
@@ -3597,15 +3956,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51453,
-       "tokens_chars_div_4": 12864,
-       "tokens_pieces": 9952
+       "chars": 61329,
+       "tokens_chars_div_4": 15333,
+       "tokens_pieces": 11479
       }
      },
      "join_path_answer": {
-      "chars": 2597,
-      "tokens_chars_div_4": 650,
-      "tokens_pieces": 713
+      "chars": 1333,
+      "tokens_chars_div_4": 334,
+      "tokens_pieces": 368
      },
      "cumulative": {
       "direct_path": {
@@ -3619,9 +3978,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51453,
-       "tokens_chars_div_4": 12864,
-       "tokens_pieces": 9952
+       "chars": 61329,
+       "tokens_chars_div_4": 15333,
+       "tokens_pieces": 11479
       }
      },
      "join_path": {
@@ -3629,8 +3988,12 @@
       "hops": 1,
       "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract",
       "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3658,15 +4021,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51448,
-       "tokens_chars_div_4": 12862,
-       "tokens_pieces": 9976
+       "chars": 61307,
+       "tokens_chars_div_4": 15327,
+       "tokens_pieces": 11490
       }
      },
      "join_path_answer": {
-      "chars": 2592,
-      "tokens_chars_div_4": 648,
-      "tokens_pieces": 737
+      "chars": 1311,
+      "tokens_chars_div_4": 328,
+      "tokens_pieces": 379
      },
      "cumulative": {
       "direct_path": {
@@ -3680,9 +4043,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 54045,
-       "tokens_chars_div_4": 13512,
-       "tokens_pieces": 10689
+       "chars": 62640,
+       "tokens_chars_div_4": 15660,
+       "tokens_pieces": 11858
       }
      },
      "join_path": {
@@ -3690,8 +4053,12 @@
       "hops": 1,
       "first": "crm_contract(crm_lead_id = crm_lead_id)crm_lead",
       "safest": "crm_contract(crm_lead_id = crm_lead_id)crm_lead",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3719,15 +4086,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51407,
-       "tokens_chars_div_4": 12852,
-       "tokens_pieces": 9916
+       "chars": 61308,
+       "tokens_chars_div_4": 15327,
+       "tokens_pieces": 11460
       }
      },
      "join_path_answer": {
-      "chars": 2551,
-      "tokens_chars_div_4": 638,
-      "tokens_pieces": 677
+      "chars": 1312,
+      "tokens_chars_div_4": 328,
+      "tokens_pieces": 349
      },
      "cumulative": {
       "direct_path": {
@@ -3741,9 +4108,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 56596,
-       "tokens_chars_div_4": 14149,
-       "tokens_pieces": 11366
+       "chars": 63952,
+       "tokens_chars_div_4": 15988,
+       "tokens_pieces": 12207
       }
      },
      "join_path": {
@@ -3751,8 +4118,12 @@
       "hops": 1,
       "first": "crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
       "safest": "crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3780,15 +4151,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51372,
-       "tokens_chars_div_4": 12843,
-       "tokens_pieces": 9880
+       "chars": 61302,
+       "tokens_chars_div_4": 15326,
+       "tokens_pieces": 11442
       }
      },
      "join_path_answer": {
-      "chars": 2516,
-      "tokens_chars_div_4": 629,
-      "tokens_pieces": 641
+      "chars": 1306,
+      "tokens_chars_div_4": 327,
+      "tokens_pieces": 331
      },
      "cumulative": {
       "direct_path": {
@@ -3802,9 +4173,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 59112,
-       "tokens_chars_div_4": 14778,
-       "tokens_pieces": 12007
+       "chars": 65258,
+       "tokens_chars_div_4": 16315,
+       "tokens_pieces": 12538
       }
      },
      "join_path": {
@@ -3812,8 +4183,12 @@
       "hops": 1,
       "first": "finance_vendor(support_employee_id = support_employee_id)support_employee",
       "safest": "finance_vendor(support_employee_id = support_employee_id)support_employee",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3841,15 +4216,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51464,
-       "tokens_chars_div_4": 12866,
-       "tokens_pieces": 9892
+       "chars": 61353,
+       "tokens_chars_div_4": 15339,
+       "tokens_pieces": 11448
       }
      },
      "join_path_answer": {
-      "chars": 2608,
-      "tokens_chars_div_4": 652,
-      "tokens_pieces": 653
+      "chars": 1357,
+      "tokens_chars_div_4": 340,
+      "tokens_pieces": 337
      },
      "cumulative": {
       "direct_path": {
@@ -3863,9 +4238,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 61720,
-       "tokens_chars_div_4": 15430,
-       "tokens_pieces": 12660
+       "chars": 66615,
+       "tokens_chars_div_4": 16654,
+       "tokens_pieces": 12875
       }
      },
      "join_path": {
@@ -3873,8 +4248,12 @@
       "hops": 1,
       "first": "support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
       "safest": "support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3902,15 +4281,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51566,
-       "tokens_chars_div_4": 12892,
-       "tokens_pieces": 9976
+       "chars": 61387,
+       "tokens_chars_div_4": 15347,
+       "tokens_pieces": 11490
       }
      },
      "join_path_answer": {
-      "chars": 2710,
-      "tokens_chars_div_4": 678,
-      "tokens_pieces": 737
+      "chars": 1391,
+      "tokens_chars_div_4": 348,
+      "tokens_pieces": 379
      },
      "cumulative": {
       "direct_path": {
@@ -3924,9 +4303,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 64430,
-       "tokens_chars_div_4": 16108,
-       "tokens_pieces": 13397
+       "chars": 68006,
+       "tokens_chars_div_4": 17002,
+       "tokens_pieces": 13254
       }
      },
      "join_path": {
@@ -3934,8 +4313,12 @@
       "hops": 1,
       "first": "crm_customer(sales_order_49_id = sales_order_49_id)sales_order_49",
       "safest": "crm_customer(sales_order_49_id = sales_order_49_id)sales_order_49",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -3963,15 +4346,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51626,
-       "tokens_chars_div_4": 12907,
-       "tokens_pieces": 9976
+       "chars": 61428,
+       "tokens_chars_div_4": 15357,
+       "tokens_pieces": 11490
       }
      },
      "join_path_answer": {
-      "chars": 2770,
-      "tokens_chars_div_4": 693,
-      "tokens_pieces": 737
+      "chars": 1432,
+      "tokens_chars_div_4": 358,
+      "tokens_pieces": 379
      },
      "cumulative": {
       "direct_path": {
@@ -3985,9 +4368,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 67200,
-       "tokens_chars_div_4": 16800,
-       "tokens_pieces": 14134
+       "chars": 69438,
+       "tokens_chars_div_4": 17360,
+       "tokens_pieces": 13633
       }
      },
      "join_path": {
@@ -3995,8 +4378,12 @@
       "hops": 1,
       "first": "support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
       "safest": "support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4024,15 +4411,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51503,
-       "tokens_chars_div_4": 12876,
-       "tokens_pieces": 9940
+       "chars": 61352,
+       "tokens_chars_div_4": 15338,
+       "tokens_pieces": 11472
       }
      },
      "join_path_answer": {
-      "chars": 2647,
-      "tokens_chars_div_4": 662,
-      "tokens_pieces": 701
+      "chars": 1356,
+      "tokens_chars_div_4": 339,
+      "tokens_pieces": 361
      },
      "cumulative": {
       "direct_path": {
@@ -4046,9 +4433,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 69847,
-       "tokens_chars_div_4": 17462,
-       "tokens_pieces": 14835
+       "chars": 70794,
+       "tokens_chars_div_4": 17699,
+       "tokens_pieces": 13994
       }
      },
      "join_path": {
@@ -4056,8 +4443,12 @@
       "hops": 1,
       "first": "sales_budget(finance_event_id = finance_event_id)finance_event",
       "safest": "sales_budget(finance_event_id = finance_event_id)finance_event",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4085,15 +4476,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51342,
-       "tokens_chars_div_4": 12836,
-       "tokens_pieces": 9892
+       "chars": 61272,
+       "tokens_chars_div_4": 15318,
+       "tokens_pieces": 11449
       }
      },
      "join_path_answer": {
-      "chars": 2486,
-      "tokens_chars_div_4": 622,
-      "tokens_pieces": 653
+      "chars": 1276,
+      "tokens_chars_div_4": 319,
+      "tokens_pieces": 338
      },
      "cumulative": {
       "direct_path": {
@@ -4107,9 +4498,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 72333,
-       "tokens_chars_div_4": 18084,
-       "tokens_pieces": 15488
+       "chars": 72070,
+       "tokens_chars_div_4": 18018,
+       "tokens_pieces": 14332
       }
      },
      "join_path": {
@@ -4117,8 +4508,12 @@
       "hops": 1,
       "first": "finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
       "safest": "finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4146,15 +4541,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51307,
-       "tokens_chars_div_4": 12827,
-       "tokens_pieces": 9856
+       "chars": 61264,
+       "tokens_chars_div_4": 15316,
+       "tokens_pieces": 11431
       }
      },
      "join_path_answer": {
-      "chars": 2451,
-      "tokens_chars_div_4": 613,
-      "tokens_pieces": 617
+      "chars": 1268,
+      "tokens_chars_div_4": 317,
+      "tokens_pieces": 320
      },
      "cumulative": {
       "direct_path": {
@@ -4168,9 +4563,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 74784,
-       "tokens_chars_div_4": 18696,
-       "tokens_pieces": 16105
+       "chars": 73338,
+       "tokens_chars_div_4": 18335,
+       "tokens_pieces": 14652
       }
      },
      "join_path": {
@@ -4178,8 +4573,12 @@
       "hops": 1,
       "first": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice",
       "safest": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4207,15 +4606,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51425,
-       "tokens_chars_div_4": 12857,
-       "tokens_pieces": 9928
+       "chars": 61311,
+       "tokens_chars_div_4": 15328,
+       "tokens_pieces": 11465
       }
      },
      "join_path_answer": {
-      "chars": 2569,
-      "tokens_chars_div_4": 643,
-      "tokens_pieces": 689
+      "chars": 1315,
+      "tokens_chars_div_4": 329,
+      "tokens_pieces": 354
      },
      "cumulative": {
       "direct_path": {
@@ -4229,9 +4628,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 77353,
-       "tokens_chars_div_4": 19339,
-       "tokens_pieces": 16794
+       "chars": 74653,
+       "tokens_chars_div_4": 18664,
+       "tokens_pieces": 15006
       }
      },
      "join_path": {
@@ -4239,8 +4638,12 @@
       "hops": 1,
       "first": "web_store(hr_invoice_136_id = hr_invoice_136_id)hr_invoice_136",
       "safest": "web_store(hr_invoice_136_id = hr_invoice_136_id)hr_invoice_136",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4268,15 +4671,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 51667,
-       "tokens_chars_div_4": 12917,
-       "tokens_pieces": 9940
+       "chars": 61463,
+       "tokens_chars_div_4": 15366,
+       "tokens_pieces": 11473
       }
      },
      "join_path_answer": {
-      "chars": 2811,
-      "tokens_chars_div_4": 703,
-      "tokens_pieces": 701
+      "chars": 1467,
+      "tokens_chars_div_4": 367,
+      "tokens_pieces": 362
      },
      "cumulative": {
       "direct_path": {
@@ -4290,9 +4693,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 80164,
-       "tokens_chars_div_4": 20041,
-       "tokens_pieces": 17495
+       "chars": 76120,
+       "tokens_chars_div_4": 19030,
+       "tokens_pieces": 15368
       }
      },
      "join_path": {
@@ -4300,8 +4703,12 @@
       "hops": 1,
       "first": "support_shipment(inventory_event_289_id = inventory_event_289_id)inventory_event_289",
       "safest": "support_shipment(inventory_event_289_id = inventory_event_289_id)inventory_event_289",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4330,15 +4737,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 53570,
-       "tokens_chars_div_4": 13393,
-       "tokens_pieces": 10524
+       "chars": 63774,
+       "tokens_chars_div_4": 15944,
+       "tokens_pieces": 12093
       }
      },
      "join_path_answer": {
-      "chars": 4714,
-      "tokens_chars_div_4": 1179,
-      "tokens_pieces": 1285
+      "chars": 3778,
+      "tokens_chars_div_4": 945,
+      "tokens_pieces": 982
      },
      "cumulative": {
       "direct_path": {
@@ -4352,9 +4759,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 84878,
-       "tokens_chars_div_4": 21220,
-       "tokens_pieces": 18780
+       "chars": 79898,
+       "tokens_chars_div_4": 19975,
+       "tokens_pieces": 16350
       }
      },
      "join_path": {
@@ -4362,8 +4769,12 @@
       "hops": 2,
       "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead",
       "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead",
-      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4392,15 +4803,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 52242,
-       "tokens_chars_div_4": 13061,
-       "tokens_pieces": 10078
+       "chars": 61830,
+       "tokens_chars_div_4": 15458,
+       "tokens_pieces": 11558
       }
      },
      "join_path_answer": {
-      "chars": 3386,
-      "tokens_chars_div_4": 847,
-      "tokens_pieces": 839
+      "chars": 1834,
+      "tokens_chars_div_4": 459,
+      "tokens_pieces": 447
      },
      "cumulative": {
       "direct_path": {
@@ -4414,9 +4825,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 88264,
-       "tokens_chars_div_4": 22066,
-       "tokens_pieces": 19619
+       "chars": 81732,
+       "tokens_chars_div_4": 20433,
+       "tokens_pieces": 16797
       }
      },
      "join_path": {
@@ -4424,8 +4835,12 @@
       "hops": 2,
       "first": "finance_vendor(support_employee_id = support_employee_id)support_employee -> support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
       "safest": "finance_vendor(support_employee_id = support_employee_id)support_employee -> support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4454,15 +4869,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 52401,
-       "tokens_chars_div_4": 13101,
-       "tokens_pieces": 10162
+       "chars": 61905,
+       "tokens_chars_div_4": 15477,
+       "tokens_pieces": 11599
       }
      },
      "join_path_answer": {
-      "chars": 3545,
-      "tokens_chars_div_4": 887,
-      "tokens_pieces": 923
+      "chars": 1909,
+      "tokens_chars_div_4": 478,
+      "tokens_pieces": 488
      },
      "cumulative": {
       "direct_path": {
@@ -4476,9 +4891,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 91809,
-       "tokens_chars_div_4": 22953,
-       "tokens_pieces": 20542
+       "chars": 83641,
+       "tokens_chars_div_4": 20911,
+       "tokens_pieces": 17285
       }
      },
      "join_path": {
@@ -4486,8 +4901,12 @@
       "hops": 2,
       "first": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice -> support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
       "safest": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice -> support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
-      "note": ""
+      "note": "",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4516,15 +4935,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 53364,
-       "tokens_chars_div_4": 13341,
-       "tokens_pieces": 10398
+       "chars": 63371,
+       "tokens_chars_div_4": 15843,
+       "tokens_pieces": 11951
       }
      },
      "join_path_answer": {
-      "chars": 4508,
-      "tokens_chars_div_4": 1127,
-      "tokens_pieces": 1159
+      "chars": 3375,
+      "tokens_chars_div_4": 844,
+      "tokens_pieces": 840
      },
      "cumulative": {
       "direct_path": {
@@ -4538,9 +4957,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 96317,
-       "tokens_chars_div_4": 24080,
-       "tokens_pieces": 21701
+       "chars": 87016,
+       "tokens_chars_div_4": 21754,
+       "tokens_pieces": 18125
       }
      },
      "join_path": {
@@ -4548,8 +4967,12 @@
       "hops": 2,
       "first": "sales_budget(finance_event_id = finance_event_id)finance_event -> finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
       "safest": "sales_budget(finance_event_id = finance_event_id)finance_event -> finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
-      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL",
+      "choose": false,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,
@@ -4579,15 +5002,15 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 54614,
-       "tokens_chars_div_4": 13654,
-       "tokens_pieces": 10713
+       "chars": 64726,
+       "tokens_chars_div_4": 16182,
+       "tokens_pieces": 12252
       }
      },
      "join_path_answer": {
-      "chars": 5758,
-      "tokens_chars_div_4": 1440,
-      "tokens_pieces": 1474
+      "chars": 4730,
+      "tokens_chars_div_4": 1183,
+      "tokens_pieces": 1141
      },
      "cumulative": {
       "direct_path": {
@@ -4601,9 +5024,9 @@
        "tokens_pieces": 185189
       },
       "map": {
-       "chars": 102075,
-       "tokens_chars_div_4": 25519,
-       "tokens_pieces": 23175
+       "chars": 91746,
+       "tokens_chars_div_4": 22937,
+       "tokens_pieces": 19266
       }
      },
      "join_path": {
@@ -4611,8 +5034,12 @@
       "hops": 3,
       "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead -> crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
       "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead -> crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
-      "note": "2 paths of 3 hops are equally short; each is listed with its SQL"
+      "note": "",
+      "choose": true,
+      "held_back": false,
+      "conditional_first": false
      },
+     "with_role": null,
      "match": {
       "first": true,
       "listed": true,

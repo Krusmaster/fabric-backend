@@ -538,8 +538,8 @@
   ]
  },
  "join_paths": {
-  "bytes": 24140,
-  "sha256": "ee5f6ce71aa968db0c1ea48a628604ad59ab529401bb28c695d5cc77bf1a13c1"
+  "bytes": 24848,
+  "sha256": "860963316bf583fcc52601d827ee1dc9504f1ff04821e2b453f7f76af8c6fc43"
  },
  "key_sql": {
   "Artiklar": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [ArtikelNr] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [ArtikelNr] FROM [dbo].[Artiklar] WHERE [ArtikelNr] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[Artiklar]",

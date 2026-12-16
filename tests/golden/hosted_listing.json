@@ -2890,7 +2890,7 @@
     "read_only_hint": true,
     "title": "Shortest join path between two tables"
    },
-   "description": "Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns\nJSON with each hop and its rule, every equally short path and a T-SQL SELECT … JOIN; without a path, the missing\nrelationship as a confirmed entry. Metadata only; changes nothing. answer_query_draft drafts a query for a whole\nquestion. Errors: {error, kind, hint}.",
+   "description": "Finds the shortest chain of relationships between two tables. Requires workspace, source, start and end. Returns\neach hop's rule, each equally short path (role picks one), T-SQL; with no path, the missing link as a confirmed\nentry. Metadata only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -2933,6 +2933,19 @@
       "default": null,
       "description": "Primary keys replacing the inferred ones. Default: inferred. Example: {\"order_items\": [\"order_id\", \"line_no\"]}.",
       "title": "Keys"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Your question's role: \"ship to\".",
+      "title": "Role"
      },
      "schema": {
       "default": "dbo",

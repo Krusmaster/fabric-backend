@@ -256,13 +256,27 @@ def bounded(body, limit: int, hint: str = "Ask for fewer fields or page with fir
 
     if not isinstance(body, dict):
         body = {"items": body}
-    keep = longest(body)
-    while keep > 1:
-        keep //= 2
+
+    def try_keep(keep: int) -> str:
         slim = cut(body, keep)
         slim = dict(slim, truncated=f"{omitted}the full result was too large for one answer; every list was cut to its first {keep} items. " + hint)
-        text = json.dumps(slim, indent=2, default=str)
+        return json.dumps(slim, indent=2, default=str)
+    top = longest(body)
+    keep = top
+    while keep > 1:
+        keep //= 2
+        text = try_keep(keep)
         if len(text) <= limit:
+            # JPATH1: the largest number of leading items that still fits, between this halving and the one before it
+            # (the answer grows with every item kept), so a cut answer carries as much as the limit allows
+            lo, hi = keep, min(2 * keep, top) - 1
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                t = try_keep(mid)
+                if len(t) <= limit:
+                    lo, text = mid, t
+                else:
+                    hi = mid - 1
             return text
     if isinstance(body, dict):                                        # a document in one string field: cut the longest string on a line
         strings = [k for k, v in body.items() if isinstance(v, str)]
