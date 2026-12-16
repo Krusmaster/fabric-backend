@@ -67,7 +67,8 @@ async function wins(page, n) {
       const f = await page.evaluate(() => {
         const b = document.getElementById('kgcLaunch');
         const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().toJSON() : null; };
-        return { exists: !!b && !b.hidden, shown: !!b && !b.hidden && b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility === 'visible',
+        return { exists: !!b && !b.hidden, shown: !!b && !b.hidden && b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility === 'visible' && getComputedStyle(b).opacity !== '0',
+                 aside: !!b && b.classList.contains('kgc-aside'),   // DEMOBTN1: stepped aside (transparent) over something to read or press
                  pill: b ? b.getBoundingClientRect().toJSON() : null, header: r('.site-header'), drop: r('#check-drop') };
       });
       {
@@ -81,7 +82,7 @@ async function wins(page, n) {
       // and at the end of the page it is there (on /check, once the drop area has scrolled past)
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await page.waitForTimeout(150);
-      f.shownAtEnd = await page.evaluate(() => getComputedStyle(document.getElementById('kgcLaunch')).visibility === 'visible');
+      f.shownAtEnd = await page.evaluate(() => { const s = getComputedStyle(document.getElementById('kgcLaunch')); return s.visibility === 'visible' && s.opacity !== '0'; });
       out[path + '@' + width] = f;
     }
     // on /check the chat opens on the plan in the page and fetches nothing; its links are absolute
@@ -109,6 +110,8 @@ async function wins(page, n) {
     // a deep page, in a fresh tab state: n162: Fix data issues runs there (no navigation; until n162 a link to the docs)
     await page.evaluate(() => sessionStorage.clear());
     await page.goto(base + '/docs/reference/tools', { waitUntil: 'load' });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));   // DEMOBTN1: at a phone's width the
+    await page.waitForTimeout(150);                                                           // button shows at the page's end
     await page.click('#kgcLaunch');
     await page.waitForSelector('#kgcBox:not([hidden]) .kgc-pick[data-pick="Check the tables"]', { timeout: 10000 });
     await page.click('.kgc-pick[data-pick="Check the tables"]');

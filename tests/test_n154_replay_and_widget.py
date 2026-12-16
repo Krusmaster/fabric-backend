@@ -111,7 +111,8 @@ def test_in_a_browser_the_hero_and_the_button_everywhere(site):
             f = r[f"{path}@{w}"]
             # shown in its corner, except that it steps aside while it would cover /check's drop area (a phone's width)
             assert f["exists"] and f["shownAtEnd"] and not f["coversHeader"] and not f["coversDrop"], (path, w, f)
-            assert f["shown"] or (path == "/check" and w == 375), (path, w, f)
+            # DEMOBTN1: at a phone's width it also steps aside over a heading, text, a picture or a control
+            assert f["shown"] or (w == 375 and f["aside"]), (path, w, f)
             assert f["pill"]["right"] <= w and f["pill"]["bottom"] <= 800, (path, w, f)
         chat = r[f"checkChat{w}"]
         assert "/demo/plan.json" not in chat["requests"], chat                  # the plan came from the page

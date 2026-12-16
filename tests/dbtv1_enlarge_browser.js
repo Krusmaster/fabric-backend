@@ -29,7 +29,7 @@ async function until(page, fn, arg, what) {
     await open(page, base + '/');
     // under 560 px a restored chat waits for its button; a click opens it with the stored steps
     await until(page, () => { const b = document.getElementById('kgcLaunch'); return b && (!b.hidden || document.querySelector('.kgc-log .kgf')); }, null, 'launch');
-    if (await page.evaluate(() => !document.querySelector('.kgc-log .kgf'))) await page.click('#kgcLaunch');
+    if (await page.evaluate(() => !document.querySelector('.kgc-log .kgf'))) { await page.focus('#kgcLaunch'); await page.click('#kgcLaunch'); }   // DEMOBTN1
     await until(page, () => !!document.querySelector('#kgcBox:not([hidden]) .kgc-log .kgf'), null, 'restored dbt flow');
     await wait(200);
     const r = await page.evaluate(() => {
