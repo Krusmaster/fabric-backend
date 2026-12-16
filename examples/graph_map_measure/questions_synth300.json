@@ -1,0 +1,375 @@
+{
+ "schema": "synth300",
+ "data": "300 synthetic tables, tests/test_compact_outputs.py::synth(300) (schema dbo)",
+ "answer_key": "written by hand from the generator's construction (a column <table>_id refers to <table>.<table>_id) and the generated column lists, before the harness ran",
+ "written": "2026-12-16, round GRAPH1-M0",
+ "format": "path: the hops from start to end; on: [column of `from`, column of `to`] pairs",
+ "questions": [
+  {
+   "id": "s300-01",
+   "question": "How does inventory_order connect to crm_contract?",
+   "start": "inventory_order",
+   "end": "crm_contract",
+   "path": [
+    {
+     "from": "inventory_order",
+     "to": "crm_contract",
+     "on": [
+      [
+       "crm_contract_id",
+       "crm_contract_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-02",
+   "question": "How does crm_contract connect to crm_lead?",
+   "start": "crm_contract",
+   "end": "crm_lead",
+   "path": [
+    {
+     "from": "crm_contract",
+     "to": "crm_lead",
+     "on": [
+      [
+       "crm_lead_id",
+       "crm_lead_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-03",
+   "question": "How does crm_lead connect to sales_customer_83?",
+   "start": "crm_lead",
+   "end": "sales_customer_83",
+   "path": [
+    {
+     "from": "crm_lead",
+     "to": "sales_customer_83",
+     "on": [
+      [
+       "sales_customer_83_id",
+       "sales_customer_83_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-04",
+   "question": "How does finance_vendor connect to support_employee?",
+   "start": "finance_vendor",
+   "end": "support_employee",
+   "path": [
+    {
+     "from": "finance_vendor",
+     "to": "support_employee",
+     "on": [
+      [
+       "support_employee_id",
+       "support_employee_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-05",
+   "question": "How does support_employee connect to sales_region_182?",
+   "start": "support_employee",
+   "end": "sales_region_182",
+   "path": [
+    {
+     "from": "support_employee",
+     "to": "sales_region_182",
+     "on": [
+      [
+       "sales_region_182_id",
+       "sales_region_182_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-06",
+   "question": "How does crm_customer connect to sales_order_49?",
+   "start": "crm_customer",
+   "end": "sales_order_49",
+   "path": [
+    {
+     "from": "crm_customer",
+     "to": "sales_order_49",
+     "on": [
+      [
+       "sales_order_49_id",
+       "sales_order_49_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-07",
+   "question": "How does support_invoice connect to sales_budget_80?",
+   "start": "support_invoice",
+   "end": "sales_budget_80",
+   "path": [
+    {
+     "from": "support_invoice",
+     "to": "sales_budget_80",
+     "on": [
+      [
+       "sales_budget_80_id",
+       "sales_budget_80_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-08",
+   "question": "How does sales_budget connect to finance_event?",
+   "start": "sales_budget",
+   "end": "finance_event",
+   "path": [
+    {
+     "from": "sales_budget",
+     "to": "finance_event",
+     "on": [
+      [
+       "finance_event_id",
+       "finance_event_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-09",
+   "question": "How does finance_event connect to crm_asset_192?",
+   "start": "finance_event",
+   "end": "crm_asset_192",
+   "path": [
+    {
+     "from": "finance_event",
+     "to": "crm_asset_192",
+     "on": [
+      [
+       "crm_asset_192_id",
+       "crm_asset_192_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-10",
+   "question": "How does crm_invoice_22 connect to support_invoice?",
+   "start": "crm_invoice_22",
+   "end": "support_invoice",
+   "path": [
+    {
+     "from": "crm_invoice_22",
+     "to": "support_invoice",
+     "on": [
+      [
+       "support_invoice_id",
+       "support_invoice_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-11",
+   "question": "How does web_store connect to hr_invoice_136?",
+   "start": "web_store",
+   "end": "hr_invoice_136",
+   "path": [
+    {
+     "from": "web_store",
+     "to": "hr_invoice_136",
+     "on": [
+      [
+       "hr_invoice_136_id",
+       "hr_invoice_136_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-12",
+   "question": "How does support_shipment connect to inventory_event_289?",
+   "start": "support_shipment",
+   "end": "inventory_event_289",
+   "path": [
+    {
+     "from": "support_shipment",
+     "to": "inventory_event_289",
+     "on": [
+      [
+       "inventory_event_289_id",
+       "inventory_event_289_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-13",
+   "question": "How does inventory_order connect to crm_lead?",
+   "start": "inventory_order",
+   "end": "crm_lead",
+   "path": [
+    {
+     "from": "inventory_order",
+     "to": "crm_contract",
+     "on": [
+      [
+       "crm_contract_id",
+       "crm_contract_id"
+      ]
+     ]
+    },
+    {
+     "from": "crm_contract",
+     "to": "crm_lead",
+     "on": [
+      [
+       "crm_lead_id",
+       "crm_lead_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-14",
+   "question": "How does finance_vendor connect to sales_region_182?",
+   "start": "finance_vendor",
+   "end": "sales_region_182",
+   "path": [
+    {
+     "from": "finance_vendor",
+     "to": "support_employee",
+     "on": [
+      [
+       "support_employee_id",
+       "support_employee_id"
+      ]
+     ]
+    },
+    {
+     "from": "support_employee",
+     "to": "sales_region_182",
+     "on": [
+      [
+       "sales_region_182_id",
+       "sales_region_182_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-15",
+   "question": "How does crm_invoice_22 connect to sales_budget_80?",
+   "start": "crm_invoice_22",
+   "end": "sales_budget_80",
+   "path": [
+    {
+     "from": "crm_invoice_22",
+     "to": "support_invoice",
+     "on": [
+      [
+       "support_invoice_id",
+       "support_invoice_id"
+      ]
+     ]
+    },
+    {
+     "from": "support_invoice",
+     "to": "sales_budget_80",
+     "on": [
+      [
+       "sales_budget_80_id",
+       "sales_budget_80_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-16",
+   "question": "How does sales_budget connect to crm_asset_192?",
+   "start": "sales_budget",
+   "end": "crm_asset_192",
+   "path": [
+    {
+     "from": "sales_budget",
+     "to": "finance_event",
+     "on": [
+      [
+       "finance_event_id",
+       "finance_event_id"
+      ]
+     ]
+    },
+    {
+     "from": "finance_event",
+     "to": "crm_asset_192",
+     "on": [
+      [
+       "crm_asset_192_id",
+       "crm_asset_192_id"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s300-17",
+   "question": "How does inventory_order connect to sales_customer_83?",
+   "start": "inventory_order",
+   "end": "sales_customer_83",
+   "path": [
+    {
+     "from": "inventory_order",
+     "to": "crm_contract",
+     "on": [
+      [
+       "crm_contract_id",
+       "crm_contract_id"
+      ]
+     ]
+    },
+    {
+     "from": "crm_contract",
+     "to": "crm_lead",
+     "on": [
+      [
+       "crm_lead_id",
+       "crm_lead_id"
+      ]
+     ]
+    },
+    {
+     "from": "crm_lead",
+     "to": "sales_customer_83",
+     "on": [
+      [
+       "sales_customer_83_id",
+       "sales_customer_83_id"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
