@@ -1,0 +1,4625 @@
+{
+ "round": "GRAPH1-M0",
+ "phase": 0,
+ "model": null,
+ "tokenizer": "two local approximations, not a model's tokenizer: chars/4 rounded up (as examples/agent_benchmark uses), and pieces, the count of the regular expression \\w+|[^\\w\\s] (a word or one punctuation mark)",
+ "sample_rows_n": 10,
+ "schemas": [
+  {
+   "schema": "shop",
+   "data": "the synthetic shop, fabric_backend/seed.py (7 tables, schema shop)",
+   "tables": 7,
+   "questions": 12,
+   "one_time": {
+    "list_tables_auto": {
+     "chars": 1171,
+     "tokens_chars_div_4": 293,
+     "tokens_pieces": 273
+    },
+    "list_tables_auto_gives_columns": true,
+    "plan_summary": {
+     "chars": 14001,
+     "tokens_chars_div_4": 3501,
+     "tokens_pieces": 3105
+    },
+    "plan_summary_truncated": false,
+    "plan_summary_parts_chars": {
+     "data_products": 10658,
+     "coverage": 735,
+     "evidence": 496,
+     "relationships": 441,
+     "summary": 276,
+     "keys": 202,
+     "note": 176,
+     "counted_in_rows": 111,
+     "keyless": 17,
+     "detail": 9,
+     "ambiguous": 2,
+     "suggested_keys": 2,
+     "synonyms": 2
+    },
+    "plan_summary_untruncated": {
+     "chars": 14001,
+     "tokens_chars_div_4": 3501,
+     "tokens_pieces": 3105,
+     "calls": 1
+    },
+    "direct_all": {
+     "chars": 9065,
+     "tokens_chars_div_4": 2267,
+     "tokens_pieces": 2528
+    },
+    "direct_all_list_tables_calls": 1
+   },
+   "totals_one_session": {
+    "direct_path": {
+     "chars": 9065,
+     "tokens_chars_div_4": 2267,
+     "tokens_pieces": 2528
+    },
+    "direct_all": {
+     "chars": 9065,
+     "tokens_chars_div_4": 2267,
+     "tokens_pieces": 2528
+    },
+    "map": {
+     "chars": 45595,
+     "tokens_chars_div_4": 11399,
+     "tokens_pieces": 11975
+    },
+    "map_with_untruncated_plan": {
+     "chars": 45595,
+     "tokens_chars_div_4": 11399,
+     "tokens_pieces": 11975
+    }
+   },
+   "map_not_larger": {
+    "one_session_vs_direct_path": [],
+    "one_session_vs_direct_all": [],
+    "fresh_session_vs_direct_path": [],
+    "fresh_session_vs_direct_all": []
+   },
+   "join_path_vs_answer_key": {
+    "first_path": 12,
+    "among_listed_paths": 12,
+    "safest_path": 12,
+    "of": 12,
+    "first_path_differs": []
+   },
+   "join_path_parts_chars_all_questions": {
+    "paths": 9912,
+    "safest": 9708,
+    "coverage": 8820,
+    "start": 134,
+    "end": 128
+   },
+   "per_question": [
+    {
+     "id": "shop-01",
+     "start": "orders",
+     "end": "customers",
+     "key_hops": 1,
+     "path_tables": [
+      "orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3957,
+       "tokens_chars_div_4": 990,
+       "tokens_pieces": 1073
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16097,
+       "tokens_chars_div_4": 4025,
+       "tokens_pieces": 3698
+      }
+     },
+     "join_path_answer": {
+      "chars": 2096,
+      "tokens_chars_div_4": 524,
+      "tokens_pieces": 593
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 3957,
+       "tokens_chars_div_4": 990,
+       "tokens_pieces": 1073
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16097,
+       "tokens_chars_div_4": 4025,
+       "tokens_pieces": 3698
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "orders(customer_id = customer_id)customers",
+      "safest": "orders(customer_id = customer_id)customers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-02",
+     "start": "order_items",
+     "end": "orders",
+     "key_hops": 1,
+     "path_tables": [
+      "order_items",
+      "orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3602,
+       "tokens_chars_div_4": 901,
+       "tokens_pieces": 947
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16223,
+       "tokens_chars_div_4": 4056,
+       "tokens_pieces": 3730
+      }
+     },
+     "join_path_answer": {
+      "chars": 2222,
+      "tokens_chars_div_4": 556,
+      "tokens_pieces": 625
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 5095,
+       "tokens_chars_div_4": 1274,
+       "tokens_pieces": 1390
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 18319,
+       "tokens_chars_div_4": 4580,
+       "tokens_pieces": 4323
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "order_items(order_id = order_id)orders",
+      "safest": "order_items(order_id = order_id)orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-03",
+     "start": "order_items",
+     "end": "products",
+     "key_hops": 1,
+     "path_tables": [
+      "order_items",
+      "products"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3343,
+       "tokens_chars_div_4": 836,
+       "tokens_pieces": 878
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16245,
+       "tokens_chars_div_4": 4062,
+       "tokens_pieces": 3730
+      }
+     },
+     "join_path_answer": {
+      "chars": 2244,
+      "tokens_chars_div_4": 561,
+      "tokens_pieces": 625
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 6129,
+       "tokens_chars_div_4": 1533,
+       "tokens_pieces": 1678
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 20563,
+       "tokens_chars_div_4": 5141,
+       "tokens_pieces": 4948
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "order_items(product_id = product_id)products",
+      "safest": "order_items(product_id = product_id)products",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-04",
+     "start": "products",
+     "end": "categories",
+     "key_hops": 1,
+     "path_tables": [
+      "products",
+      "categories"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 2443,
+       "tokens_chars_div_4": 611,
+       "tokens_pieces": 638
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16048,
+       "tokens_chars_div_4": 4012,
+       "tokens_pieces": 3686
+      }
+     },
+     "join_path_answer": {
+      "chars": 2047,
+      "tokens_chars_div_4": 512,
+      "tokens_pieces": 581
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 6367,
+       "tokens_chars_div_4": 1592,
+       "tokens_pieces": 1755
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 22610,
+       "tokens_chars_div_4": 5653,
+       "tokens_pieces": 5529
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "products(category_id = id)categories",
+      "safest": "products(category_id = id)categories",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-05",
+     "start": "addresses",
+     "end": "customers",
+     "key_hops": 1,
+     "path_tables": [
+      "addresses",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 4163,
+       "tokens_chars_div_4": 1041,
+       "tokens_pieces": 1136
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16132,
+       "tokens_chars_div_4": 4033,
+       "tokens_pieces": 3698
+      }
+     },
+     "join_path_answer": {
+      "chars": 2131,
+      "tokens_chars_div_4": 533,
+      "tokens_pieces": 593
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 7866,
+       "tokens_chars_div_4": 1967,
+       "tokens_pieces": 2175
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 24741,
+       "tokens_chars_div_4": 6186,
+       "tokens_pieces": 6122
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "addresses(customer_id = customer_id)customers",
+      "safest": "addresses(customer_id = customer_id)customers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-06",
+     "start": "orders",
+     "end": "addresses",
+     "key_hops": 1,
+     "path_tables": [
+      "orders",
+      "addresses"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3963,
+       "tokens_chars_div_4": 991,
+       "tokens_pieces": 1050
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16091,
+       "tokens_chars_div_4": 4023,
+       "tokens_pieces": 3698
+      }
+     },
+     "join_path_answer": {
+      "chars": 2090,
+      "tokens_chars_div_4": 523,
+      "tokens_pieces": 593
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 7866,
+       "tokens_chars_div_4": 1967,
+       "tokens_pieces": 2175
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 26831,
+       "tokens_chars_div_4": 6708,
+       "tokens_pieces": 6715
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "orders(ship_to_id = address_id)addresses",
+      "safest": "orders(ship_to_id = address_id)addresses",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-07",
+     "start": "order_items",
+     "end": "categories",
+     "key_hops": 2,
+     "path_tables": [
+      "order_items",
+      "products",
+      "categories"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3581,
+       "tokens_chars_div_4": 896,
+       "tokens_pieces": 955
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16815,
+       "tokens_chars_div_4": 4204,
+       "tokens_pieces": 3892
+      }
+     },
+     "join_path_answer": {
+      "chars": 2814,
+      "tokens_chars_div_4": 704,
+      "tokens_pieces": 787
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 7866,
+       "tokens_chars_div_4": 1967,
+       "tokens_pieces": 2175
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 29645,
+       "tokens_chars_div_4": 7412,
+       "tokens_pieces": 7502
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "order_items(product_id = product_id)products -> products(category_id = id)categories",
+      "safest": "order_items(product_id = product_id)products -> products(category_id = id)categories",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-08",
+     "start": "order_items",
+     "end": "customers",
+     "key_hops": 2,
+     "path_tables": [
+      "order_items",
+      "orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 5095,
+       "tokens_chars_div_4": 1274,
+       "tokens_pieces": 1390
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16858,
+       "tokens_chars_div_4": 4215,
+       "tokens_pieces": 3904
+      }
+     },
+     "join_path_answer": {
+      "chars": 2857,
+      "tokens_chars_div_4": 715,
+      "tokens_pieces": 799
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 7866,
+       "tokens_chars_div_4": 1967,
+       "tokens_pieces": 2175
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 32502,
+       "tokens_chars_div_4": 8126,
+       "tokens_pieces": 8301
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "order_items(order_id = order_id)orders -> orders(customer_id = customer_id)customers",
+      "safest": "order_items(order_id = order_id)orders -> orders(customer_id = customer_id)customers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-09",
+     "start": "audit_log",
+     "end": "customers",
+     "key_hops": 1,
+     "path_tables": [
+      "audit_log",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 3863,
+       "tokens_chars_div_4": 966,
+       "tokens_pieces": 1069
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16112,
+       "tokens_chars_div_4": 4028,
+       "tokens_pieces": 3698
+      }
+     },
+     "join_path_answer": {
+      "chars": 2111,
+      "tokens_chars_div_4": 528,
+      "tokens_pieces": 593
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 34613,
+       "tokens_chars_div_4": 8654,
+       "tokens_pieces": 8894
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "audit_log(customer_id = customer_id)customers",
+      "safest": "audit_log(customer_id = customer_id)customers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-10",
+     "start": "customers",
+     "end": "categories",
+     "key_hops": 4,
+     "path_tables": [
+      "customers",
+      "orders",
+      "order_items",
+      "products",
+      "categories"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 6367,
+       "tokens_chars_div_4": 1592,
+       "tokens_pieces": 1755
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 18075,
+       "tokens_chars_div_4": 4519,
+       "tokens_pieces": 4244
+      }
+     },
+     "join_path_answer": {
+      "chars": 4074,
+      "tokens_chars_div_4": 1019,
+      "tokens_pieces": 1139
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 38687,
+       "tokens_chars_div_4": 9672,
+       "tokens_pieces": 10033
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 4,
+      "first": "customers(customer_id = customer_id)orders -> orders(order_id = order_id)order_items -> order_items(product_id = product_id)products -> products(category_id = id)categories",
+      "safest": "customers(customer_id = customer_id)orders -> orders(order_id = order_id)order_items -> order_items(product_id = product_id)products -> products(category_id = id)categories",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-11",
+     "start": "audit_log",
+     "end": "orders",
+     "key_hops": 2,
+     "path_tables": [
+      "audit_log",
+      "customers",
+      "orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 5156,
+       "tokens_chars_div_4": 1289,
+       "tokens_pieces": 1426
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 16825,
+       "tokens_chars_div_4": 4207,
+       "tokens_pieces": 3896
+      }
+     },
+     "join_path_answer": {
+      "chars": 2824,
+      "tokens_chars_div_4": 706,
+      "tokens_pieces": 791
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 41511,
+       "tokens_chars_div_4": 10378,
+       "tokens_pieces": 10824
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "audit_log(customer_id = customer_id)customers -> customers(customer_id = customer_id)orders",
+      "safest": "audit_log(customer_id = customer_id)customers -> customers(customer_id = customer_id)orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "shop-12",
+     "start": "categories",
+     "end": "addresses",
+     "key_hops": 4,
+     "path_tables": [
+      "categories",
+      "products",
+      "order_items",
+      "orders",
+      "addresses"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 6373,
+       "tokens_chars_div_4": 1594,
+       "tokens_pieces": 1732
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 18085,
+       "tokens_chars_div_4": 4522,
+       "tokens_pieces": 4256
+      }
+     },
+     "join_path_answer": {
+      "chars": 4084,
+      "tokens_chars_div_4": 1021,
+      "tokens_pieces": 1151
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "direct_all": {
+       "chars": 9065,
+       "tokens_chars_div_4": 2267,
+       "tokens_pieces": 2528
+      },
+      "map": {
+       "chars": 45595,
+       "tokens_chars_div_4": 11399,
+       "tokens_pieces": 11975
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 4,
+      "first": "categories(id = category_id)products -> products(product_id = product_id)order_items -> order_items(order_id = order_id)orders -> orders(ship_to_id = address_id)addresses",
+      "safest": "categories(id = category_id)products -> products(product_id = product_id)order_items -> order_items(order_id = order_id)orders -> orders(ship_to_id = address_id)addresses",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    }
+   ]
+  },
+  {
+   "schema": "mill",
+   "data": "the synthetic workshop, fabric_backend/mill.py (16 tables, schema mill)",
+   "tables": 16,
+   "questions": 19,
+   "one_time": {
+    "list_tables_auto": {
+     "chars": 4687,
+     "tokens_chars_div_4": 1172,
+     "tokens_pieces": 987
+    },
+    "list_tables_auto_gives_columns": true,
+    "plan_summary": {
+     "chars": 22086,
+     "tokens_chars_div_4": 5522,
+     "tokens_pieces": 4671
+    },
+    "plan_summary_truncated": false,
+    "plan_summary_parts_chars": {
+     "data_products": 15471,
+     "evidence": 1801,
+     "relationships": 1346,
+     "coverage": 890,
+     "keys": 770,
+     "summary": 184,
+     "note": 176,
+     "counted_in_rows": 111,
+     "detail": 9,
+     "ambiguous": 2,
+     "keyless": 2,
+     "suggested_keys": 2,
+     "synonyms": 2
+    },
+    "plan_summary_untruncated": {
+     "chars": 22086,
+     "tokens_chars_div_4": 5522,
+     "tokens_pieces": 4671,
+     "calls": 1
+    },
+    "direct_all": {
+     "chars": 36574,
+     "tokens_chars_div_4": 9144,
+     "tokens_pieces": 9297
+    },
+    "direct_all_list_tables_calls": 1
+   },
+   "totals_one_session": {
+    "direct_path": {
+     "chars": 36574,
+     "tokens_chars_div_4": 9144,
+     "tokens_pieces": 9297
+    },
+    "direct_all": {
+     "chars": 36574,
+     "tokens_chars_div_4": 9144,
+     "tokens_pieces": 9297
+    },
+    "map": {
+     "chars": 79765,
+     "tokens_chars_div_4": 19942,
+     "tokens_pieces": 19608
+    },
+    "map_with_untruncated_plan": {
+     "chars": 79765,
+     "tokens_chars_div_4": 19942,
+     "tokens_pieces": 19608
+    }
+   },
+   "map_not_larger": {
+    "one_session_vs_direct_path": [],
+    "one_session_vs_direct_all": [
+     "mill-01",
+     "mill-02",
+     "mill-03",
+     "mill-04",
+     "mill-05"
+    ],
+    "fresh_session_vs_direct_path": [],
+    "fresh_session_vs_direct_all": [
+     "mill-01",
+     "mill-02",
+     "mill-03",
+     "mill-04",
+     "mill-05",
+     "mill-06",
+     "mill-07",
+     "mill-08",
+     "mill-09",
+     "mill-10",
+     "mill-11",
+     "mill-12",
+     "mill-13",
+     "mill-14",
+     "mill-15",
+     "mill-16",
+     "mill-17",
+     "mill-18",
+     "mill-19"
+    ]
+   },
+   "join_path_vs_answer_key": {
+    "first_path": 16,
+    "among_listed_paths": 19,
+    "safest_path": 16,
+    "of": 19,
+    "first_path_differs": [
+     "mill-04",
+     "mill-17",
+     "mill-19"
+    ]
+   },
+   "join_path_parts_chars_all_questions": {
+    "paths": 20393,
+    "coverage": 16910,
+    "safest": 14733,
+    "note": 396,
+    "start": 335,
+    "end": 237
+   },
+   "per_question": [
+    {
+     "id": "mill-01",
+     "start": "sales_order_lines",
+     "end": "sales_orders",
+     "key_hops": 1,
+     "path_tables": [
+      "sales_order_lines",
+      "sales_orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8520,
+       "tokens_chars_div_4": 2130,
+       "tokens_pieces": 1953
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24723,
+       "tokens_chars_div_4": 6181,
+       "tokens_pieces": 5338
+      }
+     },
+     "join_path_answer": {
+      "chars": 2637,
+      "tokens_chars_div_4": 660,
+      "tokens_pieces": 667
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 8520,
+       "tokens_chars_div_4": 2130,
+       "tokens_pieces": 1953
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24723,
+       "tokens_chars_div_4": 6181,
+       "tokens_pieces": 5338
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sales_order_lines(sales_order_id = sales_order_id)sales_orders",
+      "safest": "sales_order_lines(sales_order_id = sales_order_id)sales_orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-02",
+     "start": "sales_order_lines",
+     "end": "items",
+     "key_hops": 1,
+     "path_tables": [
+      "sales_order_lines",
+      "items"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8891,
+       "tokens_chars_div_4": 2223,
+       "tokens_pieces": 2160
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24628,
+       "tokens_chars_div_4": 6157,
+       "tokens_pieces": 5362
+      }
+     },
+     "join_path_answer": {
+      "chars": 2542,
+      "tokens_chars_div_4": 636,
+      "tokens_pieces": 691
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 10813,
+       "tokens_chars_div_4": 2704,
+       "tokens_pieces": 2601
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 27265,
+       "tokens_chars_div_4": 6817,
+       "tokens_pieces": 6029
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sales_order_lines(item_id = item_id)items",
+      "safest": "sales_order_lines(item_id = item_id)items",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-03",
+     "start": "sales_orders",
+     "end": "customers",
+     "key_hops": 1,
+     "path_tables": [
+      "sales_orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8971,
+       "tokens_chars_div_4": 2243,
+       "tokens_pieces": 2108
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 25297,
+       "tokens_chars_div_4": 6325,
+       "tokens_pieces": 5527
+      }
+     },
+     "join_path_answer": {
+      "chars": 3211,
+      "tokens_chars_div_4": 803,
+      "tokens_pieces": 856
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 13175,
+       "tokens_chars_div_4": 3294,
+       "tokens_pieces": 3281
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 30476,
+       "tokens_chars_div_4": 7619,
+       "tokens_pieces": 6885
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 1,
+      "first": "sales_orders(bill_to_customer_id = customer_id)customers",
+      "safest": "sales_orders(bill_to_customer_id = customer_id)customers",
+      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-04",
+     "start": "sales_orders",
+     "end": "customers",
+     "key_hops": 1,
+     "path_tables": [
+      "sales_orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8971,
+       "tokens_chars_div_4": 2243,
+       "tokens_pieces": 2108
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 25297,
+       "tokens_chars_div_4": 6325,
+       "tokens_pieces": 5527
+      }
+     },
+     "join_path_answer": {
+      "chars": 3211,
+      "tokens_chars_div_4": 803,
+      "tokens_pieces": 856
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 13175,
+       "tokens_chars_div_4": 3294,
+       "tokens_pieces": 3281
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 33687,
+       "tokens_chars_div_4": 8422,
+       "tokens_pieces": 7741
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 1,
+      "first": "sales_orders(bill_to_customer_id = customer_id)customers",
+      "safest": "sales_orders(bill_to_customer_id = customer_id)customers",
+      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": false,
+      "listed": true,
+      "safest": false
+     }
+    },
+    {
+     "id": "mill-05",
+     "start": "deliveries",
+     "end": "sales_order_lines",
+     "key_hops": 1,
+     "path_tables": [
+      "deliveries",
+      "sales_order_lines"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8374,
+       "tokens_chars_div_4": 2094,
+       "tokens_pieces": 1953
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24713,
+       "tokens_chars_div_4": 6179,
+       "tokens_pieces": 5366
+      }
+     },
+     "join_path_answer": {
+      "chars": 2627,
+      "tokens_chars_div_4": 657,
+      "tokens_pieces": 695
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 14951,
+       "tokens_chars_div_4": 3738,
+       "tokens_pieces": 3722
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 36314,
+       "tokens_chars_div_4": 9079,
+       "tokens_pieces": 8436
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "deliveries(sales_order_id = sales_order_id, line_no = line_no)sales_order_lines",
+      "safest": "deliveries(sales_order_id = sales_order_id, line_no = line_no)sales_order_lines",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-06",
+     "start": "purchase_order_lines",
+     "end": "purchase_orders",
+     "key_hops": 1,
+     "path_tables": [
+      "purchase_order_lines",
+      "purchase_orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8485,
+       "tokens_chars_div_4": 2122,
+       "tokens_pieces": 1973
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24791,
+       "tokens_chars_div_4": 6198,
+       "tokens_pieces": 5338
+      }
+     },
+     "join_path_answer": {
+      "chars": 2705,
+      "tokens_chars_div_4": 677,
+      "tokens_pieces": 667
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 18749,
+       "tokens_chars_div_4": 4688,
+       "tokens_pieces": 4708
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 39019,
+       "tokens_chars_div_4": 9755,
+       "tokens_pieces": 9103
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "purchase_order_lines(purchase_order_id = purchase_order_id)purchase_orders",
+      "safest": "purchase_order_lines(purchase_order_id = purchase_order_id)purchase_orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-07",
+     "start": "purchase_orders",
+     "end": "suppliers",
+     "key_hops": 1,
+     "path_tables": [
+      "purchase_orders",
+      "suppliers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7936,
+       "tokens_chars_div_4": 1984,
+       "tokens_pieces": 1836
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24504,
+       "tokens_chars_div_4": 6126,
+       "tokens_pieces": 5306
+      }
+     },
+     "join_path_answer": {
+      "chars": 2418,
+      "tokens_chars_div_4": 605,
+      "tokens_pieces": 635
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 20104,
+       "tokens_chars_div_4": 5026,
+       "tokens_pieces": 5056
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 41437,
+       "tokens_chars_div_4": 10360,
+       "tokens_pieces": 9738
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "purchase_orders(supplier_id = supplier_id)suppliers",
+      "safest": "purchase_orders(supplier_id = supplier_id)suppliers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-08",
+     "start": "items",
+     "end": "suppliers",
+     "key_hops": 1,
+     "path_tables": [
+      "items",
+      "suppliers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8335,
+       "tokens_chars_div_4": 2084,
+       "tokens_pieces": 1983
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24374,
+       "tokens_chars_div_4": 6094,
+       "tokens_pieces": 5306
+      }
+     },
+     "join_path_answer": {
+      "chars": 2288,
+      "tokens_chars_div_4": 572,
+      "tokens_pieces": 635
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 20104,
+       "tokens_chars_div_4": 5026,
+       "tokens_pieces": 5056
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 43725,
+       "tokens_chars_div_4": 10932,
+       "tokens_pieces": 10373
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "items(supplier_id = supplier_id)suppliers",
+      "safest": "items(supplier_id = supplier_id)suppliers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-09",
+     "start": "production_orders",
+     "end": "work_centers",
+     "key_hops": 1,
+     "path_tables": [
+      "production_orders",
+      "work_centers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 9498,
+       "tokens_chars_div_4": 2375,
+       "tokens_pieces": 2286
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24607,
+       "tokens_chars_div_4": 6152,
+       "tokens_pieces": 5306
+      }
+     },
+     "join_path_answer": {
+      "chars": 2521,
+      "tokens_chars_div_4": 631,
+      "tokens_pieces": 635
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24915,
+       "tokens_chars_div_4": 6229,
+       "tokens_pieces": 6355
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 46246,
+       "tokens_chars_div_4": 11562,
+       "tokens_pieces": 11008
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "production_orders(work_center_code = work_center_code)work_centers",
+      "safest": "production_orders(work_center_code = work_center_code)work_centers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-10",
+     "start": "production_operations",
+     "end": "production_orders",
+     "key_hops": 1,
+     "path_tables": [
+      "production_operations",
+      "production_orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10871,
+       "tokens_chars_div_4": 2718,
+       "tokens_pieces": 2577
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24958,
+       "tokens_chars_div_4": 6240,
+       "tokens_pieces": 5378
+      }
+     },
+     "join_path_answer": {
+      "chars": 2872,
+      "tokens_chars_div_4": 718,
+      "tokens_pieces": 707
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 27480,
+       "tokens_chars_div_4": 6870,
+       "tokens_pieces": 6964
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 49118,
+       "tokens_chars_div_4": 12280,
+       "tokens_pieces": 11715
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "production_operations(production_order_id = production_order_id)production_orders",
+      "safest": "production_operations(production_order_id = production_order_id)production_orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-11",
+     "start": "production_orders",
+     "end": "sales_orders",
+     "key_hops": 1,
+     "path_tables": [
+      "production_orders",
+      "sales_orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10228,
+       "tokens_chars_div_4": 2557,
+       "tokens_pieces": 2409
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24653,
+       "tokens_chars_div_4": 6164,
+       "tokens_pieces": 5318
+      }
+     },
+     "join_path_answer": {
+      "chars": 2567,
+      "tokens_chars_div_4": 642,
+      "tokens_pieces": 647
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 27480,
+       "tokens_chars_div_4": 6870,
+       "tokens_pieces": 6964
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 51685,
+       "tokens_chars_div_4": 12922,
+       "tokens_pieces": 12362
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "production_orders(sales_order_id = sales_order_id)sales_orders",
+      "safest": "production_orders(sales_order_id = sales_order_id)sales_orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-12",
+     "start": "inventory_transactions",
+     "end": "purchase_orders",
+     "key_hops": 1,
+     "path_tables": [
+      "inventory_transactions",
+      "purchase_orders"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 9266,
+       "tokens_chars_div_4": 2317,
+       "tokens_pieces": 2082
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24741,
+       "tokens_chars_div_4": 6186,
+       "tokens_pieces": 5318
+      }
+     },
+     "join_path_answer": {
+      "chars": 2655,
+      "tokens_chars_div_4": 664,
+      "tokens_pieces": 647
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 30165,
+       "tokens_chars_div_4": 7542,
+       "tokens_pieces": 7558
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 54340,
+       "tokens_chars_div_4": 13585,
+       "tokens_pieces": 13009
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "inventory_transactions(purchase_order_id = purchase_order_id)purchase_orders",
+      "safest": "inventory_transactions(purchase_order_id = purchase_order_id)purchase_orders",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-13",
+     "start": "bill_of_materials",
+     "end": "items",
+     "key_hops": 1,
+     "path_tables": [
+      "bill_of_materials",
+      "items"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8072,
+       "tokens_chars_div_4": 2018,
+       "tokens_pieces": 1888
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 25562,
+       "tokens_chars_div_4": 6391,
+       "tokens_pieces": 5593
+      }
+     },
+     "join_path_answer": {
+      "chars": 3476,
+      "tokens_chars_div_4": 869,
+      "tokens_pieces": 922
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 31257,
+       "tokens_chars_div_4": 7815,
+       "tokens_pieces": 7811
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 57816,
+       "tokens_chars_div_4": 14454,
+       "tokens_pieces": 13931
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 1,
+      "first": "bill_of_materials(component_item_id = item_id)items",
+      "safest": "bill_of_materials(component_item_id = item_id)items",
+      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-14",
+     "start": "machine_events",
+     "end": "work_centers",
+     "key_hops": 1,
+     "path_tables": [
+      "machine_events",
+      "work_centers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7402,
+       "tokens_chars_div_4": 1851,
+       "tokens_pieces": 1743
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24752,
+       "tokens_chars_div_4": 6188,
+       "tokens_pieces": 5346
+      }
+     },
+     "join_path_answer": {
+      "chars": 2666,
+      "tokens_chars_div_4": 667,
+      "tokens_pieces": 675
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 32780,
+       "tokens_chars_div_4": 8195,
+       "tokens_pieces": 8249
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 60482,
+       "tokens_chars_div_4": 15121,
+       "tokens_pieces": 14606
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "machine_events(work_center_code = work_center_code)work_centers",
+      "safest": "machine_events(work_center_code = work_center_code)work_centers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-15",
+     "start": "item_prices",
+     "end": "items",
+     "key_hops": 1,
+     "path_tables": [
+      "item_prices",
+      "items"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8953,
+       "tokens_chars_div_4": 2239,
+       "tokens_pieces": 2202
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24480,
+       "tokens_chars_div_4": 6120,
+       "tokens_pieces": 5342
+      }
+     },
+     "join_path_answer": {
+      "chars": 2394,
+      "tokens_chars_div_4": 599,
+      "tokens_pieces": 671
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 34753,
+       "tokens_chars_div_4": 8689,
+       "tokens_pieces": 8816
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 62876,
+       "tokens_chars_div_4": 15719,
+       "tokens_pieces": 15277
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "item_prices(item_id = item_id)items",
+      "safest": "item_prices(item_id = item_id)items",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-16",
+     "start": "stg_supplier_prices",
+     "end": "suppliers",
+     "key_hops": 1,
+     "path_tables": [
+      "stg_supplier_prices",
+      "suppliers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7863,
+       "tokens_chars_div_4": 1966,
+       "tokens_pieces": 1816
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 24540,
+       "tokens_chars_div_4": 6135,
+       "tokens_pieces": 5306
+      }
+     },
+     "join_path_answer": {
+      "chars": 2454,
+      "tokens_chars_div_4": 614,
+      "tokens_pieces": 635
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 65330,
+       "tokens_chars_div_4": 16333,
+       "tokens_pieces": 15912
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "stg_supplier_prices(supplier_id = supplier_id)suppliers",
+      "safest": "stg_supplier_prices(supplier_id = supplier_id)suppliers",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-17",
+     "start": "deliveries",
+     "end": "customers",
+     "key_hops": 2,
+     "path_tables": [
+      "deliveries",
+      "sales_orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10747,
+       "tokens_chars_div_4": 2687,
+       "tokens_pieces": 2549
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 26372,
+       "tokens_chars_div_4": 6593,
+       "tokens_pieces": 5806
+      }
+     },
+     "join_path_answer": {
+      "chars": 4286,
+      "tokens_chars_div_4": 1072,
+      "tokens_pieces": 1135
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 69616,
+       "tokens_chars_div_4": 17404,
+       "tokens_pieces": 17047
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 2,
+      "first": "deliveries(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
+      "safest": "deliveries(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": false,
+      "listed": true,
+      "safest": false
+     }
+    },
+    {
+     "id": "mill-18",
+     "start": "production_operations",
+     "end": "customers",
+     "key_hops": 3,
+     "path_tables": [
+      "production_operations",
+      "production_orders",
+      "sales_orders",
+      "customers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 15155,
+       "tokens_chars_div_4": 3789,
+       "tokens_pieces": 3698
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 27820,
+       "tokens_chars_div_4": 6955,
+       "tokens_pieces": 6085
+      }
+     },
+     "join_path_answer": {
+      "chars": 5734,
+      "tokens_chars_div_4": 1434,
+      "tokens_pieces": 1414
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 75350,
+       "tokens_chars_div_4": 18838,
+       "tokens_pieces": 18461
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 3,
+      "first": "production_operations(production_order_id = production_order_id)production_orders -> production_orders(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
+      "safest": "production_operations(production_order_id = production_order_id)production_orders -> production_orders(sales_order_id = sales_order_id)sales_orders -> sales_orders(bill_to_customer_id = customer_id)customers",
+      "note": "2 paths of 3 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "mill-19",
+     "start": "purchase_order_lines",
+     "end": "suppliers",
+     "key_hops": 2,
+     "path_tables": [
+      "purchase_order_lines",
+      "purchase_orders",
+      "suppliers"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 9840,
+       "tokens_chars_div_4": 2460,
+       "tokens_pieces": 2321
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 26501,
+       "tokens_chars_div_4": 6626,
+       "tokens_pieces": 5818
+      }
+     },
+     "join_path_answer": {
+      "chars": 4415,
+      "tokens_chars_div_4": 1104,
+      "tokens_pieces": 1147
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "direct_all": {
+       "chars": 36574,
+       "tokens_chars_div_4": 9144,
+       "tokens_pieces": 9297
+      },
+      "map": {
+       "chars": 79765,
+       "tokens_chars_div_4": 19942,
+       "tokens_pieces": 19608
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 2,
+      "first": "purchase_order_lines(item_id = item_id)items -> items(supplier_id = supplier_id)suppliers",
+      "safest": "purchase_order_lines(item_id = item_id)items -> items(supplier_id = supplier_id)suppliers",
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": false,
+      "listed": true,
+      "safest": false
+     }
+    }
+   ]
+  },
+  {
+   "schema": "sap",
+   "data": "the synthetic SAP demo, fabric_backend/sap_demo.py (17 tables, schema sap, tables named sap_<table>)",
+   "tables": 17,
+   "questions": 20,
+   "one_time": {
+    "list_tables_auto": {
+     "chars": 6282,
+     "tokens_chars_div_4": 1571,
+     "tokens_pieces": 1413
+    },
+    "list_tables_auto_gives_columns": true,
+    "plan_summary": {
+     "chars": 30546,
+     "tokens_chars_div_4": 7637,
+     "tokens_pieces": 7444
+    },
+    "plan_summary_truncated": false,
+    "plan_summary_parts_chars": {
+     "data_products": 18690,
+     "relationships": 3024,
+     "evidence": 1856,
+     "extended_relationships": 1710,
+     "landing": 1377,
+     "keys": 817,
+     "coverage": 773,
+     "summary": 250,
+     "note": 176,
+     "counted_in_rows": 111,
+     "detail": 9,
+     "ambiguous": 2,
+     "keyless": 2,
+     "suggested_keys": 2,
+     "synonyms": 2
+    },
+    "plan_summary_untruncated": {
+     "chars": 30546,
+     "tokens_chars_div_4": 7637,
+     "tokens_pieces": 7444,
+     "calls": 1
+    },
+    "direct_all": {
+     "chars": 24634,
+     "tokens_chars_div_4": 6159,
+     "tokens_pieces": 7041
+    },
+    "direct_all_list_tables_calls": 1
+   },
+   "totals_one_session": {
+    "direct_path": {
+     "chars": 24634,
+     "tokens_chars_div_4": 6159,
+     "tokens_pieces": 7041
+    },
+    "direct_all": {
+     "chars": 24634,
+     "tokens_chars_div_4": 6159,
+     "tokens_pieces": 7041
+    },
+    "map": {
+     "chars": 80203,
+     "tokens_chars_div_4": 20051,
+     "tokens_pieces": 22290
+    },
+    "map_with_untruncated_plan": {
+     "chars": 80203,
+     "tokens_chars_div_4": 20051,
+     "tokens_pieces": 22290
+    }
+   },
+   "map_not_larger": {
+    "one_session_vs_direct_path": [],
+    "one_session_vs_direct_all": [],
+    "fresh_session_vs_direct_path": [],
+    "fresh_session_vs_direct_all": []
+   },
+   "join_path_vs_answer_key": {
+    "first_path": 13,
+    "among_listed_paths": 15,
+    "safest_path": 13,
+    "of": 20,
+    "first_path_differs": [
+     "sap-10",
+     "sap-12",
+     "sap-13",
+     "sap-15",
+     "sap-16",
+     "sap-18",
+     "sap-20"
+    ]
+   },
+   "join_path_parts_chars_all_questions": {
+    "coverage": 15460,
+    "paths": 15263,
+    "safest": 13316,
+    "note": 840,
+    "start": 200,
+    "end": 200,
+    "suggestions": 8
+   },
+   "per_question": [
+    {
+     "id": "sap-01",
+     "start": "sap_vbap",
+     "end": "sap_vbak",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbap",
+      "sap_vbak"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8925,
+       "tokens_chars_div_4": 2232,
+       "tokens_pieces": 2237
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33057,
+       "tokens_chars_div_4": 8265,
+       "tokens_pieces": 8219
+      }
+     },
+     "join_path_answer": {
+      "chars": 2511,
+      "tokens_chars_div_4": 628,
+      "tokens_pieces": 775
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 8925,
+       "tokens_chars_div_4": 2232,
+       "tokens_pieces": 2237
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33057,
+       "tokens_chars_div_4": 8265,
+       "tokens_pieces": 8219
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak",
+      "safest": "sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-02",
+     "start": "sap_vbep",
+     "end": "sap_vbap",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbep",
+      "sap_vbap"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8910,
+       "tokens_chars_div_4": 2228,
+       "tokens_pieces": 2231
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33187,
+       "tokens_chars_div_4": 8297,
+       "tokens_pieces": 8251
+      }
+     },
+     "join_path_answer": {
+      "chars": 2641,
+      "tokens_chars_div_4": 661,
+      "tokens_pieces": 807
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 9961,
+       "tokens_chars_div_4": 2491,
+       "tokens_pieces": 2566
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 35698,
+       "tokens_chars_div_4": 8925,
+       "tokens_pieces": 9026
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap",
+      "safest": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-03",
+     "start": "sap_vbak",
+     "end": "sap_kna1",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbak",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 9786,
+       "tokens_chars_div_4": 2447,
+       "tokens_pieces": 2516
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32945,
+       "tokens_chars_div_4": 8237,
+       "tokens_pieces": 8175
+      }
+     },
+     "join_path_answer": {
+      "chars": 2399,
+      "tokens_chars_div_4": 600,
+      "tokens_pieces": 731
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 12414,
+       "tokens_chars_div_4": 3104,
+       "tokens_pieces": 3334
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 38097,
+       "tokens_chars_div_4": 9525,
+       "tokens_pieces": 9757
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "safest": "sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-04",
+     "start": "sap_vbap",
+     "end": "sap_mara",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbap",
+      "sap_mara"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8446,
+       "tokens_chars_div_4": 2112,
+       "tokens_pieces": 2075
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32889,
+       "tokens_chars_div_4": 8223,
+       "tokens_pieces": 8135
+      }
+     },
+     "join_path_answer": {
+      "chars": 2343,
+      "tokens_chars_div_4": 586,
+      "tokens_pieces": 691
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 12986,
+       "tokens_chars_div_4": 3247,
+       "tokens_pieces": 3507
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 40440,
+       "tokens_chars_div_4": 10110,
+       "tokens_pieces": 10448
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbap(MANDT = MANDT, MATNR = MATNR)sap_mara",
+      "safest": "sap_vbap(MANDT = MANDT, MATNR = MATNR)sap_mara",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-05",
+     "start": "sap_makt",
+     "end": "sap_mara",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_makt",
+      "sap_mara"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7740,
+       "tokens_chars_div_4": 1935,
+       "tokens_pieces": 1857
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32889,
+       "tokens_chars_div_4": 8223,
+       "tokens_pieces": 8135
+      }
+     },
+     "join_path_answer": {
+      "chars": 2343,
+      "tokens_chars_div_4": 586,
+      "tokens_pieces": 691
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 13872,
+       "tokens_chars_div_4": 3468,
+       "tokens_pieces": 3778
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 42783,
+       "tokens_chars_div_4": 10696,
+       "tokens_pieces": 11139
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_makt(MANDT = MANDT, MATNR = MATNR)sap_mara",
+      "safest": "sap_makt(MANDT = MANDT, MATNR = MATNR)sap_mara",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-06",
+     "start": "sap_lips",
+     "end": "sap_likp",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_lips",
+      "sap_likp"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7225,
+       "tokens_chars_div_4": 1807,
+       "tokens_pieces": 1701
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32961,
+       "tokens_chars_div_4": 8241,
+       "tokens_pieces": 8171
+      }
+     },
+     "join_path_answer": {
+      "chars": 2415,
+      "tokens_chars_div_4": 604,
+      "tokens_pieces": 727
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 14815,
+       "tokens_chars_div_4": 3704,
+       "tokens_pieces": 4066
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 45198,
+       "tokens_chars_div_4": 11300,
+       "tokens_pieces": 11866
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_lips(MANDT = MANDT, VBELN = VBELN)sap_likp",
+      "safest": "sap_lips(MANDT = MANDT, VBELN = VBELN)sap_likp",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-07",
+     "start": "sap_lips",
+     "end": "sap_vbap",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_lips",
+      "sap_vbap"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8474,
+       "tokens_chars_div_4": 2119,
+       "tokens_pieces": 2083
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33123,
+       "tokens_chars_div_4": 8281,
+       "tokens_pieces": 8231
+      }
+     },
+     "join_path_answer": {
+      "chars": 2577,
+      "tokens_chars_div_4": 645,
+      "tokens_pieces": 787
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 14815,
+       "tokens_chars_div_4": 3704,
+       "tokens_pieces": 4066
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 47775,
+       "tokens_chars_div_4": 11944,
+       "tokens_pieces": 12653
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_lips(MANDT = MANDT, VGBEL = VBELN, VGPOS = POSNR)sap_vbap",
+      "safest": "sap_lips(MANDT = MANDT, VGBEL = VBELN, VGPOS = POSNR)sap_vbap",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-08",
+     "start": "sap_vbrp",
+     "end": "sap_vbrk",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbrp",
+      "sap_vbrk"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7598,
+       "tokens_chars_div_4": 1900,
+       "tokens_pieces": 1821
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33081,
+       "tokens_chars_div_4": 8271,
+       "tokens_pieces": 8231
+      }
+     },
+     "join_path_answer": {
+      "chars": 2535,
+      "tokens_chars_div_4": 634,
+      "tokens_pieces": 787
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 16131,
+       "tokens_chars_div_4": 4033,
+       "tokens_pieces": 4474
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 50310,
+       "tokens_chars_div_4": 12578,
+       "tokens_pieces": 13440
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk",
+      "safest": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-09",
+     "start": "sap_vbrp",
+     "end": "sap_vbap",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbrp",
+      "sap_vbap"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8665,
+       "tokens_chars_div_4": 2167,
+       "tokens_pieces": 2143
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33123,
+       "tokens_chars_div_4": 8281,
+       "tokens_pieces": 8231
+      }
+     },
+     "join_path_answer": {
+      "chars": 2577,
+      "tokens_chars_div_4": 645,
+      "tokens_pieces": 787
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 16131,
+       "tokens_chars_div_4": 4033,
+       "tokens_pieces": 4474
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 52887,
+       "tokens_chars_div_4": 13222,
+       "tokens_pieces": 14227
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbrp(MANDT = MANDT, AUBEL = VBELN, AUPOS = POSNR)sap_vbap",
+      "safest": "sap_vbrp(MANDT = MANDT, AUBEL = VBELN, AUPOS = POSNR)sap_vbap",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-10",
+     "start": "sap_vbrk",
+     "end": "sap_kna1",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbrk",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 9260,
+       "tokens_chars_div_4": 2315,
+       "tokens_pieces": 2348
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33764,
+       "tokens_chars_div_4": 8441,
+       "tokens_pieces": 8437
+      }
+     },
+     "join_path_answer": {
+      "chars": 3218,
+      "tokens_chars_div_4": 805,
+      "tokens_pieces": 993
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 16131,
+       "tokens_chars_div_4": 4033,
+       "tokens_pieces": 4474
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 56105,
+       "tokens_chars_div_4": 14027,
+       "tokens_pieces": 15220
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 1,
+      "first": "sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
+      "safest": "sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
+      "note": "2 paths of 1 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": false,
+      "listed": true,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-11",
+     "start": "sap_vbak",
+     "end": "sap_tvko",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbak",
+      "sap_tvko"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 7649,
+       "tokens_chars_div_4": 1913,
+       "tokens_pieces": 1853
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32825,
+       "tokens_chars_div_4": 8207,
+       "tokens_pieces": 8115
+      }
+     },
+     "join_path_answer": {
+      "chars": 2279,
+      "tokens_chars_div_4": 570,
+      "tokens_pieces": 671
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 16447,
+       "tokens_chars_div_4": 4112,
+       "tokens_pieces": 4579
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 58384,
+       "tokens_chars_div_4": 14596,
+       "tokens_pieces": 15891
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko",
+      "safest": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-12",
+     "start": "sap_kna1",
+     "end": "sap_adrc",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_kna1",
+      "sap_adrc"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12001,
+       "tokens_chars_div_4": 3001,
+       "tokens_pieces": 3182
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 31656,
+       "tokens_chars_div_4": 7914,
+       "tokens_pieces": 7726
+      }
+     },
+     "join_path_answer": {
+      "chars": 1110,
+      "tokens_chars_div_4": 278,
+      "tokens_pieces": 282
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 19713,
+       "tokens_chars_div_4": 4929,
+       "tokens_pieces": 5580
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 59494,
+       "tokens_chars_div_4": 14874,
+       "tokens_pieces": 16173
+      }
+     },
+     "join_path": {
+      "paths": 0,
+      "hops": null,
+      "first": "",
+      "safest": "",
+      "note": "no chain of relationships connects sap_kna1 and sap_adrc; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+     },
+     "match": {
+      "first": false,
+      "listed": false,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-13",
+     "start": "sap_adr6",
+     "end": "sap_adrc",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_adr6",
+      "sap_adrc"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10709,
+       "tokens_chars_div_4": 2678,
+       "tokens_pieces": 2722
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 31656,
+       "tokens_chars_div_4": 7914,
+       "tokens_pieces": 7726
+      }
+     },
+     "join_path_answer": {
+      "chars": 1110,
+      "tokens_chars_div_4": 278,
+      "tokens_pieces": 282
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 20874,
+       "tokens_chars_div_4": 5219,
+       "tokens_pieces": 5888
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 60604,
+       "tokens_chars_div_4": 15151,
+       "tokens_pieces": 16455
+      }
+     },
+     "join_path": {
+      "paths": 0,
+      "hops": null,
+      "first": "",
+      "safest": "",
+      "note": "no chain of relationships connects sap_adr6 and sap_adrc; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+     },
+     "match": {
+      "first": false,
+      "listed": false,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-14",
+     "start": "sap_knvk",
+     "end": "sap_kna1",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_knvk",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10093,
+       "tokens_chars_div_4": 2524,
+       "tokens_pieces": 2571
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 32945,
+       "tokens_chars_div_4": 8237,
+       "tokens_pieces": 8175
+      }
+     },
+     "join_path_answer": {
+      "chars": 2399,
+      "tokens_chars_div_4": 600,
+      "tokens_pieces": 731
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 22232,
+       "tokens_chars_div_4": 5558,
+       "tokens_pieces": 6278
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 63003,
+       "tokens_chars_div_4": 15751,
+       "tokens_pieces": 17186
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sap_knvk(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "safest": "sap_knvk(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-15",
+     "start": "sap_vbpa",
+     "end": "sap_vbak",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbpa",
+      "sap_vbak"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8374,
+       "tokens_chars_div_4": 2094,
+       "tokens_pieces": 2078
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33873,
+       "tokens_chars_div_4": 8469,
+       "tokens_pieces": 8463
+      }
+     },
+     "join_path_answer": {
+      "chars": 3327,
+      "tokens_chars_div_4": 832,
+      "tokens_pieces": 1019
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 23273,
+       "tokens_chars_div_4": 5819,
+       "tokens_pieces": 6608
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 66330,
+       "tokens_chars_div_4": 16583,
+       "tokens_pieces": 18205
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "sap_vbpa(MANDT = MANDT, KUNNR = KUNNR)sap_kna1 -> sap_kna1(MANDT = MANDT, KUNNR = KUNNR)sap_vbak",
+      "safest": "sap_vbpa(MANDT = MANDT, KUNNR = KUNNR)sap_kna1 -> sap_kna1(MANDT = MANDT, KUNNR = KUNNR)sap_vbak",
+      "note": ""
+     },
+     "match": {
+      "first": false,
+      "listed": false,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-16",
+     "start": "sap_vbfa",
+     "end": "sap_vbap",
+     "key_hops": 1,
+     "path_tables": [
+      "sap_vbfa",
+      "sap_vbap"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8858,
+       "tokens_chars_div_4": 2215,
+       "tokens_pieces": 2211
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 31656,
+       "tokens_chars_div_4": 7914,
+       "tokens_pieces": 7726
+      }
+     },
+     "join_path_answer": {
+      "chars": 1110,
+      "tokens_chars_div_4": 278,
+      "tokens_pieces": 282
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24257,
+       "tokens_chars_div_4": 6065,
+       "tokens_pieces": 6917
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 67440,
+       "tokens_chars_div_4": 16860,
+       "tokens_pieces": 18487
+      }
+     },
+     "join_path": {
+      "paths": 0,
+      "hops": null,
+      "first": "",
+      "safest": "",
+      "note": "no chain of relationships connects sap_vbfa and sap_vbap; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+     },
+     "match": {
+      "first": false,
+      "listed": false,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-17",
+     "start": "sap_vbep",
+     "end": "sap_kna1",
+     "key_hops": 3,
+     "path_tables": [
+      "sap_vbep",
+      "sap_vbap",
+      "sap_vbak",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12414,
+       "tokens_chars_div_4": 3104,
+       "tokens_pieces": 3334
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 34689,
+       "tokens_chars_div_4": 8673,
+       "tokens_pieces": 8699
+      }
+     },
+     "join_path_answer": {
+      "chars": 4143,
+      "tokens_chars_div_4": 1036,
+      "tokens_pieces": 1255
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24257,
+       "tokens_chars_div_4": 6065,
+       "tokens_pieces": 6917
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 71583,
+       "tokens_chars_div_4": 17896,
+       "tokens_pieces": 19742
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 3,
+      "first": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap -> sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak -> sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "safest": "sap_vbep(MANDT = MANDT, VBELN = VBELN, POSNR = POSNR)sap_vbap -> sap_vbap(MANDT = MANDT, VBELN = VBELN)sap_vbak -> sap_vbak(MANDT = MANDT, KUNNR = KUNNR)sap_kna1",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-18",
+     "start": "sap_vbrp",
+     "end": "sap_kna1",
+     "key_hops": 2,
+     "path_tables": [
+      "sap_vbrp",
+      "sap_vbrk",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 10051,
+       "tokens_chars_div_4": 2513,
+       "tokens_pieces": 2589
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 35001,
+       "tokens_chars_div_4": 8751,
+       "tokens_pieces": 8803
+      }
+     },
+     "join_path_answer": {
+      "chars": 4455,
+      "tokens_chars_div_4": 1114,
+      "tokens_pieces": 1359
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24257,
+       "tokens_chars_div_4": 6065,
+       "tokens_pieces": 6917
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 76038,
+       "tokens_chars_div_4": 19010,
+       "tokens_pieces": 21101
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 2,
+      "first": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk -> sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
+      "safest": "sap_vbrp(MANDT = MANDT, VBELN = VBELN)sap_vbrk -> sap_vbrk(MANDT = MANDT, KUNAG = KUNNR)sap_kna1",
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": false,
+      "listed": true,
+      "safest": false
+     }
+    },
+    {
+     "id": "sap-19",
+     "start": "sap_vbak",
+     "end": "sap_t001",
+     "key_hops": 2,
+     "path_tables": [
+      "sap_vbak",
+      "sap_tvko",
+      "sap_t001"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 8026,
+       "tokens_chars_div_4": 2007,
+       "tokens_pieces": 1977
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 33601,
+       "tokens_chars_div_4": 8401,
+       "tokens_pieces": 8351
+      }
+     },
+     "join_path_answer": {
+      "chars": 3055,
+      "tokens_chars_div_4": 764,
+      "tokens_pieces": 907
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 79093,
+       "tokens_chars_div_4": 19774,
+       "tokens_pieces": 22008
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko -> sap_tvko(MANDT = MANDT, BUKRS = BUKRS)sap_t001",
+      "safest": "sap_vbak(MANDT = MANDT, VKORG = VKORG)sap_tvko -> sap_tvko(MANDT = MANDT, BUKRS = BUKRS)sap_t001",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "sap-20",
+     "start": "sap_adr6",
+     "end": "sap_kna1",
+     "key_hops": 2,
+     "path_tables": [
+      "sap_adr6",
+      "sap_adrc",
+      "sap_kna1"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 13162,
+       "tokens_chars_div_4": 3291,
+       "tokens_pieces": 3490
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 31656,
+       "tokens_chars_div_4": 7914,
+       "tokens_pieces": 7726
+      }
+     },
+     "join_path_answer": {
+      "chars": 1110,
+      "tokens_chars_div_4": 278,
+      "tokens_pieces": 282
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "direct_all": {
+       "chars": 24634,
+       "tokens_chars_div_4": 6159,
+       "tokens_pieces": 7041
+      },
+      "map": {
+       "chars": 80203,
+       "tokens_chars_div_4": 20051,
+       "tokens_pieces": 22290
+      }
+     },
+     "join_path": {
+      "paths": 0,
+      "hops": null,
+      "first": "",
+      "safest": "",
+      "note": "no chain of relationships connects sap_adr6 and sap_kna1; no column on either side looks like a reference to the other, so a relationship would need to be given in `confirmed`"
+     },
+     "match": {
+      "first": false,
+      "listed": false,
+      "safest": false
+     }
+    }
+   ]
+  },
+  {
+   "schema": "synth300",
+   "data": "300 synthetic tables, tests/test_compact_outputs.py::synth(300) (schema dbo)",
+   "tables": 300,
+   "questions": 17,
+   "one_time": {
+    "list_tables_auto": {
+     "chars": 8605,
+     "tokens_chars_div_4": 2152,
+     "tokens_pieces": 1857
+    },
+    "list_tables_auto_gives_columns": true,
+    "plan_summary": {
+     "chars": 48856,
+     "tokens_chars_div_4": 12214,
+     "tokens_pieces": 9239
+    },
+    "plan_summary_truncated": true,
+    "plan_summary_parts_chars": {
+     "relationships": 27266,
+     "keys": 15312,
+     "evidence": 2843,
+     "coverage": 877,
+     "truncated": 195,
+     "note": 176,
+     "summary": 159,
+     "counted_in_rows": 111,
+     "detail": 9,
+     "ambiguous": 2,
+     "keyless": 2,
+     "suggested_keys": 2,
+     "synonyms": 2
+    },
+    "plan_summary_untruncated": {
+     "chars": 107963,
+     "tokens_chars_div_4": 26991,
+     "tokens_pieces": 19480,
+     "calls": 2
+    },
+    "direct_all": {
+     "chars": 724103,
+     "tokens_chars_div_4": 181026,
+     "tokens_pieces": 185189
+    },
+    "direct_all_list_tables_calls": 4
+   },
+   "totals_one_session": {
+    "direct_path": {
+     "chars": 45730,
+     "tokens_chars_div_4": 11433,
+     "tokens_pieces": 12089
+    },
+    "direct_all": {
+     "chars": 724103,
+     "tokens_chars_div_4": 181026,
+     "tokens_pieces": 185189
+    },
+    "map": {
+     "chars": 102075,
+     "tokens_chars_div_4": 25519,
+     "tokens_pieces": 23175
+    },
+    "map_with_untruncated_plan": {
+     "chars": 161182,
+     "tokens_chars_div_4": 40296,
+     "tokens_pieces": 33416
+    }
+   },
+   "map_not_larger": {
+    "one_session_vs_direct_path": [],
+    "one_session_vs_direct_all": [
+     "s300-01",
+     "s300-02",
+     "s300-03",
+     "s300-04",
+     "s300-05",
+     "s300-06",
+     "s300-07",
+     "s300-08",
+     "s300-09",
+     "s300-10",
+     "s300-11",
+     "s300-12",
+     "s300-13",
+     "s300-14",
+     "s300-15",
+     "s300-16",
+     "s300-17"
+    ],
+    "fresh_session_vs_direct_path": [],
+    "fresh_session_vs_direct_all": [
+     "s300-01",
+     "s300-02",
+     "s300-03",
+     "s300-04",
+     "s300-05",
+     "s300-06",
+     "s300-07",
+     "s300-08",
+     "s300-09",
+     "s300-10",
+     "s300-11",
+     "s300-12",
+     "s300-13",
+     "s300-14",
+     "s300-15",
+     "s300-16",
+     "s300-17"
+    ]
+   },
+   "join_path_vs_answer_key": {
+    "first_path": 17,
+    "among_listed_paths": 17,
+    "safest_path": 17,
+    "of": 17,
+    "first_path_differs": []
+   },
+   "join_path_parts_chars_all_questions": {
+    "paths": 19858,
+    "safest": 15875,
+    "coverage": 12716,
+    "end": 275,
+    "start": 260,
+    "note": 198
+   },
+   "per_question": [
+    {
+     "id": "s300-01",
+     "start": "inventory_order",
+     "end": "crm_contract",
+     "key_hops": 1,
+     "path_tables": [
+      "inventory_order",
+      "crm_contract"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12993,
+       "tokens_chars_div_4": 3249,
+       "tokens_pieces": 3061
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51453,
+       "tokens_chars_div_4": 12864,
+       "tokens_pieces": 9952
+      }
+     },
+     "join_path_answer": {
+      "chars": 2597,
+      "tokens_chars_div_4": 650,
+      "tokens_pieces": 713
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 12993,
+       "tokens_chars_div_4": 3249,
+       "tokens_pieces": 3061
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51453,
+       "tokens_chars_div_4": 12864,
+       "tokens_pieces": 9952
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract",
+      "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-02",
+     "start": "crm_contract",
+     "end": "crm_lead",
+     "key_hops": 1,
+     "path_tables": [
+      "crm_contract",
+      "crm_lead"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 13166,
+       "tokens_chars_div_4": 3292,
+       "tokens_pieces": 3277
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51448,
+       "tokens_chars_div_4": 12862,
+       "tokens_pieces": 9976
+      }
+     },
+     "join_path_answer": {
+      "chars": 2592,
+      "tokens_chars_div_4": 648,
+      "tokens_pieces": 737
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 15538,
+       "tokens_chars_div_4": 3885,
+       "tokens_pieces": 3854
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 54045,
+       "tokens_chars_div_4": 13512,
+       "tokens_pieces": 10689
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "crm_contract(crm_lead_id = crm_lead_id)crm_lead",
+      "safest": "crm_contract(crm_lead_id = crm_lead_id)crm_lead",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-03",
+     "start": "crm_lead",
+     "end": "sales_customer_83",
+     "key_hops": 1,
+     "path_tables": [
+      "crm_lead",
+      "sales_customer_83"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 13487,
+       "tokens_chars_div_4": 3372,
+       "tokens_pieces": 3268
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51407,
+       "tokens_chars_div_4": 12852,
+       "tokens_pieces": 9916
+      }
+     },
+     "join_path_answer": {
+      "chars": 2551,
+      "tokens_chars_div_4": 638,
+      "tokens_pieces": 677
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 17875,
+       "tokens_chars_div_4": 4469,
+       "tokens_pieces": 4472
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 56596,
+       "tokens_chars_div_4": 14149,
+       "tokens_pieces": 11366
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
+      "safest": "crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-04",
+     "start": "finance_vendor",
+     "end": "support_employee",
+     "key_hops": 1,
+     "path_tables": [
+      "finance_vendor",
+      "support_employee"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12712,
+       "tokens_chars_div_4": 3178,
+       "tokens_pieces": 3114
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51372,
+       "tokens_chars_div_4": 12843,
+       "tokens_pieces": 9880
+      }
+     },
+     "join_path_answer": {
+      "chars": 2516,
+      "tokens_chars_div_4": 629,
+      "tokens_pieces": 641
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 21982,
+       "tokens_chars_div_4": 5496,
+       "tokens_pieces": 5729
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 59112,
+       "tokens_chars_div_4": 14778,
+       "tokens_pieces": 12007
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "finance_vendor(support_employee_id = support_employee_id)support_employee",
+      "safest": "finance_vendor(support_employee_id = support_employee_id)support_employee",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-05",
+     "start": "support_employee",
+     "end": "sales_region_182",
+     "key_hops": 1,
+     "path_tables": [
+      "support_employee",
+      "sales_region_182"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 11516,
+       "tokens_chars_div_4": 2879,
+       "tokens_pieces": 2616
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51464,
+       "tokens_chars_div_4": 12866,
+       "tokens_pieces": 9892
+      }
+     },
+     "join_path_answer": {
+      "chars": 2608,
+      "tokens_chars_div_4": 652,
+      "tokens_pieces": 653
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 23599,
+       "tokens_chars_div_4": 5900,
+       "tokens_pieces": 6152
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 61720,
+       "tokens_chars_div_4": 15430,
+       "tokens_pieces": 12660
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
+      "safest": "support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-06",
+     "start": "crm_customer",
+     "end": "sales_order_49",
+     "key_hops": 1,
+     "path_tables": [
+      "crm_customer",
+      "sales_order_49"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 13040,
+       "tokens_chars_div_4": 3260,
+       "tokens_pieces": 3201
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51566,
+       "tokens_chars_div_4": 12892,
+       "tokens_pieces": 9976
+      }
+     },
+     "join_path_answer": {
+      "chars": 2710,
+      "tokens_chars_div_4": 678,
+      "tokens_pieces": 737
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 28034,
+       "tokens_chars_div_4": 7009,
+       "tokens_pieces": 7496
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 64430,
+       "tokens_chars_div_4": 16108,
+       "tokens_pieces": 13397
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "crm_customer(sales_order_49_id = sales_order_49_id)sales_order_49",
+      "safest": "crm_customer(sales_order_49_id = sales_order_49_id)sales_order_49",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-07",
+     "start": "support_invoice",
+     "end": "sales_budget_80",
+     "key_hops": 1,
+     "path_tables": [
+      "support_invoice",
+      "sales_budget_80"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12035,
+       "tokens_chars_div_4": 3009,
+       "tokens_pieces": 2753
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51626,
+       "tokens_chars_div_4": 12907,
+       "tokens_pieces": 9976
+      }
+     },
+     "join_path_answer": {
+      "chars": 2770,
+      "tokens_chars_div_4": 693,
+      "tokens_pieces": 737
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 31464,
+       "tokens_chars_div_4": 7866,
+       "tokens_pieces": 8392
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 67200,
+       "tokens_chars_div_4": 16800,
+       "tokens_pieces": 14134
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
+      "safest": "support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-08",
+     "start": "sales_budget",
+     "end": "finance_event",
+     "key_hops": 1,
+     "path_tables": [
+      "sales_budget",
+      "finance_event"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12124,
+       "tokens_chars_div_4": 3031,
+       "tokens_pieces": 2817
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51503,
+       "tokens_chars_div_4": 12876,
+       "tokens_pieces": 9940
+      }
+     },
+     "join_path_answer": {
+      "chars": 2647,
+      "tokens_chars_div_4": 662,
+      "tokens_pieces": 701
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 34983,
+       "tokens_chars_div_4": 8746,
+       "tokens_pieces": 9352
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 69847,
+       "tokens_chars_div_4": 17462,
+       "tokens_pieces": 14835
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "sales_budget(finance_event_id = finance_event_id)finance_event",
+      "safest": "sales_budget(finance_event_id = finance_event_id)finance_event",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-09",
+     "start": "finance_event",
+     "end": "crm_asset_192",
+     "key_hops": 1,
+     "path_tables": [
+      "finance_event",
+      "crm_asset_192"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12112,
+       "tokens_chars_div_4": 3028,
+       "tokens_pieces": 2761
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51342,
+       "tokens_chars_div_4": 12836,
+       "tokens_pieces": 9892
+      }
+     },
+     "join_path_answer": {
+      "chars": 2486,
+      "tokens_chars_div_4": 622,
+      "tokens_pieces": 653
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 36311,
+       "tokens_chars_div_4": 9078,
+       "tokens_pieces": 9681
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 72333,
+       "tokens_chars_div_4": 18084,
+       "tokens_pieces": 15488
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
+      "safest": "finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-10",
+     "start": "crm_invoice_22",
+     "end": "support_invoice",
+     "key_hops": 1,
+     "path_tables": [
+      "crm_invoice_22",
+      "support_invoice"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12092,
+       "tokens_chars_div_4": 3023,
+       "tokens_pieces": 2709
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51307,
+       "tokens_chars_div_4": 12827,
+       "tokens_pieces": 9856
+      }
+     },
+     "join_path_answer": {
+      "chars": 2451,
+      "tokens_chars_div_4": 613,
+      "tokens_pieces": 617
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 38830,
+       "tokens_chars_div_4": 9708,
+       "tokens_pieces": 10326
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 74784,
+       "tokens_chars_div_4": 18696,
+       "tokens_pieces": 16105
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice",
+      "safest": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-11",
+     "start": "web_store",
+     "end": "hr_invoice_136",
+     "key_hops": 1,
+     "path_tables": [
+      "web_store",
+      "hr_invoice_136"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 11786,
+       "tokens_chars_div_4": 2947,
+       "tokens_pieces": 2679
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51425,
+       "tokens_chars_div_4": 12857,
+       "tokens_pieces": 9928
+      }
+     },
+     "join_path_answer": {
+      "chars": 2569,
+      "tokens_chars_div_4": 643,
+      "tokens_pieces": 689
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 42011,
+       "tokens_chars_div_4": 10503,
+       "tokens_pieces": 11148
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 77353,
+       "tokens_chars_div_4": 19339,
+       "tokens_pieces": 16794
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "web_store(hr_invoice_136_id = hr_invoice_136_id)hr_invoice_136",
+      "safest": "web_store(hr_invoice_136_id = hr_invoice_136_id)hr_invoice_136",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-12",
+     "start": "support_shipment",
+     "end": "inventory_event_289",
+     "key_hops": 1,
+     "path_tables": [
+      "support_shipment",
+      "inventory_event_289"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 12324,
+       "tokens_chars_div_4": 3081,
+       "tokens_pieces": 2798
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 51667,
+       "tokens_chars_div_4": 12917,
+       "tokens_pieces": 9940
+      }
+     },
+     "join_path_answer": {
+      "chars": 2811,
+      "tokens_chars_div_4": 703,
+      "tokens_pieces": 701
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 80164,
+       "tokens_chars_div_4": 20041,
+       "tokens_pieces": 17495
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 1,
+      "first": "support_shipment(inventory_event_289_id = inventory_event_289_id)inventory_event_289",
+      "safest": "support_shipment(inventory_event_289_id = inventory_event_289_id)inventory_event_289",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-13",
+     "start": "inventory_order",
+     "end": "crm_lead",
+     "key_hops": 2,
+     "path_tables": [
+      "inventory_order",
+      "crm_contract",
+      "crm_lead"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 15538,
+       "tokens_chars_div_4": 3885,
+       "tokens_pieces": 3854
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 53570,
+       "tokens_chars_div_4": 13393,
+       "tokens_pieces": 10524
+      }
+     },
+     "join_path_answer": {
+      "chars": 4714,
+      "tokens_chars_div_4": 1179,
+      "tokens_pieces": 1285
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 84878,
+       "tokens_chars_div_4": 21220,
+       "tokens_pieces": 18780
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 2,
+      "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead",
+      "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead",
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-14",
+     "start": "finance_vendor",
+     "end": "sales_region_182",
+     "key_hops": 2,
+     "path_tables": [
+      "finance_vendor",
+      "support_employee",
+      "sales_region_182"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 14329,
+       "tokens_chars_div_4": 3583,
+       "tokens_pieces": 3537
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 52242,
+       "tokens_chars_div_4": 13061,
+       "tokens_pieces": 10078
+      }
+     },
+     "join_path_answer": {
+      "chars": 3386,
+      "tokens_chars_div_4": 847,
+      "tokens_pieces": 839
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 88264,
+       "tokens_chars_div_4": 22066,
+       "tokens_pieces": 19619
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "finance_vendor(support_employee_id = support_employee_id)support_employee -> support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
+      "safest": "finance_vendor(support_employee_id = support_employee_id)support_employee -> support_employee(sales_region_182_id = sales_region_182_id)sales_region_182",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-15",
+     "start": "crm_invoice_22",
+     "end": "sales_budget_80",
+     "key_hops": 2,
+     "path_tables": [
+      "crm_invoice_22",
+      "support_invoice",
+      "sales_budget_80"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 14554,
+       "tokens_chars_div_4": 3639,
+       "tokens_pieces": 3398
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 52401,
+       "tokens_chars_div_4": 13101,
+       "tokens_pieces": 10162
+      }
+     },
+     "join_path_answer": {
+      "chars": 3545,
+      "tokens_chars_div_4": 887,
+      "tokens_pieces": 923
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 91809,
+       "tokens_chars_div_4": 22953,
+       "tokens_pieces": 20542
+      }
+     },
+     "join_path": {
+      "paths": 1,
+      "hops": 2,
+      "first": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice -> support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
+      "safest": "crm_invoice_22(support_invoice_id = support_invoice_id)support_invoice -> support_invoice(sales_budget_80_id = sales_budget_80_id)sales_budget_80",
+      "note": ""
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-16",
+     "start": "sales_budget",
+     "end": "crm_asset_192",
+     "key_hops": 2,
+     "path_tables": [
+      "sales_budget",
+      "finance_event",
+      "crm_asset_192"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 13452,
+       "tokens_chars_div_4": 3363,
+       "tokens_pieces": 3146
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 53364,
+       "tokens_chars_div_4": 13341,
+       "tokens_pieces": 10398
+      }
+     },
+     "join_path_answer": {
+      "chars": 4508,
+      "tokens_chars_div_4": 1127,
+      "tokens_pieces": 1159
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 96317,
+       "tokens_chars_div_4": 24080,
+       "tokens_pieces": 21701
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 2,
+      "first": "sales_budget(finance_event_id = finance_event_id)finance_event -> finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
+      "safest": "sales_budget(finance_event_id = finance_event_id)finance_event -> finance_event(crm_asset_192_id = crm_asset_192_id)crm_asset_192",
+      "note": "2 paths of 2 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    },
+    {
+     "id": "s300-17",
+     "start": "inventory_order",
+     "end": "sales_customer_83",
+     "key_hops": 3,
+     "path_tables": [
+      "inventory_order",
+      "crm_contract",
+      "crm_lead",
+      "sales_customer_83"
+     ],
+     "fresh_session": {
+      "direct_path": {
+       "chars": 17875,
+       "tokens_chars_div_4": 4469,
+       "tokens_pieces": 4472
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 54614,
+       "tokens_chars_div_4": 13654,
+       "tokens_pieces": 10713
+      }
+     },
+     "join_path_answer": {
+      "chars": 5758,
+      "tokens_chars_div_4": 1440,
+      "tokens_pieces": 1474
+     },
+     "cumulative": {
+      "direct_path": {
+       "chars": 45730,
+       "tokens_chars_div_4": 11433,
+       "tokens_pieces": 12089
+      },
+      "direct_all": {
+       "chars": 724103,
+       "tokens_chars_div_4": 181026,
+       "tokens_pieces": 185189
+      },
+      "map": {
+       "chars": 102075,
+       "tokens_chars_div_4": 25519,
+       "tokens_pieces": 23175
+      }
+     },
+     "join_path": {
+      "paths": 2,
+      "hops": 3,
+      "first": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead -> crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
+      "safest": "inventory_order(crm_contract_id = crm_contract_id)crm_contract -> crm_contract(crm_lead_id = crm_lead_id)crm_lead -> crm_lead(sales_customer_83_id = sales_customer_83_id)sales_customer_83",
+      "note": "2 paths of 3 hops are equally short; each is listed with its SQL"
+     },
+     "match": {
+      "first": true,
+      "listed": true,
+      "safest": true
+     }
+    }
+   ]
+  }
+ ]
+}
