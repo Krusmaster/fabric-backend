@@ -34,7 +34,7 @@ async function click(page, label) {
     const s = {};
     s.cardFlow = await page.evaluate(() => document.querySelectorAll('figure.session .session-flow, figure.session svg').length);
     await until(page, () => { const b = document.getElementById('kgcLaunch'); return b && !b.hidden; }, null, 'launch');
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await until(page, () => document.querySelectorAll('.kgc-picks .kgc-pick').length > 0, null, 'first picks');
     s.firstPicks = await picks(page);
     await click(page, 'Check the tables');

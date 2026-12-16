@@ -1593,8 +1593,16 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .session-thread{justify-content:flex-start}
 .session-ask{margin-top:auto}
 .hero .ba-mini{margin:0 auto 22px}
-/* n154: the chat's button steps aside while it would cover /check's drop area (site.js, data-kgc-avoid) */
-.kgc-launch.kgc-aside{visibility:hidden;opacity:0;pointer-events:none}
+/* n154: the chat's button steps aside while it would cover /check's drop area (site.js, data-kgc-avoid). DEMOBTN1: under
+   720 px also while it would cover a heading, a line of text, a picture or a control. Stepped aside it is transparent
+   and lets taps through, but stays in the tab order and for a screen reader; with the focus it shows again. */
+.kgc-launch.kgc-aside{opacity:0;pointer-events:none}
+.kgc-launch.kgc-aside:focus-visible{opacity:1;pointer-events:auto}
+/* DEMOBTN1: under 720 px the button is the mascot alone (the words stay its accessible name), so it needs less room
+   and finds a free spot more often; with the mascots off it keeps its words */
+@media (max-width:719px){
+  html:not([data-mascots=off]) .kgc-launch{gap:0;padding:4px;font-size:0;line-height:0}
+}
 
 /* n157: the overview film directly after the hero; a native video, nothing loads before play (preload=none) */
 .film{padding-top:8px}

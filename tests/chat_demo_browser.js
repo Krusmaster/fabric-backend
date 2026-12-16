@@ -82,7 +82,7 @@ const focusInfo = (page) => page.evaluate(() => {
 });
 
 async function flowByMouse(page, f, v) {
-  await page.click('#kgcLaunch');
+  await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
   await page.waitForSelector('#kgcBox:not([hidden])');
   await waitPick(page, 'Check the tables');
   f.firstPicks = await picks(page);
@@ -293,7 +293,7 @@ async function flowByKeyboard(page, f, v) {
         out[v] = f;
         if (w === 375 && mode === 'mouse') {
           // open again at phone width: the page behind does not scroll and is inert
-          await page.click('#kgcLaunch');
+          await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
           await page.waitForSelector('#kgcBox:not([hidden])');
           const y0 = await page.evaluate(() => window.scrollY);
           await page.mouse.move(180, 20);                      // above the chat, over the page behind it
@@ -325,7 +325,7 @@ async function flowByKeyboard(page, f, v) {
     const f = {};
     f.launchText = await page.evaluate(() => document.getElementById('kgcLaunch').innerText.trim());
     f.launchFig = await page.evaluate(() => getComputedStyle(document.querySelector('#kgcLaunch .kgc-fig')).display);
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await waitPick(page, 'Check the tables');
     await page.click('.kgc-pick[data-pick="Check the tables"]');
     await waitPick(page, 'Yes, add the link');
@@ -346,7 +346,7 @@ async function flowByKeyboard(page, f, v) {
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
     await page.click('[data-mascot-toggle]');
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await waitPick(page, 'Check the tables');
     await page.click('.kgc-pick[data-pick="Check the tables"]');
     await waitPick(page, 'Yes, add the link');
@@ -362,6 +362,7 @@ async function flowByKeyboard(page, f, v) {
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
     const f = {};
     f.launchTransition = await page.evaluate(() => getComputedStyle(document.getElementById('kgcLaunch')).transitionDuration);
+    await page.focus('#kgcLaunch');                                    // DEMOBTN1: with the focus it shows
     await page.hover('#kgcLaunch');
     f.launchTransform = await page.evaluate(() => getComputedStyle(document.getElementById('kgcLaunch')).transform);
     await page.click('#kgcLaunch');
@@ -385,7 +386,7 @@ async function flowByKeyboard(page, f, v) {
     const page = await ctx.newPage();
     await page.route('**/demo/plan.json', (r) => r.abort());
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await page.waitForSelector('.kgc-msg');
     out.planFails = await page.evaluate(() => ({ text: document.querySelector('.kgc-log').innerText.replace(/\s+/g, ' ').trim(),
       links: [...document.querySelectorAll('.kgc-picks a')].map((a) => a.getAttribute('href')), buttons: document.querySelectorAll('.kgc-picks button').length }));
@@ -406,7 +407,7 @@ async function flowByKeyboard(page, f, v) {
   // ------------------------------------------------------------------ n93: the memory within the tab
   // the steps up to the link, by mouse
   async function stepsToLink(page) {
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await waitPick(page, 'Check the tables');
     await page.click('.kgc-pick[data-pick="Check the tables"]');
     await waitPick(page, 'Yes, add the link');
@@ -459,7 +460,7 @@ async function flowByKeyboard(page, f, v) {
         f.closedRequests = reqs.slice();
       }
       // the button opens it with its steps, the focus on Close
-      await page.click('#kgcLaunch');
+      await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
       await until(page, () => document.querySelectorAll('.kgc-you').length >= 2, null, 'steps back');
       await wait(300);
       f.reopened = await chatState(page);
@@ -488,7 +489,7 @@ async function flowByKeyboard(page, f, v) {
     f.title = await page.title();
     f.stored = JSON.parse(await stored(page));
     f.after = await chatState(page);
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await until(page, () => document.querySelectorAll('.kgc-msg.win').length === 5, null, 'results back');   // n224: the data flow is the fifth
     await wait(300);
     f.reopened = await chatState(page);
@@ -536,7 +537,7 @@ async function flowByKeyboard(page, f, v) {
       await page.goto(base + '/docs', { waitUntil: 'load' });
       await wait(900);
       const r = { value: val.slice(0, 60), state: await chatState(page) };
-      await page.click('#kgcLaunch');
+      await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
       await waitPick(page, 'Check the tables');
       await wait(200);
       r.opened = await chatState(page);
@@ -580,7 +581,7 @@ async function flowByKeyboard(page, f, v) {
     await page.waitForLoadState('load');
     await wait(1200);
     f.next = await chatState(page);
-    await page.click('#kgcLaunch');
+    await page.focus('#kgcLaunch'); await page.click('#kgcLaunch');   // DEMOBTN1: with the focus it shows
     await waitPick(page, 'Check the tables');
     f.reopened = await chatState(page);
     out.blocked = f;
