@@ -78,6 +78,9 @@ each tutorial and Krusgraph for Fabric film its length, its captions file and a 
 `tests/test_dv1_videos_browser.py` checks at 390 and 1280 px that nothing scrolls sideways, nothing loads from another host
 or plays before a play, Tab reaches every player in reading order and the transcript opens from the keyboard; axe-core
 covers the page through the sitemap. Not checked: audio description of what the picture shows beyond the spoken words.
+The two films on "Krusgraph for migration" (`/docs/concepts/krusgraph-for-migration`, round MIGDOCS1) have no captions
+burned in, so their English track is on by default, and each player is followed by its transcript, open, read from the track
+(`tests/test_migdocs1_migration_page.py`).
 
 ## What was not checked
 
