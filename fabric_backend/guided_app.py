@@ -67,6 +67,9 @@ BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
+ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
+ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
+ADMIN_API = PATH + "/api/admin/tenants"   # TENANT1: the same as JSON
 ENV = "KRUSGRAPH_APP_TENANTS"
 SESSION_COOKIE = "__Host-kg_app"
 FLOW_COOKIE = "__Host-kg_app_flow"
@@ -546,6 +549,7 @@ class App:
         self.care_limit = Limiter(parse("60/minute,600/hour"), [])           # per session; AP3's reports read a lot
         self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
         self.agent_limit = Limiter(parse("20/minute,200/hour"), [])          # per session; VL6: each question reaches Fabric
+        self.admin_limit = Limiter(parse("60/minute,600/hour"), [])          # per session; TENANT1: the admin page
 
     # -- what every route checks first
     def on(self) -> bool:
@@ -703,9 +707,12 @@ class App:
             return self._html(message_html("Sign-in stopped", "The sign-in has already expired."), 403, delete=[FLOW_COOKIE])
         sid = secrets.token_urlsafe(32)
         from .flow_state import who_of
+        from .workload_api import who as who_named
         SESSIONS.put(_digest(sid), {"token": tokens["access_token"], "tid": tid,
                                     "who": who_of({"oid": str(claims["oid"]), "tid": tid}, None),
-                                    "name": str(claims.get("name") or "")[:80]}, until)
+                                    "name": str(claims.get("name") or "")[:80],
+                                    "oid": str(claims["oid"]).lower(),          # TENANT1: KRUSGRAPH_APP_ADMINS
+                                    "actor": who_named(claims)}, until)         # TENANT1: the audit row's "who"
         log("signed_in")
         return self._redirect(PATH, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
 
@@ -1036,6 +1043,76 @@ class App:
             log("agent_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    # -- TENANT1: tenant access (tenant_admin.py). Every check is here, on every request, not in the page.
+    def admin_session(self, request) -> dict | None:
+        """The session when it is an admin's (KRUSGRAPH_APP_ADMINS names its tenant and object id), else None."""
+        from . import tenant_admin
+        if not self.on() or not tenant_admin.admins():
+            return None
+        s = self.session(request)
+        if s is None or not tenant_admin.is_admin(s.get("tid"), s.get("oid")):
+            return None
+        return s
+
+    @staticmethod
+    def _actor(s: dict) -> dict:
+        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or ""}
+
+    def admin_page(self, request):
+        from . import tenant_admin
+        s = self.admin_session(request)
+        if s is None:
+            return self.not_found(request)
+        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+            return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
+        got, status = tenant_admin.handle({"action": "list"}, self._actor(s))
+        key = tenant_admin.form_key(request.cookies.get(SESSION_COOKIE) or "")
+        return self._html(tenant_admin.page_html(got, key), status)
+
+    def admin_form(self, request, body: bytes):
+        from urllib.parse import parse_qs
+        from . import tenant_admin
+        s = self.admin_session(request)
+        if s is None:
+            return self.not_found(request)
+        form = {k: v[0] for k, v in parse_qs(body[:MAX_BODY].decode("utf-8", "replace")).items()} if len(body) <= MAX_BODY else {}
+        sid = request.cookies.get(SESSION_COOKIE) or ""
+        if not self._same_origin(request) or not tenant_admin.form_key_ok(sid, form.get("key", "")):
+            from starlette.responses import PlainTextResponse
+            return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
+        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+            return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
+        done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
+        log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
+        listed, _ = tenant_admin.handle({"action": "list"}, self._actor(s))
+        message = (f"Done: {done['done']} for {done['tenant']}." if status == 200 else "")
+        page = {**listed, "error": done.get("error")} if status != 200 else listed
+        return self._html(tenant_admin.page_html(page, tenant_admin.form_key(sid), message), status)
+
+    def admin_api(self, request, body: bytes):
+        from starlette.responses import JSONResponse
+        from . import tenant_admin
+        nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
+        s = self.admin_session(request)
+        if s is None:
+            return self.not_found(request)
+        if not self._same_origin(request) or not request.headers.get("content-type", "").startswith("application/json"):
+            return JSONResponse({"error": "This address takes JSON from Krusgraph's own page.", "kind": "bad_request"},
+                                status_code=403, headers=nostore)
+        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+            return JSONResponse({"error": "Too many requests. Wait a minute.", "kind": "rate_limited"}, status_code=429,
+                                headers=nostore)
+        try:
+            data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            return JSONResponse({"error": "The request is not readable.", "kind": "bad_request"}, status_code=400,
+                                headers=nostore)
+        got, status = tenant_admin.handle(data, self._actor(s))
+        log("tenant_admin", action=str(data.get("action") or "")[:20], status=status)
+        return JSONResponse(got, status_code=status, headers=nostore)
+
     def _typed(self, tokens, args: dict, out: dict, text: str, sid: str = "") -> dict:
         """A typed name for the choice on screen: matched by fixed rules against the names start offered; one match
         is taken like a tap on it, otherwise the same step comes back with what matched. AP2b: when nothing here
@@ -1076,7 +1153,10 @@ class App:
                 route(BUILD, "POST", self.build, threaded=True, body=True),
                 route(CARE, "POST", self.care, threaded=True, body=True),
                 route(STUDIO, "POST", self.studio, threaded=True, body=True),
-                route(AGENT, "POST", self.agent, threaded=True, body=True)]
+                route(AGENT, "POST", self.agent, threaded=True, body=True),
+                route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
+                route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
+                route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]
 
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:
