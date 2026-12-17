@@ -33,6 +33,7 @@ and print the rule beside every key so you can take it out.
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path, PurePosixPath
 
@@ -63,6 +64,62 @@ def check_operations(operations) -> list[str]:
     if bad:
         raise ValueError(f"operations must be among {list(CRUD_OPERATIONS)}, not {bad}")
     return [o for o in CRUD_OPERATIONS if o in ops]
+
+
+# Round WS2: the connector's source identity, `connector add --auth` and `auth.type` in rayfin/rayfin.yml. Microsoft
+# Learn, "Connect Fabric Apps to Fabric data" (learn.microsoft.com/fabric/apps/connectors, updated 16 December 2026):
+# "SQL connector types (fabric-sqlanalytics, fabric-warehouse, and fabric-sqldatabase) default to application
+# authentication. They access the source as the app identity, currently the app item owner. You can explicitly choose
+# delegated authentication to use each signed-in caller's source permissions instead." and "The --auth flag accepts
+# application or delegated only if the connector type supports that mode." The CLI reference
+# (learn.microsoft.com/fabric/apps/cli-reference, same date): "--auth <type> Select application or delegated".
+# Without a choice the generated files say nothing about it, as before WS2; KRUSGRAPH_RAYFIN_AUTH_EXPLICIT=1 makes the
+# default `delegated`, and a caller can name either mode.
+AUTH_MODES = ("application", "delegated")
+AUTH_SWITCH = "KRUSGRAPH_RAYFIN_AUTH_EXPLICIT"
+AUTH_DEFAULT = "delegated"
+
+
+def connector_auth(auth: str | None = None, environ=None) -> str | None:
+    """The connector's auth mode to write: the caller's choice, else `delegated` with KRUSGRAPH_RAYFIN_AUTH_EXPLICIT on,
+    else None (the generated files name no mode, as before). A value other than application or delegated is refused."""
+    if auth is not None and str(auth).strip():
+        mode = str(auth).strip().lower()
+        if mode not in AUTH_MODES:
+            raise ValueError(f"auth must be one of {list(AUTH_MODES)}, not {auth!r}")
+        return mode
+    on = (os.environ if environ is None else environ).get(AUTH_SWITCH, "").strip().lower() in {"1", "true", "yes", "on"}
+    return AUTH_DEFAULT if on else None
+
+
+def auth_flag(auth: str | None) -> str:
+    """` --auth <mode>` for the `connector add` command, or "" when no mode is named."""
+    return f" --auth {auth}" if auth else ""
+
+
+def auth_section(auth: str | None, ctype: str) -> str:
+    """The README's words on whose permissions the app reads with; "" when no mode is named."""
+    if not auth:
+        return ""
+    keep = ("If the connector is already in `rayfin/rayfin.yml`, `connector add` does not run again: set its "
+            f"`auth.type: {auth}` there before `rayfin up`. Changing the mode does not grant any permission on the source.")
+    if auth == "delegated":
+        return f"""## Who reads the data: each user, as themselves
+
+The connector uses delegated authentication (`--auth delegated`, `auth.type: delegated` in `rayfin/rayfin.yml`). Each
+person who opens the app reads the source with their own Fabric permissions. Each user needs read permission on the
+source item (`{ctype}`) and on the tables the app reads; a user without it gets no rows. {keep}
+
+"""
+    return f"""## Who reads the data: everyone, as the app item's owner
+
+Warning: the connector uses application authentication (`--auth application`, `auth.type: application` in
+`rayfin/rayfin.yml`). Every viewer of the app reads the data as the app item's owner, with the owner's permissions on
+the source, not their own. Anyone who can open the app sees what the owner can read through this connector, whatever
+their own permissions on the source. Choose `delegated` for each user to read with their own
+permissions. {keep}
+
+"""
 
 
 _TYPE_RULES = [
@@ -196,13 +253,17 @@ def schema_ts(connector: str, classes: list[str], connector_type: str, operation
 def rayfin_files(plan: Plan, connector: str = "data", source_type: str = "SqlAnalyticsEndpoint",
                  tables: list[str] | None = None, relationships: bool = True,
                  role: tuple[str, list[str]] | None = ("authenticated", ["read"]),
-                 page_table: str | None = None, operations: list[str] | tuple[str, ...] = READ_ONLY) -> dict[str, str]:
+                 page_table: str | None = None, operations: list[str] | tuple[str, ...] = READ_ONLY,
+                 auth: str | None = None) -> dict[str, str]:
     """{relative path: content}, relative to the app's root: rayfin/connectors/<connector>/ (entity files, schema.ts,
     README.generated.md), src/lib/connectors.ts (the wiring), src/pages/<Class>Page.tsx (the latest rows of
     `page_table`, by default a fact table) and rayfin/tsconfig.json (written only where the project has none).
     `operations` is the connector's CRUD allow-list in schema.ts, src/lib/connectors.ts and the README's
-    `connector add --operations`: read only unless the caller names more."""
+    `connector add --operations`: read only unless the caller names more. `auth` is the connector's source identity in
+    the README's `connector add --auth` (connector_auth: application or delegated; None names none unless
+    KRUSGRAPH_RAYFIN_AUTH_EXPLICIT is on)."""
     ops = check_operations(operations)
+    auth = connector_auth(auth)
     if source_type not in CONNECTOR_TYPES:
         raise ValueError(f"source_type must be one of {list(CONNECTOR_TYPES)} (semantic models are DAX, not entities)")
     wanted = {x.lower() for x in tables} if tables else None
@@ -235,7 +296,7 @@ def rayfin_files(plan: Plan, connector: str = "data", source_type: str = "SqlAna
     files[page_path] = page_tsx(connector, page, plan, personal)
     files[RAYFIN_TSCONFIG_PATH] = RAYFIN_TSCONFIG
     files[f"rayfin/connectors/{connector}/README.generated.md"] = _readme(connector, source_type, classes, plan,
-                                                                          page, page_path, personal, ops)
+                                                                          page, page_path, personal, ops, auth)
     return files
 
 
@@ -532,7 +593,7 @@ def page_tsx(connector: str, t: Table, plan: Plan, personal: dict, rows: int = P
 
 
 def _readme(connector: str, source_type: str, classes: list[str], plan: Plan, page: Table, page_path: str,
-            personal: dict, operations: list[str] | tuple[str, ...] = READ_ONLY) -> str:
+            personal: dict, operations: list[str] | tuple[str, ...] = READ_ONLY, auth: str | None = None) -> str:
     ops = ",".join(check_operations(operations))
     access = ("Read-only: the connector allows `read` alone (`--operations read`, `operations: ['read']` in schema.ts and "
               "src/lib/connectors.ts), so the app cannot create, update or delete rows through it."
@@ -553,7 +614,7 @@ def _readme(connector: str, source_type: str, classes: list[str], plan: Plan, pa
 {access} Rayfin allows every CRUD verb when `operations` is left out (`connector add` without `--operations`, a
 `ConnectorConfig` without `operations`), so keep it in both.
 
-## The files
+{auth_section(auth, ctype)}## The files
 
 - `rayfin/connectors/{connector}/*.ts` and `schema.ts`: one entity class per table, with keys and relationships.
 - `src/lib/connectors.ts`: the connector wired into the app (`AppConnectorsSchema`, `connectorConfigs`,
@@ -586,7 +647,7 @@ the setting with `GET /v1/admin/tenantsettings`. Leave anonymous data access off
 2. `npm run pack:add -- connectors` (the template's step for existing Fabric sources: the connector SDK, a seeded
    `packages/frontend/src/lib/connectors.ts` and a client typed by `AppConnectorsSchema`).
 3. `npx rayfin login`
-4. `npx rayfin connector add --type {ctype} --workspace-id <ws> --item-id <item> --name {connector} --operations {ops}`
+4. `npx rayfin connector add --type {ctype} --workspace-id <ws> --item-id <item> --name {connector} --operations {ops}{auth_flag(auth)}`
    registers the connector in rayfin.yml, writes `rayfin/connectors/{connector}/metadata.json` and prints an
    `npm install`; run that inside the project. It may say it wired nothing; the generated `src/lib/connectors.ts` does
    that.

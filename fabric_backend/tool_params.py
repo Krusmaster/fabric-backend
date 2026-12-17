@@ -108,6 +108,8 @@ CreateBackendTables = Annotated[list[str] | None, _d(
     '["orders", "customers"].')]
 Connector = Annotated[str, _d('Connector name; files go under rayfin/connectors/<connector>/. Default "data". '
                               'Example: "shop".')]
+RayfinAuth = Annotated[str | None, _d('"delegated": each viewer reads with own permissions; "application": every viewer '
+                                       'reads as the app owner.')]
 RayfinRelationships = Annotated[bool, _d('false leaves the @one/@many relationship fields out. Default true. '
                                          'Example: false.')]
 CheckRows = Annotated[bool, _d(

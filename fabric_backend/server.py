@@ -2447,11 +2447,14 @@ def _relationships_lost(found, name, p, source_id, source_type, writable, tables
 @safe
 def rayfin_connector(workspace: _p.Workspace, source: _p.Source, connector: _p.Connector = "data", schema: _p.Schema = "dbo",
                      keys: _p.Keys = None, confirmed: _p.Confirmed = None,
-                     tables: _p.TablesOnly = None, relationships: _p.RayfinRelationships = True, ctx: Context = None) -> str:
+                     tables: _p.TablesOnly = None, relationships: _p.RayfinRelationships = True, auth: _p.RayfinAuth = None,
+                     ctx: Context = None) -> str:
     """Generates Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many
     relationships. Requires workspace and source. Returns JSON {path: file content}. Changes nothing in Fabric.
     Errors: {error, kind, hint}."""
     from . import rayfin_app                                   # n181: Fabric App items on? Checked before anything else
+    from .rayfin import connector_auth
+    auth = connector_auth(auth)                                # WS2: a mode other than application or delegated is refused
     _pre, off = rayfin_app.first_check(_headers(ctx), None, True)
     if off:
         return json.dumps(off, indent=2)
@@ -2460,7 +2463,7 @@ def rayfin_connector(workspace: _p.Workspace, source: _p.Source, connector: _p.C
     check_tables(p.schema, tables)
     st = {"Lakehouse": "SqlAnalyticsEndpoint", **{k: "SqlAnalyticsEndpoint" for k in ENDPOINT_ITEM_ROUTES}, "Warehouse": "Warehouse",
           "SQLDatabase": "SqlDbNative"}.get(item["type"], "SqlAnalyticsEndpoint")
-    return json.dumps(rayfin_files(p, connector, st, tables=tables, relationships=relationships), indent=2)
+    return json.dumps(rayfin_files(p, connector, st, tables=tables, relationships=relationships, auth=auth), indent=2)
 
 
 def _source_inputs(workspace, source, schema, keys, confirmed, ctx):
