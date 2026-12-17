@@ -2447,11 +2447,10 @@ def _relationships_lost(found, name, p, source_id, source_type, writable, tables
 @safe
 def rayfin_connector(workspace: _p.Workspace, source: _p.Source, connector: _p.Connector = "data", schema: _p.Schema = "dbo",
                      keys: _p.Keys = None, confirmed: _p.Confirmed = None,
-                     tables: _p.TablesOnly = None, relationships: _p.RayfinRelationships = True, auth: _p.RayfinAuth = None,
+                     tables: _p.TablesOnly = None, relationships: _p.RayfinRelationships = True, auth: _p.RayfinAuth = "",
                      ctx: Context = None) -> str:
-    """Generates Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many
-    relationships. Requires workspace and source. Returns JSON {path: file content}. Changes nothing in Fabric.
-    Errors: {error, kind, hint}."""
+    """Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many links.
+    Returns JSON {path: file content}. Changes nothing in Fabric. Errors: {error, kind, hint}."""
     from . import rayfin_app                                   # n181: Fabric App items on? Checked before anything else
     from .rayfin import connector_auth
     auth = connector_auth(auth)                                # WS2: a mode other than application or delegated is refused
