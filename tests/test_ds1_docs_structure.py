@@ -177,6 +177,7 @@ def test_the_groups_hold_the_pages_asked_for():
                                          "Krusgraph as a tree",                        # SR1
                                          "Sources",
                                          "In a move to Microsoft Fabric",              # DX1
+                                         "Krusgraph for migration",                    # MIGDOCS1
                                          "SAP on Fabric",
                                          "SAP business rules: where they live and what Krusgraph checks",   # SR1
                                          "Business Process Solutions and Krusgraph",   # DOC-BPS
