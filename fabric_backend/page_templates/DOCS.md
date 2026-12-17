@@ -74,7 +74,7 @@ Planning uses schema metadata. If you ask for data checks, samples or queries, t
 
 ## Why {{PRODUCT}}
 
-**{{PRODUCT}} stores no table contents.** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
+**{{PRODUCT}} does not save rows or values from your tables; what it does keep, such as a usage record per tool call without table or column names, is listed on [the IT page](/it#stored).** It reads your lakehouse, warehouse or SQL database where it is (warehouses and SQL
 databases are experimental). Plans come from table and column metadata
 and the bounded counts of rule R5 (below), checks run as counting queries in Fabric, and the samples and query results you ask for pass through to your MCP
 client without being kept. What it creates is created in Fabric.
@@ -537,7 +537,7 @@ Where {{PRODUCT}} is going, and why, in four short films; the plan in words foll
 
 1. Data is a business question: [film](/static/media/krusgraph-vision-business.mp4). A trustworthy answer should not take a team of specialists: you ask, it counts, you decide.
 2. A golden record you can prove: [film](/static/media/krusgraph-golden-record.mp4). One customer in a CRM, an ERP and master data, matched on a key and counted, not guessed.
-3. Far more with far less: [film](/static/media/krusgraph-vision-less-waste.mp4). Start from what is true in the data and the question asked, and build only what that needs.
+3. Build only what the question needs: [film](/static/media/krusgraph-vision-less-waste.mp4). Start from what is true in the data and the question asked, and build only what that needs.
 4. Why we do this: [film](/static/media/krusgraph-vision-purpose.mp4). Tools that show their work, evidence instead of guesses, and data architecture that lasts.
 
 A vision of where {{PRODUCT}} is going. Made with AI. Synthetic data.

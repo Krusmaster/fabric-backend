@@ -580,7 +580,7 @@ FILM_LABEL = "Krusgraph overview film, synthetic demo data, AI-generated voice"
 # youtube.com; only a click makes site.js insert the youtube-nocookie.com player (the home page's frame-src allows
 # that host and nothing else, server.py).
 DEMO_YOUTUBE_ID = "er9fKRlidHA"
-DEMO_FILM_TITLE = "From raw data to checked relationships and the items you choose, in under 10 minutes"
+DEMO_FILM_TITLE = "From raw data to checked relationships and the items you choose"   # HERO1: no time claim
 DEMO_FILM_LENGTH = "8:14"
 DEMO_FILM_POSTER = "/static/media/krusgraph-demo-film-poster.webp"
 DEMO_FILM_NOTE = "Opens YouTube (youtube-nocookie.com). Synthetic data, AI voice."
@@ -978,10 +978,10 @@ VISION_FILMS = (
     {"id": "vision-film-golden-record", "title": "2. A golden record you can prove",
      "line": "One customer in a CRM, an ERP and master data, matched on a key and counted, not guessed.",
      "mp4": GOLDEN_FILM_MP4, "poster": GOLDEN_FILM_POSTER, "vtt": GOLDEN_FILM_VTT, "label": GOLDEN_FILM_LABEL},
-    {"id": "vision-film-less-waste", "title": "3. Far more with far less",
+    {"id": "vision-film-less-waste", "title": "3. Build only what the question needs",          # HERO1: was a possible savings reading
      "line": "Start from what is true in the data and the question asked, and build only what that needs.",
      "mp4": _VM + "less-waste.mp4", "poster": _VM + "less-waste-poster.webp", "vtt": _VM + "less-waste.en.vtt",
-     "label": "Far more with far less: a vision film on a synthetic example, AI-generated voice and music"},
+     "label": "Build only what the question needs: a vision film on a synthetic example, AI-generated voice and music"},
     {"id": "vision-film-purpose", "title": "4. Why we do this",
      "line": "Tools that show their work, evidence instead of guesses, and data architecture that lasts.",
      "mp4": _VM + "purpose.mp4", "poster": _VM + "purpose-poster.webp", "vtt": _VM + "purpose.en.vtt",

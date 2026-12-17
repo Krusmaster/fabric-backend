@@ -28,7 +28,7 @@ async function wins(page, n) {
     await page.goto(base + '/', { waitUntil: 'load' });
     out['home' + width] = await page.evaluate(() => {
       const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().toJSON() : null; };
-      return { ctas: r('.hero-ctas'), address: document.querySelector('#connect-address') ? r('#connect-address') : r('.hero-ctas'),
+      return { ctas: r('.hero-ctas'), address: r('#connect-address'),
                film: r('#film'), demoFilm: r('.hero #demo-film'), replayOnHome: !!document.querySelector('figure.session'),
                iframes: document.querySelectorAll('iframe').length };
     });

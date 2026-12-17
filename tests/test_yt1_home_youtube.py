@@ -18,7 +18,7 @@ from test_browser import CHROMIUM, _playwright_available, site  # noqa: F401
 ROOT = Path(__file__).resolve().parents[1]
 REPLAY_PAGE = "/docs/get-started/what-you-can-ask"
 VIDEO_ID = "er9fKRlidHA"
-TITLE = "From raw data to checked relationships and the items you choose, in under 10 minutes"
+TITLE = "From raw data to checked relationships and the items you choose"   # HERO1: the time claim is gone
 NOTE = "Opens YouTube (youtube-nocookie.com). Synthetic data, AI voice."
 FRAME_SRC = "frame-src https://www.youtube-nocookie.com"
 SITE_JS = (ROOT / "fabric_backend" / "static" / "site.js").read_text(encoding="utf-8")
