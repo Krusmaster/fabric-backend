@@ -1969,6 +1969,15 @@ a.chip:hover{text-decoration:underline}
 .dv-film .dv-film-tr{margin:8px 0 0}
 .dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .dv-film .dv-film-tr p{margin:4px 0 0}
+/* MIGDOCS1: the two films on "Krusgraph for migration", DV1's look */
+.mig-film{margin:4px 0 32px}
+.mig-film .mig-film-h{margin:28px 0 4px;font-size:18px}
+.mig-film .mig-film-line{margin:0 0 10px;color:var(--muted)}
+.mig-film .so-film{margin:0}
+.mig-film .mig-film-meta{margin:8px 0 0}
+.mig-film .mig-film-tr{margin:8px 0 0}
+.mig-film .mig-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.mig-film .mig-film-tr p{margin:4px 0 0}
 
 /* DOC-BPS5: the offer box on "Business Process Solutions and Krusgraph" */
 .bps-offer{margin:18px 0 26px;padding:20px 22px;background:var(--mustard-soft);border:2px solid var(--mustard);border-radius:var(--radius-s);box-shadow:var(--shadow)}

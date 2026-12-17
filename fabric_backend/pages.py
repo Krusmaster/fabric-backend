@@ -886,6 +886,51 @@ def mon_film_html() -> str:
             '</figure>')
 
 
+# MIGDOCS1 (17 December 2026): the two films on the docs page "Krusgraph for migration". Drawn slides and a voice, no
+# captions burned into the picture, so the English track is on by default (unlike DW1's films). Native controls,
+# preload="none", playsinline, a poster, a download fallback and, under each player, the transcript read from the track.
+MIG_FILM_NOTE = "Made with AI: drawn slides and an AI-generated voice.{} Krusgraph is independent and not affiliated with Microsoft."
+MIG_FILMS = (
+    {"slug": "explained", "seconds": 90, "title": "Krusgraph, explained simply",
+     "line": "What Krusgraph does with the tables in Fabric, without technical words.", "made_up": False},
+    {"slug": "erp-project", "seconds": 107, "title": "How an ERP project can use Krusgraph",
+     "line": "Checking that migrated ERP data connects, re-running the checks after each load, and a data agent testers can ask.",
+     "made_up": True},
+)
+for _f in MIG_FILMS:
+    _f.update(mp4=f'/static/media/krusgraph-migration-{_f["slug"]}.mp4',
+              poster=f'/static/media/krusgraph-migration-{_f["slug"]}-poster.webp',
+              vtt=f'/static/media/krusgraph-migration-{_f["slug"]}.en.vtt',
+              aria=f'{_f["title"]}: a film with drawn slides, AI-generated voice',
+              note=MIG_FILM_NOTE.format(" The figures in the film are made up." if _f["made_up"] else ""))
+MIG_FILM = {f["slug"]: f for f in MIG_FILMS}
+
+
+def mig_film_html(slug: str) -> str:
+    """MIGDOCS1: one film on "Krusgraph for migration": its title and line, the player, the note, the length with the
+    captions file and the MP4, and the transcript (open, so it reads as the film's text)."""
+    f = MIG_FILM[slug]
+    esc = lambda s: html.escape(s, quote=False)
+    return (f'<div class="mig-film" id="film-migration-{slug}">\n'
+            f'  <h3 class="mig-film-h">{esc(f["title"])}</h3>\n'
+            f'  <p class="mig-film-line">{esc(f["line"])}</p>\n'
+            '  <figure class="so-film mig-film-fig">\n'
+            '    <div class="so-film-frame">\n'
+            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{f["poster"]}"\n'
+            f'        aria-label="{html.escape(f["aria"])}">\n'
+            f'        <source src="{f["mp4"]}" type="video/mp4">\n'
+            f'        <track kind="captions" srclang="en" label="English" src="{f["vtt"]}" default>\n'
+            f'        <p>Your browser cannot play this film. <a href="{f["mp4"]}">Download it as MP4</a>.</p>\n'
+            '      </video>\n    </div>\n'
+            f'    <figcaption class="muted tiny so-film-note">{esc(f["note"])}</figcaption>\n'
+            '  </figure>\n'
+            f'  <p class="mig-film-meta muted tiny">{f["seconds"]} seconds. <a href="{f["vtt"]}">Captions (WebVTT)</a> · '
+            f'<a href="{f["mp4"]}">MP4</a></p>\n'
+            f'  <details class="mig-film-tr" open><summary>Transcript: {esc(f["title"])}</summary>'
+            f'<p>{esc(film_transcript(f["vtt"]))}</p></details>\n'
+            '</div>')
+
+
 def bps_offer_html(rendered: str) -> str:
     """DOC-BPS5 (the founder, 3 December 2026): the offer to organisations that already use Business Process Solutions
     stands in its own box at the top of the page, so it does not get lost in the text. The first paragraph becomes the
@@ -2959,6 +3004,7 @@ def docs_page_html(path: str) -> str:
     figs = concepts.figures()
     figs["mon-film"] = lambda _rendered: mon_film_html()                     # DOC-MON2: the Monitor ERP film
     figs["mk-film"] = lambda _rendered: mk_film_html()                       # DOC-MK2: the Measure Killer film
+    figs.update({f"migration-film-{s}": (lambda _rendered, s=s: mig_film_html(s)) for s in MIG_FILM})   # MIGDOCS1
     figs["bps-offer"] = lambda rendered: bps_offer_html(rendered)           # DOC-BPS5: the BPS offer in its own box
     figs["overview-film"] = lambda _rendered: film_html(heading=False)        # n157: the overview film at the top of /docs
     figs["sap-film"] = lambda _rendered: sap_film_docs_html()                # W7: the SAP film of /sap on "SAP on Fabric"
