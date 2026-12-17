@@ -84,7 +84,7 @@ def test_the_theme_button_switches_and_the_choice_survives_a_reload(report):
 def test_the_home_buttons_and_a_visible_focus_ring(report):
     f = report["facts"]
     for v in ("1440-light", "1440-dark", "768-light", "375-light"):
-        assert f[f"homeCtas@{v}"] == ["/check", "/start"], v              # n149: "Check my tables", then "Connect to my Fabric"
+        assert f[f"homeCtas@{v}"] == ["/check"], v                        # n149; HERO1: "Check my tables" is the hero's one button
         g = f[f"guide@{v}"]                                                # CN1: the guide's client picker on /start
         w = int(v.split("-")[0])
         assert g["first"]["selected"] == ["cursor"] and g["first"]["shown"] == ["cursor"] and g["first"]["wide"] <= w, (v, g)
@@ -173,7 +173,7 @@ def test_the_start_page_hero_buttons_are_above_the_fold(first_visit):
     second is the Connect chooser's button (one click per client; /start is the long guide, linked from the chooser)."""
     for v, ctas in ((k.split("@")[1], c) for k, c in first_visit.items() if k.startswith("hero@")):
         height = int(v.split("-")[0].split("x")[1])
-        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables"), ("/start", "Connect to my Fabric")], v   # n149
+        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables")], v   # n149; HERO1: one button
         assert all(c["bottom"] <= height for c in ctas), (v, ctas)
 
 
@@ -181,7 +181,7 @@ def test_the_hero_buttons_come_early_on_the_keyboard(first_visit):
     """n73: the hero's two ways in come early on the keyboard (n149: "Check my tables", then "Connect to my Fabric")."""
     for w in (1280, 375):
         seen = first_visit[f"tab@{w}"]
-        assert "/check" in seen and "/start" in seen and seen.index("/check") < seen.index("/start"), (w, seen)
+        assert "/check" in seen, (w, seen)                                 # HERO1: the hero has one way in, /check
 
 
 def test_the_check_drop_area_comes_first_on_a_phone(first_visit):
