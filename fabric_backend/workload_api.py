@@ -4643,9 +4643,14 @@ def who(claims: dict) -> str:
 PILOT_PAGE = "https://krusgraph.com/pilot/fabric"
 
 
-def tenant_refusal(tenant: str) -> dict:
+def tenant_refusal(tenant: str, reason: str = "", trial_ends: str = "") -> dict:
     """What a signed-in user from a tenant outside KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS sees in the editor (n176): who to ask
-    and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said."""
+    and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said.
+    TENANT1: with KRUSGRAPH_TENANT_ACCESS=table, or for a tenant on KRUSGRAPH_BLOCKED_TENANTS, the three steps (admin
+    consent, trial or access, Marketplace) and what to do next for the reason (tenant_access.refusal)."""
+    from . import tenant_access
+    if tenant_access.table_on() or reason == "blocked":
+        return tenant_access.refusal(tenant, reason, trial_ends, PILOT_PAGE)
     return {"error": "Krusgraph is not turned on for your organisation yet.",
             "hint": (f"Krusgraph for Fabric is in public preview; it runs only in organisations it has been published to, "
                      f"and until the name Krusgraph.Modeler is registered, that means only in Kruse Consulting AB's own tenant. "
@@ -4722,7 +4727,7 @@ def routes(cfg, validator=None, obo=None) -> list:
             try:
                 claims = await run_in_threadpool(validator.validate, token)
             except TenantNotAllowed as e:              # n176: a clear answer the editor shows, not a sign-in loop
-                return reply(tenant_refusal(e.tenant), 403, origin)
+                return reply(tenant_refusal(e.tenant, e.reason, e.trial_ends), 403, origin)
             except TokenError as e:
                 return reply({"error": str(e), "kind": "sign_in"}, 401, origin, {"WWW-Authenticate": 'Bearer error="invalid_token"'})
             from .usage_metrics import counts as _usage_counts          # UM1: the organisation and user, as salted hashes only

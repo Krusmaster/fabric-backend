@@ -2083,6 +2083,9 @@ def render(path: str) -> str:
         from .use_cases import page_vars
         uv = page_vars()
         body = re.sub(r"\{\{(UC_\w+)\}\}", lambda m: uv.get(m.group(1), ""), body)
+    if "{{ACCESS_STEPS}}" in body:                                       # TENANT1: /pilot/fabric, only with the table on
+        from .tenant_access import pilot_html
+        body = body.replace("{{ACCESS_STEPS}}", pilot_html())
     body = _fill(_conditional(_access(body), v))
     if path in NOTICE_PAGES:                                               # BCDR2: the maintainer's service notice, if set
         body = service_notice_html() + body
