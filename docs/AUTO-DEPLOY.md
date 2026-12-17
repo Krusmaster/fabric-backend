@@ -96,6 +96,24 @@ GitHub → **Actions → Deploy → Run workflow** (branch `main`). The *deploy*
 in Cloud Shell. It ends with "Hemsida, dokumentation, sekretessida och MCP-inloggningskrav svarar korrekt." and the
 build id. After that, every green CI run on `main` deploys on its own.
 
+## Changing one setting
+
+Round ENV1, 17 December 2026. `.github/workflows/app-setting.yml` sets one plain `KRUSGRAPH_` environment variable on
+the running app from GitHub, for when the Azure portal or Cloud Shell cannot be reached. It runs only when started by
+hand, only from `main`, only for the repository owner, with the same Azure login and gate as the deployment above.
+
+1. GitHub → **Actions** → **App setting** → **Run workflow**.
+2. **name**: the variable, for example `KRUSGRAPH_CHECK_CHIPS` or `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS`.
+3. **mode**: `set` replaces the value; `add` or `remove` changes one item of a comma-separated list (one tenant id at
+   a time) and keeps the rest.
+4. **value**: the value, or the one list item.
+
+`tools/app_setting.py` holds the rules: `KRUSGRAPH_` names only; never a secret (a name with SECRET, TOKEN, KEY, SALT,
+PASSWORD or CONNECTION, or a variable the app reads from a secret reference, is refused); one line of plain characters.
+Nothing else in the app changes. The change makes a new revision, which signs users out like a deployment, and the run
+waits until `/healthz` answers again. A later deployment keeps the value (`--from-azure --update` changes only the image
+and `KRUSGRAPH_BUILD`).
+
 ## Switch it off
 
 - **Pause:** set the variable `KRUSGRAPH_AUTO_DEPLOY` to `off` (or delete it). Runs then stop in the first job and
