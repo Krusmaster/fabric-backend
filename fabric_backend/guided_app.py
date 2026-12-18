@@ -493,11 +493,15 @@ def page_html(name: str = "") -> str:
     </div>
     <ol class="app-log" id="app-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></ol>
     <div class="app-input" id="app-input" aria-label="Your answer" role="group"></div>
+    <form class="app-say" id="app-say" hidden><label for="app-say-t">Or type a choice</label>
+      <div class="app-say-row"><input id="app-say-t" type="text" autocomplete="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="app-chip">Send</button></div>
+      <p class="muted tiny app-say-note" role="status"></p></form>
   </div>
   <noscript><p class="muted">This page needs JavaScript for its buttons.</p></noscript>
 </section>
 <script type="application/json" id="app-lines">{json.dumps(lines, ensure_ascii=False).replace("<", "\\u003c")}</script>
-<script src="/static/app.js?v={asset_version()}" defer></script>"""
+<script src="/static/app.js?v={asset_version()}" defer></script>
+<script src="/static/app_say.js?v={asset_version()}" defer></script>"""
     head = f'<link rel="stylesheet" href="/static/app.css?v={asset_version()}">'
     from .guided_agent import page_parts as agent_parts
     agent = agent_parts()                    # VL6: None while KRUSGRAPH_AGENT_PANE is off, and the page is as before
