@@ -1423,6 +1423,7 @@ body.nav-open .kgc-launch{visibility:hidden}
   .docs-layout{grid-template-columns:230px minmax(0,1fr);gap:32px}
   .docs-menu{display:block;position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;padding-bottom:16px}
   .docs-menu-m{display:none}
+  .docs-children[aria-label="All docs pages"]{display:none}   /* /docs: the menu on the left already lists every page */
 }
 @media (min-width:1240px){
   .docs-layout{grid-template-columns:230px minmax(0,1fr) 180px}
