@@ -76,10 +76,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     if (axePath) {
       await page.evaluate(fs.readFileSync(axePath, 'utf8'));
       out.violations = await page.evaluate(async () => {
-        // "listitem" is left out: the log is an <ol role="log"> (guided_app.page_html), so axe reads its <li> as outside
-        // a list; that markup is older than this round and not changed here
-        const x = await window.axe.run('#app-log', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-          rules: { listitem: { enabled: false } }, resultTypes: ['violations'] });
+        const x = await window.axe.run('#app-log', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
         return x.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
       });
     } else out.violations = [];
