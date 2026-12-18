@@ -1387,6 +1387,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
   const middle = (
     <>
       {c.reads && <Body1 data-ed2="reads">{c.reads}</Body1>}
+      {c.folder_note && <Body1 data-folder1="note">{c.folder_note}</Body1>}
       {/* SD1: a model's dry run says what it would add, change and remove in the model of that name in Fabric */}
       {c.output === "semantic_model" && c.dry_run && modelDiff && <ModelDiffList diff={modelDiff} name={c.name} />}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}

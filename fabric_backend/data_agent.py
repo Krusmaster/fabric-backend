@@ -377,7 +377,9 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
     if agent_id:
         log.append(f"reused data agent {spec['name']!r} ({agent_id})")
     else:
-        r = requests.post(base, headers=headers, json={"displayName": spec["name"], "description": "Created by Krusgraph from the inferred plan"}, timeout=60)
+        from .folders import with_folder                    # FOLDER1: the Krusgraph item's folder, during its build only
+        r = requests.post(base, headers=headers, json=with_folder({"displayName": spec["name"], "description": "Created by Krusgraph from the inferred plan"},
+                                                                  "DataAgent"), timeout=60)
         body = _check(r, "creating the data agent")
         op = r.headers.get("x-ms-operation-id")
         if op:

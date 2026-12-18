@@ -91,7 +91,9 @@ def create(body: dict, workspace: str, token_provider=None, poll_seconds: int = 
     """POST the report. Succeeded with the item's id, or Failed with the HTTP status and body for the error layer
     (server._finish_create). Creates only: the caller checks the name first, and nothing here updates or deletes."""
     import requests
+    from .folders import with_folder
     headers = _headers(token_provider)
+    body = with_folder(body, ITEM_TYPE)                    # FOLDER1: the Krusgraph item's folder, during its build only
     r = requests.post(f"{FABRIC}/v1/workspaces/{workspace}/{ROUTE}", headers=headers, json=body, timeout=60)
     if r.status_code not in (200, 201, 202):
         return {"status": "Failed", "mode": "created", "http": r.status_code, "body": r.text}

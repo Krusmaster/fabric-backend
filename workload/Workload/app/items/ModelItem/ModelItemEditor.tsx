@@ -232,6 +232,9 @@ export function ModelItemEditor(props: PageProps) {
     // workspace (this item's by default, buildPlace.ts) and the lakehouse there; review and check ignore it
     target: targetRequest(d.source, metaRef.current?.workspaceId, productRef.current.name.trim() || metaRef.current?.displayName),
     ...(d.source.csn ? { csn_upload: d.source.csn } : {}),   // WB5
+    // FOLDER1: what this item builds goes in a folder named after it; the id an earlier Create used decides
+    ...(metaRef.current?.displayName
+      ? { folder: { name: metaRef.current.displayName, ...(d.outputs.folder?.id ? { id: d.outputs.folder.id } : {}) } } : {}),
   });
 
   /** n201: the source's real item type (the picker may name it otherwise) and what the review says about it. */
@@ -890,10 +893,13 @@ export function ModelItemEditor(props: PageProps) {
     const card = a.outputs[0];
     const made2 = a.created ?? card?.created ?? [];
     const at = new Date().toISOString();
+    if (a.folder && (a.folder.id || !folderRef.current?.id)) folderRef.current = a.folder;   // FOLDER1: shown with the result
+    const keepFolder = a.folder?.id ? { folder: { id: a.folder.id, name: a.folder.name, workspace: a.build_in?.workspace_id } } : {};
     if (card) setChoices((cs) => rememberApp(cs, [card], at));   // n209: the App's package, kept with its choices
     await update((d) => {
       const x = { ...d, outputs: { ...d.outputs, outputs: rememberApp(d.outputs.outputs.length ? d.outputs.outputs : choices, card ? [card] : [], at),
-        created: mergeCreated(d.outputs.created, made2), ...(card ? { pending: settlePending(d.outputs.pending, card, made2) } : {}) } };
+        created: mergeCreated(d.outputs.created, made2), ...(card ? { pending: settlePending(d.outputs.pending, card, made2) } : {}),
+        ...keepFolder } };
       return card?.output === "pipeline" && card.jobs?.run?.run_id ? withJobRecords(x, [card]) : x;   // the run, kept at once
     });
     return a;
@@ -907,6 +913,8 @@ export function ModelItemEditor(props: PageProps) {
   // so a click looked lost, and a second click (the toolbar's) could start a second Create. Now the click shows the
   // Create's cards and locks both buttons at once; the save goes on behind them. One Create at a time.
   const creatingRef = useRef(false);
+  /** FOLDER1: the folder the latest Create step answered with, for the result's line */
+  const folderRef = useRef<engine.BuildFolder>();
 
   async function create(resumeFrom?: { run: CreateRunRecord; known: Known }) {
     if (creatingRef.current) return;
@@ -914,6 +922,7 @@ export function ModelItemEditor(props: PageProps) {
     setCreating(true);
     setError(undefined);
     setWait(undefined);
+    folderRef.current = undefined;
     const d0 = defRef.current;
     const src = sourceRequest(d0);
     const outputs = resumeFrom ? resumeFrom.run.outputs : toRequests(choices, def.outputs.created);
@@ -966,7 +975,8 @@ export function ModelItemEditor(props: PageProps) {
   async function finishCreate(cards: engine.BuildCard[], src: engine.SourceRequest, outputs: engine.OutputRequest[], productReq: { name: string } | null) {
     const thisRun = cards.flatMap((c) => c.created ?? []);
     let a: engine.ManyAnswer = { ...EMPTY_RESULT, outputs: cards, created: thisRun,
-      refused: cards.filter((c) => c.refusal || c.answer?.error).length } as engine.ManyAnswer;
+      refused: cards.filter((c) => c.refusal || c.answer?.error).length,
+      ...(folderRef.current ? { folder: folderRef.current } : {}) } as engine.ManyAnswer;
     if (thisRun.length) {
       try {
         const f = await engine.finish(workloadClient, src, outputs, defRef.current.review, productReq, defRef.current.outputs.created);
