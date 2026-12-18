@@ -84,7 +84,7 @@ def test_the_theme_button_switches_and_the_choice_survives_a_reload(report):
 def test_the_home_buttons_and_a_visible_focus_ring(report):
     f = report["facts"]
     for v in ("1440-light", "1440-dark", "768-light", "375-light"):
-        assert f[f"homeCtas@{v}"] == ["/check"], v                        # n149; HERO1: "Check my tables" is the hero's one button
+        assert f[f"homeCtas@{v}"] == ["/check", pages.marketplace_url()], v   # n149; HERO1: one primary button; HOME2: the listing beside it
         g = f[f"guide@{v}"]                                                # CN1: the guide's client picker on /start
         w = int(v.split("-")[0])
         assert g["first"]["selected"] == ["cursor"] and g["first"]["shown"] == ["cursor"] and g["first"]["wide"] <= w, (v, g)
@@ -130,7 +130,7 @@ def test_home_entry_and_old_anchors(report):
     left the home page (one diagram, the four products), and its checks with it; tests/test_n206_home_tidy.py checks
     the page at four widths in both themes."""
     f = report["facts"]
-    assert f["homeEntry@375x667"] <= 0.5 and f["homeEntry@1280x800"] <= 0.5
+    assert f["homeEntry@375x667"] is None and f["homeEntry@1280x800"] is None     # HOME2: the demo's card left the home page
     for h in ("#guide", "#demo", "#guide-h3"):
         assert f[f"oldAnchor{h}"] == "/check?example=sample&guide=1", h          # n55: the guided demo is on /check
     for v in ("1440-light", "1440-dark", "1280-light", "768-light", "375-light"):
@@ -173,7 +173,7 @@ def test_the_start_page_hero_buttons_are_above_the_fold(first_visit):
     second is the Connect chooser's button (one click per client; /start is the long guide, linked from the chooser)."""
     for v, ctas in ((k.split("@")[1], c) for k, c in first_visit.items() if k.startswith("hero@")):
         height = int(v.split("-")[0].split("x")[1])
-        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables")], v   # n149; HERO1: one button
+        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables"), (pages.marketplace_url(), "Krusgraph on Microsoft Marketplace")], v   # HOME2
         assert all(c["bottom"] <= height for c in ctas), (v, ctas)
 
 

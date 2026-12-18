@@ -55,7 +55,10 @@ def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
     assert ('<p class="lede">Krusgraph works out how your Fabric tables belong together, and counts it against your rows '
             'before anything is built.</p>') in hero
     ctas = re.search(r'<div class="ctas hero-ctas" id="connect">(.*?)</div>', hero, re.S).group(1)
-    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas              # HERO1: one primary button and "▾" not in hero
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    # HERO1: one primary button; HOME2: the Marketplace listing beside it, no "Connect to my Fabric"
+    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas and 'href="/start"' not in ctas
+    assert f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>' in ctas
     # n196: the small before and after left the home page; the film is directly under the buttons, then (YT1) the
     # YouTube film where the replay was; the replay is on the docs page "What you can ask"
     assert 'class="ba-mini"' not in html
@@ -63,11 +66,12 @@ def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
     assert '<figure class="session"' not in html and 'class="wrap replay"' not in html
 
 
-def test_one_guided_demo_button_after_the_total_that_doubles(client):
+def test_no_guided_demo_card_or_total_that_doubles_on_the_home_page(client):
+    # HOME2: Gustav took both boxes off the home page; the guided demo stays on /check
     html = client.get("/").text
     main = html[html.index("<main"):html.index("</main>")]
-    demo = [m.start() for m in re.finditer(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', main)]
-    assert len(demo) == 1 and main.index('id="example"') < demo[0] < main.index('id="paths"')
+    assert not re.search(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', main)
+    assert 'id="example"' not in main and 'id="demo"' not in main and "The order total, doubled" not in main
 
 
 @pytest.mark.parametrize("path", ["/", "/check", "/use-cases", "/docs", "/pricing", "/start"])
@@ -145,8 +149,7 @@ def test_blog_is_in_the_main_navigation(client, path):
 
 def test_the_article_is_linked_from_the_home_page_and_the_check_example(client):
     home = client.get("/").text
-    example = home[home.index('id="example"'):home.index("</section>", home.index('id="example"'))]
-    assert f'<a href="{ARTICLE}">Read the full walkthrough →</a>' in example
+    assert 'id="example"' not in home and "Read the full walkthrough" not in home      # HOME2: the box left the home page
     check = client.get("/check").text
     examples = check[check.index('class="check-examples"'):check.index('class="check-box"')]
     assert 'data-example="sample"' in examples and f'href="{ARTICLE}"' in examples.split("</div>", 1)[1] and "A total that doubles" in examples
