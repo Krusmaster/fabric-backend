@@ -32,9 +32,9 @@ TablesOnly = Annotated[list[str] | None, _d('Exact table names to include. Defau
 Detail = Annotated[str, _d('"auto" (default: full up to 60 tables, else summary), "full" or "summary".')]
 ValidateDetail = Annotated[str, _d('"summary" (default) or "full" (every check).')]
 Profile = Annotated[bool | dict, _d('true adds per column of the checked tables: NULL share, distinct count, number '
-                                   'min/max below/above zero; {"numbers": [lo, hi], "dates": [from, to]} states ranges. '
-                                   'One query per table within max_items; never values. Default false.')]
-MaxItems = Annotated[int, _d('Cap on counting queries (one per key and relationship), 1–200. Default 60.')]
+                                   'min/max below/above zero or {"numbers": [lo, hi], "dates": [from, to]}. Never '
+                                   'values. Default false.')]   # RCPT1: shorter, for Receipt
+MaxItems = Annotated[int, _d('Cap on counting queries, 1–200. Default 60.')]   # RCPT1: shorter, for Receipt
 CsnPath = Annotated[str | None, _d('SAP CSN file or folder in Files. Default Files/krusgraph/csn/.')]
 CheckTables = Annotated[list[str] | None, _d('Names or globs: count only their keys and links. Default all.')]
 ResumeFrom = Annotated[int, _d('The resume_from of an answer cut by time or max_items. Default 0.')]
@@ -43,6 +43,7 @@ SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amoun
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
 CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
+Receipt = Annotated[bool, _d('true adds krusgraph-receipt.md: each number with its SQL.')]   # RCPT1
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
     'true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.')]

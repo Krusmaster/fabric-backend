@@ -1890,7 +1890,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   confirmed: _p.Confirmed = None, max_items: _p.MaxItems = 60, detail: _p.ValidateDetail = "summary",
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
-                  query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
+                  query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, receipt: _p.Receipt = False,
+                  ctx: Context = None) -> str:
     """Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns
@@ -1969,6 +1970,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         out["query_check"] = checked_query
     if meta is not None:                                                # IGF1
         out["sql_endpoint_metadata"] = meta
+    if receipt:                                                         # RCPT1: the same counts, each with its SQL
+        out["receipt"] = _receipt_answer(p, full_checks, execute, f"{source}, schema {schema}", out)
     if fixes:
         out["fix_plan"] = proposal
         text = json.dumps(out, indent=2, default=str)
@@ -1978,6 +1981,24 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
             proposal["omitted"] = "the counting queries were left out to fit one answer; pass tables=[...] for them"
         return json.dumps(out, indent=2, default=str)
     return json.dumps(out, indent=2, default=str)
+
+
+def _receipt_answer(plan, validation: dict, execute, source: str, rest: dict) -> dict:
+    """RCPT1: validate_plan(receipt=true)'s krusgraph-receipt.md (receipt.py, docs/RECEIPTS.md), built from the answer
+    this call counted: every number with the statement that counted it, in the source's dialect (T-SQL on Fabric's SQL
+    endpoint), and every item not counted with no number. No query runs here; counts and names only, never a row value.
+    The Markdown is cut on a line boundary when the whole answer would pass MAX_RESULT_CHARS."""
+    from . import receipt as _receipt
+    from .dialects import of as dialect_of
+    rows = _receipt.build(plan, validation, dialect=dialect_of(execute))
+    body = {"filename": _receipt.FILENAME, "numbers": sum(1 for r in rows if r["sql"]),
+            "not_counted": sum(1 for r in rows if not r["sql"]), "dialect": rows[0]["dialect"] if rows else None,
+            "markdown": _receipt.markdown(rows, source),
+            "note": "Counts and names only, never a row value. Each statement re-runs read-only to its counts "
+                    "(docs/RECEIPTS.md)."}
+    room = MAX_RESULT_CHARS - len(json.dumps(rest, indent=2, default=str)) - 200
+    return json.loads(_compact.bounded_text(body, "markdown", max(room, 2000),
+                                            "Pass tables=[...] for a receipt of fewer tables."))
 
 
 @mcp.tool(title="Keep the reviewed plan as a file (nothing in Fabric changes)", annotations=RO,

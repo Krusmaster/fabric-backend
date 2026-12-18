@@ -661,7 +661,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -2163,7 +2163,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -4352,7 +4352,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -5211,7 +5211,7 @@
      },
      "max_items": {
       "default": 60,
-      "description": "Cap on counting queries (one per key and relationship), 1–200. Default 60.",
+      "description": "Cap on counting queries, 1–200. Default 60.",
       "title": "Max Items",
       "type": "integer"
      },
@@ -5226,7 +5226,7 @@
        }
       ],
       "default": false,
-      "description": "true adds per column of the checked tables: NULL share, distinct count, number min/max below/above zero; {\"numbers\": [lo, hi], \"dates\": [from, to]} states ranges. One query per table within max_items; never values. Default false.",
+      "description": "true adds per column of the checked tables: NULL share, distinct count, number min/max below/above zero or {\"numbers\": [lo, hi], \"dates\": [from, to]}. Never values. Default false.",
       "title": "Profile"
      },
      "query": {
@@ -5241,6 +5241,12 @@
       "default": null,
       "description": "A SELECT to check against the plan (not run).",
       "title": "Query"
+     },
+     "receipt": {
+      "default": false,
+      "description": "true adds krusgraph-receipt.md: each number with its SQL.",
+      "title": "Receipt",
+      "type": "boolean"
      },
      "resume_from": {
       "default": 0,
