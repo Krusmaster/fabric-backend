@@ -1362,7 +1362,7 @@ def result(lines: list[dict], time_budget: dict | None = None, expected_note: st
     # `counts` they stay among "differs" (their state) and are also counted under "earlier_version"
     earlier = sum(1 for ln in lines if ln.get("earlier_version"))
     real = counts["differs"] - earlier
-    summary = (f"{n} item(s): {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
+    summary = (f"{n} item{'' if n == 1 else 's'}: {counts['verified']} verified, {real} differ{'s' if real == 1 else ''}, "
                + (f"{earlier} built by an earlier version, " if earlier else "")
                + f"{counts['not_checked']} not checked.") if n else "Nothing to verify: no built item was named."
     if figs:

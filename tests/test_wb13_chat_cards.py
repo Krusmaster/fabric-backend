@@ -84,10 +84,10 @@ def test_the_decision_is_kept_and_travels_into_steps_7_to_9(sap):
     assert [x["label"] for x in b["actions"] if x["kind"] == "decide"] == ["Change to Reject"]
     for step in ("dry_run", "create"):
         c = sf.guide(**SAP, step=step, confirmed=plan_["confirmed"], decisions=plan_["decisions"])
-        assert c["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: accepted: the next steps use this link."]
+        assert c["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: accepted; the next steps use this link."]
     rejected = sf.guide(**SAP, step="dry_run", decisions=[{"item": VBAP, "review": "rejected"}])
     # WB15 (G): a rejected link is now left out of every dry run and build on the path (flow_state.BUILD_TOOLS)
-    assert rejected["decided"][0].endswith("rejected: the next steps leave it out.")
+    assert rejected["decided"][0].endswith("rejected; the next steps leave it out.")
 
 
 def test_the_start_tool_reads_the_review_on_step_6_and_deciding_writes_nothing(fabric, monkeypatch):

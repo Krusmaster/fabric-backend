@@ -460,7 +460,7 @@ def verify(tokens, sid: str) -> dict:
     lines = verify_lines(out)
     v = {"stage": "verify", "who": "thinker", "title": CHECKED_BY, "label": str(out.get("label") or ""),
          "summary": str(out.get("summary") or ""), "counts": out.get("counts") or {}, "lines": lines,
-         "next_steps": [{"label": s.get("label"), "why": s.get("why")} for s in out.get("next_steps") or []][:8],
+         "next_steps": [{"label": s.get("label"), "why": step_words(s)} for s in out.get("next_steps") or []][:8],
          "note": read_back_note(out.get("note"))}
     if any(isinstance(f, dict) and f.get("action") == "refresh_model" for f in out.get("fixes") or []):
         # AP3b (the founder, 25 November 2026): the proposed refresh as a button that only refreshes: the caretaker's
@@ -473,6 +473,19 @@ def verify(tokens, sid: str) -> dict:
 
 
 READ_BACK = "Reading it back changed nothing in Fabric."
+
+# APPOL2: verify_build's state fixes and the after-create steps are written for the MCP tools and the workload editor
+# ("Run; or create_pipeline with run_once=true", "Honest: I make an empty App item ..."); the tools keep that wording,
+# /app's verify card says the step in plain words. Keyed by the step (a fix's action, or after_create's step).
+STEP_WORDS = {
+    "run_pipeline": "In Fabric, open the pipeline and choose Run.",
+    "app": "An empty App item and a package with one command; the App opens inside Fabric only.",
+}
+
+
+def step_words(step: dict) -> str:
+    """A next step's why as /app's verify card says it (STEP_WORDS), else the tool's own words."""
+    return STEP_WORDS.get(step.get("step")) or str(step.get("why") or "")
 
 
 def read_back_note(note) -> str:
