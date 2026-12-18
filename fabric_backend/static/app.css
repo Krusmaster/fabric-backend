@@ -143,6 +143,10 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 }
 .app-def:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
 .app-status { font-weight: 700 }
+/* APFEAT2: the review file's two save links, drawn as chips (44 px), the file name their words */
+.app-saves { display: flex; flex-wrap: wrap; gap: 8px }
+a.app-chip.app-save { text-decoration: none; border-radius: 14px }
+a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-verify-h { margin: 0; font-size: 17px; font-family: var(--font-head) }
 .app-msg.verify .app-bub { border-width: 2px }
 .app-dialog {

@@ -89,7 +89,7 @@ HEADER = "Nothing is written to Fabric until you confirm a Create."
 NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the check, Decide and the dry run only read, "
                    "and Create writes only the names you confirm.")
 REVIEWS = ("accepted", "rejected", "skipped")
-BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify")
+BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file")
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress")
 
 
@@ -840,7 +840,8 @@ class App:
           confirm {token, names}                   the confirm dialog's yes: the dry run's token and exactly its names
           create {run, kind}                       one confirmed item, as a background operation
           state {operation_id}                     how that item is going; its card once done
-          verify                                   verify_build's rules on what this session created"""
+          verify                                   verify_build's rules on what this session created
+          review_file {workspace, source, schema}  APFEAT2: review_plan's file with this path's decisions, to save"""
         from starlette.responses import JSONResponse
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 
@@ -898,6 +899,11 @@ class App:
                                         names if isinstance(names, list) and len(names) <= 20 else []))
             if act == "create":
                 return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner))
+            if act == "review_file":                         # APFEAT2: reads only, writes and keeps nothing
+                c = B.chosen(data)
+                if c is None:
+                    return answer({"error": "Choose the workspace, the source and the schema first.", "kind": "bad_request"}, 400)
+                return answer(B.review_file(tokens, c))
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
             return answer(B.verify(tokens, sid))
