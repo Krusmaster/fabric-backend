@@ -11,7 +11,7 @@ In Chromium (tests/appol3_rows_browser.js, the hosted app of tests/test_appol1_a
 synthetic SAP demo, an in-memory Fabric) at 1280 px light and 390 px dark: each disclosure without border, padding or
 background and its summary in the body font at 15 px and at least 44 px high; the six items of the dry run, none
 with the sentence, each at most 100 px high while closed (125 px at 390 px, where the name and the kind take two
-lines; before: 155 px and 190 px); the list at the bubble's edge; "Show
+lines; at 1280 px an item was 156 px); the list at the bubble's edge; "Show
 definition" still opens the definition; the dialog's badges as the list's; axe-core (WCAG 2.1 A and AA) and no
 sideways scroll at each step. Set APPOL3_SHOTS to a folder to keep a screenshot per step."""
 from __future__ import annotations
