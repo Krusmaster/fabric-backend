@@ -3761,7 +3761,7 @@ the workload, gives one line of why it fits, and has one button, which starts wi
 | Data Science | A notebook at the proven grain, with an Experiment: for a header and its lines (order items over orders), it sums the lines per header first, so no total is counted twice | Dry run, then Create puts the notebook in this item's workspace; or download it. Krusgraph runs it only when you choose Run now, and trains no model |
 | Power BI | A semantic model and a report, or the report alone once the model exists | Built by the item |
 | Data agent | A data agent written from the proven keys and links | Built by the item, left unpublished unless you tick Publish |
-| Data Factory | Silver notebook, gold views and a pipeline | Built by the item, not run or scheduled unless you tick it |
+| Data Factory | Silver notebook, gold views and a pipeline | Built by the item; the pipeline runs once after Create unless you untick Run once, and is scheduled only if you tick it |
 | Data Engineering | An API for GraphQL | Built by the item |
 | Fabric IQ | An ontology (preview), once two or more keys and one or more links are proven | Built by the item |
 | Apps | An App (preview) over a read-only connector | Built by the item, as an empty App item and one package command |

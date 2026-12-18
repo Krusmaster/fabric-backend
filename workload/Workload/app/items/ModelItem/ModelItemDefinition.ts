@@ -244,6 +244,8 @@ export interface OutputsDefinition {
   agent_tables?: { tries: number; at: string };
   /** W3: the milestones Onto has cheered in the latest Create (cheer.ts), so none cheers twice */
   cheered?: { create: string; said: string[] };
+  /** FOLDER1: the workspace folder this item's Create built into (its id decides; the name is the one it had then) */
+  folder?: { id: string; name: string; workspace?: string };
   /** MLB2: the schema shortcuts Create the shortcuts made in the product lakehouse (path, name and target; never a
    * token). Kept apart from `created`: a shortcut is not an output, opens nothing and Retire never deletes one. */
   shortcuts?: ShortcutRecord[];
@@ -575,6 +577,9 @@ export function migrate(def: ModelDefinition): ModelDefinition {
         ? { plan: { plan_id: def.outputs.plan.plan_id, at: def.outputs.plan.at } } : {}),   // n225
       ...(Array.isArray(def.outputs?.products) ? { products: def.outputs.products.filter((x) => x && typeof x.id === "string" && typeof x.name === "string") } : {}),   // n222
       ...(Array.isArray(def.outputs?.shortcuts) ? { shortcuts: def.outputs.shortcuts.filter(isShortcutRecord) } : {}),   // MLB2
+      ...(def.outputs?.folder && typeof def.outputs.folder.id === "string" && typeof def.outputs.folder.name === "string"
+        ? { folder: { id: def.outputs.folder.id, name: def.outputs.folder.name,
+          ...(typeof def.outputs.folder.workspace === "string" ? { workspace: def.outputs.folder.workspace } : {}) } } : {}),   // FOLDER1
     },
     review: def.review,
   };

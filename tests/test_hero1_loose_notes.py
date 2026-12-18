@@ -57,19 +57,23 @@ def test_the_hero_is_the_headline_the_sentence_the_line_one_button_and_the_film(
     assert re.findall(r"<h1>(.*?)</h1>", hero) == [H1]
     assert f'<p class="lede">{LEDE}</p>' in hero
     assert f'<p class="hero-many muted">{MANY}</p>' in hero
-    assert re.findall(r'<a class="btn ([^"]+)" href="([^"]+)"', hero) == [("primary", "/check")]
-    assert 'class="eyebrow"' not in hero and "connect-address" not in hero and "<pre>" not in hero
-    order = [hero.index(x) for x in ("<h1>", 'class="lede"', 'class="hero-many', "hero-ctas", 'id="film"', 'id="demo-film"')]
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    # HOME2: beside the one primary button, the Marketplace listing; under them, the connector address again
+    assert re.findall(r'<a class="btn ([^"]+)" href="([^"]+)"', hero) == [("primary", "/check"), ("ghost", MARKETPLACE_LISTING_URL)]
+    assert 'class="eyebrow"' not in hero and 'id="connect-address"' in hero and 'id="connect-url"' in hero
+    order = [hero.index(x) for x in ("<h1>", 'class="lede"', 'class="hero-many', "hero-ctas", 'id="connect-address"', 'id="film"', 'id="demo-film"')]
     assert order == sorted(order)
-    # nothing else in the hero's text: headline, sentence, line, button, the film's controls and the YouTube facade
+    # nothing else in the hero's text: headline, sentence, line, buttons, the address (no line of how under it), the
+    # film's controls and the YouTube facade
     paras = re.findall(r"<p\b[^>]*>(.*?)</p>", hero, re.S)
-    assert [p for p in paras if "browser cannot play" not in p] == [LEDE, MANY]
+    rest = [p for p in paras if "browser cannot play" not in p]
+    assert rest == [LEDE, MANY]
 
 
 def test_the_hero_and_the_steps_keep_the_wording_rules(client):
     html = client.get("/").text
     how = _how(html)
-    text = _plain(_hero(html).split('<div class="film')[0] + how).lower()
+    text = _plain(_hero(html).split('<div class="film')[0].replace("Krusgraph on Microsoft Marketplace", "") + how).lower()   # HOME2: the listing's name
     for word in BANNED:
         assert not re.search(rf"\b{re.escape(word)}", text), word
     assert "microsoft" not in text and "€" not in text

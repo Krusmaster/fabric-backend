@@ -97,7 +97,9 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
 2. **Manifest**: set `"requestedAccessTokenVersion": 2` (in the `api` section; older manifests call it
    `accessTokenAcceptedVersion`). Our server accepts version 2 tokens only, as it does for the MCP app.
 3. **API permissions → Add a permission**, delegated: Power BI Service (Fabric) `Workspace.Read.All`,
-   `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names) and `Lakehouse.Read.All`; Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
+   `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names), `Lakehouse.Read.All` and, since
+   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in; section 20);
+   Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
    covers all of them; no Execute permission is ever needed.
@@ -448,9 +450,10 @@ editor's unit tests (`buildWords.test.ts`, `dataFlow.test.ts`). In this order:
    | Data agent | `DataAgent.ReadWrite.All` | `Item.ReadWrite.All` |
    | App (Rayfin, preview), n181 | `Item.ReadWrite.All` (Create App Backend; the package path needs none) | |
    | App preflight, optional (n181) | `Tenant.Read.All` (reads "Enable Fabric App Items (preview)"; only a Fabric administrator's sign-in can) | |
+   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph only creates the folder with it, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
    | Schema shortcuts of several lakehouses, MLB2 (Create the shortcuts) | `OneLake.ReadWrite.All` (OneLake Shortcuts - Create Shortcut; without it Create the shortcuts answers `kind: consent` and its dry run still works) | |
 
-   If step 3.3 already granted `Item.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
+   If step 3.3 already granted `Item.ReadWrite.All` and `Workspace.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
    `Item.Execute.All` or `Lakehouse.Execute.All`: the item never runs a notebook on its own. Since n185 the pipeline's
    **Run once** and **Schedule** need `DataPipeline.Execute.All` (step 14). Add it only if you want those two choices;
    without it they are shown disabled and nothing runs. After the consent, reload the Fabric tab so the editor signs in
@@ -1178,6 +1181,59 @@ built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Ever
 `tests/test_n221_build_in.py` (a build in demo_Sandvik next to demo with the test doubles, the lakehouse made once, the
 row check into silver) and `buildPlace.test.ts`. Nothing here was run against a live workspace. The editor changed (a
 redeploy brings it); the workload manifest did not, so no new package is needed.
+
+### 20. Round FOLDER1: one folder per Krusgraph item
+
+A tester's suggestion, the owner's design (18 December 2026): what a Krusgraph item builds goes in a workspace folder
+named after the item. The item Krusgraph1 builds into the folder Krusgraph1 at the top of the build's workspace (n221:
+this item's workspace by default); the Krusgraph item itself stays where it is.
+
+- **What goes in it.** Every item the build creates whose Fabric create call takes `folderId` (Learn, read 18 December
+  2026): the silver and gold notebooks, the pipeline and its notebooks, the semantic model, the report, the API for
+  GraphQL, the data agent, the App (preview) and a lakehouse Create makes for silver and gold. **The ontology stays at
+  the top of the workspace**: Create Ontology takes no folder, and its card says so. Krusgraph does not move it
+  afterwards (Items - Move Item needs `Workspace.ReadWrite.All`); you can move it in Fabric.
+- **Find or create.** The editor sends `folder: {name, id}` with the dry run and each Create step: the item's display
+  name, and the folder id outputs.json keeps (`outputs.folder`). The engine (`fabric_backend/folders.py`) uses the folder
+  of that id when it still exists (so a renamed item keeps its folder; the folder is never renamed), else a folder of
+  exactly that name at the top of the workspace (List Folders, `recursive=false`), else creates it (Create Folder,
+  preview). Create finds or makes it on the step's first item create, so a step that only finds what is already built
+  makes no empty folder. One lock per workspace and name in the process, and Fabric's `FolderDisplayNameAlreadyInUse`
+  answered by reading the folders again: never a second folder of the same name.
+- **The name.** Fabric's folder name requirements: control characters removed, each of `~ " # . & * : < > ? / { | }`
+  replaced by `_`, spaces trimmed, at most 255 characters, and a reserved name (`$recycle.bin`, `recycled`, `recycler`)
+  or an empty one gets "Krusgraph" in front (`folders.NAME_RULE`).
+- **The dry run** says it on its first line, after where the outputs are built: "Create makes the folder Krusgraph1 and
+  puts the items in it." or "Create puts the items in the folder Krusgraph1 (exists)." It reads only.
+- **The permission.** Create Folder needs `Workspace.ReadWrite.All`. The owner approved it in chat on 18 December 2026:
+  the workload app asks for it (`access.WORKLOAD_ONLY`; step 3.3 and the table in step 7), and Krusgraph uses it only to
+  create this folder; it never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
+  (it allows changing workspaces, within the signed-in person's own workspace role), which is why /it and
+  `docs/SCOPES.md` say so. The hosted MCP app does not ask for it (`access.NOT_REQUESTED`). An organisation that
+  consented before 18 December 2026 grants admin consent for the workload app again (the admin consent link in
+  `docs/PILOT-ONBOARDING.md`, Path B step 4). Until then its tokens lack the permission and Create still works: a folder
+  of the item's name that someone made in Fabric is found and used (listing needs only `Workspace.Read.All`); when there
+  is none, the items go to the top of the workspace as before, and the answer says why and what to do (error, kind
+  `consent`, hint). A refused or failed folder create does the same with Fabric's reason. Nothing already built is
+  moved, renamed or deleted.
+- **Unchanged.** The MCP tools, the guided chat at `/app` and the editor's other routes (starter, demos, analyses) send
+  no folder: their items go to the top of the workspace as before.
+- **Logs.** `folder_created`, `folder_reused` (`how`: stored_id, name) and `folder_skipped` (`kind`), with the request's
+  `cid` and the folder id; never a name.
+
+To try it in Fabric (not run against a live workspace here):
+
+1. In a workspace, + New item → Krusgraph, name it Krusgraph1; pick the source, Find keys, Check, choose outputs.
+2. Dry run: the first line names the folder Krusgraph1 ("Create makes the folder ..."), or says why the items go to the
+   top of the workspace (when the tenant has not consented to `Workspace.ReadWrite.All` yet, the dry run says so; make a
+   folder Krusgraph1 at the top of the workspace by hand and run the dry run again: it says "(exists)").
+3. Create: the workspace shows the folder Krusgraph1 with the notebooks, the pipeline, the semantic model, the report and
+   the other outputs in it; the ontology (when chosen) is at the top of the workspace and its card says why.
+4. Create again: no second folder. Rename the Krusgraph item and Create again: the items still go to the folder
+   Krusgraph1.
+
+`tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
+`folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
 
 ## Save to lakehouse Files
 

@@ -139,9 +139,30 @@ def _opt_in_state(o: OptIn) -> str:
 NOT_REQUESTED = (
     ("Item.Execute.All", "", "running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, "
                              "opt-in"),
-    ("Workspace.ReadWrite.All", "", "changing workspaces"),
+    ("Workspace.ReadWrite.All", "", "changing workspaces; the hosted app does not ask for it, only the workload's own app "
+                                    "does, to create a folder (below)"),
     ("SensitivityLabel.Read", "", "reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)"),
 )
+
+
+# FOLDER1 (18 December 2026, approved by the owner in chat): the Krusgraph for Fabric workload signs in through its own
+# Entra app (admin_steps.WORKLOAD_APP_ID), not this hosted app. That app also asks for Workspace.ReadWrite.All, so that
+# Create can make the folder a Krusgraph item's outputs go in (folders.py). The hosted app (GRANTED, the deploy check's
+# REQUIRED_SCOPES) does not ask for it, and no MCP tool uses it. admin_steps.workload_permissions() lists it from here.
+WORKLOAD_FOLDER_SINCE = "18 December 2026"
+WORKLOAD_ONLY = (
+    Grant(POWERBI, "Workspace.ReadWrite.All", WORKLOAD_FOLDER_SINCE,
+          "creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of "
+          "or deletes a workspace", "no"),
+)
+WORKLOAD_SENTENCE = (
+    "The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since "
+    f"{WORKLOAD_FOLDER_SINCE} that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it "
+    "creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of or "
+    "deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the "
+    "signed-in person's own workspace role allows; Krusgraph uses it only to create that folder. An organisation that "
+    "gave admin consent to the workload app before that date grants it again; until then Create puts the items at the "
+    "top of the workspace and says so. The hosted app in the table above does not ask for it.")
 
 
 def scopes(resource: str | None = None) -> list[str]:
@@ -187,7 +208,8 @@ def table_md() -> str:
     rows = [f"Delegated permissions of the hosted app, read from the code on {AS_OF}.", "",
             "| Permission | Granted | What the tools use it for | Runs or schedules anything? |", "| --- | --- | --- | --- |"]
     rows += [f"| `{g.scope}` ({g.resource}) | {_since(g)} | {g.tools} | {g.runs} |" for g in table_grants()]
-    return "\n".join(rows) + "\n\n" + RECONSENT + "\n\n" + opt_in_md() + "\n\n" + not_requested_sentence() + "\n\n" + OFFLINE_ACCESS
+    return ("\n".join(rows) + "\n\n" + RECONSENT + "\n\n" + opt_in_md() + "\n\n" + not_requested_sentence() + "\n\n"
+            + WORKLOAD_SENTENCE + "\n\n" + OFFLINE_ACCESS)
 
 
 def table_html() -> str:
@@ -199,6 +221,7 @@ def table_html() -> str:
             f'<tbody>{rows}</tbody></table></div><p class="muted tiny it-reconsent">{_html(RECONSENT)}</p>'
             f'<p class="muted tiny it-opt-in">{_html(opt_in_md())}</p>'
             f'<p class="muted tiny">{_html(not_requested_sentence())}</p>'
+            f'<p class="muted tiny it-workload-folder" id="workload-folder">{_html(WORKLOAD_SENTENCE)}</p>'
             f'<p class="muted tiny">{_html(OFFLINE_ACCESS)}</p>')
 
 

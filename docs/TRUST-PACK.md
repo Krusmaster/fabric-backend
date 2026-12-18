@@ -118,6 +118,7 @@ registrations → API permissions); the customer's admin sees the exact list on 
 | `Workspace.Read.All` (Power BI Service) | List the workspace and its lakehouses | Yes |
 | `Lakehouse.Read.All` (Power BI Service) | Read the lakehouse and its SQL endpoint | Yes |
 | `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All`, `DataAgent.ReadWrite.All` (Power BI Service) | Create or update only the items the person chooses, after the dry run | Yes, for Create |
+| `Workspace.ReadWrite.All` (Power BI Service) | Since 18 December 2026: create the workspace folder the Krusgraph item's outputs go in. Krusgraph never renames, changes settings of or deletes a workspace; the permission itself allows changing workspaces, within the person's own workspace role | Yes, for the folder (without it the items go to the top of the workspace) |
 | `user_impersonation` (Azure SQL Database) | Read column metadata and run the counting queries of the check on the SQL analytics endpoint | Yes |
 | `Dataset.ReadWrite.All` (Power BI Service) | One refresh of the new semantic model after Create | Optional |
 | `DataPipeline.Execute.All` (Power BI Service) | Run once or Schedule the new pipeline, only when the person ticks it | Optional |

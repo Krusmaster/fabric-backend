@@ -432,7 +432,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     gschema = gspec["gold_schema"]
     shared = gspec.get("shared_customer") or {}                 # MLC2: the conformed customer replaces these views
     views = {v["fact"]: v for v in _gold.all_views(gspec) if v["fact"] in product_of and v["fact"] not in shared.get("replaces", {})}
-    kinds = {t: ("dimension" if v.get("kind") == "dimension" else "fact") for t, v in views.items()}
+    kinds = {t: ("dimension" if v.get("kind") in ("dimension", "entity") else "fact") for t, v in views.items()}   # GOLD2: an entity view is no fact
     checked = {k["table"]: k for k in (validation or {}).get("keys", [])}
     from . import graphs
     role0 = {t: r["role"] for t, r in graphs.analyze(plan, None)["roles"].items()}
