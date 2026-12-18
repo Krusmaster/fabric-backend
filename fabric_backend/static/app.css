@@ -89,6 +89,19 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chip.has-icon small { grid-column: 2 }
 .app-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 @media (forced-colors: active) { .app-icon { stroke: ButtonText } }
+/* APPAR2: question chips under an answer (app.js asks()): each opens the disclosure that answers it and moves the focus
+   there; quieter than the path's buttons (a dashed border, the muted ink), 44 px high, wrapping on a phone */
+.app-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px }
+.app-ask-q {
+  font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1.5px dashed var(--line-strong); border-radius: 999px; padding: 8px 14px; min-height: 44px; max-width: 100%;
+  text-align: left; overflow-wrap: anywhere;
+}
+.app-ask-q:hover { border-color: var(--onto-d); border-style: solid }
+.app-ask-q[aria-expanded="true"] { border-style: solid; border-color: var(--onto-d) }
+.app-ask-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-bub [tabindex="-1"]:focus { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px }
+@media (forced-colors: active) { .app-ask-q { border-color: ButtonText } }
 .app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 .app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
 .app-type input {
