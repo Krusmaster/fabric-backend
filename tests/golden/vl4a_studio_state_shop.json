@@ -522,7 +522,7 @@
   },
   {
    "id": "built",
-   "line": "2 items built",
+   "line": "2 items built: 1 the dry run listed, and shop_agent",
    "mark": "■",
    "n": 5,
    "name": "Built items",
@@ -563,7 +563,7 @@
    "word": "Not started"
   }
  ],
- "state_id": "state-2b9e80b5ce350f17",
+ "state_id": "state-87e8414355c97a0e",
  "verify": {
   "checked_by": "rules",
   "counts": {
