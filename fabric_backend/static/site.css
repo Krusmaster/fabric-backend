@@ -439,7 +439,7 @@ tr:last-child td{border-bottom:0}
 .motion .mascot[data-idle=nod] .m-figure{animation:m-nod 5s ease-in-out infinite}
 .motion .mascot[data-idle=bounce] .m-figure{animation:m-bounce 3.6s ease-in-out infinite}
 .motion .mascot[data-pose=celebrate] .m-figure{animation:m-bounce .9s ease-in-out 2}
-.motion .mascot[data-pose=working] .m-arm-r{animation:m-hammer .5s ease-in-out infinite}
+.motion .mascot[data-pose=working] .m-arm-r{animation:m-hammer .5s ease-in-out 6}   /* a few strokes, then still */
 .motion .mascot[data-pose=celebrate] .m-confetti{transform-box:view-box;transform-origin:60px 30px;animation:m-pop .5s ease-out}
 .motion .mascot .m-heart{transform-box:view-box;transform-origin:60px 86px}
 .motion .mascot[data-pose=heart] .m-heart{animation:m-pop .45s ease-out}
