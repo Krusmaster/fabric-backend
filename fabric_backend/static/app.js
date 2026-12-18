@@ -44,8 +44,10 @@
     return f;
   }
 
+  // APPOL1: with prefers-reduced-motion the log jumps to a new bubble instead of gliding to it
+  function still() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function scrollDown(node) {
-    if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   }
 
   // A mascot's bubble: the name, then each part (a string becomes a paragraph).
@@ -308,6 +310,12 @@
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
     say('builder', parts);
+    offer('What now?', dryButtons(v));
+  }
+
+  // The dry run's buttons; APPOL1: Cancel in the confirm dialog offers exactly these again (it offered a shorter list
+  // without the count, "Change where to build" or "Update ... in place")
+  function dryButtons(v) {
     var buttons = [];
     var n = (v.creates || []).length;
     if (n) buttons.push({ label: 'Create ' + (n === 1 ? 'this item' : 'these ' + n + ' items') + '…', primary: true, act: function () { askConfirm(v); } });
@@ -316,7 +324,7 @@
     });
     buttons.push({ label: 'Change where to build', act: places });
     buttons.push({ label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } });
-    offer('What now?', buttons);
+    return buttons;
   }
 
   // ---------------------------------------------------------------- AP2: where to build ----------------------------
@@ -370,7 +378,7 @@
     ]);
     document.body.appendChild(dialog);
     function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
-    cancel.addEventListener('click', function () { close(); you('Not now'); offer('What now?', [{ label: 'Create these items…', primary: true, act: function () { askConfirm(v); } }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]); });
+    cancel.addEventListener('click', function () { close(); you('Not now'); input.dataset.focus = '1'; offer('What now?', dryButtons(v)); });
     dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
     go.addEventListener('click', function () { dialog.close(); input.dataset.focus = '1'; you('Yes, create ' + items.map(function (x) { return x.name; }).join(', ')); create(v, items); });
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
@@ -445,7 +453,11 @@
       var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
       if (v.lines && v.lines.length) {
         parts.push(el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
-          return el('li', null, [el('strong', { text: x.item || '' }), ' ', el('span', { text: [x.state, x.said].filter(Boolean).join(': ') })].concat(
+          // APPOL1: verify_build's line already starts with the item and says its state ("demo_lh_model (semantic
+          // model): verified. ..."): the name is drawn once, in bold, not as "demo_lh_model verified: demo_lh_model ..."
+          var item = x.item || '', said = x.said || '';
+          var words = item && said.indexOf(item) === 0 ? said.slice(item.length) : ' ' + [x.state, said].filter(Boolean).join(': ');
+          return el('li', null, [el('strong', { text: item }), el('span', { text: words })].concat(
             (x.figures || []).length ? [el('ul', null, x.figures.map(function (f) { return el('li', { text: f }); }))] : []));
         }))]));
       }
@@ -490,7 +502,7 @@
   }
 
   var STATE_WORD = { ok: 'Fine', warn: 'Worth a look', bad: 'Needs a look', none: 'Nothing yet', unknown: 'Not read' };
-  var care = { reports: [] };
+  var care = { reports: [], done: {} };   // APPOL1: done: product|act of each write sent since the last report
 
   function careSection(x, again) {
     var sec = el('section', { cls: 'care-sec s-' + x.state, 'aria-label': x.title });
@@ -528,7 +540,9 @@
     careApi({ action: 'products' }).then(function (v) {
       var list = (v && v.products) || [];
       if (v.error || !list.length) { run({}); return; }   // AP2b: show() greets once, unless the start tool already does
+      greeted = true;                                     // APPOL1: "Since last time" is the greeting; no "Hi!" later
       say('onto', [LINES.since || 'Since last time.']);
+      care.done = {};                                     // a new report proposes afresh
       care.reports = list.map(function () { return null; });
       careAll(list);
     });
@@ -615,6 +629,7 @@
     var buttons = [];
     care.reports.forEach(function (v) {
       (v.actions || []).forEach(function (a) {
+        if (care.done[v.product.id + '|' + a.act]) return;   // APPOL1: a run just started is not proposed again
         buttons.push({ label: a.label + (many ? ' (' + v.product.name + ')' : ''), hint: a.writes ? 'A preview first' : 'Reads only',
           primary: !buttons.length, act: function () { careDo(v, a); } });
       });
@@ -661,12 +676,12 @@
       setBusy(false);
       if (pv.error) { say('thinker', [LINES.error || 'That did not work.', pv.error, pv.hint || ''], 'error'); careOffer(); return; }
       say('builder', [el('p', { cls: 'app-line', text: pv.label + ': ' + pv.item }), pv.say, el('p', { cls: 'muted', text: pv.note })]);
-      offer('What now?', [{ label: pv.label + '…', primary: true, act: function () { careConfirm(pv); } },
+      offer('What now?', [{ label: pv.label + '…', primary: true, act: function () { careConfirm(pv, pid + '|' + a.act); } },
         { label: 'Not now', act: careOffer }]);
     });
   }
 
-  function careConfirm(pv) {
+  function careConfirm(pv, key) {
     var opener = document.activeElement;
     if (dialog) dialog.remove();
     var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: pv.label + '?' });
@@ -688,6 +703,7 @@
       setBusy(true);
       careApi({ action: 'confirm', token: pv.token, names: [pv.item] }).then(function (got) {
         if (got.error) { setBusy(false); say('thinker', [LINES.error || 'That did not work.', got.error, got.hint || ''], 'error'); careOffer(); return; }
+        if (key) care.done[key] = true;
         if (got.operation_id) { carePoll(got, status); return; }
         setBusy(false);
         status.textContent = got.words || 'Sent.';
