@@ -5,7 +5,7 @@
  */
 import type { CreatedItem, OutputChoice } from "./ModelItemDefinition";
 import type { DataFlow } from "./engineClient";
-import { agentOf } from "./jobsWords";
+import { agentOf, jobsOf } from "./jobsWords";
 import { ownerLine, planLine } from "./ed2Create";
 
 const on = (choices: OutputChoice[], kind: string) => choices.find((c) => c.type === kind && c.enabled);
@@ -73,10 +73,10 @@ export function builtOn(kind: string, choices: OutputChoice[], created: CreatedI
 /** The pipeline's and the agent's own defaults, said in one line each (changed under Change). */
 export function defaultsLine(kind: string, c: OutputChoice): string | undefined {
   if (kind === "pipeline") {
-    const j = c.jobs;
-    if (!j?.run_once && !j?.schedule) return undefined;        // the card's own words already say "It is not run or scheduled."
+    const j = jobsOf(c);                                        // GOLD2: no choice saved yet is Run once (DEFAULT_JOBS)
+    if (!j.run_once && !j.schedule) return "It is not run or scheduled.";   // GOLD2: the card's words say Run once is the default
     const run = j?.run_once ? "runs once after Create" : "is not run";
-    const sched = j?.schedule ? `, scheduled ${j.schedule.every === "hours" ? `every ${j.schedule.hours ?? 4} hours` : `daily at ${j.schedule.at}`}` : " or scheduled";
+    const sched = j?.schedule ? `, scheduled ${j.schedule.every === "hours" ? `every ${j.schedule.hours ?? 4} hours` : `daily at ${j.schedule.at}`}` : j.run_once ? "; it is not scheduled" : " or scheduled";
     return `It ${run}${sched}.`;
   }
   if (kind === "data_agent") {

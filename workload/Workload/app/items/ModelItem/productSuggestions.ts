@@ -56,10 +56,23 @@ export function interfaceLines(s: { interface?: SuggestedProduct["interface"] })
 /** The panel's first line. */
 export function panelLine(s: SuggestedProducts | null | undefined): string {
   if (!s) return "";
-  if (!s.products.length) return "No data product to suggest: no two tables with a key are linked. Add keys or links in the review.";
+  if (!s.products.length) return noSuggestionLine(s);
   const n = s.products.length;
   return `${n} suggested data product${n === 1 ? "" : "s"}, from the keys and links you reviewed` +
     (s.checked ? " and what the rows hold." : "; check them against the rows to weigh each link by its rows.");
+}
+
+/** GOLD2: the line when there is no suggestion: the engine's reason (why_none), else the rule in words. */
+export function noSuggestionLine(s: SuggestedProducts): string {
+  return s.why_none?.trim() || "No data product to suggest: no two tables with a key are linked. Add keys or links in the review.";
+}
+
+/** GOLD2: said outside the More outputs fold on Choose: why there is no suggestion, when the review gave none (a review
+ * whose suggestions could not be made says that too, instead of nothing). */
+export function emptySuggestions(s: SuggestedProducts | null | undefined): string | undefined {
+  if (s === null) return "The data product suggestions could not be made for this review; read the tables again to try once more.";
+  if (!s || s.products.length) return undefined;
+  return noSuggestionLine(s);
 }
 
 /** Ticked earlier but no longer suggested by this review: said, so it can be unticked. */

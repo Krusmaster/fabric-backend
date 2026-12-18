@@ -143,7 +143,7 @@ describe("the run on the card", () => {
 describe("the Next list and Keep it up to date", () => {
   const finish = (pipeRun?: string, published?: boolean, schedule = false) => {
     const lc = lastCreateOf([card("pipeline", { jobs: { run_once: !!pipeRun, schedule: schedule ? defaultSchedule() : null, permission: GRANTED, words: [],
-      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"] } } : {}),
+      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"], run_id: "run-1" } } : {}),
       ...(schedule ? { schedule_result: { status: "Succeeded", id: "s" } } : {}) } }),
       card("data_agent", published ? { agent: { layer: "silver", publish: true, copilot: false, where_examples: "", published: true } } : {})],
       "demo", "2026-11-09T20:00:00Z");
