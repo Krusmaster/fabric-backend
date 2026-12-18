@@ -117,7 +117,9 @@ async function drive(page, stop, click, onStep) {
   out.mapVisible = await page.locator('#studio').isVisible();
   const chat = await box('.app-chat'), input = await box('#app-input'), map = await box('#studio');
   out.chatRight = chat.right; out.chatBottom = chat.bottom; out.chatHeight = chat.height;
-  out.inputBottom = input ? input.bottom : 0; out.mapRight = map ? map.right : 0;
+  // APPAR1: the input row is the buttons and, under them while shown, the box for a typed choice (#app-say)
+  const say = await page.evaluate(() => { const n = document.getElementById('app-say'); return n && !n.hidden ? n.getBoundingClientRect().bottom : 0; });
+  out.inputBottom = input ? Math.max(input.bottom, say) : 0; out.mapRight = map ? map.right : 0;
   out.counted = await page.evaluate(() => ({
     kpis: [...document.querySelectorAll('.studio-kpi')].map((n) => n.innerText.replace(/\s+/g, ' ').trim()),
     rows: document.querySelectorAll('.studio-ck-every tbody tr').length,
