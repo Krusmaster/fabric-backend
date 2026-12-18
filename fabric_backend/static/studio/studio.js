@@ -10,7 +10,10 @@
    produced each, from the state's own checks (the view counts nothing). Below 1100 px the Chat | Map tabs stay; with
    the agent pane on as well (agent.js, loaded first), they are one control of three: Guided path | Ask the data agent |
    Map, and the chat column's own two tabs are shown only in the split view. "What was counted" is a disclosure, open
-   while a key or link fails or was not counted, closed when every one holds. */
+   while a key or link fails or was not counted, closed when every one holds.
+   APFEAT1: each stage says which mascot looks after it, by its id, as VL5's colours do (studio.css): Onto the Source,
+   the Plan and Lineage, the Thinker the Decisions and the Dry runs, the Builder the Built items and the Read-back. The
+   name is text; the figure is the site's own still picture (static/mascots), decoration, hidden with the mascots off. */
 (function () {
   'use strict';
   var root = document.getElementById('studio-root');
@@ -446,6 +449,18 @@
     });
   }
 
+  // APFEAT1: the mascot that owns each stage (the same mapping as studio.css's accents); anything else is Onto's
+  var OWNER = { decisions: 'thinker', dry_runs: 'thinker', built: 'builder', read_back: 'builder' };
+  var OWNER_NAME = { onto: 'Onto', thinker: 'Thinker', builder: 'Builder' };
+  function owner(id) {
+    var who = OWNER[id] || 'onto';
+    var p = el('p', 'studio-owner');
+    p.setAttribute('data-owner', who);
+    var fig = el('span', 'studio-owner-fig');
+    fig.setAttribute('aria-hidden', 'true');
+    return add(p, fig, el('span', null, OWNER_NAME[who] + '\u2019s stage'));
+  }
+
   // ---- one stage: its heading button (the node), its state in words, its reason, its next step in words, its evidence
   function stage(st, s) {
     var li = el('li', 'studio-stage st-' + String(s.status).replace(/[^a-z_]/g, ''));
@@ -467,6 +482,7 @@
         el('span', 'studio-line', s.line));
     h.appendChild(b);
     li.appendChild(h);
+    li.appendChild(owner(s.id));
     if (s.reason) add(li, el('p', 'studio-reason', 'Why: ' + s.reason));
     if (s.next && s.next.action === 'read_lineage') {
       var rb = el('button', 'btn ghost small studio-read', s.next.label);
