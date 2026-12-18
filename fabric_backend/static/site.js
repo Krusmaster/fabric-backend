@@ -739,7 +739,13 @@
       for (i = 0; i < all.length; i++) if (kgcMeets(b, all[i].getBoundingClientRect()) && !all[i].closest('details:not([open])>:not(summary)')) return true;
       if (!kgcNarrow || !kgcNarrow.matches) return false;
       all = document.querySelectorAll(KGC_BOX);
-      for (i = 0; i < all.length; i++) { el = all[i]; if (kgcMeets(b, el.getBoundingClientRect()) && !mine(el)) return true; }
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (mine(el)) continue;
+        if (kgcMeets(b, el.getBoundingClientRect())) return true;
+        // a heading's line boxes can reach past its own box (line-height under the font's height): its lines too
+        if (/^H[1-6]$/.test(el.tagName) && kgcLines(b, el)) return true;
+      }
       all = document.querySelectorAll(KGC_TEXT);
       for (i = 0; i < all.length; i++) { el = all[i]; if (kgcMeets(b, el.getBoundingClientRect()) && !mine(el) && kgcLines(b, el)) return true; }
       // text straight in a <div> or a <span> (no paragraph around it): its own lines, not those of what it holds

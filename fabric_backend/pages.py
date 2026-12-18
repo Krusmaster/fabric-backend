@@ -386,14 +386,11 @@ CLAUDE_NEW = "https://claude.ai/new"
 CLAUDE_DESKTOP_NEW = "claude://claude.ai/new?q="
 
 
-TRY_SHORT_NOTE = "The button copies the first question and opens Claude."    # n206: the home page's one line
-
-
 def try_in_claude_html(connect_href: str, short: bool = False) -> str:
     """The Try in Claude button: copies TRY_QUESTION (site.js, [data-try-claude]) and opens claude.ai/new in a new tab
     (a plain link, so it opens without JavaScript too); next to it the Claude Desktop link that fills the question in,
-    and "connect Krusgraph first" pointing at step 3 of /start. n206: short=True (the home page) keeps the two buttons
-    and one line, TRY_SHORT_NOTE; /start keeps the long note."""
+    and "connect Krusgraph first" pointing at step 3 of /start. n206: short=True (the home page) keeps the two buttons;
+    HOME2: without a line under them, only the empty status line site.js writes "Copied ..." into; /start keeps the long note."""
     from urllib.parse import quote
     e = lambda x: html.escape(x, quote=True)
     p = e(_vars()["PRODUCT"])
@@ -401,7 +398,7 @@ def try_in_claude_html(connect_href: str, short: bool = False) -> str:
             f'<a class="btn primary" href="{CLAUDE_NEW}" target="_blank" rel="noopener" data-try-claude data-question="{e(TRY_QUESTION)}">Try in Claude</a>'
             f'<a class="btn ghost small" href="{e(CLAUDE_DESKTOP_NEW + quote(TRY_QUESTION, safe=""))}" data-desktop-link>Open in Claude Desktop</a></p>')
     if short:
-        return head + f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">{e(TRY_SHORT_NOTE)}</p></div>'
+        return head + '<p class="muted tiny try-claude-note" role="status" aria-live="polite"></p></div>'
     return (head +
             f'<p class="muted tiny try-claude-note" role="status" aria-live="polite">Connect {p} first (<a href="{e(connect_href)}">the steps above</a>). '
             f'The button copies the first question, <q>{e(TRY_QUESTION)}</q>, and opens a new chat on claude.ai: paste it there. '
@@ -1566,29 +1563,6 @@ def has_mascots(body: str, page: str) -> bool:
     return "data-mascot=" in body or page in MASCOT_PAGES_BY_SCRIPT
 
 
-def before_after_html() -> str:
-    """The total that doubles, before and after, from the synthetic rows in seed.AMOUNT_DEMO (one order, two lines): the
-    order amount summed over the joined line rows, then once per order. The numbers are computed, not typed."""
-    from .seed import AMOUNT_DEMO
-    (order_id, _, amount), = AMOUNT_DEMO["orders"][1]
-    lines = [r[2] for r in AMOUNT_DEMO["order_lines"][1] if r[0] == order_id]
-    n = lambda x: f"{x:,.0f}".replace(",", "\u00a0")
-    return f"""<section class="wrap before-after" id="example" aria-labelledby="example-h">
-  <div class="card">
-    <div class="ba-head"><div><p class="eyebrow">Before and after, on sample data</p>
-    <h2 id="example-h">The order total, doubled</h2>
-    <p>One order of {n(amount)} with {len(lines)} lines ({" and ".join(n(x) for x in lines)}). Joined to its lines, the amount repeats on each.</p></div>
-    <span class="ba-figure" aria-hidden="true"><span data-mascot="thinker" data-pose="look" data-label=""></span></span></div>
-    <dl class="ba">
-      <div class="ba-before"><dt>Before: summed over joined lines</dt><dd>{n(amount * len(lines))}</dd></div>
-      <div class="ba-after"><dt>After: once per order</dt><dd>{n(amount)}</dd></div>
-    </dl>
-    <p class="muted tiny"><code>validate_plan</code> flags the order amount as a header amount and counts lines per order. <a href="/use-cases#problem-total-doubles">The total that doubles</a>.</p>
-    <p class="ba-more"><a href="{BLOG_TOTALS}">Read the full walkthrough →</a></p>
-  </div>
-</section>"""
-
-
 def _tips_json() -> str:
     """n86b: the two sentences the question mark next to "ontology" and "data products" opens (concepts.TIPS), read by
     site.js and never run as a script."""
@@ -1835,19 +1809,6 @@ def partners_vars() -> dict[str, str]:
             "DEMO_ORDER_LINES": str(d["finding"]["rows_per_header"]["max_lines"])}
 
 
-def before_after_mini_html() -> str:
-    """n149: the same before and after as before_after_html, as a small card under the hero's buttons, with a link down
-    to the section that explains it. The numbers come from seed.AMOUNT_DEMO, as there."""
-    from .seed import AMOUNT_DEMO
-    (order_id, _, amount), = AMOUNT_DEMO["orders"][1]
-    lines = [r[2] for r in AMOUNT_DEMO["order_lines"][1] if r[0] == order_id]
-    n = lambda x: f"{x:,.0f}".replace(",", "\u00a0")
-    return (f'    <p class="ba-mini"><span class="ba-mini-what">One order, {len(lines)} lines, sample data:</span> '
-            f'<span class="ba-mini-before">{n(amount * len(lines))}</span> <span aria-hidden="true">→</span>'
-            f'<span class="visually-hidden">becomes</span> <span class="ba-mini-after">{n(amount)}</span> '
-            f'<a href="#example">why</a></p>')
-
-
 # n92: the chat demo (on every ordinary page since n93). The three results it can show, with the tool that drafts them
 # and the tool that creates them in Fabric; what the chat says about creating comes from tool_status, not from the chat's
 # own text.
@@ -1972,8 +1933,7 @@ def _home_vars() -> dict[str, str]:
     # n196: the before/after chip, "Which Krusgraph should I use?" and "What Krusgraph reads" left the home page
     # n206: the hub ("Your data in Fabric / What Krusgraph builds / Where you build") left the home page: it said what the
     # four-products diagram (HOME_OFFERING) says. hub_html stays for anyone who needs it.
-    return {"HOME_BEFORE_AFTER": before_after_html(),
-            "HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
+    return {"HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
             "HOME_DEMO_FILM": demo_film_html(),                                   # YT1: the YouTube film, click to load
             "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
