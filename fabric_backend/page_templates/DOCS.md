@@ -3827,6 +3827,23 @@ What the hosted server reads and asks for, and what to know when you run it your
 {{CONCEPT_HOSTING}}
 <!-- /figure -->
 
+### Architecture
+
+{{PRODUCT}} is one engine with three ways in. It reads your tables where they are, and what it builds is created in
+your own Fabric workspace.
+
+<!-- figure:architecture -->
+{{CONCEPT_ARCHITECTURE}}
+<!-- /figure -->
+
+**Go deeper.**
+
+- [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission, and the data path of a request.
+- [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan): the item in Fabric and the MCP server, side by side.
+- [Sources](/docs/concepts/sources): which kinds of tables can be read, and how far each has been tested.
+- [Tool reference](/docs/reference): each tool, what it reads, returns or changes, and its test status.
+- [ARCHITECTURE.md on GitHub]({{GITHUB}}/blob/main/docs/ARCHITECTURE.md): the code-level view, with the engine's modules and the platform adapters.
+
 ### What it accesses
 
 <!-- figure:docs-film-security -->
@@ -3835,6 +3852,8 @@ In 41 seconds: your own sign-in, counts instead of values, and no table contents
 
 The Entra app asks for delegated permissions only, all acting as the signed-in user. Each one, what the tools use it
 for, and whether anything runs or is scheduled with it (the same table as on [/it](/it) and [/start](/start)):
+
+The whole flow in one picture: [Architecture](/docs/hosting-and-permissions/architecture).
 
 {{ACCESS_SCOPES}}
 
