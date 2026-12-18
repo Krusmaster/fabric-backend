@@ -1108,9 +1108,9 @@ def test_the_home_page_shows_the_total_that_doubles_first_and_the_map_later(clie
     from fabric_backend.seed import AMOUNT_DEMO
     text = client.get("/").text
     amount = AMOUNT_DEMO["orders"][1][0][2]
-    assert text.index('id="example"') < text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
-    example = text[text.index('id="example"'):text.index("</section>", text.index('id="example"'))]
-    assert f"{amount * 2:,.0f}".replace(",", " ") in example and f"{amount:,.0f}".replace(",", " ") in example
+    assert text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
+    # HOME2: the before and after card left the home page
+    assert 'id="example"' not in text and "The order total, doubled" not in text and f"{amount * 2:,.0f}".replace(",", " ") not in text
     docs = docs_all(client)                                   # n183: the status sentence moved to the docs' test status
     words = re.sub(r"\?v=[0-9a-f]+", "", text)              # SRC2: the asset hash (06dc67403b) is not a status
     assert "403" not in words and "cause unknown" not in text and "not yet reviewed" not in text
@@ -1143,7 +1143,7 @@ def test_the_hero_plays_a_session_of_real_runs_with_where_and_when(client):
     home = client.get("/").text
     assert '<figure class="session"' not in home and "session-turn" not in home
     # n196: the film sits between the buttons and (YT1) the YouTube film, in the replay's former place
-    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="example"')
+    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="offering"')
     html = client.get(REPLAY_PAGE).text
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
     assert html.index('<h1 id="what-you-can-ask">') < html.index('<figure class="session"') < html.index("<code>list_workspaces</code>")
@@ -1303,7 +1303,7 @@ def test_the_old_demo_addresses_redirect_to_check(client):
     hero = re.search(r'<section class="hero">.*?</section>', home, re.S).group(0)
     assert 'href="/check?example=sample&amp;guide=1"' not in hero                      # n149: one demo button, after the example
     buttons = re.findall(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', home)
-    assert len(buttons) == 1 and home.index('id="example"') < home.index(buttons[0])
+    assert buttons == [] and 'id="demo"' not in home                     # HOME2: the demo's card left the home page; the footer links it
     js = client.get("/static/check.js").text
     assert 'guided = query.get("guide") === "1"' in js and '["sample", "sap", "crm", "billing", "mill", "sap_sd", "sap_mm"].includes(query.get("example"))' in js   # n192: mill, n202: SAP-shaped
     for step in ("How the tables connect", "Here the total doubles", "A suggestion to decide on", "On to Power BI or an app"):
@@ -1480,7 +1480,7 @@ def test_the_home_page_offers_two_paths_after_the_demo(client):
     (/partners), one sentence each, with the site's one name per target. n206: "Try it yourself" links the two in its
     sentence; the button pair stays in the hero and the final call to action."""
     html = client.get("/").text
-    assert html.index('id="demo"') < html.index('id="paths"') < html.index('id="how"')
+    assert 'id="demo"' not in html and html.index('id="offering"') < html.index('id="paths"') < html.index('id="how"')   # HOME2
     paths = html[html.index('id="paths"'):html.index("</section>", html.index('id="paths"'))]
     assert "<h3>Try it yourself</h3>" in paths and "<h3>Help with one number</h3>" in paths
     assert '<a href="/check">the check page</a>' in paths and '<a href="/start">connect Krusgraph to your AI client</a>' in paths and 'href="/partners">Try a pilot</a>' in paths

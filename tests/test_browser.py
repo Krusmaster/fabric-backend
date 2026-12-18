@@ -130,7 +130,7 @@ def test_home_entry_and_old_anchors(report):
     left the home page (one diagram, the four products), and its checks with it; tests/test_n206_home_tidy.py checks
     the page at four widths in both themes."""
     f = report["facts"]
-    assert f["homeEntry@375x667"] <= 0.5 and f["homeEntry@1280x800"] <= 0.5
+    assert f["homeEntry@375x667"] is None and f["homeEntry@1280x800"] is None     # HOME2: the demo's card left the home page
     for h in ("#guide", "#demo", "#guide-h3"):
         assert f[f"oldAnchor{h}"] == "/check?example=sample&guide=1", h          # n55: the guided demo is on /check
     for v in ("1440-light", "1440-dark", "1280-light", "768-light", "375-light"):

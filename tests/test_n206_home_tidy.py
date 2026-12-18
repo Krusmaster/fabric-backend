@@ -74,12 +74,13 @@ def test_the_status_word_is_muted_in_both_themes():
 
 # ------------------------------------------------------------------ 3. Try in Claude, short --------------------------
 
-def test_try_in_claude_on_the_home_page_is_two_buttons_and_one_line(client):
+def test_try_in_claude_on_the_home_page_is_two_buttons_and_no_line_under_them(client):
     main = _main(client.get("/").text)
     box = re.search(r'<div class="try-claude">(.*?)</div>', main, re.S).group(1)
     assert 'data-try-claude' in box and "data-desktop-link" in box and box.count('class="btn ') == 2
+    # HOME2: no helper line under the buttons; the empty status line stays for site.js's "Copied the question"
     note = re.search(r'<p class="muted tiny try-claude-note"[^>]*>(.*?)</p>', box, re.S).group(1)
-    assert note == pages.TRY_SHORT_NOTE == "The button copies the first question and opens Claude."
+    assert note == "" and "copies the first question" not in main and not hasattr(pages, "TRY_SHORT_NOTE")
     assert "no documented way" not in main
     # /start keeps the long note
     assert "no documented way" in client.get("/start").text
@@ -103,10 +104,16 @@ def test_the_button_pair_appears_at_most_twice_hero_and_final(client):
 
 def test_the_sections_keep_the_founders_order(client):
     main = _main(client.get("/").text)
-    marks = ['class="hero"', 'id="film"', 'id="demo-film"', 'class="wrap before-after"', 'id="offering"', 'id="paths"',
+    marks = ['class="hero"', 'id="film"', 'id="demo-film"', 'id="offering"', 'id="paths"',
              'id="how"', 'id="developer"', 'id="faq"', "Try it on a schema you know."]
     at = [main.index(m) for m in marks]
     assert at == sorted(at)
+    # HOME2: the before and after card and the guided demo's card left the home page; their pages stay
+    for gone in ('class="wrap before-after"', 'id="example"', 'class="wrap demo-entry"', 'id="demo"', "The order total, doubled",
+                 "Before and after, on sample data", "See it run on a shop.", "Try the guided demo", "Read the full walkthrough"):
+        assert gone not in main, gone
+    assert client.get("/check?example=sample&guide=1").status_code == 200 and client.get(pages.BLOG_TOTALS).status_code == 200
+    assert client.get("/use-cases").status_code == 200 and 'id="problem-total-doubles"' in client.get("/use-cases").text
 
 
 def test_the_three_steps_no_longer_repeat_the_replays_questions(client):
@@ -114,6 +121,20 @@ def test_the_three_steps_no_longer_repeat_the_replays_questions(client):
     how = main[main.index('id="how"'):main.index('id="developer"')]
     assert '<span class="ex">' not in how and how.count('<span class="step-n') == 3
     assert "Check the plan against the data." not in how
+
+
+def test_the_home_page_links_the_microsoft_marketplace_listing(client, monkeypatch):
+    """HOME2: a link to the Marketplace listing beside the final call to action; no prices, plans or badges with it."""
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
+    main = _main(client.get("/").text)
+    final = main[main.index('class="card ready'):]
+    assert (f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>'
+            in final[:final.index("</div>", final.index('class="ctas"'))])
+    assert main.count(f'href="{MARKETPLACE_LISTING_URL}"') == 1
+    low = _plain(main).lower()
+    for word in ("certified", "official", "partner of", "endorsed", "team plan", "business plan"):
+        assert word not in low, word
 
 
 def test_no_testimonial_or_customer_on_the_home_page(client):
