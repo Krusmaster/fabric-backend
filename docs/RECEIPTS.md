@@ -22,6 +22,32 @@ FABRIC_ODBC=... krusgraph receipt --odbc-from-env --schema dbo --human > krusgra
 `receipt` runs the same checks as `krusgraph plan` (`validate_plan`), then lists what they counted. The command writes
 no file itself (the CLI never does, docs/CLI.md "Safety model"); `--human` prints the Markdown, and the shell writes it.
 
+## From the hosted MCP server (in the chat)
+
+18 December 2026, round RCPT1. Code: `_receipt_answer` in `fabric_backend/server.py`. Tests:
+`tests/test_rcpt1_receipt_tool.py`. Unit-tested against the recorded synthetic shop workspace (SQLite behind a fake SQL
+endpoint); not yet run against a live Fabric SQL endpoint.
+
+`validate_plan` takes `receipt=true`. The answer is the usual one plus `receipt`:
+
+| Field | What it is |
+| --- | --- |
+| `filename` | `krusgraph-receipt.md` |
+| `markdown` | the receipt as `receipt.markdown` writes it (the sections below) |
+| `numbers`, `not_counted` | how many numbers have a statement, and how many items were not counted |
+| `dialect` | `tsql` on Fabric's SQL endpoint |
+| `note` | counts and names only |
+| `truncated` | only when the whole answer would pass 60 000 characters: where the Markdown was cut; `tables=[...]` gives a receipt of fewer tables |
+
+The receipt is built from the answer of the same call: it runs no query of its own, and the endpoint receives the same
+statements with and without `receipt`. Its statements are the text validate sent to the SQL endpoint; for links of
+one table counted in one combined statement, each link's own statement, which validate lists beside the combined one
+under `combined_relationship_queries` (`detail="full"`). With `max_items` or `tables`, the items left out are listed as
+not counted. Without `receipt`, or with `receipt=false`, the answer is unchanged.
+
+An agent passes it when the user asks for the receipt, and saves the `markdown` as
+`krusgraph-receipt.md` where the client can; the server writes no file.
+
 ## What is in it
 
 One row (in JSON) or one section (in Markdown) per number:
@@ -102,5 +128,6 @@ How a buyer runs it:
 
 ## Next step (not in this round)
 
-"Show the query" beside each number in the chat card and in the Model editor, from `receipt.build`. Those files belong
-to the smooth chain (SM2-SM7) today; a round after the chain wires it in.
+"Show the query" beside each number in the Model editor, from `receipt.build` (the chat's check card has it since
+round BL41, `receipt_card.py`). Then a run of the receipt against a live Fabric SQL endpoint on the synthetic shop
+sample, by hand, as the RCPT1 pull request describes.
