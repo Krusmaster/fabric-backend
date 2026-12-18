@@ -1057,6 +1057,16 @@ a.hub-go:focus-visible{border-radius:999px;outline-offset:4px}
 .check-engine-size{max-width:68ch;margin:6px auto 0;font-size:14px;text-align:left}
 .check-engine-size summary{cursor:pointer}
 .hero-ctas{justify-content:center;margin:18px 0 26px}
+/* W6, back in HOME2: the connector address under the hero's buttons, with a Copy button (the same copy row as on
+   /start); the address scrolls inside its field on a narrow phone, never the page */
+.hero-ctas:has(+.hero-connect){margin:12px 0 8px}
+.hero-connect{width:100%;max-width:720px;margin:0 auto 10px}
+.hero-connect .copy-row{flex-wrap:nowrap;gap:6px;width:min(100%,460px);margin:0 auto;padding:4px 4px 4px 0;background:var(--card);border:1px solid var(--line-strong);border-radius:999px}
+.hero-connect .copy-row pre{flex:1 1 auto;min-width:0;overflow-x:auto;padding:6px 16px;font-size:15px;text-align:left;white-space:nowrap;background:none;border:0;border-radius:0}
+.hero-connect .copy-row .btn{flex:0 0 auto;border-radius:999px}
+.hero-connect p{margin:4px 0 0;line-height:1.35}
+.hero-connect p a{white-space:nowrap}
+@media (max-width:420px){.hero-connect .copy-row pre{padding:7px 12px;font-size:14px}}
 @media (min-width:1000px){.check-examples{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .check-ex-h{grid-column:1/-1;margin:0;font-weight:700}
 .check-ex-wide{grid-column:1/-1}                /* n192: the fifth example, the manufacturing sample, on a row of its own */

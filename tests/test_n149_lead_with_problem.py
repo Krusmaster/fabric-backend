@@ -55,7 +55,10 @@ def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
     assert ('<p class="lede">Krusgraph works out how your Fabric tables belong together, and counts it against your rows '
             'before anything is built.</p>') in hero
     ctas = re.search(r'<div class="ctas hero-ctas" id="connect">(.*?)</div>', hero, re.S).group(1)
-    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas              # HERO1: one primary button and "▾" not in hero
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    # HERO1: one primary button; HOME2: the Marketplace listing beside it, no "Connect to my Fabric"
+    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas and 'href="/start"' not in ctas
+    assert f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>' in ctas
     # n196: the small before and after left the home page; the film is directly under the buttons, then (YT1) the
     # YouTube film where the replay was; the replay is on the docs page "What you can ask"
     assert 'class="ba-mini"' not in html

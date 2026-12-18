@@ -94,7 +94,9 @@ def test_the_button_pair_appears_at_most_twice_hero_and_final(client):
     pairs = [c for c in ctas if re.search(r'class="btn [^"]*" href="/check"', c) and re.search(r'class="btn [^"]*" href="/start"', c)]
     # HERO1: the hero keeps one primary button to /check; the pair is the final card's only
     assert len(pairs) == 1 and main.index(pairs[0]) > main.index('id="faq"')
-    assert re.findall(r'href="([^"]+)"', main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]) == ["/check"]
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    # HOME2: the hero's buttons, the Marketplace listing beside "Check my tables", then the address's set-up guide link
+    assert re.findall(r'href="([^"]+)"', main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]) == ["/check", MARKETPLACE_LISTING_URL, "/start#step-3"]
     # every button to /check or /start on the page is one of those three
     assert len(re.findall(r'class="btn [^"]*" href="/(?:check|start)"', main)) == 3
     # "Try it yourself" links once in its text instead
@@ -131,7 +133,9 @@ def test_the_home_page_links_the_microsoft_marketplace_listing(client, monkeypat
     final = main[main.index('class="card ready'):]
     assert (f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>'
             in final[:final.index("</div>", final.index('class="ctas"'))])
-    assert main.count(f'href="{MARKETPLACE_LISTING_URL}"') == 1
+    assert main.count(f'href="{MARKETPLACE_LISTING_URL}"') == 2                       # the hero and the final call to action
+    hero = main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]
+    assert f'<a class="btn ghost" href="{MARKETPLACE_LISTING_URL}" rel="noopener">Krusgraph on Microsoft Marketplace</a>' in hero
     low = _plain(main).lower()
     for word in ("certified", "official", "partner of", "endorsed", "team plan", "business plan"):
         assert word not in low, word

@@ -57,9 +57,10 @@ def test_the_film_is_directly_under_the_headline_and_buttons(client):
     h1, ctas, film = hero.index("<h1>"), hero.index('class="ctas hero-ctas"'), hero.index('<div class="film film-hero" id="film">')
     assert h1 < ctas < film
     between = hero[ctas:film]
-    # only the one button (HERO1: the connector address and the second button moved off the hero; the address is on /start)
-    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", between)) == 'class="ctashero-ctas"id="connect"></div>'
-    assert "connect-address" not in hero and "<video" not in between and "<img" not in between
+    # the buttons, then (W6, back in HOME2) the connector address with its Copy button and one line of how
+    buttons, address = between.split('<div class="hero-connect" id="connect-address">', 1)
+    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", buttons)) == 'class="ctashero-ctas"id="connect"></div>'
+    assert 'data-copy="#connect-url"' in address and "<video" not in between and "<img" not in between
     assert hero.index('id="film"') < hero.index('id="demo-film"')                                    # YT1: the YouTube film follows, where the replay was
     # the headline, the sentence and the buttons from n188/n194, unchanged
     # HERO1: the headline and sentence of MSG1, one primary button
