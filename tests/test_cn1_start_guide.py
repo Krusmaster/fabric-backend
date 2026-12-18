@@ -163,7 +163,8 @@ def test_every_copy_button_holds_the_real_address(client, monkeypatch, registrat
     shown = re.search(r'<div class="copy-row"><pre><code id="mcp-url">([^<]+)</code></pre>'
                       r'<button type="button" class="btn ghost small" data-copy="#mcp-url">Copy URL</button></div>', claude).group(1)
     assert shown == v["CLAUDE_URL"] == ("https://krusgraph.test/mcp/connect" if registration else "https://krusgraph.test/mcp")
-    assert 'id="connect-url"' not in client.get("/").text            # HERO1: the address left the home page's hero for /start
+    home = re.search(r'<code id="connect-url">([^<]+)</code>', client.get("/").text)   # HOME2: back in the home page's hero
+    assert home and home.group(1) == shown
     for text in re.findall(r'data-copy-text="([^"]+)"', _guide(html)):
         for url in re.findall(r"https://[^\s\"'\]]+", _html.unescape(text)):
             assert url.startswith(("https://krusgraph.test/", "https://login.microsoftonline.com/")), url
@@ -306,7 +307,7 @@ def test_the_docs_connect_section_links_the_guide_and_uses_the_same_path(client)
     assert "[step-by-step guide on /start](/start)" in sec and sg.CLAUDE_PATH in sec and "`start Krusgraph`" in sec
     page = client.get("/docs/get-started/connect").text
     assert 'href="/start"' in page
-    assert "connect-url" not in client.get("/").text                 # HERO1: the home page's line of how left with the address
+    assert "In Claude:" not in client.get("/").text    # HOME2: the hero keeps the address, not the line of how
     from fabric_backend import discovery
     assert sg.CLAUDE_PATH in discovery.llms_txt()
     # nowhere else spells the path by hand

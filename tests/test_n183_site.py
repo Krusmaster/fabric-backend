@@ -87,8 +87,8 @@ def test_home_keeps_hero_diagram_short_guide_and_demo_and_one_status_line(client
     # n196: the short guide and the status line left the home page; the status is in every page's footer, the guide on
     # /docs and /choose (tests/test_n196_home_film.py)
     assert 'id="which"' not in main and 'id="status"' not in main
-    order = [main.index(m) for m in ('class="hero"', 'id="demo"', 'id="offering"')]
-    assert order == sorted(order)
+    order = [main.index(m) for m in ('class="hero"', 'id="offering"')]
+    assert order == sorted(order) and 'id="demo"' not in main          # HOME2: the guided demo's card left the home page
     foot = h[h.index('<footer class="site-footer">'):]
     assert 'Krusgraph is a preview service. <a href="/docs#tool-reference">The tools</a>' in foot     # n234
     choose = _plain(client.get("/choose").text)
