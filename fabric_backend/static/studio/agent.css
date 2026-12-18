@@ -60,7 +60,14 @@
 /* in the split view (studio.css) the pane fills the chat column, scrolls on its own and keeps the question at the bottom */
 .kg-split > .app-chat > .agent-tabs { flex: none }
 .kg-split > .app-chat > .agent-pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; grid-template-rows: auto auto auto 1fr auto }
-.kg-split > .app-chat > .agent-pane > .agent-form { position: sticky; bottom: -16px; background: var(--card); padding-bottom: 4px }
+/* APPOL3: the answers scroll in their own row and the question stays under them. The form was sticky at the bottom of
+   the pane; with the suggested questions (APFEAT1) it is taller than the room above it, so it lay over the answers and
+   an answer could not be read at 1280 x 900. Once a question is asked the "Questions to start with" step aside here
+   (the column has a fixed height; below 1100 px the pane is as long as its content and keeps them). */
+.kg-split > .app-chat > .agent-pane > .agent-answers { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px }
+.kg-split > .app-chat > .agent-pane > .agent-answers:not(:empty) { min-height: 200px }
+.kg-split > .app-chat > .agent-pane > .agent-answers:not(:empty) ~ .agent-form .agent-suggest { display: none }
+.agent-answers:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px; border-radius: 8px }
 
 @media (prefers-reduced-motion: reduce) { .agent-pane *, .agent-tabs * { transition: none !important; animation: none !important } }
 @media (forced-colors: active) {
