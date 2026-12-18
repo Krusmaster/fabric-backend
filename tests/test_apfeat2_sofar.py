@@ -39,6 +39,7 @@ def test_change_uses_the_start_tools_own_steps_and_never_writes():
     draw = JS.split("function sofarDraw() {", 1)[1].split("\n  }\n", 1)[0]
     assert "innerHTML" not in draw and "if (busy) return;" in draw
     assert ".kg-split > .app-chat > .app-sofar { flex: none }" in CSS
+    assert "cls: 'app-sofar-c'" in draw                # not a chat chip: the chat's own buttons stay the only .app-chip
 
 
 RUNS = [("1280-light", 1280, 900, "light"), ("390-light", 390, 844, "light"), ("390-dark", 390, 844, "dark")]

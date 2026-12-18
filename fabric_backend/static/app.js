@@ -243,7 +243,7 @@
     sofar.hidden = !rows.length;
     sofar.querySelector('.app-sofar-n').textContent = rows.length ? ' (' + rows.length + ')' : '';
     sofar.querySelector('.app-sofar-l').replaceChildren.apply(sofar.querySelector('.app-sofar-l'), rows.map(function (r) {
-      var b = el('button', { type: 'button', cls: 'app-chip app-sofar-c' }, ['Change', el('span', { cls: 'visually-hidden', text: ' ' + r[2] })]);
+      var b = el('button', { type: 'button', cls: 'app-sofar-c' }, ['Change', el('span', { cls: 'visually-hidden', text: ' ' + r[2] })]);
       if (busy) b.disabled = true;
       b.addEventListener('click', function () {
         if (busy) return;

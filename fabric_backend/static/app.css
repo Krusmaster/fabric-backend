@@ -119,7 +119,13 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-sofar-l li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: 0 }
 .app-sofar-k { font-size: 13px; font-weight: 700 }
 .app-sofar-v { overflow-wrap: anywhere; min-width: 0 }
-.app-sofar-c { font-size: 14px; padding: 6px 14px }
+.app-sofar-c {
+  font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); background: var(--card); cursor: pointer;
+  border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 6px 14px; min-height: 44px
+}
+.app-sofar-c:hover { border-color: var(--onto-d) }
+.app-sofar-c:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sofar-c[disabled] { cursor: not-allowed; opacity: .55 }
 .kg-split > .app-chat > .app-sofar { flex: none }
 /* AP2 */
 .app-badge {
