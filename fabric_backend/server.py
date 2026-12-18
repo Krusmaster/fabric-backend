@@ -5102,7 +5102,9 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
                       f"silver tables in {spec['silver_schema']} of {spec.get('silver_lakehouse') or info['item_name']}"
                       + (f", written to {info['item_name']}" if spec.get("silver_lakehouse") else "")
                       + (f", and the SAP process flow view {spec['sap_flow']['name']} (one row per order item)" if spec.get("sap_flow") else "")
+                      + (f"; no fact table, so {len(spec['entity_views'])} entity view(s) instead, one per table with a key" if spec.get("entity_views") else "")
                       + "; source and silver tables are only read",
+           **({"no_fact": spec["no_fact"]} if spec.get("no_fact") else {}),          # GOLD2: why no fact view, and what changes it
            **_left_out_proposed(p),                                                          # MK2: "Left out (proposed)"
            **({"layers_to": info["layers_to"]} if info.get("layers_to") else {}),                 # SM6
            **({"target": info["gold_target"]} if info.get("gold_target") else {}),
@@ -5468,7 +5470,8 @@ def _pipeline_build(p, info: dict, schema: str, silver_schema: str, gold_schema:
          "content": _pipeline.check_source(check_spec, label, gi["workspace_id"], gi["item_id"], gi["item_name"]),
          "description": f"Krusgraph check after the gold views for {label}"}]
     return {"label": label, "notebooks": notebooks, "names": (silver_name, gold_name, check), "silver_spec": silver_spec,
-            "check_spec": check_spec, **({"shared_customer": gold_spec["shared_customer"]} if gold_spec.get("shared_customer") else {})}
+            "check_spec": check_spec, **({"shared_customer": gold_spec["shared_customer"]} if gold_spec.get("shared_customer") else {}),
+            **({"no_fact": gold_spec["no_fact"]} if gold_spec.get("no_fact") else {})}           # GOLD2
 
 
 # n200: what the pipeline now keeps and how its owner hears about a failure (docs/HEALTH.md). Shown on the item's
@@ -5556,6 +5559,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
            "dry_run": dry_run,
            "steps": [f"{n['step']}: {n['name']}" for n in build["notebooks"]] + ([kept] if kept else []) + list(PIPELINE_HEALTH_STEPS),
            "health": pipeline_health(build),
+           **({"no_fact": build["no_fact"]} if build.get("no_fact") else {}),        # GOLD2: why gold holds no fact view
            **({"shared_customer": _shared_said(build["shared_customer"], "gold")} if build.get("shared_customer") else {}),   # MLC2
            "stops": "When the check finds a key the silver notebook de-duplicates on that is not unique or has NULLs, a reference "
                     "without its row, or a gold view whose rows or sums differ from its silver fact table, the check notebook raises "

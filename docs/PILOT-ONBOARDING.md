@@ -93,7 +93,9 @@ that differs on screen as expected and tell Krusgraph what the screen showed.
    An admin can also select **Consent** on the workload in Fabric's **Manage my tenant**. The delegated permissions and
    why each is needed: `docs/TRUST-PACK.md` section 5 ("Krusgraph for Fabric"). `DataPipeline.Execute.All` (Run once,
    Schedule) and `Dataset.ReadWrite.All` (one refresh) are optional; without them Create still works and the editor
-   says what to do by hand.
+   says what to do by hand. Since 18 December 2026 the workload app also asks for `Workspace.ReadWrite.All`, only to
+   create the folder each Krusgraph item's outputs go in; an organisation that consented before that date opens the
+   link above again. Until it does, Create puts the items at the top of the workspace and says so.
 5. **User** creates the first item: in the test workspace, **+ New item → Krusgraph**, gives it a name. The editor
    opens.
 6. **User** runs the first Create, with Krusgraph, in the first session below.

@@ -204,7 +204,9 @@ async function drive(page, stop, click, onStep) {
     await shot(page, `agent-${W}-${scheme}.png`);
   }
   out.minTarget = await page.locator('.agent-tab, .studio-tab, .agent-pane .btn, .agent-q, .studio-tools .btn, .studio-ck-every summary, .studio-counted-sum').evaluateAll(
-    (ns) => Math.min(...ns.filter((n) => n.offsetParent).map((n) => n.getBoundingClientRect().height)));
+    // a box's height read back from fractional positions can come out a float hair under its CSS size (43.99997 for
+    // 44): round to Chromium's layout unit, 1/64 px, before comparing
+    (ns) => Math.min(...ns.filter((n) => n.offsetParent).map((n) => Math.round(n.getBoundingClientRect().height * 64) / 64)));
   out.overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (W < 1100) {                                     // the third choice: the map, with what was counted
     await choose(page, 'Map');

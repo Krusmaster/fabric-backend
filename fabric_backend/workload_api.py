@@ -101,6 +101,7 @@ import time
 from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH
 from .multi_schema import slug as _slug
 from .deploy import SOURCE_ITEM_TYPES, list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
+from .folders import use as _folders_use
 
 PREFIX = "/workload/v1"
 FABRIC_ORIGIN = re.compile(r"^https://([a-z0-9-]+\.)*(fabric\.microsoft\.com|powerbi\.com)$")
@@ -490,11 +491,50 @@ def build_request(body) -> dict:
     flags["target"] = target_request(body.get("target"))         # n201, n221
     flags.update(layers_request(body))                             # WB2 (#54): the silver and gold schema, dry run and Create alike
     flags["products"] = _ticked_products(body.get("products"))     # n222: the suggested data products the person ticked
+    flags["folder"] = folder_request(body.get("folder"))            # FOLDER1: the Krusgraph item's folder
     flags.update(_ids(body))
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
             "created": [{k: c.get(k) for k in ("type", "id", "name", "workspace", "output", "plan") if k != "plan" or isinstance(c.get(k), dict)}
                         for c in created], "form": 2, **flags}
+
+
+def folder_request(v) -> dict | None:
+    """FOLDER1: {name: the Krusgraph item's display name, id: the folder id outputs.json kept (optional)}, or null for no
+    folder (the items go to the workspace root, as before; the MCP tools and the guided chat send none)."""
+    if v is None:
+        return None
+    if not isinstance(v, dict) or not isinstance(v.get("name"), str) or not v["name"].strip() or len(v["name"]) > 256:
+        raise BadRequest("'folder' is {name: the Krusgraph item's name, id: the stored folder id or null}, or null")
+    fid = v.get("id")
+    if fid not in (None, "") and not (isinstance(fid, str) and _GUID.match(fid)):
+        raise BadRequest("'folder.id' is the id (a GUID) of the folder an earlier Create used, or null")
+    return {"name": v["name"].strip(), "id": (fid or "").lower() or None}
+
+
+def build_folder(req: dict, workspace: str, headers: dict, dry_run: bool, scopes: set[str] | None):
+    """FOLDER1: (what the answer says about the folder, what create bodies use). The dry run reads only (folders.plan);
+    Create finds or makes the folder on its first item create (folders.BuildFolder). None, None: no folder asked for."""
+    from . import folders
+    f = req.get("folder")
+    if not f or req.get("finish") or req.get("refresh_only") or req.get("select_tables"):
+        return None, None
+    if dry_run:
+        return folders.plan(workspace, f["name"], f.get("id"), headers, scopes), None
+    return None, folders.BuildFolder(workspace, f["name"], f.get("id"), headers, scopes, log)
+
+
+def _folder_answer(out: dict, said: dict | None, resolver) -> None:
+    """FOLDER1: the folder line of a build's answer, and the ontology's card note (Create Ontology takes no folder)."""
+    from . import folders
+    said = said or (resolver.result if resolver is not None else None)
+    if not said:
+        return
+    out["folder"] = said
+    if said.get("id") or said.get("action") == "create":
+        for c in out.get("outputs") or []:
+            if c.get("output") == "ontology":
+                c["folder_note"] = folders.NOT_IN_FOLDER
 
 
 def _roles_request(roles) -> list[str]:
@@ -1009,10 +1049,29 @@ def suggest_products(p, validation: dict | None = None) -> dict:
         out.append({"id": d["slug"], "name": d["name"], "tables": list(d["tables"]), "rule": SUGGEST_RULE,
                     "name_reason": d.get("name_reason", ""), "why": dict(d.get("reasons", {})), "interface": face,
                     "evidence": evidence})
-    return {"products": out, "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
+    return {"products": out, **({} if out else {"why_none": no_products_reason(p)}),          # GOLD2: why none, said
+            "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
             "checked": validation is not None, "from": "domain_draft's proposal (domains.propose_plan)",   # W1: for the docs; the editor no longer shows it
             "note": ("Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; "
                      "a Fabric domain itself needs a Fabric administrator.")}
+
+
+def no_products_reason(p) -> str:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, no suggestion and nothing said): why the plan
+    gives no data product suggestion, from the plan's own counts. A suggestion is a group of at least domains.MIN_TABLES
+    tables with a key, linked to each other (domains.propose)."""
+    from . import domains as D
+    names = [t.name for t in p.schema]
+    keyed = {t for t in names if p.keys.get(t, ([], ""))[0]}
+    links = [r for r in list(p.relationships) + list(getattr(p, "extended", []))
+             if r.source in keyed and r.target in keyed and r.source != r.target]
+    counts = f"{len(keyed)} of {len(names)} table(s) have a key, with {len(links)} link(s) between them"
+    if not links:
+        return (f"No links between these tables were found, so there is no data product suggestion: {counts}. A suggestion is "
+                f"at least {D.MIN_TABLES} tables with a key that link to each other; accept or add a link on Decide, or check "
+                "against the rows so the rows can propose links.")
+    return (f"No data product suggestion: {counts}, but no group of at least {D.MIN_TABLES} linked tables with a key came out "
+            "of them (the tables not in a suggestion are listed below).")
 
 
 def _chosen_products(req: dict, p, cards: list[dict], dry_run: bool) -> list[dict]:
@@ -3985,13 +4044,23 @@ def run_build_many(req: dict) -> dict:
             log("lakehouse_plan_failed", error=type(exc).__name__)
             lh_plan = ({"name": tgt["create_lakehouse"], "action": "make", "words": lakehouse_words({"name": tgt["create_lakehouse"],
                         "action": "make"}), "rule": LAKEHOUSE_NAME_RULE} if tgt.get("create_lakehouse") else None)
+    said, resolver = build_folder(req, place["workspace_id"], headers, dry_run, scopes)   # FOLDER1
+    with _folders_use(resolver):
+        return _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left,
+                               adjust_checked, tgt, headers, place, lh_plan, said, resolver)
+
+
+def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
+                    tgt, headers, place, lh_plan, said, resolver) -> dict:
     made = None
     if lh_plan and not dry_run and lh_plan["action"] == "make":
         made = make_lakehouse(place["workspace_id"], lh_plan, headers, req)
         if made.get("error"):
-            return _with_schema({"dry_run": False, "outputs": [], "order": [], "left_out_by_review": [], "refused": 1,
-                                 "to_decide": 0, "build_in": place, "lakehouse": lh_plan, "error": made["error"],
-                                 "kind": made.get("kind", "bad_input"), "hint": made.get("hint", ""), "note": made["error"]}, req)
+            stopped = {"dry_run": False, "outputs": [], "order": [], "left_out_by_review": [], "refused": 1,
+                       "to_decide": 0, "build_in": place, "lakehouse": lh_plan, "error": made["error"],
+                       "kind": made.get("kind", "bad_input"), "hint": made.get("hint", ""), "note": made["error"]}
+            _folder_answer(stopped, said, resolver)
+            return _with_schema(stopped, req)
         lh_plan = {**lh_plan, "name": made.get("name") or lh_plan["name"],
                    **({"words": made["words"]} if made.get("words") else {})}
     create_name = lh_plan["name"] if lh_plan else tgt.get("create_lakehouse")
@@ -4014,6 +4083,7 @@ def run_build_many(req: dict) -> dict:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
             out["lakehouse_made"] = made
+        _folder_answer(out, said, resolver)                        # FOLDER1
         return out
     finally:
         S.SHARED_CUSTOMER.reset(shared_on)
