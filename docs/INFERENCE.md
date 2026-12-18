@@ -34,6 +34,23 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
 
+## Star schemas and landing words (round NAMES1, 18 December 2026; unit tests only, synthetic schemas)
+
+A ten-table lakehouse got a key on every table and no relationship. The cases are pinned in `tests/test_names1_rules.py`
+on synthetic schemas with invented names; nothing here was measured on customer data.
+
+| Change | Rule | Before → after on the synthetic schema |
+| --- | --- | --- |
+| `dimension_` is a kind word like `dim_` | K2, R1, R4 | A star in the shape of Microsoft's public lakehouse tutorial (`dimension_city`, `dimension_customer`, `dimension_date`, `dimension_employee`, `dimension_stock_item`, `fact_sale`; `CustomerKey` or `Customer Key`): 1 → 6 keys, 0 → 6 relationships, `fact_sale` a fact table with a gold view |
+| A date table (`date`, `dates`, `calendar`) without a key column by name is keyed by its column `Date` when it has a date type | K2 | `InvoiceDateKey` and `DeliveryDateKey` point at `dimension_date` (R4: a role before the table's name) |
+| A leading word every table name shares, or all but one from four tables up, is not part of a table's name (`bronze_`, `src_`, `saleslt_`); not a kind word, and not when it is itself what a table holds (`order` next to `orders`). Reported on `plan.name_prefix`, in the summary and on each relationship's note | K2, R1, R4 | `saleslt_`-prefixed AdventureWorksLT-like tables: 0 → 8 keys, 0 → 9 relationships (the same plan as under a `SalesLT` schema); `bronze_`/`src_` tables keyed by `id`: 0 → 3 relationships |
+
+Unchanged, and pinned: a column two tables answer to stays ambiguous (`CustomerKey` with both `dimension_customer` and
+`dim_customer`); a source-system id (`WWIInvoiceID`) is not a reference; `SalespersonKey` is not linked to
+`dimension_employee`, since no name says so. R1 already links `customer_id` to a table keyed by `customer_key` (the
+stem is the table's name), so no change was needed there. A column named only `customer` (no suffix) is not linked by
+name, and the row rule R6 does not take it either, because the name is not shaped like an identifier.
+
 ## The naming rules of 26 October: before and after
 
 Added on 26 October 2026 (commit of that day; the five original fixtures are unchanged to the number, which the test

@@ -6,7 +6,10 @@ which rule produced it so you can overrule it.
 
 Names are compared without case, separators or a table-wide column prefix (TPC-H style `N_NATIONKEY` in
 NATION is read as `nationkey`), after transliteration of å ä ö ü ß, and a table named `<X>Header` also answers to
-`<X>`; a leading kind word (`dim_`, `fact_`, `tbl_`, `stg_`, `vw_`, `ref_`, `lkp_`) is not part of a table's name. When a
+`<X>`; a leading kind word (`dim_`, `dimension_`, `fact_`, `tbl_`, `stg_`, `vw_`, `ref_`, `lkp_`) is not part of a table's name,
+nor (round NAMES1) a leading word that every table name of the schema shares, or all but one from four tables up
+(`bronze_`, `src_`, `saleslt_`: shared_prefix; not a kind word, and not when it is itself a table's name, `order` next to
+`orders`), reported on plan.name_prefix and on the note of each relationship that rests on it. When a
 literal name finds nothing, the same comparison is made through the synonym table SYNONYMS (abbreviations, Swedish and
 German business words); every such match is reported under plan.synonyms and on the relationship's `note`.
 
@@ -17,6 +20,8 @@ Keys (per table):
       (four letters or more) with one of those suffixes: `cust_key` in customer. An abbreviation that is another
       table's name (`ps_partkey` in PARTSUPP names PART) is a reference, not a key. When nothing matches literally, the
       same through the synonym table (`KundNr` in `kunder`, `cust_id` in `dim_customer`), reported under `synonyms`.
+      A date table (`date`, `dates`, `calendar` after the prefixes) with no such column is keyed by its column `Date`
+      when that column has a date type (`dimension_date.Date`, round NAMES1).
   K3  nothing — the table gets no key; it can be queried but not by pk, and nothing can point at it
   K4  junction: no column names a key and the table starts with two or more reference columns; together they are the key
       (film_actor: actor_id + film_id). Not applied to history tables (a column named start_*, valid_from,
@@ -86,6 +91,7 @@ columns becomes a one-column link to the target's combined key, with the same ru
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from .schema import Schema, Table
@@ -202,6 +208,9 @@ class Plan:
     # SR5: a declared rules file (declared_rules.check's report: rules P1 and up counted, KPIs checked, terms applied as
     # declared). Set by declared_rules.apply or plan_from(rules_file=...). None: no file given.
     declared_rules: dict | None = None
+    # NAMES1: the leading word every table name shares (bronze_, src_, saleslt_) that the name rules read as not part of a
+    # table's name in this plan: {prefix, tables, why}. None: no such word, and the plan is what it was before.
+    name_prefix: dict | None = None
 
     def summary(self) -> str:
         lines = [f"{len(self.schema)} tables, {len(self.keys)} with keys, {len(self.relationships)} relationships"]
@@ -233,6 +242,9 @@ class Plan:
                          + "; not counted, neither confirmed nor rejected: planning again counts it; a confirmed link is counted by validate_plan")
         if self.pack and self.pack.get("lit_by"):                      # DV1: why the pack was read
             lines.append(self.pack["lit_by"]["words"])
+        if self.name_prefix:                                           # NAMES1
+            lines.append(f"the table names share the leading word {self.name_prefix['prefix']}; the name rules read each table "
+                         "without it — see plan.name_prefix")
         if self.keyless:
             lines.append("no key (query only; can reference others, cannot be referenced): " + ", ".join(self.keyless))
         if self.ambiguous:
@@ -307,7 +319,9 @@ RULES = {
     "K1": "`keys` override from the caller",
     "K2": "a column named `id`, `no`, `nr`, `<table>_id`, `<table>id`, `<singular>_id`, `<singular>id`, `<table>_key`, `<table>_code`, "
           "`<table>_nr`, `<table>_no`, `<table>_sk`, `<table>_bk`, or an abbreviation of the table name (four letters or more) with one of those "
-          "suffixes (`<table>snr` too: the Swedish genitive, `Leverantorsnr` in `Leverantor`); a leading `dim_`/`fact_`/`tbl_` is not part of the table's name; when nothing matches literally, the same through the "
+          "suffixes (`<table>snr` too: the Swedish genitive, `Leverantorsnr` in `Leverantor`); a leading `dim_`/`dimension_`/`fact_`/`tbl_` is not part of the table's name, nor a leading word every table name of the schema shares "
+          "(`bronze_`, `src_`, `saleslt_`; all but one from four tables up; reported on `name_prefix`); a date table (`date`, `dates`, "
+          "`calendar`) is keyed by its column `Date` of a date type; when nothing matches literally, the same through the "
           "synonym table (`KundNr` in `kunder`, `cust_id` in `dim_customer`), reported under `synonyms`",
     "K3": "nothing — the table gets no key; it can be queried but not by pk, and nothing can point at it",
     "K4": "junction: no column names a key and the table starts with two or more reference columns; together they are the key "
@@ -341,7 +355,12 @@ _HEADER = ("header", "hdr")
 _TRANSLIT = str.maketrans({"å": "a", "ä": "a", "ö": "o", "ü": "u", "ß": "ss", "é": "e", "è": "e", "ø": "o", "æ": "ae"})
 _IRREGULAR = {"people": "person", "children": "child", "men": "man", "women": "woman", "indices": "index", "matrices": "matrix",
               "criteria": "criterion", "mice": "mouse", "geese": "goose", "staff": "staff", "data": "data"}
-TABLE_PREFIXES = ("tbl", "t", "dim", "fact", "stg", "vw", "v", "ref", "lkp")      # a leading word that says what kind of table, not what it holds
+TABLE_PREFIXES = ("tbl", "t", "dim", "dimension", "fact", "stg", "vw", "v", "ref", "lkp")   # a leading word that says what kind of table, not what it holds
+# NAMES1: a leading word every table of the schema shares (or all but one, from four tables up), `bronze_`, `src_`,
+# `saleslt_`, is not part of a table's name either. Set by plan() for the duration of one plan (shared_prefix below)
+# and reported on plan.name_prefix and on the note of every relationship that rests on it; empty outside plan().
+_SHARED: ContextVar[str] = ContextVar("krusgraph_shared_table_prefix", default="")
+_LEAD = re.compile(r"^([a-z][a-z0-9]+)[_ .-]+(?=[a-z0-9])")
 
 # The synonym table: a word as it appears in a name -> the English singular the rest of the names use. Abbreviations
 # first, then Swedish and German business words in singular and plural (after transliteration, so `leverantörer` is
@@ -406,6 +425,7 @@ def rule_label(rule: str, pack=None) -> str:
         return rule
 _HISTORY = re.compile(r"^(start|validfrom|effective)|from$")
 _MIN_ABBREVIATION = 4
+_DATE_TABLES = ("date", "dates", "calendar")                     # NAMES1: a date table keyed by its column `Date`
 
 
 def _norm(s: str) -> str:
@@ -431,10 +451,47 @@ def _own_name(table: str) -> str:
     return table.split(".", 1)[1] if "." in table else table
 
 
+def _without_shared(name: str) -> str:
+    """NAMES1: the table's own name without the schema-wide leading word plan() found (`bronze_customers` -> `customers`
+    while the plan's shared prefix is `bronze`); unchanged outside plan() or when the name does not carry it."""
+    shared = _SHARED.get()
+    if shared:
+        m = _LEAD.match(name.lower())
+        if m and m.group(1) == shared:
+            return name[m.end():]
+    return name
+
+
 def _content_words(table: str) -> list[str]:
-    """The words of a table name without a leading kind prefix: dim_customer -> [customer], tbl_orders -> [orders]."""
-    w = _words(_own_name(table))
+    """The words of a table name without a leading kind prefix: dim_customer -> [customer], tbl_orders -> [orders]; and
+    without the schema's shared leading word (NAMES1): bronze_customers -> [customers] in a plan where every table is bronze_."""
+    w = _words(_without_shared(_own_name(table)))
     return w[1:] if len(w) > 1 and w[0] in TABLE_PREFIXES else w
+
+
+def shared_prefix(schema: Schema) -> str:
+    """NAMES1: the leading word (before a separator) that every table name of the schema carries, or all but one from four
+    tables up: `bronze` in bronze_customers, bronze_orders, bronze_products; `saleslt` in saleslt_Customer…. Not when the
+    schema has fewer than three tables, the word is a kind prefix (dim_, tbl_ are read anyway), or the word is itself
+    what a table of the schema holds (`order` next to `orders`: order_lines then belongs to that table). "" otherwise."""
+    from . import multi_schema
+    names = [t.name for t in schema]
+    if len(names) < 3 or multi_schema.is_multi(schema.schema):
+        return ""
+    lead: dict[str, int] = {}
+    for n in names:
+        m = _LEAD.match(n.lower())
+        if m:
+            lead[m.group(1)] = lead.get(m.group(1), 0) + 1
+    if not lead:
+        return ""
+    word, count = max(sorted(lead.items()), key=lambda x: x[1])
+    if count < (len(names) - 1 if len(names) >= 4 else len(names)) or word in TABLE_PREFIXES:
+        return ""
+    forms = _singulars(word)
+    if any(_singulars(_norm(n)) & forms for n in names):              # a table named `order(s)`: the word is its name
+        return ""
+    return word
 
 
 def _singulars(name: str) -> set[str]:
@@ -458,11 +515,11 @@ def _bases(table: str) -> set[str]:
     without a leading kind prefix (dim_customer answers to customer)."""
     table = _own_name(table)
     out = {_norm(x) for x in _singulars(table)}
-    n = table.lower()
-    for h in _HEADER:
-        for sep in ("_", ""):
-            if n.endswith(sep + h) and len(n) > len(h) + len(sep):
-                out |= {_norm(x) for x in _singulars(n[: -len(h) - len(sep)])}
+    for n in {table.lower(), _without_shared(table).lower()}:      # NAMES1: saleslt_SalesOrderHeader answers to salesorder
+        for h in _HEADER:
+            for sep in ("_", ""):
+                if n.endswith(sep + h) and len(n) > len(h) + len(sep):
+                    out |= {_norm(x) for x in _singulars(n[: -len(h) - len(sep)])}
     content = _content_words(table)
     if content != _words(table):
         out |= {_norm(x) for x in _singulars("".join(content))}
@@ -498,6 +555,15 @@ def _ref_candidates(target: str, synonyms: bool = False) -> set[str]:
         c.update(b + suf for suf in _SUFFIXES)
         c.update(b + "s" + suf for suf in ("nr", "nummer"))
     return c
+
+
+def _plain_match(n: str, target: str) -> bool:
+    """NAMES1: whether the normalised column name `n` answers to `target` without the schema's shared leading word."""
+    token = _SHARED.set("")
+    try:
+        return n in _ref_candidates(target)
+    finally:
+        _SHARED.reset(token)
 
 
 def _canon_column(col: str) -> str:
@@ -552,7 +618,7 @@ def _stem(col: str) -> tuple[list[str], str]:
 
 
 def _first_word(table: str) -> str:
-    w = _words(_own_name(table))
+    w = _words(_without_shared(_own_name(table)))
     return w[0] if w else ""
 
 
@@ -598,6 +664,8 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
             bare = _bare(t, prefix)
             cands = _key_candidates(t.name)
             hits = [c for c in t.column_names if bare[c] in cands]
+            if not hits and "".join(_content_words(t.name)) in _DATE_TABLES:   # NAMES1: Date in dimension_date, of a date type
+                hits = [c.name for c in t.columns if c.name in bare and bare[c.name] == "date" and _family(c.data_type) == "date"]
             # prefer the most specific name: <table>_id over id
             hits.sort(key=lambda c: (bare[c] == "id", len(c)))
             via = ""
@@ -746,6 +814,8 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
             if targets:
                 b = targets[0]
                 r = Relationship(t.name, [c], b, [single_key[b]], rule)
+                if rule in ("R1", "R4") and _SHARED.get() and _without_shared(_own_name(b)) != _own_name(b) and not _plain_match(n, b):
+                    r.note = f"the shared leading word {_SHARED.get()}_ read as not part of {b}'s name (NAMES1)"
                 if via == "synonym":
                     r.note = "through the synonym table: " + (_synonym_words(c, b) or "a translated or abbreviated name")
                     if notes is not None:
@@ -1161,6 +1231,24 @@ def _pack(schema: Schema, keys: dict[str, list[str]] | None) -> tuple[dict | Non
 def plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, packs: bool = True,
          execute=None, sample: int | None = None, max_queries: int | None = None, profile: bool = False,
          profile_queries: int | None = None, declared=None) -> Plan:
+    """The plan (see _plan). NAMES1: a leading word shared by the schema's table names (shared_prefix) is read as not part
+    of a table's name for the duration of this plan, and reported on plan.name_prefix; a schema without one plans as before."""
+    word = shared_prefix(schema)
+    token = _SHARED.set(word)
+    try:
+        out = _plan(schema, keys, confirmed, packs, execute, sample, max_queries, profile, profile_queries, declared)
+    finally:
+        _SHARED.reset(token)
+    if word:
+        out.name_prefix = {"prefix": word + "_", "tables": [t.name for t in schema if _LEAD.match(t.name.lower()) and _LEAD.match(t.name.lower()).group(1) == word],
+                           "why": f"every table name (or all but one) starts with {word}_, so the name rules read customers in "
+                                  f"{word}_customers; a relationship that rests on it says so in its note"}
+    return out
+
+
+def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, packs: bool = True,
+          execute=None, sample: int | None = None, max_queries: int | None = None, profile: bool = False,
+          profile_queries: int | None = None, declared=None) -> Plan:
     """packs=False plans by the name rules alone, as before the knowledge packs (for comparison). With `execute` (a
     read-only query callable over the same tables) R5 also counts code and role columns in the rows; without it the
     plan is exactly the plan by names. `sample` and `max_queries` bound R5 for a tool that plans in one call

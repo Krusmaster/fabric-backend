@@ -1808,7 +1808,9 @@ two tables is reported, never guessed; a column no rule matches is left unlinked
 Names are matched literally first. When nothing matches, a small documented **synonym table** is tried: abbreviations
 (`cust`, `prod`, `ord`, `emp`, `dept`, `acct`, …), Swedish and German business words in singular and plural (`kund`/`kunder`,
 `artikel`/`artiklar`, `leverantör`, `kunde`/`kunden`, `bestellung`, `rechnung`, `mitarbeiter`, …), after transliteration of
-`å ä ö ü ß`; a leading `dim_`, `fact_` or `tbl_` is not part of a table's name, and `_sk`/`_bk` count as key suffixes. Every
+`å ä ö ü ß`; a leading `dim_`, `dimension_`, `fact_` or `tbl_` is not part of a table's name, nor a leading word that every
+table name of the schema shares (`bronze_`, `src_`, `saleslt_`; listed under `name_prefix` and on each relationship it
+affects), a date table is keyed by its `Date` column of a date type, and `_sk`/`_bk` count as key suffixes. Every
 match that rests on the table is listed under `synonyms` in `plan_backend` and on the relationship's `note`, and counts as
 the weakest rule (R4), so the plan never hides that it translated a name. Measured on eleven schemas; the
 five public schemas that need no synonyms are unchanged to the number.
