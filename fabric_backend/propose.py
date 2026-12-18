@@ -249,15 +249,26 @@ def _column_words(column: str, prefix: str) -> tuple[str, frozenset]:
     return _norm(bare), frozenset(w for w in (stem or _words(bare)) if w not in _REF_WORDS and len(w) > 1)
 
 
-@lru_cache(maxsize=65536)
 def _table_words(target: str) -> tuple[tuple[frozenset, ...], str]:
-    """(the singular forms of each word of the table's name, its first word)."""
+    """(the singular forms of each word of the table's name, its first word); NAMES1: cached per shared leading word
+    of the plan, since the name is read without it."""
+    from .infer import _SHARED
+    return _table_words_in(target, _SHARED.get())
+
+
+@lru_cache(maxsize=65536)
+def _table_words_in(target: str, shared: str) -> tuple[tuple[frozenset, ...], str]:
     from .infer import _content_words, _first_word, _singulars
     return tuple(frozenset(_singulars(w)) for w in _content_words(target)), _first_word(target)
 
 
-@lru_cache(maxsize=65536)
 def _abbreviation(word: str, target: str) -> bool:
+    from .infer import _SHARED
+    return _abbreviation_in(word, target, _SHARED.get())
+
+
+@lru_cache(maxsize=65536)
+def _abbreviation_in(word: str, target: str, shared: str) -> bool:
     from .infer import _abbreviates
     return _abbreviates(word, target)
 
