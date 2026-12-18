@@ -95,8 +95,8 @@ def test_the_button_pair_appears_at_most_twice_hero_and_final(client):
     # HERO1: the hero keeps one primary button to /check; the pair is the final card's only
     assert len(pairs) == 1 and main.index(pairs[0]) > main.index('id="faq"')
     from fabric_backend.offering import MARKETPLACE_LISTING_URL
-    # HOME2: the hero's buttons, the Marketplace listing beside "Check my tables", then the address's set-up guide link
-    assert re.findall(r'href="([^"]+)"', main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]) == ["/check", MARKETPLACE_LISTING_URL, "/start#step-3"]
+    # HOME2: the hero's buttons, the Marketplace listing beside "Check my tables"; the address has no link under it
+    assert re.findall(r'href="([^"]+)"', main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]) == ["/check", MARKETPLACE_LISTING_URL]
     # every button to /check or /start on the page is one of those three
     assert len(re.findall(r'class="btn [^"]*" href="/(?:check|start)"', main)) == 3
     # "Try it yourself" links once in its text instead
