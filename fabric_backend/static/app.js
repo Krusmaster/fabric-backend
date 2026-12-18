@@ -19,6 +19,14 @@
   var input = document.getElementById('app-input');
   var data = document.getElementById('app-lines');
   if (!log || !input || !data) return;
+  // APFEAT1: the chat's head is sticky below the split width (app.css); its height is the page's scroll padding, so a
+  // new bubble or a focused button is never under it. Only a CSS variable is set; the layout is the stylesheet's.
+  var head = log.parentNode && log.parentNode.querySelector('.app-head');
+  if (head && window.ResizeObserver) {
+    new window.ResizeObserver(function () {
+      document.documentElement.style.setProperty('--app-head-h', head.offsetHeight + 'px');
+    }).observe(head);
+  }
   var LINES = {};
   try { LINES = JSON.parse(data.textContent || '{}'); } catch (e) { LINES = {}; }
   var NAMES = LINES.names || { onto: 'Onto', thinker: 'Thinker', builder: 'Builder' };
