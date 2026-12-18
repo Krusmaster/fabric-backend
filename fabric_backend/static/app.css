@@ -136,6 +136,20 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
   .app-input { padding: 10px 12px 12px }
   .app-bub .check-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+/* APFEAT1: below the split width the chat's head (the title, the status, who is signed in, Sign out) stays in view while
+   a long chat scrolls: sticky at the top, and on a phone under the site's own sticky header (80 px, site.css n148). The
+   chat clips its corners instead of hiding its overflow, so it is no scroll container and the head sticks to the page.
+   The page's scroll padding is the head's height (--app-head-h, measured by app.js), so a bubble or a focused button
+   never lands under it. From 1100 px with the split view (studio.css, .kg-split) the log scrolls in its own column. */
+@media (max-width: 1099px) {
+  .app-chat:not(.app-note) { overflow: clip }
+  .app-chat > .app-head { position: sticky; top: 0; z-index: 3 }
+  html:has(.app-chat > .app-head) { scroll-padding-top: var(--app-head-h, 0px) }
+}
+@media (max-width: 760px) {
+  .app-chat > .app-head { top: 80px }
+  html:has(.app-chat > .app-head) { scroll-padding-top: calc(80px + var(--app-head-h, 0px)) }
+}
 /* AP3: the caretaker's "Since last time" report (guided_care.py) */
 /* AP3b (the founder's live run, 25 November 2026: a long "What was built, read back" ran over the next section): the
    report and its sections are plain block flow, not grid rows, so a section is exactly as tall as its text, at any width,
