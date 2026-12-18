@@ -194,7 +194,9 @@ def test_the_it_box_follows_the_opt_in_permission(client, monkeypatch):
 def test_the_email_template_has_placeholders_and_no_real_names(client):
     subject, body = sg.it_email()
     html = client.get("/start").text
-    it = html.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    # ONB1: the e-mail moved from the IT box to step 2 of "Three steps for your organisation"; the box links to it
+    assert 'href="#it-email"' in html.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
+    it = html.split('id="it-email"', 1)[1].split('id="first-check"', 1)[0]
     assert f'data-copy-text="{_html.escape(subject, quote=True)}">Copy the subject</button>' in it
     copied = _html.unescape(re.search(r'data-copy-text="([^"]+)">Copy the message</button>', it, re.S).group(1))
     assert copied == body

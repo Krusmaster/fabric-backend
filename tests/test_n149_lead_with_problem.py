@@ -98,7 +98,8 @@ def test_the_client_chooser_is_on_start_in_the_step_that_adds_the_connector(clie
     claude = start.split('id="claude"', 1)[1].split('id="cursor"', 1)[0]
     assert 'id="step-3"' in claude and '<code id="mcp-url">' in claude and "Add custom connector" in claude
     it = start.split('id="it-admin"', 1)[1].split("</details>", 1)[0]
-    assert "Grant admin consent in Entra" in it and "Copy the message" in it
+    assert "Grant admin consent in Entra" in it and 'href="#it-email"' in it      # ONB1: the e-mail is step 2 at the top
+    assert "Copy the message" in start.split('id="it-email"', 1)[1].split('id="first-check"', 1)[0]
 
 
 def test_start_has_no_check_line_and_no_what_you_need_box_and_step_3_still_works(client):

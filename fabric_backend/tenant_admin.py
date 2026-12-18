@@ -82,9 +82,16 @@ def handle(data: dict, actor: dict, store=None, clock=time.time) -> tuple[dict, 
                 "kind": "unavailable"}, 503
     if action == "list":
         try:
-            return {"tenants": ta.tenants(store, clock()), "audit": ta.recent_audit(store), "switches": switches()}, 200
+            got = {"tenants": ta.tenants(store, clock()), "audit": ta.recent_audit(store), "switches": switches()}
         except Exception as e:  # noqa: BLE001
             return {"error": f"The access table could not be read ({type(e).__name__}).", "kind": "unavailable"}, 503
+        from . import onboarding_funnel
+        if onboarding_funnel.enabled():                  # ONB1: only with KRUSGRAPH_ONBOARDING_FUNNEL on
+            try:
+                got["funnel"] = onboarding_funnel.report(store)
+            except Exception as e:  # noqa: BLE001 — the rest of the page still works
+                got["funnel"] = {"error": f"The onboarding rows could not be read ({type(e).__name__})."}
+        return got, 200
     tid = str(data.get("tenant") or "").strip().lower()
     if not _GUID.match(tid):
         return {"error": "The tenant id is not a tenant id (8-4-4-4-12 hexadecimal characters).", "kind": "bad_request"}, 400
@@ -193,8 +200,29 @@ A change here takes effect at once on this replica and within a minute on the ot
 <h2>Latest changes</h2>
 <table><thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Tenant id</th><th>Detail</th><th>Outcome</th></tr></thead>
 <tbody>{audit or '<tr><td colspan="6">No changes yet.</td></tr>'}</tbody></table>
-<p><a href="{_e(PATH)}">Back to the app</a></p>
+{_funnel_html(answer.get("funnel"))}<p><a href="{_e(PATH)}">Back to the app</a></p>
 </main></body></html>"""
+
+
+def _funnel_html(funnel: dict | None) -> str:
+    """ONB1: the onboarding funnel (onboarding_funnel.py); empty unless the list answer carries it (switch on)."""
+    if funnel is None:
+        return ""
+    if funnel.get("error"):
+        return f'<h2>Onboarding funnel</h2>\n<p class="admin-error" role="alert">{_e(funnel["error"])}</p>\n'
+    from .onboarding_funnel import STEPS
+    counts = "".join(f"<tr><td>{_e(c['label'])}</td><td>{_e(c['tenants'])}</td></tr>" for c in funnel.get("steps") or [])
+    rows = "".join("<tr><td><code>" + _e(t["tenant"]) + "</code></td>"
+                   + "".join(f"<td>{_e(t.get(f) or '')}</td>" for _, f, _ in STEPS) + "</tr>"
+                   for t in funnel.get("tenants") or [])
+    heads = "".join(f"<th>{_e(label)} (UTC day)</th>" for _, _, label in STEPS)
+    return f"""<h2>Onboarding funnel</h2>
+<p>Organisations (Entra tenants) that reached each step, from KRUSGRAPH_ONBOARDING_FUNNEL. One day per step and tenant;
+no person, name or data value is kept.</p>
+<table><thead><tr><th>Step</th><th>Tenants</th></tr></thead><tbody>{counts}</tbody></table>
+<table><thead><tr><th>Tenant id</th>{heads}</tr></thead>
+<tbody>{rows or '<tr><td colspan="4">No organisations yet.</td></tr>'}</tbody></table>
+"""
 
 
 def _form(action: str, key: str, tid: str, what: str, label: str, days: int | None = None) -> str:

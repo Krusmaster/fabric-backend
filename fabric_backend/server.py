@@ -51,6 +51,7 @@ from . import domains as _domains
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
+from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
 from . import billing as _billing
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
@@ -577,6 +578,12 @@ def _instrumented(fn, name: str):
                 kind = _activity.tool_kind(name, dry_run, _usage.outcome_of(text))
                 if kind:
                     _activity.note(_activity_tenant(who), kind)
+            except Exception:  # noqa: BLE001 — recording must never break a call
+                pass
+        if _onboarding.enabled():                          # ONB1: the first day of each onboarding step, per tenant
+            try:
+                _onboarding.after_call(_activity_tenant(who), name,
+                                       refusal is None and _usage.outcome_of(text) == "ok")
             except Exception:  # noqa: BLE001 — recording must never break a call
                 pass
         return text
