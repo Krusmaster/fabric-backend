@@ -13,7 +13,7 @@ import { cleanRoles, modelOnGold } from "./roleWords";
 import { SUGGESTED_SET } from "./stepWords";
 import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition, SCHEMA_SEP, schemaParts } from "./ModelItemDefinition";
 import {
-  BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, OutputKind, OutputRequest,
+  BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, NoFact, OutputKind, OutputRequest,
 } from "./engineClient";
 import { appFacts, itemTypeLabel, progressLine, reportFacts, running, visualCount } from "./createWords";
 
@@ -36,10 +36,10 @@ export const KINDS: KindInfo[] = [
   { kind: "silver_notebook", label: "Silver notebook", type: "Notebook", suffix: "silver", updates: true, needs: [NOTEBOOK],
     what: "A notebook that writes a clean copy of each table: one row per key, every link checked, broken rows set aside." },
   { kind: "gold_views", label: "Gold views", type: "Notebook", suffix: "gold", updates: true, needs: [NOTEBOOK],
-    what: "A notebook that creates one wide view per fact table over the silver tables, with the keys and links as rules." },
+    what: "A notebook that creates one wide view per fact table over the silver tables, with the keys and links as rules; with no fact table, one view per table with a key." },
   { kind: "pipeline", label: "Pipeline", type: "DataPipeline", suffix: "pipeline", updates: true,
     needs: [NOTEBOOK, "DataPipeline.ReadWrite.All or Item.ReadWrite.All"],
-    what: "A pipeline that runs the silver notebook, then the gold views, then a check. It is not run or scheduled." },
+    what: "A pipeline that runs the silver notebook, then the gold views, then a check. Create runs it once unless you untick Run once; it is scheduled only if you tick Schedule." },
   { kind: "semantic_model", label: "Semantic model", type: "SemanticModel", suffix: "model", updates: true,
     needs: ["SemanticModel.ReadWrite.All or Item.ReadWrite.All"],
     what: "A Power BI semantic model (Direct Lake) with the keys, links and suggested measures." },
@@ -263,6 +263,12 @@ export function cardProblem(c: BuildCard): { error: string; kind: string; hint?:
   return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps, ...(reference ? { reference } : {}) };
 }
 
+/** GOLD2: why the plan has no fact table (gold.no_fact_reason), from the gold views' answer, else the pipeline's. */
+export function noFactOf(cards: BuildCard[]): NoFact | undefined {
+  const of = (k: OutputKind) => cards.find((c) => c.output === k && !c.answer?.error)?.answer?.no_fact as NoFact | undefined;
+  return of("gold_views") ?? of("pipeline");
+}
+
 /** A few facts from the tool's own dry run, per kind, in plain words (counts only; nothing invented). */
 export function cardFacts(c: BuildCard): string[] {
   if (c.already_built || needsChoice(c)) return existingFacts(c.output, c.existing);   // n180: what the item holds
@@ -272,8 +278,10 @@ export function cardFacts(c: BuildCard): string[] {
   switch (c.output) {
     case "silver_notebook":
       return [`${n(a.steps)} silver table(s)`, ...(n(a.not_checked) ? [`${n(a.not_checked)} column(s) not checked: ambiguous`] : [])];
-    case "gold_views":
-      return [`${n(a.views)} gold view(s)`];
+    case "gold_views": {
+      const entity = n(a.no_fact?.entity_views);
+      return [`${n(a.views)} gold view(s)` + (entity ? `, ${entity} of them entity views (no fact table found)` : "")];
+    }
     case "pipeline":
       return (a.steps as string[]) ?? [];
     case "semantic_model":

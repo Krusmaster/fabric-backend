@@ -1009,10 +1009,29 @@ def suggest_products(p, validation: dict | None = None) -> dict:
         out.append({"id": d["slug"], "name": d["name"], "tables": list(d["tables"]), "rule": SUGGEST_RULE,
                     "name_reason": d.get("name_reason", ""), "why": dict(d.get("reasons", {})), "interface": face,
                     "evidence": evidence})
-    return {"products": out, "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
+    return {"products": out, **({} if out else {"why_none": no_products_reason(p)}),          # GOLD2: why none, said
+            "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
             "checked": validation is not None, "from": "domain_draft's proposal (domains.propose_plan)",   # W1: for the docs; the editor no longer shows it
             "note": ("Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; "
                      "a Fabric domain itself needs a Fabric administrator.")}
+
+
+def no_products_reason(p) -> str:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, no suggestion and nothing said): why the plan
+    gives no data product suggestion, from the plan's own counts. A suggestion is a group of at least domains.MIN_TABLES
+    tables with a key, linked to each other (domains.propose)."""
+    from . import domains as D
+    names = [t.name for t in p.schema]
+    keyed = {t for t in names if p.keys.get(t, ([], ""))[0]}
+    links = [r for r in list(p.relationships) + list(getattr(p, "extended", []))
+             if r.source in keyed and r.target in keyed and r.source != r.target]
+    counts = f"{len(keyed)} of {len(names)} table(s) have a key, with {len(links)} link(s) between them"
+    if not links:
+        return (f"No links between these tables were found, so there is no data product suggestion: {counts}. A suggestion is "
+                f"at least {D.MIN_TABLES} tables with a key that link to each other; accept or add a link on Decide, or check "
+                "against the rows so the rows can propose links.")
+    return (f"No data product suggestion: {counts}, but no group of at least {D.MIN_TABLES} linked tables with a key came out "
+            "of them (the tables not in a suggestion are listed below).")
 
 
 def _chosen_products(req: dict, p, cards: list[dict], dry_run: bool) -> list[dict]:

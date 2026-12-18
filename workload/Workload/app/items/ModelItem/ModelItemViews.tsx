@@ -54,7 +54,7 @@ import {
 import { CheckmarkCircle20Filled, Dismiss24Regular, ErrorCircle20Filled, Open24Regular, Warning20Filled } from "@fluentui/react-icons";
 import { ItemEditorEmptyView } from "../../components/ItemEditor";
 import { SelfCheck, SelfCheckAnswer } from "./SelfCheck";
-import { AppChoices, BuildCard, DataFlow, DataProduct, EngineError, JobsCard, ManyAnswer, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
+import { AppChoices, BuildCard, DataFlow, DataProduct, EngineError, JobsCard, ManyAnswer, NoFact, OutputKind, PipelineRun, SchemasAnswer } from "./engineClient";
 import {
   AppApi, AppDesign, AppPackageRecord, AppPreflight, APP_BEFORE_CREATE, BUILT_APP_NOTE, BUILT_APP_UNKNOWN, CHART_TYPE_WORDS, EDIT_NOTE, EDIT_TITLE, GROUPS, PREVIEW_NOTE, apiLines, builtChoices,
   builtWithoutPackage, chartTypes, choiceLines, designLines, editHref, featureOff, isApp, movePage, optionsOf, packageHref,
@@ -87,6 +87,7 @@ import {
   nameAction,
   nameLabel,
   needsChoice,
+  noFactOf,
   refreshWords,
   openLinks,
   previewLine,
@@ -755,6 +756,30 @@ export function BuildInChoice(props: {
   );
 }
 
+/** GOLD2 (a tester's run of 18 December 2026: an empty gold schema and nothing said): why the plan has no fact table,
+ * what gold holds instead and what would change it (gold.no_fact_reason), as a warning; Create stays possible. */
+export function NoFactNote(props: { noFact?: NoFact; place: string }) {
+  const n = props.noFact;
+  if (!n) return null;
+  return (
+    <MessageBar intent="warning" layout="multiline" aria-label="No fact table" data-gold2={props.place}>
+      <MessageBarBody>
+        {n.words}
+        {n.why.length > 0 && (
+          <ul className="krusgraph-list" aria-label="Why">
+            {n.why.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        )}
+        {n.fix.length > 0 && (
+          <ul className="krusgraph-list" aria-label="What changes it">
+            {n.fix.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        )}
+      </MessageBarBody>
+    </MessageBar>
+  );
+}
+
 export function OutputsView(props: {
   choices: OutputChoice[];
   onChange: (choices: OutputChoice[]) => void;
@@ -773,6 +798,10 @@ export function OutputsView(props: {
   onChooseTarget?: () => void;
   /** n222: the suggested data products panel, shown before Preview */
   extra?: React.ReactNode;
+  /** GOLD2: why there is no data product suggestion, said outside the More outputs fold */
+  noSuggestion?: string;
+  /** GOLD2: the last dry run found no fact table: said above the outputs */
+  noFact?: NoFact;
   /** ED1: Change on the report's "Built on": a picker of the semantic models in the workspace (no free text) */
   onPickModel?: () => void;
   /** ED1: Change open from the start (tests) */
@@ -894,6 +923,12 @@ export function OutputsView(props: {
         </Button>
       </div>
       {props.stored && <ProductView product={props.stored} onOpen={props.onOpen} title="Data product built so far" />}
+      <NoFactNote noFact={props.noFact} place="choose" />
+      {props.noSuggestion && (
+        <MessageBar intent="warning" layout="multiline" aria-label="No data product suggestion" data-gold2="no-suggestion">
+          <MessageBarBody>{props.noSuggestion}</MessageBarBody>
+        </MessageBar>
+      )}
       <div className="krusgraph-outputs">
         {main.map(card)}
       </div>
@@ -908,8 +943,8 @@ export function OutputsView(props: {
         <Checkbox checked={props.product.on} label="Bundle them as one data product"
           onChange={(_, d) => props.onProduct({ ...props.product, on: !!d.checked })} />
         <Caption1>
-          One name over what this build makes, with the data products Krusgraph proposes for these tables. It is kept in
-          this item; Fabric domains themselves need a Fabric administrator. <span data-ed2="owner">{ownerLine(props.owner)}</span>
+          A name over what this build makes, kept as a record in this item: it creates nothing extra in Fabric (no item,
+          view or domain). Fabric domains need a Fabric administrator. <span data-ed2="owner">{ownerLine(props.owner)}</span>
         </Caption1>
         {props.product.on && (
           <Field label="Name of the data product" validationState={productOk ? "none" : "error"}
@@ -1355,6 +1390,7 @@ export function OutputCard(props: { card: BuildCard; onOpen?: (item: OpenLink["i
       {/* SD1: a model's dry run says what it would add, change and remove in the model of that name in Fabric */}
       {c.output === "semantic_model" && c.dry_run && modelDiff && <ModelDiffList diff={modelDiff} name={c.name} />}
       {isApp(c) && <AppPanel card={c} saved={props.appChoices} onAppChoices={props.onAppChoices} record={props.appRecord} />}
+      {c.output === "gold_views" && <NoFactNote noFact={c.answer?.error ? undefined : c.answer?.no_fact} place="gold" />}
       {c.output === "pipeline" && <JobsPanel card={c} />}
       {/* W3: Onto cheers once per Create when the run this Create started succeeded */}
       {c.output === "pipeline" && <CheerLine milestone="pipeline_succeeded" place="pipeline" text={pipelineCheer(c)} />}
@@ -1653,6 +1689,7 @@ export function PreviewView(props: {
         {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
         {a.shared_customer && <SharedCustomerLine shared={a.shared_customer} />}
         {a.cross_links && <CrossLinksLine links={a.cross_links} />}
+        <NoFactNote noFact={noFactOf(a.outputs)} place="summary" />
         {props.onChange && (
           <div>
             <Button ref={changeRef} appearance="secondary" aria-haspopup="dialog" aria-expanded={!!props.changeOpen} disabled={!!props.creating} onClick={props.onChange} data-u1="change">Change</Button>

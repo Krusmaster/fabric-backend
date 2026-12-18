@@ -97,6 +97,8 @@ export interface SuggestedProduct {
 
 export interface SuggestedProducts {
   products: SuggestedProduct[];
+  /** GOLD2: why there is no suggestion (workload_api.no_products_reason), when there is none */
+  why_none?: string;
   unassigned: { table: string; reason: string }[];
   checked: boolean;
   from: string;
@@ -467,6 +469,19 @@ export interface BuildPlace {
   cross: boolean;
   source_workspace_id?: string;
   words: string;
+}
+
+/** GOLD2: why the plan has no fact table and what gold holds instead (gold.no_fact_reason), on the gold views' and the
+ * pipeline's answer. */
+export interface NoFact {
+  kind: "no_fact";
+  words: string;
+  why: string[];
+  fix: string[];
+  tables?: number;
+  keyed?: number;
+  links?: number;
+  entity_views?: string[];
 }
 
 export interface ManyAnswer {

@@ -56,14 +56,14 @@ import {
 } from "./ModelItemDefinition";
 import { LakehousesView } from "./LakehousesView";
 import {
-  OpenLink, afterCreate, choicesFor, createEach, createLabel, failedCard, mergeCreated, pendingCard, requestFor, runUpdate, schemaToUse,
+  OpenLink, afterCreate, choicesFor, createEach, createLabel, failedCard, mergeCreated, noFactOf, pendingCard, requestFor, runUpdate, schemaToUse,
   toRequests,
 } from "./buildWords";
 import {
   CreateRunRecord, Known, heldCard, knownOf, markEarlier, namesWithOneSuffix, newCreateId, readRun, settlePending, startRun, stoppedCard,
   inOrder, waitsForRun, withOperation, withPending, withProgress,
 } from "./createRun";
-import { PREPARING, Ticked, chosenProducts, ticked } from "./productSuggestions";
+import { PREPARING, Ticked, chosenProducts, emptySuggestions, ticked } from "./productSuggestions";
 import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
 import { LandingHint } from "./AfterMirroringViews";
@@ -1548,6 +1548,8 @@ export function ModelItemEditor(props: PageProps) {
       onPickModel={() => void pickReportModel()}
       owner={def.outputs.product?.owner || preview?.product?.owner || dp.status?.you || null}
       inDrawer={inDrawer}
+      noSuggestion={emptySuggestions(suggested)}
+      noFact={preview ? noFactOf(preview.outputs) : undefined}
       extra={<SuggestedProductsPanel suggested={suggested} ticked={ticked(def)} disabled={!!busy || creating}
         onTicked={(list: Ticked[]) => void update((d) => ({ ...d, outputs: { ...d.outputs, products: list } }))} />}
     />
