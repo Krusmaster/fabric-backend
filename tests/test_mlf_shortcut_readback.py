@@ -156,7 +156,7 @@ def test_with_only_shortcuts_built_the_route_verifies_them(monkeypatch):
     assert out["label"].startswith("A check by rules, not a review by AI") and "review_by_ai" not in out
     assert [(x["item"], x["state"]) for x in out["lines"]] == [(A, "verified"), (B, "differs")]
     assert out["counts"] == {"verified": 1, "differs": 1, "not_checked": 0, "items": 2}
-    assert out["summary"].startswith("2 item(s): 1 verified, 1 differs") and out["writes"] == "nothing: every call is a read"
+    assert out["summary"].startswith("2 items: 1 verified, 1 differs") and out["writes"] == "nothing: every call is a read"
     assert out["next_steps"] == [] and out["note"].startswith(W.NOTHING_CHANGED)
     # without shortcuts the answer is as before
     empty = W.run_verify(W.verify_request(_verify_body()))

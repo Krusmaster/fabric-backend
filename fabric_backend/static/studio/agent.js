@@ -7,7 +7,9 @@
    Keyboard order: the chat column's tabs, the chat (or the pane), then the map. New answers are announced by the
    answers' own polite live region. Without this script the chat is as before. With the studio view on, below the split
    width the studio's one view control holds all three choices (Guided path, Ask the data agent, Map) and hides this
-   column's own two tabs; it reads `asking` and hears `onchange` (studio.js). */
+   column's own two tabs; it reads `asking` and hears `onchange` (studio.js).
+   APFEAT1: above the question, up to four suggested questions built by fixed rules from the plan's table and measure
+   names (`suggest` in the answer to `agents`); a tap only fills the box. */
 (function () {
   'use strict';
   var root = document.getElementById('agent-root');
@@ -71,6 +73,9 @@
   form.hidden = true;
   form.noValidate = true;
   var pickWrap = el('div', 'agent-pick');
+  // APFEAT1: questions built by fixed rules from the plan's names (guided_agent.suggestions); a tap puts one in the box
+  var suggest = el('div', 'agent-suggest');
+  suggest.hidden = true;
   var qId = 'agent-q';
   var qLab = el('label', null, 'Your question');
   qLab.htmlFor = qId;
@@ -83,7 +88,7 @@
   hint.id = 'agent-q-hint';
   var send = el('button', 'btn small agent-send', 'Ask');
   send.type = 'submit';
-  add(form, pickWrap, qLab, q, add(el('div', 'agent-row'), hint, send));
+  add(form, pickWrap, suggest, qLab, q, add(el('div', 'agent-row'), hint, send));
   add(pane, top, lede, status, answers, form);
   input.parentNode.insertBefore(pane, input.nextSibling);
   root.remove();
@@ -145,6 +150,7 @@
         return;
       }
       form.hidden = false;
+      suggestions(v.suggest);
       if (agents.length === 1) {
         add(pickWrap, el('p', 'agent-who', 'Asks ' + agents[0].name + ' in ' + workspace + '.'));
       } else {
@@ -156,6 +162,33 @@
         add(pickWrap, lab, select);
       }
     });
+  }
+
+  // APFEAT1: each suggestion fills the question box and moves the focus there; nothing is sent until the person asks
+  function suggestions(list) {
+    suggest.textContent = '';
+    list = (list || []).filter(function (x) { return x && typeof x.question === 'string' && x.question; });
+    suggest.hidden = !list.length;
+    if (!list.length) return;
+    var hId = 'agent-suggest-h';
+    var sh = el('p', 'agent-suggest-h', 'Questions to start with');
+    sh.id = hId;
+    var row = el('div', 'agent-chips');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-labelledby', hId);
+    list.forEach(function (x) {
+      var b = el('button', 'agent-chip', x.question);
+      b.type = 'button';
+      b.setAttribute('data-rule', String(x.rule || ''));
+      b.addEventListener('click', function () {
+        q.value = x.question;
+        q.focus();
+        if (q.setSelectionRange) q.setSelectionRange(q.value.length, q.value.length);
+      });
+      row.appendChild(b);
+    });
+    add(suggest, sh, row, el('p', 'muted tiny', 'Made by fixed rules from the table and measure names in your plan. ' +
+      'A tap puts the question in the box; Ask sends it, and the answer is the data agent\'s own.'));
   }
 
   function problem(v) {

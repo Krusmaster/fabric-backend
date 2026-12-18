@@ -339,8 +339,7 @@ def picture_figure(key: str) -> str:
 
 def picture_html(key: str) -> str:
     _kind, _sym, _what, label = PICTURES[key]
-    return (f'<span class="off-pic mascot-only">{picture_figure(key)}'
-            f'<span class="off-pic-for" aria-hidden="true">{_e(label)}</span></span>')
+    return f'<span class="off-pic mascot-only">{picture_figure(key)}</span>'     # TRIM1: no small caption under the figure
 
 
 def sources() -> list[tuple[str, str]]:
@@ -370,11 +369,11 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
         f'{picture_html(w["key"])}'
         f'<span class="off-way-h"><span class="off-way-n">{_e(w["name"])}</span></span>'
         + (f'<span class="off-way-who">{_e(val(w, "who"))}</span>' if who else "") +
-        f'<span class="off-way-data"><span class="off-k">Data passes:</span> {_e(w["data_short"])}</span></a></li>'
+        f'</a></li>'
         for w in WAYS)
-    built = "".join(f'<li>{_e(b)} <span class="off-src-st">{_e(built_status(b))}</span></li>' for b in BUILT)
+    built = "".join(f'<li>{_e(b)}</li>' for b in BUILT)          # TRIM1: the status words stay in "The diagram in words"
     src = sources()
-    source_items = "".join(f'<li>{_e(n)} <span class="off-src-st">{_e(w)}</span></li>' for n, w in src)
+    source_items = "".join(f'<li>{_e(n)}</li>' for n, w in src)
     source_words = ", ".join(f"{n[0].lower() + n[1:] if n != 'SQL database' else n} ({w})" for n, w in src)
     words = "".join(
         f'<li><a href="{val(w, "docs")}">{_e(w["name"])}</a>: for {_e(val(w, "who")[0].lower() + val(w, "who")[1:])} '
@@ -390,7 +389,7 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
       {_arrow("off-a0", down_only=True)}
       <div class="off-src"><p class="off-col-h">Your tables in Fabric</p><ul>{source_items}</ul></div>
       {_arrow("off-a1")}
-      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p><p class="off-engine-s">{_e(ENGINE_SUB)}</p></div></div>
+      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p></div></div>
       {_arrow("off-a2")}
       <div class="off-built"><p class="off-col-h off-built-h">Built in Fabric</p><ul>{built}</ul></div>
     </div>

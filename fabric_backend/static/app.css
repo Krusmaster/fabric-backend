@@ -15,9 +15,19 @@
 }
 .app-head h1 { font-size: 22px; line-height: 1.2; margin: 0; max-width: none }
 .app-head p { margin: 0 }
+/* APPAR1: the status pill under the title; the words carry the state, the colour only repeats them */
+.app-head .app-phase-row { margin: 2px 0 4px }
+.app-phase {
+  display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; padding: 2px 10px; border-radius: 999px;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line);
+}
+.app-phase[data-phase="dry_run"] { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-phase[data-phase="built"], .app-phase[data-phase="read_back"] { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.app-phase[data-phase="stopped"], .app-phase[data-phase="differs"], .app-phase[data-phase="not_built"] { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
 .app-fig { display: inline-block; width: 48px; height: 48px; flex: none }
 .app-fig svg, .app-msg .app-face svg { width: 100%; height: 100% }
 .app-out { margin: 0 }
+.app-out .btn { min-height: 44px }            /* APPOL1: Sign out is a 44 px target like every other button here */
 
 .app-log { list-style: none; margin: 0; padding: 16px; display: grid; gap: 12px; align-content: start; min-height: 200px }
 .app-log > li { min-width: 0 }
@@ -44,11 +54,12 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-msg.builder .app-bub { border-color: var(--builder) }
 .app-line { font-weight: 800; overflow-wrap: anywhere }
 .app-bub ul { margin: 0; padding-left: 20px }
-.app-bub .check-kpis { margin: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
+.app-bub .check-kpis { margin: 0; padding-left: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
 .app-bub .check-kpi-v { font-family: var(--font-head); font-weight: 600; font-size: 22px; line-height: 1.1 }
 .app-bub .check-kpi-l { font-size: 13px; color: var(--muted) }
-.app-bub details > summary { cursor: pointer; font-weight: 700; min-height: 32px }
+.app-bub details > summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 10px 0; box-sizing: border-box }
 .app-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
+.app-table:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-table .check-list td, .app-table .check-list th { font-size: 13px }
 .app-table .bad { color: var(--coral-ink); font-weight: 700 }
 .app-table .ok { color: var(--sage-ink); font-weight: 700 }
@@ -72,6 +83,12 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chip.suggested { border-color: var(--onto-d) }
 .app-chip[disabled] { cursor: not-allowed; opacity: .55 }
 .app-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 999px }
+/* APFEAT1: a chip with an icon (app.js, by fixed rules on its label): the icon before the label, in the chip's text colour,
+   the hint under the label; the icon is decoration (aria-hidden) and the label stays the button's name */
+.app-chip.has-icon { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; justify-items: start }
+.app-chip.has-icon small { grid-column: 2 }
+.app-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (forced-colors: active) { .app-icon { stroke: ButtonText } }
 .app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 .app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
 .app-type input {
@@ -79,6 +96,19 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
   border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
 }
 .app-type input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+/* APPAR1: the box for a typed choice, under the buttons (app_say.js) */
+.app-say { padding: 0 16px 14px; background: var(--card-2); display: grid; gap: 6px; margin: 0 }
+.app-say[hidden] { display: none }
+.app-say label { font-size: 13px; font-weight: 700; color: var(--muted) }
+.app-say-row { display: flex; gap: 8px; align-items: center; min-width: 0 }
+.app-say input {
+  font: inherit; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.app-say input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+.app-say-note { margin: 0 }
+.app-say-note:empty { display: none }
+.kg-split > .app-chat > .app-say { flex: none }
 /* AP2 */
 .app-badge {
   display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
@@ -105,7 +135,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-item-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
 .app-item-h strong { overflow-wrap: anywhere }
 .app-item .warn { color: var(--coral-ink); font-weight: 700 }
-.app-item a { font-weight: 700; display: inline-block; min-height: 32px; padding: 4px 0; overflow-wrap: anywhere }
+.app-item a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; overflow-wrap: anywhere }
 .app-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
 .app-def {
   max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; font: 12px/1.45 var(--mono, ui-monospace, monospace);
@@ -135,6 +165,20 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
   .app-log { padding: 12px }
   .app-input { padding: 10px 12px 12px }
   .app-bub .check-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+/* APFEAT1: below the split width the chat's head (the title, the status, who is signed in, Sign out) stays in view while
+   a long chat scrolls: sticky at the top, and on a phone under the site's own sticky header (80 px, site.css n148). The
+   chat clips its corners instead of hiding its overflow, so it is no scroll container and the head sticks to the page.
+   The page's scroll padding is the head's height (--app-head-h, measured by app.js), so a bubble or a focused button
+   never lands under it. From 1100 px with the split view (studio.css, .kg-split) the log scrolls in its own column. */
+@media (max-width: 1099px) {
+  .app-chat:not(.app-note) { overflow: clip }
+  .app-chat > .app-head { position: sticky; top: 0; z-index: 3 }
+  html:has(.app-chat > .app-head) { scroll-padding-top: var(--app-head-h, 0px) }
+}
+@media (max-width: 760px) {
+  .app-chat > .app-head { top: 80px }
+  html:has(.app-chat > .app-head) { scroll-padding-top: calc(80px + var(--app-head-h, 0px)) }
 }
 /* AP3: the caretaker's "Since last time" report (guided_care.py) */
 /* AP3b (the founder's live run, 25 November 2026: a long "What was built, read back" ran over the next section): the
@@ -168,7 +212,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .care-sec.s-ok { border-color: var(--sage-d) }
 .care-sec-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
 .care-sec-h h4 { margin: 0; font-size: 15px; font-family: var(--font-head) }
-.care-sec a { font-weight: 700; display: inline-block; min-height: 32px; padding: 4px 0 }
+.care-sec a, .app-bub > a, .app-bub > p > a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0 }
 .app-badge.care-ok { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
 .app-badge.care-warn, .app-badge.care-none, .app-badge.care-unknown { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
 .app-badge.care-bad { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }

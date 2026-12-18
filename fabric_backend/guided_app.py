@@ -254,6 +254,30 @@ def remember(sid: str, out: dict) -> None:
     SEEN.put(sid, st, time.time() + SESSION_TTL)
 
 
+# APPOL1: the place this session last checked, so that the page's first step after a reload offers to continue there
+# instead of starting from nothing. In memory with the session (SESSION_TTL), never in the browser; a new sign-in is a
+# new session and starts from nothing.
+LAST = Store(MAX_SESSIONS)
+
+
+def keep_place(sid: str, v: dict) -> None:
+    """After a Check or Decide answer: its workspace, source and schema, for resume_button."""
+    c = v.get("chosen") or {}
+    place = {k: c.get(k) for k in ("workspace", "source", "schema")}
+    if sid and v.get("stage") in ("check", "decide") and not v.get("error") and all(isinstance(x, str) and x for x in place.values()):
+        LAST.put(sid, place, time.time() + SESSION_TTL)
+
+
+def resume_button(sid: str) -> dict | None:
+    """The button "Continue with ws › source › schema" (its Check again), when this session has checked a place."""
+    place = LAST.get(sid) if sid else None
+    args = _args({**place, "step": "check"}) if place else None
+    if not args or len(args) != 4:
+        return None
+    return {"label": "Continue with " + " › ".join(args[k] for k in ("workspace", "source", "schema")),
+            "hint": "Where you were before the page was opened again; I check it again", "arguments": args, "primary": True}
+
+
 def elsewhere(sid: str, text: str, here: tuple | None) -> list[dict]:
     """A typed name among the names this session saw in other places, by match_choice's rules in order (the first rule
     that finds any wins): at most three, each {kind, name, where, arguments}. [] when none."""
@@ -487,16 +511,21 @@ def page_html(name: str = "") -> str:
     <div class="app-head">
       <span class="app-fig" data-mascot="onto" data-pose="rest" data-label=""></span>
       <div class="app-title"><h1 id="app-h">Your data, step by step</h1>
+        <div class="app-phase-row"><span class="app-phase" id="app-phase" data-phase="draft"><span class="visually-hidden">Status: </span><span class="app-phase-w">Draft</span></span></div>
         <p class="muted tiny">{who}{HEADER}</p></div>
       <form method="post" action="{LOGOUT}" class="app-out"><button type="submit" class="btn ghost small">Sign out</button></form>
     </div>
-    <ol class="app-log" id="app-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></ol>
+    <ol class="app-log" id="app-log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></ol>
     <div class="app-input" id="app-input" aria-label="Your answer" role="group"></div>
+    <form class="app-say" id="app-say" hidden><label for="app-say-t">Or type a choice</label>
+      <div class="app-say-row"><input id="app-say-t" type="text" autocomplete="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="app-chip">Send</button></div>
+      <p class="muted tiny app-say-note" role="status"></p></form>
   </div>
   <noscript><p class="muted">This page needs JavaScript for its buttons.</p></noscript>
 </section>
 <script type="application/json" id="app-lines">{json.dumps(lines, ensure_ascii=False).replace("<", "\\u003c")}</script>
-<script src="/static/app.js?v={asset_version()}" defer></script>"""
+<script src="/static/app.js?v={asset_version()}" defer></script>
+<script src="/static/app_say.js?v={asset_version()}" defer></script>"""
     head = f'<link rel="stylesheet" href="/static/app.css?v={asset_version()}">'
     from .guided_agent import page_parts as agent_parts
     agent = agent_parts()                    # VL6: None while KRUSGRAPH_AGENT_PANE is off, and the page is as before
@@ -793,6 +822,9 @@ class App:
         if v.get("decisions"):
             from .guided_build import remember_rules
             remember_rules(sid, v["decisions"])
+        keep_place(sid, v)
+        if not step and not text and v.get("stage") == "workspace" and (back := resume_button(sid)):
+            v["resume"] = back                                # APPOL1: the page's first step after a reload
         if v.get("stage") == "check":
             v["closing"] = closing_line(sid)
             if build_path.on() and not v.get("error"):      # DBTC1: off by default; off, this answer is unchanged

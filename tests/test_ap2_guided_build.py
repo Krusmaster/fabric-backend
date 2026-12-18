@@ -147,7 +147,7 @@ def test_the_dry_run_is_the_workloads_build_for_the_same_inputs_and_writes_nothi
     assert [x["name"] for x in v["creates"]] == NAMES
     assert all(x["definition"] for x in v["items"])
     assert "definition/model.tmdl" in next(x for x in v["items"] if x["kind"] == "semantic_model")["definition"]
-    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
+    assert v["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected; the next steps leave it out."]
     assert v["left_out"] == ["sap_vbap.MANDT+VBELN → sap_vbak"]                   # the rejection reaches the build
 
     # the same request to the workload's build gives the same cards: the page's dry run is that build, nothing else
@@ -284,6 +284,11 @@ def test_verify_reads_back_what_was_built_by_rules(app):
     assert v["counts"]["items"] >= 5 and v["counts"]["verified"] >= 1
     assert {x["item"] for x in v["lines"]} >= {"demo_lh_model", "demo_lh_pipeline", "demo_lh_report"}
     assert any(x["label"] == "Run the pipeline once" for x in v["next_steps"])
+    # APPOL2: the card says each step in plain words, not as an MCP tool call
+    assert not any("run_once" in (x["why"] or "") or "create_" in (x["why"] or "") or "Honest" in (x["why"] or "")
+                   for x in v["next_steps"]), v["next_steps"]
+    run = next(x for x in v["next_steps"] if x["label"] == "Run the pipeline once")
+    assert run["why"] == "In Fabric, open the pipeline and choose Run."
 
 
 def test_a_create_that_fabric_has_not_finished_says_started(app, monkeypatch):

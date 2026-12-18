@@ -460,8 +460,8 @@ def verify(tokens, sid: str) -> dict:
     lines = verify_lines(out)
     v = {"stage": "verify", "who": "thinker", "title": CHECKED_BY, "label": str(out.get("label") or ""),
          "summary": str(out.get("summary") or ""), "counts": out.get("counts") or {}, "lines": lines,
-         "next_steps": [{"label": s.get("label"), "why": s.get("why")} for s in out.get("next_steps") or []][:8],
-         "note": str(out.get("note") or "")}
+         "next_steps": [{"label": s.get("label"), "why": step_words(s)} for s in out.get("next_steps") or []][:8],
+         "note": read_back_note(out.get("note"))}
     if any(isinstance(f, dict) and f.get("action") == "refresh_model" for f in out.get("fixes") or []):
         # AP3b (the founder, 25 November 2026): the proposed refresh as a button that only refreshes: the caretaker's
         # preview, confirm dialog and single-use token (guided_care.refresh_offer); the definition is not written
@@ -470,6 +470,31 @@ def verify(tokens, sid: str) -> dict:
         if got:
             v["refresh"] = got
     return v
+
+
+READ_BACK = "Reading it back changed nothing in Fabric."
+
+# APPOL2: verify_build's state fixes and the after-create steps are written for the MCP tools and the workload editor
+# ("Run; or create_pipeline with run_once=true", "Honest: I make an empty App item ..."); the tools keep that wording,
+# /app's verify card says the step in plain words. Keyed by the step (a fix's action, or after_create's step).
+STEP_WORDS = {
+    "run_pipeline": "In Fabric, open the pipeline and choose Run.",
+    "app": "An empty App item and a package with one command; the App opens inside Fabric only.",
+}
+
+
+def step_words(step: dict) -> str:
+    """A next step's why as /app's verify card says it (STEP_WORDS), else the tool's own words."""
+    return STEP_WORDS.get(step.get("step")) or str(step.get("why") or "")
+
+
+def read_back_note(note) -> str:
+    """APPOL1: verify_build's note opens with "Nothing was created or changed in Fabric." (workload_api.NOTHING_CHANGED),
+    which is right for the tool but reads as wrong on /app, where the card comes straight after Create: there it says
+    that reading back changed nothing; the rest of the note is the tool's own."""
+    from .workload_api import NOTHING_CHANGED
+    note = str(note or "")
+    return READ_BACK + note[len(NOTHING_CHANGED):] if note.startswith(NOTHING_CHANGED) else note
 
 
 def verify_lines(out: dict) -> list[dict]:

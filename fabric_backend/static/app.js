@@ -9,13 +9,24 @@
    AP3 (guided_care.py, POST /app/api/care): when the person has built data products, Onto greets with a "Since last
    time" report per product, each section naming its source, and at most three fixes as buttons; a fix that writes
    shows a preview, then a confirm dialog naming the item, and sends the preview's token back. "Update the build in
-   place" is AP2's dry run with the product's id. */
+   place" is AP2's dry run with the product's id.
+   APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
+   Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
+   already has and asks the server nothing. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
   var input = document.getElementById('app-input');
   var data = document.getElementById('app-lines');
   if (!log || !input || !data) return;
+  // APFEAT1: the chat's head is sticky below the split width (app.css); its height is the page's scroll padding, so a
+  // new bubble or a focused button is never under it. Only a CSS variable is set; the layout is the stylesheet's.
+  var head = log.parentNode && log.parentNode.querySelector('.app-head');
+  if (head && window.ResizeObserver) {
+    new window.ResizeObserver(function () {
+      document.documentElement.style.setProperty('--app-head-h', head.offsetHeight + 'px');
+    }).observe(head);
+  }
   var LINES = {};
   try { LINES = JSON.parse(data.textContent || '{}'); } catch (e) { LINES = {}; }
   var NAMES = LINES.names || { onto: 'Onto', thinker: 'Thinker', builder: 'Builder' };
@@ -44,19 +55,55 @@
     return f;
   }
 
+  // APPOL1: with prefers-reduced-motion the log jumps to a new bubble instead of gliding to it
+  function still() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function scrollDown(node) {
-    if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   }
 
   // A mascot's bubble: the name, then each part (a string becomes a paragraph).
   function say(who, parts, extra) {
     who = NAMES[who] ? who : 'onto';
+    retireDecisions();
     var bub = el('div', { cls: 'app-bub' }, [el('span', { cls: 'app-who', text: NAMES[who] })]);
     (parts || []).forEach(function (p) { if (p) bub.appendChild(typeof p === 'string' ? el('p', { text: p }) : p); });
     var li = el('li', { cls: 'app-msg ' + who + (extra ? ' ' + extra : '') }, [face(who), bub]);
     log.appendChild(li);
     scrollDown(li);
     return li;
+  }
+
+  // APPOL2: a decision card answers for the plan as it was when it was drawn. Once a newer bubble follows, its buttons
+  // are off (disabled, said in words) so no one decides again from a stale card; the newest Decide has live ones.
+  function retireDecisions() {
+    log.querySelectorAll('.app-dec:not(.superseded)').forEach(function (sec) {
+      sec.classList.add('superseded');
+      sec.querySelectorAll('.app-dec-opts button').forEach(function (b) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+      var note = el('p', { cls: 'muted tiny app-dec-old', text: 'An earlier card: decide in the newest one below.' });
+      var opts = sec.querySelector('.app-dec-opts');
+      sec.insertBefore(note, opts);
+      if (opts) opts.setAttribute('aria-describedby', note.id = 'app-dec-old-' + (++retired));
+    });
+  }
+  var retired = 0;
+
+  // APPOL2: a busy line ("Preparing the dry run of each item…") ends in words once the answer is in, not as a
+  // sentence without an end
+  function settle(li, words) {
+    var p = li && li.querySelector('.app-busy');
+    if (!p) return;
+    p.classList.remove('app-busy');
+    p.textContent = words;
+  }
+
+  // APPOL2: an answer that is not JSON (a proxy's 502 page, say) says what happened and what to do, in plain words
+  function unread(r) {
+    var code = r && r.status ? r.status : 0;
+    if (code >= 500) {
+      return { error: 'Krusgraph had a problem on its side (status ' + code + ') and sent no answer this page can read.',
+        hint: 'Try again in a moment.', kind: 'server' };
+    }
+    return { error: 'The answer could not be read' + (code ? ' (status ' + code + ')' : '') + '.', hint: 'Try again in a moment.' };
   }
 
   function you(text) {
@@ -67,10 +114,57 @@
 
   function clearInput() { input.replaceChildren(); }
 
+  // APFEAT1: a small icon on a chip whose label starts a known kind of step, by fixed rules on the label (first match);
+  // drawn as inline SVG with DOM calls, aria-hidden, in the chip's own text colour; the label stays the button's name.
+  var ICON_RULES = [
+    [/^(start over|start something new|try again|dry run again)\b|\bagain$/i, 'again'],
+    [/^back\b/i, 'back'],
+    [/^(create|yes, create)\b/i, 'create'],
+    [/\bdry run\b|^update\b/i, 'dry_run'],
+    [/^(check|run a check|count)\b/i, 'check']
+  ];
+  var ICON_PATHS = {
+    again: 'M13 4.5A6 6 0 1 0 14 9M13 1.5v3h-3',
+    back: 'M9.5 3.5 5 8l4.5 4.5M5.5 8H14',
+    create: 'M8 2.5v11M2.5 8h11',
+    dry_run: 'M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8ZM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+    check: 'M2.5 8.5 6 12l7.5-8'
+  };
+  function iconFor(label) {
+    for (var i = 0; i < ICON_RULES.length; i++) if (ICON_RULES[i][0].test(String(label || '').trim())) return ICON_RULES[i][1];
+    return null;
+  }
+  function icon(kind) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'app-icon');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('data-icon', kind);
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ICON_PATHS[kind]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // APPAR1: the header's status, one word set per phase; anything else is Draft
+  var PHASES = { draft: 'Draft', stopped: 'Stopped', dry_run: 'Dry run ready', built: 'Created', not_built: 'Not created',
+    read_back: 'Read back as the dry run', differs: 'Differs from the dry run' };
+  var phaseEl = document.getElementById('app-phase');
+  function phase(p) {
+    if (!phaseEl) return;
+    p = PHASES[p] ? p : 'draft';
+    phaseEl.setAttribute('data-phase', p);
+    var w = phaseEl.querySelector('.app-phase-w');
+    if (w) w.textContent = PHASES[p];
+  }
+
   function chip(b, onPick) {
     var label = el('span', { text: b.label });
-    var btn = el('button', { type: 'button', cls: 'app-chip' + (b.primary ? ' primary' : '') + (b.selected ? ' suggested' : '') },
-      [label, b.hint ? el('small', { text: b.hint }) : null]);
+    var kind = iconFor(b.label);
+    var btn = el('button', { type: 'button', cls: 'app-chip' + (b.primary ? ' primary' : '') + (b.selected ? ' suggested' : '') + (kind ? ' has-icon' : '') },
+      [kind ? icon(kind) : null, label, b.hint ? el('small', { text: b.hint }) : null]);
     if (b.disabled) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = b.disabled; }
     btn.addEventListener('click', function () { onPick(b); });
     return btn;
@@ -154,8 +248,9 @@
         el('td', { cls: state[0], text: state[1] })]));
     });
     rel.appendChild(rb);
-    d.appendChild(el('div', { cls: 'app-table' }, [keys]));
-    d.appendChild(el('div', { cls: 'app-table' }, [rel]));
+    // APPOL1: a table that scrolls sideways is a focusable, named region, so a keyboard can scroll it (axe: scrollable-region-focusable)
+    d.appendChild(el('div', { cls: 'app-table', tabindex: '0', role: 'region', 'aria-label': 'Keys' }, [keys]));
+    d.appendChild(el('div', { cls: 'app-table', tabindex: '0', role: 'region', 'aria-label': 'Links, counted against the rows' }, [rel]));
     return d;
   }
 
@@ -165,10 +260,12 @@
       if (!/^Hi\b/.test(v.say || '')) say('onto', [LINES.hello]);
     }
     if (v.error) {
+      phase('stopped');
       say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error');
       offer('What now?', [{ label: 'Try again', arguments: sent }, { label: 'Start over', arguments: {} }]);
       return;
     }
+    phase(v.stopped ? 'stopped' : 'draft');
     state = Object.assign({}, v.chosen || {});
     if (v.match) {
       say('onto', [v.match.say]);
@@ -197,6 +294,7 @@
     }
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);
     if (!buttons.length) buttons = [{ label: 'Start over', arguments: { step: 'workspace' } }];
+    if (v.resume && v.stage === 'workspace') buttons = [v.resume].concat(buttons);   // APPOL1: continue after a reload
     var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? 'Choose a workspace' : v.stage === 'source' ? 'Choose a source' :
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
     var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
@@ -248,11 +346,12 @@
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (r) {
       if (r.status === 401) { window.location.assign('/app/login'); return new Promise(function () {}); }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).catch(function () { return { error: 'Krusgraph could not be reached.' }; });
   }
 
   function failed(v, again) {
+    phase('stopped');
     say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error');
     offer('What now?', [{ label: 'Try again', act: again }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]);
   }
@@ -265,7 +364,7 @@
     if (target) body.target = target;
     if (careProduct) body.product = careProduct;
     api(body).then(function (v) {
-      reading.querySelector('.app-busy').classList.remove('app-busy');
+      settle(reading, v.error ? 'The dry run did not come back.' : 'The dry run of each item is ready.');
       setBusy(false);
       if (v.error) { failed(v, dryRun); return; }
       showDry(v);
@@ -297,6 +396,7 @@
   var lastDry = null;
   function showDry(v) {
     lastDry = v;
+    phase('dry_run');
     var t = v.target || {};
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
@@ -307,6 +407,12 @@
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
     say('builder', parts);
+    offer('What now?', dryButtons(v));
+  }
+
+  // The dry run's buttons; APPOL1: Cancel in the confirm dialog offers exactly these again (it offered a shorter list
+  // without the count, "Change where to build" or "Update ... in place")
+  function dryButtons(v) {
     var buttons = [];
     var n = (v.creates || []).length;
     if (n) buttons.push({ label: 'Create ' + (n === 1 ? 'this item' : 'these ' + n + ' items') + '…', primary: true, act: function () { askConfirm(v); } });
@@ -315,7 +421,7 @@
     });
     buttons.push({ label: 'Change where to build', act: places });
     buttons.push({ label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } });
-    offer('What now?', buttons);
+    return buttons;
   }
 
   // ---------------------------------------------------------------- AP2: where to build ----------------------------
@@ -369,7 +475,7 @@
     ]);
     document.body.appendChild(dialog);
     function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
-    cancel.addEventListener('click', function () { close(); you('Not now'); offer('What now?', [{ label: 'Create these items…', primary: true, act: function () { askConfirm(v); } }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]); });
+    cancel.addEventListener('click', function () { close(); you('Not now'); input.dataset.focus = '1'; offer('What now?', dryButtons(v)); });
     dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
     go.addEventListener('click', function () { dialog.close(); input.dataset.focus = '1'; you('Yes, create ' + items.map(function (x) { return x.name; }).join(', ')); create(v, items); });
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
@@ -423,6 +529,7 @@
   function done(results) {
     var made = results.filter(function (r) { return r.action === 'create' || r.action === 'update' || r.action === 'skip'; }).length;
     say('builder', [made + ' of ' + results.length + ' item' + (results.length === 1 ? '' : 's') + ' in Fabric. ' + (made ? 'Now I check what was built against the dry run.' : '')]);
+    phase(made ? 'built' : 'not_built');
     if (!made) { setBusy(false); offer('What now?', [{ label: 'Dry run again', act: dryRun }, { label: 'Start over', arguments: { step: 'workspace' } }]); return; }
     verify();
   }
@@ -432,10 +539,11 @@
     var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Reading back what was built' })]);
     setBusy(true);
     api({ action: 'verify' }).then(function (v) {
-      reading.querySelector('.app-busy').classList.remove('app-busy');
+      settle(reading, v.error ? 'Reading back did not finish.' : 'Read back what was built.');
       setBusy(false);
       if (v.error) { failed(v, verify); return; }
       var c = v.counts || {};
+      phase(c.differs ? 'differs' : 'read_back');
       var tiles = el('ul', { cls: 'check-kpis', 'aria-label': 'What was built, checked' }, [
         [c.items, 'items read back', ''], [c.verified, 'match the dry run', 'ok'], [c.differs, 'differ', c.differs ? 'bad' : 'ok'], [c.not_checked, 'not checked', '']
       ].filter(function (x) { return x[0] !== undefined && x[0] !== null; }).map(function (x) {
@@ -444,7 +552,11 @@
       var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
       if (v.lines && v.lines.length) {
         parts.push(el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
-          return el('li', null, [el('strong', { text: x.item || '' }), ' ', el('span', { text: [x.state, x.said].filter(Boolean).join(': ') })].concat(
+          // APPOL1: verify_build's line already starts with the item and says its state ("demo_lh_model (semantic
+          // model): verified. ..."): the name is drawn once, in bold, not as "demo_lh_model verified: demo_lh_model ..."
+          var item = x.item || '', said = x.said || '';
+          var words = item && said.indexOf(item) === 0 ? said.slice(item.length) : ' ' + [x.state, said].filter(Boolean).join(': ');
+          return el('li', null, [el('strong', { text: item }), el('span', { text: words })].concat(
             (x.figures || []).length ? [el('ul', null, x.figures.map(function (f) { return el('li', { text: f }); }))] : []));
         }))]));
       }
@@ -477,7 +589,7 @@
     }).then(function (r) {
       if (timer) clearTimeout(timer);
       if (r.status === 401) { window.location.assign('/app/login'); return new Promise(function () {}); }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).catch(function (e) {
       if (timer) clearTimeout(timer);
       if (e && e.name === 'AbortError') {
@@ -489,7 +601,7 @@
   }
 
   var STATE_WORD = { ok: 'Fine', warn: 'Worth a look', bad: 'Needs a look', none: 'Nothing yet', unknown: 'Not read' };
-  var care = { reports: [] };
+  var care = { reports: [], done: {} };   // APPOL1: done: product|act of each write sent since the last report
 
   function careSection(x, again) {
     var sec = el('section', { cls: 'care-sec s-' + x.state, 'aria-label': x.title });
@@ -527,7 +639,9 @@
     careApi({ action: 'products' }).then(function (v) {
       var list = (v && v.products) || [];
       if (v.error || !list.length) { run({}); return; }   // AP2b: show() greets once, unless the start tool already does
+      greeted = true;                                     // APPOL1: "Since last time" is the greeting; no "Hi!" later
       say('onto', [LINES.since || 'Since last time.']);
+      care.done = {};                                     // a new report proposes afresh
       care.reports = list.map(function () { return null; });
       careAll(list);
     });
@@ -614,6 +728,7 @@
     var buttons = [];
     care.reports.forEach(function (v) {
       (v.actions || []).forEach(function (a) {
+        if (care.done[v.product.id + '|' + a.act]) return;   // APPOL1: a run just started is not proposed again
         buttons.push({ label: a.label + (many ? ' (' + v.product.name + ')' : ''), hint: a.writes ? 'A preview first' : 'Reads only',
           primary: !buttons.length, act: function () { careDo(v, a); } });
       });
@@ -646,7 +761,7 @@
       var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Counting the keys and links against the rows again' })]);
       setBusy(true);
       careApi({ action: 'recheck', product: pid }).then(function (r) {
-        reading.querySelector('.app-busy').classList.remove('app-busy');
+        settle(reading, r.error ? 'The count did not finish.' : 'Counted the keys and links against the rows again.');
         setBusy(false);
         if (r.error) { say('thinker', [LINES.error || 'That did not work.', r.error, r.hint || ''], 'error'); careOffer(); return; }
         say('thinker', [el('h3', { cls: 'app-verify-h', text: r.title }),
@@ -660,12 +775,12 @@
       setBusy(false);
       if (pv.error) { say('thinker', [LINES.error || 'That did not work.', pv.error, pv.hint || ''], 'error'); careOffer(); return; }
       say('builder', [el('p', { cls: 'app-line', text: pv.label + ': ' + pv.item }), pv.say, el('p', { cls: 'muted', text: pv.note })]);
-      offer('What now?', [{ label: pv.label + '…', primary: true, act: function () { careConfirm(pv); } },
+      offer('What now?', [{ label: pv.label + '…', primary: true, act: function () { careConfirm(pv, pid + '|' + a.act); } },
         { label: 'Not now', act: careOffer }]);
     });
   }
 
-  function careConfirm(pv) {
+  function careConfirm(pv, key) {
     var opener = document.activeElement;
     if (dialog) dialog.remove();
     var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: pv.label + '?' });
@@ -687,6 +802,7 @@
       setBusy(true);
       careApi({ action: 'confirm', token: pv.token, names: [pv.item] }).then(function (got) {
         if (got.error) { setBusy(false); say('thinker', [LINES.error || 'That did not work.', got.error, got.hint || ''], 'error'); careOffer(); return; }
+        if (key) care.done[key] = true;
         if (got.operation_id) { carePoll(got, status); return; }
         setBusy(false);
         status.textContent = got.words || 'Sent.';
@@ -710,6 +826,9 @@
   }
 
   function run(args) {
+    // APPOL2: the caretaker's update in place sets where to build, what to update and the product together; leaving it
+    // (Back to Decide, Start over) clears all three, so a later dry run is a fresh one and says what it would do
+    if (careProduct) { target = null; update = []; }
     careProduct = null;
     var reading = null;
     if (args.step === 'check' || args.decide) reading = say('thinker', [el('p', { cls: 'app-busy', text: args.decide ? 'Recording your decision and counting again' : LINES.read })]);
@@ -719,10 +838,10 @@
       body: JSON.stringify(args)
     }).then(function (r) {
       if (r.status === 401) { window.location.assign('/app/login'); return null; }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).then(function (v) {
       if (!v) return;
-      if (reading) reading.querySelector('.app-busy').classList.remove('app-busy');
+      if (reading) settle(reading, args.decide ? (v.error ? 'That did not finish.' : 'Recorded your decision and counted again.') : LINES.read);
       setBusy(false);
       show(v, args);
     }).catch(function () {
