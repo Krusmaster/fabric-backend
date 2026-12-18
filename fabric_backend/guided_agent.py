@@ -2,6 +2,9 @@
 
     POST /app/api/agent {action: "agents"}                     the Fabric data agents in the workspace this session
                                                                chose in the guided path: [{id, name}], or none
+                                                               APFEAT1: with `suggest`, questions built by fixed
+                                                               rules from the plan's names (suggestions); the pane
+                                                               only puts one in the box, the person sends it
     POST /app/api/agent {action: "ask", agent, question}       one question to one of those data agents, answered by
                                                                the data agent itself, with the person's own sign-in
 
@@ -258,7 +261,63 @@ def agents(client: AgentClient, sid: str, who: str) -> dict:
         return {"agents": [], "workspace": ws, "kind": "no_agent",
                 "say": f"There is no data agent in {ws} yet. The guided path's dry run shows the data agent Krusgraph "
                        "would create (create_data_agent) and writes nothing; Create writes it after your confirm."}
-    return {"agents": found, "workspace": ws}
+    out = {"agents": found, "workspace": ws}
+    try:
+        got = suggestions(sid, who)
+    except Exception:                    # a suggestion is a convenience: the list of data agents stands without it
+        got = []
+    if got:
+        out["suggest"] = got
+    return out
+
+
+MAX_SUGGEST = 4                          # APFEAT1: at most four suggested questions
+
+
+def suggestions(sid: str, who: str) -> list[dict]:
+    """APFEAT1: questions the person could ask the data agent, built by fixed rules from the names in the plan this
+    session holds (a Check or a dry run, guided_studio.held): the measures the semantic model draft suggests
+    (studio_state.measures) and the links the rows hold (studio_state.graph). A suggestion is a question only: the pane
+    puts it in the box and the person sends it; the answer is the data agent's own. No model, no row is read, nothing
+    is invented: every name comes from the plan. Empty when the session holds no plan.
+
+    The rules, in order, at most MAX_SUGGEST:
+      count  "How many rows are in T?"        T: the table of the first row-count measure (a fact table in the plan)
+      total  "What is M in T?"                M: each of the first two sum measures, T its table
+      by     "What is M in T by D?"           M, T: the first sum measure whose table has a link to a dimension table D
+                                              that the rows hold (check passed, no decision open), D the first by name"""
+    from .guided_studio import held
+    h = held(sid, who)
+    if h.get("error") or h.get("review") is None:
+        return []
+    from . import studio_state as ss
+    from .review import read as read_review
+    rv = read_review(h["review"])
+    plan = ss.plan_of_review(rv)
+    ms = [m for m in ss.measures(plan, rv)["suggested"] if m.get("table") and m.get("name")]
+    g = ss.graph(plan, rv)
+    dims = {n["name"] for n in g["nodes"] if n.get("type") == "table" and n.get("role") == "dimension"}
+    held_links: dict[str, set] = {}
+    for e in g["edges"]:
+        if e.get("type") == "relationship" and e.get("check") == "passed" and not e.get("open"):
+            src, dst = str(e["from"]).removeprefix("table:"), str(e["to"]).removeprefix("table:")
+            if dst in dims:
+                held_links.setdefault(src, set()).add(dst)
+    counts = [m for m in ms if str(m.get("expression", "")).startswith("COUNTROWS(")]
+    sums = [m for m in ms if m not in counts]
+    out: list[dict] = []
+    if counts:
+        m = counts[0]
+        out.append({"question": f"How many rows are in {m['table']}?", "rule": "count", "measure": m["name"], "table": m["table"]})
+    for m in sums[:2]:
+        out.append({"question": f"What is {m['name']} in {m['table']}?", "rule": "total", "measure": m["name"], "table": m["table"]})
+    for m in sums:
+        if held_links.get(m["table"]):
+            d = sorted(held_links[m["table"]], key=str.lower)[0]
+            out.append({"question": f"What is {m['name']} in {m['table']} by {d}?", "rule": "by", "measure": m["name"],
+                        "table": m["table"], "by": d})
+            break
+    return out[:MAX_SUGGEST]
 
 
 def ask(client: AgentClient, sid: str, who: str, agent: str, question) -> dict:

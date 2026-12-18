@@ -44,7 +44,18 @@
 .agent-row p { margin: 0 }
 .agent-pane .btn { min-height: 44px }
 .agent-pane .btn.agent-send, .agent-pane .btn.agent-go { background: var(--studio-primary); color: var(--studio-on-primary); border-color: var(--studio-primary) }
-.agent-pane[hidden], .agent-form[hidden], .app-log[hidden], .app-input[hidden], .agent-root[hidden], .agent-tabs[hidden] { display: none }
+/* APFEAT1: the suggested questions, as the chat's chips: a 44 px target each, the label wraps, nothing scrolls sideways */
+.agent-suggest { display: grid; gap: 6px; min-width: 0 }
+.agent-suggest p { margin: 0 }
+.agent-suggest-h { font-weight: 700 }
+.agent-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
+.agent-chip {
+  min-height: 44px; max-width: 100%; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
+  background: var(--studio-card); color: inherit; font: 600 15px var(--font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.agent-chip:hover { border-color: var(--studio-primary) }
+.agent-chip:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.agent-pane[hidden], .agent-form[hidden], .agent-suggest[hidden], .app-log[hidden], .app-input[hidden], .agent-root[hidden], .agent-tabs[hidden] { display: none }
 
 /* in the split view (studio.css) the pane fills the chat column, scrolls on its own and keeps the question at the bottom */
 .kg-split > .app-chat > .agent-tabs { flex: none }
@@ -56,4 +67,6 @@
   .agent-tab[aria-pressed="true"] { border: 2px solid Highlight }
   .agent-answer, .agent-problem, .agent-badge { border: 1px solid CanvasText }
   .agent-tab:focus-visible, .agent-q:focus-visible, .agent-select:focus-visible, .agent-pane .btn:focus-visible { outline: 3px solid Highlight }
+  .agent-chip { border: 1px solid ButtonText }
+  .agent-chip:focus-visible { outline: 3px solid Highlight }
 }
