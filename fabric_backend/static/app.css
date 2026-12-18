@@ -18,6 +18,7 @@
 .app-fig { display: inline-block; width: 48px; height: 48px; flex: none }
 .app-fig svg, .app-msg .app-face svg { width: 100%; height: 100% }
 .app-out { margin: 0 }
+.app-out .btn { min-height: 44px }            /* APPOL1: Sign out is a 44 px target like every other button here */
 
 .app-log { list-style: none; margin: 0; padding: 16px; display: grid; gap: 12px; align-content: start; min-height: 200px }
 .app-log > li { min-width: 0 }
@@ -44,11 +45,12 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-msg.builder .app-bub { border-color: var(--builder) }
 .app-line { font-weight: 800; overflow-wrap: anywhere }
 .app-bub ul { margin: 0; padding-left: 20px }
-.app-bub .check-kpis { margin: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
+.app-bub .check-kpis { margin: 0; padding-left: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
 .app-bub .check-kpi-v { font-family: var(--font-head); font-weight: 600; font-size: 22px; line-height: 1.1 }
 .app-bub .check-kpi-l { font-size: 13px; color: var(--muted) }
-.app-bub details > summary { cursor: pointer; font-weight: 700; min-height: 32px }
+.app-bub details > summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 10px 0; box-sizing: border-box }
 .app-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
+.app-table:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-table .check-list td, .app-table .check-list th { font-size: 13px }
 .app-table .bad { color: var(--coral-ink); font-weight: 700 }
 .app-table .ok { color: var(--sage-ink); font-weight: 700 }
@@ -124,7 +126,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-item-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
 .app-item-h strong { overflow-wrap: anywhere }
 .app-item .warn { color: var(--coral-ink); font-weight: 700 }
-.app-item a { font-weight: 700; display: inline-block; min-height: 32px; padding: 4px 0; overflow-wrap: anywhere }
+.app-item a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; overflow-wrap: anywhere }
 .app-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
 .app-def {
   max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; font: 12px/1.45 var(--mono, ui-monospace, monospace);
@@ -187,7 +189,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .care-sec.s-ok { border-color: var(--sage-d) }
 .care-sec-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
 .care-sec-h h4 { margin: 0; font-size: 15px; font-family: var(--font-head) }
-.care-sec a { font-weight: 700; display: inline-block; min-height: 32px; padding: 4px 0 }
+.care-sec a, .app-bub > a, .app-bub > p > a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0 }
 .app-badge.care-ok { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
 .app-badge.care-warn, .app-badge.care-none, .app-badge.care-unknown { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
 .app-badge.care-bad { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
