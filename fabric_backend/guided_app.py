@@ -514,7 +514,7 @@ def page_html(name: str = "") -> str:
         <p class="muted tiny">{who}{HEADER}</p></div>
       <form method="post" action="{LOGOUT}" class="app-out"><button type="submit" class="btn ghost small">Sign out</button></form>
     </div>
-    <ol class="app-log" id="app-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></ol>
+    <ol class="app-log" id="app-log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></ol>
     <div class="app-input" id="app-input" aria-label="Your answer" role="group"></div>
     <form class="app-say" id="app-say" hidden><label for="app-say-t">Or type a choice</label>
       <div class="app-say-row"><input id="app-say-t" type="text" autocomplete="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="app-chip">Send</button></div>
