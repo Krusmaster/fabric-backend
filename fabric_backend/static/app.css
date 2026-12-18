@@ -72,6 +72,12 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chip.suggested { border-color: var(--onto-d) }
 .app-chip[disabled] { cursor: not-allowed; opacity: .55 }
 .app-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 999px }
+/* APFEAT1: a chip with an icon (app.js, by fixed rules on its label): the icon before the label, in the chip's text colour,
+   the hint under the label; the icon is decoration (aria-hidden) and the label stays the button's name */
+.app-chip.has-icon { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; justify-items: start }
+.app-chip.has-icon small { grid-column: 2 }
+.app-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (forced-colors: active) { .app-icon { stroke: ButtonText } }
 .app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 .app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
 .app-type input {

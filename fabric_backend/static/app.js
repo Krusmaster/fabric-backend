@@ -69,10 +69,45 @@
 
   function clearInput() { input.replaceChildren(); }
 
+  // APFEAT1: a small icon on a chip whose label starts a known kind of step, by fixed rules on the label (first match);
+  // drawn as inline SVG with DOM calls, aria-hidden, in the chip's own text colour; the label stays the button's name.
+  var ICON_RULES = [
+    [/^(start over|start something new|try again|dry run again)\b|\bagain$/i, 'again'],
+    [/^back\b/i, 'back'],
+    [/^(create|yes, create)\b/i, 'create'],
+    [/\bdry run\b|^update\b/i, 'dry_run'],
+    [/^(check|run a check|count)\b/i, 'check']
+  ];
+  var ICON_PATHS = {
+    again: 'M13 4.5A6 6 0 1 0 14 9M13 1.5v3h-3',
+    back: 'M9.5 3.5 5 8l4.5 4.5M5.5 8H14',
+    create: 'M8 2.5v11M2.5 8h11',
+    dry_run: 'M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8ZM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+    check: 'M2.5 8.5 6 12l7.5-8'
+  };
+  function iconFor(label) {
+    for (var i = 0; i < ICON_RULES.length; i++) if (ICON_RULES[i][0].test(String(label || '').trim())) return ICON_RULES[i][1];
+    return null;
+  }
+  function icon(kind) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'app-icon');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('data-icon', kind);
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ICON_PATHS[kind]);
+    svg.appendChild(path);
+    return svg;
+  }
+
   function chip(b, onPick) {
     var label = el('span', { text: b.label });
-    var btn = el('button', { type: 'button', cls: 'app-chip' + (b.primary ? ' primary' : '') + (b.selected ? ' suggested' : '') },
-      [label, b.hint ? el('small', { text: b.hint }) : null]);
+    var kind = iconFor(b.label);
+    var btn = el('button', { type: 'button', cls: 'app-chip' + (b.primary ? ' primary' : '') + (b.selected ? ' suggested' : '') + (kind ? ' has-icon' : '') },
+      [kind ? icon(kind) : null, label, b.hint ? el('small', { text: b.hint }) : null]);
     if (b.disabled) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = b.disabled; }
     btn.addEventListener('click', function () { onPick(b); });
     return btn;
