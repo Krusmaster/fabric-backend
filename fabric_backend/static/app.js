@@ -64,12 +64,46 @@
   // A mascot's bubble: the name, then each part (a string becomes a paragraph).
   function say(who, parts, extra) {
     who = NAMES[who] ? who : 'onto';
+    retireDecisions();
     var bub = el('div', { cls: 'app-bub' }, [el('span', { cls: 'app-who', text: NAMES[who] })]);
     (parts || []).forEach(function (p) { if (p) bub.appendChild(typeof p === 'string' ? el('p', { text: p }) : p); });
     var li = el('li', { cls: 'app-msg ' + who + (extra ? ' ' + extra : '') }, [face(who), bub]);
     log.appendChild(li);
     scrollDown(li);
     return li;
+  }
+
+  // APPOL2: a decision card answers for the plan as it was when it was drawn. Once a newer bubble follows, its buttons
+  // are off (disabled, said in words) so no one decides again from a stale card; the newest Decide has live ones.
+  function retireDecisions() {
+    log.querySelectorAll('.app-dec:not(.superseded)').forEach(function (sec) {
+      sec.classList.add('superseded');
+      sec.querySelectorAll('.app-dec-opts button').forEach(function (b) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+      var note = el('p', { cls: 'muted tiny app-dec-old', text: 'An earlier card: decide in the newest one below.' });
+      var opts = sec.querySelector('.app-dec-opts');
+      sec.insertBefore(note, opts);
+      if (opts) opts.setAttribute('aria-describedby', note.id = 'app-dec-old-' + (++retired));
+    });
+  }
+  var retired = 0;
+
+  // APPOL2: a busy line ("Preparing the dry run of each item…") ends in words once the answer is in, not as a
+  // sentence without an end
+  function settle(li, words) {
+    var p = li && li.querySelector('.app-busy');
+    if (!p) return;
+    p.classList.remove('app-busy');
+    p.textContent = words;
+  }
+
+  // APPOL2: an answer that is not JSON (a proxy's 502 page, say) says what happened and what to do, in plain words
+  function unread(r) {
+    var code = r && r.status ? r.status : 0;
+    if (code >= 500) {
+      return { error: 'Krusgraph had a problem on its side (status ' + code + ') and sent no answer this page can read.',
+        hint: 'Try again in a moment.', kind: 'server' };
+    }
+    return { error: 'The answer could not be read' + (code ? ' (status ' + code + ')' : '') + '.', hint: 'Try again in a moment.' };
   }
 
   function you(text) {
@@ -277,7 +311,7 @@
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (r) {
       if (r.status === 401) { window.location.assign('/app/login'); return new Promise(function () {}); }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).catch(function () { return { error: 'Krusgraph could not be reached.' }; });
   }
 
@@ -295,7 +329,7 @@
     if (target) body.target = target;
     if (careProduct) body.product = careProduct;
     api(body).then(function (v) {
-      reading.querySelector('.app-busy').classList.remove('app-busy');
+      settle(reading, v.error ? 'The dry run did not come back.' : 'The dry run of each item is ready.');
       setBusy(false);
       if (v.error) { failed(v, dryRun); return; }
       showDry(v);
@@ -470,7 +504,7 @@
     var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Reading back what was built' })]);
     setBusy(true);
     api({ action: 'verify' }).then(function (v) {
-      reading.querySelector('.app-busy').classList.remove('app-busy');
+      settle(reading, v.error ? 'Reading back did not finish.' : 'Read back what was built.');
       setBusy(false);
       if (v.error) { failed(v, verify); return; }
       var c = v.counts || {};
@@ -520,7 +554,7 @@
     }).then(function (r) {
       if (timer) clearTimeout(timer);
       if (r.status === 401) { window.location.assign('/app/login'); return new Promise(function () {}); }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).catch(function (e) {
       if (timer) clearTimeout(timer);
       if (e && e.name === 'AbortError') {
@@ -692,7 +726,7 @@
       var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Counting the keys and links against the rows again' })]);
       setBusy(true);
       careApi({ action: 'recheck', product: pid }).then(function (r) {
-        reading.querySelector('.app-busy').classList.remove('app-busy');
+        settle(reading, r.error ? 'The count did not finish.' : 'Counted the keys and links against the rows again.');
         setBusy(false);
         if (r.error) { say('thinker', [LINES.error || 'That did not work.', r.error, r.hint || ''], 'error'); careOffer(); return; }
         say('thinker', [el('h3', { cls: 'app-verify-h', text: r.title }),
@@ -757,6 +791,9 @@
   }
 
   function run(args) {
+    // APPOL2: the caretaker's update in place sets where to build, what to update and the product together; leaving it
+    // (Back to Decide, Start over) clears all three, so a later dry run is a fresh one and says what it would do
+    if (careProduct) { target = null; update = []; }
     careProduct = null;
     var reading = null;
     if (args.step === 'check' || args.decide) reading = say('thinker', [el('p', { cls: 'app-busy', text: args.decide ? 'Recording your decision and counting again' : LINES.read })]);
@@ -766,10 +803,10 @@
       body: JSON.stringify(args)
     }).then(function (r) {
       if (r.status === 401) { window.location.assign('/app/login'); return null; }
-      return r.json().catch(function () { return { error: 'The answer could not be read.' }; });
+      return r.json().catch(function () { return unread(r); });
     }).then(function (v) {
       if (!v) return;
-      if (reading) reading.querySelector('.app-busy').classList.remove('app-busy');
+      if (reading) settle(reading, args.decide ? (v.error ? 'That did not finish.' : 'Recorded your decision and counted again.') : LINES.read);
       setBusy(false);
       show(v, args);
     }).catch(function () {
