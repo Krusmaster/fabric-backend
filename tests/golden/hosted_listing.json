@@ -4100,9 +4100,15 @@
     "read_only_hint": true,
     "title": "Generate Rayfin connector entities"
    },
-   "description": "Generates Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many\nrelationships. Requires workspace and source. Returns JSON {path: file content}. Changes nothing in Fabric.\nErrors: {error, kind, hint}.",
+   "description": "Rayfin (Fabric Apps) connector entity files and schema.ts from the plan, with keys and @one/@many links.\nReturns JSON {path: file content}. Changes nothing in Fabric. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "auth": {
+      "default": "",
+      "description": "\"delegated\", or \"application\": every viewer reads as the owner.",
+      "title": "Auth",
+      "type": "string"
+     },
      "confirmed": {
       "anyOf": [
        {
@@ -4122,7 +4128,7 @@
      },
      "connector": {
       "default": "data",
-      "description": "Connector name; files go under rayfin/connectors/<connector>/. Default \"data\". Example: \"shop\".",
+      "description": "Connector name. Default \"data\".",
       "title": "Connector",
       "type": "string"
      },
@@ -4147,7 +4153,7 @@
      },
      "relationships": {
       "default": true,
-      "description": "false leaves the @one/@many relationship fields out. Default true. Example: false.",
+      "description": "false leaves out the @one/@many fields. Default true.",
       "title": "Relationships",
       "type": "boolean"
      },

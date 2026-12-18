@@ -106,10 +106,10 @@ AllowRemovals = Annotated[bool, _d(
 CreateBackendTables = Annotated[list[str] | None, _d(
     'Exact table names the API exposes; the plan is still made from the whole schema. Default: all tables. Example: '
     '["orders", "customers"].')]
-Connector = Annotated[str, _d('Connector name; files go under rayfin/connectors/<connector>/. Default "data". '
-                              'Example: "shop".')]
-RayfinRelationships = Annotated[bool, _d('false leaves the @one/@many relationship fields out. Default true. '
-                                         'Example: false.')]
+Connector = Annotated[str, _d('Connector name. Default "data".')]
+# WS2: short on purpose, paid for by the two texts above and below (the read-only listing's cap)
+RayfinAuth = Annotated[str, _d('"delegated", or "application": every viewer reads as the owner.')]
+RayfinRelationships = Annotated[bool, _d('false leaves out the @one/@many fields. Default true.')]
 CheckRows = Annotated[bool, _d(
     'true: with row counts. Default false.')]
 OntologyDraftName = Annotated[str, _d('Name of the ontology in the draft. Default "ontology". Example: "shop_ontology".')]

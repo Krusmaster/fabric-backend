@@ -871,9 +871,21 @@
    "open_world_hint": true,
    "read_only_hint": true
   },
-  "description": "Generate Rayfin (Fabric Apps) connector entity classes + schema.ts for the source's tables, with\ninferred keys and @one/@many relationships. Returns {path: content}; write them under your app.",
+  "description": "Generate Rayfin (Fabric Apps) connector entity classes + schema.ts for the source's tables, with\ninferred keys and @one/@many relationships. Returns {path: content}; write them under your app. auth: \"delegated\"\n(each viewer reads with own permissions) or \"application\" (every viewer reads as the app owner).",
   "input_schema": {
    "properties": {
+    "auth": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Auth"
+    },
     "confirmed": {
      "anyOf": [
       {

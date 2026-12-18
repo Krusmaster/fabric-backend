@@ -116,6 +116,11 @@ has no filters, types, order or accent; the defaults fill them in. An id the pla
   1. `npm create @microsoft/rayfin@latest -- <app> --template dataapp --workspace "<workspace>"`
   2. `npx rayfin login` (a person signs in; the editor cannot)
   3. `npx rayfin connector add --type fabric-sqlanalytics --workspace-id <ws> --item-id <SQL endpoint id> --name <schema> --operations read`
+     (round WS2: with `KRUSGRAPH_RAYFIN_AUTH_EXPLICIT=1`, or `auth` on the `rayfin_connector` tool, the command ends
+     in `--auth delegated` or `--auth application`. Learn's "Connect Fabric Apps to Fabric data", updated 16 December
+     2026: SQL connector types "default to application authentication. They access the source as the app identity,
+     currently the app item owner." With `delegated` each user needs read permission on the source; with
+     `application` every viewer reads as the owner, and the README says so.)
   4. Unzip the package at the project's root, then `npx rayfin up --workspace "<workspace>"`
 - **Not verified.** Whether `rayfin up` deploys into the App item Krusgraph created (it looks items up by name; name
   the project as the item) has not been tried. Nothing generated here has been deployed or opened in a browser.

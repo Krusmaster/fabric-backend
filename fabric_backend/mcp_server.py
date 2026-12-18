@@ -381,15 +381,16 @@ def _backend_dry_run(out: dict, workspace: str, writable: bool, tables, confirme
 @safe
 def rayfin_connector(connector: str = "data", source_type: str = "SqlAnalyticsEndpoint", schema: str = "dbo",
                      keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
-                     tables: list[str] | None = None, relationships: bool = True) -> str:
+                     tables: list[str] | None = None, relationships: bool = True, auth: str | None = None) -> str:
     """Generate Rayfin (Fabric Apps) connector entity classes + schema.ts for the source's tables, with
-    inferred keys and @one/@many relationships. Returns {path: content}; write them under your app."""
+    inferred keys and @one/@many relationships. Returns {path: content}; write them under your app. auth: "delegated"
+    (each viewer reads with own permissions) or "application" (every viewer reads as the app owner)."""
     refused = _fabric_only("rayfin_connector", schema)
     if refused:
         return refused
     p = _plan(schema, keys=keys, confirmed=confirmed)
     check_tables(p.schema, tables)
-    return json.dumps(rayfin_files(p, connector, source_type, tables=tables, relationships=relationships), indent=2)
+    return json.dumps(rayfin_files(p, connector, source_type, tables=tables, relationships=relationships, auth=auth), indent=2)
 
 
 @_tool("Draft a Fabric IQ ontology (nothing created)", RO)
