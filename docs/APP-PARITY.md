@@ -1,0 +1,84 @@
+# /app and the reference app: what each screen does
+
+Round APPAR1, 18 December 2026. The founder built a clickable prototype of the guided studio in an app builder (here
+"the reference app"). This page lists what the reference app does, screen by screen, and whether `/app` has it, has it
+in part, or not, with the plan. `/app`'s principles stay: no AI model, guided choices, rules decide, rows prove, the
+person approves; and `/app` stays closed to everyone but signed-in, allow-listed tenants.
+
+The reference app is a front end only: it plays a fixed script over invented data and fakes the sign-in, Create and the
+data agent's answers. `/app` does each of these for real, with the person's own Microsoft sign-in, so a row below that
+says "has" means `/app` does the same job with real answers, not that it looks the same.
+
+Words: **has**, **partly** (some of it, said what is missing), **missing**, and **out of scope** (with why).
+
+## The frame
+
+| Reference app | /app | Plan |
+| --- | --- | --- |
+| Top bar: brand, data product name, theme switch, sign in or account menu | has: the site's header and theme switch; "Signed in as" and Sign out on the chat's head | — |
+| Status pill that follows the path (Draft, Dry run ready, Built, Stopped) | has (APPAR1; before: missing): Draft, Stopped, Dry run ready, Created, Not created, Read back as the dry run, Differs from the dry run | done |
+| Mode pill "Demo, sample data" or "Your Fabric, signed in" | partly: `/app` is always the signed-in person's own Fabric and says "Signed in as"; there is no demo mode | none: `/app` stays sign-in only (its access locks); the sample path is the start tool's `sample=true` in an MCP client and the site's `/check` |
+| Desktop: chat on the left, live view on the right | has: the split view (VL6, `KRUSGRAPH_STUDIO_SPLIT` with `KRUSGRAPH_STUDIO_VIEW`) | — |
+| Phone: one control of three, Guided path, Data agent, Map | has: Guided path, Ask the data agent, Map (VL6, with the switches) | — |
+| Live view tabs: Map, Dry run, Data agent | partly: the map is the live view; the dry run is in the chat and under the map's Dry runs stage; the data agent is a tab of the chat column | later: a Dry run tab in the live view would repeat the chat's cards; not planned until a person asks for it |
+| "Nothing is written to Fabric until you confirm a Create" under the chat | has: on the chat's head | — |
+
+## The guided chat
+
+| Reference app | /app | Plan |
+| --- | --- | --- |
+| Three mascots (Onto, Thinker, Builder), a bubble per answer, the person's choice as their own bubble | has | — |
+| A typing indicator while the next answer comes | has: the busy line ("Reading ...", "Preparing the dry run of each item ...") | — |
+| A stopped answer in its own colour with "Stopped" | has: the error bubble; the header's status says Stopped (APPAR1) | — |
+| Next-step chips under the chat | has: the start tool's own buttons | — |
+| Chips with an icon each | missing | later: cosmetic |
+| A message box for any step: a typed choice is matched to the chips, anything else gets "pick one of the choices" | partly: a typed name only where a list of names is long | APPAR1 PR 2: a box that matches a typed text to the buttons shown, by fixed rules |
+| Explanation chips ("Why is this link unsure?", "Explain this link", "Explain the semantic model", "What can you read?"), answered with fixed text | partly: the same facts are on the page as disclosures: the rule and the evidence on each decision card, "The rules behind the links", "Where exactly, and why", the map's evidence per stage | later: question chips that open the matching disclosure; no invented text |
+| Free-form questions answered in words | out of scope: `/app` uses no AI model | — |
+
+## The path
+
+| Reference app | /app | Plan |
+| --- | --- | --- |
+| Pick a workspace, then a schema; a workspace without a lakehouse, or an empty schema, said in words | has: workspace, source, schema, from the start tool | — |
+| A paused capacity stops the path, with Check again and Start over | has (CAP2) | — |
+| The map drawn: keys and links by fixed rules, each with its rule, not counted yet | has: the Check's map and the rules behind the links | — |
+| Check the keys: keys and links counted against the rows, one open item | has: the Check's counts and "What was counted" | — |
+| One decision with two choices and the evidence | has: Decide's cards, the start tool's own choices, recorded | — |
+| The dry run: each item with its type, New or Created, Show definition | has | — |
+| Before a dry run: an empty state that says what comes first | has: the map's Dry runs stage, Not started, with its next step | — |
+| Create: a confirm dialog that names every item | has | — |
+| Change where to build | has: another workspace and lakehouse, then a new dry run | — |
+| After Create: read back, "8 as the dry run, 0 differ" | has: verify_build's card, item by item | — |
+| Start over at any step | has | — |
+| "Try this on your own tables": a sign-in card after the demo's dry run | out of scope: `/app` has no demo mode (see the mode pill) | — |
+
+## The map
+
+| Reference app | /app | Plan |
+| --- | --- | --- |
+| "What was counted": tiles for keys and links, the rows that fail or were not counted, with the rule | has (VL6) | — |
+| Tables and links: each table's key, each link's column, the candidate "To confirm" | has: the Plan stage's evidence, the chat's map disclosure | — |
+| Seven stages (Source, Plan, Decisions, Dry runs, Built items, Read-back, Lineage), each with its state in words, evidence and the next step | has (VL4c) | — |
+| The mascot that owns each stage | missing | later: cosmetic |
+| Lineage waits after Create | has: Read lineage (VL4f) | — |
+
+## The data agent
+
+| Reference app | /app | Plan |
+| --- | --- | --- |
+| A chat with the data agent, its answers as text and tables | partly: the agent pane (VL6, `KRUSGRAPH_AGENT_PANE`) sends the question to the person's own Fabric data agent and shows its text; the answer is the data agent's, not `/app`'s | — |
+| "Not built yet": a note before the data agent exists | has: "No data agent yet", with the way to the dry run | — |
+| Suggested questions as chips | missing | later |
+| Sample answers before the data agent is built | out of scope: `/app` shows no invented answers and uses no AI model | — |
+
+## Counts
+
+| | has | partly | missing | out of scope |
+| --- | --- | --- | --- | --- |
+| Before APPAR1 | 24 | 5 | 4 | 3 |
+| After APPAR1 PR 1 (the status) | 25 | 5 | 3 | 3 |
+| After APPAR1 PR 2 (the message box) | 26 | 4 | 3 | 3 |
+
+The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The mode pill
+(partly) stays partly by design.
