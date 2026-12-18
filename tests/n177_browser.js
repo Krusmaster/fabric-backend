@@ -65,7 +65,7 @@ async function site(base) {
         const det = box.querySelector('details.off-words');
         const mid = (r) => (r.top + r.bottom) / 2;
         return {
-          ways: ways.map((a) => ({ href: a.getAttribute('href'), name: a.querySelector('.off-way-n').textContent, data: a.querySelector('.off-way-data').textContent })),
+          ways: ways.map((a) => ({ href: a.getAttribute('href'), name: a.querySelector('.off-way-n').textContent, data: a.querySelector('.off-way-data') ? 'present' : '' })),
           words: [...box.querySelectorAll('.off-words-l li')].map((li) => ({ text: li.textContent, href: li.querySelector('a').getAttribute('href') })),
           built: [...box.querySelectorAll('.off-built li')].map((li) => li.firstChild.textContent.trim()),   // n224: the item, without its status
           // n183: ways in -> tables -> engine -> built

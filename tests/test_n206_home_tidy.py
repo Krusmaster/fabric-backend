@@ -52,7 +52,7 @@ def test_one_diagram_on_the_home_page_the_four_products(client):
 
 def _sources(box: str) -> list[tuple[str, str]]:
     src = box[box.index('class="off-src"'):box.index('class="off-engine"')]
-    return re.findall(r'<li>([^<]+?) <span class="off-src-st">([^<]+)</span></li>', src)
+    return re.findall(r'<li>([^<]+?)</li>', src)                      # TRIM1: names only; the status words are in the words
 
 
 @pytest.mark.parametrize("path", ["/", "/choose"])
@@ -60,8 +60,7 @@ def test_the_diagrams_sources_equal_the_status_record(client, path):
     html = client.get(path).text
     box = html[html.index('<section class="wrap offering"'):]
     box = box[:box.index("</section>")]
-    assert _sources(box) == [(n, "tested end to end" if t else "experimental") for n, t in ts.SOURCES]
-    assert _sources(box) == [("Lakehouse", "tested end to end"), ("Warehouse", "experimental"), ("SQL database", "experimental")]
+    assert _sources(box) == [n for n, _t in ts.SOURCES] == ["Lakehouse", "Warehouse", "SQL database"]
     assert "irrored" not in box                                          # not supported yet (planned, n201)
     words = re.search(r'<div id="offering-words">(.*?)</div>', box, re.S).group(1)
     assert "lakehouse (tested end to end), warehouse (experimental), SQL database (experimental)" in words
@@ -189,7 +188,7 @@ def test_browser_no_horizontal_scroll_at_four_widths_in_both_themes(browser):
 def test_browser_one_diagram_and_the_sources_as_rendered(browser):
     for key, s in browser["sizes"].items():
         assert s["figures"] == 1 and s["hubs"] == 0, key
-        assert s["sources"] == [f"{n}\n{ts.source_word(t)}" for n, t in ts.SOURCES], key
+        assert s["sources"] == [n for n, _t in ts.SOURCES], key
 
 
 def test_browser_no_orphaned_headings_and_even_spacing(browser):
