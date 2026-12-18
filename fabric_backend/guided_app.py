@@ -487,6 +487,7 @@ def page_html(name: str = "") -> str:
     <div class="app-head">
       <span class="app-fig" data-mascot="onto" data-pose="rest" data-label=""></span>
       <div class="app-title"><h1 id="app-h">Your data, step by step</h1>
+        <div class="app-phase-row"><span class="app-phase" id="app-phase" data-phase="draft"><span class="visually-hidden">Status: </span><span class="app-phase-w">Draft</span></span></div>
         <p class="muted tiny">{who}{HEADER}</p></div>
       <form method="post" action="{LOGOUT}" class="app-out"><button type="submit" class="btn ghost small">Sign out</button></form>
     </div>
