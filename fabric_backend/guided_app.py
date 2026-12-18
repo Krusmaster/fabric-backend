@@ -254,6 +254,30 @@ def remember(sid: str, out: dict) -> None:
     SEEN.put(sid, st, time.time() + SESSION_TTL)
 
 
+# APPOL1: the place this session last checked, so that the page's first step after a reload offers to continue there
+# instead of starting from nothing. In memory with the session (SESSION_TTL), never in the browser; a new sign-in is a
+# new session and starts from nothing.
+LAST = Store(MAX_SESSIONS)
+
+
+def keep_place(sid: str, v: dict) -> None:
+    """After a Check or Decide answer: its workspace, source and schema, for resume_button."""
+    c = v.get("chosen") or {}
+    place = {k: c.get(k) for k in ("workspace", "source", "schema")}
+    if sid and v.get("stage") in ("check", "decide") and not v.get("error") and all(isinstance(x, str) and x for x in place.values()):
+        LAST.put(sid, place, time.time() + SESSION_TTL)
+
+
+def resume_button(sid: str) -> dict | None:
+    """The button "Continue with ws › source › schema" (its Check again), when this session has checked a place."""
+    place = LAST.get(sid) if sid else None
+    args = _args({**place, "step": "check"}) if place else None
+    if not args or len(args) != 4:
+        return None
+    return {"label": "Continue with " + " › ".join(args[k] for k in ("workspace", "source", "schema")),
+            "hint": "Where you were before the page was opened again; I check it again", "arguments": args, "primary": True}
+
+
 def elsewhere(sid: str, text: str, here: tuple | None) -> list[dict]:
     """A typed name among the names this session saw in other places, by match_choice's rules in order (the first rule
     that finds any wins): at most three, each {kind, name, where, arguments}. [] when none."""
@@ -798,6 +822,9 @@ class App:
         if v.get("decisions"):
             from .guided_build import remember_rules
             remember_rules(sid, v["decisions"])
+        keep_place(sid, v)
+        if not step and not text and v.get("stage") == "workspace" and (back := resume_button(sid)):
+            v["resume"] = back                                # APPOL1: the page's first step after a reload
         if v.get("stage") == "check":
             v["closing"] = closing_line(sid)
             if build_path.on() and not v.get("error"):      # DBTC1: off by default; off, this answer is unchanged

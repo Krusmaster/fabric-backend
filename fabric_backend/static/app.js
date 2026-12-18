@@ -217,6 +217,7 @@
     }
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);
     if (!buttons.length) buttons = [{ label: 'Start over', arguments: { step: 'workspace' } }];
+    if (v.resume && v.stage === 'workspace') buttons = [v.resume].concat(buttons);   // APPOL1: continue after a reload
     var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? 'Choose a workspace' : v.stage === 'source' ? 'Choose a source' :
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
     var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
