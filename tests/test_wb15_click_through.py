@@ -240,7 +240,7 @@ def test_a_new_card_from_typed_text_continues_from_the_shared_state(monkeypatch)
     a = json.loads(server.start(**B, step="decide", plan={"decisions": [{"item": VBAP, "review": "rejected"}]}))
     assert a["found"]["decisions"][0]["state"] == "rejected"
     b = json.loads(server.start(**B, step="dry_run"))            # Claude's call: no plan in its arguments
-    assert b["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected: the next steps leave it out."]
+    assert b["decided"] == ["sap_vbap.MANDT+VBELN → sap_vbak: rejected; the next steps leave it out."]
     assert b["step"]["n"] == 4 and b["seq"] > a["seq"]
 
 

@@ -61,7 +61,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     b = _start(**accept["arguments"])
     for _ in range(3):
         b = _start(**b["after"]["arguments"])
-        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted: the next steps use this link."]
+        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted; the next steps use this link."]
         assert b["after"]["arguments"]["plan"]["confirmed"][0]["source_cols"] == ["ship_to_id"] if "after" in b else True
         if b["step"]["key"] == "create":
             break
@@ -69,7 +69,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     real = sf.guide(**CHOSEN, step="dry_run", confirmed=accept["arguments"]["plan"]["confirmed"],
                     decisions=accept["arguments"]["plan"]["decisions"])
     assert real["actions"][0]["arguments"]["confirmed"] == accept["arguments"]["plan"]["confirmed"]
-    assert real["decided"][0].endswith("accepted: the next steps use this link.")
+    assert real["decided"][0].endswith("accepted; the next steps use this link.")
 
 
 def test_a_skipped_decision_is_never_sent_to_review_plan():

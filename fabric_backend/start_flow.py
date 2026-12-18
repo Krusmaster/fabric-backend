@@ -940,17 +940,18 @@ def _create(c: dict, create: list | None, confirm: bool) -> dict:
 def _decided_line(d: dict, sample: bool = True) -> str:
     item = str(d.get("item") or "")
     if item.startswith(MATCH):                            # SM7: a match of two sources' customers
-        how = {"accepted": "accepted: the next steps combine the sources on it",
-               "rejected": "rejected: the sources stay apart"}.get(str(d.get("review")), "kept open: the sources stay apart")
+        how = {"accepted": "accepted; the next steps combine the sources on it",
+               "rejected": "rejected; the sources stay apart"}.get(str(d.get("review")), "kept open; the sources stay apart")
         return f"Match {item[len(MATCH):].replace('>', f' {ARROW} ')}: {how}."
     m = item[4:] if item.startswith("rel:") else item
     m = m.replace(">", f" {ARROW} ")
     how = {"accepted": "accepted", "rejected": "rejected", "skipped": "skipped for now"}.get(str(d.get("review")), str(d.get("review")))
-    use = {"accepted": ": the next steps use this link", "rejected": ": the next steps leave it out",
-           "skipped": ": the next steps leave it out until you decide"}.get(str(d.get("review")), "")
+    # APPOL2: one colon after the link ("a → b: accepted; the next steps use this link."), not two
+    use = {"accepted": "; the next steps use this link", "rejected": "; the next steps leave it out",
+           "skipped": "; the next steps leave it out until you decide"}.get(str(d.get("review")), "")
     if not sample and d.get("review") == "skipped":
         # WB15 (G): a rejected link is now left out of every dry run and build on the path (flow_state.BUILD_TOOLS)
-        use = ": kept open; decide it before you build"
+        use = "; kept open, decide it before you build"
     return f"{m}: {how}{use}."
 
 
