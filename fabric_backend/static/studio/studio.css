@@ -92,6 +92,15 @@
 .studio-state { font-weight: 800; white-space: nowrap; justify-self: start }
 .studio-mark { display: inline-block; min-width: 1.4em; text-align: center }
 .studio-line { grid-column: 1 / -1; font-weight: 400; font-size: 14px; overflow-wrap: anywhere }
+/* APFEAT1: the mascot that owns the stage, under its title: the name in the stage's ink (VL5's mascot inks, AA on the
+   stage's background), the site's still picture of the figure beside it (decoration; the mascot switch hides it). A
+   still picture, so nothing moves, with or without reduced motion. */
+.studio-owner { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--studio-stage-ink) }
+.studio-owner-fig { width: 28px; height: 28px; flex: none; background: center / contain no-repeat }
+.studio-owner[data-owner="onto"] .studio-owner-fig { background-image: url(/static/mascots/onto.webp) }
+.studio-owner[data-owner="thinker"] .studio-owner-fig { background-image: url(/static/mascots/thinker.webp) }
+.studio-owner[data-owner="builder"] .studio-owner-fig { background-image: url(/static/mascots/builder.webp) }
+html[data-mascots="off"] .studio-owner-fig { display: none }
 .studio-reason, .studio-next { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere }
 .studio-reason { color: var(--coral-ink); font-weight: 700 }
 .studio-ev { margin-top: 8px; border-top: 1px dashed var(--line-strong); padding-top: 8px; display: grid; gap: 8px; min-width: 0 }
