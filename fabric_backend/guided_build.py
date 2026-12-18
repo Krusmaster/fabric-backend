@@ -461,7 +461,7 @@ def verify(tokens, sid: str) -> dict:
     v = {"stage": "verify", "who": "thinker", "title": CHECKED_BY, "label": str(out.get("label") or ""),
          "summary": str(out.get("summary") or ""), "counts": out.get("counts") or {}, "lines": lines,
          "next_steps": [{"label": s.get("label"), "why": s.get("why")} for s in out.get("next_steps") or []][:8],
-         "note": str(out.get("note") or "")}
+         "note": read_back_note(out.get("note"))}
     if any(isinstance(f, dict) and f.get("action") == "refresh_model" for f in out.get("fixes") or []):
         # AP3b (the founder, 25 November 2026): the proposed refresh as a button that only refreshes: the caretaker's
         # preview, confirm dialog and single-use token (guided_care.refresh_offer); the definition is not written
@@ -470,6 +470,18 @@ def verify(tokens, sid: str) -> dict:
         if got:
             v["refresh"] = got
     return v
+
+
+READ_BACK = "Reading it back changed nothing in Fabric."
+
+
+def read_back_note(note) -> str:
+    """APPOL1: verify_build's note opens with "Nothing was created or changed in Fabric." (workload_api.NOTHING_CHANGED),
+    which is right for the tool but reads as wrong on /app, where the card comes straight after Create: there it says
+    that reading back changed nothing; the rest of the note is the tool's own."""
+    from .workload_api import NOTHING_CHANGED
+    note = str(note or "")
+    return READ_BACK + note[len(NOTHING_CHANGED):] if note.startswith(NOTHING_CHANGED) else note
 
 
 def verify_lines(out: dict) -> list[dict]:
