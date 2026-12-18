@@ -75,6 +75,7 @@ def test_the_menu_by_keyboard(report, note, width):
     msg = c["IT: Copy the message"]["clip"]
     assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in msg and msg.rstrip().endswith("[your name]")
     assert c["IT: Copy the subject"]["clip"].startswith("Approval request: Krusgraph")
+    assert c["IT: Copy the link"]["clip"].startswith("https://login.microsoftonline.com/organizations/adminconsent?client_id=")   # ONB1
     assert "adminconsent?client_id=00000000-0000-0000-0000-000000000000" in note          # the admin note of other pages
     cd = report["consent" + width]
     assert cd["clip"] == pages.FIRST_QUESTION and cd["wide"] <= int(width) and cd["next"].startswith("Next step")

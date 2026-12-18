@@ -2109,6 +2109,9 @@ def render(path: str) -> str:
     if "{{START_GUIDE}}" in body:                                         # CN1: the step-by-step connect guide (start_guide.py)
         from .start_guide import guide_html
         body = body.replace("{{START_GUIDE}}", guide_html())
+    if "{{ORG_STEPS}}" in body:                                           # ONB1: three steps for an organisation (start_guide.py)
+        from .start_guide import org_steps_html
+        body = body.replace("{{ORG_STEPS}}", org_steps_html())
     if "{{START_CONNECT}}" in body:                                       # n149: the client chooser, on /start (it was the home page's)
         body = body.replace("{{START_CONNECT}}", connect_menu_html("start"))
     if "{{TRY_IN_CLAUDE}}" in body:                                       # n170: one click from the site into Claude
@@ -3244,8 +3247,9 @@ def blog_index_html() -> str:
 def start_md() -> str:
     """The get-started page as Markdown, converted from the same template the HTML page uses."""
     v = _vars()
-    from .start_guide import guide_html
+    from .start_guide import guide_html, org_steps_html
     body = (_read("start.html").replace("{{START_CONNECT}}", "")        # n149: the chooser's buttons need the page; the steps say the same
+            .replace("{{ORG_STEPS}}", org_steps_html(markdown=True))      # ONB1: three steps for an organisation
             .replace("{{START_GUIDE}}", guide_html(markdown=True))        # CN1: the guide's steps, without the pictures and the film
             .replace("{{CHOOSE_SHORT_START}}", _offering().short_html("start"))   # n177
             .replace("{{TRY_IN_CLAUDE}}", f"<p>Try it in Claude: open <a href=\"{CLAUDE_NEW}\">a new chat</a> and ask: <em>“{TRY_QUESTION}”</em></p>"))

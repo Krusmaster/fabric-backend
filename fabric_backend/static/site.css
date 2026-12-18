@@ -638,6 +638,18 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .cg-trouble{border-left:4px solid var(--coral);padding:4px 0 4px 14px}
 .cg-trouble p{margin:0 0 4px}
 @media (max-width:600px){.cg-it>summary,.cg-troubles{padding-left:16px;padding-right:16px}.cg-it-body{padding:0 16px 16px}}
+/* ONB1: /start, three steps for an organisation (start_guide.org_steps_html) */
+.onb{padding-top:0;padding-bottom:20px;min-width:0}
+.onb>h2{margin:0 0 6px}
+.onb-steps{list-style:none;margin:12px 0 0;padding:20px 26px;display:grid;gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+@media (max-width:600px){.onb-steps{padding:14px 16px}}
+.onb-step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:20px 0;border-top:1px dashed var(--line);min-width:0;scroll-margin-top:80px}
+.onb-step:first-child{border-top:0;padding-top:6px}
+.onb-step .step-n{margin:0;width:36px;height:36px;font-size:17px;background:var(--coral-soft);color:var(--coral-ink)}
+.onb-step-h{margin:4px 0 6px;font-size:19px}
+.onb-step-body{min-width:0}
+.onb-step-body p{margin:0 0 8px}
+.onb-step-body .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ---------- CG1: /mcp/connect, "Connect an app or agent" (connect_guide.py): the clients on the left, three steps on the right ---------- */
 .cc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}

@@ -407,6 +407,9 @@ signed in). {memory}</p>
             return self._back_to_client(req, "access_denied", f"the token from Microsoft Entra is not accepted here: {e}", delete=[cookie_name])
         if not claims.get("oid"):
             return self._back_to_client(req, "server_error", "the token from Microsoft Entra names no user", delete=[cookie_name])
+        from . import onboarding_funnel as _onboarding
+        if _onboarding.enabled():                        # ONB1: the tenant's first sign-in (a day, never who)
+            _onboarding.note(claims.get("tid"), "sign_in")
         user = self.keys.user_key(str(claims["tid"]), str(claims["oid"]))
         ckey = self.consent_key(user, req["client_id"], req["redirect_uri"])
         if txn.get("consented") and reg.remembered(req["redirect_uri"]):

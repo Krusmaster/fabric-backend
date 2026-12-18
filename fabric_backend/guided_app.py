@@ -701,6 +701,9 @@ class App:
             resp = self.not_found(request)
             self._cookies(resp, (), [FLOW_COOKIE])
             return resp
+        from . import onboarding_funnel as _onboarding
+        if _onboarding.enabled():                        # ONB1: the tenant's first sign-in (a day, never who)
+            _onboarding.note(tid, "sign_in")
         now = time.time()
         until = min(float(claims.get("exp") or now) - 60, now + SESSION_TTL)
         if until <= now:
