@@ -179,7 +179,8 @@ def test_without_workspace_readwrite_no_folder_is_created_and_the_reason_is_said
     f = fake()
     got = F.ensure(WS, "Krusgraph1", None, H, {"Workspace.Read.All", "Item.ReadWrite.All"})
     assert got["action"] == "root" and got["id"] is None and got["kind"] == "consent"
-    assert "Workspace.ReadWrite.All" in got["error"] and "Create a folder named Krusgraph1" in got["hint"]
+    assert "Workspace.ReadWrite.All" in got["error"] and "create a folder named Krusgraph1" in got["hint"]
+    assert "admin consent" in got["hint"] and "18 December 2026" in got["error"]          # a tenant that consented earlier
     assert "top of the workspace" in got["words"] and not f.posts()
 
 

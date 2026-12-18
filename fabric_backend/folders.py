@@ -20,9 +20,12 @@ Fabric REST, read on learn.microsoft.com on 18 December 2026:
     so the ontology stays at the workspace root (Items - Move Item would move it, but it needs Workspace.ReadWrite.All
     and moves an item after the fact; Krusgraph moves nothing).
 
-Krusgraph's sign-in asks for Workspace.Read.All, not Workspace.ReadWrite.All (access.NOT_REQUESTED). So it can find and
-reuse a folder of the right name, but creating one needs that extra permission: without it the step is skipped with a
-reason, and the items go to the workspace root as before. Nothing here moves, renames or deletes anything.
+The permission: since 18 December 2026 (owner's approval in chat) the workload's own Entra app asks for
+Workspace.ReadWrite.All (access.WORKLOAD_ONLY), used here only to create the folder; the hosted MCP app does not ask for it
+(access.NOT_REQUESTED). A token without it (an organisation that consented before that date and has not consented
+again) still finds and reuses a folder of the right name (listing needs only Workspace.Read.All); when there is none the
+step is skipped with a reason (kind consent) and the items go to the workspace root as before. Nothing here moves,
+renames or deletes anything.
 
 The folder id is set for the duration of one build (use()); with_folder() adds it to a create body. Unset (every MCP
 tool call, the guided chat, the editor's other routes), nothing changes.
@@ -172,10 +175,13 @@ def _root(name: str, reason: dict) -> dict:
 
 
 def _no_scope(name: str) -> dict:
-    return _root(name, {"error": f"Krusgraph's sign-in does not include {CREATE_SCOPE}, which Fabric requires to create a folder.",
+    return _root(name, {"error": f"Your sign-in does not include {CREATE_SCOPE}, which Fabric requires to create a folder. "
+                                 "The Krusgraph workload app asks for it since 18 December 2026; your organisation's admin "
+                                 "consent does not include it yet.",
                         "kind": "consent",
-                        "hint": f"Create a folder named {name} at the top of the workspace in Fabric; the next Create finds it "
-                                f"by name and puts the items in it. ({CREATE_DOC})"})
+                        "hint": f"An Entra administrator grants admin consent for the Krusgraph workload app again, then you "
+                                f"reload the Fabric tab. Or create a folder named {name} at the top of the workspace in "
+                                f"Fabric; the next Create finds it by name and puts the items in it. ({CREATE_DOC})"})
 
 
 def _http_reason(status: int, text: str, what: str) -> dict:
