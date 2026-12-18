@@ -154,8 +154,9 @@
         el('td', { cls: state[0], text: state[1] })]));
     });
     rel.appendChild(rb);
-    d.appendChild(el('div', { cls: 'app-table' }, [keys]));
-    d.appendChild(el('div', { cls: 'app-table' }, [rel]));
+    // APPOL1: a table that scrolls sideways is a focusable, named region, so a keyboard can scroll it (axe: scrollable-region-focusable)
+    d.appendChild(el('div', { cls: 'app-table', tabindex: '0', role: 'region', 'aria-label': 'Keys' }, [keys]));
+    d.appendChild(el('div', { cls: 'app-table', tabindex: '0', role: 'region', 'aria-label': 'Links, counted against the rows' }, [rel]));
     return d;
   }
 
