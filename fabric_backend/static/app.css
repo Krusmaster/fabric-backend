@@ -73,7 +73,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chips legend { font-size: 13px; font-weight: 700; color: var(--muted); padding: 0; margin-bottom: 6px }
 .app-chip {
   font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: var(--card);
-  border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer;
+  border: 1.5px solid var(--line-strong); border-radius: 22px; padding: 8px 16px; min-height: 44px; cursor: pointer;
   display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left;
   max-width: 100%; overflow-wrap: anywhere;
 }
@@ -82,7 +82,9 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chip.primary { background: var(--onto-soft); border-color: var(--onto-d); color: var(--onto-ink) }
 .app-chip.suggested { border-color: var(--onto-d) }
 .app-chip[disabled] { cursor: not-allowed; opacity: .55 }
-.app-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 999px }
+.app-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 22px }
+/* APPOL3: 22 px is half of a one-line chip's 44 px, so that chip is the pill it was; a chip whose name takes two or
+   three lines (a long workspace or table name on a phone) is a rounded box, not a blob whose text meets the curve */
 /* APFEAT1: a chip with an icon (app.js, by fixed rules on its label): the icon before the label, in the chip's text colour,
    the hint under the label; the icon is decoration (aria-hidden) and the label stays the button's name */
 .app-chip.has-icon { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; justify-items: start }
@@ -101,6 +103,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-say[hidden] { display: none }
 .app-say label { font-size: 13px; font-weight: 700; color: var(--muted) }
 .app-say-row { display: flex; gap: 8px; align-items: center; min-width: 0 }
+.app-say-row .app-chip { flex: none }    /* APPOL3: at 360 px "Send" broke into "Sen" and "d" */
 .app-say input {
   font: inherit; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px;
   border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
@@ -159,12 +162,29 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 
 @media (max-width: 480px) {
   .app-wrap { padding-top: 10px }
-  .app-head { grid-template-columns: auto minmax(0, 1fr); padding: 10px 12px }
-  .app-head h1 { font-size: 19px }
-  .app-out { grid-column: 1 / -1; justify-self: start }
-  .app-log { padding: 12px }
+  /* APPOL3: the head is sticky on a phone (APFEAT1), so every pixel of it is taken from the chat for good. It was 170 px
+     high (the figure, the title, the status, two lines of text, then Sign out on a row of its own); now the title and
+     the status share their rows with Sign out, the line under them runs the full width, and the figure is 32 px. The
+     title's box (.app-title) lends its three children to the head's grid; the reading order is unchanged. */
+  .app-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 12px }
+  .app-title { display: contents }
+  .app-fig { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px }
+  .app-head h1 { grid-column: 2; grid-row: 1; font-size: 17px; align-self: end }
+  .app-head .app-phase-row { grid-column: 2; grid-row: 2; margin: 0; align-self: start }
+  .app-out { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center }
+  .app-head .app-title > p { grid-column: 1 / -1; grid-row: 3; font-size: 12px; line-height: 1.4 }
+  /* and a bubble's figure is 32 px, so the text of a card gets 14 px more of a 360 px screen */
+  .app-msg { grid-template-columns: 32px minmax(0, 1fr); gap: 4px 6px }
+  .app-face { width: 32px; height: 32px }
+  .app-log { padding: 12px; font-size: 16px }     /* APPOL3: the site's 17 px body text is for reading pages; a chat on a phone reads at 16 px */
   .app-input { padding: 10px 12px 12px }
   .app-bub .check-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 379px) {            /* APPOL3: under 380 px the title needs the figure's column to stay on one line */
+  .app-head { grid-template-columns: minmax(0, 1fr) auto }
+  .app-head .app-fig { display: none }
+  .app-head h1, .app-head .app-phase-row { grid-column: 1 }
+  .app-out { grid-column: 2 }
 }
 /* APFEAT1: below the split width the chat's head (the title, the status, who is signed in, Sign out) stays in view while
    a long chat scrolls: sticky at the top, and on a phone under the site's own sticky header (80 px, site.css n148). The
