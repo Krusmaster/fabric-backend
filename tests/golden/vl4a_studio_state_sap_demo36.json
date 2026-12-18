@@ -1411,7 +1411,7 @@
   },
   {
    "id": "plan",
-   "line": "Keys 17 of 17 hold. Links 32 of 34 hold, 1 fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition).",
+   "line": "Keys 17 of 17 hold. Links in the plan: 23 of 24 hold, 1 fails. Joins the SAP pack lists with a condition: 9 of 10 hold, 1 has no rows to check.",
    "mark": "✗",
    "n": 2,
    "name": "Plan",
@@ -1492,7 +1492,7 @@
    "word": "Not started"
   }
  ],
- "state_id": "state-c7f0faca8d470477",
+ "state_id": "state-b8e3262a744aeca7",
  "verify": {
   "checked_by": "rules",
   "items": [],
