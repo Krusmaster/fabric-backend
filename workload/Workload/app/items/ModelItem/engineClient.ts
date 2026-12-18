@@ -361,6 +361,8 @@ export interface BuildCard {
   after_run?: "waiting" | "stopped";
   /** n197: why it was held back or stopped, in plain words */
   after_run_words?: string;
+  /** FOLDER1: an item that cannot go in the folder (the ontology: Fabric's Create Ontology takes no folder) */
+  folder_note?: string;
   /** n179: every item of the output was already in the workspace from an earlier Create; nothing was written */
   already_built?: boolean;
   /** n209: what Create does (or did) for this output, the same word in the dry run and in Create (workload_api.decision_of) */
@@ -460,6 +462,19 @@ export interface DataProduct {
 
 /** n221: where the build's outputs go: the workspace, whose it is (this item's or the source's) and the words the dry
  * run's first line starts with */
+/** FOLDER1: the workspace folder of this Krusgraph item's build: reuse (exists), create (the dry run), created or reused
+ * (Create), or root (no folder: the items go to the top of the workspace, and error/kind/hint say why) */
+export interface BuildFolder {
+  name: string;
+  id: string | null;
+  action: "reuse" | "create" | "created" | "reused" | "root";
+  how?: string;
+  words: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
+}
+
 export interface BuildPlace {
   workspace_id: string;
   name: string;
@@ -479,6 +494,8 @@ export interface ManyAnswer {
    * the lakehouse of the build's workspace when the source is in another one (how: made or create, workspace_id) */
   target?: { lakehouse: string; id: string; how: "chosen" | "default" | "made" | "create"; words: string; workspace_id?: string };
   build_in?: BuildPlace;
+  /** FOLDER1: the folder the items go to, or why they go to the top of the workspace */
+  folder?: BuildFolder;
   /** n221: the lakehouse Create made first, when the person ticked it */
   lakehouse_made?: { id: string; name: string; workspace: string; made: boolean };
   /** ED2: the lakehouse silver and gold go to, named and checked against the workspace before Create: "Create will make
@@ -525,6 +542,9 @@ export interface SourceRequest {
   gold_schema?: string;
   /** WB5: a CSN file chosen in the editor; the engine uses it like a CSN in the lakehouse's Files, for this call only */
   csn_upload?: { name: string; csn: Record<string, unknown> };
+  /** FOLDER1: the folder this Krusgraph item builds into: its display name, and the folder id an earlier Create used
+   * (outputs.json `folder`); the engine finds or makes it and puts what it creates there */
+  folder?: { name: string; id?: string };
 }
 
 export class EngineCallError extends Error {

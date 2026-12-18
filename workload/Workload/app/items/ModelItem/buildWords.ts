@@ -538,7 +538,7 @@ export function previewLine(a: ManyAnswer): string {
   // n209: a card built from another plan waits for a choice in Create (nothing written): never "updated in place" here
   const waits = verbs.filter((c) => !c.already_built && c.built_from && c.choices?.length).length;
   const upd = verbs.filter((c) => c.would === "update" && !c.already_built && !(c.built_from && c.choices?.length)).length;
-  const place = a.build_in ? `${a.build_in.words} ` : "";      // n221: the first line says where the outputs go
+  const place = (a.build_in ? `${a.build_in.words} ` : "") + folderWords(a);   // n221, FOLDER1: where the outputs go
   if (!ok) return `${place}Nothing can be built as it stands: each card below says why.`;
   const jobs = a.outputs.find((c) => c.output === "pipeline")?.jobs;
   const runs = jobs && jobs.permission?.granted !== false
@@ -552,6 +552,13 @@ export function previewLine(a: ManyAnswer): string {
     (waits ? `; ${waits} built from another plan, Create will ask: Update or a new name` : "") +
     (runs.length ? `, then ${runs.join(" and ")}.` : ". Nothing is run or scheduled.")
   );
+}
+
+/** FOLDER1: the folder line of a dry run or a Create ("Create makes the folder Krusgraph1 ..."), with a trailing space. */
+export function folderWords(a: Pick<ManyAnswer, "folder">): string {
+  const f = a.folder;
+  if (!f?.words) return "";
+  return f.action === "root" && f.hint ? `${f.words} ${f.hint} ` : `${f.words} `;
 }
 
 export function resultLine(a: ManyAnswer): string {
@@ -568,7 +575,7 @@ export function resultLine(a: ManyAnswer): string {
       "Choose Update (a dry run first) or a new name on each card."
     );
   return made
-    ? `${made} item(s) are in Fabric now. Open each one there; what is still to do is listed under it.`
+    ? `${made} item(s) are in Fabric now. ${folderWords(a)}Open each one there; what is still to do is listed under it.`
     : "Nothing was created: each card below says why.";
 }
 
