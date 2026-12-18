@@ -9,7 +9,10 @@
    AP3 (guided_care.py, POST /app/api/care): when the person has built data products, Onto greets with a "Since last
    time" report per product, each section naming its source, and at most three fixes as buttons; a fix that writes
    shows a preview, then a confirm dialog naming the item, and sends the preview's token back. "Update the build in
-   place" is AP2's dry run with the product's id. */
+   place" is AP2's dry run with the product's id.
+   APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
+   Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
+   already has and asks the server nothing. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -102,6 +105,18 @@
   }
 
   function clearInput() { input.replaceChildren(); }
+
+  // APPAR1: the header's status, one word set per phase; anything else is Draft
+  var PHASES = { draft: 'Draft', stopped: 'Stopped', dry_run: 'Dry run ready', built: 'Created', not_built: 'Not created',
+    read_back: 'Read back as the dry run', differs: 'Differs from the dry run' };
+  var phaseEl = document.getElementById('app-phase');
+  function phase(p) {
+    if (!phaseEl) return;
+    p = PHASES[p] ? p : 'draft';
+    phaseEl.setAttribute('data-phase', p);
+    var w = phaseEl.querySelector('.app-phase-w');
+    if (w) w.textContent = PHASES[p];
+  }
 
   function chip(b, onPick) {
     var label = el('span', { text: b.label });
@@ -202,10 +217,12 @@
       if (!/^Hi\b/.test(v.say || '')) say('onto', [LINES.hello]);
     }
     if (v.error) {
+      phase('stopped');
       say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error');
       offer('What now?', [{ label: 'Try again', arguments: sent }, { label: 'Start over', arguments: {} }]);
       return;
     }
+    phase(v.stopped ? 'stopped' : 'draft');
     state = Object.assign({}, v.chosen || {});
     if (v.match) {
       say('onto', [v.match.say]);
@@ -290,6 +307,7 @@
   }
 
   function failed(v, again) {
+    phase('stopped');
     say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error');
     offer('What now?', [{ label: 'Try again', act: again }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]);
   }
@@ -334,6 +352,7 @@
   var lastDry = null;
   function showDry(v) {
     lastDry = v;
+    phase('dry_run');
     var t = v.target || {};
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
@@ -466,6 +485,7 @@
   function done(results) {
     var made = results.filter(function (r) { return r.action === 'create' || r.action === 'update' || r.action === 'skip'; }).length;
     say('builder', [made + ' of ' + results.length + ' item' + (results.length === 1 ? '' : 's') + ' in Fabric. ' + (made ? 'Now I check what was built against the dry run.' : '')]);
+    phase(made ? 'built' : 'not_built');
     if (!made) { setBusy(false); offer('What now?', [{ label: 'Dry run again', act: dryRun }, { label: 'Start over', arguments: { step: 'workspace' } }]); return; }
     verify();
   }
@@ -479,6 +499,7 @@
       setBusy(false);
       if (v.error) { failed(v, verify); return; }
       var c = v.counts || {};
+      phase(c.differs ? 'differs' : 'read_back');
       var tiles = el('ul', { cls: 'check-kpis', 'aria-label': 'What was built, checked' }, [
         [c.items, 'items read back', ''], [c.verified, 'match the dry run', 'ok'], [c.differs, 'differ', c.differs ? 'bad' : 'ok'], [c.not_checked, 'not checked', '']
       ].filter(function (x) { return x[0] !== undefined && x[0] !== null; }).map(function (x) {
