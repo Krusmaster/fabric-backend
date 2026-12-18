@@ -91,10 +91,11 @@ def test_the_button_pair_appears_at_most_twice_hero_and_final(client):
     main = _main(client.get("/").text)
     ctas = re.findall(r'<(?:div|p) class="ctas[^"]*"[^>]*>(.*?)</(?:div|p)>', main, re.S)
     pairs = [c for c in ctas if re.search(r'class="btn [^"]*" href="/check"', c) and re.search(r'class="btn [^"]*" href="/start"', c)]
-    assert len(pairs) == 2
-    assert main.index(pairs[0]) < main.index('id="film"') and main.index(pairs[1]) > main.index('id="faq"')
-    # every button to /check or /start on the page is one of those four
-    assert len(re.findall(r'class="btn [^"]*" href="/(?:check|start)"', main)) == 4
+    # HERO1: the hero keeps one primary button to /check; the pair is the final card's only
+    assert len(pairs) == 1 and main.index(pairs[0]) > main.index('id="faq"')
+    assert re.findall(r'href="([^"]+)"', main[main.index('class="ctas hero-ctas"'):main.index('id="film"')]) == ["/check"]
+    # every button to /check or /start on the page is one of those three
+    assert len(re.findall(r'class="btn [^"]*" href="/(?:check|start)"', main)) == 3
     # "Try it yourself" links once in its text instead
     tp = main[main.index('id="paths"'):main.index('id="how"')]
     assert '<a href="/check">the check page</a>' in tp and '<a href="/start">connect Krusgraph to your AI client</a>' in tp

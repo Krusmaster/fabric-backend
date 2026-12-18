@@ -58,10 +58,10 @@ def test_check_carries_the_plan_and_keeps_fetching_nothing(client):
 def test_the_hero_has_the_films_under_the_buttons_the_replay_is_on_its_docs_page_and_n149_stays(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    order = [hero.index(x) for x in ("<h1>Why is your total twice what finance says?</h1>", 'class="lede"', "hero-ctas",
+    order = [hero.index(x) for x in ("<h1>Loose notes in. Checked connections out.</h1>", 'class="lede"', "hero-ctas",   # HERO1
                                      'id="film"', 'id="demo-film"')]   # n196: the film first, no chip or points; YT1: then the YouTube film
     assert order == sorted(order)
-    assert ">Check my tables</a>" in hero and ">Connect to my Fabric</a>" in hero
+    assert ">Check my tables</a>" in hero and ">Connect to my Fabric</a>" not in hero     # HERO1: one button
     assert '<figure class="session"' not in html                     # YT1: the replay moved to "What you can ask"
     docs = client.get(REPLAY_PAGE).text
     fig = docs[docs.index('<figure class="session"'):docs.index("</figure>", docs.index('<figure class="session"'))]
@@ -93,9 +93,9 @@ def test_in_a_browser_the_hero_and_the_button_everywhere(site):
     for w in (375, 1280):
         h = r[f"hero{w}"]
         # n196: the film is directly under the buttons and (YT1) the YouTube film under it, where the replay was
-        # W6: the connector address sits between the buttons and the film
+        # HERO1: the connector address left the hero (it is on /start); the film follows the one button
         home = r[f"home{w}"]
-        assert home["ctas"]["bottom"] <= home["address"]["top"] and home["address"]["bottom"] <= home["film"]["top"] <= home["address"]["bottom"] + 40, home
+        assert home["address"] is None and home["ctas"]["bottom"] <= home["film"]["top"] <= home["ctas"]["bottom"] + 40, home
         assert home["film"]["bottom"] <= home["demoFilm"]["top"] <= home["film"]["bottom"] + 40 and not home["replayOnHome"], home
         assert home["iframes"] == 0, home                                  # YT1: no player before a click
         # YT1: the replay plays on its docs page as it did in the hero

@@ -1,16 +1,11 @@
 <div data-page="home" data-check-prefetch="{{CHECK_PREFETCH}}">
 <section class="hero">
   <div class="wrap hero-copy">
-    <p class="eyebrow">For teams working in Microsoft Fabric</p>
-    <h1>Why is your total twice what finance says?</h1>
-    <p class="lede">{{PRODUCT}} checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link.</p>
+    <h1>Loose notes in. Checked connections out.</h1>
+    <p class="lede">{{PRODUCT}} works out how your Fabric tables belong together, and counts it against your rows before anything is built.</p>
+    <p class="hero-many muted">The same rules for a handful of tables or three hundred.</p>
     <div class="ctas hero-ctas" id="connect">
       <a class="btn primary" href="/check">{{LABEL_CHECK}}</a>
-      <a class="btn secondary" href="/start">{{LABEL_CONNECT}}</a>
-    </div>
-    <div class="hero-connect" id="connect-address">
-      <div class="copy-row"><pre><code id="connect-url">{{CLAUDE_URL}}</code></pre><button type="button" class="btn ghost small" data-copy="#connect-url">Copy</button></div>
-      <p class="muted tiny">In Claude: {{CLAUDE_PATH}}{{#IF CLIENT_REGISTRATION}}, keep “Register automatically”{{/IF}}. Other clients: <a href="/start#step-3">set-up guide</a>.</p>
     </div>
 {{HOME_FILM}}
 {{HOME_DEMO_FILM}}
@@ -37,11 +32,11 @@
 </section>
 
 <section class="wrap" id="how" style="padding-top:0">
-  <h2>Three steps</h2>
+  <h2>It proposes. It counts. You say yes.</h2>
   <ol class="steps">
-    <li><span class="step-n coral">1</span><h3>Explore your tables</h3><p>Choose a lakehouse. {{PRODUCT}} suggests keys and relationships.</p><p class="step-more tiny"><a href="/docs/concepts/the-short-version">How it works</a></p></li>
-    <li><span class="step-n sage">2</span><h3>Check the plan</h3><p>Duplicate keys, missing values, references with no matching row. You correct what doesn’t fit.</p><p class="step-more tiny"><a href="/docs/concepts/how-they-connect">Why one plan</a></p></li>
-    <li><span class="step-n lav">3</span><h3>Use the result</h3><p>Document the schema, explore a join path or create a GraphQL API.</p><p class="step-more tiny">Concepts: <a href="/docs/concepts/ontologies">ontologies</a> and <a href="/docs/concepts/data-products">data products</a></p></li>
+    <li><span class="step-n coral">1</span><h3>It proposes</h3><p>{{PRODUCT}} reads your tables and proposes how they connect, by fixed rules that each link names.</p><p class="step-more tiny"><a href="/docs/concepts/the-short-version">How it works</a></p></li>
+    <li><span class="step-n sage">2</span><h3>It counts</h3><p>Each proposal is counted against your rows. What is unclear, you decide.</p><p class="step-more tiny"><a href="/docs/concepts/how-they-connect">Why one plan</a></p></li>
+    <li><span class="step-n lav">3</span><h3>You say yes</h3><p>A dry run shows what would be created. After a person’s yes, {{PRODUCT}} builds a Power BI model and report, an API, or a data agent.</p><p class="step-more tiny">Concepts: <a href="/docs/concepts/ontologies">ontologies</a> and <a href="/docs/concepts/data-products">data products</a></p></li>
   </ol>
 </section>
 

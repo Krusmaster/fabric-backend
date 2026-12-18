@@ -72,9 +72,9 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
     assert "Good things happen when data connects." not in html
     h1 = re.search(r"<h1>(.*?)</h1>", html).group(1)
     # n149 (the UX review of 7 November 2026): the hero leads with the problem; the n39 promise follows above the points
-    assert h1 == "Why is your total twice what finance says?" and "MCP" not in h1 and "GraphQL" not in h1
+    assert h1 == "Loose notes in. Checked connections out." and "MCP" not in h1          # HERO1 (MSG1 5.1) and "GraphQL" not in h1
     lede = re.search(r'<p class="lede">(.*?)</p>', html).group(1)
-    assert lede == "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link."
+    assert lede == "Krusgraph works out how your Fabric tables belong together, and counts it against your rows before anything is built."
     # n196: the USP sentence and its points moved to the top of /docs ("What Krusgraph does")
     docs = client.get("/docs").text
     first = re.search(r"<p>(See how your tables connect:.*?)</p>", docs).group(1)
@@ -945,8 +945,8 @@ def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, m
     assert "<details" not in row and "data-connect" not in row and "<summary" not in row and ">Connect<" not in row
     assert "connect-inline" not in html and 'connect_menu_html("inline")' not in (Path(__file__).resolve().parents[1] / "fabric_backend/pages.py").read_text()
     hero = html.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    # n149: the hero's secondary way in is a plain link to /start; the client chooser is on /start
-    assert "<details" not in hero and '<a class="btn secondary" href="/start">Connect to my Fabric</a>' in hero
+    # n149: the client chooser is on /start; HERO1: the hero's one button is /check, the way to /start is further down
+    assert "<details" not in hero and 'href="/start"' not in hero and '<a class="btn primary" href="/check">' in hero
     focusable = re.findall(r"<(a|button|summary|input|select|textarea)\b([^>]*)>", visual)
     assert len(focusable) == 1 and focusable[0][0] == "a", focusable                 # the node, and nothing else in the hub
     node = re.search(r'<span class="hub-node">(.*?)</span><span class="hub-sub"', visual, re.S).group(1)
@@ -1608,7 +1608,7 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     home = client.get("/").text
     assert "data-connect" not in home and "connect-inline" not in home
     hero = home.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start">Connect to my Fabric</a>' in hero
+    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start"' not in hero   # HERO1
     assert 'class="hub' not in home                                                     # n206: the hub left the home page
     # CN1: /start's client picker took the chooser's place (tests/test_cn1_start_guide.py); the chooser itself is checked as made
     from fabric_backend import pages

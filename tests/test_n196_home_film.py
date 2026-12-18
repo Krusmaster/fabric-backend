@@ -57,15 +57,15 @@ def test_the_film_is_directly_under_the_headline_and_buttons(client):
     h1, ctas, film = hero.index("<h1>"), hero.index('class="ctas hero-ctas"'), hero.index('<div class="film film-hero" id="film">')
     assert h1 < ctas < film
     between = hero[ctas:film]
-    # only the buttons, then (W6) the connector address with its Copy button and one line of how
-    buttons, address = between.split('<div class="hero-connect" id="connect-address">', 1)
-    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", buttons)) == 'class="ctashero-ctas"id="connect"></div>'
-    assert 'data-copy="#connect-url"' in address and "<video" not in address and "<img" not in address
+    # only the one button (HERO1: the connector address and the second button moved off the hero; the address is on /start)
+    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", between)) == 'class="ctashero-ctas"id="connect"></div>'
+    assert "connect-address" not in hero and "<video" not in between and "<img" not in between
     assert hero.index('id="film"') < hero.index('id="demo-film"')                                    # YT1: the YouTube film follows, where the replay was
     # the headline, the sentence and the buttons from n188/n194, unchanged
-    assert "<h1>Why is your total twice what finance says?</h1>" in hero
-    assert "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link." in hero
-    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and '<a class="btn secondary" href="/start">Connect to my Fabric</a>' in hero
+    # HERO1: the headline and sentence of MSG1, one primary button
+    assert "<h1>Loose notes in. Checked connections out.</h1>" in hero
+    assert "Krusgraph works out how your Fabric tables belong together, and counts it against your rows before anything is built." in hero
+    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and 'href="/start"' not in hero
 
 
 def test_the_film_is_once_on_the_page_and_still_on_docs(client):

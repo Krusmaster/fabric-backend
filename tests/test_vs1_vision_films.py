@@ -1,6 +1,6 @@
 """VS1 (29 November 2026): the four vision films at the top of the docs page "Vision" (/docs/why/vision), under a
 one-line intro and the heading "The vision in four films", in order: 1. Data is a business question, 2. A golden record
-you can prove (the golden record film of GR2, the same files, not a copy), 3. Far more with far less, 4. Why we do this.
+you can prove (the golden record film of GR2, the same files, not a copy), 3. Build only what the question needs (HERO1; it was "Far more with far less"), 4. Why we do this.
 Each player follows GR2's pattern: native controls, playsinline, no autoplay, preload="none" (four players on one page:
 only the posters load before a play), a poster, the WebVTT track offered but not on by default (the captions are burned
 in), a download fallback, an aria-label naming the AI voice and music and the note as a figcaption. The page's text
@@ -17,7 +17,7 @@ from fabric_backend import pages, server
 PAGE = "/docs/why/vision"
 MEDIA = pages.HERE / "static" / "media"
 NOTE = "A vision of where Krusgraph is going. Made with AI. Synthetic data."
-TITLES = ["1. Data is a business question", "2. A golden record you can prove", "3. Far more with far less",
+TITLES = ["1. Data is a business question", "2. A golden record you can prove", "3. Build only what the question needs",
           "4. Why we do this"]
 NEW = ("business", "less-waste", "purpose")
 # the VTT of each new film: its cue count and lines it must carry (converted from the film's SRT)

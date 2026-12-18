@@ -51,11 +51,11 @@ def test_the_two_ways_in_have_one_label_each(client, path):
 def test_the_hero_says_the_problem_and_shows_the_small_before_and_after(client):
     html = client.get("/").text
     hero = re.search(r'<section class="hero">.*?</section>', html, re.S).group(0)
-    assert "<h1>Why is your total twice what finance says?</h1>" in hero
-    assert ('<p class="lede">Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts '
-            'behind every link.</p>') in hero
+    assert "<h1>Loose notes in. Checked connections out.</h1>" in hero                                  # HERO1
+    assert ('<p class="lede">Krusgraph works out how your Fabric tables belong together, and counts it against your rows '
+            'before anything is built.</p>') in hero
     ctas = re.search(r'<div class="ctas hero-ctas" id="connect">(.*?)</div>', hero, re.S).group(1)
-    assert _buttons(ctas) == [("/check", CHECK), ("/start", CONNECT)] and "<details" not in ctas and "▾" not in hero
+    assert _buttons(ctas) == [("/check", CHECK)] and "<details" not in ctas              # HERO1: one primary button and "▾" not in hero
     # n196: the small before and after left the home page; the film is directly under the buttons, then (YT1) the
     # YouTube film where the replay was; the replay is on the docs page "What you can ask"
     assert 'class="ba-mini"' not in html
