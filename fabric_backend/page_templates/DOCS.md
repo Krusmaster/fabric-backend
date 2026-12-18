@@ -1532,7 +1532,8 @@ Each explainer plays at the top of its docs page or where the page reaches its s
 - [Under the hood: a call from Claude](/docs/answers/what-is-an-mcp-server-for-microsoft-fabric), 55 seconds: how Claude signs you in, calls a tool and reads the answer, step by step.
 - [Why a graph, and why GraphQL](/docs/concepts/how-krusgraph-uses-graph-theory), 55 seconds: REST call after call, one nested GraphQL query, and the relationships the API needs.
 
-Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds) and [the SAP film](/sap) (56 seconds).
+Also on this site: the [overview film](/docs) (45 seconds), [Why Krusgraph](/docs/why) (42 seconds), [the vision in four films](/docs/why/vision) (about 45 seconds each), [Match records across systems](/docs/explore-and-check/match-records-across-systems) (45 seconds), [Shared ontology](/docs/build-from-a-plan/shared-ontology) (34 seconds), [the SAP film](/sap) (56 seconds) and
+[Krusgraph for migration](/docs/concepts/krusgraph-for-migration) (two films, 90 and 107 seconds, each with its transcript).
 
 #### Fabric explained, on YouTube
 
@@ -2106,6 +2107,69 @@ the design is in [the Qlik guide in the repository]({{GITHUB}}/blob/main/docs/QL
 
 *Qlik is a trademark of QlikTech International AB; Krusgraph is not affiliated with it. Snowflake and Databricks are
 trademarks of their owners; Krusgraph is not affiliated with them.*
+
+### Krusgraph for migration
+
+How a migration project, such as a move to a new ERP system, can use {{PRODUCT}} to check that the migrated data
+connects: two short films with transcripts, then the steps in words.
+
+The films use drawn slides and made-up figures; no customer data is shown.
+
+<!-- figure:migration-film-explained -->
+Film: [Krusgraph, explained simply](/static/media/krusgraph-migration-explained.mp4), 90 seconds ·
+[Captions](/static/media/krusgraph-migration-explained.en.vtt). Made with AI: drawn slides and an AI-generated voice.
+<!-- /figure -->
+
+<!-- figure:migration-film-erp-project -->
+Film: [How an ERP project can use Krusgraph](/static/media/krusgraph-migration-erp-project.mp4), 107 seconds ·
+[Captions](/static/media/krusgraph-migration-erp-project.en.vtt). Made with AI: drawn slides and an AI-generated voice.
+The figures in the film are made up.
+<!-- /figure -->
+
+#### How a migration project can use it
+
+After a migration, the data sits in many tables: customers, orders, order lines, items, suppliers and invoices. Every
+order line should point to an order that exists, and every order to a customer that exists. Once the tables are in
+OneLake, {{PRODUCT}} can help a project see whether they do.
+
+- **Read the tables in OneLake.** {{PRODUCT}} reads the tables where they have landed. It moves no rows and does not
+  connect to the old or the new system.
+- **Propose keys and links by fixed rules.** `plan_backend` proposes each key and each link with the rule that produced
+  it ([How relationships are inferred](/docs/concepts/how-relationships-are-inferred)). A column that could mean more
+  than one thing is reported, not guessed.
+- **Count each proposal against the rows.** `validate_plan` counts each key and link on the landed rows, for example
+  how many order lines point to an order that exists.
+- **Show what does not match.** References with no matching row, keys that are not unique, and links that would count
+  a total twice are listed, so a tester has something concrete to look into
+  ([Why is my Power BI total doubled?](/docs/answers/why-is-my-power-bi-total-doubled)).
+- **A person decides.** Anything unclear is shown to a person, who accepts or rejects each key and link
+  ([Review, check, then create](/docs/explore-and-check/review-check-then-create)).
+- **Re-run the checks after each load and compare.** After a new load or test round, run the checks again and compare
+  the counts with the previous run. `review_plan` writes the plan, the decisions and the checks as a file, so the
+  project can keep one per round ([Keep your review](/docs/explore-and-check/keep-your-review)).
+- **Show the join path with SQL.** `join_path` shows, step by step, how two tables connect, for example an invoice to
+  its customer, with the SQL query.
+- **A Fabric data agent testers can ask.** From the checked plan, `create_data_agent` can build a Fabric data agent
+  that testers ask in plain language, such as "Which orders have no customer?" Creating a data agent is experimental
+  in {{PRODUCT}} ([One plan, five Fabric pieces](/docs/build-from-a-plan/one-plan-five-fabric-pieces)).
+- **A dry run before any build.** Each creating tool first answers with a dry run of what it would create, and nothing
+  is built until a person says yes.
+- **Your own sign-in and permissions.** Everything runs with the person's own Microsoft sign-in, so a tester sees only
+  what they are allowed to see ([What it accesses](/docs/hosting-and-permissions/what-it-accesses)).
+
+#### What it does not do
+
+- It does not move or convert data, code, reports or load flows. Fabric's own tools, set up by a person, land the
+  tables ([In a move to Microsoft Fabric](/docs/concepts/in-a-move-to-microsoft-fabric)).
+- It does not decide for the project: the counts show where to look, and a person decides what is right.
+
+#### Get started
+
+[Get started](/docs/get-started) shows the two ways in, and [Connect](/docs/get-started/connect) adds {{PRODUCT}} to
+your AI assistant. Without Fabric data of your own, [/start](/start) shows the steps on a synthetic sample shop.
+
+*{{PRODUCT}} is open source (MIT), independent and not affiliated with Microsoft. Microsoft, Microsoft Fabric, OneLake
+and Power BI are trademarks of the Microsoft group of companies.*
 
 ### SAP on Fabric
 
