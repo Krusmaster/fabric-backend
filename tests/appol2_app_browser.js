@@ -74,6 +74,8 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     await chip('Create these').waitFor({ timeout: 60000 });
     out.busyLeft = await page.locator('#app-log .app-busy').count();
     if (axePath) {
+      // the newest bubble rises in from opacity .3; let every animation in the log end before axe reads the colours
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
       await page.evaluate(fs.readFileSync(axePath, 'utf8'));
       out.violations = await page.evaluate(async () => {
         const x = await window.axe.run('#app-log', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
