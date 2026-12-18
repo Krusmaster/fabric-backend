@@ -63,11 +63,11 @@ def test_the_hero_is_the_headline_the_sentence_the_line_one_button_and_the_film(
     assert 'class="eyebrow"' not in hero and 'id="connect-address"' in hero and 'id="connect-url"' in hero
     order = [hero.index(x) for x in ("<h1>", 'class="lede"', 'class="hero-many', "hero-ctas", 'id="connect-address"', 'id="film"', 'id="demo-film"')]
     assert order == sorted(order)
-    # nothing else in the hero's text: headline, sentence, line, buttons, the address and its line of how, the film's
-    # controls and the YouTube facade
+    # nothing else in the hero's text: headline, sentence, line, buttons, the address (no line of how under it), the
+    # film's controls and the YouTube facade
     paras = re.findall(r"<p\b[^>]*>(.*?)</p>", hero, re.S)
     rest = [p for p in paras if "browser cannot play" not in p]
-    assert rest[:2] == [LEDE, MANY] and len(rest) == 3 and rest[2].startswith("In Claude: ")
+    assert rest == [LEDE, MANY]
 
 
 def test_the_hero_and_the_steps_keep_the_wording_rules(client):

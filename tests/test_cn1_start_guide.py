@@ -307,7 +307,7 @@ def test_the_docs_connect_section_links_the_guide_and_uses_the_same_path(client)
     assert "[step-by-step guide on /start](/start)" in sec and sg.CLAUDE_PATH in sec and "`start Krusgraph`" in sec
     page = client.get("/docs/get-started/connect").text
     assert 'href="/start"' in page
-    assert f"In Claude: {sg.CLAUDE_PATH}" in client.get("/").text    # HOME2: the home page's line of how is back
+    assert "In Claude:" not in client.get("/").text    # HOME2: the hero keeps the address, not the line of how
     from fabric_backend import discovery
     assert sg.CLAUDE_PATH in discovery.llms_txt()
     # nowhere else spells the path by hand
