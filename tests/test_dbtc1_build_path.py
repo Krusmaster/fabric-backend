@@ -69,6 +69,7 @@ def test_off_every_answer_of_app_is_byte_identical(journey, monkeypatch):
     runs = {}
     for value in OFF:
         _switch(monkeypatch, value)
+        guided_app.LAST.clear()          # APPOL1: "Continue with ..." follows the session's last check, not the switch
         page = c.get(guided_app.PATH, headers=HTML)
         runs[value] = [(page.status_code, page.content)] + _walk(c)
     first = runs[None]
@@ -86,8 +87,10 @@ def test_off_every_answer_of_app_is_byte_identical(journey, monkeypatch):
 def test_on_the_page_and_the_answers_before_the_check_are_unchanged(journey, monkeypatch):
     c = journey
     _switch(monkeypatch, None)
+    guided_app.LAST.clear()              # APPOL1: as above, each walk starts without a place to continue with
     off = [c.get(guided_app.PATH, headers=HTML).content] + [b for _, b in _walk(c)[:3]]
     _switch(monkeypatch, "1")
+    guided_app.LAST.clear()
     on = [c.get(guided_app.PATH, headers=HTML).content] + [b for _, b in _walk(c)[:3]]
     assert on[:3] == off[:3]                                   # the page itself, the first answers: no new byte
     a, b = json.loads(off[3]), json.loads(on[3])
