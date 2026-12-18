@@ -46,6 +46,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Check the keys: keys and links counted against the rows, one open item | has: the Check's counts and "What was counted" | — |
 | One decision with two choices and the evidence | has: Decide's cards, the start tool's own choices, recorded | — |
 | The dry run: each item with its type, New or Created, Show definition | has | — |
+| — (not in the reference app; not counted below) | Copy definition under each Show definition, with a status line that says it was copied (APFEAT2 (3)) | — |
 | Before a dry run: an empty state that says what comes first | has: the map's Dry runs stage, Not started, with its next step | — |
 | Create: a confirm dialog that names every item | has | — |
 | Change where to build | has: another workspace and lakehouse, then a new dry run | — |

@@ -12,7 +12,9 @@
    place" is AP2's dry run with the product's id.
    APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
-   already has and asks the server nothing. */
+   already has and asks the server nothing.
+   APFEAT2 (3): "Copy definition" in each dry-run item's "Show definition": the text shown, to the clipboard, with a
+   status line that says it was copied (or, where the browser does not allow it, selects the text and says so). */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -380,7 +382,8 @@
       if (x.consent.steps) li.appendChild(el('ol', null, x.consent.steps.map(function (s) { return el('li', { text: s }); })));
     }
     if (x.definition) {
-      li.appendChild(el('details', null, [el('summary', { text: 'Show definition' }), el('pre', { cls: 'app-def', tabindex: '0', text: x.definition })]));
+      var pre = el('pre', { cls: 'app-def', tabindex: '0', text: x.definition });
+      li.appendChild(el('details', null, [el('summary', { text: 'Show definition' }), copyButton(x.definition, pre, 'Copy definition', 'of ' + x.name, 'the definition of ' + x.name), pre]));
     }
     if (x.created && x.created.length) {
       li.appendChild(el('ul', { cls: 'app-links', 'aria-label': 'Open in Fabric' }, x.created.map(function (c) {
@@ -391,6 +394,39 @@
       li.appendChild(el('details', null, [el('summary', { text: 'Left to do in Fabric' }), el('ol', null, x.steps.map(function (s) { return el('li', { text: s }); }))]));
     }
     return li;
+  }
+
+  // APFEAT2 (3): a copy button with its own status line (role status, read out once); text is set with textContent only.
+  // The button is named "Copy definition of <item>"; after a copy it says "Copied" for a moment and the line says what.
+  function copyButton(text, pre, words, of, what) {
+    var said = el('span', { cls: 'app-copy-s muted tiny', role: 'status' });
+    var word = el('span', { text: words });
+    var tail = el('span', { cls: 'visually-hidden', text: ' ' + of });
+    var b = el('button', { type: 'button', cls: 'app-chip app-copy' }, [word, tail]);
+    var timer = null;
+    function tell(t, copied) {
+      said.textContent = t;
+      word.textContent = copied ? 'Copied' : words;
+      tail.textContent = copied ? '' : ' ' + of;
+      if (timer) clearTimeout(timer);
+      if (copied) timer = setTimeout(function () { word.textContent = words; tail.textContent = ' ' + of; }, 2500);
+    }
+    function select() {
+      try {
+        var r = document.createRange();
+        r.selectNodeContents(pre);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        pre.focus({ preventScroll: true });
+      } catch (e) { /* nothing to select */ }
+      tell('This browser did not allow copying: the text is selected, so copy it with the keyboard.', false);
+    }
+    b.addEventListener('click', function () {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { select(); return; }
+      navigator.clipboard.writeText(text).then(function () { tell('Copied ' + what + '.', true); }, select);
+    });
+    return el('div', { cls: 'app-copy-row' }, [b, said]);
   }
 
   var lastDry = null;
