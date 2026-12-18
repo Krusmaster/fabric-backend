@@ -12,7 +12,11 @@
    place" is AP2's dry run with the product's id.
    APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
-   already has and asks the server nothing. */
+   already has and asks the server nothing.
+   APFEAT2 (2): "Your choices so far", a folded list between the chat and its buttons: the workspace, the source, the
+   schema, the decisions recorded and where the dry run builds, each with Change, which goes back to that step by the
+   start tool's own steps (the Change of each choosing step, Decide, Change where to build). It is drawn from the
+   answers the page already has; Change asks for a step, as a button does, and never writes. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -209,6 +213,46 @@
     busy = on;
     input.setAttribute('aria-busy', on ? 'true' : 'false');
     input.querySelectorAll('button, input').forEach(function (b) { if (on) b.disabled = true; });
+    if (sofar) sofar.querySelectorAll('button').forEach(function (b) { b.disabled = on; });
+  }
+
+  // ---------------------------------------------------------------- APFEAT2 (2): your choices so far ---------------
+  var sofar = null;             // the folded list, made on the first choice
+  var made = { key: '', decided: null, build: '' };   // decisions and the build place, for the current three names
+  function sofarKey() { return [state.workspace, state.source, state.schema].join('\u0001'); }
+  function sofarRows() {
+    var c = { workspace: state.workspace, source: state.source, schema: state.schema };
+    if (made.key !== sofarKey()) made = { key: sofarKey(), decided: null, build: '' };
+    var rows = [];
+    if (c.workspace) rows.push(['Workspace', c.workspace, 'the workspace', function () { run({ step: 'workspace' }); }]);
+    if (c.workspace && c.source) rows.push(['Source', c.source, 'the source', function () { run({ workspace: c.workspace, step: 'source' }); }]);
+    if (c.workspace && c.source && c.schema) rows.push(['Schema', c.schema, 'the schema', function () { run({ workspace: c.workspace, source: c.source, step: 'schema' }); }]);
+    if (c.schema && made.decided !== null) rows.push(['Decisions', made.decided === 0 ? 'none recorded' : made.decided + ' recorded', 'the decisions',
+      function () { run({ workspace: c.workspace, source: c.source, schema: c.schema, step: 'decide' }); }]);
+    if (c.schema && made.build) rows.push(['Builds in', made.build, 'where to build', places]);
+    return rows;
+  }
+  function sofarDraw() {
+    var rows = sofarRows();
+    if (!sofar) {
+      if (!rows.length) return;
+      sofar = el('details', { cls: 'app-sofar', id: 'app-sofar' }, [el('summary', null, [el('span', { cls: 'app-sofar-t', text: 'Your choices so far' }), el('span', { cls: 'app-sofar-n muted' })]),
+        el('ul', { cls: 'app-sofar-l' })]);
+      input.parentNode.insertBefore(sofar, input);
+    }
+    sofar.hidden = !rows.length;
+    sofar.querySelector('.app-sofar-n').textContent = rows.length ? ' (' + rows.length + ')' : '';
+    sofar.querySelector('.app-sofar-l').replaceChildren.apply(sofar.querySelector('.app-sofar-l'), rows.map(function (r) {
+      var b = el('button', { type: 'button', cls: 'app-chip app-sofar-c' }, ['Change', el('span', { cls: 'visually-hidden', text: ' ' + r[2] })]);
+      if (busy) b.disabled = true;
+      b.addEventListener('click', function () {
+        if (busy) return;
+        input.dataset.focus = '1';
+        you('Change ' + r[2]);
+        r[3]();
+      });
+      return el('li', null, [el('span', { cls: 'app-sofar-k muted', text: r[0] }), el('strong', { cls: 'app-sofar-v', text: r[1] }), b]);
+    }));
   }
 
   function kpis(c) {
@@ -267,6 +311,7 @@
     }
     phase(v.stopped ? 'stopped' : 'draft');
     state = Object.assign({}, v.chosen || {});
+    sofarDraw();
     if (v.match) {
       say('onto', [v.match.say]);
     } else if (v.stage === 'check') {
@@ -327,6 +372,9 @@
   }
 
   function showDecide(v) {
+    if (made.key !== sofarKey()) sofarRows();
+    made.decided = (v.decided || []).length;
+    sofarDraw();
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
     (v.decisions || []).forEach(function (d) { parts.push(decisionCard(d)); });
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided' }, v.decided.map(function (x) { return el('li', { text: x }); })));
@@ -398,6 +446,11 @@
     lastDry = v;
     phase('dry_run');
     var t = v.target || {};
+    if (v.chosen) state = Object.assign({}, state, v.chosen);
+    if (made.key !== sofarKey()) sofarRows();
+    made.decided = (v.decided || []).length;
+    made.build = t.line || '';
+    sofarDraw();
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
     if (t.words && t.words.length) parts.push(el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]));
