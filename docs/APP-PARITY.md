@@ -17,7 +17,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | --- | --- | --- |
 | Top bar: brand, data product name, theme switch, sign in or account menu | has: the site's header and theme switch; "Signed in as" and Sign out on the chat's head | — |
 | Status pill that follows the path (Draft, Dry run ready, Built, Stopped) | has (APPAR1; before: missing): Draft, Stopped, Dry run ready, Created, Not created, Read back as the dry run, Differs from the dry run | done |
-| Mode pill "Demo, sample data" or "Your Fabric, signed in" | partly: `/app` is always the signed-in person's own Fabric and says "Signed in as"; there is no demo mode | none: `/app` stays sign-in only (its access locks); the sample path is the start tool's `sample=true` in an MCP client and the site's `/check` |
+| Mode pill "Demo, sample data" or "Your Fabric, signed in" | has (APSAMPLE1; before: partly): beside the status, "Your Fabric" or "Sample shop". The sample is the start tool's synthetic shop (`sample=true`), chosen with "Try the sample" at the first step, and only for the signed-in, allow-listed people `/app` already serves; its access locks are unchanged. On the shop no Fabric is read (the server gives it no token) and nothing is created | done |
 | Desktop: chat on the left, live view on the right | has: the split view (VL6, `KRUSGRAPH_STUDIO_SPLIT` with `KRUSGRAPH_STUDIO_VIEW`) | — |
 | Phone: one control of three, Guided path, Data agent, Map | has: Guided path, Ask the data agent, Map (VL6, with the switches) | — |
 | Live view tabs: Map, Dry run, Data agent | partly: the map is the live view; the dry run is in the chat and under the map's Dry runs stage; the data agent is a tab of the chat column | later: a Dry run tab in the live view would repeat the chat's cards; not planned until a person asks for it |
@@ -51,7 +51,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Change where to build | has: another workspace and lakehouse, then a new dry run | — |
 | After Create: read back, "8 as the dry run, 0 differ" | has: verify_build's card, item by item | — |
 | Start over at any step | has | — |
-| "Try this on your own tables": a sign-in card after the demo's dry run | out of scope: `/app` has no demo mode (see the mode pill) | — |
+| "Try this on your own tables": a sign-in card after the demo's dry run | has (APSAMPLE1; before: out of scope): after the sample's dry run, Create is shown as not available ("This is the sample shop, not your Fabric. Nothing is created.") and "Use my own Fabric" goes to your workspaces. No sign-in card: the person is signed in already | done |
 
 ## The map
 
@@ -79,6 +79,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Before APPAR1 | 24 | 5 | 4 | 3 |
 | After APPAR1 PR 1 (the status) | 25 | 5 | 3 | 3 |
 | After APPAR1 PR 2 (the message box) | 26 | 4 | 3 | 3 |
+| After APSAMPLE1 (the sample) | 28 | 3 | 3 | 2 |
 
-The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The mode pill
-(partly) stays partly by design.
+The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
+changed by APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out of scope to has).

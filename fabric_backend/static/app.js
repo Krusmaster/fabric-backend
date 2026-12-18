@@ -12,7 +12,11 @@
    place" is AP2's dry run with the product's id.
    APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
-   already has and asks the server nothing. */
+   already has and asks the server nothing.
+   APSAMPLE1: "Try the sample" at the first step walks the start tool's synthetic shop (sample=true) through the same
+   step endpoint; the server runs it with no token for Fabric. A second pill beside the status says which data the chat
+   is on, "Sample shop" or "Your Fabric" (mode(), from the answer's `mode`). On the shop the dry run is the start
+   tool's own answer and Create is not offered: "This is the sample shop, not your Fabric. Nothing is created." */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -37,6 +41,7 @@
   var target = null;          // AP2: where to build ({workspace, lakehouse}); null: the source's workspace
   var update = [];            // AP2: items the person chose to update in place (a dry run first)
   var careProduct = null;     // AP3: the data product an update in place is for (its id, as the server gave it)
+  var onSample = false;       // APSAMPLE1: the chat is on the synthetic shop (the last answer's mode)
 
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -160,6 +165,24 @@
     if (w) w.textContent = PHASES[p];
   }
 
+  // APSAMPLE1: the mode pill, "Sample shop" or "Your Fabric"; the words only through textContent
+  var MODES = { sample: 'Sample shop', fabric: 'Your Fabric' };
+  var modeEl = document.getElementById('app-mode');
+  function mode(m) {
+    m = MODES[m] ? m : 'fabric';
+    onSample = m === 'sample';
+    if (!modeEl) return;
+    modeEl.setAttribute('data-mode', m);
+    var w = modeEl.querySelector('.app-mode-w');
+    if (w) w.textContent = MODES[m];
+  }
+  // where the chat is: the shop, or the three names of your own data (what a step button sends back)
+  function here() {
+    return onSample ? { sample: true } : { workspace: state.workspace, source: state.source, schema: state.schema };
+  }
+  function at(step) { return Object.assign(here(), { step: step }); }
+  var USE_MINE = { label: 'Use my own Fabric', hint: 'Your workspaces, with your own sign-in', arguments: { step: 'workspace' } };
+
   function chip(b, onPick) {
     var label = el('span', { text: b.label });
     var kind = iconFor(b.label);
@@ -201,7 +224,7 @@
     you(b.label);
     if (b.act) { b.act(); return; }
     var a = b.arguments || {};
-    if (a.step === 'dry_run') { dryRun(); return; }
+    if (a.step === 'dry_run' && !a.sample) { dryRun(); return; }   // APSAMPLE1: the shop's dry run is a step
     run(a);
   }
 
@@ -266,6 +289,9 @@
       return;
     }
     phase(v.stopped ? 'stopped' : 'draft');
+    var was = onSample;
+    mode(v.mode);
+    if (onSample && !was) say('onto', [LINES.sample_in || LINES.sample]);
     state = Object.assign({}, v.chosen || {});
     if (v.match) {
       say('onto', [v.match.say]);
@@ -278,9 +304,12 @@
       if (v.rules && v.rules.length) parts.push(el('details', null, [el('summary', { text: 'The rules behind the links' }),
         el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]));
       say('thinker', parts);
-      say('builder', [v.next || LINES.next, v.closing || LINES.nothing]);
-      offer('What now?', (v.buttons || []).concat([{ label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
+      say('builder', [v.next || LINES.next, onSample ? el('p', { cls: 'app-sample-note', text: v.closing || LINES.sample }) : (v.closing || LINES.nothing)]);
+      offer('What now?', (v.buttons || []).concat(onSample ? [USE_MINE] : [{ label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
         { label: 'Start over', arguments: { step: 'workspace' } }]));
+      return;
+    } else if (v.stage === 'dry_run' && onSample) {
+      showSampleDry(v);
       return;
     } else if (v.stage === 'decide') {
       showDecide(v);
@@ -295,7 +324,8 @@
     var buttons = ((v.match && v.match.go) || []).concat(v.choices || [], v.buttons || []);
     if (!buttons.length) buttons = [{ label: 'Start over', arguments: { step: 'workspace' } }];
     if (v.resume && v.stage === 'workspace') buttons = [v.resume].concat(buttons);   // APPOL1: continue after a reload
-    var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? 'Choose a workspace' : v.stage === 'source' ? 'Choose a source' :
+    if (v.sample && v.stage === 'workspace') buttons = buttons.concat([v.sample]);    // APSAMPLE1: next to the workspaces
+    var legend = v.stopped ? 'What now?' : v.stage === 'workspace' ? (v.sample ? 'Choose a workspace, or try the sample' : 'Choose a workspace') : v.stage === 'source' ? 'Choose a source' :
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
     var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
     offer(legend, buttons, typed);
@@ -318,7 +348,7 @@
         if (busy) return;
         input.dataset.focus = '1';
         you(o.label + ': ' + (d.what || d.item) + '.');
-        run({ workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide', decide: { item: d.item, review: o.review } });
+        run(Object.assign(at('decide'), { decide: { item: d.item, review: o.review } }));
       });
       opts.appendChild(btn);
     });
@@ -333,7 +363,8 @@
     if (v.review_error) parts.push(v.review_error);
     say('thinker', parts);
     var buttons = (v.buttons || []).map(function (b) { return Object.assign({}, b, { hint: b.why || '' }); });
-    buttons.push({ label: 'Back to the check', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'check' } });
+    buttons.push({ label: 'Back to the check', arguments: at('check') });
+    if (onSample) buttons.push(USE_MINE);
     offer('What now?', buttons);
     if (!(v.decisions || []).length || !v.open) return;
     var first = log.querySelector('li:last-child .app-dec-opts button:not([disabled])');
@@ -393,10 +424,30 @@
     return li;
   }
 
+  // APSAMPLE1: the dry run on the synthetic shop: the start tool's own answer, each item with its one line. Create is
+  // shown as not available, with the reason in words; the way on is your own Fabric.
+  function showSampleDry(v) {
+    phase('dry_run');
+    var parts = [el('p', { cls: 'app-line', text: v.say })];
+    parts.push(el('ul', { cls: 'app-items', 'aria-label': 'What the dry run on the sample shop names' }, (v.dry_runs || []).map(function (x) {
+      return el('li', { cls: 'app-item a-dry' }, [el('div', { cls: 'app-item-h' }, [el('strong', { text: x.name }), badge('Dry run', '')]),
+        el('p', { text: x.line })]);
+    })));
+    if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
+    parts.push(el('p', { cls: 'app-sample-note', text: v.sample_line || LINES.sample }));
+    say('builder', parts);
+    offer('What now?', [
+      { label: 'Create', hint: 'Not on the sample shop', disabled: v.sample_line || LINES.sample },
+      Object.assign({}, USE_MINE, { primary: true }),
+      { label: 'Back to Decide', arguments: at('decide') },
+      { label: 'Start the sample again', arguments: { sample: true } }]);
+  }
+
   var lastDry = null;
   function showDry(v) {
     lastDry = v;
     phase('dry_run');
+    mode('fabric');
     var t = v.target || {};
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
@@ -831,7 +882,9 @@
     if (careProduct) { target = null; update = []; }
     careProduct = null;
     var reading = null;
-    if (args.step === 'check' || args.decide) reading = say('thinker', [el('p', { cls: 'app-busy', text: args.decide ? 'Recording your decision and counting again' : LINES.read })]);
+    var shopRead = args.sample && (!args.step || args.step === 'check');   // APSAMPLE1: the shop's own busy words
+    if (args.sample && args.step === 'dry_run') reading = say('builder', [el('p', { cls: 'app-busy', text: LINES.sample_dry || 'Preparing the dry run' })]);
+    else if (args.step === 'check' || args.decide || shopRead) reading = say('thinker', [el('p', { cls: 'app-busy', text: args.decide ? 'Recording your decision and counting again' : shopRead ? (LINES.sample_read || LINES.read) : LINES.read })]);
     setBusy(true);
     fetch('/app/api/step', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -841,7 +894,9 @@
       return r.json().catch(function () { return unread(r); });
     }).then(function (v) {
       if (!v) return;
-      if (reading) settle(reading, args.decide ? (v.error ? 'That did not finish.' : 'Recorded your decision and counted again.') : LINES.read);
+      if (reading) settle(reading, args.decide ? (v.error ? 'That did not finish.' : 'Recorded your decision and counted again.') :
+        args.sample && args.step === 'dry_run' ? (v.error ? 'The dry run did not come back.' : 'The dry run on the sample shop is ready.') :
+        shopRead ? (LINES.sample_read || LINES.read) : LINES.read);
       setBusy(false);
       show(v, args);
     }).catch(function () {
