@@ -308,6 +308,43 @@ def change_block(changes: list, previous: dict | None = None) -> dict:
             "since_previous": _changes.since(before, listed)}
 
 
+def proposed_questions(plan: Plan, snap: dict, asked: set[str] | frozenset = frozenset()) -> list[dict]:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys and no link, so no fact table, an empty gold and no
+    suggestion, and the editor offered no way to add a link): the links the rows proposed but did not apply (plan.proposed;
+    R6, and R5 where the rows fit several tables) as questions in the same form as an ambiguous column, so the editor's
+    "It points to ..." sends the link as confirmed and the next review builds on it. One question per column, its reasons
+    (the counts) after the question; a column already asked about is left alone. Not asked about: an R5 candidate the
+    rows did not support or did not count, a column that is its table's whole key (one table may extend the other), and
+    a link that holds only after a conversion."""
+    by: dict[tuple[str, str], list[dict]] = {}
+    for x in getattr(plan, "proposed", None) or []:
+        if len(x.get("source_cols") or []) != 1 or len(x.get("target_cols") or []) != 1:
+            continue
+        if not (x.get("rule") == "R6" or str(x.get("reason", "")).startswith("the rows fit")):
+            continue
+        if x.get("kind") in ("own key", "conversion"):
+            continue                                   # two keys alike (one table may extend the other), or a join that needs a cast
+        if [c.lower() for c in plan.keys.get(x["source"], ([], ""))[0]] == [x["source_cols"][0].lower()]:
+            continue                                   # the column is its table's whole key: a one-to-one, not a reference
+        src, col, tgt = x["source"], x["source_cols"][0], x["target"]
+        if src not in snap["tables"] or tgt not in snap["tables"] or "." in src or "." in tgt:
+            continue
+        if [c.lower() for c in plan.keys.get(tgt, ([], ""))[0]] != [x["target_cols"][0].lower()]:
+            continue                                   # the editor's choice links to the target's own one-column key
+        by.setdefault((src, col), []).append(x)
+    out = []
+    for (src, col), xs in sorted(by.items(), key=lambda kv: (kv[0][0].lower(), kv[0][1].lower())):
+        about = f"{src}.{col}"
+        if about in asked:
+            continue
+        targets = list(dict.fromkeys(x["target"] for x in xs))
+        reasons = "; ".join(f"{x['target']} ({x.get('rule')}): {str(x.get('reason', '')).replace('?', '')}" for x in xs)
+        out.append({"about": about, "proposed": [x["confirmed"] for x in xs],
+                    "question": f"Which table does {src}.{col} refer to: {' or '.join(targets)}? Proposed from the rows, not "
+                                f"applied: {reasons}. Add it with confirmed, or leave it unlinked."})
+    return out
+
+
 def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
     qs = []
     for a in plan.ambiguous:
@@ -315,6 +352,7 @@ def _questions(plan: Plan, items: list[dict], snap: dict) -> list[dict]:
             qs.append({"about": f"{a['table']}.{a['column']}",
                        "question": f"Which table does {a['table']}.{a['column']} refer to: {' or '.join(a['candidates'])}? "
                                    f"Add it with confirmed, or leave it unlinked."})
+    qs += proposed_questions(plan, snap, {q["about"] for q in qs})
     for t in plan.keyless:
         if t in snap["tables"]:
             qs.append({"about": key_id(t), "question": f"Does {t} have a key? The rules found none; give one with keys, "

@@ -243,9 +243,19 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                       "columns": columns, "constraints": constraints, "filters": filters, "keys_once": keys_once,
                       "tables": [fact] + [s["to"] for s in steps]})
     dims = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted, comb) if dimensions else []
+    # GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, an empty gold schema and nothing said): with no
+    # fact table, one entity view per table with a key (the dimension views' shape, any role), and the reason in words.
+    # Not when `tables` names fact tables (refused above); an explicit list never gets views it did not ask for.
+    entity, no_fact = [], None
+    if not facts and not tables:
+        have = {v["fact"] for v in dims}
+        entity = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted,
+                                  comb or _combined.columns(plan, within), any_role=True, skip=have)
+        no_fact = no_fact_reason(plan, roles, inside, [v["fact"] for v in entity], [v["fact"] for v in dims])
     owner = f"{info.get('item_id') or info.get('item_name') or 'lakehouse'}/{schema}"
     flow = _flow_view(plan, facts, gold_schema, silver_schema, info, sources | silver)   # SR3: the SAP process flow
-    out = {**({"dimension_views": dims} if dimensions else {}), **({"sap_flow": flow} if flow else {}), "source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
+    out = {**({"dimension_views": dims} if dimensions else {}), **({"entity_views": entity} if entity else {}),
+           **({"no_fact": no_fact} if no_fact else {}), **({"sap_flow": flow} if flow else {}), "source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
                        "schema": schema, "tables": sorted(t.name for t in plan.schema)},
             "silver_schema": silver_schema, "gold_schema": gold_schema, "owner": owner, "views": views,
             **({"silver_lakehouse": info["silver_from"]["lakehouse"]} if info.get("silver_from") else {}),   # SM6
@@ -253,6 +263,61 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted, "kept_for_joins": kept,
                               "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views + dims for t in v["tables"]}})}}
     return apply_changes(out, changes) if changes else out
+
+
+def no_fact_reason(plan: Plan, roles: dict, inside: set[str] | None = None, entity: list[str] | None = None,
+                   dims: list[str] | None = None) -> dict:
+    """GOLD2: why a plan has no fact table, in words a person can act on: {kind: "no_fact", words, why: [...], fix: [...],
+    tables, keyed, links, entity_views}. From the plan itself (its keys, its relationships, graphs.roles' own reasons);
+    with no link at all, which name rules found nothing and why (R0 declared keys, R2's bare `id`, R3's composite keys),
+    and the links the rows proposed but did not apply (plan.proposed, R5/R6)."""
+    names = [t.name for t in plan.schema if inside is None or t.name in inside]
+    keyed = [t for t in names if plan.keys.get(t, ([], ""))[0]]
+    links = [r for r in plan.relationships if r.source in names and r.target in names and r.source != r.target]
+    entity, dims = list(entity or []), list(dims or [])
+    why, fix = [], []
+    if not links:
+        head = (f"No links between these tables were found, so no table is a fact table: gold holds no fact view, and there are no "
+                "data product suggestions")
+        why.append(f"{len(keyed)} of {len(names)} table(s) have a key, and no rule found a column in one table that points at another's key.")
+        why.append("R0: the source declares no foreign keys (a lakehouse table has none).")
+        bare = sorted(t for t in keyed if [c.lower() for c in plan.keys[t][0]] == ["id"])
+        if bare:
+            why.append(f"R2 does not link on a key named just `id`, and {len(bare)} table(s) are keyed by `id` ({', '.join(bare[:6])}"
+                       + (", ..." if len(bare) > 6 else "") + "); R1 needs a column named after the table, such as `customer_id` for customers.")
+        else:
+            why.append("R1, R2 and R4: no column is named after another table (such as `customer_id` for customers) or after "
+                       "another table's key column.")
+        if any(len(plan.keys[t][0]) > 1 for t in keyed):
+            why.append("R3: no table holds every column of another table's composite key.")
+        props = [x for x in getattr(plan, "proposed", []) or [] if x.get("rule") == "R6" or str(x.get("reason", "")).startswith("the rows fit")]
+        if props:
+            why.append(f"The rows proposed {len(props)} link(s) that were not applied (R5/R6: the name gives no support, or the rows fit "
+                       "several tables): " + "; ".join(f"{x['source']}.{'+'.join(x['source_cols'])} -> {x['target']}" for x in props[:5])
+                       + (" ..." if len(props) > 5 else "") + ".")
+            fix.append("Accept a proposed link on Decide (It points to ...); gold, the fact tables and the suggestions follow the links you accept.")
+        else:
+            fix.append("Choose Check against the rows: it counts code and reference columns in the rows (R5, R6) and proposes the links it finds.")
+        fix.append("Or rename the reference columns after the table they point at (`customer_id` for customers) and read the "
+                   "tables again.")
+    else:
+        head = "No table in this plan was found to be a fact table, so gold holds no fact view"
+        why.append("A fact table is one nothing points at, with at least one reference out and either two references out or "
+                   "mostly numbers and dates among its other columns.")
+        for t in names[:8]:
+            why.append(f"{t}: {roles[t]['role']} ({roles[t]['why']}).")
+        fix.append("Check the links on Decide: a table of events (orders, lines, bookings) becomes a fact table once it points at two "
+                   "tables, or at one with mostly numbers and dates; numbers loaded as text count as text.")
+    if entity:
+        words = (f"{head}. Gold holds {len(entity) + len(dims)} entity or dimension view(s) instead, one per table with a key, "
+                 "each table's own columns with nothing joined.")
+    elif dims:
+        words = f"{head}. Gold holds only the {len(dims)} dimension view(s)."
+    else:
+        words = f"{head}. Gold will hold 0 views: no table has a key Krusgraph can use."
+        fix.insert(0, "Give a key on Decide for the tables you want in gold.")
+    return {"kind": "no_fact", "words": words, "why": why, "fix": fix, "tables": len(names), "keyed": len(keyed),
+            "links": len(links), "entity_views": entity}
 
 
 def _flow_view(plan: Plan, facts: list[str], gold_schema: str, silver_schema: str, info: dict, taken: set[str]) -> dict | None:
@@ -352,21 +417,24 @@ def read_changes(definition) -> list[dict]:
 
 
 def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str], inside: set[str] | None, flagged: dict,
-                     show_personal_data: bool, omitted: list[dict], comb: dict | None = None) -> list[dict]:
+                     show_personal_data: bool, omitted: list[dict], comb: dict | None = None, any_role: bool = False,
+                     skip: set[str] | frozenset = frozenset()) -> list[dict]:
     """DPM1 (Gustav, 21 November 2026: "should we not use the data products for the semantic model?"): one view per
     dimension table (graphs' role) whose key is one column, over its silver table, with its own columns only (personal
     data left out as in the fact views, its key kept) and the key-present rule. The fact views already carry the
     dimensions' columns they join; these views are the dimension side of the star schema the model reads, so the model
     reads gold alone. A composite key (SAP's MANDT + KUNNR) counts as one column when silver writes its combined key
     column (combined_keys.py, n226), which the view then carries. A table without such a key is no one side of a
-    relationship and gets no view."""
+    relationship and gets no view. GOLD2: `any_role` (a plan with no fact table) takes every table with such a key,
+    whatever its role, a composite key too (its rule holds every key column), as an entity view (kind "entity"); `skip` leaves out tables that already have a view."""
     from . import combined_keys as _combined
     comb = comb or {}
     out = []
     for t in sorted(plan.schema, key=lambda x: x.name.lower()):
         key, key_rule = plan.keys.get(t.name, ([], None))
-        one = len(key) == 1 or (len(key) > 1 and _combined.key_column(plan, t.name, comb) is not None)
-        if roles[t.name]["role"] != "dimension" or not one or (inside is not None and t.name not in inside):
+        one = len(key) == 1 or (len(key) > 1 and (any_role or _combined.key_column(plan, t.name, comb) is not None))
+        if (not any_role and roles[t.name]["role"] != "dimension") or not one or (inside is not None and t.name not in inside) \
+                or t.name in skip:
             continue
         target = f"{gold_schema}.{t.name}".lower()
         if target in taken:
@@ -380,9 +448,11 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
             columns.append({"table": t.name, "column": c, "alias": "f", "personal": f, "as": in_schema(plan.schema, t.name, c)})
         columns += [{"table": t.name, "column": c.name, "alias": "f", "personal": None, "as": c.name, "combined": list(c.columns)}
                     for c in comb.get(t.name, [])]
-        out.append({"kind": "dimension", "fact": t.name, "name": target,
-                    "why": f"{t.name} is a dimension table ({roles[t.name]['why'].split(';')[0]}); one row per {t.name} row, the "
-                           "dimension side of the star schema the semantic model reads",
+        why = (f"{t.name} has a key and this plan has no fact table ({roles[t.name]['role']}: {roles[t.name]['why'].split(';')[0]}); "
+               f"an entity view (no fact table found): one row per {t.name} row, its own columns, nothing joined" if any_role else
+               f"{t.name} is a dimension table ({roles[t.name]['why'].split(';')[0]}); one row per {t.name} row, the "
+               "dimension side of the star schema the semantic model reads")
+        out.append({"kind": "entity" if any_role else "dimension", "fact": t.name, "name": target, "why": why,
                     "joins": [], "columns": columns, "filters": [], "keys_once": [], "tables": [t.name],
                     "constraints": [{"name": _constraint_name(t.name, "key", "present"),
                                      "check": " AND ".join(f"{q(in_schema(plan.schema, t.name, k))} IS NOT NULL" for k in key),
@@ -393,7 +463,7 @@ def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str],
 
 def all_views(s: dict) -> list[dict]:
     """DPM1: the fact views and, when the spec has them, the dimension views: everything the notebook creates."""
-    return list(s["views"]) + list(s.get("dimension_views") or [])
+    return list(s["views"]) + list(s.get("dimension_views") or []) + list(s.get("entity_views") or [])
 
 
 def filter_sql(fl: dict, quote=q) -> str:
@@ -444,7 +514,8 @@ def create_sql(view: dict, s: dict) -> str:
             lines.append(_sql_comment(c["why"], "    -- "))
             lines.append(f"    CONSTRAINT {c['name']} CHECK ({c['check']}) ON MISMATCH DROP" + ("," if i < len(view["constraints"]) - 1 else ""))
         lines.append(")")
-    comment = (f"Krusgraph gold {'dimension ' if view.get('kind') == 'dimension' else ''}view of {view['fact']} from {s['silver_schema']}, "
+    kind = {"dimension": "dimension ", "entity": "entity "}.get(view.get("kind") or "", "")
+    comment = (f"Krusgraph gold {kind}view of {view['fact']} from {s['silver_schema']}, "
                "generated from the plan; rules in the constraint and WHERE comments")
     # a backslash would escape the closing quote in Spark SQL; a line break is written as its escape (codegen.one_line)
     lines.append('COMMENT "' + _one_line(comment).replace("\\", "\\\\").replace('"', "'") + '"')
@@ -519,6 +590,12 @@ def cells(s: dict) -> list[tuple[str, str]]:
         intro += (f"\n\nAnd {len(s['dimension_views'])} dimension view(s), one per dimension table with a key (one column, or the combined key column silver writes) "
                   f"({', '.join(v['fact'] for v in s['dimension_views'])}): the dimension side of the star schema the semantic "
                   "model reads from gold.")
+    if s.get("entity_views"):                          # GOLD2
+        intro += (f"\n\nNo fact table in this plan, so {len(s['entity_views'])} entity view(s) instead, one per table with a key "
+                  f"({', '.join(v['fact'] for v in s['entity_views'])}): each table's own columns, nothing joined. "
+                  + s["no_fact"]["words"])
+    elif s.get("no_fact"):
+        intro += "\n\n" + s["no_fact"]["words"]
     if s["personal_data"]["omitted"]:
         intro += ("\n\nLeft out because the column name looks like personal data: "
                   + ", ".join(f"{o['table']}.{o['column']} ({o['rule']})" for o in s["personal_data"]["omitted"])
