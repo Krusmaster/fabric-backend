@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from . import graphs as _graphs, review as _review
 from .infer import Plan
@@ -478,6 +479,52 @@ def _counted(n: dict | None) -> dict:
     return n or {}
 
 
+_PACK = re.compile(r", \d+ (the .+ lists|other joins) with a condition\)$")
+_SAID = {"fails": ("fails", "fail"), "no_rows": ("has no rows to check", "have no rows to check"),
+         "not_counted": ("not counted", "not counted")}
+
+
+def _links_part(name: str, total: int, opn: list[dict]) -> str:
+    holds = total - len(opn)
+    parts = [f"{holds} of {total} {'holds' if total == 1 else 'hold'}"]
+    for st, (one, many) in _SAID.items():
+        n = sum(1 for x in opn if x.get("state") == st)
+        if n:
+            parts.append(f"{n} {one if n == 1 else many}")
+    return f"{name} {', '.join(parts)}."
+
+
+def links_line(links: dict, opn: list[dict]) -> str:
+    """APPOL2: the Plan stage's links, the plan's own apart from the joins a pack lists with a condition. The chat's
+    "24 links, 40 of 41 checks hold" counts the review file's keys and the plan's links; counts.summary's "Links 32 of
+    34 hold" adds the pack's conditional joins, so the map says each count with what it counts (a total and the
+    open items of each kind, as counts.summary set them; no count of its own)."""
+    if not links.get("total"):
+        return f"Links {links.get('sentence') or 'not counted'}."
+    ext = int(links.get("extended") or 0)
+    if not ext:
+        return f"Links {links.get('sentence')}."
+    m = _PACK.search(str(links.get("sentence") or ""))
+    pack = ("Joins " + m.group(1)) if m and m.group(1).startswith("the ") else "Other joins"
+    return " ".join(p for p in (
+        _links_part("Links in the plan:", int(links.get("in_plan") or 0), [x for x in opn if x.get("kind") == "link"])
+        if links.get("in_plan") else "",
+        _links_part(f"{pack} with a condition:", ext, [x for x in opn if x.get("kind") == "extended link"])) if p)
+
+
+def built_line(built: list[dict], cards: list[dict]) -> str:
+    """APPOL2: "9 items built" read against the dry run's "8 items" and verify_build's "8 items": Create also makes items
+    the dry run's cards do not list (a pipeline's check notebook), so the line names them: "9 items built: 8 the dry run
+    listed, and demo_lh_pipeline_check"."""
+    shown = {str(c.get("name") or "").lower() for c in cards}
+    extra = [str(b["name"]) for b in built if str(b.get("name") or "").lower() not in shown]
+    line = f"{_plural(len(built), 'item')} built"
+    if extra and len(extra) < len(built):
+        line += (f": {len(built) - len(extra)} the dry run listed, and {', '.join(extra[:3])}"
+                 + (f" and {len(extra) - 3} more" if len(extra) > 3 else ""))
+    return line
+
+
 def stages(state: dict) -> list[dict]:
     """The seven stages, by fixed rules over the other sections (design VL4, 2.4 and 3.1). Pure."""
     has_plan = bool(state["graph"]["nodes"])
@@ -518,7 +565,7 @@ def stages(state: dict) -> list[dict]:
     if not has_plan:
         out.append(_stage("plan", "not_started", "Nothing read yet", None, why="Choose the data first."))
     else:
-        line = f"Keys {keys.get('sentence') or 'not counted'}. Links {links.get('sentence') or 'not counted'}."
+        line = f"Keys {keys.get('sentence') or 'not counted'}. {links_line(links, chk.get('open') or [])}"
         total = (keys.get("total") or 0) + (links.get("total") or 0)
         counted = total - (keys.get("not_counted") or 0) - (links.get("not_counted") or 0)
         fails = (keys.get("fails") or 0) + (links.get("fails") or 0)
@@ -584,7 +631,7 @@ def stages(state: dict) -> list[dict]:
         nxt = (_next("refresh_model", "Refresh the model once") if "refresh_model" in fixes else
                _next("run_pipeline", "Run the pipeline once") if "run_pipeline" in fixes else
                _next("create", f"Create {_plural(len(writes), 'item')}…") if writes else None)
-        out.append(_stage("built", "built", f"{_plural(len(built), 'item')} built", nxt, why="Everything the dry run showed is built."))
+        out.append(_stage("built", "built", built_line(built, cards), nxt, why="Everything the dry run showed is built."))
     # 6 Read-back
     c = ver.get("counts") or {}
     if not built:
