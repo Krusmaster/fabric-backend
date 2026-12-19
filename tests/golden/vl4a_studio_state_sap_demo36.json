@@ -10,6 +10,26 @@
    "sentence": "17 of 17 hold",
    "total": 17
   },
+  "link_parts": [
+   {
+    "fails": 1,
+    "holds": 23,
+    "name": "Links in the plan",
+    "no_rows": 0,
+    "not_counted": 0,
+    "said": "23 of 24 hold, 1 fails",
+    "total": 24
+   },
+   {
+    "fails": 0,
+    "holds": 9,
+    "name": "Joins the SAP pack lists with a condition",
+    "no_rows": 1,
+    "not_counted": 0,
+    "said": "9 of 10 hold, 1 has no rows to check",
+    "total": 10
+   }
+  ],
   "links": {
    "extended": 10,
    "fails": 1,
@@ -1492,7 +1512,7 @@
    "word": "Not started"
   }
  ],
- "state_id": "state-b8e3262a744aeca7",
+ "state_id": "state-38b8fa74ff3647f6",
  "verify": {
   "checked_by": "rules",
   "items": [],
