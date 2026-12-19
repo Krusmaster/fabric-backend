@@ -34,7 +34,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Next-step chips under the chat | has: the start tool's own buttons | — |
 | Chips with an icon each | has (APFEAT1; before: missing): a 16 px icon, by fixed rules on the label, on the buttons that start a kind of step (Start over and Try again, Back to ..., Create, a dry run or an update in place, Check); a button that names a workspace, a source or a choice has none, so its label alone says what it is | done |
 | A message box for any step: a typed choice is matched to the chips, anything else gets "pick one of the choices" | has (APPAR1 PR 2; before: partly): "Or type a choice" matches the typed text to the buttons shown by fixed rules and presses that button; several or none: a line names the buttons and nothing is pressed | done |
-| Explanation chips ("Why is this link unsure?", "Explain this link", "Explain the semantic model", "What can you read?"), answered with fixed text | partly: the same facts are on the page as disclosures: the rule and the evidence on each decision card, "The rules behind the links", "Where exactly, and why", the map's evidence per stage | APPAR2 PR 2: question chips that open the matching disclosure; no invented text |
+| Explanation chips ("Why is this link unsure?", "Explain this link", "Explain the semantic model", "What can you read?"), answered with fixed text | has (APPAR2 PR 2; before: partly): question chips under the answers open the disclosure on the page that answers them and move the focus there: under the check "What was counted?", "The rules behind the links" and "What can you read?" (a fixed line with the place chosen); under Decide "Why is this link unsure?" (the open card's counts and rule); under the dry run "Where will it build, and why?", "What is in the semantic model?" and "What can the data agent read?" (each item's own definition); under the read-back "What was compared?". No chip adds text of its own | done |
 | Free-form questions answered in words | out of scope: `/app` uses no AI model | — |
 
 ## The path
@@ -81,11 +81,12 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | After APPAR1 PR 1 (the status) | 25 | 5 | 3 | 3 |
 | After APPAR1 PR 2 (the message box) | 26 | 4 | 3 | 3 |
 | Main on 18 December 2026, after APFEAT1 (the icons, the suggested questions, the stage's mascot) | 29 | 4 | 0 | 3 |
-| After APSAMPLE1 (the sample) | 31 | 3 | 0 | 2 |
+| After APPAR2 PR 2 (the explanation chips) | 30 | 3 | 0 | 3 |
+| After APSAMPLE1 (the sample) | 32 | 2 | 0 | 2 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
-head on a phone is part of the phone row, which already had the three controls. APPOL1 (continue after a reload, the
+head on a phone is part of the phone row, which already had the three controls. APPAR2 PR 2: the explanation chips (partly to has). APPOL1 (continue after a reload, the
 accessibility audit) and APPOL2 (wording, the map's counts, rough spots in the chat) change no row. The rows changed by
 APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out of scope to has). The live view's tabs
 stay partly until a person asks for a Dry run tab; the data agent's chat stays partly because its answers are the data
