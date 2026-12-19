@@ -161,7 +161,9 @@ Round VL6, 15 December 2026. A second switch, `KRUSGRAPH_STUDIO_SPLIT`, takes ef
   state again. Reading the state runs no count and no Fabric call, as before.
 - **What was counted.** At the top of the map: keys and links that hold out of those counted, how many fail, have no
   rows or were not counted, and each key and link that fails or was not counted, with the rule that produced it (K0-K6,
-  R0-R6 or SAP pack) and what was counted. Every key and link is behind a disclosure. The numbers are the chat's Check
+  R0-R6 or SAP pack) and what was counted. Every key and link is behind a disclosure. With joins the SAP pack lists with a
+  condition, the links are said in two parts in the Plan stage's words ("Links in the plan: 23 of 24 hold, 1 fails.
+  Joins the SAP pack lists with a condition: 9 of 10 hold, 1 has no rows to check."; `checks.link_parts`, APFIX1). The numbers are the chat's Check
   as the studio state holds it; the view adds no count. A row that changed since the last read is marked (without an
   animation when the system asks for reduced motion), and the polite live region says the new totals. The whole box is
   a disclosure: open while a key or link fails or was not counted, closed when every one holds, with the totals in its
