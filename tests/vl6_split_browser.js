@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { settle, shoot } = require('./app_settle');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, fixturesPath, axePath, mode, shots] = process.argv.slice(2);
 const FIXTURES = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
 const AXE = fs.readFileSync(axePath, 'utf8');
@@ -104,8 +104,9 @@ async function drive(page, stop, click, onStep) {
   out.redrawnAfterStep = false;
   await drive(page, /dry run/i, true, async (label) => {
     if (W < 1100 || !/check/i.test(label)) return;
-    await page.waitForTimeout(900);
-    out.redrawnAfterStep = (await page.locator('.studio-counted .studio-kpi:not(.none)').count()) > 0;
+    // APTEST1: wait for the map to be read again (a fixed 900 ms was too short on a busy runner), then record it
+    out.redrawnAfterStep = await page.locator('.studio-counted .studio-kpi:not(.none)').first()
+      .waitFor({ timeout: ANSWER_MS }).then(() => true, () => false);
   });
   await page.locator('#app-input .app-chip', { hasText: /create/i }).first().waitFor({ timeout: 30000 });
   if (W >= 1100) await page.waitForFunction(() => [...document.querySelectorAll('.studio-word')].some((n) => n.textContent === 'Dry run ready'), null, { timeout: 15000 });
