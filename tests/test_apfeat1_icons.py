@@ -22,7 +22,7 @@ SHOTS = os.environ.get("APFEAT1_SHOTS", "")            # a folder for screenshot
 JS = (ROOT / "fabric_backend" / "static" / "app.js").read_text(encoding="utf-8")
 CSS = (ROOT / "fabric_backend" / "static" / "app.css").read_text(encoding="utf-8")
 RULES = [(r"^(start over|start something new|try again|dry run again)\b|\bagain$", "again"), (r"^back\b", "back"),
-         (r"^(create|yes, create)\b", "create"), (r"\bdry run\b|^update\b", "dry_run"), (r"^(check|run a check|count)\b", "check")]
+         (r"^(create|yes, create)\b", "create"), (r"\bdry run\b|^update\b", "dry_run"), (r"^(check(?! another)|run a check|count)\b", "check")]   # APPOL4: no tick on "Check another schema"
 
 
 def icon_for(label: str) -> str | None:
@@ -40,7 +40,7 @@ def test_the_rules_in_app_js_are_these():
 @pytest.mark.parametrize("label,kind", [
     ("Start over", "again"), ("Try again", "again"), ("Dry run again", "again"), ("Read the report again", "again"),
     ("Back to Decide", "back"), ("Create these 8 items\u2026", "create"), ("Yes, create them", "create"),
-    ("Update the build in place", "dry_run"), ("Check another schema", "check"),
+    ("Update the build in place", "dry_run"), ("Check another schema", None), ("Check the keys", "check"),
     ("Change where to build", None), ("Cancel", None), ("Not now", None), ("demo", None), ("sap_vbap", None)])
 def test_the_rules_by_label(label, kind):
     assert icon_for(label) == kind

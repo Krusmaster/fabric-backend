@@ -14,7 +14,10 @@
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
    already has and asks the server nothing.
    APFEAT2 (3): "Copy definition" in each dry-run item's "Show definition": the text shown, to the clipboard, with a
-   status line that says it was copied (or, where the browser does not allow it, selects the text and says so). */
+   status line that says it was copied (or, where the browser does not allow it, selects the text and says so).
+   APPAR2: under an answer, question chips ("What was counted?", "Why is this link unsure?", ...) that open the
+   disclosure on the page that answers it, move the focus there and scroll it into view (asks()). The answer is the
+   page's own fixed text or the start tool's facts; a chip asks the server nothing and adds no text of its own. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -90,10 +93,12 @@
   var retired = 0;
 
   // APPOL2: a busy line ("Preparing the dry run of each item…") ends in words once the answer is in, not as a
-  // sentence without an end
+  // sentence without an end. APPOL4: when the answer came, the busy bubble goes (no words): the answer's own bubble
+  // follows and says it, so the same mascot does not speak twice in a row; a failure keeps its words.
   function settle(li, words) {
     var p = li && li.querySelector('.app-busy');
     if (!p) return;
+    if (!words) { li.remove(); return; }
     p.classList.remove('app-busy');
     p.textContent = words;
   }
@@ -116,6 +121,20 @@
 
   function clearInput() { input.replaceChildren(); }
 
+  // APPOL4: Start over begins a new conversation. What was said before is folded into one closed row above it, named
+  // by the path it was on, so the new greeting is the first thing in view and nothing is lost: the row opens to the
+  // whole earlier conversation, its links to Fabric included. Closed, its text is not announced again.
+  function foldEarlier() {
+    var old = Array.prototype.filter.call(log.children, function (li) { return !li.classList.contains('app-earlier'); });
+    if (!old.length) return;
+    var path = [state.workspace, state.source, state.schema].filter(Boolean).join(' \u203a ');
+    var n = old.length;
+    var inner = el('ol', { cls: 'app-earlier-log', 'aria-label': 'The earlier conversation' }, old);
+    log.appendChild(el('li', { cls: 'app-earlier' }, [el('details', null, [
+      el('summary', null, [el('span', { text: 'Earlier' + (path ? ': ' + path : ' in this session') }),
+        el('small', { text: n + (n === 1 ? ' message' : ' messages') })]), inner])]));
+  }
+
   // APFEAT1: a small icon on a chip whose label starts a known kind of step, by fixed rules on the label (first match);
   // drawn as inline SVG with DOM calls, aria-hidden, in the chip's own text colour; the label stays the button's name.
   var ICON_RULES = [
@@ -123,7 +142,7 @@
     [/^back\b/i, 'back'],
     [/^(create|yes, create)\b/i, 'create'],
     [/\bdry run\b|^update\b/i, 'dry_run'],
-    [/^(check|run a check|count)\b/i, 'check']
+    [/^(check(?! another)|run a check|count)\b/i, 'check']     // APPOL4: "Check another schema" is a step back, not a tick
   ];
   var ICON_PATHS = {
     again: 'M13 4.5A6 6 0 1 0 14 9M13 1.5v3h-3',
@@ -148,6 +167,42 @@
     path.setAttribute('d', ICON_PATHS[kind]);
     svg.appendChild(path);
     return svg;
+  }
+
+  // APPAR2: question chips under an answer. Each names a part of the page that answers it: a <details> disclosure
+  // (opened; the chip says aria-expanded and follows the disclosure's own toggle) or a part shown already (focused
+  // with tabindex -1). A tap scrolls it into view and moves the focus there; the chip never closes anything.
+  var asked = 0;
+  function asks(list) {
+    var rows = (list || []).filter(function (x) { return x && x.target; });
+    if (!rows.length) return null;
+    var box = el('div', { cls: 'app-ask', role: 'group', 'aria-label': 'Questions about this answer' });
+    rows.forEach(function (x) {
+      var t = x.target, fold = t.tagName === 'DETAILS';
+      if (!t.id) t.id = 'app-ask-' + (++asked);
+      var b = el('button', { type: 'button', cls: 'app-ask-q', 'aria-controls': t.id }, [el('span', { text: x.q })]);
+      if (fold) {
+        var mark = function () { b.setAttribute('aria-expanded', t.open ? 'true' : 'false'); };
+        mark();
+        t.addEventListener('toggle', mark);
+      }
+      b.addEventListener('click', function () {
+        if (fold) { t.open = true; b.setAttribute('aria-expanded', 'true'); } else if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+        var to = fold ? t.querySelector('summary') : t;
+        if (t.scrollIntoView) t.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+        if (to && to.focus) to.focus({ preventScroll: true });
+      });
+      box.appendChild(b);
+    });
+    return box;
+  }
+
+  // APPAR2: what the check read, in words: the page's fixed line (LINES.reads) with the place the person chose
+  function readsBox() {
+    if (!LINES.reads) return null;
+    var place = [state.workspace, state.source, state.schema].filter(Boolean).join(' \u203a ');
+    return el('details', { cls: 'app-reads' }, [el('summary', { text: 'What I read' }),
+      el('p', { text: LINES.reads.replace('{place}', place || 'the schema you chose') })]);
   }
 
   // APPAR1: the header's status, one word set per phase; anything else is Draft
@@ -200,7 +255,9 @@
   function pick(b) {
     if (busy) return;
     input.dataset.focus = '1';
-    you(b.label);
+    if (/^start over$/i.test(String(b.label || '').trim())) foldEarlier();
+    // APPOL4: a button that only opens a confirm dialog (quiet) is not something the person said; the dialog's yes is
+    if (!b.quiet) you(b.label);
     if (b.act) { b.act(); return; }
     var a = b.arguments || {};
     if (a.step === 'dry_run') { dryRun(); return; }
@@ -276,9 +333,13 @@
       if (v.counts) parts.push(kpis(v.counts));
       if (v.lines && v.lines.length) parts.push(el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); })));
       if (v.review_error) parts.push(v.review_error);
-      if (v.map) parts.push(linksTable(v.map));
-      if (v.rules && v.rules.length) parts.push(el('details', null, [el('summary', { text: 'The rules behind the links' }),
-        el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]));
+      var map = v.map ? linksTable(v.map) : null;
+      var rules = v.rules && v.rules.length ? el('details', null, [el('summary', { text: 'The rules behind the links' }),
+        el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]) : null;
+      var reads = readsBox();
+      parts.push(map, rules, reads);
+      parts.push(asks([{ q: 'What was counted?', target: map }, { q: 'The rules behind the links', target: rules },
+        { q: 'What can you read?', target: reads }]));
       say('thinker', parts);
       say('builder', [v.next || LINES.next, v.closing || LINES.nothing]);
       offer('What now?', (v.buttons || []).concat([{ label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
@@ -330,7 +391,11 @@
 
   function showDecide(v) {
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
-    (v.decisions || []).forEach(function (d) { parts.push(decisionCard(d)); });
+    var open = [];
+    (v.decisions || []).forEach(function (d) { var c = decisionCard(d); parts.push(c); if (!d.decided) open.push(c); });
+    // APPAR2: the evidence of the first open card (the counts and the rule), else its question
+    if (open.length) parts.push(asks([{ q: open.length === 1 ? 'Why is this link unsure?' : 'Why are these links unsure?',
+      target: open[0].querySelector('ul') || open[0].querySelector('.app-dec-q') }]));
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided' }, v.decided.map(function (x) { return el('li', { text: x }); })));
     if (v.review_error) parts.push(v.review_error);
     say('thinker', parts);
@@ -366,7 +431,7 @@
     if (target) body.target = target;
     if (careProduct) body.product = careProduct;
     api(body).then(function (v) {
-      settle(reading, v.error ? 'The dry run did not come back.' : 'The dry run of each item is ready.');
+      settle(reading, v.error ? 'The dry run did not come back.' : '');
       setBusy(false);
       if (v.error) { failed(v, dryRun); return; }
       showDry(v);
@@ -374,7 +439,7 @@
   }
 
   function itemRow(x) {
-    var li = el('li', { cls: 'app-item a-' + x.action });
+    var li = el('li', { cls: 'app-item a-' + x.action, 'data-kind': x.kind || '' });
     li.appendChild(el('div', { cls: 'app-item-h' }, [el('strong', { text: x.name }), el('span', { cls: 'muted', text: x.label }), badge(x.badge, x.action)]));
     if (x.words) li.appendChild(el('p', { text: x.words }));
     if (x.consent) {
@@ -436,12 +501,19 @@
     var t = v.target || {};
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
-    if (t.words && t.words.length) parts.push(el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]));
-    parts.push(el('ul', { cls: 'app-items', 'aria-label': 'What the dry run would write' }, (v.items || []).map(itemRow)));
+    var where = t.words && t.words.length ? el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]) : null;
+    if (where) parts.push(where);
+    var list = el('ul', { cls: 'app-items', 'aria-label': 'What the dry run would write' }, (v.items || []).map(itemRow));
+    parts.push(list);
+    // APPAR2: each question opens the item's own definition, as the dry run drew it
+    var def = function (kind) { return list.querySelector('li[data-kind="' + kind + '"] details'); };
+    var ask = asks([{ q: 'Where will it build, and why?', target: where }, { q: 'What is in the semantic model?', target: def('semantic_model') },
+      { q: 'What can the data agent read?', target: def('data_agent') }]);
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
     if (v.left_out && v.left_out.length) parts.push('Left out by your decisions: ' + v.left_out.join('; ') + '.');
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
+    parts.push(ask);
     say('builder', parts);
     offer('What now?', dryButtons(v));
   }
@@ -451,7 +523,7 @@
   function dryButtons(v) {
     var buttons = [];
     var n = (v.creates || []).length;
-    if (n) buttons.push({ label: 'Create ' + (n === 1 ? 'this item' : 'these ' + n + ' items') + '…', primary: true, act: function () { askConfirm(v); } });
+    if (n) buttons.push({ label: 'Create ' + (n === 1 ? 'this item' : 'these ' + n + ' items') + '…', primary: true, quiet: true, act: function () { askConfirm(v); } });
     (v.items || []).forEach(function (x) {
       if (x.action === 'choose') buttons.push({ label: 'Update ' + x.name + ' in place', hint: 'A dry run first', act: function () { if (update.indexOf(x.kind) < 0) update.push(x.kind); dryRun(); } });
     });
@@ -511,7 +583,7 @@
     ]);
     document.body.appendChild(dialog);
     function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
-    cancel.addEventListener('click', function () { close(); you('Not now'); input.dataset.focus = '1'; offer('What now?', dryButtons(v)); });
+    cancel.addEventListener('click', function () { close(); input.dataset.focus = '1'; offer('What now?', dryButtons(v)); });
     dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
     go.addEventListener('click', function () { dialog.close(); input.dataset.focus = '1'; you('Yes, create ' + items.map(function (x) { return x.name; }).join(', ')); create(v, items); });
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
@@ -575,7 +647,7 @@
     var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Reading back what was built' })]);
     setBusy(true);
     api({ action: 'verify' }).then(function (v) {
-      settle(reading, v.error ? 'Reading back did not finish.' : 'Read back what was built.');
+      settle(reading, v.error ? 'Reading back did not finish.' : '');
       setBusy(false);
       if (v.error) { failed(v, verify); return; }
       var c = v.counts || {};
@@ -586,8 +658,9 @@
         return el('li', { cls: x[2] }, [el('span', { cls: 'check-kpi-v', text: String(x[0]) }), el('span', { cls: 'check-kpi-l', text: x[1] })]);
       }));
       var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
+      var byItem = null;
       if (v.lines && v.lines.length) {
-        parts.push(el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
+        parts.push(byItem = el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
           // APPOL1: verify_build's line already starts with the item and says its state ("demo_lh_model (semantic
           // model): verified. ..."): the name is drawn once, in bold, not as "demo_lh_model verified: demo_lh_model ..."
           var item = x.item || '', said = x.said || '';
@@ -601,6 +674,7 @@
         parts.push(el('ol', null, v.next_steps.map(function (s) { return el('li', null, [el('strong', { text: s.label || '' }), s.why ? ' ' + s.why : '']); })));
       }
       parts.push(el('p', { cls: 'muted', text: v.note }));
+      parts.push(asks([{ q: 'What was compared?', target: byItem }]));     // APPAR2
       say('thinker', parts, 'verify');
       var next = [{ label: 'Dry run again', act: dryRun }, { label: 'Start over', arguments: { step: 'workspace' } }];
       // AP3b: the proposed refresh only refreshes: the caretaker's preview, confirm dialog naming the model, one token
@@ -797,7 +871,7 @@
       var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Counting the keys and links against the rows again' })]);
       setBusy(true);
       careApi({ action: 'recheck', product: pid }).then(function (r) {
-        settle(reading, r.error ? 'The count did not finish.' : 'Counted the keys and links against the rows again.');
+        settle(reading, r.error ? 'The count did not finish.' : '');
         setBusy(false);
         if (r.error) { say('thinker', [LINES.error || 'That did not work.', r.error, r.hint || ''], 'error'); careOffer(); return; }
         say('thinker', [el('h3', { cls: 'app-verify-h', text: r.title }),
@@ -811,7 +885,7 @@
       setBusy(false);
       if (pv.error) { say('thinker', [LINES.error || 'That did not work.', pv.error, pv.hint || ''], 'error'); careOffer(); return; }
       say('builder', [el('p', { cls: 'app-line', text: pv.label + ': ' + pv.item }), pv.say, el('p', { cls: 'muted', text: pv.note })]);
-      offer('What now?', [{ label: pv.label + '…', primary: true, act: function () { careConfirm(pv, pid + '|' + a.act); } },
+      offer('What now?', [{ label: pv.label + '…', primary: true, quiet: true, act: function () { careConfirm(pv, pid + '|' + a.act); } },
         { label: 'Not now', act: careOffer }]);
     });
   }
@@ -829,7 +903,7 @@
     ]);
     document.body.appendChild(dialog);
     function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
-    cancel.addEventListener('click', function () { close(); you('Not now'); careOffer(); });
+    cancel.addEventListener('click', function () { close(); careOffer(); });
     dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
     go.addEventListener('click', function () {
       dialog.close(); input.dataset.focus = '1'; you('Yes, ' + pv.label.toLowerCase() + ': ' + pv.item);
@@ -877,7 +951,7 @@
       return r.json().catch(function () { return unread(r); });
     }).then(function (v) {
       if (!v) return;
-      if (reading) settle(reading, args.decide ? (v.error ? 'That did not finish.' : 'Recorded your decision and counted again.') : LINES.read);
+      if (reading) settle(reading, v.error ? (args.decide ? 'That did not finish.' : LINES.read) : '');
       setBusy(false);
       show(v, args);
     }).catch(function () {
