@@ -8,8 +8,9 @@ module uses): the synthetic SAP demo and an in-memory Fabric that holds AP3's da
   (`disabled` and `aria-disabled`) and a line, tied to them with aria-describedby, says to decide in the newest card.
 - Back to Decide after the caretaker's "Update the build in place" clears where to build and what to update together
   with the product, so the next dry run is a fresh one (it kept the target and the update list without the product).
-- The busy line "Preparing the dry run of each item…" ends in words once the answer is in ("The dry run of each item is
-  ready." or "The dry run did not come back."); no busy line is left in the log.
+- The busy line "Preparing the dry run of each item…" does not stay as a sentence without an end: a failure ends it in
+  words ("The dry run did not come back."), and since APPOL4 the busy bubble goes when the answer is in; no busy line
+  is left in the log.
 
 Screenshots: set APPOL2_SHOTS to a folder to keep them (the error and a superseded card per run)."""
 from __future__ import annotations
@@ -77,7 +78,7 @@ def test_back_to_decide_leaves_the_update_in_place_whole(run):
 
 def test_the_busy_line_ends_in_words(run):
     assert "Preparing the dry run of each item" not in run["busyAfterCare"]
-    assert "The dry run of each item is ready." in run["busyAfterCare"]
+    assert "The dry run of each item is ready." not in run["busyAfterCare"]     # APPOL4: the answer's own bubble says it; the busy one goes
     assert "The dry run did not come back." in run["busyAfterError"]
     assert run["busyLeft"] == 0
 
