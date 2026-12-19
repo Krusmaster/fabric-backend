@@ -425,7 +425,7 @@ def view(out: dict) -> dict:
         v["map"] = {"tables": [{"name": t.get("name"), "key": t.get("key") or [], "rule": t.get("key_rule") or ""}
                                for t in (m.get("tables") or []) if isinstance(t, dict)][:200],
                     "links": [{k: r.get(k) for k in ("source", "source_cols", "target", "target_cols", "rule", "state",
-                                                       "orphans", "rows_with_value")}
+                                                       "orphans", "rows_with_value", "review")}
                               for r in (m.get("relationships") or []) if isinstance(r, dict)][:400]}
         rules = ((out.get("found") or {}).get("rules")) or []
         if rules:
