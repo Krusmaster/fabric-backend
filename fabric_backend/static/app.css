@@ -77,7 +77,7 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 
 .app-input { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; background: var(--card-2) }
 .app-input:empty { display: none }
-.app-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0 }
+.app-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; align-items: center }   /* APPOL4 (3): a one-line chip keeps its 44 px next to one with a hint (it was stretched to the tallest in its row) */
 .app-chips legend { font-size: 13px; font-weight: 700; color: var(--muted); padding: 0; margin-bottom: 6px }
 .app-chip {
   font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: var(--card);
