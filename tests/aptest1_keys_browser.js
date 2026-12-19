@@ -152,11 +152,11 @@ const [origin, width, height, scheme, reduce, shot] = process.argv.slice(2);
     await openAll(page.locator('#app-log .app-msg.verify'));
     out.verifyOpen = await page.locator('#app-log .app-msg.verify details[open]').count();
     await step('verified-open');
+    out.log = await page.locator('#app-log').innerText();        // before Start over, which folds the conversation (APPOL4)
     await press(chip('Start over'));
     await named('demo').waitFor({ timeout: ANSWER_MS });
     await step('again');
     out.buttons = await page.locator('#app-input .app-chip').allInnerTexts();
-    out.log = await page.locator('#app-log').innerText();
   } catch (e) {
     out.fatal = e.message.slice(0, 800) + ' text ' + (await page.locator('#app-log').innerText()).slice(-1500);
   }
