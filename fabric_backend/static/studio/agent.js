@@ -8,7 +8,7 @@
    answers' own polite live region. Without this script the chat is as before. With the studio view on, below the split
    width the studio's one view control holds all three choices (Guided path, Ask the data agent, Map) and hides this
    column's own two tabs; it reads `asking` and hears `onchange` (studio.js).
-   APFEAT1: above the question, up to four suggested questions built by fixed rules from the plan's table and measure
+   APFEAT1: by the question box (under it since APPOL4 (4)), up to four suggested questions built by fixed rules from the plan's table and measure
    names (`suggest` in the answer to `agents`); a tap only fills the box. */
 (function () {
   'use strict';
@@ -62,8 +62,7 @@
   var h2 = el('h2', null, 'Ask your data agent');
   h2.id = 'agent-h';
   add(top, h2, el('span', 'agent-badge', 'Experimental'));
-  var lede = el('p', 'muted tiny agent-lede', 'Your question goes to the Fabric data agent in your workspace, with your own sign-in. ' +
-    'The answer is the data agent\'s own: Krusgraph hosts no model. This pane only asks and reads; changes to Fabric are made in the guided path.');
+  var lede = el('p', 'muted tiny agent-lede', 'Your question goes to the Fabric data agent in your workspace, with your own sign-in. Krusgraph hosts no model.');   // APPOL4 (4): two sentences; "asks and reads only" is said at the box
   var status = el('div', 'agent-status');
   var answers = el('ol', 'agent-answers');
   answers.setAttribute('aria-live', 'polite');           // a list with a live region (role="log" would hide the list)
@@ -89,7 +88,9 @@
   hint.id = 'agent-q-hint';
   var send = el('button', 'btn small agent-send', 'Ask');
   send.type = 'submit';
-  add(form, pickWrap, suggest, qLab, q, add(el('div', 'agent-row'), hint, send));
+  // APPOL4 (4): the question box comes first and the suggested questions under it, so the box and Ask are in view
+  // before the first question at 1280 x 720 too (the suggestions pushed them under the fold)
+  add(form, pickWrap, qLab, q, add(el('div', 'agent-row'), hint, send), suggest);
   add(pane, top, lede, status, answers, form);
   input.parentNode.insertBefore(pane, input.nextSibling);
   root.remove();
@@ -188,8 +189,7 @@
       });
       row.appendChild(b);
     });
-    add(suggest, sh, row, el('p', 'muted tiny', 'Made by fixed rules from the table and measure names in your plan. ' +
-      'A tap puts the question in the box; Ask sends it, and the answer is the data agent\'s own.'));
+    add(suggest, sh, row, el('p', 'muted tiny', 'Made by fixed rules from the names in your plan. A tap puts one in the box.'));
   }
 
   function problem(v) {
