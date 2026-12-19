@@ -124,6 +124,7 @@ async function drive(page, stop, click, onStep) {
   out.inputBottom = input ? Math.max(input.bottom, say) : 0; out.mapRight = map ? map.right : 0;
   out.counted = await page.evaluate(() => ({
     kpis: [...document.querySelectorAll('.studio-kpi')].map((n) => n.innerText.replace(/\s+/g, ' ').trim()),
+    brief: (document.querySelector('.studio-counted-brief') || {}).textContent || '',
     rows: document.querySelectorAll('.studio-ck-every tbody tr').length,
     rules: [...document.querySelectorAll('.studio-ck-every tbody td:nth-child(2)')].map((n) => n.textContent).filter(Boolean),
     results: [...new Set([...document.querySelectorAll('.studio-ck-every tbody td:nth-child(3)')].map((n) => n.textContent))],
