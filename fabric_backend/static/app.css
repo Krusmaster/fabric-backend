@@ -78,6 +78,19 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-busy::after { content: "…"; display: inline-block; animation: app-dots 1.2s steps(3, end) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom }
 @keyframes app-dots { from { width: 0 } to { width: 1.2em } }
 @media (prefers-reduced-motion: reduce) { .app-busy::after { animation: none } }
+/* APPOL4: after Start over the earlier conversation is one closed row of the log (app.js foldEarlier): a 44 px target
+   with the path it was on and how many messages; open, the earlier bubbles are drawn as they were, without the rise */
+.app-earlier > details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+.app-earlier > details > summary {
+  cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 10px 12px; margin: 0; border: 1px dashed var(--line-strong); border-radius: 12px;
+  font: 700 15px/1.35 var(--font-body); color: var(--ink); overflow-wrap: anywhere;
+}
+.app-earlier > details > summary small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 8px }
+.app-earlier > details > summary:hover { border-color: var(--onto-d) }
+.app-earlier > details > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-earlier-log { list-style: none; margin: 12px 0 0; padding: 0 0 12px; display: grid; gap: 12px; border-bottom: 1px dashed var(--line-strong) }
+.app-earlier-log > li { min-width: 0 }
+.app-earlier-log .app-msg { animation: none }
 
 .app-input { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; background: var(--card-2) }
 .app-input:empty { display: none }
