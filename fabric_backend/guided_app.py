@@ -83,6 +83,12 @@ TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,128}")
 # Create are not start steps here: they go to BUILD (guided_build.py), which the page calls for a button with step dry_run.
 READ_STEPS = ("", "workspace", "source", "schema", "data", "check", "decide")
 BUTTON_STEPS = READ_STEPS + ("dry_run",)
+# APSAMPLE1: the steps of the start tool's synthetic shop (sample=true) this page serves. The sample has no step 1 (nothing
+# is chosen) and no Create: its "dry run" is the start tool's own answer on the shop, made from seed.py's rows.
+SAMPLE_STEPS = ("", "check", "decide", "dry_run")
+SAMPLE_LINE = "This is the sample shop, not your Fabric. Nothing is created."
+SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric is read and nothing is created",
+                 "arguments": {"sample": True}}
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
 # AP2b (finding 5): /app writes after an explicit confirm, so the page says when it writes and what this session wrote.
 HEADER = "Nothing is written to Fabric until you confirm a Create."
@@ -183,6 +189,21 @@ class SessionTokens:
         return self.obo.token(self.user_token, self.tenant, POWERBI_SCOPE)
 
 
+class NoFabric:
+    """APSAMPLE1: the tokens of a call on the synthetic shop. The same shape as SessionTokens, so the start tool runs as
+    in a call of this page (the session's tenant and person for its activity line), but every token it could ask for
+    raises: the sample path reads no Fabric, SQL, OneLake or Power BI, and if it ever tried, the call would fail here
+    instead of reaching Fabric with the person's sign-in."""
+
+    def __init__(self, tenant: str, who: str) -> None:
+        self.tenant, self.who = tenant, who
+
+    def _none(self) -> str:
+        raise RuntimeError("The sample shop reads no Fabric: no token is given out for it.")
+
+    fabric = sql = onelake = powerbi = _none
+
+
 # ------------------------------------------------------------------ fixed rules for typed text ----------------------
 
 MATCH_RULES = (lambda f, t: f == t, lambda f, t: f.startswith(t), lambda f, t: t in f)
@@ -258,10 +279,18 @@ def remember(sid: str, out: dict) -> None:
 # instead of starting from nothing. In memory with the session (SESSION_TTL), never in the browser; a new sign-in is a
 # new session and starts from nothing.
 LAST = Store(MAX_SESSIONS)
+# APSAMPLE1: the plan of this session's walk on the synthetic shop (its decisions and accepted links, from the start
+# tool's own decide buttons), so Decide, the dry run and a reload see the same answers. In memory with the session; the
+# start tool keeps no state of its own for the sample (server.start: flow_state is for your own data only).
+SAMPLE = Store(MAX_SESSIONS)
 
 
 def keep_place(sid: str, v: dict) -> None:
-    """After a Check or Decide answer: its workspace, source and schema, for resume_button."""
+    """After a Check or Decide answer: its workspace, source and schema, for resume_button. APSAMPLE1: after a step on
+    the synthetic shop, that it was the sample and which step, so the page continues in the same mode."""
+    if sid and v.get("mode") == "sample" and v.get("stage") in ("check", "decide", "dry_run") and not v.get("error"):
+        LAST.put(sid, {"sample": True, "step": v["stage"]}, time.time() + SESSION_TTL)
+        return
     c = v.get("chosen") or {}
     place = {k: c.get(k) for k in ("workspace", "source", "schema")}
     if sid and v.get("stage") in ("check", "decide") and not v.get("error") and all(isinstance(x, str) and x for x in place.values()):
@@ -271,6 +300,10 @@ def keep_place(sid: str, v: dict) -> None:
 def resume_button(sid: str) -> dict | None:
     """The button "Continue with ws › source › schema" (its Check again), when this session has checked a place."""
     place = LAST.get(sid) if sid else None
+    if place and place.get("sample"):                 # APSAMPLE1: the synthetic shop, at the step last shown
+        args = _args({"sample": True, "step": place.get("step") or "check"})
+        return {"label": "Continue with the sample shop", "arguments": args, "primary": True,
+                "hint": "Where you were before the page was opened again: the synthetic shop, not your Fabric"} if args else None
     args = _args({**place, "step": "check"}) if place else None
     if not args or len(args) != 4:
         return None
@@ -318,11 +351,16 @@ def elsewhere_words(text: str, hits: list[dict]) -> tuple[str, list[dict]]:
 def _args(a: dict | None) -> dict | None:
     """A button's arguments as the page may send them back: the three names and a step of this page, nothing else (a
     plan or a decision never travels through the page: Decide sends {item, review}, guided_build finds the start
-    answer's own button for it)."""
+    answer's own button for it). APSAMPLE1: or the synthetic shop, `sample` exactly true with a step of SAMPLE_STEPS and
+    nothing else; a sample button that also names a workspace, a source or a schema is not passed on."""
     if not isinstance(a, dict):
         return None
-    out = {k: str(a[k])[:NAME_MAX] for k in ("workspace", "source", "schema") if isinstance(a.get(k), str) and a[k].strip()}
     step = str(a.get("step") or "").strip().lower()
+    if "sample" in a:
+        if a["sample"] is not True or step not in SAMPLE_STEPS or any(a.get(k) for k in ("workspace", "source", "schema")):
+            return None
+        return {"sample": True, **({"step": step} if step else {})}
+    out = {k: str(a[k])[:NAME_MAX] for k in ("workspace", "source", "schema") if isinstance(a.get(k), str) and a[k].strip()}
     if step not in BUTTON_STEPS:
         return None
     if step:
@@ -395,6 +433,8 @@ def view(out: dict) -> dict:
         from .guided_build import decisions_view
         v["decisions"] = decisions_view(out)
         v["open"] = int(out.get("open_decisions") or 0)
+        if out.get("sample"):                         # APSAMPLE1: the shop's answer counts no open_decisions; its cards do
+            v["open"] = sum(1 for d in v["decisions"] if d.get("state") == "open")
         if out.get("decided"):
             v["decided"] = [str(x) for x in out["decided"]][:20]
         if out.get("review_error"):
@@ -403,7 +443,25 @@ def view(out: dict) -> dict:
             if b.get("arguments", {}).get("step") == "dry_run" and v["open"]:
                 b["primary"] = False                  # secondary until each decision is answered or skipped
                 b["why"] = "Next leaves the open decision open."
+    if out.get("sample"):                             # APSAMPLE1: the synthetic shop; nothing of it is the person's Fabric
+        _sample_view(out, v)
+    elif stage == "workspace":
+        v["sample"] = dict(SAMPLE_CHOICE)
     return v
+
+
+def _sample_view(out: dict, v: dict) -> None:
+    """APSAMPLE1: what the page shows of a start answer on the synthetic shop: its mode, the sample's own line, and on
+    the dry run the three items it names with one line each (the start tool's own dry run on the shop). Create is not
+    offered: the shop's Next: Create is a start step this page does not serve (SAMPLE_STEPS)."""
+    found = out.get("found") if isinstance(out.get("found"), dict) else {}
+    v["mode"] = "sample"
+    v["sample_line"] = SAMPLE_LINE
+    if v.get("stage") == "dry_run":
+        v["dry_runs"] = [{"name": str(x.get("name") or ""), "line": str(x.get("line") or "")}
+                         for x in found.get("dry_runs") or [] if isinstance(x, dict)][:10]
+        if found.get("decided"):
+            v["decided"] = [str(x) for x in found["decided"]][:20]
 
 
 def _schema_choices(v: dict) -> None:
@@ -796,6 +854,11 @@ class App:
         if not isinstance(data, dict):
             return answer({"error": "The step is not readable.", "kind": "bad_request"}, 400)
         step = str(data.get("step") or "").strip().lower()
+        sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
+        if "sample" in data:                                  # APSAMPLE1: the synthetic shop, never your Fabric
+            return answer(*self._sample_step(s, sid, data, step))
+        if step and isinstance(LAST.get(sid), dict) and LAST.get(sid).get("sample"):
+            LAST.drop(sid)                                    # left the sample: a reload no longer offers to go back to it
         from . import build_path
         if step == build_path.STEP and build_path.on():       # DBTC1: routes to a draft; reads and creates nothing
             log("build_path", path=data.get("path") if data.get("path") in build_path.PATHS else None)
@@ -809,7 +872,6 @@ class App:
             args["step"] = step
         text = str(data.get("text") or "").strip()[:NAME_MAX]
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
-        sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
         from .guided_studio import capture
         with capture(sid, args):                              # VL4b: keeps Check's review file only while the view is on
             out = self.run(tokens, args)
@@ -844,6 +906,50 @@ class App:
                 build_path.offer(v)
         return answer(v)
 
+    def _sample_step(self, s: dict, sid: str, data: dict, step: str) -> tuple[dict, int]:
+        """APSAMPLE1: one step on the synthetic shop: the start tool with sample=true, run with NoFabric (no token is
+        given out, so nothing can reach Fabric) and outside the studio capture and the agent pane. The request takes
+        `sample` exactly true, a step of SAMPLE_STEPS and, on Decide, one tap {item, review}; a workspace, source,
+        schema or typed text with it is refused, so the sample is never mixed with your own data. The dry run is the
+        start tool's own on the shop (its confirm=true answer: three items, one line each); Create is not a sample step."""
+        if data.get("sample") is not True:
+            return {"error": "sample takes true, nothing else.", "kind": "bad_request"}, 400
+        if any(data.get(k) for k in ("workspace", "source", "schema", "text", "target", "product", "update")):
+            return {"error": "The sample shop takes no workspace, source, schema or name: it is not your Fabric.",
+                    "kind": "bad_request"}, 400
+        if step not in SAMPLE_STEPS:
+            return {"error": "The sample shop has no such step here: " + SAMPLE_LINE, "kind": "wrong_step"}, 400
+        kept = {} if not step else dict(SAMPLE.get(sid) or {})   # "Try the sample": a walk of its own
+        args: dict = {"sample": True, "step": step or "check"}
+        if kept.get("plan"):
+            args["plan"] = kept["plan"]
+        if step == "dry_run":
+            args["confirm"] = True                            # the shop's "Dry run everything": an answer, not a build
+        tokens = NoFabric(s["tid"], s["who"])
+        out = self.run(tokens, args)
+        tap = data.get("decide")
+        if tap is not None:
+            if (step != "decide" or not isinstance(tap, dict) or not isinstance(tap.get("item"), str)
+                    or len(tap["item"]) > 400 or tap.get("review") not in REVIEWS):
+                return {"error": "The decision is not readable.", "kind": "bad_request"}, 400
+            from .guided_build import decide_action
+            again = decide_action(out, tap["item"], tap["review"])
+            if again is None or again.get("sample") is not True:
+                return {**view(out), "match": {"text": "", "candidates": [],
+                                               "say": "That choice is not offered here now. Here is the step again."}}, 200
+            out = self.run(tokens, again)                     # the start card's own button, with the shop's plan
+            if isinstance(again.get("plan"), dict):
+                kept["plan"] = again["plan"]
+            log("decided", review=tap["review"], sample=True)
+        SAMPLE.put(sid, kept, time.time() + SESSION_TTL)
+        v = view(out)
+        if v.get("error"):
+            return v, 200
+        keep_place(sid, v)
+        if v.get("stage") == "check":
+            v["closing"] = SAMPLE_LINE
+        return v, 200
+
     def build(self, request, body: bytes):
         """POST /app/api/build {action, ...} (AP2, guided_build.py), with the step endpoint's locks: this site's Origin,
         JSON, a session of an allowed tenant, a rate limit per session. Actions:
@@ -874,6 +980,9 @@ class App:
             data = None
         if not isinstance(data, dict) or data.get("action") not in BUILD_ACTIONS:
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
+        if "sample" in data:                                  # APSAMPLE1: nothing is built from the synthetic shop
+            return answer({"error": SAMPLE_LINE + " Its dry run is a step of the chat (/app/api/step).",
+                           "kind": "sample"}, 400)
         from . import guided_build as B
         from .errors import explain
         sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
