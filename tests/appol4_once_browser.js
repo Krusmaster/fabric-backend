@@ -28,6 +28,8 @@ const PROMISE = 'nothing (is|was|has been|would be) (written|created)|nothing is
     await page.waitForTimeout(300);
     out.promise[where] = await page.evaluate((rx) => Array.from(document.querySelectorAll('#app-log p, #app-log li:not(.app-msg)'))
       .filter((n) => !n.querySelector('p, li') && new RegExp(rx, 'i').test(n.textContent)).map((n) => n.textContent.trim()), PROMISE);
+    // the newest bubble rises in from opacity .3: let every finite animation end before axe reads the colours
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))));
     await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
