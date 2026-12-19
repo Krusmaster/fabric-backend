@@ -8,7 +8,7 @@
    answers' own polite live region. Without this script the chat is as before. With the studio view on, below the split
    width the studio's one view control holds all three choices (Guided path, Ask the data agent, Map) and hides this
    column's own two tabs; it reads `asking` and hears `onchange` (studio.js).
-   APFEAT1: above the question, up to four suggested questions built by fixed rules from the plan's table and measure
+   APFEAT1: by the question box (under it since APPOL4 (4)), up to four suggested questions built by fixed rules from the plan's table and measure
    names (`suggest` in the answer to `agents`); a tap only fills the box. */
 (function () {
   'use strict';
@@ -88,7 +88,9 @@
   hint.id = 'agent-q-hint';
   var send = el('button', 'btn small agent-send', 'Ask');
   send.type = 'submit';
-  add(form, pickWrap, suggest, qLab, q, add(el('div', 'agent-row'), hint, send));
+  // APPOL4 (4): the question box comes first and the suggested questions under it, so the box and Ask are in view
+  // before the first question at 1280 x 720 too (the suggestions pushed them under the fold)
+  add(form, pickWrap, qLab, q, add(el('div', 'agent-row'), hint, send), suggest);
   add(pane, top, lede, status, answers, form);
   input.parentNode.insertBefore(pane, input.nextSibling);
   root.remove();

@@ -7,7 +7,8 @@
 - The map said "Keys and links counted 2026-12-19T01:34Z." Now a time is drawn in words ("19 December 2026, 01:34
   UTC") in a <time> whose datetime keeps the ISO value; a value in another form is drawn as it came.
 - The agent pane's own text is two sentences and one line: its lede was three lines of a narrow column and the note
-  under the suggested questions two.
+  under the suggested questions two. The question box and Ask come before the suggested questions, so they are in
+  view before the first question at 1280 x 720 too.
 
 In Chromium (tests/appol4_split_browser.js, the hosted app of tests/test_vl6_split_agent.py with every switch on) at
 1280 x 900 light, 1280 x 720 dark and 390 px dark (no split there), with axe-core (WCAG 2.0/2.1 A and AA) and the
@@ -99,7 +100,8 @@ def test_browser_the_pane_is_short_and_its_question_box_is_in_view(run):
     pane = run["pane"]
     assert pane["lede"] == LEDE and pane["note"] == NOTE and pane["hint"].startswith("Asks and reads only.")
     assert pane["ledeHeight"] <= 44                                                    # two lines of the column; it was three
-    assert pane["qBottom"] <= pane["view"], pane                                       # at 1280 x 720 it ended 52 px under the fold
+    # the box and Ask come before the suggested questions and are in view (at 1280 x 720 the box ended under the fold)
+    assert pane["boxFirst"] and pane["qBottom"] < pane["askBottom"] <= pane["view"], pane
 
 
 def test_browser_axe_and_no_sideways_scroll(run):

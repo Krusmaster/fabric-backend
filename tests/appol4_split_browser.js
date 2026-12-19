@@ -45,8 +45,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   async function audit(where) {
     await page.waitForTimeout(400);
     out.sizes[where] = await sizes();
-    // the newest bubble rises in from opacity .3: let every finite animation end before axe reads the colours
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))));
+    // the newest bubble rises in from opacity .3: let every finite animation end (3 s at most) before axe reads the colours
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => Promise.race([x.finished.catch(() => null), new Promise((ok) => setTimeout(ok, 3000))]))));
     await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
@@ -102,7 +102,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
       await audit('agent');
       out.pane = await page.evaluate(() => ({ lede: document.querySelector('.agent-lede').innerText, note: document.querySelector('.agent-suggest > p.muted').innerText,
         hint: document.getElementById('agent-q-hint').innerText, ledeHeight: Math.round(document.querySelector('.agent-lede').getBoundingClientRect().height),
-        qBottom: Math.round(document.querySelector('.agent-q').getBoundingClientRect().bottom), view: window.innerHeight }));
+        qBottom: Math.round(document.querySelector('.agent-q').getBoundingClientRect().bottom), askBottom: Math.round(document.querySelector('.agent-send').getBoundingClientRect().bottom),
+        boxFirst: !!(document.querySelector('.agent-q').compareDocumentPosition(document.querySelector('.agent-suggest')) & Node.DOCUMENT_POSITION_FOLLOWING), view: window.innerHeight }));
     }
   } catch (e) {
     out.fatal = e.message.slice(0, 800) + ' text ' + (await page.locator('#app-log').innerText()).slice(-800);
