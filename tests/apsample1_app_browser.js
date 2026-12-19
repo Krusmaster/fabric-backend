@@ -31,6 +31,8 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
   const snap = async (name) => { if (shot) await page.screenshot({ path: shot + '-' + name + '.png', fullPage: false }); };
   const axe = async (where) => {
     if (!axePath) return;
+    // the newest bubbles rise in from opacity .3; let every finite animation end before axe reads the colours
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
     await page.evaluate(fs.readFileSync(axePath, 'utf8'));
     const got = await page.evaluate(async () => {
       const x = await window.axe.run('.app-wrap', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
