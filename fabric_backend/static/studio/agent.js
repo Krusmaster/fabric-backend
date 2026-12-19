@@ -62,8 +62,7 @@
   var h2 = el('h2', null, 'Ask your data agent');
   h2.id = 'agent-h';
   add(top, h2, el('span', 'agent-badge', 'Experimental'));
-  var lede = el('p', 'muted tiny agent-lede', 'Your question goes to the Fabric data agent in your workspace, with your own sign-in. ' +
-    'The answer is the data agent\'s own: Krusgraph hosts no model. This pane only asks and reads; changes to Fabric are made in the guided path.');
+  var lede = el('p', 'muted tiny agent-lede', 'Your question goes to the Fabric data agent in your workspace, with your own sign-in. Krusgraph hosts no model.');   // APPOL4 (4): two sentences; "asks and reads only" is said at the box
   var status = el('div', 'agent-status');
   var answers = el('ol', 'agent-answers');
   answers.setAttribute('aria-live', 'polite');           // a list with a live region (role="log" would hide the list)
@@ -187,8 +186,7 @@
       });
       row.appendChild(b);
     });
-    add(suggest, sh, row, el('p', 'muted tiny', 'Made by fixed rules from the table and measure names in your plan. ' +
-      'A tap puts the question in the box; Ask sends it, and the answer is the data agent\'s own.'));
+    add(suggest, sh, row, el('p', 'muted tiny', 'Made by fixed rules from the names in your plan. A tap puts one in the box.'));
   }
 
   function problem(v) {
