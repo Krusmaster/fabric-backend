@@ -189,6 +189,8 @@ def card(x: dict, workspace_id: str | None = None) -> dict:
     action = d.get("action") or ("refuse" if x.get("refusal") else "error" if a.get("error") else "create")
     out = {"kind": x.get("output"), "label": x.get("label"), "name": x.get("name"), "type": x.get("type"),
            "action": action, "badge": BADGE.get(action, ""), "words": d.get("words") or ""}
+    if x.get("dry_run") and action == "create" and not a.get("error"):
+        out["words"] = ""                                   # APPOL3: the badge "New" says it; not "Create will create it." per item
     if x.get("dry_run") and not a.get("error") and action in WRITES:
         out["definition"] = _definition(str(x.get("output")), a)
     if x.get("consent") or (a.get("kind") == "consent") or (x.get("refusal") or {}).get("kind") == "consent":
