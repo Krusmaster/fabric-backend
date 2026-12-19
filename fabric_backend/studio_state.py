@@ -484,14 +484,32 @@ _SAID = {"fails": ("fails", "fail"), "no_rows": ("has no rows to check", "have n
          "not_counted": ("not counted", "not counted")}
 
 
-def _links_part(name: str, total: int, opn: list[dict]) -> str:
+def _links_part(name: str, total: int, opn: list[dict]) -> dict:
     holds = total - len(opn)
     parts = [f"{holds} of {total} {'holds' if total == 1 else 'hold'}"]
+    out = {"name": name, "total": total, "holds": holds}
     for st, (one, many) in _SAID.items():
         n = sum(1 for x in opn if x.get("state") == st)
+        out[st] = n
         if n:
             parts.append(f"{n} {one if n == 1 else many}")
-    return f"{name} {', '.join(parts)}."
+    return {**out, "said": ", ".join(parts)}
+
+
+def link_parts(links: dict, opn: list[dict]) -> list[dict]:
+    """APFIX1: the links said in two parts when a pack lists joins with a condition (else []): the plan's own links,
+    then the pack's joins, each {"name", "total", "holds", "fails", "no_rows", "not_counted", "said"} with the open items of its kind as counts.summary set
+    them (no count of its own). The Plan stage's line and the map's "What was counted" both say these words."""
+    ext = int(links.get("extended") or 0)
+    if not links.get("total") or not ext:
+        return []
+    m = _PACK.search(str(links.get("sentence") or ""))
+    pack = ("Joins " + m.group(1)) if m and m.group(1).startswith("the ") else "Other joins"
+    out = []
+    if links.get("in_plan"):
+        out.append(_links_part("Links in the plan", int(links.get("in_plan") or 0), [x for x in opn if x.get("kind") == "link"]))
+    out.append(_links_part(f"{pack} with a condition", ext, [x for x in opn if x.get("kind") == "extended link"]))
+    return out
 
 
 def links_line(links: dict, opn: list[dict]) -> str:
@@ -501,15 +519,10 @@ def links_line(links: dict, opn: list[dict]) -> str:
     open items of each kind, as counts.summary set them; no count of its own)."""
     if not links.get("total"):
         return f"Links {links.get('sentence') or 'not counted'}."
-    ext = int(links.get("extended") or 0)
-    if not ext:
+    parts = link_parts(links, opn)
+    if not parts:
         return f"Links {links.get('sentence')}."
-    m = _PACK.search(str(links.get("sentence") or ""))
-    pack = ("Joins " + m.group(1)) if m and m.group(1).startswith("the ") else "Other joins"
-    return " ".join(p for p in (
-        _links_part("Links in the plan:", int(links.get("in_plan") or 0), [x for x in opn if x.get("kind") == "link"])
-        if links.get("in_plan") else "",
-        _links_part(f"{pack} with a condition:", ext, [x for x in opn if x.get("kind") == "extended link"])) if p)
+    return " ".join(f"{x['name']}: {x['said']}." for x in parts)
 
 
 def built_line(built: list[dict], cards: list[dict]) -> str:
@@ -786,6 +799,9 @@ def _build_v2(plan: Plan, review: dict, *, validation, requirements, dry_runs, l
     lin = lineage_section(lineage_answer)
     if lin is not None:
         state["lineage"] = lin
+    parts = link_parts(state["checks"].get("links") or {}, state["checks"].get("open") or [])
+    if parts:                                            # APFIX1: the map's "What was counted" says the Plan stage's words
+        state["checks"]["link_parts"] = parts
     state["stages"] = stages({**state, "lineage_readable": lineage_readable, "requirements_readable": requirements_readable})
     state["state_id"] = "state-" + _digest(state)[:16]
     state["log"] = _log(rv, log)
