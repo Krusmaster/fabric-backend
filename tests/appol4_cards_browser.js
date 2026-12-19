@@ -37,8 +37,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   async function audit(where) {
     await page.waitForTimeout(300);
     out.cards[where] = await cards();
-    // the newest bubble rises in from opacity .3: let every finite animation end before axe reads the colours
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))));
+    // the newest bubble rises in from opacity .3: let every finite animation end (3 s at most) before axe reads the colours
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().iterations !== Infinity).map((x) => Promise.race([x.finished.catch(() => null), new Promise((ok) => setTimeout(ok, 3000))]))));
     await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
