@@ -533,6 +533,21 @@
     if (c.no_rows) rest.push(c.no_rows + ' without rows');
     return { big: c.holds + ' of ' + c.total, small: 'hold' + (rest.length ? '; ' + rest.join(', ') : ''), bad: !!c.fails };
   }
+  // APFIX1: the counts as the map says them. With joins a pack lists with a condition the links come in two parts, the
+  // plan's own and the pack's, in the Plan stage's words (checks.link_parts, set by the state); else one per kind.
+  function tallies(c) {
+    var out = [{ name: 'Keys', t: tally(c.keys), brief: null }];
+    var parts = c.link_parts || [];
+    if (!parts.length) { out.push({ name: 'Links', t: tally(c.links), brief: null }); return out; }
+    parts.forEach(function (p) {
+      var big = p.holds + ' of ' + p.total;
+      var said = String(p.said || '');
+      out.push({ name: p.name, brief: p.name + ': ' + said,
+                 t: { big: big, small: said.indexOf(big + ' ') === 0 ? said.slice(big.length + 1) : said, bad: !!p.fails } });
+    });
+    return out;
+  }
+  function tallyLine(x) { return x.t ? (x.brief || (x.name + ' ' + x.t.big + ' ' + x.t.small)) : null; }
   var seenChecks = null;
   var everyOpen = false;
   var userOpen = null;                                      // the person's own open or close, kept while the verdict stays
@@ -551,18 +566,17 @@
     var sum = el('summary', 'studio-counted-sum');
     var h = el('h3', 'studio-counted-h', 'What was counted');
     h.id = 'studio-counted-h';
-    var brief = [['Keys', c.keys], ['Links', c.links]].map(function (x) { var t = tally(x[1]); return t ? x[0] + ' ' + t.big + ' ' + t.small : null; })
-      .filter(Boolean).join('. ');
+    var brief = tallies(c).map(tallyLine).filter(Boolean).join('. ');
     add(sum, h, el('span', 'studio-counted-brief', brief ? brief + '.' : 'Nothing counted yet.'));
     sum.addEventListener('click', function () { userOpen = { attention: attention, open: !box.open }; });
     add(box, sum);
     countBox.appendChild(box);
     var kpis = el('ul', 'studio-kpis');
     kpis.setAttribute('aria-label', 'Keys and links, counted against the rows');
-    [['Keys', c.keys], ['Links', c.links]].forEach(function (x) {
-      var t = tally(x[1]);
+    tallies(c).forEach(function (x) {
+      var t = x.t;
       var li = el('li', 'studio-kpi' + (t && t.bad ? ' bad' : '') + (t ? '' : ' none'));
-      add(li, el('span', 'studio-kpi-l', x[0]), el('span', 'studio-kpi-v', t ? t.big : 'not counted yet'), t ? el('span', 'studio-kpi-s', t.small) : null);
+      add(li, el('span', 'studio-kpi-l', x.name), el('span', 'studio-kpi-v', t ? t.big : 'not counted yet'), t ? el('span', 'studio-kpi-s', t.small) : null);
       kpis.appendChild(li);
     });
     box.appendChild(kpis);
@@ -596,9 +610,11 @@
         el('p', 'muted tiny', 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' + c.checked_at : '') + '. The map counts nothing itself.'));
     if (!before) return '';
     var said = [];
-    [['Keys', c.keys, (before.checks || {}).keys], ['Links', c.links, (before.checks || {}).links]].forEach(function (x) {
-      var now = tally(x[1]), then = tally(x[2]);
-      if (now && (!then || now.big !== then.big || now.small !== then.small)) said.push(x[0] + ': ' + now.big + ' ' + now.small + '.');
+    var thenAll = tallies(before.checks || {});
+    tallies(c).forEach(function (x) {
+      var now = x.t, prev = thenAll.filter(function (y) { return y.name === x.name; })[0];
+      var then = prev && prev.t;
+      if (now && (!then || now.big !== then.big || now.small !== then.small)) said.push(x.brief ? x.brief + '.' : x.name + ': ' + now.big + ' ' + now.small + '.');
     });
     return said.length ? 'Counted. ' + said.join(' ') : '';
   }
