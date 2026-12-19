@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot } = require('./app_settle');
 const [origin, width, height, scheme, fixturesPath, axePath, mode, shots] = process.argv.slice(2);
 const FIXTURES = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
 const AXE = fs.readFileSync(axePath, 'utf8');
@@ -23,7 +24,7 @@ async function signIn(context, page) {
 }
 
 async function axe(page, where) {
-  await page.evaluate(AXE);
+  await settle(page); await page.evaluate(AXE);
   const r = await page.evaluate(async (tags) => {
     const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
     return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' '), html: n.html.slice(0, 160) })));
@@ -34,7 +35,7 @@ async function axe(page, where) {
 async function shot(page, name) {
   if (!shots) return;
   fs.mkdirSync(shots, { recursive: true });
-  await page.screenshot({ path: path.join(shots, name) });
+  await shoot(page, page, { path: path.join(shots, name) });
 }
 
 // a choice in whichever view control is shown: the one control of three below 1100 px, the chat column's tabs above

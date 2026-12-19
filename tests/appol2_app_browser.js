@@ -7,6 +7,7 @@
 // Prints JSON {errors, dryRuns, busyAfterCare, busyLeft, cards, error, busyAfterError, violations, overflow}.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 
 (async () => {
@@ -34,13 +35,13 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     out.busyAfterCare = await busyLines();
 
     await chip('Back to Decide').click();
-    await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS });
     await page.waitForTimeout(300);
     const live = page.locator('#app-log > li:last-child .app-dec-opts button:not([disabled])').first();
     out.decided = (await live.locator('span').innerText());
     await live.click();
-    await page.locator('#app-log .app-msg', { hasText: 'Recorded your decision' }).waitFor({ timeout: 30000 });
-    await page.locator('#app-log > li:last-child .app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('#app-log .app-msg', { hasText: 'Recorded your decision' }).waitFor({ timeout: ANSWER_MS });
+    await page.locator('#app-log > li:last-child .app-dec').first().waitFor({ timeout: ANSWER_MS });
     await page.waitForTimeout(300);
     out.cards = await page.evaluate(() => [...document.querySelectorAll('#app-log .app-dec')].map((sec) => {
       const opts = sec.querySelector('.app-dec-opts');
@@ -66,17 +67,17 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
       return route.continue();
     });
     await chip('Dry run').click();
-    await chip('Try again').waitFor({ timeout: 30000 });
+    await chip('Try again').waitFor({ timeout: ANSWER_MS });
     out.error = await page.locator('#app-log .app-msg.error').last().innerText();
     out.busyAfterError = await busyLines();
-    if (shot) await page.screenshot({ path: shot + '-error.png', fullPage: false });
+    if (shot) await shoot(page, page, { path: shot + '-error.png', fullPage: false });
     await chip('Try again').click();
     await chip('Create these').waitFor({ timeout: 60000 });
     out.busyLeft = await page.locator('#app-log .app-busy').count();
     if (axePath) {
       // the newest bubble rises in from opacity .3; let every animation in the log end before axe reads the colours
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
-      await page.evaluate(fs.readFileSync(axePath, 'utf8'));
+      await settle(page); await page.evaluate(fs.readFileSync(axePath, 'utf8'));
       out.violations = await page.evaluate(async () => {
         const x = await window.axe.run('#app-log', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
         return x.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
@@ -86,7 +87,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     if (shot) {
       const old = page.locator('#app-log .app-dec.superseded').first();
       await old.scrollIntoViewIfNeeded();
-      await old.screenshot({ path: shot + '-superseded.png' });
+      await shoot(page, old, { path: shot + '-superseded.png' });
     }
   } catch (e) {
     out.fatal = e.message.slice(0, 600) + ' text ' + (await page.locator('#app-log').innerText()).slice(-1500);
