@@ -197,6 +197,10 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
   .app-fig { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px }
   .app-head h1 { grid-column: 2; grid-row: 1; font-size: 17px; align-self: end }
   .app-head .app-phase-row { grid-column: 2; grid-row: 2; margin: 0; align-self: start }
+  /* APSAMPLE1 (2): beside a long status ("Checking against the rows") the mode pill wrapped to a second row, 29 px more of
+     the sticky head. "Your Fabric" is the usual case, so on a phone it is still read out but not drawn; "Sample shop",
+     the case to notice, stays on screen. */
+  .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
   .app-out { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center }
   .app-head .app-title > p { grid-column: 1 / -1; grid-row: 3; font-size: 12px; line-height: 1.4 }
   /* and a bubble's figure is 32 px, so the text of a card gets 14 px more of a 360 px screen */
