@@ -183,6 +183,12 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-status { font-weight: 700 }
 .app-verify-h { margin: 0; font-size: 17px; font-family: var(--font-head) }
 .app-msg.verify .app-bub { border-width: 2px }
+/* APPOL3: verify's four tiles share one row where the bubble has room for four (they were three and one alone), and a
+   next step is its name with the reason on the line under it */
+.app-bub .check-kpis.app-kpis-4 { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)) }
+.app-next { display: grid; gap: 6px }
+.app-next strong, .app-next span { display: block }
+.app-next span { color: var(--muted); font-size: 15px }
 .app-dialog {
   max-width: min(560px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--card); color: var(--ink); padding: 18px; box-shadow: var(--shadow);
