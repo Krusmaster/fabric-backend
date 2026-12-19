@@ -39,7 +39,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     const live = page.locator('#app-log > li:last-child .app-dec-opts button:not([disabled])').first();
     out.decided = (await live.locator('span').innerText());
     await live.click();
-    await page.locator('#app-log .app-msg', { hasText: 'Recorded your decision' }).waitFor({ timeout: 30000 });
+    await page.locator('#app-log .app-dec.superseded').first().waitFor({ timeout: 30000 });   // APPOL4: the answer is in (its busy line is gone)
     await page.locator('#app-log > li:last-child .app-dec').first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(300);
     out.cards = await page.evaluate(() => [...document.querySelectorAll('#app-log .app-dec')].map((sec) => {
