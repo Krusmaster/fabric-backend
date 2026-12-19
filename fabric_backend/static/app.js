@@ -289,9 +289,7 @@
       return;
     }
     phase(v.stopped ? 'stopped' : 'draft');
-    var was = onSample;
     mode(v.mode);
-    if (onSample && !was) say('onto', [LINES.sample_in || LINES.sample]);
     state = Object.assign({}, v.chosen || {});
     if (v.match) {
       say('onto', [v.match.say]);
@@ -883,6 +881,7 @@
     careProduct = null;
     var reading = null;
     var shopRead = args.sample && (!args.step || args.step === 'check');   // APSAMPLE1: the shop's own busy words
+    if (args.sample && !onSample) say('onto', [LINES.sample_in || LINES.sample]);   // on the way into the shop, first
     if (args.sample && args.step === 'dry_run') reading = say('builder', [el('p', { cls: 'app-busy', text: LINES.sample_dry || 'Preparing the dry run' })]);
     else if (args.step === 'check' || args.decide || shopRead) reading = say('thinker', [el('p', { cls: 'app-busy', text: args.decide ? 'Recording your decision and counting again' : shopRead ? (LINES.sample_read || LINES.read) : LINES.read })]);
     setBusy(true);
