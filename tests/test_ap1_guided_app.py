@@ -283,8 +283,12 @@ def test_only_the_names_and_a_read_step_reach_the_engine(journey, monkeypatch):
     c, _, _, _ = journey
     calls = []
     monkeypatch.setattr(server, "start", lambda **k: calls.append(k) or json.dumps({"stage": "workspace", "say": "Hi"}))
-    s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True, "sample": True})
+    s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True})
     assert calls == [{"workspace": "demo"}]
+    # APSAMPLE1: `sample` is no longer dropped silently: with a name of your own data the request is refused and
+    # nothing reaches the engine (tests/test_apsample1_lock.py)
+    r = s.step(c, {"workspace": " demo ", "plan": {"decisions": [1]}, "create": ["a"], "confirm": True, "sample": True})
+    assert r.status_code == 400 and calls == [{"workspace": "demo"}]
 
 
 def test_the_step_needs_a_session_this_sites_origin_and_json(journey):
