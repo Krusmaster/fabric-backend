@@ -193,7 +193,7 @@
       };
       go.addEventListener('click', send);
       box.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
-      input.appendChild(el('div', { cls: 'app-type' }, [el('label', { for: id, text: 'Or type the name (it is matched exactly, then by its beginning)' }), box, go]));
+      input.appendChild(el('div', { cls: 'app-type' }, [el('label', { for: id, text: 'Or type the name, or its beginning' }), box, go]));
     }
     var first = input.querySelector('button:not([disabled])');
     if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
@@ -513,8 +513,8 @@
     var opener = document.activeElement;
     if (dialog) dialog.remove();
     var items = v.creates || [];
-    var badges = {};
-    (v.items || []).forEach(function (x) { badges[x.name] = x.badge; });
+    var badges = {}, kinds = {};   // APPOL3: the dialog's badge has the colour it has in the dry run's list
+    (v.items || []).forEach(function (x) { badges[x.name] = x.badge; kinds[x.name] = x.action; });
     var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: 'Create ' + (items.length === 1 ? 'this item' : 'these ' + items.length + ' items') + ' in Fabric?' });
     var cancel = el('button', { type: 'button', cls: 'app-chip', text: 'Cancel' });
     var go = el('button', { type: 'button', cls: 'app-chip primary', text: 'Yes, create them' });
@@ -522,7 +522,7 @@
       h,
       el('p', { id: 'app-confirm-d', text: 'In ' + ((v.target || {}).line || '') + ', as you, with your own Microsoft sign-in. Krusgraph writes only these, in this order, and deletes nothing.' }),
       el('ol', { cls: 'app-confirm-list' }, items.map(function (x) {
-        return el('li', null, [el('strong', { text: x.name }), ' ', el('span', { cls: 'muted', text: x.label }), ' ', badge(badges[x.name] || '', '')]);
+        return el('li', null, [el('strong', { text: x.name }), ' ', el('span', { cls: 'muted', text: x.label }), ' ', badge(badges[x.name] || '', kinds[x.name] || '')]);
       })),
       el('div', { cls: 'app-dialog-b' }, [cancel, go])
     ]);
