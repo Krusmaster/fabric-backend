@@ -12,7 +12,10 @@
    place" is AP2's dry run with the product's id.
    APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
-   already has and asks the server nothing. */
+   already has and asks the server nothing.
+   APPAR2: under an answer, question chips ("What was counted?", "Why is this link unsure?", ...) that open the
+   disclosure on the page that answers it, move the focus there and scroll it into view (asks()). The answer is the
+   page's own fixed text or the start tool's facts; a chip asks the server nothing and adds no text of its own. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -164,6 +167,42 @@
     return svg;
   }
 
+  // APPAR2: question chips under an answer. Each names a part of the page that answers it: a <details> disclosure
+  // (opened; the chip says aria-expanded and follows the disclosure's own toggle) or a part shown already (focused
+  // with tabindex -1). A tap scrolls it into view and moves the focus there; the chip never closes anything.
+  var asked = 0;
+  function asks(list) {
+    var rows = (list || []).filter(function (x) { return x && x.target; });
+    if (!rows.length) return null;
+    var box = el('div', { cls: 'app-ask', role: 'group', 'aria-label': 'Questions about this answer' });
+    rows.forEach(function (x) {
+      var t = x.target, fold = t.tagName === 'DETAILS';
+      if (!t.id) t.id = 'app-ask-' + (++asked);
+      var b = el('button', { type: 'button', cls: 'app-ask-q', 'aria-controls': t.id }, [el('span', { text: x.q })]);
+      if (fold) {
+        var mark = function () { b.setAttribute('aria-expanded', t.open ? 'true' : 'false'); };
+        mark();
+        t.addEventListener('toggle', mark);
+      }
+      b.addEventListener('click', function () {
+        if (fold) { t.open = true; b.setAttribute('aria-expanded', 'true'); } else if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+        var to = fold ? t.querySelector('summary') : t;
+        if (t.scrollIntoView) t.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+        if (to && to.focus) to.focus({ preventScroll: true });
+      });
+      box.appendChild(b);
+    });
+    return box;
+  }
+
+  // APPAR2: what the check read, in words: the page's fixed line (LINES.reads) with the place the person chose
+  function readsBox() {
+    if (!LINES.reads) return null;
+    var place = [state.workspace, state.source, state.schema].filter(Boolean).join(' \u203a ');
+    return el('details', { cls: 'app-reads' }, [el('summary', { text: 'What I read' }),
+      el('p', { text: LINES.reads.replace('{place}', place || 'the schema you chose') })]);
+  }
+
   // APPAR1: the header's status, one word set per phase; anything else is Draft
   var PHASES = { draft: 'Draft', stopped: 'Stopped', dry_run: 'Dry run ready', built: 'Created', not_built: 'Not created',
     read_back: 'Read back as the dry run', differs: 'Differs from the dry run' };
@@ -292,9 +331,13 @@
       if (v.counts) parts.push(kpis(v.counts));
       if (v.lines && v.lines.length) parts.push(el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); })));
       if (v.review_error) parts.push(v.review_error);
-      if (v.map) parts.push(linksTable(v.map));
-      if (v.rules && v.rules.length) parts.push(el('details', null, [el('summary', { text: 'The rules behind the links' }),
-        el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]));
+      var map = v.map ? linksTable(v.map) : null;
+      var rules = v.rules && v.rules.length ? el('details', null, [el('summary', { text: 'The rules behind the links' }),
+        el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]) : null;
+      var reads = readsBox();
+      parts.push(map, rules, reads);
+      parts.push(asks([{ q: 'What was counted?', target: map }, { q: 'The rules behind the links', target: rules },
+        { q: 'What can you read?', target: reads }]));
       say('thinker', parts);
       say('builder', [v.next || LINES.next, v.closing || LINES.nothing]);
       offer('What now?', (v.buttons || []).concat([{ label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
@@ -346,7 +389,11 @@
 
   function showDecide(v) {
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
-    (v.decisions || []).forEach(function (d) { parts.push(decisionCard(d)); });
+    var open = [];
+    (v.decisions || []).forEach(function (d) { var c = decisionCard(d); parts.push(c); if (!d.decided) open.push(c); });
+    // APPAR2: the evidence of the first open card (the counts and the rule), else its question
+    if (open.length) parts.push(asks([{ q: open.length === 1 ? 'Why is this link unsure?' : 'Why are these links unsure?',
+      target: open[0].querySelector('ul') || open[0].querySelector('.app-dec-q') }]));
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided' }, v.decided.map(function (x) { return el('li', { text: x }); })));
     if (v.review_error) parts.push(v.review_error);
     say('thinker', parts);
@@ -390,7 +437,7 @@
   }
 
   function itemRow(x) {
-    var li = el('li', { cls: 'app-item a-' + x.action });
+    var li = el('li', { cls: 'app-item a-' + x.action, 'data-kind': x.kind || '' });
     li.appendChild(el('div', { cls: 'app-item-h' }, [el('strong', { text: x.name }), el('span', { cls: 'muted', text: x.label }), badge(x.badge, x.action)]));
     if (x.words) li.appendChild(el('p', { text: x.words }));
     if (x.consent) {
@@ -418,12 +465,19 @@
     var t = v.target || {};
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
-    if (t.words && t.words.length) parts.push(el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]));
-    parts.push(el('ul', { cls: 'app-items', 'aria-label': 'What the dry run would write' }, (v.items || []).map(itemRow)));
+    var where = t.words && t.words.length ? el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]) : null;
+    if (where) parts.push(where);
+    var list = el('ul', { cls: 'app-items', 'aria-label': 'What the dry run would write' }, (v.items || []).map(itemRow));
+    parts.push(list);
+    // APPAR2: each question opens the item's own definition, as the dry run drew it
+    var def = function (kind) { return list.querySelector('li[data-kind="' + kind + '"] details'); };
+    var ask = asks([{ q: 'Where will it build, and why?', target: where }, { q: 'What is in the semantic model?', target: def('semantic_model') },
+      { q: 'What can the data agent read?', target: def('data_agent') }]);
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
     if (v.left_out && v.left_out.length) parts.push('Left out by your decisions: ' + v.left_out.join('; ') + '.');
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
+    parts.push(ask);
     say('builder', parts);
     offer('What now?', dryButtons(v));
   }
@@ -568,8 +622,9 @@
         return el('li', { cls: x[2] }, [el('span', { cls: 'check-kpi-v', text: String(x[0]) }), el('span', { cls: 'check-kpi-l', text: x[1] })]);
       }));
       var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
+      var byItem = null;
       if (v.lines && v.lines.length) {
-        parts.push(el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
+        parts.push(byItem = el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
           // APPOL1: verify_build's line already starts with the item and says its state ("demo_lh_model (semantic
           // model): verified. ..."): the name is drawn once, in bold, not as "demo_lh_model verified: demo_lh_model ..."
           var item = x.item || '', said = x.said || '';
@@ -583,6 +638,7 @@
         parts.push(el('ol', null, v.next_steps.map(function (s) { return el('li', null, [el('strong', { text: s.label || '' }), s.why ? ' ' + s.why : '']); })));
       }
       parts.push(el('p', { cls: 'muted', text: v.note }));
+      parts.push(asks([{ q: 'What was compared?', target: byItem }]));     // APPAR2
       say('thinker', parts, 'verify');
       var next = [{ label: 'Dry run again', act: dryRun }, { label: 'Start over', arguments: { step: 'workspace' } }];
       // AP3b: the proposed refresh only refreshes: the caretaker's preview, confirm dialog naming the model, one token
