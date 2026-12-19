@@ -28,6 +28,14 @@
 .agent-by { margin: 0 0 6px; font-size: 13px; color: var(--studio-muted); font-weight: 700; overflow-wrap: anywhere }
 .agent-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 .agent-wait { margin: 0 }
+/* APPAR2: a table in the data agent's answer (agent.js parts()): its own scroll region, so the pane never scrolls sideways */
+.agent-answer > * + * { margin-top: 8px }
+.agent-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--studio-border); border-radius: 10px }
+.agent-table-wrap:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.agent-table { border-collapse: collapse; font-size: 14px; min-width: 100% }
+.agent-table th, .agent-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--studio-border); vertical-align: top }
+.agent-table th { font-weight: 800; white-space: nowrap }
+.agent-table tbody tr:last-child td { border-bottom: 0 }
 /* an error is coral, as the view's failed stages (VL5: coral for errors; no colour of the pane's own) */
 .agent-problem { padding: 10px 14px; border-radius: var(--studio-radius); background: var(--studio-card); color: var(--studio-fg);
   border: 1px solid var(--studio-border); border-left: 6px solid var(--coral-d); display: grid; gap: 4px; overflow-wrap: anywhere }
