@@ -1142,18 +1142,46 @@ def review_decisions(review: dict, c: dict) -> list[dict]:
 _PROOF: dict = {}
 
 
+_COUNTED: dict = {}
+
+
+def _sample_counted() -> dict:
+    """validate_plan's counts on seed.py's rows of the synthetic shop, once: what sample_proof's tiles and the sample
+    map's links say (APFIX1: one count for both)."""
+    if not _COUNTED:
+        from . import demo, evidence
+        from .infer import plan
+        from .seed import schema
+        _COUNTED.update(evidence.validate(plan(schema("shop"), keys=demo.DEMO_KEYS), demo._demo_db(), max_items=200))
+    return _COUNTED
+
+
+def _sample_link_counts(rels: list[dict]) -> list[dict]:
+    """APFIX1: the sample map's links with what the check counted on the shop's rows, as the map on your own data has
+    them (mcp_apps_pictures.map_from_review): state passed or failed with orphans and rows_with_value. A link the check
+    did not count (the proposed one, which waits for a decision) stays not_checked: the map draws it, the counts leave
+    it out, so the map's links and the Check's "6 of 6 links hold" say the same."""
+    counted = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r
+               for r in _sample_counted()["relationships"]}
+    out = []
+    for r in rels:
+        k = counted.get((r["source"], tuple(c.lower() for c in r["source_cols"]), r["target"]))
+        if k is None:
+            out.append({**r, "state": "not_checked"})
+        else:
+            out.append({**r, "state": "passed" if not k.get("orphans") else "failed",
+                        "orphans": k.get("orphans"), "rows_with_value": k.get("rows_with_value")})
+    return out
+
+
 def sample_proof() -> dict:
     """WB12 (#70): what the check proved on the synthetic shop, as the Fabric item's proof tiles say it (ProofStrip in
     workload/.../NextStepsView.tsx): rows counted, keys unique, links holding, orphans, duplicate keys, and the grain
     line of the first link whose table has more rows than the one it points at. Counted on seed.py's rows."""
     if _PROOF:
         return _PROOF
-    from . import demo, evidence
-    from .infer import plan
     from .number_words import count
-    from .seed import schema
-    p = plan(schema("shop"), keys=demo.DEMO_KEYS)
-    v = evidence.validate(p, demo._demo_db(), max_items=200)
+    v = _sample_counted()
     keys, rels = v["keys"], v["relationships"]
     rows = sum(int(k.get("rows") or 0) for k in keys)
     unique = [k for k in keys if k.get("nulls") == 0 and k.get("distinct") == k.get("rows")]
@@ -1302,7 +1330,7 @@ def _sample(step: str | None, c: dict | None = None, run: bool = False) -> dict:
             sug = next((s_ for s_ in p["suggestions"] if s_["table"] == t and s_["column"] == col), {})
             rels.append({"id": f"{t}.{col}>{tgt}", "source": t, "source_cols": [col], "target": tgt,
                          "target_cols": list(sug.get("target_cols") or []), "rule": "R5", "review": "proposed"})
-        pic = start_map(tables, rels, {x["item"] for x in decisions if x["state"] == "open"}, taken)
+        pic = start_map(tables, _sample_link_counts(rels), {x["item"] for x in decisions if x["state"] == "open"}, taken)
     nxt = _next_key(now)
     out = {"flow": PROMPT_TITLE, "sample": True, "step": {"n": n, "of": len(STEPS), "key": key, "title": title, "does": does,
                                                          "short": SHORT[key]}, "stage": now, "who": WHO[key],
