@@ -112,6 +112,19 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-chip.has-icon small { grid-column: 2 }
 .app-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 @media (forced-colors: active) { .app-icon { stroke: ButtonText } }
+/* APPAR2: question chips under an answer (app.js asks()): each opens the disclosure that answers it and moves the focus
+   there; quieter than the path's buttons (a dashed border, the muted ink), 44 px high, wrapping on a phone */
+.app-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px }
+.app-ask-q {
+  font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1.5px dashed var(--line-strong); border-radius: 999px; padding: 8px 14px; min-height: 44px; max-width: 100%;
+  text-align: left; overflow-wrap: anywhere;
+}
+.app-ask-q:hover { border-color: var(--onto-d); border-style: solid }
+.app-ask-q[aria-expanded="true"] { border-style: solid; border-color: var(--onto-d) }
+.app-ask-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-bub [tabindex="-1"]:focus { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px }
+@media (forced-colors: active) { .app-ask-q { border-color: ButtonText } }
 .app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 .app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
 .app-type input {
@@ -174,6 +187,12 @@ a.app-chip.app-save { text-decoration: none; border-radius: 14px }
 a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-verify-h { margin: 0; font-size: 17px; font-family: var(--font-head) }
 .app-msg.verify .app-bub { border-width: 2px }
+/* APPOL3: verify's four tiles share one row where the bubble has room for four (they were three and one alone), and a
+   next step is its name with the reason on the line under it */
+.app-bub .check-kpis.app-kpis-4 { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)) }
+.app-next { display: grid; gap: 6px }
+.app-next strong, .app-next span { display: block }
+.app-next span { color: var(--muted); font-size: 15px }
 .app-dialog {
   max-width: min(560px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--card); color: var(--ink); padding: 18px; box-shadow: var(--shadow);
