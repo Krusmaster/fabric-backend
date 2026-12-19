@@ -102,6 +102,7 @@ const [origin, width, height, scheme, reduce, shot] = process.argv.slice(2);
     await step('check');
     await openAll(page.locator('#app-log .app-msg.thinker').last());
     out.mapOpen = await page.locator('#app-log .app-msg.thinker').last().locator('details[open]').count();
+    out.mapDetails = await page.locator('#app-log .app-msg.thinker').last().locator('details').count();
     await step('check-open');
     await press(chip('Next: Decide'));
     await page.locator('#app-log > li:last-child .app-dec').first().waitFor({ timeout: ANSWER_MS });

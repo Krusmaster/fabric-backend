@@ -57,7 +57,8 @@ def test_the_whole_path_is_walked_with_the_keyboard_only(run):
     assert "Checked by rules, not by AI" in run["log"]
     labels = [b.split("\n")[0] for b in run["buttons"]]
     assert "demo" in labels and not any(b.startswith("Continue with") for b in labels)   # Start over: afresh, as APPOL1 has it
-    assert run["mapOpen"] == 1 and run["definitionOpen"] == 1 and run["verifyOpen"] >= 1
+    # every disclosure of the check, opened from the keyboard: the map, and since APPAR2 (2) "What I read"
+    assert run["mapOpen"] == run["mapDetails"] >= 2 and run["definitionOpen"] == 1 and run["verifyOpen"] >= 1
 
 
 def test_after_each_answer_the_focus_is_on_the_next_buttons(run):
