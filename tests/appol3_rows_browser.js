@@ -8,6 +8,7 @@
 // Usage: node appol3_rows_browser.js <origin> <width> <height> <scheme> <axe.min.js> [<shot prefix>]
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -24,13 +25,13 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   const named = (name) => page.locator('#app-input .app-chip').filter({ has: page.locator('span', { hasText: new RegExp('^' + name + '$') }) }).first();
   async function audit(where) {
     await page.waitForTimeout(300);
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => v.id + ' ' + n.target.join(' ')));
     }, TAGS);
     out.overflow[where] = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    if (shot) await page.screenshot({ path: shot + '-' + where + '.png' });
+    if (shot) await shoot(page, page, { path: shot + '-' + where + '.png' });
   }
   const rows = () => page.evaluate(() => Array.from(document.querySelectorAll('.app-bub details')).map((d) => {
     const cs = getComputedStyle(d), s = d.querySelector('summary'), ss = getComputedStyle(s);
@@ -44,16 +45,16 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   try {
-    await named('demo').click({ timeout: 20000 });
-    await chip('Next: Check').click({ timeout: 20000 });
-    await chip('Next: Decide').waitFor({ timeout: 30000 });
+    await named('demo').click({ timeout: ANSWER_MS });
+    await chip('Next: Check').click({ timeout: ANSWER_MS });
+    await chip('Next: Decide').waitFor({ timeout: ANSWER_MS });
     out.check = await rows();
     await audit('check');
     await chip('Next: Decide').click();
-    await page.locator('.app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).last().click({ timeout: 30000 });
-    await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).last().click({ timeout: ANSWER_MS });
+    await page.locator('.app-badge.mine').first().waitFor({ timeout: ANSWER_MS });
     await chip('Next: Dry run').click();
-    await page.locator('.app-target').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-target').first().waitFor({ timeout: ANSWER_MS });
     await page.locator('.app-msg.builder').last().scrollIntoViewIfNeeded();
     out.dry = await rows();
     out.items = await page.evaluate(() => {

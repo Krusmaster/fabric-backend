@@ -7,6 +7,7 @@
 // Usage: node ap2_app_browser.js <origin> <width> <height> <scheme> <screenshot prefix or "">
 // Prints JSON with what the page showed at each step.
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, shot] = process.argv.slice(2);
 
 (async () => {
@@ -18,7 +19,7 @@ const [origin, width, height, scheme, shot] = process.argv.slice(2);
   page.on('console', (m) => { if (m.type() === 'error') out.errors.push(m.text()); });
   const fail = async (e) => { throw new Error(e.message + ' errors ' + JSON.stringify(out.errors) + ' text ' + (await page.locator('body').innerText()).slice(-2500)); };
   const overflow = async (where) => out.overflow.push([where, await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)]);
-  const snap = async (name, full = true) => { if (shot) await page.screenshot({ path: shot + '-' + name + '.png', fullPage: full }); };
+  const snap = async (name, full = true) => { if (shot) await shoot(page, page, { path: shot + '-' + name + '.png', fullPage: full }); };
   const chip = (text) => page.locator('#app-input .app-chip', { hasText: text }).first();
   const named = (name) => page.locator('#app-input .app-chip').filter({ has: page.locator('span', { hasText: new RegExp('^' + name + '$') }) }).first();
 
@@ -27,31 +28,31 @@ const [origin, width, height, scheme, shot] = process.argv.slice(2);
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   try {
-    await named('demo').waitFor({ timeout: 15000 });
+    await named('demo').waitFor({ timeout: ANSWER_MS });
     await named('demo').click();
-    await chip('Next: Check').waitFor({ timeout: 15000 });
+    await chip('Next: Check').waitFor({ timeout: ANSWER_MS });
     await chip('Next: Check').click();
-    await chip('Next: Decide').waitFor({ timeout: 30000 });
+    await chip('Next: Decide').waitFor({ timeout: ANSWER_MS });
     out.focusAfterCheck = await page.evaluate(() => (document.activeElement && document.activeElement.textContent) || '');
     await chip('Next: Decide').click();
-    await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS });
     await page.waitForTimeout(300);
     out.decision = await page.locator('.app-dec').first().innerText();
     out.focusOnOption = await page.evaluate(() => (document.activeElement && document.activeElement.closest('.app-dec-opts')) ? document.activeElement.textContent : '');
     await overflow('decide');
     await snap('1-decide');
     await page.locator('.app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).last().click();
-    await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-badge.mine').first().waitFor({ timeout: ANSWER_MS });
     out.decided = await page.locator('.app-badge.mine').last().innerText();
     await chip('Next: Dry run').click();
-    await page.locator('.app-target').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-target').first().waitFor({ timeout: ANSWER_MS });
     out.firstTarget = await page.locator('.app-target').last().innerText();
     await chip('Change where to build').click();
-    await named('build').waitFor({ timeout: 15000 });
+    await named('build').waitFor({ timeout: ANSWER_MS });
     await named('build').click();
-    await named('build_lh').waitFor({ timeout: 15000 });
+    await named('build_lh').waitFor({ timeout: ANSWER_MS });
     await named('build_lh').click();
-    await page.waitForFunction(() => document.querySelectorAll('.app-target').length >= 2, null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('.app-target').length >= 2, null, { timeout: ANSWER_MS });
     await page.waitForTimeout(300);
     out.target = await page.locator('.app-target').last().innerText();
     const dry = page.locator('.app-msg.builder').last();

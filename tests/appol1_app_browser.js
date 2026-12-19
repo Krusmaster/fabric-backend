@@ -11,6 +11,7 @@
 // Prints JSON {errors, failed, steps: [{where, overflow, axe, small, noRing}], tabs, log}.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, reduce, keys, axePath, shot] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -54,7 +55,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     }
   }
   async function audit(where) {
-    await page.waitForTimeout(300);
+    await settle(page);                 // APTEST1: no bubble mid-rise, no glide under way, before anything is measured
     const r = await page.evaluate(() => {
       const res = { overflow: document.documentElement.scrollWidth - window.innerWidth, small: [], noRing: [] };
       const scope = Array.from(document.querySelectorAll('.app-chat, dialog[open]'));
@@ -81,7 +82,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     });
     r.where = where;
     out.steps.push(r);
-    if (shot) await page.screenshot({ path: shot + '-' + String(out.steps.length).padStart(2, '0') + '-' + where + '.png' });
+    if (shot) await shoot(page, page, { path: shot + '-' + String(out.steps.length).padStart(2, '0') + '-' + where + '.png' });
   }
 
   const hop1 = await context.request.get(origin + '/app', { maxRedirects: 0 });
@@ -89,28 +90,28 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   try {
-    await named('demo').waitFor({ timeout: 20000 });
+    await named('demo').waitFor({ timeout: ANSWER_MS });
     await audit('workspace');
     await press(named('demo'));
-    await chip('Next: Check').waitFor({ timeout: 20000 });
+    await chip('Next: Check').waitFor({ timeout: ANSWER_MS });
     await audit('chosen');
     await press(chip('Next: Check'));
-    await chip('Next: Decide').waitFor({ timeout: 30000 });
+    await chip('Next: Decide').waitFor({ timeout: ANSWER_MS });
     await openAll(page.locator('.app-msg.thinker').last());
     await audit('check');
     await press(chip('Next: Decide'));
-    await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS });
     await audit('decide');
     await press(page.locator('.app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).last());
-    await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-badge.mine').first().waitFor({ timeout: ANSWER_MS });
     await audit('decided');
     await press(chip('Next: Dry run'));
-    await page.locator('.app-target').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-target').first().waitFor({ timeout: ANSWER_MS });
     await audit('dry-run');
     await press(chip('Change where to build'));
     await press(named('build'));
     await press(named('build_lh'));
-    await page.waitForFunction(() => document.querySelectorAll('.app-target').length >= 2, null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('.app-target').length >= 2, null, { timeout: ANSWER_MS });
     await openAll(page.locator('.app-msg.builder').last());
     await audit('dry-run-build');
     await press(chip('Create these'));
@@ -122,7 +123,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     await page.locator('dialog.app-dialog[open]').waitFor({ timeout: 5000 });
     await press(page.locator('dialog.app-dialog .app-chip', { hasText: 'Yes, create them' }));
     await page.locator('.app-msg.verify').waitFor({ timeout: 90000 });
-    await chip('Start over').waitFor({ timeout: 15000 });
+    await chip('Start over').waitFor({ timeout: ANSWER_MS });
     await openAll(page.locator('.app-msg.verify'));
     await audit('verified');
     out.buttons = await page.locator('#app-input .app-chip').allInnerTexts();
