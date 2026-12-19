@@ -92,6 +92,10 @@ SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
 # AP2b (finding 5): /app writes after an explicit confirm, so the page says when it writes and what this session wrote.
 HEADER = "Nothing is written to Fabric until you confirm a Create."
+# APPAR2: the answer behind the check's "What can you read?" chip, fixed text with the place the person chose
+READS = ("To offer the choices I read the names of your workspaces, their lakehouses and other sources, and their schemas. In {place} I read the names "
+         "of the tables and their columns, and count each key and link against the rows. All of it with your own "
+         "Microsoft sign-in; nothing is changed while I read, and Create writes only the names you confirm.")
 NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the check, Decide and the dry run only read, "
                    "and Create writes only the names you confirm.")
 REVIEWS = ("accepted", "rejected", "skipped")
@@ -427,6 +431,7 @@ def view(out: dict) -> dict:
         if rules:
             v["rules"] = [str(x) for x in rules][:10]
         _table_count(v)
+        v["lines"] = _not_on_a_tile(v["lines"], v.get("counts") or {})
         v["next"] = NEXT_LINE
     if stage == "decide":                             # AP2: each decision as a card; the choices are the start tool's own
         from .guided_build import decisions_view
@@ -509,6 +514,18 @@ def _schema_choices(v: dict) -> None:
                          + ". Read one only to see what Krusgraph wrote.")
 
 
+TILE_LINES = (("checks", re.compile(r"^\d+ of \d+ checks hold\.$")),
+              ("doubled_totals", re.compile(r"^(\d+ header amounts? would count twice|No total counts twice)\.$")))
+
+
+def _not_on_a_tile(lines: list[str], counts: dict) -> list[str]:
+    """APPOL3: the check's card draws its counts as tiles ("40 of 41 checks hold against the rows", "3 totals would count
+    twice"); the start tool's lines that say the same count again right under them are left out of the card. A line is
+    dropped only when its tile is drawn (the count is in `counts`); every other line stays, and the start tool's own
+    answer is unchanged."""
+    return [x for x in lines if not any(k in counts and rx.match(x) for k, rx in TILE_LINES)]
+
+
 def _table_count(v: dict) -> None:
     """AP2b (finding 3): the check's tile said "13 tables read" while the map said 17: the start tool counts the tables
     with a key (one review item each), the map lists every table read. The tiles and the sentence now count every
@@ -558,7 +575,7 @@ def page_html(name: str = "") -> str:
     from . import coach
     from .pages import _shell, asset_version
     lines = {"hello": coach.LINE["data"], "read": coach.LINE["read"], "check": coach.LINE["check"], "next": NEXT_LINE,
-             "nothing": NOTHING_WRITTEN, "error": coach.LINE["error"], "names": coach.NAMES,
+             "nothing": NOTHING_WRITTEN, "reads": READS, "error": coach.LINE["error"], "names": coach.NAMES,
              "decide": coach.LINE["decide"], "build": coach.LINE["build"], "dry_run": coach.LINE["dry_run"],
              "since": "Since last time. I read what you built, by rules: the pipeline's runs, the health check, "
                       "verify_build and the source against the plan. Nothing is changed while I read.",
