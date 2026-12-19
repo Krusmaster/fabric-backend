@@ -51,7 +51,6 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Create: a confirm dialog that names every item | has | — |
 | Change where to build | has: another workspace and lakehouse, then a new dry run | — |
 | After Create: read back, "8 as the dry run, 0 differ" | has: verify_build's card, item by item | — |
-| — (not in the reference app; not counted below) | Download the review file after the check, at Decide and at the dry run: review_plan's file (the plan, the decisions, the checks) and its report, saved from two links (APFEAT2) | — |
 | Start over at any step | has | — |
 | "Try this on your own tables": a sign-in card after the demo's dry run | out of scope: `/app` has no demo mode (see the mode pill) | — |
 
