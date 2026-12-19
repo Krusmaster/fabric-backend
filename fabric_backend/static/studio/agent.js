@@ -68,6 +68,7 @@
   answers.setAttribute('aria-live', 'polite');           // a list with a live region (role="log" would hide the list)
   answers.setAttribute('aria-relevant', 'additions');
   answers.setAttribute('aria-label', 'Answers from the data agent');
+  answers.tabIndex = 0;                                  // APPOL3: in the split view the answers scroll; a keyboard can scroll them
   var form = el('form', 'agent-form');
   form.hidden = true;
   form.noValidate = true;
