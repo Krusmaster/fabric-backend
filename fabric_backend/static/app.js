@@ -205,7 +205,7 @@
       };
       go.addEventListener('click', send);
       box.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
-      input.appendChild(el('div', { cls: 'app-type' }, [el('label', { for: id, text: 'Or type the name (it is matched exactly, then by its beginning)' }), box, go]));
+      input.appendChild(el('div', { cls: 'app-type' }, [el('label', { for: id, text: 'Or type the name, or its beginning' }), box, go]));
     }
     var first = input.querySelector('button:not([disabled])');
     if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
