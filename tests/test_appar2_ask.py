@@ -115,4 +115,5 @@ def test_browser_axe_targets_and_no_sideways_scroll(run):
     assert run["violations"] == [], run["violations"]
     assert run["small"] == 0
     assert run["overflow"] <= 0
-    assert min(x["height"] for got in run["answers"].values() for x in got) >= 44
+    # a 1.5 px border puts the box on a fractional layout unit: 44 px can read back as 43.99994
+    assert min(round(x["height"], 2) for got in run["answers"].values() for x in got) >= 44
