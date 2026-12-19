@@ -92,6 +92,10 @@ SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
 # AP2b (finding 5): /app writes after an explicit confirm, so the page says when it writes and what this session wrote.
 HEADER = "Nothing is written to Fabric until you confirm a Create."
+# APPAR2: the answer behind the check's "What can you read?" chip, fixed text with the place the person chose
+READS = ("To offer the choices I read the names of your workspaces, their lakehouses and other sources, and their schemas. In {place} I read the names "
+         "of the tables and their columns, and count each key and link against the rows. All of it with your own "
+         "Microsoft sign-in; nothing is changed while I read, and Create writes only the names you confirm.")
 NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the check, Decide and the dry run only read, "
                    "and Create writes only the names you confirm.")
 REVIEWS = ("accepted", "rejected", "skipped")
@@ -571,7 +575,7 @@ def page_html(name: str = "") -> str:
     from . import coach
     from .pages import _shell, asset_version
     lines = {"hello": coach.LINE["data"], "read": coach.LINE["read"], "check": coach.LINE["check"], "next": NEXT_LINE,
-             "nothing": NOTHING_WRITTEN, "error": coach.LINE["error"], "names": coach.NAMES,
+             "nothing": NOTHING_WRITTEN, "reads": READS, "error": coach.LINE["error"], "names": coach.NAMES,
              "decide": coach.LINE["decide"], "build": coach.LINE["build"], "dry_run": coach.LINE["dry_run"],
              "since": "Since last time. I read what you built, by rules: the pipeline's runs, the health check, "
                       "verify_build and the source against the plan. Nothing is changed while I read.",
