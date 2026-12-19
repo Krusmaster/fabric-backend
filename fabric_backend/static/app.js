@@ -289,7 +289,11 @@
   function linksTable(m) {
     var links = (m && m.links) || [];
     var tables = (m && m.tables) || [];
-    var d = el('details', null, [el('summary', { text: 'The map: ' + tables.length + ' tables, ' + links.length + ' links' })]);
+    // APFIX1: a link that waits for a decision and was not counted is said apart, so the map's links add up to the Check's
+    function proposed(r) { return (r.review === 'open' || r.review === 'proposed') && r.state !== 'passed' && r.state !== 'failed' && r.state !== 'stale'; }
+    var waiting = links.filter(proposed).length;
+    var d = el('details', null, [el('summary', { text: 'The map: ' + tables.length + ' tables, ' + (links.length - waiting) + ' links' +
+      (waiting ? ' and ' + waiting + ' proposed' : '') })]);
     var keys = el('table', { cls: 'check-list' }, [el('caption', { text: 'Keys' }),
       el('thead', null, [el('tr', null, [el('th', { scope: 'col', text: 'Table' }), el('th', { scope: 'col', text: 'Key' }), el('th', { scope: 'col', text: 'Rule' })])])]);
     var kb = el('tbody');
@@ -299,7 +303,8 @@
       el('thead', null, [el('tr', null, ['From', 'To', 'Rule', 'Rows'].map(function (h) { return el('th', { scope: 'col', text: h }); }))])]);
     var rb = el('tbody');
     links.forEach(function (r) {
-      var state = r.state === 'passed' ? ['ok', 'holds'] : r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] : ['', 'not counted'];
+      var state = r.state === 'passed' ? ['ok', 'holds'] : r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] :
+        proposed(r) ? ['', 'proposed, not counted'] : ['', 'not counted'];
       rb.appendChild(el('tr', null, [
         el('td', { text: r.source + '.' + (r.source_cols || []).join('+') }),
         el('td', { text: r.target + '.' + (r.target_cols || []).join('+') }),
@@ -652,7 +657,7 @@
       if (v.error) { failed(v, verify); return; }
       var c = v.counts || {};
       phase(c.differs ? 'differs' : 'read_back');
-      var tiles = el('ul', { cls: 'check-kpis', 'aria-label': 'What was built, checked' }, [
+      var tiles = el('ul', { cls: 'check-kpis app-kpis-4', 'aria-label': 'What was built, checked' }, [
         [c.items, 'items read back', ''], [c.verified, 'match the dry run', 'ok'], [c.differs, 'differ', c.differs ? 'bad' : 'ok'], [c.not_checked, 'not checked', '']
       ].filter(function (x) { return x[0] !== undefined && x[0] !== null; }).map(function (x) {
         return el('li', { cls: x[2] }, [el('span', { cls: 'check-kpi-v', text: String(x[0]) }), el('span', { cls: 'check-kpi-l', text: x[1] })]);
@@ -671,7 +676,10 @@
       }
       if (v.next_steps && v.next_steps.length) {
         parts.push(el('p', { cls: 'app-line', text: 'Next steps' }));
-        parts.push(el('ol', null, v.next_steps.map(function (s) { return el('li', null, [el('strong', { text: s.label || '' }), s.why ? ' ' + s.why : '']); })));
+        // APPOL3: the step, then why on its own line (it ran on as "Run the pipeline once In Fabric, open ...")
+        parts.push(el('ol', { cls: 'app-next' }, v.next_steps.map(function (s) {
+          return el('li', null, [el('strong', { text: s.label || '' }), s.why ? el('span', { text: s.why }) : null]);
+        })));
       }
       parts.push(el('p', { cls: 'muted', text: v.note }));
       parts.push(asks([{ q: 'What was compared?', target: byItem }]));     // APPAR2
