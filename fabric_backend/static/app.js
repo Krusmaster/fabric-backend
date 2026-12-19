@@ -230,7 +230,11 @@
   function linksTable(m) {
     var links = (m && m.links) || [];
     var tables = (m && m.tables) || [];
-    var d = el('details', null, [el('summary', { text: 'The map: ' + tables.length + ' tables, ' + links.length + ' links' })]);
+    // APFIX1: a link that waits for a decision and was not counted is said apart, so the map's links add up to the Check's
+    function proposed(r) { return (r.review === 'open' || r.review === 'proposed') && r.state !== 'passed' && r.state !== 'failed' && r.state !== 'stale'; }
+    var waiting = links.filter(proposed).length;
+    var d = el('details', null, [el('summary', { text: 'The map: ' + tables.length + ' tables, ' + (links.length - waiting) + ' links' +
+      (waiting ? ' and ' + waiting + ' proposed' : '') })]);
     var keys = el('table', { cls: 'check-list' }, [el('caption', { text: 'Keys' }),
       el('thead', null, [el('tr', null, [el('th', { scope: 'col', text: 'Table' }), el('th', { scope: 'col', text: 'Key' }), el('th', { scope: 'col', text: 'Rule' })])])]);
     var kb = el('tbody');
@@ -240,7 +244,8 @@
       el('thead', null, [el('tr', null, ['From', 'To', 'Rule', 'Rows'].map(function (h) { return el('th', { scope: 'col', text: h }); }))])]);
     var rb = el('tbody');
     links.forEach(function (r) {
-      var state = r.state === 'passed' ? ['ok', 'holds'] : r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] : ['', 'not counted'];
+      var state = r.state === 'passed' ? ['ok', 'holds'] : r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] :
+        proposed(r) ? ['', 'proposed, not counted'] : ['', 'not counted'];
       rb.appendChild(el('tr', null, [
         el('td', { text: r.source + '.' + (r.source_cols || []).join('+') }),
         el('td', { text: r.target + '.' + (r.target_cols || []).join('+') }),
