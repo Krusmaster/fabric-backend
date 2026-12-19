@@ -57,7 +57,15 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-bub .check-kpis { margin: 0; padding-left: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
 .app-bub .check-kpi-v { font-family: var(--font-head); font-weight: 600; font-size: 22px; line-height: 1.1 }
 .app-bub .check-kpi-l { font-size: 13px; color: var(--muted) }
-.app-bub details > summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 10px 0; box-sizing: border-box }
+/* APPOL3: a disclosure in a bubble is a row of the bubble, not a card inside it (the site's <details> is a card with
+   its own border, 12 px of padding and an 18 px heading; inside a bubble, and again inside each item of a dry run, that
+   was a box in a box in a box and made six items fill two screens). The row keeps its 44 px target and the marker. */
+.app-bub details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+.app-bub details > summary {
+  cursor: pointer; font: 700 15px/1.35 var(--font-body); color: var(--ink); min-height: 44px; padding: 12px 0; box-sizing: border-box;
+}
+.app-bub details[open] > summary { margin-bottom: 0 }
+.app-bub details > summary:hover { text-decoration: underline; text-underline-offset: 3px }
 .app-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
 .app-table:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-table .check-list td, .app-table .check-list th { font-size: 13px }
@@ -129,7 +137,8 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-decided { font-size: 14px }
 .app-target { overflow-wrap: anywhere }
 .app-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
-.app-bub ol.app-items { padding-left: 0 }
+.app-bub .app-items { padding-left: 0 }      /* APPOL3: the dry run's list (a ul) starts at the bubble's edge, as Create's (an ol) */
+.app-item > details:last-child { margin-bottom: -6px }
 .app-item { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: grid; gap: 4px; background: var(--card); min-width: 0 }
 .app-item > * { margin: 0; min-width: 0 }
 .app-item-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
