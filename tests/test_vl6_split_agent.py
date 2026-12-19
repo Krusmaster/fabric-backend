@@ -510,6 +510,11 @@ def test_browser_the_counted_checks_show_with_their_rule(run):
         assert c["kpis"][0].startswith("Keys") and "of" in c["kpis"][0] and c["kpis"][1].startswith("Links")
         assert c["rows"] >= 2 and c["rules"] and set(c["results"]) <= {"holds", "fails", "not counted", "no rows to count"}
         assert "fails" in c["results"]                                    # the SAP demo has one link that fails
+        # APFIX1: the plan's links apart from the SAP pack's joins with a condition, in the Plan stage's words
+        assert c["kpis"][1:] == ["Links in the plan 23 of 24 hold, 1 fails",
+                                 "Joins the SAP pack lists with a condition 9 of 10 hold, 1 has no rows to check"]
+        assert c["brief"] == ("Keys 17 of 17 hold. Links in the plan: 23 of 24 hold, 1 fails. "
+                              "Joins the SAP pack lists with a condition: 9 of 10 hold, 1 has no rows to check.")
 
 
 def test_browser_keyboard_order_chat_pane_map_and_live_regions(run):
