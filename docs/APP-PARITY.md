@@ -31,7 +31,6 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | A typing indicator while the next answer comes | has: the busy line ("Reading ...", "Preparing the dry run of each item ...") | — |
 | A stopped answer in its own colour with "Stopped" | has: the error bubble; the header's status says Stopped (APPAR1) | — |
 | Next-step chips under the chat | has: the start tool's own buttons | — |
-| — (not in the reference app; not counted below) | "Your choices so far": the workspace, source, schema, decisions and build place, each with Change back to its step (APFEAT2 (2)) | — |
 | Chips with an icon each | missing | later: cosmetic |
 | A message box for any step: a typed choice is matched to the chips, anything else gets "pick one of the choices" | partly: a typed name only where a list of names is long | APPAR1 PR 2: a box that matches a typed text to the buttons shown, by fixed rules |
 | Explanation chips ("Why is this link unsure?", "Explain this link", "Explain the semantic model", "What can you read?"), answered with fixed text | partly: the same facts are on the page as disclosures: the rule and the evidence on each decision card, "The rules behind the links", "Where exactly, and why", the map's evidence per stage | later: question chips that open the matching disclosure; no invented text |
