@@ -344,6 +344,24 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-care-fix ul { margin: 0 0 4px; padding-left: 20px }
 @media print { .care-code { break-inside: auto } }
 .care-acts li { overflow-wrap: anywhere }
+/* MLAPP1: tick several schemas or several lakehouses (app.js ticks()): one fieldset, each box a 44 px row with its name
+   and hint, the button under them counting what is ticked; consent said in the words' own colour, never colour alone */
+.app-several { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px dashed var(--line-strong); min-width: 0; display: grid; gap: 8px }
+.app-several legend { font-size: 13px; font-weight: 700; color: var(--muted); padding: 12px 0 0; margin: 0; float: left; width: 100% }
+.app-several > p { margin: 0; clear: both }
+.app-ticks { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
+.app-tick {
+  display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; cursor: pointer;
+  min-height: 44px; box-sizing: border-box; padding: 6px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px;
+  background: var(--card); color: var(--ink); font-weight: 700; font-size: 15px; max-width: 100%; overflow-wrap: anywhere;
+}
+.app-tick small { grid-column: 2; font-weight: 600; font-size: 12.5px; color: var(--muted) }
+.app-tick input { width: 20px; height: 20px; margin: 0; grid-row: span 2; accent-color: var(--onto-d) }
+.app-tick:has(input:checked) { border-color: var(--onto-d); background: var(--onto-soft); color: var(--onto-ink) }
+.app-tick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sev-go { justify-self: start }
+.app-consent { font-weight: 700 }
+.app-refused { margin: 0; padding-left: 20px }
 /* FD1: "Use it in Foundry" after the read-back, the server's text in one card; links are 44 px targets as the items' */
 .app-fdy { display: grid; gap: 6px; min-width: 0 }
 .app-fdy > * { margin: 0; min-width: 0 }

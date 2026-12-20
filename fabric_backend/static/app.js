@@ -460,7 +460,7 @@
         { q: 'What can you read?', target: reads }]));
       say('thinker', parts);
       say('builder', [v.next || LINES.next, onSample ? el('p', { cls: 'app-sample-note', text: v.closing || LINES.sample }) : (v.closing || LINES.nothing)]);
-      offer('What now?', (v.buttons || []).concat(onSample ? [USE_MINE] : [reviewChip(), { label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
+      offer('What now?', (v.buttons || []).concat(onSample ? [SEVERAL_SAMPLE, USE_MINE] : [reviewChip(), { label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
         { label: 'Start over', arguments: { step: 'workspace' } }]));
       return;
     } else if (v.stage === 'dry_run' && onSample) {
@@ -468,6 +468,14 @@
       return;
     } else if (v.stage === 'decide') {
       showDecide(v);
+      return;
+    } else if (v.stage === 'shortcuts') {           // MLAPP1: the sample's dry run of the shortcuts (invented names)
+      showShortcuts(v);
+      return;
+    } else if (v.stage === 'several') {             // MLAPP1: the sample's lakehouses, ticked as on your own Fabric
+      say(v.who, [el('p', { cls: 'app-sample-note', text: v.sample_line }), v.say]);
+      offer('What now?', [{ label: 'Back to the sample check', arguments: { sample: true, step: 'check' } }, USE_MINE]);
+      severalOn(v);
       return;
     } else {
       var p = [v.say];
@@ -484,6 +492,185 @@
       v.stage === 'schema' ? 'Choose a schema' : 'Your answer';
     var typed = (v.choices && v.choices.length && !v.stopped) ? Object.assign({}, state, { step: v.stage }) : null;
     offer(legend, buttons, typed);
+    severalOn(v);                                   // MLAPP1: tick several schemas, or several lakehouses
+  }
+
+  // ---------------------------------------------------------------- MLAPP1: several schemas, several lakehouses ------
+  // The schema step's tick boxes (two to four schemas, one plan) and the source step's (two or more lakehouses, through
+  // schema shortcuts: a dry run, a confirm dialog, then the schema step over the product lakehouse). The words are the
+  // server's (guided_lakehouses.WORDS); the button counts what is ticked. The sample shop does the same on invented names.
+  function ticks(s, onGo, opts) {
+    var id = 'app-sev-' + (++ticks.n);
+    var boxes = [];
+    var go = el('button', { type: 'button', cls: 'app-chip primary app-sev-go' });
+    var set = el('fieldset', { cls: 'app-several', 'aria-describedby': id + '-d' }, [el('legend', { text: s.legend }),
+      el('p', { id: id + '-d', cls: 'muted tiny', text: s.line })]);
+    var list = el('div', { cls: 'app-ticks' });
+    (opts || s.options || []).forEach(function (o, i) {
+      var cb = el('input', { type: 'checkbox', id: id + '-' + i });
+      cb.value = o.value || o.label;
+      cb.checked = !!o.checked;
+      boxes.push(cb);
+      cb.addEventListener('change', mark);
+      list.appendChild(el('label', { cls: 'app-tick', for: id + '-' + i }, [cb, el('span', { text: o.label }), o.hint ? el('small', { text: o.hint }) : null]));
+    });
+    function ticked() { return boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }
+    function mark() {
+      var n = ticked().length;
+      var ok = n >= (s.min || 0) && n <= (s.max || 99);
+      go.textContent = ok ? String(s.button).replace('{n}', n) : s.none;
+      go.disabled = !ok;
+      go.setAttribute('aria-disabled', ok ? 'false' : 'true');
+    }
+    go.addEventListener('click', function () {
+      if (busy || go.disabled) return;
+      input.dataset.focus = '1';
+      you(go.textContent);
+      onGo(ticked());
+    });
+    set.appendChild(list);
+    set.appendChild(go);
+    mark();
+    input.appendChild(set);
+    return set;
+  }
+  ticks.n = 0;
+  var SEVERAL_SAMPLE = { label: 'Several lakehouses, on the sample', hint: 'Invented lakehouses: nothing is read or created', arguments: { sample: true, step: 'several' } };
+  var lakeAsk = null;          // the ticked lakehouses (and schemas) of the dry run on show
+
+  function severalOn(v) {
+    var s = v.several;
+    if (!s || v.stopped || !(s.options || []).length) return;
+    if (s.kind === 'schemas') {
+      ticks(s, function (names) {
+        if (onSample) { run({ sample: true, step: 'check' }); return; }
+        run({ workspace: state.workspace, source: state.source, schema: names.join('+'), step: 'check' });
+      });
+    } else {
+      ticks(s, function (names) { shortcutsDry({ lakehouses: names }); });
+    }
+  }
+
+  function shortcutsDry(ask) {
+    lakeAsk = ask;
+    if (onSample) { run(Object.assign({ sample: true, step: 'several' }, ask)); return; }
+    var reading = say('builder', [el('p', { cls: 'app-busy', text: 'Preparing the dry run of the shortcuts' })]);
+    setBusy(true);
+    api(Object.assign({ action: 'shortcuts', workspace: state.workspace }, ask)).then(function (v) {
+      settle(reading, v.error ? 'The dry run did not come back.' : '');
+      setBusy(false);
+      if (v.error) { lakesFailed(v, function () { shortcutsDry(ask); }); return; }
+      showShortcuts(v);
+    });
+  }
+
+  function lakesFailed(v, again) {
+    phase('stopped');
+    say('thinker', [LINES.error || 'That did not work.', v.error, v.consent ? el('p', { cls: 'app-consent', text: v.consent }) : null, v.hint || ''], 'error');
+    offer('What now?', [{ label: 'Try again', act: again }, backToSources()]);
+  }
+
+  function backToSources() {
+    return onSample ? { label: 'Back to the lakehouses', arguments: { sample: true, step: 'several' } }
+      : { label: 'Back to the sources', arguments: { workspace: state.workspace, step: 'source' } };
+  }
+
+  var STATE_WORDS = { create: ['New', 'create'], reused: ['Already there', 'mine'], in_place: ['Already a schema', 'mine'] };
+  function showShortcuts(v) {
+    phase('draft');
+    var parts = [];
+    if (v.sample_line) parts.push(el('p', { cls: 'app-sample-note', text: v.sample_line }));
+    var p = v.product || {};
+    parts.push(el('p', { cls: 'app-line', text: 'Dry run of the schema shortcuts' + (p.name ? ' into ' + p.name : '') + '. Nothing is created yet.' }));
+    if (p.name) parts.push(el('p', { cls: 'muted', text: p.refused ? p.name + ': ' + p.refused : p.new ? p.name + ' is a new lakehouse with schemas, made on Create.' : p.suggested ? p.name + ' is suggested by its name: a lakehouse with schemas.' : '' }));
+    if ((v.shortcuts || []).length) {
+      parts.push(el('ul', { cls: 'app-items', 'aria-label': 'The schema shortcuts' }, v.shortcuts.map(function (e) {
+        var w = STATE_WORDS[e.state] || ['', ''];
+        return el('li', { cls: 'app-item' }, [el('div', { cls: 'app-item-h' }, [el('strong', { text: e.name }),
+          el('span', { cls: 'muted', text: '\u2192 ' + e.lakehouse + ' / ' + e.schema + (e.tables !== null && e.tables !== undefined ? ' (' + e.tables + ' tables)' : '') }),
+          e.clash ? badge('Clash', 'refuse') : badge(w[0], w[1])]), e.clash ? el('p', { cls: 'muted', text: e.clash }) : null]);
+      })));
+    }
+    if ((v.refused || []).length) {
+      parts.push(el('p', { cls: 'app-line', text: 'Refused' }));
+      parts.push(el('ul', { cls: 'app-refused' }, v.refused.map(function (r) { return el('li', null, [el('strong', { text: r.lakehouse }), ': ' + r.reason]); })));
+    }
+    parts.push(el('p', { text: v.needs }));
+    if (v.consent) parts.push(el('p', { cls: 'app-consent', text: v.consent }));
+    parts.push(el('p', { cls: 'muted', text: v.links }));
+    if ((v.lines || []).length) parts.push(el('details', null, [el('summary', { text: 'The dry run in full' }), el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); }))]));
+    if (!v.ready && (v.why || []).length && !v.sample_line) parts.push(el('p', { cls: 'muted', text: 'Create is off: ' + v.why.join(' ') }));
+    say('builder', parts);
+    var n = (v.shortcuts || []).filter(function (e) { return e.state === 'create' && !e.clash; }).length;
+    var buttons = [];
+    if (v.ready && v.confirm && n) buttons.push({ label: 'Create ' + (n === 1 ? 'this shortcut' : 'these ' + n + ' shortcuts') + '\u2026', primary: true, quiet: true, act: function () { confirmShortcuts(v); } });
+    if (v.then) buttons.push({ label: 'Next: the schemas of ' + v.then.product, primary: true, act: function () { sampleSchemas(v.then); } });
+    buttons.push(backToSources());
+    if (onSample) buttons.push(USE_MINE);
+    offer('What now?', buttons);
+    if ((v.pick || []).length) {
+      ticks({ legend: 'Change the schemas', line: 'Untick a schema to leave its shortcut out, then dry run again.', button: 'Dry run again with {n} schemas', none: 'Tick one schema or more', min: 1, max: 10 },
+        function (vals) {
+          var schemas = {};
+          (lakeAsk && lakeAsk.lakehouses || v.lakehouses || []).forEach(function (l) { schemas[l] = []; });
+          vals.forEach(function (x) { var i = x.indexOf('\u0001'); (schemas[x.slice(0, i)] = schemas[x.slice(0, i)] || []).push(x.slice(i + 1)); });
+          shortcutsDry({ lakehouses: v.lakehouses, schemas: schemas });
+        },
+        v.pick.map(function (x) { return { label: x.lakehouse + ' / ' + x.schema, hint: x.tables + ' tables', value: x.lakehouse + '\u0001' + x.schema, checked: x.ticked }; }));
+    }
+  }
+
+  function sampleSchemas(then) {
+    say('onto', [el('p', { cls: 'app-sample-note', text: LINES.sample }), then.line]);
+    offer('What now?', [backToSources(), USE_MINE]);
+    ticks(then.several, function () { run({ sample: true, step: 'check' }); });
+  }
+
+  function confirmShortcuts(v) {
+    var opener = document.activeElement;
+    if (dialog) dialog.remove();
+    var todo = (v.shortcuts || []).filter(function (e) { return e.state === 'create' && !e.clash; });
+    var p = v.product || {};
+    var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: 'Create ' + todo.length + ' schema shortcut' + (todo.length === 1 ? '' : 's') + ' in ' + p.name + '?' });
+    var cancel = el('button', { type: 'button', cls: 'app-chip', text: 'Cancel' });
+    var go = el('button', { type: 'button', cls: 'app-chip primary', text: 'Yes, create the shortcuts' });
+    dialog = el('dialog', { cls: 'app-dialog', 'aria-labelledby': 'app-confirm-h', 'aria-describedby': 'app-confirm-d' }, [
+      h,
+      el('p', { id: 'app-confirm-d', text: (p.new ? 'First the lakehouse ' + p.name + ', with schemas. ' : '') + 'As you, with your own Microsoft sign-in. Nothing is copied, overwritten or deleted.' }),
+      el('ol', { cls: 'app-confirm-list' }, todo.map(function (e) {
+        return el('li', null, [el('strong', { text: e.name }), ' ', el('span', { cls: 'muted', text: '\u2192 ' + e.lakehouse + ' / ' + e.schema })]);
+      })),
+      el('div', { cls: 'app-dialog-b' }, [cancel, go])
+    ]);
+    document.body.appendChild(dialog);
+    function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
+    cancel.addEventListener('click', function () { close(); input.dataset.focus = '1'; showShortcuts(v); });
+    dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
+    go.addEventListener('click', function () {
+      dialog.close();
+      input.dataset.focus = '1';
+      you('Yes, create ' + todo.map(function (e) { return e.name; }).join(', '));
+      var busyLine = say('builder', [el('p', { cls: 'app-busy', text: 'Creating the shortcuts, as you' })]);
+      setBusy(true);
+      api(Object.assign({ action: 'shortcuts_create', workspace: state.workspace, confirm: v.confirm }, lakeAsk || { lakehouses: v.lakehouses })).then(function (got) {
+        settle(busyLine, got.error ? 'That did not finish.' : '');
+        setBusy(false);
+        madeShortcuts(got);
+      });
+    });
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+    h.focus();
+  }
+
+  function madeShortcuts(got) {
+    if (got.error && !(got.created || []).length) { lakesFailed(got, function () { shortcutsDry(lakeAsk); }); return; }
+    var parts = (got.lines || []).map(function (x) { return el('p', { text: x }); });
+    if (got.error) parts.push(el('p', { cls: 'muted', text: got.error }));
+    if (got.next) parts.push(el('p', { cls: 'app-line', text: got.next }));
+    if (got.links) parts.push(el('p', { cls: 'muted', text: got.links }));
+    say('builder', parts);
+    offer('What now?', [{ label: 'Next: the schemas of ' + got.product, primary: true, arguments: { workspace: state.workspace, source: got.product, step: 'schema' } },
+      backToSources()]);
   }
 
   // ---------------------------------------------------------------- AP2: Decide ----------------------------------
