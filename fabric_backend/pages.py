@@ -1279,7 +1279,9 @@ APP_FILM_VTT = "/static/media/krusgraph-app-film-en.vtt"
 APP_FILM_SECONDS = 60
 APP_FILM_TITLE = "The Krusgraph app"
 APP_FILM_LINE = ("Choose a lakehouse and a schema, see how the tables connect, decide what is unclear, and create the "
-                 "items you want: an API for a website, a data agent that answers questions, or tables another system reads.")
+                 "items you want: an API for a website, a data agent that answers questions, or tables another system reads. "
+                 "The app builds notebooks, views, a pipeline, a semantic model, a report, a data agent, an API for GraphQL "
+                 "and an ontology in your Fabric.")
 APP_FILM_LABEL = "The Krusgraph app: a film on the sample shop in the app, AI-generated voice and music"
 APP_FILM_NOTE = ("Fabric 2.0 is our name for intent-driven data engineering: you say what you want, and the app takes "
                  "you there one step at a time. Voice and music are made with AI. Krusgraph is "
