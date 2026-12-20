@@ -138,22 +138,29 @@
 
   // APFEAT1: a small icon on a chip whose label starts a known kind of step, by fixed rules on the label (first match);
   // drawn as inline SVG with DOM calls, aria-hidden, in the chip's own text colour; the label stays the button's name.
+  // APFIX2: a primary "Next: <step>" chip gets the icon of the step it goes to, by the same rules on the step's name
+  // ("Next: Check" the tick, "Next: Decide" the fork, "Next: Dry run" the eye, "Next: Create" the plus); NEXT is
+  // taken off first, so "Next: Your data" and "Next: what now?" have none.
+  var NEXT = /^next:\s*/i;
   var ICON_RULES = [
     [/^(start over|start something new|try again|dry run again)\b|\bagain$/i, 'again'],
     [/^back\b/i, 'back'],
     [/^(create|yes, create)\b/i, 'create'],
     [/\bdry run\b|^update\b/i, 'dry_run'],
-    [/^(check(?! another)|run a check|count)\b/i, 'check']     // APPOL4: "Check another schema" is a step back, not a tick
+    [/^(check(?! another)|run a check|count)\b/i, 'check'],    // APPOL4: "Check another schema" is a step back, not a tick
+    [/^decide\b/i, 'decide']
   ];
   var ICON_PATHS = {
     again: 'M13 4.5A6 6 0 1 0 14 9M13 1.5v3h-3',
     back: 'M9.5 3.5 5 8l4.5 4.5M5.5 8H14',
     create: 'M8 2.5v11M2.5 8h11',
     dry_run: 'M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8ZM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
-    check: 'M2.5 8.5 6 12l7.5-8'
+    check: 'M2.5 8.5 6 12l7.5-8',
+    decide: 'M8 14.5V8.5M8 8.5 3.5 4M8 8.5 12.5 4M3 7V3.5h3.5M13 7V3.5H9.5'
   };
   function iconFor(label) {
-    for (var i = 0; i < ICON_RULES.length; i++) if (ICON_RULES[i][0].test(String(label || '').trim())) return ICON_RULES[i][1];
+    var text = String(label || '').trim().replace(NEXT, '');
+    for (var i = 0; i < ICON_RULES.length; i++) if (ICON_RULES[i][0].test(text)) return ICON_RULES[i][1];
     return null;
   }
   function icon(kind) {
