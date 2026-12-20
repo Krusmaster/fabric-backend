@@ -191,7 +191,7 @@ def test_elsewhere_follows_match_choices_rules_in_order():
 def test_the_header_and_the_closing_line_are_true(journey, monkeypatch):
     c, _ = journey
     page = c.get(guided_app.PATH).text
-    assert "Nothing is written to Fabric until you confirm a Create." in page
+    assert "Nothing is written to Fabric until you confirm." in page
     assert "only reads here" not in page and "this page only reads" not in page
     check = {"workspace": "demo", "source": "demo_lh", "schema": "shop", "step": "check"}
     v = s.step(c, check).json()

@@ -22,7 +22,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Desktop: chat on the left, live view on the right | has: the split view (VL6, `KRUSGRAPH_STUDIO_SPLIT` with `KRUSGRAPH_STUDIO_VIEW`) | — |
 | Phone: one control of three, Guided path, Data agent, Map | has: Guided path, Ask the data agent, Map (VL6, with the switches); the chat's head stays in view in a long chat (APFEAT1) | — |
 | Live view tabs: Map, Dry run, Data agent | partly: the map is the live view; the dry run is in the chat and under the map's Dry runs stage; the data agent is a tab of the chat column | later: a Dry run tab in the live view would repeat the chat's cards; not planned until a person asks for it |
-| "Nothing is written to Fabric until you confirm a Create" under the chat | has: on the chat's head | — |
+| "Nothing is written to Fabric until you confirm a Create" under the chat | has: on the chat's head, as "Nothing is written to Fabric until you confirm." since round LC2 (Reject and Undo in the Lifecycle view also write after their own confirm) | — |
 
 ## The guided chat
 

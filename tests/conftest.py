@@ -93,3 +93,38 @@ def _every_tool_listed(request, monkeypatch):
         monkeypatch.delenv("KRUSGRAPH_ADVANCED_TOOLS", raising=False)
     else:
         monkeypatch.setenv("KRUSGRAPH_ADVANCED_TOOLS", "1")
+
+
+class _OneLakeMissing:
+    status_code = 404
+    content = b""
+
+    def json(self):
+        return {}
+
+
+def _onelake_missing(method, url, headers=None, data=None, timeout=None):
+    return _OneLakeMissing()
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_lifecycle_onelake_anywhere():
+    """LC2: the Lifecycle record (lifecycle.py) is read from and written to the lakehouse's Files through OneLake. No test
+    reaches OneLake, also not a browser walk run by a module-scoped fixture before any test's own fixtures: the one
+    network call answers 404 (no folder yet, nothing can be written), so the record is kept for the session, as when
+    the permission is missing; tests of the record put an in-memory OneLake in its place."""
+    from fabric_backend import lifecycle
+    mp = pytest.MonkeyPatch()
+    mp.setattr(lifecycle, "_send", _onelake_missing)
+    yield
+    mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _no_lifecycle_onelake(monkeypatch):
+    """Each test starts and ends with no session record and with OneLake answering 404 (see above)."""
+    from fabric_backend import lifecycle
+    monkeypatch.setattr(lifecycle, "_send", _onelake_missing)
+    lifecycle.clear()
+    yield
+    lifecycle.clear()

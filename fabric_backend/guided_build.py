@@ -233,6 +233,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         finally:
             server.NOTEBOOK_TEXTS.reset(keep)
         changed = notebook_changes(out, basis, texts) if basis and not out.get("error") else {}
+        # LC2: the code the update sends per notebook, kept with the dry run: the approval's version "after"
+        from .lifecycle import sent_texts
+        sent = sent_texts(out.get("outputs") or [], texts) if basis and basis.get("code_rules") and not out.get("error") else {}
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     token = token_of(c, kept, target, update, rv, out, basis)
@@ -245,7 +248,7 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
                 x["change"] = changed[x["kind"]]
     confirm = {x["output"]: x["confirm_update"] for x in out.get("outputs") or [] if x.get("confirm_update")}
     st["dry"] = {"token": token, "at": time.time(), "c": c, "target": target, "update": list(update), "rv": rv,
-                 "confirm": confirm, "basis": basis, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
+                 "confirm": confirm, "basis": basis, "sent": sent, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
                                                for x in cards if x["action"] in WRITES]}
     st.pop("run", None)
     from .guided_studio import remember_dry
@@ -264,7 +267,10 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         from . import care_code
         v["care"] = {"title": "What this update mends, by rules", "lines": [f"{i['rule']}: {i['what']}" for i in basis["code"]
                                                                               if i.get("fix") == "update"][:6],
-                     "after": care_code.AFTER}
+                     "after": care_code.AFTER, "record": RECORD}
+        if basis.get("rejected"):                           # LC2: the update rebuilds from the source now
+            v["care"]["also"] = ("It rebuilds the notebooks from the source now, so it also brings in what you rejected: "
+                                 + "; ".join(basis["rejected"]) + ".")
     waiting = [x["name"] for x in cards if x["action"] == "choose"]
     n = len(st["dry"]["items"])
     # APFIX2: where it builds is said once, on the line under this one ("Builds in: workspace › lakehouse");
@@ -301,6 +307,8 @@ def notebook_changes(out: dict, basis: dict, texts: dict | None = None) -> dict:
     return care_code.changes(out.get("outputs") or [], read_now, texts)
 
 
+RECORD = ("Create also records your approval and the notebooks' code before and after the update in the Lifecycle "
+          "record, in the Files of the lakehouse with the health table (for this session only if it cannot be written there).")
 UNCHANGED = "Unchanged: verify_build read it back as the dry run, so Create leaves it as it is."
 WITH_PIPELINE = ("Written with the pipeline below: the pipeline's update writes its silver, gold and check notebooks, so "
                  "this one is not written on its own.")
@@ -373,9 +381,11 @@ def target_of(tokens, c: dict, data) -> dict | None:
     return {"workspace_id": str(listed[want]["id"]), **({"lakehouse": lh} if lh else {})}
 
 
-def confirm(tokens, sid: str, token: str, names: list[str]) -> dict:
+def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", actor: dict | None = None) -> dict:
     """Create's gate: the dry run's token, fresh and unused, and exactly the names it showed; then the dry run once more
-    with the same inputs, whose token must be the same. On any difference nothing is written."""
+    with the same inputs, whose token must be the same. On any difference nothing is written. LC2: an update in place for
+    code proposals is their approval: with the person's reason it goes to the Lifecycle record (guided_care.note_approved)
+    before the first item is written."""
     from . import server, workload_api as W
     st = _state(sid)
     dry = st.get("dry")
@@ -405,12 +415,14 @@ def confirm(tokens, sid: str, token: str, names: list[str]) -> dict:
            "todo": [x["kind"] for x in dry["items"]], "started": {}, "done": {}, "created": [], "basis": basis,
            "workspace_id": (again.get("build_in") or {}).get("workspace_id")}
     st["run"] = run
+    record = None
     if basis and basis.get("code_rules"):                   # LC1: the next report reads whether a run since then held
-        from .guided_care import note_written
+        from .guided_care import note_approved, note_written
         note_written(sid, basis)
+        record = note_approved(tokens, sid, basis, again, dry.get("sent"), reason, actor)    # LC2
     from .guided_app import log
     log("create_confirmed", items=len(run["todo"]))
-    return {"run": run["id"], "items": dry["items"]}
+    return {"run": run["id"], "items": dry["items"], **({"lifecycle": record} if record else {})}
 
 
 def create_item(tokens, sid: str, run_id: str, kind: str, owner: str) -> dict:

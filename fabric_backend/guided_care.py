@@ -244,7 +244,9 @@ def basis(sid: str, pid) -> dict | None:
             "verdicts": dict(p.get("verdicts") or {}),
             # LC1: the code issues the report found, for the dry run's words and the record after Create
             **({"code": [dict(i) for i in p["code"]], "code_rules": sorted({i["rule"] for i in p["code"] if i["fix"] == "update"}),
-                "care_key": _care_key(p)} if p.get("code") else {})}
+                "care_key": _care_key(p)} if p.get("code") else {}),
+            # LC2: what the update brings in although the person rejected it (it rebuilds from the source now)
+            **({"rejected": [f"{i['rule']} on {i['object']}" for i in p["rejected"]]} if p.get("rejected") else {})}
 
 
 # ------------------------------------------------------------------ the four sources --------------------------------
@@ -319,7 +321,9 @@ def pipeline_section(p: dict) -> tuple[dict, dict]:
                      facts={"status": status, "seconds": secs, "failures": bad, "runs": len(runs)}),
             {**sig, "pipeline_state": run_state, "last_run": _when(last.get("startTimeUtc"))[:10] if last.get("startTimeUtc") else "",
              # LC1: what the code care reads: the failed steps with Fabric's own text, and the latest run's start and end
-             "failed": failed_steps(last), "last_run_raw": {"status": status, "startTimeUtc": last.get("startTimeUtc")}})
+             "failed": failed_steps(last), "last_run_raw": {"status": status, "startTimeUtc": last.get("startTimeUtc")},
+             # LC2: the runs in Fabric's history, for whether a fix the Lifecycle record names held
+             "runs_raw": [{"status": r.get("status"), "startTimeUtc": r.get("startTimeUtc")} for r in runs[:30]]})
 
 
 def health_section(p: dict) -> tuple[dict, dict]:
@@ -698,7 +702,7 @@ def report(tokens, sid: str, pid) -> dict:
     sig["rebuild_names"] = [p["names"][k] for k in rebuild if p["names"].get(k)]
     p["verdicts"] = sig.get("verdicts") or {}
     p["update"] = rebuild if sig.get("drift") else list(sig.get("update") or [])
-    code = code_care(sid, p, sig, rebuild)
+    code = code_care(sid, p, sig, rebuild, tokens)
     with server.workload_tokens(tokens):
         runnable = can_run() if sig.get("pipeline") else (False, "")
     actions = propose(sig, runnable)
@@ -725,14 +729,35 @@ def _care_key(p: dict) -> str:
     return "\u0001".join(str(c.get(k) or "").lower() for k in ("workspace", "source", "schema"))
 
 
-def code_care(sid: str, p: dict, sig: dict, rebuild: list[str]) -> dict | None:
+def code_care(sid: str, p: dict, sig: dict, rebuild: list[str], tokens=None) -> dict | None:
     """LC1: the pipeline's code issues (care_code.diagnose over what the report read), kept on the product for the
     update's dry run, and the "Pipeline code" card. With a code issue the update rebuilds the pipeline (or the
-    stand-alone notebooks) even when the source did not drift. Reads nothing more in Fabric."""
-    from . import care_code as CC
+    stand-alone notebooks) even when the source did not drift. Reads nothing more in Fabric.
+    LC2 (lifecycle.py): each issue is a proposal with an id and an evidence fingerprint; the Lifecycle record (read as
+    the person, from the lakehouse of the health table, else this session's) keeps a proposal the person rejected out
+    while its evidence is the same, and its newest approval says whether the fix held in the first run since. Reads the
+    record only; writes nothing."""
+    from . import care_code as CC, lifecycle as L
     issues = CC.diagnose(sig.get("failed"), sig.get("changes"), ((p["review"].get("snapshot") or {}).get("tables")) or {})
+    key = L.key_of(p)
+    for i, pr in zip(issues, L.proposals(key, issues)):
+        i["proposal"], i["evidence"] = pr["id"], pr["evidence"]
+    events: list = []
+    if tokens is not None and (issues or sig.get("pipeline")):
+        book = L.open_book(tokens, sid, p)
+        events = book.events()
+        p["book_where"] = book.where
+    p["runs_raw"] = list(sig.get("runs_raw") or [])
+    rej = L.rejected(events)
+    kept = [i for i in issues if rej.get(i["proposal"]) != i["evidence"]]
+    p["rejected"] = [i for i in issues if rej.get(i["proposal"]) == i["evidence"]]
+    issues = kept
     sig["code"] = issues
     p["code"] = issues
+    if p["rejected"] and sig.get("drift") and drift_explained(sig, p["rejected"]):
+        # LC2: the source changed only in what the person rejected: the update is not proposed for it again
+        sig["drift"], sig["drift_rejected"] = False, True
+        p["update"] = list(sig.get("update") or [])
     if CC.needs_update(issues) and not sig.get("drift"):
         kinds = [k for k in rebuild if k == "pipeline"] or [k for k in rebuild if k in ("silver_notebook", "gold_views")]
         sig["code_update"] = kinds
@@ -741,8 +766,37 @@ def code_care(sid: str, p: dict, sig: dict, rebuild: list[str]) -> dict | None:
     st = _state(sid)
     with _LOCK:
         record = (st.get("written") or {}).get(_care_key(p))
-    lines = CC.held(record, sig.get("last_run_raw")) if sig.get("pipeline") else []
-    return CC.block(issues, lines)
+    approval = L.last_approval(events)
+    if approval and approval.get("rules"):
+        lines = L.held(approval, p["runs_raw"]) if sig.get("pipeline") else []
+    else:
+        lines = CC.held(record, sig.get("last_run_raw")) if sig.get("pipeline") else []
+    card = CC.block(issues, lines)
+    if p["rejected"]:
+        card = card or {"key": "code", "title": CC.TITLE, "source": CC.SOURCE, "title_note": CC.CHECKED_BY, "state": "ok",
+                        "issues": [], "held": [], "after": ""}
+        card["rejected"] = [f"{i['rule']} on {i['object']}: rejected by you; kept out until its evidence changes "
+                            "(the Lifecycle view has your reason)." for i in p["rejected"]]
+    if card is not None:
+        card["lifecycle"] = True
+    return card
+
+
+def drift_explained(sig: dict, rejected: list[dict]) -> bool:
+    """LC2: every change of the source since the plan is the object of a proposal the person rejected (a column gone,
+    new or retyped, a table gone; CC2's two columns of a likely rename). A new table or a changed key or link is not
+    one of the code care's proposals, so it still proposes the update."""
+    ch = sig.get("changes") or {}
+    if ch.get("tables_added") or sig.get("links_changed"):
+        return False
+    said = {str(i.get("object") or "").lower() for i in rejected}
+    for i in rejected:
+        r = i.get("renamed") or {}
+        if r.get("to"):
+            said.add(f"{str(i['object']).rsplit('.', 1)[0]}.{r['to']}".lower())
+    want = {f"{x.get('table')}.{x.get('column')}".lower() for k in ("columns_added", "columns_removed", "types_changed")
+            for x in ch.get(k) or [] if isinstance(x, dict)} | {str(t).lower() for t in ch.get("tables_removed") or []}
+    return bool(want) and want <= said
 
 
 def note_written(sid: str, basis: dict | None) -> None:
@@ -982,3 +1036,312 @@ def op_state(tokens, op_id, owner: str) -> dict:
             out["refresh"] = st
             out["words"] = REFRESH_WORDS.get(st, "The refresh: {reason}").format(reason=reason)
     return out
+
+
+# ------------------------------------------------------------------ LC2: the Lifecycle view -----------------------
+# lifecycle.py keeps the record; these are the view's reads and its three decisions. Approve is "Update the build in
+# place" (AP2's dry run, then the Create dialog: guided_build.confirm calls note_approved); Reject and Undo have dialogs
+# of their own. Nothing is written before one of those confirms.
+
+UNDO_TTL = CARE_TTL
+SEVERITY = {"red": "Breaks the run", "amber": "Worth a look", "info": "Noted"}
+KIND_WORDS = {"approve": "Approved the update in place", "reject": "Rejected", "undo": "Undid the update in place"}
+NOTHING_UNDONE = "This is the dry run of Undo: nothing is written until you confirm."
+
+
+def _notebooks_now(ws: str, names) -> dict:
+    """{name: {"content", "item_id", "workspace"} or None} of the notebooks of these names in a workspace, as Fabric
+    has them now (List Items, then each one's definition). Reads only. Call inside server.workload_tokens."""
+    from . import server
+    headers = server._headers(None)
+    listing = [i for i in server._workspace_items(ws, headers) if i.get("type") == "Notebook"]
+    out: dict = {}
+    for name in names:
+        hit = next((i for i in listing if str(i.get("displayName") or "").lower() == str(name).lower()), None)
+        if hit is None:
+            out[name] = None
+            continue
+        text = server._item_definition_parts(ws, "notebooks", hit["id"], headers).get("notebook-content.py") or ""
+        out[name] = {"content": text, "item_id": str(hit["id"]), "workspace": ws}
+    return out
+
+
+def note_approved(tokens, sid: str, basis: dict | None, again: dict, sent: dict | None, reason: str, actor: dict | None) -> dict | None:
+    """LC2: Create of an update in place for code proposals was confirmed (guided_build.confirm, after its token held):
+    the approval, with the person's reason, goes to the Lifecycle record with two versions of each notebook the update
+    rewrites: before (read from Fabric now, just before the write) and after (the code the update sends). Returns where
+    it was kept, for the confirm's answer. Never stops the Create: a record that cannot be written in the lakehouse is
+    kept for this session, and the answer says so."""
+    from . import lifecycle as L, server
+    if not basis or not basis.get("code_rules"):
+        return None
+    p = product(sid, basis.get("key"))
+    if p is None:
+        return None
+    props = [x for x in L.proposals(L.key_of(p), basis.get("code") or []) if x.get("fix") == "update"]
+    names = sorted((sent or {}).keys())
+    ws = (again.get("build_in") or {}).get("workspace_id") or next(
+        (str(c.get("workspace")) for c in p["created"] if c.get("type") == "Notebook" and c.get("workspace")), "")
+    before: dict = {}
+    not_read = ""
+    if names and ws:
+        try:
+            with server.workload_tokens(tokens):
+                before = {n: x for n, x in _notebooks_now(ws, names).items() if x}
+        except Exception as exc:                                # noqa: BLE001 — said on the record, never hidden
+            from .errors import explain
+            not_read = str(explain(exc, "reading the notebooks before the update").get("error") or type(exc).__name__)[:200]
+    ev = L.entry("approve", actor, props, reason, plan_id=str((basis.get("previous") or {}).get("plan_id") or ""),
+                 notebooks=names, result="Create confirmed", **({"not_read": not_read} if not_read else {}))
+    vb = L.version("before", ev["id"], before)
+    va = L.version("after", ev["id"], {n: {"content": t, "workspace": ws,
+                                           "item_id": (before.get(n) or {}).get("item_id", "")} for n, t in (sent or {}).items()})
+    ev["versions"] = {"before": vb["id"], "after": va["id"]}
+    book = L.open_book(tokens, sid, p)
+    book.write(ev, [vb, va])
+    log("lifecycle_approve", rules=len(ev["rules"]), notebooks=len(names), stored=book.where.get("stored"))
+    return {"stored": book.where.get("stored"), "line": book.where.get("line"), "words": book.where.get("words")}
+
+
+def _view_rows(p: dict, events: list[dict]) -> list[dict]:
+    from . import lifecycle as L
+    current = L.proposals(L.key_of(p), (p.get("code") or []) + (p.get("rejected") or []))
+    undone = {str(e.get("change")) for e in events if e.get("kind") == "undo"}
+    rows = []
+    for r in L.states(events, current):
+        d = r.get("decided") or {}
+        row = {"id": r["id"], "rule": r.get("rule"), "class": r.get("class"), "object": r.get("object"),
+               "severity": r.get("severity"), "severity_words": SEVERITY.get(str(r.get("severity")), ""),
+               "what": r.get("what"), "state": r["state"], "state_words": L.STATE_WORDS[r["state"]],
+               "current": bool(r.get("current")), "evidence": str(r.get("evidence") or "")[:8],
+               "policy": L.policy_of(r.get("class")), "can": []}
+        for k in ("fabric_says", "fix_words", "person"):
+            if r.get(k):
+                row[k] = r[k]
+        if r.get("came_back"):
+            row["note"] = "You rejected it before; its evidence changed since, so it is proposed again."
+        elif r.get("was") == "undone":
+            row["note"] = "An update for it was undone; the rule still finds it."
+        if d:
+            row["decided"] = {"at": d.get("at"), "who": (d.get("who") or {}).get("name") or (d.get("who") or {}).get("oid") or "",
+                              "reason": d.get("reason") or "", "kind": d.get("kind")}
+        if r["state"] == "open":
+            row["can"] = ["approve", "reject"] if r.get("fix") == "update" else ["reject"]
+        if r["state"] == "approved" and d.get("kind") == "approve" and d["id"] not in undone and (d.get("versions") or {}).get("before"):
+            row["can"] = ["undo"]
+            row["change"] = d["id"]
+        if r["state"] == "approved" and d.get("kind") == "approve":
+            row["held"] = L.held(d, p.get("runs_raw") or [])
+        rows.append(row)
+    return rows
+
+
+def _log_rows(p: dict, events: list[dict]) -> list[dict]:
+    from . import lifecycle as L
+    out = []
+    for e in reversed(events):
+        who = e.get("who") or {}
+        row = {"id": e["id"], "at": e.get("at"), "when": _when(e.get("at")), "who": who.get("name") or "",
+               "oid": who.get("oid") or "", "kind": e.get("kind"), "what": KIND_WORDS.get(str(e.get("kind")), ""),
+               "rules": list(e.get("rules") or []),
+               "objects": [f"{x.get('rule')} {x.get('object')}" for x in e.get("proposals") or []][:8],
+               "reason": e.get("reason") or "", "notebooks": list(e.get("notebooks") or [])}
+        if e.get("kind") == "approve":
+            row["held"] = L.held(e, p.get("runs_raw") or [])
+            row["held_word"] = L.held_word(row["held"])
+        if e.get("kind") == "undo" and e.get("failed"):
+            row["failed"] = list(e["failed"])
+        if e.get("kept_here"):
+            row["kept"] = "this session only"
+        out.append(row)
+    return out
+
+
+def lifecycle_view(tokens, sid: str, pid) -> dict:
+    """LC2: the Lifecycle view of one data product: its proposals over time (open from the report just read, approved,
+    rejected, undone), the versions the record holds, the audit log, and where the record is kept. Reads only."""
+    from . import lifecycle as L
+    p = product(sid, pid)
+    if p is None:
+        return {"error": "That data product is not one found for this sign-in. Open /app again.", "kind": "not_found"}
+    if "code" not in p:
+        return {"error": "Read this data product's report first: the open proposals come from it.", "kind": "bad_request",
+                "hint": "Read the report again."}
+    book = L.open_book(tokens, sid, p)
+    events = book.events()
+    rows = _view_rows(p, events)
+    out = {"stage": "lifecycle", "who": "thinker", "product": summary_of(p), "title": CHECKED_BY,
+           "where": book.where, "proposals": rows, "versions": L.versions_of(events), "log": _log_rows(p, events),
+           "counts": {s: sum(r["state"] == s for r in rows) for s in L.STATES},
+           "note": "Reading this view changed nothing in Fabric."}
+    if any("approve" in r["can"] for r in rows) and "update_build" in (p.get("actions") or set()):
+        out["approve"] = update_args(p)
+        out["approve_words"] = ("Approve opens the update's dry run: it mends every open proposal whose fix is the update at "
+                                "once, since it rebuilds the notebooks from the source now. Create asks for your reason "
+                                "and writes only after you confirm.")
+    log("lifecycle_view", proposals=len(rows), entries=len(events), stored=book.where.get("stored"))
+    return out
+
+
+def reject(tokens, sid: str, pid, proposal, reason, actor: dict | None) -> dict:
+    """LC2: the Reject dialog's yes: the person's reason (required) for an open proposal of the report just read goes
+    to the Lifecycle record. The same proposal with the same evidence is not proposed again. Writes only that entry."""
+    from . import lifecycle as L
+    p = product(sid, pid)
+    if p is None:
+        return {"error": "That data product is not one found for this sign-in. Open /app again.", "kind": "not_found"}
+    why = L.clean_reason(reason)
+    if not why:
+        return {"error": "Say why you reject it: the reason is kept with the decision.", "kind": "bad_request"}
+    issue = next((i for i in p.get("code") or [] if i.get("proposal") == proposal), None)
+    if issue is None:
+        return {"error": "That proposal is not open in the report just read; nothing was recorded.", "kind": "stale",
+                "hint": "Read the report again."}
+    props = L.proposals(L.key_of(p), [issue])
+    book = L.open_book(tokens, sid, p)
+    book.write(L.entry("reject", actor, props, why))
+    p["code"] = [i for i in p["code"] if i.get("proposal") != proposal]
+    p["rejected"] = list(p.get("rejected") or []) + [issue]
+    log("lifecycle_reject", rule=issue.get("rule"), stored=book.where.get("stored"))
+    view = lifecycle_view(tokens, sid, pid)
+    view["done"] = (f"Rejected {issue['rule']} on {issue['object']}, with your reason. Recorded in "
+                    f"{book.where.get('line')}. Read the report again to see what it proposes now.")
+    return view
+
+
+def _undo_plan(tokens, sid: str, p: dict, change) -> dict:
+    """What Undo of one approval would write: each notebook of its version "before" against the notebook in Fabric now."""
+    from . import lifecycle as L, server
+    book = L.open_book(tokens, sid, p)
+    events = book.events()
+    ap = next((e for e in events if e.get("kind") == "approve" and e.get("id") == change), None)
+    if ap is None or any(e.get("kind") == "undo" and e.get("change") == change for e in events):
+        return {"error": "That approval is not in the record, or it was undone already.", "kind": "stale"}
+    vb = book.version((ap.get("versions") or {}).get("before"))
+    va = book.version((ap.get("versions") or {}).get("after")) or {}
+    if not vb or not vb.get("notebooks"):
+        return {"error": "The record has no version before this update, so there is nothing to write back.", "kind": "not_found",
+                "hint": ap.get("not_read") or "The notebooks were not read before the update."}
+    rows, names, sig = [], [], []
+    by_ws: dict = {}
+    for name, x in vb["notebooks"].items():
+        by_ws.setdefault(str(x.get("workspace") or ""), []).append(name)
+    now: dict = {}
+    with server.workload_tokens(tokens):
+        for ws, ns in by_ws.items():
+            now.update(_notebooks_now(ws, ns) if ws else {n: None for n in ns})
+    for name, x in sorted(vb["notebooks"].items()):
+        cur = now.get(name)
+        if cur is None:
+            rows.append({"name": name, "state": "gone", "words": f"{name} is not in Fabric any more; Undo does not create it."})
+            continue
+        d = L.diff(name, cur["content"], x.get("content"), "Fabric now", "the version before the update")
+        after = ((va.get("notebooks") or {}).get(name) or {}).get("content")
+        if d["state"] != "same" and after is not None and L.code_lines(after) != L.code_lines(cur["content"]):
+            d["changed_since"] = (f"{name} was changed in Fabric since the update (by a person or a later update); Undo "
+                                  "overwrites that too.")
+        if d["state"] == "same":
+            d["words"] = f"{name}: already as before the update; Undo leaves it as it is."
+        else:
+            names.append(name)
+            sig.append([name, cur["item_id"], hashlib.sha256(cur["content"].encode()).hexdigest()])
+        d["item_id"], d["workspace"] = cur["item_id"], cur["workspace"]
+        rows.append(d)
+    token = "undo-" + hashlib.sha256(json.dumps([p["id"], change, sig]).encode()).hexdigest()[:32]
+    return {"approval": ap, "before": vb, "rows": rows, "names": names, "token": token, "book": book}
+
+
+def undo_preview(tokens, sid: str, pid, change) -> dict:
+    """LC2: Undo's dry run: what writing the version before an approval back to its notebooks would change, and a
+    token for the confirm. Writes nothing; never deletes, never creates an item."""
+    p = product(sid, pid)
+    if p is None:
+        return {"error": "That data product is not one found for this sign-in. Open /app again.", "kind": "not_found"}
+    plan = _undo_plan(tokens, sid, p, str(change or "")[:40])
+    if plan.get("error"):
+        return plan
+    ap = plan["approval"]
+    out = {"stage": "undo_preview", "who": "builder", "change": ap["id"], "notebooks": plan["rows"], "items": plan["names"],
+           "rules": ap.get("rules") or [], "approved": _when(ap.get("at")), "note": NOTHING_UNDONE,
+           "where": plan["book"].where}
+    if plan["names"]:
+        st = _state(sid)
+        st.setdefault("undos", {})
+        st["undos"] = {k: v for k, v in st["undos"].items() if time.time() - v["at"] <= UNDO_TTL}
+        st["undos"][plan["token"]] = {"at": time.time(), "pid": p["id"], "change": ap["id"], "names": sorted(plan["names"])}
+        out["token"] = plan["token"]
+        out["say"] = (f"Undo writes the version from before the update of {out['approved']} back to "
+                      f"{len(plan['names'])} notebook{'' if len(plan['names']) == 1 else 's'}, as you. Only the notebooks' "
+                      "code; no item is deleted or created, and the plan is not changed.")
+    else:
+        out["say"] = "Undo has nothing to write: every notebook is as before the update, or not in Fabric any more."
+    log("lifecycle_undo_preview", notebooks=len(plan["names"]))
+    return out
+
+
+def undo_confirm(tokens, sid: str, token, names, reason, actor: dict | None) -> dict:
+    """LC2: the Undo dialog's yes: the preview's token, fresh and unused, and exactly its notebooks' names; the preview
+    is made again and must give the same token. Then each notebook's definition is written back (updateDefinition,
+    as the person), and the undo goes to the Lifecycle record. Never a delete."""
+    from . import lifecycle as L, server
+    from .deploy import write_and_wait
+    from .notebook import envelope
+    st = _state(sid)
+    pv = (st.get("undos") or {}).pop(token, None) if isinstance(token, str) else None
+    if not pv or time.time() - pv["at"] > UNDO_TTL:
+        return {"error": STALE, "kind": "stale", "hint": "Make Undo's dry run again: a confirmation works once, for 15 minutes."}
+    if not isinstance(names, list) or sorted(str(n) for n in names) != pv["names"]:
+        return {"error": "The names you confirmed are not the ones Undo's dry run showed; nothing was written.",
+                "kind": "bad_request", "hint": "Confirm the list the dry run shows."}
+    p = product(sid, pv["pid"])
+    if p is None:
+        return {"error": STALE, "kind": "stale", "hint": "Open /app again."}
+    plan = _undo_plan(tokens, sid, p, pv["change"])
+    if plan.get("error") or plan["token"] != token:
+        log("lifecycle_undo_refused", reason="stale")
+        return {"error": STALE, "kind": "stale", "hint": plan.get("error") or "A notebook changed in Fabric. Make Undo's dry run again."}
+    written, failed = [], []
+    with server.workload_tokens(tokens):
+        headers = server._headers(None)
+        for row in plan["rows"]:
+            if row["name"] not in plan["names"]:
+                continue
+            body = envelope(row["name"], plan["before"]["notebooks"][row["name"]]["content"])
+            r = write_and_wait(f"{server.FABRIC}/v1/workspaces/{row['workspace']}/notebooks/{row['item_id']}/updateDefinition",
+                               {"definition": body["definition"]}, headers, mode="updated", item_id=row["item_id"],
+                               item_type="Notebook", max_wait_seconds=60)
+            (written if r.get("status") == "Succeeded" else failed).append(row["name"])
+    ap = plan["approval"]
+    ev = L.entry("undo", actor, ap.get("proposals") or [], L.clean_reason(reason), change=ap["id"], notebooks=written,
+                 version=plan["before"]["id"], **({"failed": failed} if failed else {}))
+    plan["book"].write(ev)
+    log("lifecycle_undo", written=len(written), failed=len(failed), stored=plan["book"].where.get("stored"))
+    view = lifecycle_view(tokens, sid, p["id"]) if "code" in p else {}
+    words = (f"Undo wrote the version from before the update back to {', '.join(written)}." if written else "Undo wrote nothing.")
+    if failed:
+        words += f" Not written: {', '.join(failed)} (Fabric did not accept it; the record says so)."
+    words += (" Whether the pipeline runs as before shows in its next run. The next report reads the source against the "
+              "plan again, so it may propose the update once more; Reject keeps it out.")
+    return {**view, "stage": "undo_done", "written": written, "failed": failed, "done": words}
+
+
+def versions_diff(tokens, sid: str, pid, a, b) -> dict:
+    """LC2: the code of each notebook from one version in the record to another (any two). Reads only."""
+    from . import lifecycle as L
+    p = product(sid, pid)
+    if p is None:
+        return {"error": "That data product is not one found for this sign-in. Open /app again.", "kind": "not_found"}
+    book = L.open_book(tokens, sid, p)
+    events = book.events()
+    known = {v["id"]: v for v in L.versions_of(events)}
+    if a not in known or b not in known:
+        return {"error": "Choose two versions the record names.", "kind": "bad_request"}
+    va, vb = book.version(a), book.version(b)
+    if not va or not vb:
+        return {"error": "A version the record names could not be read.", "kind": "not_found",
+                "hint": "It may have been kept for an earlier session only."}
+    la, lb = known[a]["label"], known[b]["label"]
+    names = sorted(set(va.get("notebooks") or {}) | set(vb.get("notebooks") or {}), key=str.lower)
+    rows = [L.diff(n, ((va.get("notebooks") or {}).get(n) or {}).get("content"),
+                   ((vb.get("notebooks") or {}).get(n) or {}).get("content"), la, lb) for n in names]
+    return {"stage": "versions", "from": la, "to": lb, "notebooks": rows, "note": "Comparing versions changed nothing in Fabric."}

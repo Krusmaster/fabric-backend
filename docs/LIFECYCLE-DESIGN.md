@@ -70,8 +70,9 @@ flowchart LR
 
 ## Status (20 December 2026)
 
-Round LC1 read the code against sections 2 and 8. **Built** names the file; **partly** says what is missing; **missing**
-is work for a later round. "/app" is the guided chat's caretaker (`guided_care.py`); "the item" is the Fabric workload.
+Round LC1 read the code against sections 2 and 8; round LC2 built the Lifecycle view in /app. **Built** names the
+file; **partly** says what is missing; **missing** is work for a later round. "/app" is the guided chat's caretaker
+(`guided_care.py`); "the item" is the Fabric workload.
 
 The build rounds of section 8:
 
@@ -86,7 +87,7 @@ The build rounds of section 8:
 | 2. Proposals for `failed_run`, `capacity_limit` | built in /app | `guided_care.py` (Run the pipeline once); LC1: a capacity limit is said as needing no code change (`care_code.py`, CC9) |
 | 2. Proposal for `orphan_spike` | partly | /app re-checks the links (counts only); no quarantine-and-alert proposal |
 | 2. Proposals for `added_column`, `new_table` | partly | /app: Update the build in place on drift; LC1 adds the per-class words and each notebook's change (`added_column`); `new_table` has no words of its own |
-| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | missing | — |
+| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | built in /app (LC2); missing in the item | `lifecycle.py`, `guided_care.py` (`lifecycle_view`, `reject`, `undo_preview`, `undo_confirm`, `versions_diff`), `guided_build.py` (the approval at Create); the record in the lakehouse's Files, section 5.5. Undo covers notebooks only; no timeline of runs and health yet |
 | 3. Retry once on the Notebook activities | missing | `pipeline.py` writes `retry: 0` |
 | 3. Quarantine and alert on `orphan_spike`, a notification per automatic action, the level switch | missing | — |
 
@@ -349,6 +350,8 @@ Detections are written by the pipeline into `krusgraph.health`. Proposals, decis
 item into a part of its own definition (`lifecycle/log.json`), the way it saves `outputs.json` today. Long logs roll over
 to the lakehouse. The log holds no row values and no tokens, like every Krusgraph answer.
 
+Round LC2 keeps /app's log in the lakehouse instead, not in a part of the item's definition: see section 5.5.
+
 ### 5.3 Notifications
 
 Krusgraph sends no e-mail of its own. It uses what Fabric and Teams document:
@@ -375,6 +378,43 @@ No documented API to create the schedule failure e-mail was found. Unverified; t
 - **Workspace monitoring** is the customer's choice. Krusgraph reads its job table only when it is on (section 1.3).
 - **Domains, endorsement, Purview**: as in `FABRIC-IQ-AT-SCALE.md` section 8, Krusgraph aligns and does not duplicate.
   It never sets endorsement.
+
+### 5.5 Where the Lifecycle record is kept (round LC2)
+
+The choice: **in the customer's own Fabric, not on Krusgraph's server.** /app keeps the record as JSON files in the
+Files area of the lakehouse that holds the product's `krusgraph.health` table, under
+`Files/krusgraph/lifecycle/<product key>/`: `log/` has one file per entry (approve, reject, undo), `versions/` one file
+per version of a notebook's code (before and after each approval). The product key is a digest of the workspace, source
+and schema the product was built from, so the same product finds its record in every session. The code is
+`fabric_backend/lifecycle.py`.
+
+| Question | Answer |
+|---|---|
+| Written by | The signed-in person, with their own on-behalf-of token for OneLake (the Azure Storage audience, as `csn_onelake.py` reads CSN files). Krusgraph's server keeps no copy and no token |
+| Written when | Only after a confirm: the Create dialog (an approval), the Reject dialog or the Undo dialog. Reading a report or the Lifecycle view writes nothing |
+| Written how | OneLake's DFS calls (ADLS Gen2 Path - Create with If-None-Match: \*, then append and flush). A file is created once and never overwritten; nothing is deleted |
+| Holds | Who (display name and Entra object id, as the session has them), when (UTC), the kind, each proposal's rule, class, object and evidence fingerprint, the reason, the version ids; the versions hold notebook code. No row values and no tokens |
+| Permissions | The app's delegated permission **Azure Storage: user_impersonation** (admin consent; it is not in the list the app asks for at sign-in today) and, for the person, write access to the lakehouse's Files (Contributor on the workspace, or more) |
+| Without them | The record is kept in the server's memory for this session only (two hours at most), and the view says so with the reason. When the permission is missing it shows the consent card the app shows for kind consent elsewhere: the permission, and that an administrator grants it once |
+| Read by | Anyone who can read the lakehouse's Files in Fabric; the view reads the newest 100 entries |
+
+"Did the fix hold" is not written: the view reads it each time from the approval's time and Fabric's run history of
+the pipeline, so it outlives the session with the approval and is never said before a later run shows it.
+
+Where this differs from sections 4 to 6, and why:
+
+- Sections 5.2 and 6 put the log and the versions in parts of the item's definition (`lifecycle/log.json`). /app
+  builds products in a session that may have no Krusgraph item, while every pipeline it builds has the lakehouse of the
+  health table. The item can read the same files when it gets its Lifecycle tab.
+- Section 6 makes Approve's reason required. In the Lifecycle view it is required; Update in place, chosen in the
+  report itself, asks for it and records the approval without one when left empty, as LC1 did.
+- Only decisions are written. A proposal is derived again from each report by rules CC1 to CC9, so the view's open
+  proposals are those of the report just read.
+
+Limits: not run against OneLake in round LC2 (tests use an in-memory OneLake); OneLake's handling of the folders a first
+write creates is taken from the ADLS Gen2 documentation, not tried. A product built in a session (the workspace's name)
+and the same source built as an item (the workspace's id) keep two records. Undo writes back notebooks only, never the
+pipeline's activities, the semantic model or the plan, and never deletes an item.
 
 Effort: approvals **S**, audit log **M**, notification wiring **S** (it exists), Learn-linked manual steps **S**.
 

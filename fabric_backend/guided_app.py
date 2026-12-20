@@ -92,7 +92,7 @@ SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric
                  "arguments": {"sample": True}}
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
 # AP2b (finding 5): /app writes after an explicit confirm, so the page says when it writes and what this session wrote.
-HEADER = "Nothing is written to Fabric until you confirm a Create."
+HEADER = "Nothing is written to Fabric until you confirm."      # LC2: Reject and Undo have confirms of their own
 # APPAR2: the answer behind the check's "What can you read?" chip, fixed text with the place the person chose
 READS = ("To offer the choices I read the names of your workspaces, their lakehouses and other sources, and their schemas. In {place} I read the names "
          "of the tables and their columns, and count each key and link against the rows. All of it with your own "
@@ -106,7 +106,8 @@ BUILD_LINE = "Bronze to silver to gold: a dry run first."
 DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file")
-CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress")
+CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
+                "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
 
 
 def allowed_tenants() -> frozenset[str]:
@@ -1052,7 +1053,8 @@ class App:
             if act == "confirm":
                 names = data.get("names")
                 return answer(B.confirm(tokens, sid, str(data.get("token") or "")[:80],
-                                        names if isinstance(names, list) and len(names) <= 20 else []))
+                                        names if isinstance(names, list) and len(names) <= 20 else [],
+                                        str(data.get("reason") or "")[:600], self._who_acts(s)))      # LC2
             if act == "create":
                 return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner))
             if act == "review_file":                         # APFEAT2: reads only, writes and keeps nothing
@@ -1076,7 +1078,13 @@ class App:
           preview {product, act}                   what a writing fix would do, and its token (writes nothing)
           confirm {token, names}                   the confirm dialog's yes: the preview's token and its item's name
           state {operation_id}                     how a refresh is going
-          progress {product}                       which parts of a report being read are done (AP3b; memory only)"""
+          progress {product}                       which parts of a report being read are done (AP3b; memory only)
+        LC2, the Lifecycle view (lifecycle.py; nothing is written before one of its dialogs is confirmed):
+          lifecycle {product}                      its proposals over time, versions and audit log (reads only)
+          reject {product, proposal, reason}       the Reject dialog's yes: the reason goes to the Lifecycle record
+          undo_preview {product, change}           Undo's dry run of one approval, and its token (writes nothing)
+          undo_confirm {token, names, reason?}     the Undo dialog's yes: the version before is written back
+          versions {product, a, b}                 the notebooks' code from one version to another (reads only)"""
         from starlette.responses import JSONResponse
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 
@@ -1119,6 +1127,21 @@ class App:
                 names = data.get("names")
                 return answer(C.confirm(tokens, sid, str(data.get("token") or "")[:80],
                                         names if isinstance(names, list) and len(names) <= 5 else [], owner))
+            if act == "lifecycle":
+                return answer(C.lifecycle_view(tokens, sid, data.get("product")))
+            if act == "reject":
+                return answer(C.reject(tokens, sid, data.get("product"), str(data.get("proposal") or "")[:40],
+                                       str(data.get("reason") or "")[:600], self._who_acts(s)))
+            if act == "undo_preview":
+                return answer(C.undo_preview(tokens, sid, data.get("product"), data.get("change")))
+            if act == "undo_confirm":
+                names = data.get("names")
+                return answer(C.undo_confirm(tokens, sid, str(data.get("token") or "")[:80],
+                                             names if isinstance(names, list) and len(names) <= 10 else [],
+                                             str(data.get("reason") or "")[:600], self._who_acts(s)))
+            if act == "versions":
+                return answer(C.versions_diff(tokens, sid, data.get("product"), str(data.get("a") or "")[:20],
+                                              str(data.get("b") or "")[:20]))
             return answer(C.op_state(tokens, str(data.get("operation_id") or "")[:64], owner))
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app care {act}")
@@ -1250,6 +1273,12 @@ class App:
         if s is None or not tenant_admin.is_admin(s.get("tid"), s.get("oid")):
             return None
         return s
+
+    @staticmethod
+    def _who_acts(s: dict) -> dict:
+        """LC2: who decided, for the Lifecycle record in the customer's lakehouse: the display name and the Entra object
+        id the session holds (never the tenant id or a token)."""
+        return {"name": s.get("actor") or s.get("name") or "", "oid": s.get("oid") or ""}
 
     @staticmethod
     def _actor(s: dict) -> dict:
