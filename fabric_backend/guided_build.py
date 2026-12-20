@@ -252,8 +252,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         v["access"] = str(out["access"])
     waiting = [x["name"] for x in cards if x["action"] == "choose"]
     n = len(st["dry"]["items"])
-    v["say"] = (f"The dry run: {n} item{'' if n == 1 else 's'} would be written in {place['line']}. Nothing is created yet."
-                if n else f"The dry run: nothing would be written in {place['line']}.")
+    # APFIX2: where it builds is said once, on the line under this one ("Builds in: workspace › lakehouse")
+    v["say"] = (f"The dry run: {n} item{'' if n == 1 else 's'} would be written. Nothing is created yet."
+                if n else "The dry run: nothing would be written.")
     if waiting:
         v["say"] += f" {len(waiting)} wait{'s' if len(waiting) == 1 else ''} for your choice: update in place or a new name."
     return v
