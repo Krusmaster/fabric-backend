@@ -182,6 +182,15 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-dec-opts .app-chip { border-radius: 14px }
 .app-dec-opts .app-chip[aria-pressed="true"] { opacity: 1; background: var(--sage-soft); border-color: var(--sage-d); color: var(--sage-ink) }
 .app-decided { font-size: 14px }
+/* APPOL4: an answered or earlier decision card is one row (app.js foldCard): what it is about and the answer's badge,
+   44 px high, opening to the whole card */
+.app-dec.folded { padding: 0 12px; display: block }
+.app-dec-fold > summary { font-weight: 700; overflow-wrap: anywhere }
+.app-dec-fold > summary .app-badge { margin-left: 6px; white-space: normal; vertical-align: 1px }
+.app-badge.said { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-dec-fold > :not(summary) { margin: 0 0 8px }
+.app-dec-fold[open] { padding-bottom: 4px }
+.app-dec-fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-target { overflow-wrap: anywhere }
 .app-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
 .app-bub .app-items { padding-left: 0 }      /* APPOL3: the dry run's list (a ul) starts at the bubble's edge, as Create's (an ol) */
