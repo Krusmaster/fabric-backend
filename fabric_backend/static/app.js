@@ -20,6 +20,10 @@
    APFEAT2: "Download the review file" after the check, at Decide and at the dry run: review_plan's own file (the plan,
    the decisions this path recorded, the checks counted) with its Markdown report, read once through /app/api/build
    {action: review_file} and saved by the person from two links (a Blob each); nothing is written or kept.
+   APFEAT2 (2): "Your choices so far", a folded list between the chat and its buttons: the workspace, the source, the
+   schema, the decisions recorded and where the dry run builds, each with Change, which goes back to that step by the
+   start tool's own steps (the Change of each choosing step, Decide, Change where to build). It is drawn from the
+   answers the page already has; Change asks for a step, as a button does, and never writes.
    APPAR2: under an answer, question chips ("What was counted?", "Why is this link unsure?", ...) that open the
    disclosure on the page that answers it, move the focus there and scroll it into view (asks()). The answer is the
    page's own fixed text or the start tool's facts; a chip asks the server nothing and adds no text of its own. */
@@ -294,6 +298,46 @@
     busy = on;
     input.setAttribute('aria-busy', on ? 'true' : 'false');
     input.querySelectorAll('button, input').forEach(function (b) { if (on) b.disabled = true; });
+    if (sofar) sofar.querySelectorAll('button').forEach(function (b) { b.disabled = on; });
+  }
+
+  // ---------------------------------------------------------------- APFEAT2 (2): your choices so far ---------------
+  var sofar = null;             // the folded list, made on the first choice
+  var made = { key: '', decided: null, build: '' };   // decisions and the build place, for the current three names
+  function sofarKey() { return [state.workspace, state.source, state.schema].join('\u0001'); }
+  function sofarRows() {
+    var c = { workspace: state.workspace, source: state.source, schema: state.schema };
+    if (made.key !== sofarKey()) made = { key: sofarKey(), decided: null, build: '' };
+    var rows = [];
+    if (c.workspace) rows.push(['Workspace', c.workspace, 'the workspace', function () { run({ step: 'workspace' }); }]);
+    if (c.workspace && c.source) rows.push(['Source', c.source, 'the source', function () { run({ workspace: c.workspace, step: 'source' }); }]);
+    if (c.workspace && c.source && c.schema) rows.push(['Schema', c.schema, 'the schema', function () { run({ workspace: c.workspace, source: c.source, step: 'schema' }); }]);
+    if (c.schema && made.decided !== null) rows.push(['Decisions', made.decided === 0 ? 'none recorded' : made.decided + ' recorded', 'the decisions',
+      function () { run({ workspace: c.workspace, source: c.source, schema: c.schema, step: 'decide' }); }]);
+    if (c.schema && made.build) rows.push(['Builds in', made.build, 'where to build', places]);
+    return rows;
+  }
+  function sofarDraw() {
+    var rows = sofarRows();
+    if (!sofar) {
+      if (!rows.length) return;
+      sofar = el('details', { cls: 'app-sofar', id: 'app-sofar' }, [el('summary', null, [el('span', { cls: 'app-sofar-t', text: 'Your choices so far' }), el('span', { cls: 'app-sofar-n muted' })]),
+        el('ul', { cls: 'app-sofar-l' })]);
+      input.parentNode.insertBefore(sofar, input);
+    }
+    sofar.hidden = !rows.length;
+    sofar.querySelector('.app-sofar-n').textContent = rows.length ? ' (' + rows.length + ')' : '';
+    sofar.querySelector('.app-sofar-l').replaceChildren.apply(sofar.querySelector('.app-sofar-l'), rows.map(function (r) {
+      var b = el('button', { type: 'button', cls: 'app-sofar-c' }, ['Change', el('span', { cls: 'visually-hidden', text: ' ' + r[2] })]);
+      if (busy) b.disabled = true;
+      b.addEventListener('click', function () {
+        if (busy) return;
+        input.dataset.focus = '1';
+        you('Change ' + r[2]);
+        r[3]();
+      });
+      return el('li', null, [el('span', { cls: 'app-sofar-k muted', text: r[0] }), el('strong', { cls: 'app-sofar-v', text: r[1] }), b]);
+    }));
   }
 
   function kpis(c) {
@@ -358,6 +402,7 @@
     phase(v.stopped ? 'stopped' : 'draft');
     mode(v.mode);
     state = Object.assign({}, v.chosen || {});
+    sofarDraw();
     if (v.match) {
       say('onto', [v.match.say]);
     } else if (v.stage === 'check') {
@@ -426,6 +471,9 @@
   }
 
   function showDecide(v) {
+    if (made.key !== sofarKey()) sofarRows();
+    made.decided = (v.decided || []).length;
+    sofarDraw();
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
     var open = [];
     (v.decisions || []).forEach(function (d) { var c = decisionCard(d); parts.push(c); if (!d.decided) open.push(c); });
@@ -523,6 +571,11 @@
     phase('dry_run');
     mode('fabric');
     var t = v.target || {};
+    if (v.chosen) state = Object.assign({}, state, v.chosen);
+    if (made.key !== sofarKey()) sofarRows();
+    made.decided = (v.decided || []).length;
+    made.build = t.line || '';
+    sofarDraw();
     var parts = [LINES.build || '', el('p', { cls: 'app-line', text: v.say })];
     parts.push(el('p', null, [el('span', { cls: 'muted', text: 'Builds in: ' }), el('strong', { cls: 'app-target', text: t.line || '' })]));
     var where = t.words && t.words.length ? el('details', null, [el('summary', { text: 'Where exactly, and why' }), el('ul', null, t.words.map(function (x) { return el('li', { text: x }); }))]) : null;

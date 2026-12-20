@@ -150,6 +150,24 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-say-note { margin: 0 }
 .app-say-note:empty { display: none }
 .kg-split > .app-chat > .app-say { flex: none }
+/* APFEAT2 (2): "Your choices so far", folded, between the chat and its buttons (app.js): each choice in a row with its
+   Change button (44 px); the name wraps, so a long one never pushes the page sideways */
+.app-sofar { border-top: 1px solid var(--line); background: var(--card-2); padding: 0 16px; margin: 0 }
+.app-sofar[hidden] { display: none }
+.app-sofar > summary { cursor: pointer; font-weight: 700; font-size: 14px; min-height: 44px; padding: 12px 0; box-sizing: border-box }
+.app-sofar > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sofar-l { list-style: none; margin: 0; padding: 0 0 12px; display: grid; gap: 6px }
+.app-sofar-l li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: 0 }
+.app-sofar-k { font-size: 13px; font-weight: 700 }
+.app-sofar-v { overflow-wrap: anywhere; min-width: 0 }
+.app-sofar-c {
+  font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); background: var(--card); cursor: pointer;
+  border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 6px 14px; min-height: 44px
+}
+.app-sofar-c:hover { border-color: var(--onto-d) }
+.app-sofar-c:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sofar-c[disabled] { cursor: not-allowed; opacity: .55 }
+.kg-split > .app-chat > .app-sofar { flex: none }
 /* AP2 */
 .app-badge {
   display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
@@ -231,6 +249,9 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
   .app-face { width: 32px; height: 32px }
   .app-log { padding: 12px; font-size: 16px }     /* APPOL3: the site's 17 px body text is for reading pages; a chat on a phone reads at 16 px */
   .app-input { padding: 10px 12px 12px }
+  .app-sofar { padding: 0 12px }
+  .app-sofar-l li { grid-template-columns: minmax(0, 1fr) auto }
+  .app-sofar-k { grid-column: 1 / -1 }
   .app-bub .check-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 379px) {            /* APPOL3: under 380 px the title needs the figure's column to stay on one line */
