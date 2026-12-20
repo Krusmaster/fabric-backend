@@ -13,6 +13,9 @@
    APPAR1: the status in the header says, by fixed rules, where the path is: Draft, Stopped, Dry run ready, Created,
    Not created, Read back as the dry run or Differs from the dry run (phase()). It is drawn from the answers the page
    already has and asks the server nothing.
+   APFEAT2: "Download the review file" after the check, at Decide and at the dry run: review_plan's own file (the plan,
+   the decisions this path recorded, the checks counted) with its Markdown report, read once through /app/api/build
+   {action: review_file} and saved by the person from two links (a Blob each); nothing is written or kept.
    APFEAT2 (3): "Copy definition" in each dry-run item's "Show definition": the text shown, to the clipboard, with a
    status line that says it was copied (or, where the browser does not allow it, selects the text and says so).
    APPAR2: under an answer, question chips ("What was counted?", "Why is this link unsure?", ...) that open the
@@ -228,7 +231,9 @@
   }
 
   // The buttons under the log: one group with a legend, and the box for a typed name where a list is long.
+  var lastOffer = null;        // APFEAT2: the buttons on show, offered again after the review file's links
   function offer(legend, buttons, typed) {
+    lastOffer = [legend, buttons, typed];
     clearInput();
     var set = el('fieldset', { cls: 'app-chips' }, [el('legend', { text: legend })]);
     buttons.forEach(function (b) { set.appendChild(chip(b, pick)); });
@@ -347,7 +352,7 @@
         { q: 'What can you read?', target: reads }]));
       say('thinker', parts);
       say('builder', [v.next || LINES.next, v.closing || LINES.nothing]);
-      offer('What now?', (v.buttons || []).concat([{ label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
+      offer('What now?', (v.buttons || []).concat([reviewChip(), { label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
         { label: 'Start over', arguments: { step: 'workspace' } }]));
       return;
     } else if (v.stage === 'decide') {
@@ -405,6 +410,7 @@
     if (v.review_error) parts.push(v.review_error);
     say('thinker', parts);
     var buttons = (v.buttons || []).map(function (b) { return Object.assign({}, b, { hint: b.why || '' }); });
+    buttons.push(reviewChip());
     buttons.push({ label: 'Back to the check', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'check' } });
     offer('What now?', buttons);
     if (!(v.decisions || []).length || !v.open) return;
@@ -533,8 +539,48 @@
       if (x.action === 'choose') buttons.push({ label: 'Update ' + x.name + ' in place', hint: 'A dry run first', act: function () { if (update.indexOf(x.kind) < 0) update.push(x.kind); dryRun(); } });
     });
     buttons.push({ label: 'Change where to build', act: places });
+    buttons.push(reviewChip());
     buttons.push({ label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } });
     return buttons;
+  }
+
+  // ---------------------------------------------------------------- APFEAT2: the review file ----------------------
+  function reviewChip() {
+    return { label: 'Download the review file', hint: 'The plan, your decisions and the checks, for your own repository', act: reviewFile };
+  }
+
+  var saved = [];               // the Blob addresses of the last review file's links, let go when a new file is made
+  function saveLink(name, text, type) {
+    var url = URL.createObjectURL(new Blob([text], { type: type }));
+    saved.push(url);
+    return el('a', { cls: 'app-chip app-save', href: url, download: name }, [el('span', { text: 'Save ' + name })]);
+  }
+
+  function reviewFile() {
+    var back = lastOffer;
+    var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Preparing the review file: the plan, your decisions and the checks counted against the rows' })]);
+    setBusy(true);
+    api({ action: 'review_file', workspace: state.workspace, source: state.source, schema: state.schema }).then(function (v) {
+      settle(reading, v.error ? 'The review file did not come back.' : '');
+      setBusy(false);
+      if (v.error) { failed(v, reviewFile); return; }
+      saved.forEach(function (u) { URL.revokeObjectURL(u); });
+      saved = [];
+      var parts = [el('p', { cls: 'app-line', text: v.file_name ? 'The review file: the plan, ' + (v.decided === 1 ? 'the one decision' : (v.decided || 'no') + ' decisions') + ' recorded on this path and the checks.' : 'The review file is too large for one answer.' }),
+        el('p', { text: v.summary || '' })];
+      var first = null;
+      if (v.file_name) {
+        var links = el('div', { cls: 'app-saves', role: 'group', 'aria-label': 'Save the review file' }, [first = saveLink(v.file_name, v.file, 'application/json')]);
+        if (v.report_file_name && v.report) links.appendChild(saveLink(v.report_file_name, v.report, 'text/markdown'));
+        parts.push(links);
+        if (v.attention && v.attention.length) parts.push(el('details', null, [el('summary', { text: 'What needs attention first' }),
+          el('ul', null, v.attention.map(function (x) { return el('li', { text: x }); }))]));
+      }
+      parts.push(el('p', { cls: 'muted', text: v.note || '' }));
+      say('thinker', parts, 'review-file');
+      if (back) offer(back[0], back[1], back[2]);
+      if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
+    });
   }
 
   // ---------------------------------------------------------------- AP2: where to build ----------------------------
