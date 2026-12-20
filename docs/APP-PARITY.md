@@ -54,6 +54,12 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Start over at any step | has | — |
 | "Try this on your own tables": a sign-in card after the demo's dry run | has (APSAMPLE1; before: out of scope): after the sample's dry run, Create is shown as not available ("This is the sample shop, not your Fabric: it builds nothing.") and "Use my own Fabric" goes to your workspaces. No sign-in card: the person is signed in already | done |
 
+/app only, not in the reference app (FD1, 20 December 2026): "Use it in Foundry" after the read-back, and on the
+sample shop's dry run marked as the sample, when the build has a data agent, a semantic model or an ontology. It shows
+the steps a person takes in Microsoft Foundry through the Fabric IQ tool (preview), the prerequisites, the Learn pages
+and text to copy (an instruction text for the Foundry agent, the items' names and ids). Krusgraph does nothing in
+Foundry and has not tested the steps. It changes no row and no count below.
+
 ## The map
 
 | Reference app | /app | Plan |
