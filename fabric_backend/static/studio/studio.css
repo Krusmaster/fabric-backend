@@ -196,6 +196,24 @@ html[data-mascots="off"] .studio-owner-fig { display: none }
 @media (min-width: 1500px) {
   .kg-split .studio:not(.as-list) .studio-stages { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
+/* APPOL4 (4): in the split view the conversation had about 340 of the column's 770 px at 1280 x 900, and 160 of 590 px
+   at 1280 x 720: the head took 126 px, the column's tabs 61 px and the buttons with the typed-choice box up to 240 px.
+   Here the head is one row (a 32 px figure, the title, the status, Sign out) with its line under it; the tabs and the
+   buttons lose padding they do not need; the typed choice has its label beside the box; and the buttons never take more
+   than 40% of the column (a long list of names scrolls in its own row, its buttons reached with Tab as before). */
+.kg-split > .app-chat > .app-head { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 16px 6px }
+.kg-split > .app-chat > .app-head .app-title { display: contents }
+.kg-split > .app-chat > .app-head .app-fig { grid-column: 1; grid-row: 1; width: 32px; height: 32px }
+.kg-split > .app-chat > .app-head h1 { grid-column: 2; grid-row: 1; font-size: 18px }
+.kg-split > .app-chat > .app-head .app-phase-row { grid-column: 3; grid-row: 1; margin: 0; min-width: 0 }
+.kg-split > .app-chat > .app-head .app-phase { border-radius: 12px }
+.kg-split > .app-chat > .app-head .app-out { grid-column: 4; grid-row: 1 }
+.kg-split > .app-chat > .app-head .app-title > p { grid-column: 1 / -1; grid-row: 2; font-size: 12px; line-height: 1.4 }
+.kg-split > .app-chat > .agent-tabs { padding: 4px 16px }
+.kg-split > .app-chat > .app-input { padding: 8px 16px; gap: 8px; max-height: 40%; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box }
+.kg-split > .app-chat > .app-input .app-chips legend { margin-bottom: 4px }
+.kg-split > .app-chat > .app-say { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 0 16px 8px }
+.kg-split > .app-chat > .app-say .app-say-note { grid-column: 1 / -1 }
 
 /* VL6: what was counted, in the map's column: two figures and one row per key and link with its rule */
 .studio-counted { margin: 0 0 14px; padding: 4px 14px; border: 1px solid var(--studio-border);

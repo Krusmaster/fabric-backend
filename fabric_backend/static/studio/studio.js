@@ -39,6 +39,23 @@
     for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
     return parent;
   }
+  // APPOL4 (4): a time the state gives in ISO form ("2026-12-19T01:34Z") is drawn in words, "19 December 2026, 01:34
+  // UTC", in a <time> whose datetime keeps the ISO value for a machine; a value in another form is drawn as it came.
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function timeEl(iso) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|\+00:00)$/.exec(String(iso || ''));
+    var ok = m && MONTHS[Number(m[2]) - 1];
+    var t = el('time', null, ok ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] + ', ' + m[4] + ':' + m[5] + ' UTC' : iso);
+    if (ok) t.setAttribute('datetime', String(iso));
+    return t;
+  }
+  // a sentence with a time in it: the words before, the <time> (when there is one), the words after
+  function timed(p, before, iso, after) {
+    p.replaceChildren(document.createTextNode(before));
+    if (iso) p.appendChild(timeEl(iso));
+    p.appendChild(document.createTextNode(after));
+    return p;
+  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function store(get, value) {
     try {
@@ -209,7 +226,7 @@
       add(box, table('Links (' + links.length + ')', ['From', 'To', 'Rule', 'Counted', 'Check'],
         links.map(function (e) { return [tableName(e.from) + '.' + e.columns.join('+'), tableName(e.to), e.rule, counted(e.counted, false), e.check + (e.open ? ', waits for you' : '')]; })));
       add(box, rules(st));
-      add(box, el('p', 'muted tiny', 'Checked by rules, not by AI. Counted against the rows' + (st.checks.checked_at ? ' ' + st.checks.checked_at : '') + '.'));
+      add(box, timed(el('p', 'muted tiny'), 'Checked by rules, not by AI. Counted against the rows' + (st.checks.checked_at ? ' ' : ''), st.checks.checked_at, '.'));
       return box;
     },
     decisions: function (st) {
@@ -609,7 +626,7 @@
     all.addEventListener('toggle', function () { everyOpen = all.open; });
     add(all, el('summary', null, 'Every key and link, with the rule that produced it (' + rows.length + ')'), rowsTable('Every key and link (' + rows.length + ')', rows));
     add(box, all, rules(st),
-        el('p', 'muted tiny', 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' + c.checked_at : '') + '. The map counts nothing itself.'));
+        timed(el('p', 'muted tiny'), 'Counted against the rows by fixed rules in the chat\'s Check' + (c.checked_at ? ', ' : ''), c.checked_at, '. The map counts nothing itself.'));
     if (!before) return '';
     var said = [];
     var thenAll = tallies(before.checks || {});
@@ -626,7 +643,8 @@
     state = st;
     list.textContent = '';
     (st.stages || []).forEach(function (s) { list.appendChild(stage(st, s)); });
-    when.textContent = st.checks && st.checks.checked_at ? 'Keys and links counted ' + st.checks.checked_at + '.' : 'Nothing counted in this session yet.';
+    if (st.checks && st.checks.checked_at) timed(when, 'Keys and links counted ', st.checks.checked_at, '.');
+    else when.textContent = 'Nothing counted in this session yet.';
     var countedSaid = drawCounted(st, before);
     if (before && before.stages) {
       var said = [];
