@@ -52,13 +52,15 @@
 .agent-row p { margin: 0 }
 .agent-pane .btn { min-height: 44px }
 .agent-pane .btn.agent-send, .agent-pane .btn.agent-go { background: var(--studio-primary); color: var(--studio-on-primary); border-color: var(--studio-primary) }
-/* APFEAT1: the suggested questions, as the chat's chips: a 44 px target each, the label wraps, nothing scrolls sideways */
+/* APFEAT1: the suggested questions, as the chat's chips: a 44 px target each, the label wraps, nothing scrolls sideways.
+   APFIX2: they share a row: each starts at 200 px and grows to fill it, so the split view's column (about 470 px) holds
+   two to a row with each label wrapping inside its chip (they took one row each); a phone's column keeps one */
 .agent-suggest { display: grid; gap: 6px; min-width: 0 }
 .agent-suggest p { margin: 0 }
 .agent-suggest-h { font-weight: 700 }
 .agent-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
 .agent-chip {
-  min-height: 44px; max-width: 100%; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
+  flex: 1 1 200px; min-height: 44px; max-width: 100%; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
   background: var(--studio-card); color: inherit; font: 600 15px var(--font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
 .agent-chip:hover { border-color: var(--studio-primary) }
