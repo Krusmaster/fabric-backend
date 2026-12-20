@@ -17,12 +17,16 @@
 .app-head p { margin: 0 }
 /* APPAR1: the status pill under the title; the words carry the state, the colour only repeats them */
 .app-head .app-phase-row { margin: 2px 0 4px }
-.app-phase {
+.app-phase, .app-mode {
   display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; padding: 2px 10px; border-radius: 999px;
   background: var(--bg); color: var(--muted); border: 1px solid var(--line);
 }
 .app-phase[data-phase="dry_run"] { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
 .app-phase[data-phase="built"], .app-phase[data-phase="read_back"] { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+/* APSAMPLE1: the mode pill beside the status, in the status pill's shape: "Your Fabric" plain, "Sample shop" mustard */
+.app-head .app-phase-row { display: flex; flex-wrap: wrap; gap: 6px }
+.app-mode[data-mode="sample"] { background: var(--mustard-soft); color: var(--mustard-ink); border-color: transparent }
+.app-sample-note { font-weight: 700 }
 .app-phase[data-phase="stopped"], .app-phase[data-phase="differs"], .app-phase[data-phase="not_built"] { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
 .app-fig { display: inline-block; width: 48px; height: 48px; flex: none }
 .app-fig svg, .app-msg .app-face svg { width: 100%; height: 100% }
@@ -164,6 +168,9 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-sofar-c:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-sofar-c[disabled] { cursor: not-allowed; opacity: .55 }
 .kg-split > .app-chat > .app-sofar { flex: none }
+/* APSAMPLE1 with APPOL4 (4): in the split view's column, as on a phone, "Your Fabric" is read out but not drawn, so a long
+   status keeps the head on one row; "Sample shop", the case to notice, stays on screen */
+.kg-split .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 /* AP2 */
 .app-badge {
   display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
@@ -247,6 +254,10 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
   .app-fig { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px }
   .app-head h1 { grid-column: 2; grid-row: 1; font-size: 17px; align-self: end }
   .app-head .app-phase-row { grid-column: 2; grid-row: 2; margin: 0; align-self: start }
+  /* APSAMPLE1 (2): beside a long status ("Checking against the rows") the mode pill wrapped to a second row, 29 px more of
+     the sticky head. "Your Fabric" is the usual case, so on a phone it is still read out but not drawn; "Sample shop",
+     the case to notice, stays on screen. */
+  .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
   .app-out { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center }
   .app-head .app-title > p { grid-column: 1 / -1; grid-row: 3; font-size: 12px; line-height: 1.4 }
   /* and a bubble's figure is 32 px, so the text of a card gets 14 px more of a 360 px screen */

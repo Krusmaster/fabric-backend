@@ -86,7 +86,8 @@ BUTTON_STEPS = READ_STEPS + ("dry_run",)
 # APSAMPLE1: the steps of the start tool's synthetic shop (sample=true) this page serves. The sample has no step 1 (nothing
 # is chosen) and no Create: its "dry run" is the start tool's own answer on the shop, made from seed.py's rows.
 SAMPLE_STEPS = ("", "check", "decide", "dry_run")
-SAMPLE_LINE = "This is the sample shop, not your Fabric. Nothing is created."
+# APSAMPLE1 with APPOL4 (3): "until you say yes" is the head's promise; the sample says its own fact, that it never builds
+SAMPLE_LINE = "This is the sample shop, not your Fabric: it builds nothing."
 SAMPLE_CHOICE = {"label": "Try the sample", "hint": "A synthetic shop: no Fabric is read and nothing is created",
                  "arguments": {"sample": True}}
 NEXT_LINE = "Next: decide what needs you, then a dry run of what would be built."
@@ -600,7 +601,13 @@ def page_html(name: str = "") -> str:
              "decide": coach.LINE["decide"], "build": coach.LINE["build"], "dry_run": coach.LINE["dry_run"],
              "since": "Since last time. I read what you built, by rules: the pipeline's runs, the health check, "
                       "verify_build and the source against the plan. Nothing is changed while I read.",
-             "fresh": "Or start something new: pick a workspace and the lakehouse your tables are in."}
+             "fresh": "Or start something new: pick a workspace and the lakehouse your tables are in.",
+             # APSAMPLE1: the synthetic shop's words (the mode pill, the busy line, Onto's line on the way in)
+             "sample": SAMPLE_LINE,
+             "sample_in": "The sample shop: invented tables of a small shop, on the same path as your own data. "
+                          "I read nothing from your Fabric.",
+             "sample_read": "Reading the sample shop. It is not your Fabric; nothing there is read.",
+             "sample_dry": "Preparing the dry run on the sample shop"}
     lines.update({"nothing": "", "build": BUILD_LINE, "dry_run": DRY_RUN_LINE})      # APPOL4 (3): the promise once, in the head
     who = f"Signed in as {html.escape(name[:80])}. " if name else "Signed in. "
     body = f"""<section class="wrap app-wrap" aria-labelledby="app-h">
@@ -608,7 +615,8 @@ def page_html(name: str = "") -> str:
     <div class="app-head">
       <span class="app-fig" data-mascot="onto" data-pose="rest" data-label=""></span>
       <div class="app-title"><h1 id="app-h">Your data, step by step</h1>
-        <div class="app-phase-row"><span class="app-phase" id="app-phase" data-phase="draft"><span class="visually-hidden">Status: </span><span class="app-phase-w">Draft</span></span></div>
+        <div class="app-phase-row"><span class="app-phase" id="app-phase" data-phase="draft"><span class="visually-hidden">Status: </span><span class="app-phase-w">Draft</span></span>
+          <span class="app-mode" id="app-mode" data-mode="fabric"><span class="visually-hidden">Data: </span><span class="app-mode-w">Your Fabric</span></span></div>
         <p class="muted tiny">{who}{HEADER}</p></div>
       <form method="post" action="{LOGOUT}" class="app-out"><button type="submit" class="btn ghost small">Sign out</button></form>
     </div>
