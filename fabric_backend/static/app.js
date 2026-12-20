@@ -16,7 +16,7 @@
    APSAMPLE1: "Try the sample" at the first step walks the start tool's synthetic shop (sample=true) through the same
    step endpoint; the server runs it with no token for Fabric. A second pill beside the status says which data the chat
    is on, "Sample shop" or "Your Fabric" (mode(), from the answer's `mode`). On the shop the dry run is the start
-   tool's own answer and Create is not offered: "This is the sample shop, not your Fabric. Nothing is created."
+   tool's own answer and Create is not offered: "This is the sample shop, not your Fabric: it builds nothing."
    APFEAT2: "Download the review file" after the check, at Decide and at the dry run: review_plan's own file (the plan,
    the decisions this path recorded, the checks counted) with its Markdown report, read once through /app/api/build
    {action: review_file} and saved by the person from two links (a Blob each); nothing is written or kept.
@@ -843,7 +843,7 @@
       ].filter(function (x) { return x[0] !== undefined && x[0] !== null; }).map(function (x) {
         return el('li', { cls: x[2] }, [el('span', { cls: 'check-kpi-v', text: String(x[0]) }), el('span', { cls: 'check-kpi-l', text: x[1] })]);
       }));
-      var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
+      var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), v.summary ? el('p', { text: v.summary }) : null, tiles];   // APPOL4 (3): only what the tiles do not say
       var byItem = null;
       if (v.lines && v.lines.length) {
         parts.push(byItem = el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
