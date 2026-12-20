@@ -8,6 +8,7 @@
 // Usage: node appol4_log_browser.js <origin> <width> <height> <scheme> <axe.min.js> [<shot prefix>]
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -34,13 +35,13 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     await page.waitForTimeout(300);
     out.rows[where] = await rows();
     out.icons[where] = await icons();
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => v.id + ' ' + n.target.join(' ')));
     }, TAGS);
     out.overflow[where] = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    if (shot) await page.screenshot({ path: shot + '-' + where + '.png' });
+    if (shot) await shoot(page, page, { path: shot + '-' + where + '.png' });
   }
   const fold = () => page.evaluate(() => Array.from(document.querySelectorAll('#app-log > li.app-earlier')).map((li) => {
     const d = li.querySelector('details'), s = d.querySelector('summary'), r = s.getBoundingClientRect();
