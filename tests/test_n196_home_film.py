@@ -71,7 +71,8 @@ def test_the_film_is_directly_under_the_headline_and_buttons(client):
 
 def test_the_film_is_once_on_the_page_and_still_on_docs(client):
     html = client.get("/").text
-    assert html.count("<video") == 1 and html.count('id="film"') == 1
+    # APFILM1: the app film under the flow diagram is the page's second <video> (tests/test_apfilm1_site.py)
+    assert html.count("<video") == 2 and html.count('id="film"') == 1 and html.count('id="app-film"') == 1
     assert '<section class="wrap film"' not in html and "See how it works" not in html      # the old section below the hero is gone
     docs = client.get("/docs").text
     assert docs.count("<video") == 1 and '<div class="film film-docs" id="film">' in docs
@@ -248,7 +249,7 @@ def test_browser_film_in_the_first_viewport_under_the_buttons(browser):
         assert s["filmTop"] < s["vh"] - 100 and s["visibleFraction"] > 0.2, key       # the film starts in the first screen
         assert s["filmCentre"] < 2, key
         assert not s["overflow"], key
-        assert s["films"] == 1, key
+        assert s["films"] == 2, key                                                    # APFILM1: the app film under the flow diagram
         assert s["muted"] and s["loop"] and s["playsinline"] and s["preload"] == "metadata" and not s["autoplayAttr"], key
         assert not s["paused"] and s["button"] == "Pause the film" and s["buttonVisible"], key
     for scheme in ("light", "dark"):

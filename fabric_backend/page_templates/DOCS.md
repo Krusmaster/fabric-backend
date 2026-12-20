@@ -1466,6 +1466,12 @@ Short films on what {{PRODUCT}} does for you. We find the links between your sys
 
 Every film here has captions and a transcript, and nothing loads until you press play. The films use synthetic data, and their voice and music are made with AI. {{PRODUCT}} is independent and not affiliated with Microsoft or Anthropic.
 
+#### The Krusgraph app
+
+<!-- figure:videos-app-film -->
+The Krusgraph app, 60 seconds: Choose a lakehouse and a schema, see how the tables connect, decide what is unclear, and create the items you want: an API for a website, a data agent that answers questions, or tables another system reads. [Film](/static/media/krusgraph-app-film-en.mp4) · [Captions](/static/media/krusgraph-app-film-en.vtt). Fabric 2.0 is our name for intent-driven data engineering. Voice and music made with AI. Krusgraph is independent and not a Microsoft product. The Krusgraph app is in a closed test: ask to try it.
+<!-- /figure -->
+
 {{#IF CLIENT_REGISTRATION}}#### Krusgraph in Claude
 
 Six tutorials of about 40 seconds. Each one connects {{PRODUCT}} in Claude, types *Start Krusgraph* and shows one result. The steps in words are on [Connect](/docs/get-started/connect) and [/start](/start).

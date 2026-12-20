@@ -1267,6 +1267,58 @@ def guide_film_figures() -> dict:
     return figs
 
 
+# APFILM1 (20 December 2026): the film on the Krusgraph app, on the home page directly under the flow diagram
+# (HOME_OFFERING) and first on the docs page "Videos". One 16:9 file, a poster from the title card and English captions.
+# The DV1 pattern: native controls, playsinline, preload="none" (only the poster loads before play), the track offered
+# but not on by default because the captions are burned in. "Fabric 2.0" is Krusgraph's own name for the idea, said so
+# next to the film. The app is in a closed test: the page says so and links no /app (it stays unlinked, guided_app.py).
+APP_FILM_MP4 = "/static/media/krusgraph-app-film-en.mp4"
+APP_FILM_VERTICAL = "/static/media/krusgraph-app-film-en-vertical.mp4"   # 9:16, not embedded: for posts that link the site's copy
+APP_FILM_POSTER = "/static/media/krusgraph-app-film-en-poster.webp"
+APP_FILM_VTT = "/static/media/krusgraph-app-film-en.vtt"
+APP_FILM_SECONDS = 60
+APP_FILM_TITLE = "The Krusgraph app"
+APP_FILM_LINE = ("Choose a lakehouse and a schema, see how the tables connect, decide what is unclear, and create the "
+                 "items you want: an API for a website, a data agent that answers questions, or tables another system reads.")
+APP_FILM_LABEL = "The Krusgraph app: a film on the sample shop in the app, AI-generated voice and music"
+APP_FILM_NOTE = ("Fabric 2.0 is our name for intent-driven data engineering: you say what you want, and the app takes "
+                 "you there one step at a time. Voice and music are made with AI. Krusgraph is "
+                 "independent and not a Microsoft product.")
+
+
+def app_film_html(home: bool = False) -> str:
+    """APFILM1: the app film. home=True is the home page's section under the flow diagram (a heading, the line, the
+    player, the note and the closed test); otherwise the Videos page's block with its length, captions and transcript."""
+    esc = lambda s: html.escape(s, quote=False)
+    contact = html.escape(_vars()["CONTACT"], quote=True)
+    fig = ('<figure class="so-film app-film-fig">\n'
+           '    <div class="so-film-frame">\n'
+           f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{APP_FILM_POSTER}"\n'
+           f'        aria-label="{html.escape(APP_FILM_LABEL)}">\n'
+           f'        <source src="{APP_FILM_MP4}" type="video/mp4">\n'
+           f'        <track kind="captions" srclang="en" label="English" src="{APP_FILM_VTT}">\n'
+           f'        <p>Your browser cannot play this film. <a href="{APP_FILM_MP4}">Download it as MP4</a>.</p>\n'
+           '      </video>\n    </div>\n'
+           f'    <figcaption class="muted tiny so-film-note">{esc(APP_FILM_NOTE)}</figcaption>\n'
+           '  </figure>')
+    test = (f'<p class="muted tiny app-film-test">The Krusgraph app is in a closed test: '
+            f'<a href="mailto:{contact}?subject=The%20Krusgraph%20app">ask to try it</a>.</p>')
+    if home:
+        return (f'<section class="wrap app-film" id="app-film" aria-labelledby="app-film-h" style="padding-top:0">\n'
+                f'  <h2 id="app-film-h">{esc(APP_FILM_TITLE)}</h2>\n'
+                f'  <p class="intro">{esc(APP_FILM_LINE)}</p>\n'
+                f'  {fig}\n  {test}\n</section>')
+    words = film_transcript(APP_FILM_VTT)
+    return (f'<div class="dv-film app-film-docs" id="app-film">\n'
+            f'  <p class="dv-film-line">{esc(APP_FILM_LINE)}</p>\n'
+            f'  {fig}\n'
+            f'  <p class="dv-film-meta muted tiny">{APP_FILM_SECONDS} seconds. <a href="{APP_FILM_VTT}">Captions (WebVTT)</a> · '
+            f'<a href="{APP_FILM_MP4}">MP4</a></p>\n'
+            f'  <details class="dv-film-tr"><summary>Transcript: {esc(APP_FILM_TITLE)}</summary><p>{esc(words)}</p></details>\n'
+            f'  {test}\n'
+            '</div>')
+
+
 def _paras(rendered: str) -> list[str]:
     return [m.group(1) for m in re.finditer(r"<p>(.*?)</p>", rendered, re.S)]
 
@@ -1936,6 +1988,7 @@ def _home_vars() -> dict[str, str]:
     return {"HOME_FILM": film_html(hero=True),                                    # n157; n196: under the headline
             "HOME_DEMO_FILM": demo_film_html(),                                   # YT1: the YouTube film, click to load
             "HOME_OFFERING": _offering().diagram_html(intro=HOME_DIAGRAM_INTRO, who=False),                         # n177
+            "HOME_APP_FILM": app_film_html(home=True),                          # APFILM1: the app film, under the diagram
             "HOME_WHY": _why().home_html()}                                      # W8: the eight points, one line each
 
 
@@ -2996,6 +3049,7 @@ def docs_page_html(path: str) -> str:
     figs["vision-films"] = lambda _rendered: vision_films_html()              # VS1: the four vision films on "Vision"
     figs.update(docs_film_figures())                                         # DW1: the 17 docs explainer films
     figs.update(guide_film_figures())                                        # DV1: the tutorials and the Fabric films
+    figs["videos-app-film"] = lambda _rendered: app_film_html()              # APFILM1: the app film, first on "Videos"
     figs.update(why_figures())                                               # MF1, DS1: the manifesto's sections
     from . import claims
     figs["what-you-can-build"] = lambda _rendered: claims.section_html()     # n194: n190's grid, moved from the home page
