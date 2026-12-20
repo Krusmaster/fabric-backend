@@ -490,6 +490,33 @@ def verify(tokens, sid: str) -> dict:
     return v
 
 
+REVIEW_FILE_MAX = 2_000_000       # APFEAT2: characters of one review file the page offers to save (else review_plan's split)
+REVIEW_FILE_NOTE = ("Nothing was created or changed in Fabric. Keep the file in your own repository; review_plan takes it "
+                    "back as its previous file, so the same decisions apply again.")
+
+
+def review_file(tokens, c: dict) -> dict:
+    """APFEAT2: review_plan's file for the page to save, with the decisions this path recorded and the checks counted:
+    the same file the dry run builds on (review(), server._review_file), made with the person's own sign-in. Reads
+    only; nothing is kept. A file too large for one answer is review_plan's own split: no file, the groups and why."""
+    import json as _json
+    from . import review as R, server
+    with server.workload_tokens(tokens):
+        kept = flow(tokens, c)
+        rv = review(c, kept)
+    out = _json.loads(R.answer(rv, REVIEW_FILE_MAX))
+    from .guided_app import log
+    log("review_file", tables=len((rv.get("snapshot") or {}).get("tables") or {}), split=out.get("file_name") is None)
+    if out.get("file_name") is None:
+        return {"stage": "review_file", "who": "thinker", "file_name": None, "summary": str(out.get("summary") or ""),
+                "note": str(out.get("note") or ""), "chosen": c}
+    return {"stage": "review_file", "who": "thinker", "chosen": c, "summary": str(out.get("summary") or ""),
+            "attention": [str(x) for x in out.get("attention") or []][:6],
+            "file_name": out["file_name"], "file": _json.dumps(out["review"], indent=1, ensure_ascii=False) + "\n",
+            "report_file_name": out.get("report_file_name"), "report": out.get("report"),
+            "decided": len([d for d in kept.get("decisions") or [] if isinstance(d, dict)]), "note": REVIEW_FILE_NOTE}
+
+
 READ_BACK = "Reading it back changed nothing in Fabric."
 
 # APPOL2: verify_build's state fixes and the after-create steps are written for the MCP tools and the workload editor
