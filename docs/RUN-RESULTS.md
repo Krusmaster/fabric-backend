@@ -25,7 +25,10 @@ Searched in this order against Fabric's error message (then its error code); the
 
 | Category | Matches, for example | Suggested next step |
 | --- | --- | --- |
+| `drift_stopped` | `DriftBreaks`, `The source no longer matches the plan this pipeline was built from` (the pipeline's own drift step, LC1) | Read what changed in the source, then update the pipeline from the plan of the source now (dry run first) and run again |
 | `import_error` | `ImportError`, `ModuleNotFoundError`, `No module named`, `cannot import name` | Compare the notebook's imports with its environment; create a Krusgraph notebook again with the current release, then run again in Fabric |
+| `column_not_found` | `UNRESOLVED_COLUMN`, `cannot resolve … given input columns`, `Invalid column name` (LC1) | Compare the source's columns with the plan (`plan_drift`); update the notebooks from the plan of the source now, then run again |
+| `cast_failed` | `CAST_INVALID_INPUT`, `DATATYPE_MISMATCH`, `cannot be cast to`, `Conversion failed when converting` (LC1) | Compare the types with the plan; a widening change: update the notebooks; any other: a person looks at the rows first |
 | `table_not_found` | `TABLE_OR_VIEW_NOT_FOUND`, `Table or view not found`, `Invalid object name` | Check the default lakehouse and schema and the order of the steps; `list_tables`, `plan_drift` |
 | `permission_denied` | `403 … Forbidden`, `PermissionDenied`, `not authorized`, `does not have permission` | A person gives the identity the run used the role or permission it lacks |
 | `capacity_paused_or_throttled` | `CapacityNotActive`, `TooManyRequestsForCapacity`, `Capacity level limit exceeded` | A person resumes the capacity or waits for its load to fall, then runs again |

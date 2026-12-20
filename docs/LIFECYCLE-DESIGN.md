@@ -68,6 +68,49 @@ flowchart LR
 
 ---
 
+## Status (20 December 2026)
+
+Round LC1 read the code against sections 2 and 8. **Built** names the file; **partly** says what is missing; **missing**
+is work for a later round. "/app" is the guided chat's caretaker (`guided_care.py`); "the item" is the Fabric workload.
+
+The build rounds of section 8:
+
+| Round item | State | Where |
+|---|---|---|
+| 1. `krusgraph.health` written by the check notebook (keys, orphans, sums as pass or fail, row counts, freshness) | built | `health.py` (`HEALTH_CODE`), `pipeline.py` |
+| 1. Snapshot and drift as the pipeline's first cell | built | `health.py` (`DRIFT_CODE`, the silver notebook's first cell) |
+| 1. Adaptive Card to the owner's webhook on a failed check | built | `health.py` (`ALERT_CODE`, the address from Key Vault) |
+| 1. The steps for Fabric's free failure e-mail | built | `docs/HEALTH.md` |
+| 1. The item reads the table on open, one health word per product | built | `workload_api.run_health`, `DataProductView.tsx`; in /app the report's health section |
+| 2. The issue catalogue as data | built, not used by a screen | `issue_catalogue.py` (all fifteen classes, B3) |
+| 2. Proposals for `failed_run`, `capacity_limit` | built in /app | `guided_care.py` (Run the pipeline once); LC1: a capacity limit is said as needing no code change (`care_code.py`, CC9) |
+| 2. Proposal for `orphan_spike` | partly | /app re-checks the links (counts only); no quarantine-and-alert proposal |
+| 2. Proposals for `added_column`, `new_table` | partly | /app: Update the build in place on drift; LC1 adds the per-class words and each notebook's change (`added_column`); `new_table` has no words of its own |
+| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | missing | — |
+| 3. Retry once on the Notebook activities | missing | `pipeline.py` writes `retry: 0` |
+| 3. Quarantine and alert on `orphan_spike`, a notification per automatic action, the level switch | missing | — |
+
+The issue classes of section 2 (detected where, and what /app proposes for them):
+
+| Class | Detected | Fix proposed in /app |
+|---|---|---|
+| `schema_drift.added_column` | built: `drift.snapshot_diff`, `DRIFT_CODE` | LC1: CC3, update in place with each notebook's change |
+| `schema_drift.dropped_column` | built: the same | LC1: CC1 (and CC2, a likely rename), update in place with the change, Fabric's text quoted |
+| `schema_drift.retyped_column` | built: the same | LC1: CC4 (widening or not, by a fixed table), update in place with the change |
+| `schema_drift.new_table` | built: the same | partly: update in place on drift, no words of its own |
+| `schema_drift.dropped_table` | built: the same | LC1: CC5, update in place with the change |
+| `orphan_spike` | built: `issue_catalogue.from_health` | partly: Re-check the links |
+| `duplicate_keys`, `sums_mismatch` | built: health rows | missing in /app (the MCP tools have `fixes.py`, `fix_plan.py`) |
+| `row_drop`, `stale_data` | built: health rows | inform only, as the health section's words |
+| `failed_run` | built: `run_results.classify` | Run the pipeline once; LC1: an import error (CC7), a table (CC6) or column (CC6) not found and the drift step's stop (CC8) put the update first |
+| `capacity_limit` | built: the same | Run the pipeline once; LC1: CC9 says no code change mends it |
+| `permission_lost` | built: the same | the catalogue's next step in words; no action |
+| `item_deleted`, `item_changed_outside` | built: `product_life.status` | /app says a pipeline no longer listed; the item's Data product view has the rest |
+
+LC1's own text is `docs/PIPELINE-CARE.md`.
+
+---
+
 ## 1. Detect
 
 ### 1.1 Health per run
