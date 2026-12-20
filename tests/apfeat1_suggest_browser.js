@@ -50,9 +50,9 @@ const W = Number(width);
     const g = document.querySelector('.agent-chips');
     return { role: g.getAttribute('role'), label: document.getElementById(g.getAttribute('aria-labelledby')).textContent };
   });
-  out.before = await page.evaluate(() => {        // the suggestions sit above the question box, inside the pane's form
+  out.after = await page.evaluate(() => {         // APPOL4 (4): the suggestions sit under the question box and Ask, inside the pane's form
     const s = document.querySelector('.agent-suggest'), q = document.getElementById('agent-q');
-    return !!(s.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING) && !!s.closest('.agent-form');
+    return !!(q.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && !!s.closest('.agent-form');
   });
 
   // a tap only fills the box: no request, the focus in the box
