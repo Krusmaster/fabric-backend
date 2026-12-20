@@ -1,7 +1,7 @@
 """Round APFEAT1 (18 December 2026): suggested questions in /app's agent pane (VL6, KRUSGRAPH_AGENT_PANE). The answer to
 `agents` carries up to four questions built by fixed rules from the names in the plan the session holds
 (guided_agent.suggestions: the measures the semantic model draft suggests and the links the rows hold); the pane shows
-them as chips above the question box, and a tap only puts the question in the box. The person sends it with Ask and
+them as chips by the question box (under it since APPOL4 (4)), and a tap only puts the question in the box. The person sends it with Ask and
 the answer is the Fabric data agent's own: no model, no invented answer, no row read for a suggestion.
 
 Invented names only; the data is the synthetic SAP demo (tests/ap1_support.py), the data agent a fake (FakeAgents).
@@ -136,7 +136,7 @@ def test_browser_the_chips_their_group_and_place(run):
     assert run["rules"] == ["count", "total", "total", "by"]
     assert run["heading"] == "Questions to start with"
     assert run["group"] == {"role": "group", "label": "Questions to start with"}
-    assert run["before"] is True
+    assert run["after"] is True              # APPOL4 (4): under the box, so the box and Ask are in view at 1280 x 720
 
 
 def test_browser_a_tap_fills_the_box_and_sends_nothing(run):
