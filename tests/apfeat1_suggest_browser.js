@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -28,20 +29,20 @@ const W = Number(width);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
 
   for (let i = 0; i < 12; i++) {
-    await page.locator('#app-input .app-chip').first().waitFor({ timeout: 20000 });
-    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: 20000 });
+    await page.locator('#app-input .app-chip').first().waitFor({ timeout: ANSWER_MS });
+    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: ANSWER_MS });
     const labels = await page.locator('#app-input .app-chip').allInnerTexts();
     if (labels.some((l) => /^create/i.test(l))) break;
     const dry = labels.findIndex((l) => /dry run/i.test(l));
     await page.locator('#app-input .app-chip').nth(dry >= 0 ? dry : 0).click();
     await page.waitForTimeout(500);
   }
-  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: 30000 });
+  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: ANSWER_MS });
 
   // the pane: the column's tab from 1100 px, the one control of three below
   await page.locator('.studio-tab:visible, .agent-tab:visible').filter({ hasText: /^Ask the data agent$/ }).first().click();
-  await page.locator('.agent-form').waitFor({ state: 'visible', timeout: 15000 });
-  await page.locator('.agent-chip').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('.agent-form').waitFor({ state: 'visible', timeout: ANSWER_MS });
+  await page.locator('.agent-chip').first().waitFor({ state: 'visible', timeout: ANSWER_MS });
   out.chips = await page.locator('.agent-chip').allInnerTexts();
   out.rules = await page.locator('.agent-chip').evaluateAll((ns) => ns.map((n) => n.getAttribute('data-rule')));
   out.heading = await page.locator('.agent-suggest-h').innerText();
@@ -63,7 +64,7 @@ const W = Number(width);
   out.focus = await page.evaluate(() => document.activeElement && document.activeElement.id);
   out.turnsOnTap = await page.locator('.agent-turn').count();
   out.violations = await (async () => {
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     return page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' ') })));
@@ -79,13 +80,13 @@ const W = Number(width);
   if (shots) {
     fs.mkdirSync(shots, { recursive: true });
     await page.locator('.agent-suggest').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(shots, `APFEAT1-suggest-${W}-${scheme}.png`) });
+    await shoot(page, page, { path: path.join(shots, `APFEAT1-suggest-${W}-${scheme}.png`) });
   }
 
   // the person sends it with Ask: the data agent's answer, as before
   recording = [];
   await page.locator('.agent-send').click();
-  await page.waitForFunction(() => { const t = document.querySelector('.agent-turn'); return t && t.getAttribute('data-kind'); }, null, { timeout: 15000 });
+  await page.waitForFunction(() => { const t = document.querySelector('.agent-turn'); return t && t.getAttribute('data-kind'); }, null, { timeout: ANSWER_MS });
   out.asked = recording.map((r) => JSON.parse(r.body || '{}'));
   out.turn = (await page.locator('.agent-turn').first().innerText()).replace(/\s+/g, ' ');
   await browser.close();
