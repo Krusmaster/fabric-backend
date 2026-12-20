@@ -33,6 +33,8 @@ def run(request, served):  # noqa: F811
                        capture_output=True, text=True, timeout=600, cwd=TESTS.parent)
     assert r.returncode == 0, r.stderr[-4000:]
     out = json.loads(r.stdout)
+    # APTEST1: a walk that broke off says where, in every test that uses it (under xdist each worker walks on its own)
+    assert not out.get("fatal"), out.get("fatal")
     out["reduce"] = reduce == "1"
     return out
 

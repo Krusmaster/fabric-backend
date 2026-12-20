@@ -7,6 +7,7 @@
 // Usage: node appol1_flow_browser.js <origin> <width> <height> <scheme> <reduced motion: 0|1>
 // Prints JSON {errors, afterRun, beforeCancel, afterCancel, verifyLines, verifyNote, hello, scrolls}.
 const { chromium } = require('playwright');
+const { ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, reduce] = process.argv.slice(2);
 
 (async () => {
@@ -35,8 +36,8 @@ const [origin, width, height, scheme, reduce] = process.argv.slice(2);
     await chip('Run the pipeline once').click();
     await chip('Run the pipeline once…').click();
     await page.locator('dialog.app-dialog .app-chip', { hasText: 'Yes, run' }).click();
-    await page.locator('.app-status', { hasText: 'queued' }).waitFor({ timeout: 30000 });
-    await chip('Start something new').waitFor({ timeout: 15000 });
+    await page.locator('.app-status', { hasText: 'queued' }).waitFor({ timeout: ANSWER_MS });
+    await chip('Start something new').waitFor({ timeout: ANSWER_MS });
     out.afterRun = await labels();
 
     await chip('Update the build in place').click();
@@ -62,7 +63,7 @@ const [origin, width, height, scheme, reduce] = process.argv.slice(2);
     await chip('Update the build in place').click();
     await chip('Back to Decide').waitFor({ timeout: 60000 });
     await chip('Back to Decide').click();
-    await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS });
     await page.waitForTimeout(300);
     out.bubbles = await page.locator('#app-log > li.app-msg').evaluateAll((ns) => ns.map((n) => n.className.replace('app-msg ', '') + ': ' + n.innerText.split('\n').slice(1, 3).join(' ').trim()));
     out.scrolls = await page.evaluate(() => window.__scrolls);

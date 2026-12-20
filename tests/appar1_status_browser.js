@@ -8,6 +8,7 @@
 // Prints JSON {errors, phases: [[where, data-phase, words]], differs (verify_build's tile), overflow, violations}.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 
 (async () => {
@@ -21,27 +22,27 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
   const named = (name) => page.locator('#app-input .app-chip').filter({ has: page.locator('span', { hasText: new RegExp('^' + name + '$') }) }).first();
   const record = async (where) => out.phases.push([where, await page.getAttribute('#app-phase', 'data-phase'),
     await page.locator('#app-phase').innerText()]);
-  const snap = async (name) => { if (shot) await page.locator('.app-head').screenshot({ path: shot + '-' + name + '.png' }); };
+  const snap = async (name) => { if (shot) await shoot(page, page.locator('.app-head'), { path: shot + '-' + name + '.png' }); };
 
   const hop1 = await context.request.get(origin + '/app', { maxRedirects: 0 });
   const hop2 = await context.request.get(origin + hop1.headers()['location'], { maxRedirects: 0 });
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   try {
-    await named('demo').waitFor({ timeout: 15000 });
+    await named('demo').waitFor({ timeout: ANSWER_MS });
     await record('start');
     await named('demo').click();
-    await chip('Next: Check').waitFor({ timeout: 15000 });
+    await chip('Next: Check').waitFor({ timeout: ANSWER_MS });
     await chip('Next: Check').click();
-    await chip('Next: Decide').waitFor({ timeout: 30000 });
+    await chip('Next: Decide').waitFor({ timeout: ANSWER_MS });
     await record('check');
     await chip('Next: Decide').click();
-    await page.locator('.app-dec').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS });
     await page.locator('.app-dec-opts .app-chip', { hasText: 'Accept with quarantine' }).last().click();
-    await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
+    await page.locator('.app-badge.mine').first().waitFor({ timeout: ANSWER_MS });
     await chip('Next: Dry run').click();
-    await page.locator('.app-target').first().waitFor({ timeout: 30000 });
-    await chip('Create these').waitFor({ timeout: 15000 });
+    await page.locator('.app-target').first().waitFor({ timeout: ANSWER_MS });
+    await chip('Create these').waitFor({ timeout: ANSWER_MS });
     await record('dry run');
     await snap('dry-run');
     await chip('Create these').click();
@@ -55,7 +56,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     });
     await snap('read-back');
     if (axePath) {
-      await page.evaluate(fs.readFileSync(axePath, 'utf8'));
+      await settle(page); await page.evaluate(fs.readFileSync(axePath, 'utf8'));
       out.violations = await page.evaluate(async () => {
         const x = await window.axe.run('.app-head', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
         return x.violations.map((v) => v.id);
@@ -65,12 +66,12 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     // an answer that fails: the status says Stopped, in words
     await page.route('**/app/api/step', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'The capacity is paused.', kind: 'capacity' }) }));
     await chip('Start over').click();
-    await page.locator('.app-msg.error').first().waitFor({ timeout: 15000 });
+    await page.locator('.app-msg.error').first().waitFor({ timeout: ANSWER_MS });
     await record('error');
     await snap('stopped');
     await page.unroute('**/app/api/step');
     await chip('Start over').click();
-    await named('demo').waitFor({ timeout: 15000 });
+    await named('demo').waitFor({ timeout: ANSWER_MS });
     await record('again');
   } catch (e) {
     throw new Error(e.message + ' errors ' + JSON.stringify(out.errors) + ' text ' + (await page.locator('body').innerText()).slice(-2000));

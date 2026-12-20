@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, reduce, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -26,17 +27,17 @@ const W = Number(width);
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   for (let i = 0; i < 12; i++) {
-    await page.locator('#app-input .app-chip').first().waitFor({ timeout: 20000 });
-    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: 20000 });
+    await page.locator('#app-input .app-chip').first().waitFor({ timeout: ANSWER_MS });
+    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: ANSWER_MS });
     const labels = await page.locator('#app-input .app-chip').allInnerTexts();
     if (labels.some((l) => /^create/i.test(l))) break;
     const dry = labels.findIndex((l) => /dry run/i.test(l));
     await page.locator('#app-input .app-chip').nth(dry >= 0 ? dry : 0).click();
     await page.waitForTimeout(500);
   }
-  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: 30000 });
+  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: ANSWER_MS });
   if (W < 1100) await page.locator('.studio-tab:visible').filter({ hasText: /^Map$/ }).first().click();
-  await page.waitForFunction(() => [...document.querySelectorAll('.studio-word')].some((n) => n.textContent === 'Dry run ready'), null, { timeout: 20000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('.studio-word')].some((n) => n.textContent === 'Dry run ready'), null, { timeout: ANSWER_MS });
   await page.waitForTimeout(400);
 
   out.stages = await page.evaluate(() => [...document.querySelectorAll('.studio-stage')].map((li) => {
@@ -58,7 +59,7 @@ const W = Number(width);
     return got;
   });
   out.violations = await (async () => {
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     return page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' ') })));
@@ -70,7 +71,7 @@ const W = Number(width);
   if (shots) {
     fs.mkdirSync(shots, { recursive: true });
     await page.locator('.studio-stage').first().scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(shots, `APFEAT1-owner-${W}-${scheme}.png`) });
+    await shoot(page, page, { path: path.join(shots, `APFEAT1-owner-${W}-${scheme}.png`) });
   }
   // the site's mascot switch off: the names stay, the pictures go
   out.off = await page.evaluate(() => {

@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle } = require('./app_settle');
 const [origin, width, height, scheme, axePath, questions, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -68,7 +69,7 @@ const W = Number(width);
       await page.locator('.agent-turn').first().scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(shots, `APPAR2-agent-table-${W}-${scheme}.png`) });
     }
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     out.violations = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target.join(' '), html: n.html.slice(0, 160) })));
