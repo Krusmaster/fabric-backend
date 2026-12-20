@@ -1276,7 +1276,7 @@ APP_FILM_MP4 = "/static/media/krusgraph-app-film-en.mp4"
 APP_FILM_VERTICAL = "/static/media/krusgraph-app-film-en-vertical.mp4"   # 9:16, not embedded: for posts that link the site's copy
 APP_FILM_POSTER = "/static/media/krusgraph-app-film-en-poster.webp"
 APP_FILM_VTT = "/static/media/krusgraph-app-film-en.vtt"
-APP_FILM_SECONDS = 60
+APP_FILM_SECONDS = 52
 APP_FILM_TITLE = "The Krusgraph app"
 APP_FILM_LINE = ("Choose a lakehouse and a schema, see how the tables connect, decide what is unclear, and create the "
                  "items you want: an API for a website, a data agent that answers questions, or tables another system reads. "
