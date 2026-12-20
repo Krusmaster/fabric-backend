@@ -211,6 +211,10 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .app-def:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+/* APFEAT2 (3): "Copy definition" above the text, its status beside it */
+.app-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px }
+.app-copy { font-size: 14px; padding: 6px 14px }
+.app-copy-s:empty { display: none }
 .app-status { font-weight: 700 }
 /* APFEAT2: the review file's two save links, drawn as chips (44 px), the file name their words */
 .app-saves { display: flex; flex-wrap: wrap; gap: 8px }
