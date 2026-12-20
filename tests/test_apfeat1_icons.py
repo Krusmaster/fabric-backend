@@ -22,12 +22,15 @@ SHOTS = os.environ.get("APFEAT1_SHOTS", "")            # a folder for screenshot
 JS = (ROOT / "fabric_backend" / "static" / "app.js").read_text(encoding="utf-8")
 CSS = (ROOT / "fabric_backend" / "static" / "app.css").read_text(encoding="utf-8")
 RULES = [(r"^(start over|start something new|try again|dry run again)\b|\bagain$", "again"), (r"^back\b", "back"),
-         (r"^(create|yes, create)\b", "create"), (r"\bdry run\b|^update\b", "dry_run"), (r"^(check(?! another)|run a check|count)\b", "check")]   # APPOL4: no tick on "Check another schema"
+         (r"^(create|yes, create)\b", "create"), (r"\bdry run\b|^update\b", "dry_run"), (r"^(check(?! another)|run a check|count)\b", "check"),   # APPOL4: no tick on "Check another schema"
+         (r"^decide\b", "decide")]                                     # APFIX2: for "Next: Decide"
+NEXT = re.compile(r"^next:\s*", re.I)                                  # APFIX2: "Next: <step>" gets that step's icon
 
 
 def icon_for(label: str) -> str | None:
     """The rules app.js uses, the same patterns (checked against the file below)."""
-    return next((k for rx, k in RULES if re.search(rx, label.strip(), re.I)), None)
+    text = NEXT.sub("", label.strip())
+    return next((k for rx, k in RULES if re.search(rx, text, re.I)), None)
 
 
 def test_the_rules_in_app_js_are_these():
