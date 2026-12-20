@@ -28,7 +28,11 @@
    status line that says it was copied (or, where the browser does not allow it, selects the text and says so).
    APPAR2: under an answer, question chips ("What was counted?", "Why is this link unsure?", ...) that open the
    disclosure on the page that answers it, move the focus there and scroll it into view (asks()). The answer is the
-   page's own fixed text or the start tool's facts; a chip asks the server nothing and adds no text of its own. */
+   page's own fixed text or the start tool's facts; a chip asks the server nothing and adds no text of its own.
+   FD1: "Use it in Foundry" after the read-back (and on the sample shop's dry run, marked as the sample), when the build
+   has a data agent, a semantic model or an ontology: the server's fixed text (foundry_step.py) drawn as a card with
+   the instruction text and the names and ids to copy, the steps in Foundry, the prerequisites and the Learn pages.
+   Nothing is sent to Foundry; the page asks the server nothing more for it. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -596,11 +600,13 @@
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
     parts.push(el('p', { cls: 'app-sample-note', text: v.sample_line || LINES.sample }));
     say('builder', parts);
-    offer('What now?', [
-      { label: 'Create', hint: 'Not on the sample shop', disabled: v.sample_line || LINES.sample },
-      Object.assign({}, USE_MINE, { primary: true }),
-      { label: 'Back to Decide', arguments: at('decide') },
-      { label: 'Start the sample again', arguments: { sample: true } }]);
+    var next = function () {
+      return [{ label: 'Create', hint: 'Not on the sample shop', disabled: v.sample_line || LINES.sample },
+        Object.assign({}, USE_MINE, { primary: true }),
+        { label: 'Back to Decide', arguments: at('decide') },
+        { label: 'Start the sample again', arguments: { sample: true } }];
+    };
+    offer('What now?', next().concat(v.foundry ? [foundryChip(v.foundry, next)] : []));   // FD1, marked as the sample
   }
 
   // APFEAT2 (3): a copy button with its own status line (role status, read out once); text is set with textContent only.
@@ -634,6 +640,46 @@
       navigator.clipboard.writeText(text).then(function () { tell('Copied ' + what + '.', true); }, select);
     });
     return el('div', { cls: 'app-copy-row' }, [b, said]);
+  }
+
+  // FD1: "Use it in Foundry". The card is the server's text only (textContent); the focus moves to its heading so a
+  // keyboard reads it from the top and Tab reaches its copy buttons and links; the buttons below are `again` once more.
+  var foundryN = 0;
+  function foundryStep(f, again) {
+    var id = 'app-fdy-' + (++foundryN);
+    var h = el('h3', { id: id, cls: 'app-verify-h', tabindex: '-1', text: f.title });
+    var sec = el('section', { cls: 'app-fdy', 'aria-labelledby': id }, [el('div', { cls: 'app-item-h' }, [h, badge('Preview', 'fdy')])]);
+    if (f.sample) sec.appendChild(el('p', { cls: 'app-sample-note', text: f.sample_line || LINES.sample }));
+    sec.appendChild(el('p', { text: f.preview + ' ' + f.tested }));
+    sec.appendChild(el('p', { cls: 'muted', text: f.nothing }));
+    sec.appendChild(el('h4', { text: 'What it uses' }));
+    sec.appendChild(el('ul', { cls: 'app-fdy-items' }, (f.items || []).map(function (x) {
+      return el('li', null, [el('strong', { text: x.name }), el('span', { cls: 'muted', text: ' ' + x.label })]);
+    })));
+    var ids = el('pre', { cls: 'app-def', tabindex: '0', 'aria-label': 'Names and ids', text: f.ids });
+    sec.appendChild(copyButton(f.ids, ids, 'Copy names and ids', 'of the built items', 'the names and ids'));
+    sec.appendChild(ids);
+    if (!f.sample) sec.appendChild(el('p', { cls: 'muted tiny', text: f.endpoint_note }));
+    sec.appendChild(el('h4', { text: 'Instruction text for the Foundry agent' }));
+    var text = el('pre', { cls: 'app-def', tabindex: '0', 'aria-label': 'Instruction text for the Foundry agent', text: f.instruction });
+    sec.appendChild(copyButton(f.instruction, text, 'Copy instruction text', 'for the Foundry agent', 'the instruction text'));
+    sec.appendChild(text);
+    sec.appendChild(el('h4', { text: 'Steps in Foundry' }));
+    sec.appendChild(el('ol', { cls: 'app-next' }, (f.steps || []).map(function (x) { return el('li', { text: x }); })));
+    sec.appendChild(el('h4', { text: 'Before you start' }));
+    sec.appendChild(el('ul', null, (f.prerequisites || []).map(function (x) { return el('li', { text: x }); })));
+    sec.appendChild(el('p', { text: f.leaves }));
+    sec.appendChild(el('h4', { text: 'Microsoft Learn, read ' + f.read_on }));
+    sec.appendChild(el('ul', { cls: 'app-links' }, (f.learn || []).map(function (x) {
+      return el('li', null, [el('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', text: x.label })]);
+    })));
+    say('builder', [sec], 'foundry');
+    offer('What now?', again);
+    h.focus({ preventScroll: true });
+    if (h.scrollIntoView) h.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+  }
+  function foundryChip(f, again) {
+    return { label: 'Use it in Foundry', hint: 'The steps and the text to copy', act: function () { foundryStep(f, again()); } };
   }
 
   var lastDry = null;
@@ -887,6 +933,7 @@
       // AP3b: the proposed refresh only refreshes: the caretaker's preview, confirm dialog naming the model, one token
       if (v.refresh && v.refresh.product) next.unshift({ label: v.refresh.label, hint: 'A preview first', primary: true,
         act: function () { careDo({ product: { id: v.refresh.product } }, { act: 'refresh_model', label: v.refresh.label }); } });
+      if (v.foundry) { var back = next.slice(); next.push(foundryChip(v.foundry, function () { return back; })); }   // FD1
       offer('What now?', next);
     });
   }

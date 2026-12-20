@@ -328,3 +328,12 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-badge.care-bad { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
 .care-acts { margin: 0; padding-left: 22px; display: grid; gap: 4px }
 .care-acts li { overflow-wrap: anywhere }
+/* FD1: "Use it in Foundry" after the read-back, the server's text in one card; links are 44 px targets as the items' */
+.app-fdy { display: grid; gap: 6px; min-width: 0 }
+.app-fdy > * { margin: 0; min-width: 0 }
+.app-fdy h4 { margin: 8px 0 0; font-size: 15px }
+.app-fdy .app-item-h h3 { margin: 0 }
+.app-fdy-items { margin: 0; padding-left: 20px }
+.app-fdy .app-links a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; overflow-wrap: anywhere }
+.app-fdy li { overflow-wrap: anywhere }
+.app-badge.fdy { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
