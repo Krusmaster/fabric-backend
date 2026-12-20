@@ -168,6 +168,9 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-sofar-c:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .app-sofar-c[disabled] { cursor: not-allowed; opacity: .55 }
 .kg-split > .app-chat > .app-sofar { flex: none }
+/* APSAMPLE1 with APPOL4 (4): in the split view's column, as on a phone, "Your Fabric" is read out but not drawn, so a long
+   status keeps the head on one row; "Sample shop", the case to notice, stays on screen */
+.kg-split .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 /* AP2 */
 .app-badge {
   display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
