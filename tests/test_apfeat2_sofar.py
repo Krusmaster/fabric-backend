@@ -79,7 +79,8 @@ def test_browser_each_change_is_named_and_brings_back_its_step(run):
     assert run["decideCard"] >= 1 and ch["Change the decisions"]["legend"] == "What now?"
     assert ch["Change the schema"]["legend"] in ("Choose a schema", "Your answer")
     assert ch["Change the source"]["legend"] in ("Choose a source", "Your answer")
-    assert ch["Change the workspace"]["legend"] == "Choose a workspace"
+    # APSAMPLE1: where the sample is offered, the workspace question names it
+    assert ch["Change the workspace"]["legend"] in ("Choose a workspace", "Choose a workspace, or try the sample")
     assert all(x["you"] == k for k, x in ch.items())                  # the person's own bubble says what they chose
     assert run["fabric"].writes == []
 
