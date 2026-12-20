@@ -117,7 +117,8 @@ def test_the_question_is_there_only_when_switched_on(run):
         assert run["afterCheck"][1] == build_path.QUESTION
     else:
         assert build_path.QUESTION not in run["afterCheck"]
-        assert run["afterCheck"] == ["Next: Decide", "Check another schema", "Start over"]
+        # APFEAT2: /app offers its review file after the check, between the start tool's Next and its own Check another
+        assert run["afterCheck"] == ["Next: Decide", "Download the review file", "Check another schema", "Start over"]
 
 
 def test_the_keyboard_reaches_the_question_and_a_way_from_the_first_focusable_element(run):
