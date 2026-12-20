@@ -4,6 +4,7 @@ Round n191. A design text, docs only, nothing implemented here. Written 10 Novem
 9 November 2026. It builds on `docs/FABRIC-IQ-AT-SCALE.md` section 8 (data products, health per product, the overview).
 `docs/DATA-PRODUCTS-DESIGN.md` does not exist; section 8 of that file holds the data-product design instead.
 The step before Create, getting a source system into a lakehouse with Fabric's own tools, is [CONNECT-DESIGN.md](CONNECT-DESIGN.md) (n193).
+Section 7's facts were read again on 20 December 2026, with the other ways the app could meet Microsoft Foundry, in [FOUNDRY-DESIGN.md](FOUNDRY-DESIGN.md) (FDY1).
 
 The goal in one line: **a self-playing piano.** After Create, the data product watches itself, says when something is
 wrong, proposes the fix, and shows all of it in one place. A person stays in charge. Nothing changes without a reason
