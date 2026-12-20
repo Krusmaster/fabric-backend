@@ -52,7 +52,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Change where to build | has: another workspace and lakehouse, then a new dry run | — |
 | After Create: read back, "8 as the dry run, 0 differ" | has: verify_build's card, item by item | — |
 | Start over at any step | has | — |
-| "Try this on your own tables": a sign-in card after the demo's dry run | has (APSAMPLE1; before: out of scope): after the sample's dry run, Create is shown as not available ("This is the sample shop, not your Fabric. Nothing is created.") and "Use my own Fabric" goes to your workspaces. No sign-in card: the person is signed in already | done |
+| "Try this on your own tables": a sign-in card after the demo's dry run | has (APSAMPLE1; before: out of scope): after the sample's dry run, Create is shown as not available ("This is the sample shop, not your Fabric: it builds nothing.") and "Use my own Fabric" goes to your workspaces. No sign-in card: the person is signed in already | done |
 
 ## The map
 
