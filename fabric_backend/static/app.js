@@ -679,7 +679,9 @@
 
   // ---------------------------------------------------------------- APFEAT2: the review file ----------------------
   function reviewChip() {
-    return { label: 'Download the review file', hint: 'The plan, your decisions and the checks, for your own repository', act: reviewFile };
+    // APPOL4 (4) with APFEAT2: no hint; the busy line says what the file holds, and a hint's second line cost the split
+    // view's log a whole row of chips (382 px instead of 452 at 1280x900)
+    return { label: 'Download the review file', act: reviewFile };
   }
 
   var saved = [];               // the Blob addresses of the last review file's links, let go when a new file is made
