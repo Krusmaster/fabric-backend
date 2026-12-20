@@ -444,7 +444,8 @@
 
   function showDecide(v) {
     if (made.key !== sofarKey()) sofarRows();
-    made.decided = (v.decided || []).length;
+    // APFIX2: an answered decision is on its card, and v.decided lists only the ones without a card here
+    made.decided = (v.decisions || []).filter(function (d) { return d.decided; }).length + (v.decided || []).length;
     sofarDraw();
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
     var open = [];

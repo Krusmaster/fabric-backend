@@ -105,6 +105,7 @@ def test_browser_decide_says_an_answered_decision_once(run):
     d = run["decide"]
     assert d["lists"] == 0 and d["badges"] == ["Decided by you: Accepted"]
     assert d["text"].count("sap_vbak: accepted") == 0, d["text"]
+    assert ["Decisions", "1 recorded"] in d["sofar"], d["sofar"]          # "Your choices so far" counts the card's decision
 
 
 def test_browser_axe_and_no_sideways_scroll(run):

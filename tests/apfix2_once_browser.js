@@ -51,7 +51,9 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     await page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 });
     const decide = page.locator('#app-log > li.app-msg', { has: page.locator('.app-dec') }).last();
     out.decide = { text: (await decide.innerText()).replace(/\s+/g, ' '), lists: await decide.locator('.app-decided').count(),
-      badges: await decide.locator('.app-badge.mine').allInnerTexts() };
+      badges: await decide.locator('.app-badge.mine').allInnerTexts(),
+      sofar: await page.evaluate(() => Array.from(document.querySelectorAll('#app-sofar .app-sofar-l > li')).map((li) =>
+        [li.querySelector('.app-sofar-k').textContent, li.querySelector('.app-sofar-v').textContent])) };
     await audit('decided');
 
     await chip('Next: Dry run').click();
