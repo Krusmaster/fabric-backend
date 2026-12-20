@@ -39,6 +39,7 @@ second dry run say "already built from this plan"). Never a token in a page or a
 from __future__ import annotations
 
 import hashlib
+import re
 import json
 import secrets
 import threading
@@ -249,10 +250,10 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     if out.get("left_out_by_review"):
         v["left_out"] = [str(x.get("what") or x.get("id")) if isinstance(x, dict) else str(x) for x in out["left_out_by_review"]][:20]
     if out.get("access"):
-        v["access"] = str(out["access"])
+        v["access"] = str(out["access"]).removesuffix(" Nothing is written.")     # APPOL4 (3): the head says it
     waiting = [x["name"] for x in cards if x["action"] == "choose"]
     n = len(st["dry"]["items"])
-    v["say"] = (f"The dry run: {n} item{'' if n == 1 else 's'} would be written in {place['line']}. Nothing is created yet."
+    v["say"] = (f"The dry run: {n} item{'' if n == 1 else 's'} would be written in {place['line']}."
                 if n else f"The dry run: nothing would be written in {place['line']}.")
     if waiting:
         v["say"] += f" {len(waiting)} wait{'s' if len(waiting) == 1 else ''} for your choice: update in place or a new name."
@@ -441,6 +442,21 @@ def item_state(tokens, sid: str, op_id: str, owner: str) -> dict:
     return out
 
 
+TILES_SENTENCE = re.compile(r"^(\d+) items?: (\d+) verified, (\d+) differs?, (\d+) not checked\.\s*")
+
+
+def summary_not_on_tiles(summary: str, counts: dict) -> str:
+    """APPOL4 (3): the verify card draws its counts as four tiles (items read back, match the dry run, differ, not
+    checked); verify_build's sentence that says the same four counts right above them is left out of the card. It is
+    dropped only when it says exactly the tiles' counts (a sentence that also counts items "built by an earlier version"
+    stays); what follows it ("Figures: ...") stays, and verify_build's own answer is unchanged."""
+    m = TILES_SENTENCE.match(summary)
+    tiles = tuple(counts.get(k) for k in ("items", "verified", "differs", "not_checked"))
+    if not m or tuple(int(x) for x in m.groups()) != tiles:
+        return summary
+    return summary[m.end():]
+
+
 def verify(tokens, sid: str) -> dict:
     """verify_build's rules on what this session created (workload_api.run_verify), read-only."""
     from . import server, workload_api as W
@@ -461,7 +477,7 @@ def verify(tokens, sid: str) -> dict:
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     lines = verify_lines(out)
     v = {"stage": "verify", "who": "thinker", "title": CHECKED_BY, "label": str(out.get("label") or ""),
-         "summary": str(out.get("summary") or ""), "counts": out.get("counts") or {}, "lines": lines,
+         "summary": summary_not_on_tiles(str(out.get("summary") or ""), out.get("counts") or {}), "counts": out.get("counts") or {}, "lines": lines,
          "next_steps": [{"label": s.get("label"), "why": step_words(s)} for s in out.get("next_steps") or []][:8],
          "note": read_back_note(out.get("note"))}
     if any(isinstance(f, dict) and f.get("action") == "refresh_model" for f in out.get("fixes") or []):

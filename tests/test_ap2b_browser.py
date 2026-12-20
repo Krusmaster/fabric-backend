@@ -4,8 +4,8 @@
 Checked: one greeting; the header says nothing is written until a Create is confirmed; the build target's schema list
 puts dbo first (suggested) and labels gold, krusgraph and silver as Krusgraph's own, with no combined chip; "Shop" typed
 there says it is a schema in demo › demo_lh and its chip goes there; the check's tiles, its sentence and the map count
-the same 18 tables, and the first line names the one without a key; the closing line says nothing was written in this
-session; nothing scrolls sideways and every button is at least 44 px high.
+the same 18 tables, and the first line names the one without a key; the closing line says what comes next (APPOL4 (3): what was
+written is said once something was); nothing scrolls sideways and every button is at least 44 px high.
 
 Screenshots: set AP2B_SHOTS to a folder to keep them."""
 from __future__ import annotations
@@ -113,7 +113,8 @@ def test_the_check_counts_the_same_tables_everywhere(run):
     assert run["kpis"][0].split() == ["18", "tables", "read"]
     assert run["mapSummary"] == "The map: 18 tables, 24 links"
     assert run["firstLine"].startswith("17 of the 18 tables have a key") and "sap_notes" in run["firstLine"]
-    assert guided_app.NOTHING_WRITTEN in run["closing"]
+    # APPOL4 (3): while the session wrote nothing the Builder says what comes next and no more; the head says when /app writes
+    assert guided_app.NEXT_LINE in run["closing"] and "Nothing has been written" not in run["closing"]
 
 
 def test_it_fits_a_phone(run):
