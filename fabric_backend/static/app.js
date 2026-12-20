@@ -330,10 +330,16 @@
   // ---------------------------------------------------------------- APFEAT2 (2): your choices so far ---------------
   var sofar = null;             // the folded list, made on the first choice
   var made = { key: '', decided: null, build: '' };   // decisions and the build place, for the current three names
+  var madeFor = {};             // APFIX2: what was learnt for other names, kept so a step back to them shows it again
   function sofarKey() { return [state.workspace, state.source, state.schema].join('\u0001'); }
   function sofarRows() {
     var c = { workspace: state.workspace, source: state.source, schema: state.schema };
-    if (made.key !== sofarKey()) made = { key: sofarKey(), decided: null, build: '' };
+    if (made.key !== sofarKey()) {
+      // APFIX2: after another schema and back, the Decisions and Builds in rows of these names come back at once (they
+      // stayed hidden until Decide or a dry run was shown again); they are the answers this page already had
+      if (made.key) madeFor[made.key] = made;
+      made = madeFor[sofarKey()] || { key: sofarKey(), decided: null, build: '' };
+    }
     var rows = [];
     if (c.workspace) rows.push(['Workspace', c.workspace, 'the workspace', function () { run({ step: 'workspace' }); }]);
     if (c.workspace && c.source) rows.push(['Source', c.source, 'the source', function () { run({ workspace: c.workspace, step: 'source' }); }]);
