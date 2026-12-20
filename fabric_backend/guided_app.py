@@ -488,6 +488,9 @@ def _sample_view(out: dict, v: dict) -> None:
                          for x in found.get("dry_runs") or [] if isinstance(x, dict)][:10]
         if found.get("decided"):
             v["decided"] = [str(x) for x in found["decided"]][:20]
+        if v["dry_runs"]:                             # FD1: "Use it in Foundry" on the shop, marked as the sample
+            from .foundry_step import for_sample
+            v["foundry"] = for_sample()
 
 
 def _schema_choices(v: dict) -> None:

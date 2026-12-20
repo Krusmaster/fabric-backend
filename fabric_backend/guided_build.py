@@ -543,6 +543,10 @@ def verify(tokens, sid: str) -> dict:
         got = refresh_offer(sid)
         if got:
             v["refresh"] = got
+    from .foundry_step import from_run
+    foundry = from_run(run, made)                           # FD1: only when a data agent, model or ontology was built
+    if foundry:
+        v["foundry"] = foundry
     return v
 
 
