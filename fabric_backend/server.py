@@ -166,6 +166,18 @@ PIPELINE_JOBS = contextvars.ContextVar("krusgraph_pipeline_jobs", default=None)
 # target_lakehouse, gold_lakehouse}): the gold notebook adds the dimension views, and the model reads the gold views,
 # grouped by data product (semantic_model.draft_on_gold). Not a tool argument: the tools' signatures stay as they are.
 MODEL_ON_GOLD = contextvars.ContextVar("krusgraph_model_on_gold", default=None)
+# LC1: a dict while /app's caretaker makes an update's dry run: the notebook texts a dry run built, by name, kept before an
+# answer leaves a long one out (MAX_RESULT_CHARS), so the dry run can show each notebook's change against Fabric now
+NOTEBOOK_TEXTS = contextvars.ContextVar("krusgraph_notebook_texts", default=None)
+
+
+def _keep_texts(notebooks) -> None:
+    kept = NOTEBOOK_TEXTS.get()
+    if kept is None:
+        return
+    for n in notebooks or []:
+        if isinstance(n, dict) and isinstance(n.get("content"), str) and n.get("name"):
+            kept[str(n["name"])] = n["content"]
 # MLC2: set by the Krusgraph item's build (and its verify) when the person accepted links between the systems of a plan
 # over several schemas and the build has a gold step: the review's accepted matches ({"matches", "gold_schema"}). The gold
 # notebook then builds the shared customer (cross_match.build_spec), the model on gold relates the re-keyed order tables
@@ -4920,6 +4932,7 @@ def _silver_answer(p, info, spec, name: str, tool: str = "silver_notebook_draft"
         out["fixes_note"] = ("Counted again now with validate_plan's queries (read-only). The notebook applies exactly these fixes, "
                              "puts every row it removes in krusgraph_quarantine and prints a table of counts per fix at the end; a "
                              "decision still open stops it before anything is written. It has not run.")
+    _keep_texts([out["notebook"]])                                      # LC1: only while the caretaker asks
     if len(json.dumps(out)) > MAX_RESULT_CHARS:
         out["notebook"].pop("content")
         out["notebook"]["omitted"] = (f"the notebook ({len(text)} characters) did not fit in one answer; pass tables=[...] for a few at a "
@@ -5130,6 +5143,7 @@ def _gold_answer(p, info, spec, name: str, tool: str = "gold_views_draft") -> di
             + (" Kept although the name looks like personal data, because a view joins on it or it is a key: "
                + ", ".join(sorted({f"{k['table']}.{k['column']} ({k['rule']})" for k in pd["kept_for_joins"]})) + "." if pd["kept_for_joins"] else ""))
         out["personal_data"] = {"omitted": pd["omitted"], "kept_for_joins": pd["kept_for_joins"], "notice": notice.strip()}
+    _keep_texts([out["notebook"]])                                      # LC1: only while the caretaker asks
     if len(json.dumps(out)) > MAX_RESULT_CHARS:
         out["notebook"].pop("content")
         out["notebook"]["omitted"] = (f"the notebook ({len(text)} characters) did not fit in one answer; the views' SQL is above, and "
@@ -5625,6 +5639,7 @@ def create_pipeline(workspace: _p.Workspace, source: _p.Source, name: _p.Pipelin
                                                                                       "scheduling it (dry run first)."}]},
                           indent=2)
     if dry_run:
+        _keep_texts(out["notebooks"])                                  # LC1: only while the caretaker asks
         # n200: the largest notebook first (the check, with its health step), so the others still show when they fit
         for n in sorted(out["notebooks"], key=lambda n: -len(n.get("content", ""))):
             if len(json.dumps(out, indent=2)) <= MAX_RESULT_CHARS:
