@@ -7,6 +7,7 @@
 // Usage: node appol3_cards_browser.js <origin> <width> <height> <scheme> <axe.min.js> [<shot prefix>]
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -24,13 +25,13 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   async function audit(where, target) {
     await page.waitForTimeout(300);
     if (target) await target.scrollIntoViewIfNeeded();
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     out.axe[where] = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => v.id + ' ' + n.target.join(' ')));
     }, TAGS);
     out.overflow[where] = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    if (shot) await page.screenshot({ path: shot + '-' + where + '.png' });
+    if (shot) await shoot(page, page, { path: shot + '-' + where + '.png' });
   }
   const tiles = (sel) => page.evaluate((s) => Array.from(document.querySelectorAll(s + ' .check-kpis > li')).map((li) => ({
     value: li.querySelector('.check-kpi-v').innerText, label: li.querySelector('.check-kpi-l').innerText, top: Math.round(li.getBoundingClientRect().top) })), sel);

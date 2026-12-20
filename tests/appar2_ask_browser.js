@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot } = require('./app_settle');
 const [origin, width, height, scheme, reduce, keys, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -76,11 +77,11 @@ const RULES = ['R1: the column is named after the table it points at', 'R2: the 
     if (shots) {
       fs.mkdirSync(shots, { recursive: true });
       await bub.locator('.app-ask').scrollIntoViewIfNeeded();
-      await page.screenshot({ path: path.join(shots, `APPAR2-ask-${where}-${W}-${scheme}.png`) });
+      await shoot(page, page, { path: path.join(shots, `APPAR2-ask-${where}-${W}-${scheme}.png`) });
     }
   }
   const audit = async () => {
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     const v = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target.join(' '), html: n.html.slice(0, 160) })));

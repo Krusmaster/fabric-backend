@@ -6,6 +6,7 @@
 // Usage: node appol1_resume_browser.js <origin>
 // Prints JSON {errors, firstButtons, afterReload, primary, resumed, afterStartOver, otherSession}.
 const { chromium } = require('playwright');
+const { ANSWER_MS } = require('./app_settle');
 const [origin] = process.argv.slice(2);
 
 async function signIn(context, page) {
@@ -26,26 +27,26 @@ async function signIn(context, page) {
   const labels = (p) => p.locator('#app-input .app-chip').evaluateAll((ns) => ns.map((n) => (n.querySelector('span') || n).innerText));
   try {
     await signIn(context, page);
-    await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: 20000 });
+    await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: ANSWER_MS });
     out.firstButtons = await labels(page);
     await page.locator('.app-chip', { hasText: /^demo/ }).first().click();
     await chip('Next: Check').click();
-    await page.locator('.check-kpis').waitFor({ timeout: 30000 });
+    await page.locator('.check-kpis').waitFor({ timeout: ANSWER_MS });
     await page.reload();
-    await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: 20000 });
+    await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: ANSWER_MS });
     out.afterReload = await labels(page);
     out.primary = await page.locator('#app-input .app-chip').first().evaluate((n) => n.classList.contains('primary'));
     await page.locator('#app-input .app-chip').first().click();
-    await chip('Next: Decide').waitFor({ timeout: 30000 });
+    await chip('Next: Decide').waitFor({ timeout: ANSWER_MS });
     out.resumed = await page.locator('#app-log').innerText();
     await chip('Start over').click();
-    await page.locator('#app-input .app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: 20000 });
+    await page.locator('#app-input .app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: ANSWER_MS });
     out.afterStartOver = await labels(page);
 
     const other = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const p2 = await other.newPage();
     await signIn(other, p2);
-    await p2.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: 20000 });
+    await p2.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: ANSWER_MS });
     out.otherSession = await labels(p2);
   } catch (e) {
     out.fatal = e.message.slice(0, 600) + ' text ' + (await page.locator('body').innerText()).slice(0, 1500);

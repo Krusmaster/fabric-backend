@@ -7,13 +7,14 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const W = Number(width);
 
 async function axe(page) {
-  await page.evaluate(AXE);
+  await settle(page); await page.evaluate(AXE);
   return page.evaluate(async (tags) => {
     const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
     return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' ') })));
@@ -34,15 +35,15 @@ async function axe(page) {
 
   // the chat's first button each time, up to the dry run's Create
   for (let i = 0; i < 12; i++) {
-    await page.locator('#app-input .app-chip').first().waitFor({ timeout: 20000 });
-    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: 20000 });
+    await page.locator('#app-input .app-chip').first().waitFor({ timeout: ANSWER_MS });
+    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: ANSWER_MS });
     const labels = await page.locator('#app-input .app-chip').allInnerTexts();
     if (labels.some((l) => /^create/i.test(l))) break;
     const dry = labels.findIndex((l) => /dry run/i.test(l));
     await page.locator('#app-input .app-chip').nth(dry >= 0 ? dry : 0).click();
     await page.waitForTimeout(500);
   }
-  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: 30000 });
+  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: ANSWER_MS });
   await page.waitForTimeout(600);
 
   const rect = (sel) => page.evaluate((s) => {
@@ -86,14 +87,14 @@ async function axe(page) {
     });
     await toEnd();
     await page.waitForTimeout(200);
-    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `APFEAT1-sticky-${W}-${scheme}.png`) }); }
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await shoot(page, page, { path: path.join(shots, `APFEAT1-sticky-${W}-${scheme}.png`) }); }
   } else {
     // the split: the log scrolls in its own column and the head is not sticky (no need)
 
     out.logScrolls = await page.evaluate(() => { const l = document.getElementById('app-log'); return getComputedStyle(l).overflowY; });
     await page.evaluate(() => { const l = document.getElementById('app-log'); l.scrollTop = l.scrollHeight; });
     out.head = await rect('.app-head');
-    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `APFEAT1-sticky-${W}-${scheme}.png`) }); }
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await shoot(page, page, { path: path.join(shots, `APFEAT1-sticky-${W}-${scheme}.png`) }); }
   }
   out.overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   // the chat's buttons, and below the split width the head's own controls (from 1100 px the head is as before: its
