@@ -306,7 +306,10 @@
       el('thead', null, [el('tr', null, ['From', 'To', 'Rule', 'Rows'].map(function (h) { return el('th', { scope: 'col', text: h }); }))])]);
     var rb = el('tbody');
     links.forEach(function (r) {
-      var state = r.state === 'passed' ? ['ok', 'holds'] : r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] :
+      // APFIX2: a link that holds says the rows the check counted, as a failed one says the rows not found
+      var n = typeof r.rows_with_value === 'number' ? r.rows_with_value : null;
+      var state = r.state === 'passed' ? ['ok', n === null ? 'holds' : 'holds: ' + n + (n === 1 ? ' row' : ' rows') + ' with a value'] :
+        r.state === 'failed' ? ['bad', (r.orphans || 0) + ' not found'] :
         proposed(r) ? ['', 'proposed, not counted'] : ['', 'not counted'];
       rb.appendChild(el('tr', null, [
         el('td', { text: r.source + '.' + (r.source_cols || []).join('+') }),

@@ -82,7 +82,9 @@
   var head = el('div', 'studio-head');
   var h2 = el('h2', null, 'Map of this data product');
   h2.id = 'studio-h';
-  var lede = el('p', 'muted tiny studio-lede', 'Read-only: the map shows what this session has read. Nothing is written to Fabric from it.');
+  // APFIX2: the promise about Fabric is said once, in /app's head ("Nothing is written to Fabric until you confirm a
+  // Create."), which is in view beside the map in the split view; the lede says what the map is
+  var lede = el('p', 'muted tiny studio-lede', 'Read-only: the map shows what this session has read.');
   var when = el('p', 'muted tiny studio-when');
   var tools = el('div', 'studio-tools');
   var bAgain = el('button', 'btn ghost small', 'Read again');
