@@ -195,7 +195,7 @@ def test_the_header_and_the_closing_line_are_true(journey, monkeypatch):
     assert "only reads here" not in page and "this page only reads" not in page
     check = {"workspace": "demo", "source": "demo_lh", "schema": "shop", "step": "check"}
     v = s.step(c, check).json()
-    assert v["closing"] == guided_app.NOTHING_WRITTEN and "Nothing has been written" in v["closing"]
+    assert v["closing"] == ""              # APPOL4 (3): while nothing was written the head alone says when /app writes
     sid = guided_app._digest(c.cookies.get(guided_app.SESSION_COOKIE))
     guided_build._state(sid)["created"].append({"id": "x1", "name": "shop_model", "type": "SemanticModel"})
     v = s.step(c, check).json()

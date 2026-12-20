@@ -797,7 +797,7 @@
       ].filter(function (x) { return x[0] !== undefined && x[0] !== null; }).map(function (x) {
         return el('li', { cls: x[2] }, [el('span', { cls: 'check-kpi-v', text: String(x[0]) }), el('span', { cls: 'check-kpi-l', text: x[1] })]);
       }));
-      var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), el('p', { text: v.summary }), tiles];
+      var parts = [el('h3', { cls: 'app-verify-h', text: v.title }), v.summary ? el('p', { text: v.summary }) : null, tiles];   // APPOL4 (3): only what the tiles do not say
       var byItem = null;
       if (v.lines && v.lines.length) {
         parts.push(byItem = el('details', null, [el('summary', { text: 'Item by item' }), el('ul', null, v.lines.map(function (x) {
