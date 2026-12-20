@@ -98,6 +98,11 @@ READS = ("To offer the choices I read the names of your workspaces, their lakeho
          "Microsoft sign-in; nothing is changed while I read, and Create writes only the names you confirm.")
 NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the check, Decide and the dry run only read, "
                    "and Create writes only the names you confirm.")
+# APPOL4 (3): the promise is said once, in the head (HEADER, in view at every step). The Builder's line before a dry run and
+# the line that closes the dry run's card say what comes next instead of the promise again; the coach's own lines
+# (coach.LINE, used by the other surfaces) are unchanged.
+BUILD_LINE = "Bronze to silver to gold: a dry run first."
+DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file")
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress")
@@ -566,11 +571,12 @@ def _table_count(v: dict) -> None:
 
 
 def closing_line(sid: str) -> str:
-    """AP2b (finding 5): the Builder's closing words after the check: what this session wrote to Fabric, or nothing."""
+    """AP2b (finding 5): the Builder's closing words after the check: what this session wrote to Fabric. APPOL4 (3): while
+    it wrote nothing there are no closing words: the head says when /app writes (HEADER), on every screen."""
     from .guided_build import BUILDS
     made = [i for i in ((BUILDS.get(sid) or {}).get("created") or []) if isinstance(i, dict)] if sid else []
     if not made:
-        return NOTHING_WRITTEN
+        return ""
     names = ", ".join(str(i.get("name") or i.get("type") or "an item") for i in made[:6]) + (" and more" if len(made) > 6 else "")
     return (f"In this session Create wrote {len(made)} {'item' if len(made) == 1 else 'items'} to Fabric, after your "
             f"confirm: {names}. The check, Decide and the dry run only read.")
@@ -595,6 +601,7 @@ def page_html(name: str = "") -> str:
              "since": "Since last time. I read what you built, by rules: the pipeline's runs, the health check, "
                       "verify_build and the source against the plan. Nothing is changed while I read.",
              "fresh": "Or start something new: pick a workspace and the lakehouse your tables are in."}
+    lines.update({"nothing": "", "build": BUILD_LINE, "dry_run": DRY_RUN_LINE})      # APPOL4 (3): the promise once, in the head
     who = f"Signed in as {html.escape(name[:80])}. " if name else "Signed in. "
     body = f"""<section class="wrap app-wrap" aria-labelledby="app-h">
   <div class="app-chat">

@@ -57,7 +57,7 @@ def test_the_dry_run_says_where_it_builds_once(app):
     s.step(app[0], {**CH, "step": "decide", "decide": {"item": ITEM, "review": "accepted"}})
     v = dry(app[0])
     assert v["target"]["line"] == "build › build_lh"
-    assert v["say"] == "The dry run: 6 items would be written. Nothing is created yet."
+    assert v["say"] == "The dry run: 6 items would be written."
     assert v["target"]["line"] not in v["say"]
 
 
@@ -97,7 +97,7 @@ def test_browser_when_every_create_fails_the_progress_says_none_was_written(run)
 
 def test_browser_the_dry_run_says_where_it_builds_once(run):
     d = run["dry"]
-    assert d["line"] == "The dry run: 6 items would be written. Nothing is created yet."
+    assert d["line"] == "The dry run: 6 items would be written."
     assert d["text"].count(d["target"]) == 1, d["text"]
 
 
