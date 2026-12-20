@@ -68,7 +68,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 
 | Reference app | /app | Plan |
 | --- | --- | --- |
-| A chat with the data agent, its answers as text and tables | partly: the agent pane (VL6, `KRUSGRAPH_AGENT_PANE`) sends the question to the person's own Fabric data agent and shows its text; the answer is the data agent's, not `/app`'s | — |
+| A chat with the data agent, its answers as text and tables | has (APPAR2 PR 3; before: partly): the agent pane (VL6, `KRUSGRAPH_AGENT_PANE`) sends the question to the person's own Fabric data agent and shows its answer as text, and a table the data agent writes in it (a pipe table) as a table, by fixed rules; the answer is the data agent's, not `/app`'s | done |
 | "Not built yet": a note before the data agent exists | has: "No data agent yet", with the way to the dry run | — |
 | Suggested questions as chips | has (APFEAT1; before: missing): with a plan in the session, up to four questions built by fixed rules from the plan's own names; a tap puts the question in the box and the person sends it | done |
 | Sample answers before the data agent is built | out of scope: `/app` shows no invented answers and uses no AI model | — |
@@ -82,10 +82,10 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | After APPAR1 PR 2 (the message box) | 26 | 4 | 3 | 3 |
 | Main on 18 December 2026, after APFEAT1 (the icons, the suggested questions, the stage's mascot) | 29 | 4 | 0 | 3 |
 | After APPAR2 PR 2 (the explanation chips) | 30 | 3 | 0 | 3 |
+| After APPAR2 PR 3 (the data agent's tables) | 31 | 2 | 0 | 3 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
-head on a phone is part of the phone row, which already had the three controls. APPAR2 PR 2: the explanation chips (partly to has). APPOL1 (continue after a reload, the
+head on a phone is part of the phone row, which already had the three controls. APPAR2 PR 2: the explanation chips (partly to has); PR 3: the data agent's chat (partly to has: its tables). APPOL1 (continue after a reload, the
 accessibility audit) and APPOL2 (wording, the map's counts, rough spots in the chat) change no row. The mode pill
-(partly) stays partly by design; the live view's tabs stay partly until a person asks for a Dry run tab; the data
-agent's chat stays partly because its answers are the data agent's own text.
+(partly) stays partly by design; the live view's tabs stay partly until a person asks for a Dry run tab.

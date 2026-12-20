@@ -9,7 +9,10 @@
    width the studio's one view control holds all three choices (Guided path, Ask the data agent, Map) and hides this
    column's own two tabs; it reads `asking` and hears `onchange` (studio.js).
    APFEAT1: above the question, up to four suggested questions built by fixed rules from the plan's table and measure
-   names (`suggest` in the answer to `agents`); a tap only fills the box. */
+   names (`suggest` in the answer to `agents`); a tap only fills the box.
+   APPAR2: a table the data agent writes in its answer (Markdown's pipe table: a header row, a separator row of dashes,
+   then rows with as many cells) is drawn as a table, by fixed rules (parts()); every other line is text as before, and
+   a block that breaks a rule stays text. Cells are set with textContent; the answer's words are not changed. */
 (function () {
   'use strict';
   var root = document.getElementById('agent-root');
@@ -200,6 +203,67 @@
     return box;
   }
 
+  // APPAR2: the answer's text split into text and tables, by fixed rules: a table is a header line that starts and ends
+  // with "|", then a separator line of dashes (":" for alignment allowed) with the same number of cells, then lines with
+  // the same number of cells. Anything else, and a block that breaks a rule, is text. At most MAX_ROWS rows a table.
+  var MAX_ROWS = 200;
+  var SEP = /^:?-{3,}:?$/;
+  function cells(line) {
+    var t = line.trim();
+    if (t.length < 2 || t.charAt(0) !== '|' || t.charAt(t.length - 1) !== '|') return null;
+    return t.slice(1, -1).split('|').map(function (c) { return c.trim(); });
+  }
+  function parts(answer) {
+    var lines = String(answer || '').split(/\r?\n/);
+    var out = [], text = [];
+    function flush() { if (text.length) { out.push({ text: text.join('\n') }); text = []; } }
+    for (var i = 0; i < lines.length; i++) {
+      var head = cells(lines[i]), sep = i + 1 < lines.length ? cells(lines[i + 1]) : null;
+      if (head && sep && sep.length === head.length && sep.every(function (c) { return SEP.test(c); })) {
+        var rows = [], j = i + 2;
+        for (; j < lines.length; j++) {
+          var r = cells(lines[j]);
+          if (!r || r.length !== head.length) break;
+          rows.push(r);
+        }
+        if (rows.length && rows.length <= MAX_ROWS) {
+          // the text before the table, without its trailing blank lines; the table; the text after it
+          while (text.length && !text[text.length - 1].trim()) text.pop();
+          flush();
+          out.push({ head: head, rows: rows });
+          i = j - 1;
+          while (i + 1 < lines.length && !lines[i + 1].trim()) i++;
+          continue;
+        }
+      }
+      text.push(lines[i]);
+    }
+    flush();
+    return out;
+  }
+  var tables = 0;
+  function drawAnswer(answer) {
+    var got = answer ? parts(answer) : [];
+    if (!got.length) return [el('p', 'agent-text', '(The data agent gave no text.)')];
+    return got.map(function (x) {
+      if (x.text !== undefined) return el('p', 'agent-text', x.text);
+      tables += 1;
+      var t = el('table', 'agent-table');
+      var thead = el('thead'), tr = el('tr');
+      x.head.forEach(function (c) { var th = el('th', null, c); th.setAttribute('scope', 'col'); tr.appendChild(th); });
+      add(t, add(thead, tr));
+      var tb = el('tbody');
+      x.rows.forEach(function (r) { var row = el('tr'); r.forEach(function (c) { row.appendChild(el('td', null, c)); }); tb.appendChild(row); });
+      t.appendChild(tb);
+      // a table that scrolls sideways is a focusable, named region, so a keyboard can scroll it (as the chat's map)
+      var wrap = el('div', 'agent-table-wrap');
+      wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'Table ' + tables + ' in the data agent\'s answer');
+      return add(wrap, t);
+    });
+  }
+
   // ---- one question, one answer, with who answered and that it ran with the person's sign-in
   function ask() {
     var text = q.value.trim();
@@ -223,7 +287,8 @@
         li.setAttribute('data-kind', 'answer');
         var ans = el('div', 'agent-answer');
         add(ans, el('p', 'agent-by', 'Answered by the data agent ' + (v.agent || a.name) + ' in ' + (v.workspace || workspace) +
-          ', with your own sign-in.'), el('p', 'agent-text', v.answer || '(The data agent gave no text.)'));
+          ', with your own sign-in.'));
+        drawAnswer(v.answer).forEach(function (n) { ans.appendChild(n); });
         li.appendChild(ans);
         q.value = '';
       }
