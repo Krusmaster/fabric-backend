@@ -101,7 +101,7 @@ def test_browser_the_promise_is_said_once_in_the_head(run):
     assert run["promise"] == {"workspace": [], "check": [], "dry-run": [], "verified": []}
     assert run["afterCheck"] == [guided_app.NEXT_LINE]                       # one line: what comes next
     dry = run["dry"]
-    assert dry[0] == guided_app.BUILD_LINE and dry[1] == "The dry run: 6 items would be written in demo \u203a demo_lh."
+    assert dry[0] == guided_app.BUILD_LINE and dry[1] == "The dry run: 6 items would be written."  # APFIX2: the place is on the Builds in line
     assert dry[-1] == guided_app.DRY_RUN_LINE
     assert any(x.startswith("Workspace roles proposed") and x.endswith("(the report inherits the model's).") for x in dry), dry
     # where it writes, the dialog still says exactly what and that nothing is deleted

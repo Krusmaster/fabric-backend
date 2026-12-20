@@ -445,7 +445,12 @@ def view(out: dict) -> dict:
         if out.get("sample"):                         # APSAMPLE1: the shop's answer counts no open_decisions; its cards do
             v["open"] = sum(1 for d in v["decisions"] if d.get("state") == "open")
         if out.get("decided"):
-            v["decided"] = [str(x) for x in out["decided"]][:20]
+            # APFIX2: an answered decision is said on its own card ("Decided by you: ..."); the list under the cards
+            # keeps only a decision that has no card here, so each is said once
+            said = tuple(_decided_head(str(d["item"])) for d in v["decisions"] if d.get("decided") and d.get("item"))
+            rest = [str(x) for x in out["decided"] if not str(x).startswith(said)]     # startswith(()) is False
+            if rest:
+                v["decided"] = rest[:20]
         if out.get("review_error"):
             v["review_error"] = str(out["review_error"])[:200]
         for b in v.get("buttons") or []:
@@ -457,6 +462,16 @@ def view(out: dict) -> dict:
     elif stage == "workspace":
         v["sample"] = dict(SAMPLE_CHOICE)
     return v
+
+
+def _decided_head(item: str) -> str:
+    """APFIX2: how start_flow._decided_line begins the line of a decision on this item ("a.b_id → b: "), so the line
+    of a decision that has its own card can be left out of the list under the cards."""
+    from .start_flow import ARROW, MATCH
+    if item.startswith(MATCH):
+        return f"Match {item[len(MATCH):].replace('>', f' {ARROW} ')}: "
+    m = item[4:] if item.startswith("rel:") else item
+    return f"{m.replace('>', f' {ARROW} ')}: "
 
 
 def _sample_view(out: dict, v: dict) -> None:

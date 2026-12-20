@@ -480,7 +480,8 @@
 
   function showDecide(v) {
     if (made.key !== sofarKey()) sofarRows();
-    made.decided = (v.decided || []).length;
+    // APFIX2: an answered decision is on its card, and v.decided lists only the ones without a card here
+    made.decided = (v.decisions || []).filter(function (d) { return d.decided; }).length + (v.decided || []).length;
     sofarDraw();
     var parts = [LINES.decide || '', el('p', { cls: 'app-line', text: v.say })];
     var open = [];
@@ -744,7 +745,7 @@
       var results = [];
       var i = 0;
       function next() {
-        if (i >= got.items.length) { status.textContent = 'Done: ' + got.items.length + ' of ' + got.items.length + ' sent.'; done(results); return; }
+        if (i >= got.items.length) { status.textContent = tally(results); done(results); return; }
         var x = got.items[i];
         status.textContent = (i + 1) + ' of ' + got.items.length + ': creating ' + x.label.toLowerCase() + ' ' + x.name + '…';
         rows[x.kind].replaceChildren(el('div', { cls: 'app-item-h' }, [el('strong', { text: x.name }), el('span', { cls: 'muted', text: x.label }), badge('Creating…', 'busy')]));
@@ -772,6 +773,20 @@
       }
       next();
     });
+  }
+
+  // APFIX2: the progress line ends with what happened to the items, not with how many were sent: "Finished: 0 of 6
+  // written; 6 not written." when every one failed (it said "Done: 6 of 6 sent." though nothing was written)
+  function tally(results) {
+    var n = results.length, c = { written: 0, already: 0, started: 0, failed: 0 };
+    results.forEach(function (r) {
+      c[r.action === 'create' || r.action === 'update' ? 'written' : r.action === 'skip' ? 'already' : r.action === 'started' ? 'started' : 'failed'] += 1;
+    });
+    var rest = [];
+    if (c.already) rest.push(c.already + ' already built');
+    if (c.started) rest.push(c.started + ' started, not known yet');
+    if (c.failed) rest.push(c.failed + ' not written');
+    return 'Finished: ' + c.written + ' of ' + n + ' written' + (rest.length ? '; ' + rest.join(', ') : '') + '.';
   }
 
   function done(results) {
