@@ -19,7 +19,7 @@ from tests.test_browser import CHROMIUM, _playwright_available
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["/docs/get-started/videos", "/docs/get-started/connect", "/docs/answers/why-is-my-power-bi-total-doubled",
          "/docs/krusgraph-for-fabric/what-the-krusgraph-model-item-does"]
-COUNT = {PAGES[0]: 8, PAGES[1]: 1, PAGES[2]: 1, PAGES[3]: 2}
+COUNT = {PAGES[0]: 9, PAGES[1]: 1, PAGES[2]: 1, PAGES[3]: 2}                  # APFILM1: the app film first on Videos
 pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
 
 
