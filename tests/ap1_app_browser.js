@@ -7,6 +7,7 @@
 // Usage: node ap1_app_browser.js <origin> <width> <height> <scheme> <typed: 0|1> <screenshot path or "">
 // Prints JSON {errors, bubbles, live, focusOnNext, kpis, next, overflow, chipMin, cookies, said, url}.
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, typed, shot] = process.argv.slice(2);
 
 (async () => {
@@ -25,7 +26,7 @@ const [origin, width, height, scheme, typed, shot] = process.argv.slice(2);
   out.entra = [hop2.status(), entra.origin, entra.searchParams.get('redirect_uri'), entra.searchParams.get('code_challenge_method')];
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   out.url = new URL(page.url()).pathname;
-  try { await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: 15000 }); } catch (e) { throw new Error(e.message + ' at ' + page.url() + ' errors ' + JSON.stringify(out.errors) + ' text ' + (await page.locator('body').innerText()).slice(0, 1500)); }
+  try { await page.locator('.app-chip', { hasText: 'sales_archive' }).waitFor({ timeout: ANSWER_MS }); } catch (e) { throw new Error(e.message + ' at ' + page.url() + ' errors ' + JSON.stringify(out.errors) + ' text ' + (await page.locator('body').innerText()).slice(0, 1500)); }
   out.live = await page.locator('#app-log').getAttribute('aria-live');
   if (typed === '1') {
     await page.locator('.app-type input').fill('DEMO');
@@ -34,12 +35,12 @@ const [origin, width, height, scheme, typed, shot] = process.argv.slice(2);
     await page.locator('.app-chip', { hasText: /^demo/ }).first().focus();
     await page.keyboard.press('Enter');
   }
-  await page.locator('.app-line', { hasText: 'demo_lh' }).waitFor({ timeout: 15000 });
+  await page.locator('.app-line', { hasText: 'demo_lh' }).waitFor({ timeout: ANSWER_MS });
   await page.waitForTimeout(100);
   out.focusOnNext = await page.evaluate(() => (document.activeElement && document.activeElement.textContent) || '');
   if (!out.focusOnNext.startsWith('Next')) await page.locator('.app-chip', { hasText: 'Next: Check' }).focus();
   await page.keyboard.press('Enter');
-  await page.locator('.check-kpis').waitFor({ timeout: 30000 });
+  await page.locator('.check-kpis').waitFor({ timeout: ANSWER_MS });
   await page.locator('.app-msg.builder').waitFor({ timeout: 5000 });
   await page.waitForTimeout(400);
   out.kpis = await page.locator('.check-kpis li').allInnerTexts();
@@ -50,7 +51,7 @@ const [origin, width, height, scheme, typed, shot] = process.argv.slice(2);
   out.chipMin = await page.locator('.app-chip').evaluateAll((ns) => Math.min(...ns.map((n) => n.getBoundingClientRect().height)));
   out.cookies = (await context.cookies()).map((c) => ({ name: c.name, httpOnly: c.httpOnly, secure: c.secure, sameSite: c.sameSite }));
   out.html = await page.content();
-  if (shot) await page.screenshot({ path: shot, fullPage: true });
+  if (shot) await shoot(page, page, { path: shot, fullPage: true });
   await browser.close();
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

@@ -8,6 +8,7 @@
 //   overflow, minTarget}.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
 
 (async () => {
@@ -21,7 +22,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
   const chip = (text) => page.locator('#app-input .app-chip', { hasText: text }).first();
   const named = (name) => page.locator('#app-input .app-chip').filter({ has: page.locator('span', { hasText: new RegExp('^' + name + '$') }) }).first();
   const idle = () => page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true' &&
-    !document.getElementById('app-say').hidden, null, { timeout: 30000 });
+    !document.getElementById('app-say').hidden, null, { timeout: ANSWER_MS });
   const type = async (text, then) => {
     await idle();
     await page.fill('#app-say-t', text);
@@ -35,12 +36,12 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
   const entra = new URL(hop2.headers()['location']);
   await page.goto(origin + '/app/callback?code=browser&state=' + encodeURIComponent(entra.searchParams.get('state')));
   try {
-    await named('demo').waitFor({ timeout: 15000 });
+    await named('demo').waitFor({ timeout: ANSWER_MS });
     // a list of names has its own box for a typed name: one box at a time
     out.atWorkspace = await page.evaluate(() => ({ sayHidden: document.getElementById('app-say').hidden, typeBox: !!document.querySelector('#app-input .app-type') }));
     await named('demo').click();
-    await chip('Next: Check').waitFor({ timeout: 15000 });
-    await type('next: CHECK', () => chip('Next: Decide').waitFor({ timeout: 30000 }));
+    await chip('Next: Check').waitFor({ timeout: ANSWER_MS });
+    await type('next: CHECK', () => chip('Next: Decide').waitFor({ timeout: ANSWER_MS }));
     await idle();
     out.focusAfter = await page.evaluate(() => document.activeElement && document.activeElement.id);
     // a text no button has: nothing is pressed, the line names the buttons
@@ -62,10 +63,10 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     await page.press('#app-say-t', 'Enter');
     out.several.exact = await page.evaluate(() => window.__pressed || null);
     await page.evaluate(() => document.getElementById('appar1-two').remove());
-    await type('Next: Decide', () => page.locator('.app-dec').first().waitFor({ timeout: 30000 }));
-    await type('accept with quarantine', () => page.locator('.app-badge.mine').first().waitFor({ timeout: 30000 }));
-    await type('next: dry run', () => chip('Create these').waitFor({ timeout: 30000 }));
-    if (shot) await page.screenshot({ path: shot + '-dry-run.png' });
+    await type('Next: Decide', () => page.locator('.app-dec').first().waitFor({ timeout: ANSWER_MS }));
+    await type('accept with quarantine', () => page.locator('.app-badge.mine').first().waitFor({ timeout: ANSWER_MS }));
+    await type('next: dry run', () => chip('Create these').waitFor({ timeout: ANSWER_MS }));
+    if (shot) await shoot(page, page, { path: shot + '-dry-run.png' });
     await idle();
     await page.fill('#app-say-t', 'create');
     await page.press('#app-say-t', 'Enter');
@@ -75,7 +76,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     out.focusInDialog = await page.evaluate(() => document.activeElement && document.activeElement.id);
     await page.keyboard.press('Escape');
     if (axePath) {
-      await page.evaluate(fs.readFileSync(axePath, 'utf8'));
+      await settle(page); await page.evaluate(fs.readFileSync(axePath, 'utf8'));
       out.violations = await page.evaluate(async () => {
         const x = await window.axe.run('#app-say', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
         return x.violations.map((v) => v.id);
@@ -83,7 +84,7 @@ const [origin, width, height, scheme, axePath, shot] = process.argv.slice(2);
     } else out.violations = [];
     out.overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     out.minTarget = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#app-say input, #app-say button')].map((n) => n.getBoundingClientRect().height)));
-    if (shot) await page.locator('#app-say').screenshot({ path: shot + '-box.png' });
+    if (shot) await shoot(page, page.locator('#app-say'), { path: shot + '-box.png' });
   } catch (e) {
     throw new Error(e.message + ' errors ' + JSON.stringify(out.errors) + ' text ' + (await page.locator('body').innerText()).slice(-2000));
   }

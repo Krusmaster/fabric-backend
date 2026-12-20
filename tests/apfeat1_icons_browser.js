@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle, shoot, ANSWER_MS } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -43,8 +44,8 @@ const W = Number(width);
     }
   };
   for (let i = 0; i < 12; i++) {
-    await page.locator('#app-input .app-chip').first().waitFor({ timeout: 20000 });
-    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: 20000 });
+    await page.locator('#app-input .app-chip').first().waitFor({ timeout: ANSWER_MS });
+    await page.waitForFunction(() => document.getElementById('app-input').getAttribute('aria-busy') !== 'true', null, { timeout: ANSWER_MS });
     await record();
     const labels = await page.locator('#app-input .app-chip').allInnerTexts();
     if (labels.some((l) => /^create/i.test(l))) break;
@@ -52,10 +53,10 @@ const W = Number(width);
     await page.locator('#app-input .app-chip').nth(dry >= 0 ? dry : 0).click();
     await page.waitForTimeout(500);
   }
-  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: 30000 });
+  await page.locator('#app-input .app-chip', { hasText: /^create/i }).first().waitFor({ timeout: ANSWER_MS });
   await page.waitForTimeout(300);
   await record();
-  await page.evaluate(AXE);
+  await settle(page); await page.evaluate(AXE);
   out.violations = await page.evaluate(async (tags) => {
     const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
     return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' ') })));
@@ -64,7 +65,7 @@ const W = Number(width);
   if (shots) {
     fs.mkdirSync(shots, { recursive: true });
     await page.locator('#app-input').scrollIntoViewIfNeeded();
-    await page.locator('#app-input').screenshot({ path: path.join(shots, `APFEAT1-icons-${W}-${scheme}.png`) });
+    await shoot(page, page.locator('#app-input'), { path: path.join(shots, `APFEAT1-icons-${W}-${scheme}.png`) });
   }
   await browser.close();
   process.stdout.write(JSON.stringify(out));
