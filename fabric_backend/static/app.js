@@ -32,7 +32,9 @@
    FD1: "Use it in Foundry" after the read-back (and on the sample shop's dry run, marked as the sample), when the build
    has a data agent, a semantic model or an ontology: the server's fixed text (foundry_step.py) drawn as a card with
    the instruction text and the names and ids to copy, the steps in Foundry, the prerequisites and the Learn pages.
-   Nothing is sent to Foundry; the page asks the server nothing more for it. */
+   Nothing is sent to Foundry; the page asks the server nothing more for it.
+   LC1 (care_code.py): the report's "Pipeline code" card (each issue by its rule, Fabric's text quoted, the fix) and,
+   in the caretaker's update dry run, "What this update mends" and "Show the change against Fabric now" per notebook. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -577,6 +579,7 @@
       var pre = el('pre', { cls: 'app-def', tabindex: '0', text: x.definition });
       li.appendChild(el('details', null, [el('summary', { text: 'Show definition' }), copyButton(x.definition, pre, 'Copy definition', 'of ' + x.name, 'the definition of ' + x.name), pre]));
     }
+    if (x.change && x.change.length) li.appendChild(changeBox(x));
     if (x.created && x.created.length) {
       li.appendChild(el('ul', { cls: 'app-links', 'aria-label': 'Open in Fabric' }, x.created.map(function (c) {
         return el('li', null, [el('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ' + c.name + ' in Fabric' })]);
@@ -586,6 +589,16 @@
       li.appendChild(el('details', null, [el('summary', { text: 'Left to do in Fabric' }), el('ol', null, x.steps.map(function (s) { return el('li', { text: s }); }))]));
     }
     return li;
+  }
+
+  // LC1: an update in place from the caretaker shows each notebook's change against the notebook in Fabric now
+  function changeBox(x) {
+    var kids = [el('summary', { text: 'Show the change against Fabric now' })];
+    x.change.forEach(function (n) {
+      kids.push(el('p', { cls: 'app-change-w', text: n.words }));
+      if (n.diff) kids.push(el('pre', { cls: 'app-def app-diff', tabindex: '0', 'aria-label': 'The change to ' + n.name, text: n.diff + (n.cut ? '\n… (' + n.cut + ')' : '') }));
+    });
+    return el('details', { cls: 'app-change' }, kids);
   }
 
   // APSAMPLE1: the dry run on the synthetic shop: the start tool's own answer, each item with its one line. Create is
@@ -705,6 +718,10 @@
       { q: 'What can the data agent read?', target: def('data_agent') }]);
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
     if (v.left_out && v.left_out.length) parts.push('Left out by your decisions: ' + v.left_out.join('; ') + '.');
+    if (v.care && (v.care.lines || []).length) {
+      parts.push(el('section', { cls: 'app-care-fix', 'aria-label': v.care.title }, [el('p', { cls: 'app-line', text: v.care.title }),
+        el('ul', null, v.care.lines.map(function (t) { return el('li', { text: t }); })), el('p', { cls: 'muted tiny', text: v.care.after })]));
+    }
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
     parts.push(ask);
@@ -981,6 +998,29 @@
     return sec;
   }
 
+  // LC1: "Pipeline code": each issue the code care's rules found, in plain words, Fabric's own text quoted, and its fix
+  var SEVERITY_WORD = { red: 'Breaks the run', amber: 'Worth a look', info: 'Noted' };
+  function careCode(x) {
+    var sec = el('section', { cls: 'care-code s-' + x.state, 'aria-label': x.title });
+    sec.appendChild(el('div', { cls: 'care-sec-h' }, [el('h4', { text: x.title }), badge(STATE_WORD[x.state] || 'Noted', 'care-' + (x.state === 'info' ? 'none' : x.state))]));
+    sec.appendChild(el('p', { cls: 'care-code-src muted tiny', text: (x.title_note ? x.title_note + ', ' : '') + x.source + '.' }));
+    if ((x.held || []).length) sec.appendChild(el('ul', { cls: 'care-held', 'aria-label': 'Since the last update' }, x.held.map(function (t) { return el('li', { text: t }); })));
+    if ((x.issues || []).length) {
+      var said = '';
+      sec.appendChild(el('ol', { cls: 'care-issues' }, x.issues.map(function (i) {
+        var li = el('li', null, [el('p', null, [el('strong', { text: i.rule + ' · ' + (SEVERITY_WORD[i.severity] || i.severity) + ': ' }), i.what])]);
+        if (i.fabric_says) li.appendChild(el('p', null, [el('span', { cls: 'muted', text: 'Fabric says: ' }), el('q', { cls: 'care-quote', text: i.fabric_says })]));
+        // a fix said once: the next issue with the same fix says so in four words
+        li.appendChild(el('p', null, [el('span', { cls: 'muted', text: 'Fix: ' }), i.fix_words === said ? 'the same update as above.' : i.fix_words]));
+        said = i.fix_words;
+        if (i.person) li.appendChild(el('p', { cls: 'muted', text: i.person }));
+        return li;
+      })));
+    }
+    if (x.after) sec.appendChild(el('p', { cls: 'muted tiny', text: x.after }));
+    return sec;
+  }
+
   function careReport(v, again) {
     var p = v.product || {};
     var card = el('article', { cls: 'care-card', 'aria-label': 'Since last time: ' + (p.name || '') }, [
@@ -989,6 +1029,7 @@
       el('p', { cls: 'app-line', text: v.say || '' })
     ]);
     (v.sections || []).forEach(function (x) { card.appendChild(careSection(x, again)); });
+    if (v.code) card.appendChild(careCode(v.code));
     if ((v.actions || []).length) {
       card.appendChild(el('p', { cls: 'app-line', text: 'What I propose, by rules' }));
       card.appendChild(el('ol', { cls: 'care-acts' }, v.actions.map(function (a) {

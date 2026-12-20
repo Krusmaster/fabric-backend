@@ -327,6 +327,22 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-badge.care-warn, .app-badge.care-none, .app-badge.care-unknown { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
 .app-badge.care-bad { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
 .care-acts { margin: 0; padding-left: 22px; display: grid; gap: 4px }
+/* LC1: the report's "Pipeline code" card and the dry run's change against Fabric now */
+.care-code {
+  display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.care-code > * { margin: 0 0 4px; min-width: 0 }
+.care-code > :last-child { margin-bottom: 0 }
+.care-code.s-bad { border-color: var(--coral) }
+.care-code.s-ok { border-color: var(--sage-d) }
+.care-issues, .care-held { margin: 0 0 4px; padding-left: 22px; display: grid; gap: 6px }
+.care-issues p { margin: 0 }
+.care-quote { font-family: var(--mono, ui-monospace, monospace); font-size: 13px }
+.app-change summary, .app-care-fix { overflow-wrap: anywhere }
+.app-change-w { margin: 4px 0 0 }
+.app-care-fix ul { margin: 0 0 4px; padding-left: 20px }
+@media print { .care-code { break-inside: auto } }
 .care-acts li { overflow-wrap: anywhere }
 /* FD1: "Use it in Foundry" after the read-back, the server's text in one card; links are 44 px targets as the items' */
 .app-fdy { display: grid; gap: 6px; min-width: 0 }

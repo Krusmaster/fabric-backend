@@ -225,8 +225,14 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         kept = flow(tokens, c)
         rv = review(c, kept, (basis or {}).get("previous"))
         from .guided_studio import on as studio_on
-        out = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
-                                        names=(basis or {}).get("names"), preview=studio_on()))
+        texts: dict = {}
+        keep = server.NOTEBOOK_TEXTS.set(texts if basis else None)    # LC1: the notebook texts the dry run builds
+        try:
+            out = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
+                                            names=(basis or {}).get("names"), preview=studio_on()))
+        finally:
+            server.NOTEBOOK_TEXTS.reset(keep)
+        changed = notebook_changes(out, basis, texts) if basis and not out.get("error") else {}
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     token = token_of(c, kept, target, update, rv, out, basis)
@@ -234,6 +240,9 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     cards = [card(x) for x in out.get("outputs") or []]
     if basis:
         care_words(cards, basis)
+        for x in cards:                                     # LC1: each notebook's change against the one in Fabric now
+            if changed.get(x.get("kind")):
+                x["change"] = changed[x["kind"]]
     confirm = {x["output"]: x["confirm_update"] for x in out.get("outputs") or [] if x.get("confirm_update")}
     st["dry"] = {"token": token, "at": time.time(), "c": c, "target": target, "update": list(update), "rv": rv,
                  "confirm": confirm, "basis": basis, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
@@ -251,6 +260,11 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         v["left_out"] = [str(x.get("what") or x.get("id")) if isinstance(x, dict) else str(x) for x in out["left_out_by_review"]][:20]
     if out.get("access"):
         v["access"] = str(out["access"]).removesuffix(" Nothing is written.")     # APPOL4 (3): the head says it
+    if basis and basis.get("code"):
+        from . import care_code
+        v["care"] = {"title": "What this update mends, by rules", "lines": [f"{i['rule']}: {i['what']}" for i in basis["code"]
+                                                                              if i.get("fix") == "update"][:6],
+                     "after": care_code.AFTER}
     waiting = [x["name"] for x in cards if x["action"] == "choose"]
     n = len(st["dry"]["items"])
     # APFIX2: where it builds is said once, on the line under this one ("Builds in: workspace › lakehouse");
@@ -260,6 +274,31 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     if waiting:
         v["say"] += f" {len(waiting)} wait{'s' if len(waiting) == 1 else ''} for your choice: update in place or a new name."
     return v
+
+
+def notebook_changes(out: dict, basis: dict, texts: dict | None = None) -> dict:
+    """LC1: for an update in place of a data product (guided_care.basis), each notebook the dry run would rewrite against
+    the notebook of that name in the build's workspace now (care_code.changes). Reads only: the workspace's item list
+    once and each notebook's definition; a notebook not read is said on its own line."""
+    from . import care_code, server
+    headers = server._headers(None)
+    ws = (out.get("build_in") or {}).get("workspace_id") or next(
+        (str(c.get("workspace")) for c in basis.get("created") or [] if c.get("type") == "Notebook" and c.get("workspace")), "")
+    listing: list = []
+    if ws:
+        try:
+            listing = [i for i in server._workspace_items(ws, headers) if i.get("type") == "Notebook"]
+        except Exception:                                   # noqa: BLE001 — then each notebook says it was not read
+            listing = None
+
+    def read_now(name: str):
+        if listing is None or not ws:
+            raise RuntimeError("the build workspace's item list could not be read")
+        hit = next((i for i in listing if str(i.get("displayName") or "").lower() == name.lower()), None)
+        if hit is None:
+            return None
+        return server._item_definition_parts(ws, "notebooks", hit["id"], headers).get("notebook-content.py") or ""
+    return care_code.changes(out.get("outputs") or [], read_now, texts)
 
 
 UNCHANGED = "Unchanged: verify_build read it back as the dry run, so Create leaves it as it is."
@@ -366,6 +405,9 @@ def confirm(tokens, sid: str, token: str, names: list[str]) -> dict:
            "todo": [x["kind"] for x in dry["items"]], "started": {}, "done": {}, "created": [], "basis": basis,
            "workspace_id": (again.get("build_in") or {}).get("workspace_id")}
     st["run"] = run
+    if basis and basis.get("code_rules"):                   # LC1: the next report reads whether a run since then held
+        from .guided_care import note_written
+        note_written(sid, basis)
     from .guided_app import log
     log("create_confirmed", items=len(run["todo"]))
     return {"run": run["id"], "items": dry["items"]}
