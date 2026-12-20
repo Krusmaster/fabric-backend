@@ -38,6 +38,11 @@ The actions (PROPOSE: the first rules that hold, at most MAX_ACTIONS), each a th
                  through _review_file), compared with what the plan recorded. Reads only.
 - refresh_model  "Refresh the model once": the Fabric workload's refresh of the semantic model this product built
                  (workload_api.run_refresh_only), one background operation.
+LC1 (care_code.py): the pipeline's code issues by rules CC1 to CC9 over what the pipeline and drift sections read (a
+column or table gone, renamed or retyped, a table or column not found, an import error, the drift step's stop, a capacity
+limit), as a "Pipeline code" card; a run that failed on the code puts update_build first, and its dry run shows each
+notebook's change against Fabric now. note_written keeps, for this session, when such an update's Create was confirmed,
+so the next report says whether a run since then held.
 A writing action (run_pipeline, refresh_model) is AP2's discipline: a preview first that writes nothing and gives a
 token (a digest of what it showed: the product, the action, the item's id and name as Fabric lists it now; kept in
 this process for this session only, used once, CARE_TTL seconds fresh); the confirm dialog names the item; the token
@@ -236,7 +241,10 @@ def basis(sid: str, pid) -> dict | None:
     return {"key": p["id"], "previous": p["review"], "created": list(p["created"]), "names": dict(p["names"]),
             # AP3b: what the report's verify found, so the dry run updates exactly those items and says the rest is unchanged
             **({"update": list(p["update"])} if p.get("update") is not None else {}),
-            "verdicts": dict(p.get("verdicts") or {})}
+            "verdicts": dict(p.get("verdicts") or {}),
+            # LC1: the code issues the report found, for the dry run's words and the record after Create
+            **({"code": [dict(i) for i in p["code"]], "code_rules": sorted({i["rule"] for i in p["code"] if i["fix"] == "update"}),
+                "care_key": _care_key(p)} if p.get("code") else {})}
 
 
 # ------------------------------------------------------------------ the four sources --------------------------------
@@ -306,9 +314,12 @@ def pipeline_section(p: dict) -> tuple[dict, dict]:
     lines.append(f"Failures: {bad} of the last {_plural(len(runs), 'run')} in Fabric's run history.")
     state = {"Completed": "ok", "Failed": "bad", "Cancelled": "bad"}.get(status, "warn")
     run_state = {"Completed": "ok", "Failed": "failed", "Cancelled": "failed", "InProgress": "running", "NotStarted": "running"}.get(status, "unknown")
+    from .care_code import failed_steps
     return (_section("pipeline", state, lines, link=link.get("run") or link["pipeline"],
                      facts={"status": status, "seconds": secs, "failures": bad, "runs": len(runs)}),
-            {**sig, "pipeline_state": run_state, "last_run": _when(last.get("startTimeUtc"))[:10] if last.get("startTimeUtc") else ""})
+            {**sig, "pipeline_state": run_state, "last_run": _when(last.get("startTimeUtc"))[:10] if last.get("startTimeUtc") else "",
+             # LC1: what the code care reads: the failed steps with Fabric's own text, and the latest run's start and end
+             "failed": failed_steps(last), "last_run_raw": {"status": status, "startTimeUtc": last.get("startTimeUtc")}})
 
 
 def health_section(p: dict) -> tuple[dict, dict]:
@@ -483,7 +494,9 @@ def drift_section(p: dict, health_sig: dict | None = None) -> tuple[dict, dict]:
                                                      "plan_now": plan_now})
     if health_sig:
         links_into_drift(sec, health_sig)
-    return sec, {"drift": changed, "drift_breaking": breaking, "links_changed": links_changed}
+    lists = ("tables_added", "tables_removed", "columns_added", "columns_removed", "types_changed")
+    return sec, {"drift": changed, "drift_breaking": breaking, "links_changed": links_changed,
+                 "changes": {k: list(ch.get(k) or []) for k in lists}}           # LC1: for the code care's rules
 
 
 def links_into_drift(sec: dict, health_sig: dict) -> None:
@@ -539,22 +552,44 @@ def can_run() -> tuple[bool, str]:
     return (False, refused["error"]) if refused else (True, "")
 
 
+CAPACITY_RUN = (" Fabric says the capacity was paused or busy, which no change to the code mends: resume the capacity or "
+                "wait for its load to fall, then run it once.")
+AFTER_UPDATE_RUN = " Run it after the update: the same code fails the same way."
+CODE_DRY = " A dry run comes first, with each notebook's change against Fabric now; nothing is written until you confirm."
+
+
 def propose(sig: dict, runnable: tuple[bool, str]) -> list[dict]:
-    """At most MAX_ACTIONS actions, by fixed rules in this order; each says which source made it."""
+    """At most MAX_ACTIONS actions, by fixed rules in this order; each says which source made it. LC1: when the latest
+    run failed on the code (care_code: a column or table it reads is gone, an import error, the drift step), the update
+    in place comes first and the run after it; on a capacity limit the run's why says that the code needs no change."""
+    from . import care_code as CC
     out: list[dict] = []
     pipe = sig.get("pipeline")
     ps = sig.get("pipeline_state")
+    code = sig.get("code") or []
+    code_first = ps == "failed" and CC.run_broke_on_code(code)
+    run_act = None
     if pipe and (ps in ("failed", "never") or sig.get("needs_run")):
         why = ("The latest run failed (from the last pipeline run)." if ps == "failed" else
                "The pipeline has never run (from the last pipeline run)." if ps == "never" else
                "verify_build found no completed run (from verify_build).")
+        if code_first:
+            why += AFTER_UPDATE_RUN
+        elif ps == "failed" and any(i.get("rule") == "CC9" for i in code):
+            why += CAPACITY_RUN
         if runnable[0]:
-            out.append({"act": "run_pipeline", "why": why, "item": pipe["name"], "writes": True})
+            run_act = {"act": "run_pipeline", "why": why, "item": pipe["name"], "writes": True}
         else:
-            out.append({"act": "run_manual", "why": why + " " + runnable[1], "item": pipe["name"], "writes": False})
-    if sig.get("drift") or sig.get("update"):
-        out.append({"act": "update_build", "why": update_why(sig) + " A dry run comes first; nothing is written until you confirm.",
-                    "writes": True, "items": update_items(sig)})
+            run_act = {"act": "run_manual", "why": why + " " + runnable[1], "item": pipe["name"], "writes": False}
+        if not code_first:
+            out.append(run_act)
+    if sig.get("drift") or sig.get("update") or sig.get("code_update"):
+        why = (code_why(code) + CODE_DRY if code_first else
+               update_why(sig) + (CODE_DRY if CC.needs_update(code) else " A dry run comes first; nothing is written until you confirm."))
+        out.append({"act": "update_build", "why": why, "writes": True, "items": update_items(sig),
+                    **({"rules": sorted({i["rule"] for i in code if i["fix"] == "update"})} if CC.needs_update(code) else {})})
+    if code_first and run_act:
+        out.append(run_act)
     if sig.get("links_failing") or sig.get("links_changed"):
         why = (f"{_plural(int(sig['links_failing']), 'key or link check')} failed (from the health check's latest run)."
                if sig.get("links_failing") else "The rules find other keys or links than the plan (from the source now).")
@@ -568,11 +603,18 @@ def propose(sig: dict, runnable: tuple[bool, str]) -> list[dict]:
 
 def update_items(sig: dict) -> list[str]:
     """The items "Update the build in place" would write: the ones verify_build found different (AP3b: the same rule
-    the dry run then follows); with drift, every item the update rebuilds."""
+    the dry run then follows); with drift, every item the update rebuilds; LC1: with a code issue, the pipeline too."""
     v = ((sig.get("verdicts") or {}).get("outputs")) or {}
     if sig.get("drift"):
         return [n for k in sig.get("rebuild") or [] for n in (v.get(k) or {}).get("items") or []] or list(sig.get("rebuild_names") or [])
-    return [n for k in sig.get("update") or [] for n in (v.get(k) or {}).get("differs") or []]
+    got = [n for k in sig.get("update") or [] for n in (v.get(k) or {}).get("differs") or []]
+    return got + [n for n in sig.get("code_update_names") or [] if n not in got]
+
+
+def code_why(code: list[dict]) -> str:
+    """LC1: why the update comes first: the code issue the latest run failed on, by its rule."""
+    first = next(i for i in code if i["fix"] == "update" and i.get("from_run"))
+    return f"The latest run failed on the pipeline's code (from the last pipeline run; rule {first['rule']}): {first['what']}"
 
 
 def update_why(sig: dict) -> str:
@@ -656,6 +698,7 @@ def report(tokens, sid: str, pid) -> dict:
     sig["rebuild_names"] = [p["names"][k] for k in rebuild if p["names"].get(k)]
     p["verdicts"] = sig.get("verdicts") or {}
     p["update"] = rebuild if sig.get("drift") else list(sig.get("update") or [])
+    code = code_care(sid, p, sig, rebuild)
     with server.workload_tokens(tokens):
         runnable = can_run() if sig.get("pipeline") else (False, "")
     actions = propose(sig, runnable)
@@ -670,8 +713,48 @@ def report(tokens, sid: str, pid) -> dict:
     bad = [s["title"] for s in sections if s["state"] == "bad"]
     say = f"{p['name']}: " + headline(sections, actions)
     log("care_report", sections=len(sections), bad=len(bad), actions=len(actions))
-    return {"product": summary_of(p), "say": say, "sections": sections, "actions": actions, "note": NOTHING_DONE,
-            "title": CHECKED_BY, "budget": CARE_SECONDS}
+    out = {"product": summary_of(p), "say": say, "sections": sections, "actions": actions, "note": NOTHING_DONE,
+           "title": CHECKED_BY, "budget": CARE_SECONDS}
+    if code:
+        out["code"] = code
+    return out
+
+
+def _care_key(p: dict) -> str:
+    c = p["c"]
+    return "\u0001".join(str(c.get(k) or "").lower() for k in ("workspace", "source", "schema"))
+
+
+def code_care(sid: str, p: dict, sig: dict, rebuild: list[str]) -> dict | None:
+    """LC1: the pipeline's code issues (care_code.diagnose over what the report read), kept on the product for the
+    update's dry run, and the "Pipeline code" card. With a code issue the update rebuilds the pipeline (or the
+    stand-alone notebooks) even when the source did not drift. Reads nothing more in Fabric."""
+    from . import care_code as CC
+    issues = CC.diagnose(sig.get("failed"), sig.get("changes"), ((p["review"].get("snapshot") or {}).get("tables")) or {})
+    sig["code"] = issues
+    p["code"] = issues
+    if CC.needs_update(issues) and not sig.get("drift"):
+        kinds = [k for k in rebuild if k == "pipeline"] or [k for k in rebuild if k in ("silver_notebook", "gold_views")]
+        sig["code_update"] = kinds
+        sig["code_update_names"] = [p["names"][k] for k in kinds if p["names"].get(k)]
+        p["update"] = [k for k in rebuild if k in set(p["update"]) | set(kinds)]
+    st = _state(sid)
+    with _LOCK:
+        record = (st.get("written") or {}).get(_care_key(p))
+    lines = CC.held(record, sig.get("last_run_raw")) if sig.get("pipeline") else []
+    return CC.block(issues, lines)
+
+
+def note_written(sid: str, basis: dict | None) -> None:
+    """LC1: Create of an update in place that mends code issues was confirmed: kept for this session, so the next report
+    says whether a run since then succeeded. Never said to have worked before that."""
+    if not basis or not basis.get("code_rules") or not basis.get("care_key"):
+        return
+    from datetime import datetime, timezone
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    st = _state(sid)
+    with _LOCK:
+        st.setdefault("written", {})[basis["care_key"]] = {"at": at, "rules": list(basis["code_rules"])}
 
 
 def headline(sections: list[dict], actions: list[dict]) -> str:
