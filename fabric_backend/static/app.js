@@ -1028,13 +1028,22 @@
       return r.json().catch(function () { return unread(r); });
     }).then(function (v) {
       if (!v) return;
-      if (reading) settle(reading, v.error ? (args.decide ? 'That did not finish.' : LINES.read) : '');
+      if (reading) settle(reading, ended(args, v));
       setBusy(false);
       show(v, args);
     }).catch(function () {
+      var v = { error: 'Krusgraph could not be reached.' };
+      // APTEST1: a call that never reached the server ends its busy line in words too (it kept its dots for good)
+      if (reading) settle(reading, ended(args, v));
       setBusy(false);
-      show({ error: 'Krusgraph could not be reached.' }, args);
+      show(v, args);
     });
+  }
+
+  // The words a Check's or a decision's busy line ends in once its error is in; on an answer the busy bubble goes (APPOL4)
+  function ended(args, v) {
+    if (!v.error) return '';
+    return args.decide ? 'That did not finish.' : 'The check did not finish.';
   }
 
   // mascots.js is deferred after this file: start once every deferred script has run, so the first bubble has its figure
