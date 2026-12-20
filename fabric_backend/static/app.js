@@ -85,17 +85,34 @@
 
   // APPOL2: a decision card answers for the plan as it was when it was drawn. Once a newer bubble follows, its buttons
   // are off (disabled, said in words) so no one decides again from a stale card; the newest Decide has live ones.
+  // APPOL4: an earlier card is also one row: what it asked about and what was answered on it (in the colours of the
+  // person's own bubble; the green "Decided by you" badge is the newest Decide's alone); the row opens to the card.
   function retireDecisions() {
     log.querySelectorAll('.app-dec:not(.superseded)').forEach(function (sec) {
       sec.classList.add('superseded');
       sec.querySelectorAll('.app-dec-opts button').forEach(function (b) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
       var note = el('p', { cls: 'muted tiny app-dec-old', text: 'An earlier card: decide in the newest one below.' });
       var opts = sec.querySelector('.app-dec-opts');
-      sec.insertBefore(note, opts);
-      if (opts) opts.setAttribute('aria-describedby', note.id = 'app-dec-old-' + (++retired));
+      opts.parentNode.insertBefore(note, opts);
+      opts.setAttribute('aria-describedby', note.id = 'app-dec-old-' + (++retired));
+      var fold = sec.querySelector('.app-dec-fold');
+      var answer = sec.getAttribute('data-answer');         // what the person answered on this very card, if anything
+      if (!fold) { foldCard(sec, sec.getAttribute('data-what') || '', answer || 'Earlier card', answer ? 'said' : ''); return; }
+      fold.open = false;
+      if (answer) { var b = fold.querySelector('summary .app-badge'); b.textContent = answer; b.className = 'app-badge said'; }
     });
   }
   var retired = 0;
+
+  // APPOL4: a card that is answered, or that a newer one replaced, is one row (what it is about, then the answer as a
+  // badge) that opens to the whole card: the question, the rule, the counts and the options. A card that still waits
+  // for the person is drawn in full. So Decide stays short after two or three decisions.
+  function foldCard(sec, what, word, cls) {
+    var sum = el('summary', null, [el('span', { cls: 'app-dec-what', text: what }), ' ', badge(word, cls)]);
+    var fold = el('details', { cls: 'app-dec-fold' }, [sum].concat(Array.prototype.slice.call(sec.children)));
+    sec.classList.add('folded');
+    sec.appendChild(fold);
+  }
 
   // APPOL2: a busy line ("Preparing the dry run of each item…") ends in words once the answer is in, not as a
   // sentence without an end. APPOL4: when the answer came, the busy bubble goes (no words): the answer's own bubble
@@ -424,11 +441,10 @@
   function badge(text, cls) { return el('span', { cls: 'app-badge' + (cls ? ' ' + cls : ''), text: text }); }
 
   function decisionCard(d) {
-    var sec = el('section', { cls: 'app-dec' + (d.decided ? ' decided' : ''), 'aria-label': d.question });
+    var sec = el('section', { cls: 'app-dec' + (d.decided ? ' decided' : ''), 'aria-label': d.question, 'data-what': d.what || d.item || '' });
     sec.appendChild(el('p', { cls: 'app-dec-q', text: d.question }));
     if (d.rule) sec.appendChild(el('p', { cls: 'muted tiny', text: 'Proposed by the rule ' + d.rule + (d.rule_words ? ': ' + d.rule_words : '') + '.' }));
     if (d.evidence && d.evidence.length) sec.appendChild(el('ul', null, d.evidence.map(function (x) { return el('li', { text: x }); })));
-    if (d.decided) sec.appendChild(badge(d.decided, 'mine'));
     var opts = el('div', { cls: 'app-dec-opts', role: 'group', 'aria-label': 'Your answer' });
     (d.options || []).forEach(function (o) {
       var btn = el('button', { type: 'button', cls: 'app-chip' + (o.selected ? ' suggested' : '') }, [el('span', { text: o.label }), el('small', { text: o.words })]);
@@ -436,12 +452,14 @@
       btn.addEventListener('click', function () {
         if (busy) return;
         input.dataset.focus = '1';
+        sec.setAttribute('data-answer', o.label);
         you(o.label + ': ' + (d.what || d.item) + '.');
         run({ workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide', decide: { item: d.item, review: o.review } });
       });
       opts.appendChild(btn);
     });
     sec.appendChild(opts);
+    if (d.decided) foldCard(sec, d.what || d.item || '', d.decided, 'mine');
     return sec;
   }
 
@@ -463,7 +481,7 @@
     buttons.push({ label: 'Back to the check', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'check' } });
     offer('What now?', buttons);
     if (!(v.decisions || []).length || !v.open) return;
-    var first = log.querySelector('li:last-child .app-dec-opts button:not([disabled])');
+    var first = log.querySelector('li:last-child .app-dec:not(.folded) .app-dec-opts button:not([disabled])');   // APPOL4: a card that still waits
     if (first && input.dataset.focus === '1') first.focus({ preventScroll: true });
   }
 
