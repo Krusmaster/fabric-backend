@@ -35,7 +35,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const box = (s) => { const e = document.querySelector(s); return e && e.checkVisibility() ? e.getBoundingClientRect() : null; };
     const h = (s) => { const r = box(s); return r ? Math.round(r.height) : null; };
     const label = box('#app-say label'), field = box('#app-say input');
-    return { split: !!document.querySelector('.app-wrap.kg-split'), chat: h('.app-chat'), head: h('.app-head'), tabs: h('.agent-tabs'), log: h('#app-log'),
+    return { split: !!document.querySelector('.app-wrap.kg-split'), chat: h('.app-chat'), head: h('.app-head'), tabs: h('.agent-tabs'), log: h('#app-log'), sofar: h('.app-sofar') || 0,
       input: h('#app-input'), say: h('#app-say'), out: h('.app-out button'), title: h('.app-head h1'), fig: h('.app-head .app-fig'),
       headLine: (document.querySelector('.app-head .app-title > p') || {}).innerText || '',
       sayBeside: label && field ? label.right <= field.left && label.top < field.bottom && label.bottom > field.top : null,
@@ -91,8 +91,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
         const set = document.querySelector('#app-input .app-chips'), first = set.querySelector('.app-chip');
         const added = [];
         for (let i = 0; i < 40; i++) { const c = first.cloneNode(true); c.querySelector('span').textContent = 'alpha_workspace_' + i; set.appendChild(c); added.push(c); }
-        const input = document.getElementById('app-input'), chat = document.querySelector('.app-chat'), log = document.getElementById('app-log');
-        const got = { input: Math.round(input.getBoundingClientRect().height), chat: Math.round(chat.getBoundingClientRect().height), log: Math.round(log.getBoundingClientRect().height),
+        const input = document.getElementById('app-input'), chat = document.querySelector('.app-chat'), log = document.getElementById('app-log'), sofar = document.querySelector('.app-sofar');
+        const got = { input: Math.round(input.getBoundingClientRect().height), chat: Math.round(chat.getBoundingClientRect().height), log: Math.round(log.getBoundingClientRect().height), sofar: sofar && sofar.checkVisibility() ? Math.round(sofar.getBoundingClientRect().height) : 0,
           scrolls: input.scrollHeight > input.clientHeight + 1, overflowY: getComputedStyle(input).overflowY };
         added.forEach((c) => c.remove());
         return got;

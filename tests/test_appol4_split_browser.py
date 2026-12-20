@@ -73,8 +73,10 @@ def test_browser_the_conversation_has_its_column(run):
         assert s["headLine"] == f"Signed in as Alex Example. {guided_app.HEADER}"     # the head says what it said
     s = run["sizes"]["check"]
     assert s["say"] <= 60 and s["sayBeside"] is True, s                                # the typed choice: its label beside the box (it was 86 px)
-    assert s["log"] >= (430 if run["tall"] else 250), s                                # it was 343 px at 900 and 163 px at 720
-    assert s["log"] / s["chat"] >= (0.55 if run["tall"] else 0.42), s
+    # the conversation is the log and, since APFEAT2 (2), the "Your choices so far" line just under it (48 px)
+    talk = s["log"] + s["sofar"]
+    assert talk >= (430 if run["tall"] else 250), s                                     # it was 343 px at 900 and 163 px at 720
+    assert talk / s["chat"] >= (0.55 if run["tall"] else 0.42), s
     long = run["longStatus"]
     assert long["head"] <= 80 and long["clear"] and long["inside"], long              # the longest status does not push the head taller
 
@@ -82,7 +84,7 @@ def test_browser_the_conversation_has_its_column(run):
 def test_browser_a_long_list_of_names_scrolls_in_its_own_row(run):
     many = run["many"]
     assert many["scrolls"] and many["overflowY"] == "auto", many
-    assert many["input"] <= many["chat"] * 0.40 + 1 and many["log"] >= 150, many
+    assert many["input"] <= many["chat"] * 0.40 + 1 and many["log"] + many["sofar"] >= 150, many
 
 
 def test_browser_the_map_says_its_time_in_words(run):
