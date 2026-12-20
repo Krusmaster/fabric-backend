@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settle } = require('./app_settle');
 const [origin, width, height, scheme, axePath, shots] = process.argv.slice(2);
 const AXE = fs.readFileSync(axePath, 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -61,7 +62,7 @@ const W = Number(width);
       out.downloads.push({ name: dl.suggestedFilename(), text: fs.readFileSync(file, 'utf8') });
     }
     out.saveMin = await links.evaluateAll((ns) => Math.min(...ns.map((n) => n.getBoundingClientRect().height)));
-    await page.evaluate(AXE);
+    await settle(page); await page.evaluate(AXE);
     out.violations = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
       return x.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, impact: v.impact, target: n.target.join(' ') })));
