@@ -105,7 +105,9 @@ NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the chec
 BUILD_LINE = "Bronze to silver to gold: a dry run first."
 DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
-BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file")
+BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
+                 "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
+SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress")
 
 
@@ -422,6 +424,12 @@ def view(out: dict) -> dict:
         v["stopped"] = str(out["stopped"])
     elif stage == "schema" and v.get("choices"):
         _schema_choices(v)
+        from .guided_lakehouses import plan_words, schema_offer
+        plan_words(v)                                 # MLAPP1: "one plan over N schemas", and the tick boxes
+        schema_offer(v)
+    elif stage == "source" and v.get("choices"):
+        from .guided_lakehouses import source_offer
+        source_offer(v)                               # MLAPP1: two or more lakehouses, through schema shortcuts
     if stage == "check":
         v["lines"] = [str(x) for x in out.get("lines") or []][:6]
         if isinstance(out.get("counts"), dict):
@@ -902,6 +910,9 @@ class App:
                            "kind": "wrong_step"}, 400)
         args = {k: str(data[k]).strip()[:NAME_MAX] for k in ("workspace", "source", "schema")
                 if isinstance(data.get(k), str) and data[k].strip()}
+        from .guided_lakehouses import schema_count_error
+        if (too := schema_count_error(args.get("schema"))) is not None:      # MLAPP1: SM5's two to four, one plan
+            return answer({"error": too, "kind": "bad_request"}, 400)
         if step:
             args["step"] = step
         text = str(data.get("text") or "").strip()[:NAME_MAX]
@@ -948,6 +959,8 @@ class App:
         start tool's own on the shop (its confirm=true answer: three items, one line each); Create is not a sample step."""
         if data.get("sample") is not True:
             return {"error": "sample takes true, nothing else.", "kind": "bad_request"}, 400
+        if step == SAMPLE_SEVERAL:                            # MLAPP1: invented lakehouses; no Fabric, no start call
+            return self._sample_several(data)
         if any(data.get(k) for k in ("workspace", "source", "schema", "text", "target", "product", "update")):
             return {"error": "The sample shop takes no workspace, source, schema or name: it is not your Fabric.",
                     "kind": "bad_request"}, 400
@@ -984,6 +997,21 @@ class App:
             v["closing"] = SAMPLE_LINE
         return v, 200
 
+    @staticmethod
+    def _sample_several(data: dict) -> tuple[dict, int]:
+        """MLAPP1: the sample's several lakehouses: {sample, step: several} offers the invented lakehouses; with
+        {lakehouses, schemas?} it answers shortcut_plan's dry run on them. Nothing else is taken, nothing is read."""
+        from . import guided_lakehouses as L
+        if any(data.get(k) for k in ("workspace", "source", "schema", "text", "target", "product", "update", "decide", "confirm")):
+            return {"error": "The sample shop takes no workspace, source, schema or name: it is not your Fabric.",
+                    "kind": "bad_request"}, 400
+        if data.get("lakehouses") is None:
+            return L.sample_offer(), 200
+        try:
+            return L.sample_dry_run(data), 200
+        except ValueError as e:
+            return {"error": str(e), "kind": "bad_request"}, 400
+
     def build(self, request, body: bytes):
         """POST /app/api/build {action, ...} (AP2, guided_build.py), with the step endpoint's locks: this site's Origin,
         JSON, a session of an allowed tenant, a rate limit per session. Actions:
@@ -994,7 +1022,9 @@ class App:
           create {run, kind}                       one confirmed item, as a background operation
           state {operation_id}                     how that item is going; its card once done
           verify                                   verify_build's rules on what this session created
-          review_file {workspace, source, schema}  APFEAT2: review_plan's file with this path's decisions, to save"""
+          review_file {workspace, source, schema}  APFEAT2: review_plan's file with this path's decisions, to save
+          shortcuts {workspace, lakehouses, schemas?}            MLAPP1: the schema shortcuts' dry run (reads only)
+          shortcuts_create {workspace, lakehouses, schemas?, confirm}  MLAPP1: those shortcuts, after the confirm dialog"""
         from starlette.responses import JSONResponse
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 
@@ -1055,6 +1085,18 @@ class App:
                                         names if isinstance(names, list) and len(names) <= 20 else []))
             if act == "create":
                 return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner))
+            if act in ("shortcuts", "shortcuts_create"):     # MLAPP1: several lakehouses (guided_lakehouses.py)
+                from . import guided_lakehouses as L
+                ws = str(data.get("workspace") or "").strip()[:NAME_MAX]
+                if not ws:
+                    return answer({"error": "Choose the workspace first.", "kind": "bad_request"}, 400)
+                try:
+                    got = (L.dry_run if act == "shortcuts" else L.create)(tokens, ws, data)
+                except ValueError as e:
+                    return answer({"error": str(e), "kind": "bad_request"}, 400)
+                log("shortcuts", action=act, lakehouses=len(data.get("lakehouses") or []),
+                    outcome=got.get("kind") or ("made" if got.get("created") else "dry_run"))
+                return answer(got)
             if act == "review_file":                         # APFEAT2: reads only, writes and keeps nothing
                 c = B.chosen(data)
                 if c is None:

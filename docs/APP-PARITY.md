@@ -41,7 +41,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 
 | Reference app | /app | Plan |
 | --- | --- | --- |
-| Pick a workspace, then a schema; a workspace without a lakehouse, or an empty schema, said in words | has: workspace, source, schema, from the start tool | — |
+| Pick a workspace, then a schema; a workspace without a lakehouse, or an empty schema, said in words | has (MLAPP1; before: has, with one schema or a combined chip): workspace, source, schema, from the start tool. The schema step ticks two to four schemas for one plan; the source step ticks two or more lakehouses, which become schema shortcuts in one lakehouse with schemas after a dry run (the shortcuts and their names, what is refused and why, the permission) and a confirm, then the schema step goes on over that lakehouse. The sample shop shows the same choice on invented names | done |
 | A paused capacity stops the path, with Check again and Start over | has (CAP2) | — |
 | The map drawn: keys and links by fixed rules, each with its rule, not counted yet | has: the Check's map and the rules behind the links | — |
 | Check the keys: keys and links counted against the rows, one open item | has: the Check's counts and "What was counted" | — |
@@ -84,10 +84,12 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | After APPAR2 PR 2 (the explanation chips) | 30 | 3 | 0 | 3 |
 | After APPAR2 PR 3 (the data agent's tables) | 31 | 2 | 0 | 3 |
 | After APSAMPLE1 (the sample) | 33 | 1 | 0 | 2 |
+| After MLAPP1 (several schemas and lakehouses) | 33 | 1 | 0 | 2 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
 head on a phone is part of the phone row, which already had the three controls. APPAR2 PR 2: the explanation chips (partly to has); PR 3: the data agent's chat (partly to has: its tables). APPOL1 (continue after a reload, the
 accessibility audit) and APPOL2 (wording, the map's counts, rough spots in the chat) change no row. The rows changed by
 APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out of scope to has). The live view's tabs
-stay partly until a person asks for a Dry run tab.
+stay partly until a person asks for a Dry run tab. MLAPP1 adds several schemas and several lakehouses to the path's first
+row, which was already has, so no count changes.
