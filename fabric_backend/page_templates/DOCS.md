@@ -3842,6 +3842,15 @@ your own Fabric workspace.
 {{CONCEPT_ARCHITECTURE}}
 <!-- /figure -->
 
+#### What the app reads and builds
+
+The same flow for the {{PRODUCT}} app, item by item: the sources it reads in your Fabric workspace, what it does in
+between, and the Fabric items it creates after your yes. Each Fabric item is shown with its own icon and name.
+
+<!-- figure:fabric-diagram -->
+{{CONCEPT_FABRIC_DIAGRAM}}
+<!-- /figure -->
+
 **Go deeper.**
 
 - [What it accesses](/docs/hosting-and-permissions/what-it-accesses): each delegated permission, and the data path of a request.

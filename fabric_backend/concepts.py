@@ -261,6 +261,7 @@ def fill(md: str) -> str:
         "CONCEPT_DOMAIN_NAMES": domain_names_md, "CONCEPT_TRACE": trace_md, "CONCEPT_PLAN_COUNTS": plan_counts_md,
         "CONCEPT_ODCS": odcs_excerpt, "CONCEPT_FLOW": connect_flow_md, "CONCEPT_HOSTING": hosting_md,
         "CONCEPT_ARCHITECTURE": architecture_md,
+        "CONCEPT_FABRIC_DIAGRAM": _fabric_diagram_md,                      # ARCH1 (2): fabric_diagram.py
         "CONCEPT_WHERE": where_md, "CONCEPT_WHERE_NOTES": where_notes_md,
         "CONCEPT_INTERFACE": lambda: f"`{i['source']}.{_cols(i['source_cols'])}` → `{i['target']}.{_cols(i['target_cols'])}`",
         "CONCEPT_UNASSIGNED": lambda: _listed(f"`{u['table']}`" for u in shop()["domains"]["unassigned"]),
@@ -443,7 +444,18 @@ def _vision(inner: str) -> str:
 
 def figures() -> dict:
     return {"how-it-works": _how_svg, "ontology": _ontology, "domains": _domains, "connect": _connect_svg, "vision": _vision,
-            "hosting": _hosting, "where": _where, "architecture": _architecture}
+            "hosting": _hosting, "where": _where, "architecture": _architecture,
+            "fabric-diagram": _fabric_diagram}                              # ARCH1 (2): fabric_diagram.py
+
+
+def _fabric_diagram(inner: str) -> str:
+    from . import fabric_diagram
+    return fabric_diagram.figure(inner)
+
+
+def _fabric_diagram_md() -> str:
+    from . import fabric_diagram
+    return fabric_diagram.words_md()
 
 
 # ------------------------------------------------------------------ n86b (Gustav's addition): architecture diagrams ----
