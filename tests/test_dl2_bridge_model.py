@@ -81,13 +81,15 @@ def test_each_bridge_relationship_is_many_to_one_and_filters_one_way_from_the_do
     _, m = both
     rels = _rels(m["parts"]["definition/relationships.tmdl"])
     mine = [r for r in rels if BRIDGE in (r["from"], r["to"])]
-    assert mine == [{"from": BRIDGE, "from_col": "from_Id", "to": "sfdc_Order", "active": True, "one_way": True, "both": False}]
+    # CK1: the rows give OOHEAD its key (K6, CONO + ORNO) and R6 links OOLINE to it, so OOHEAD is a gold view of the
+    # model and the M3 side relates on to_key, the composite key in combined_keys' form, onto OOHEAD's combined column
+    assert mine == [{"from": BRIDGE, "from_col": "from_Id", "to": "sfdc_Order", "active": True, "one_way": True, "both": False},
+                    {"from": BRIDGE, "from_col": "to_key", "to": "m3_OOHEAD", "active": True, "one_way": True, "both": False}]
     assert not [r for r in rels if r["both"]]                                  # nothing in the model filters both ways
-    assert m["summary"]["bridges"]["relationships"][0]["cross_filter"] == "oneDirection"
-    # M3's order head is in no data product of the demo, so the other side is said, not related
-    assert m["summary"]["bridges"]["not_related"] == [
-        {"bridge": BRIDGE, "side": "to", "table": "m3_OOHEAD",
-         "why": "m3_OOHEAD is not a view of this model (it is in no data product, or has no gold view)"}]
+    assert {r["cross_filter"] for r in m["summary"]["bridges"]["relationships"]} == {"oneDirection"}
+    m3 = next(r for r in m["summary"]["bridges"]["relationships"] if r["target"] == "m3_OOHEAD")
+    assert (m3["column"], m3["target_column"]) == ("to_key", CK.column_name(["CONO", "ORNO"]))
+    assert m["summary"]["bridges"]["not_related"] == []
     assert "## Document links (DL2)" in m["parts"]["README.generated.md"]
 
 
