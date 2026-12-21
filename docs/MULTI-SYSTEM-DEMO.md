@@ -248,6 +248,11 @@ Accepted, the bridge holds 15 rows, one per linked Salesforce order, and the Sal
 it equals their own total. The ambiguous case (one number in two M3 companies) and the edges of the bar are planted in
 the test's own small fixtures, not in the demo.
 
+Round XL2 counts the two candidates into `m3.OOHEAD` per company (`CONO`) as well, in one more statement each: the demo's
+M3 orders are all in one company, so the D1 candidate has one company line (15 of 15 values found there find exactly
+one document; holds) and Accept stays offered; the D0 candidate's 4 values are listed as too few to judge alone. A
+company below the bar while the total holds, and SAP's client, are planted in `tests/test_xl2_company_counts.py`.
+
 Round DL2: the semantic model's dry run on the gold views has the bridge as a table with no measure, related
 `link_sfdc_order_m3_order.from_Id` -> `sfdc_Order.Id` (many to one, filter one way, from the order into the bridge).
 The M3 side is listed as not related: `OOHEAD` is in no data product of the demo and has no plan key. Every other
