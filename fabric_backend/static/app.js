@@ -34,7 +34,12 @@
    the instruction text and the names and ids to copy, the steps in Foundry, the prerequisites and the Learn pages.
    Nothing is sent to Foundry; the page asks the server nothing more for it.
    LC1 (care_code.py): the report's "Pipeline code" card (each issue by its rule, Fabric's text quoted, the fix) and,
-   in the caretaker's update dry run, "What this update mends" and "Show the change against Fabric now" per notebook. */
+   in the caretaker's update dry run, "What this update mends" and "Show the change against Fabric now" per notebook.
+   LC2 (lifecycle.py, guided_care.lifecycle_view): "Open the Lifecycle view" on each report: the proposals over time
+   (open, approved, rejected, undone) with their rule, class, evidence and Fabric's text; Approve (the update's dry run,
+   then the Create dialog, which asks for a reason), Reject (a dialog with the reason) and Undo (its own dry run, then a
+   dialog naming the notebooks); the versions with a diff between any two; and the audit log with whether each fix held.
+   Every write waits for one of those dialogs. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -59,6 +64,7 @@
   var target = null;          // AP2: where to build ({workspace, lakehouse}); null: the source's workspace
   var update = [];            // AP2: items the person chose to update in place (a dry run first)
   var careProduct = null;     // AP3: the data product an update in place is for (its id, as the server gave it)
+  var lifeApprove = false;    // LC2: the dry run was opened by the Lifecycle view's Approve: Create asks for a reason
   var onSample = false;       // APSAMPLE1: the chat is on the synthetic shop (the last answer's mode)
 
   function el(tag, attrs, kids) {
@@ -1013,27 +1019,36 @@
     var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: 'Create ' + (items.length === 1 ? 'this item' : 'these ' + items.length + ' items') + ' in Fabric?' });
     var cancel = el('button', { type: 'button', cls: 'app-chip', text: 'Cancel' });
     var go = el('button', { type: 'button', cls: 'app-chip primary', text: 'Yes, create them' });
+    // LC2: an update for the caretaker's proposals is their approval; the reason goes to the Lifecycle record
+    var why = v.care && (v.care.lines || []).length ? reasonField('app-confirm-r', lifeApprove ? 'Why you approve it (kept in the Lifecycle record)' : 'Why you approve it (optional, kept in the Lifecycle record)', lifeApprove) : null;
     dialog = el('dialog', { cls: 'app-dialog', 'aria-labelledby': 'app-confirm-h', 'aria-describedby': 'app-confirm-d' }, [
       h,
-      el('p', { id: 'app-confirm-d', text: 'In ' + ((v.target || {}).line || '') + ', as you, with your own Microsoft sign-in. Krusgraph writes only these, in this order, and deletes nothing.' }),
+      el('p', { id: 'app-confirm-d', text: 'In ' + ((v.target || {}).line || '') + ', as you, with your own Microsoft sign-in. Krusgraph writes only these, in this order, and deletes nothing.' + (why && v.care.record ? ' ' + v.care.record : '') }),
       el('ol', { cls: 'app-confirm-list' }, items.map(function (x) {
         return el('li', null, [el('strong', { text: x.name }), ' ', el('span', { cls: 'muted', text: x.label }), ' ', badge(badges[x.name] || '', kinds[x.name] || '')]);
       })),
+      why ? why.box : null,
       el('div', { cls: 'app-dialog-b' }, [cancel, go])
     ]);
     document.body.appendChild(dialog);
     function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
     cancel.addEventListener('click', function () { close(); input.dataset.focus = '1'; offer('What now?', dryButtons(v)); });
     dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
-    go.addEventListener('click', function () { dialog.close(); input.dataset.focus = '1'; you('Yes, create ' + items.map(function (x) { return x.name; }).join(', ')); create(v, items); });
+    go.addEventListener('click', function () {
+      if (why && !why.ok()) return;
+      dialog.close(); input.dataset.focus = '1'; you('Yes, create ' + items.map(function (x) { return x.name; }).join(', ')); create(v, items, why ? why.value() : '');
+    });
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
     h.focus();
   }
 
-  function create(v, items) {
+  function create(v, items, reason) {
     setBusy(true);
-    api({ action: 'confirm', token: v.token, names: items.map(function (x) { return x.name; }) }).then(function (got) {
+    lifeApprove = false;
+    api({ action: 'confirm', token: v.token, names: items.map(function (x) { return x.name; }), reason: reason || '' }).then(function (got) {
       if (got.error) { setBusy(false); failed(got, dryRun); return; }
+      if (got.lifecycle) say('thinker', [el('p', { cls: 'life-recorded', text: 'Your approval is in the Lifecycle record: ' + (got.lifecycle.line || '') + '.' })].concat(
+        (got.lifecycle.words || []).map(function (t) { return el('p', { cls: 'muted tiny', text: t }); })));
       var rows = {};
       var status = el('p', { cls: 'app-status', role: 'status', text: 'Starting.' });
       var list = el('ol', { cls: 'app-items' }, got.items.map(function (x) {
@@ -1204,6 +1219,7 @@
         return li;
       })));
     }
+    if ((x.rejected || []).length) sec.appendChild(el('ul', { cls: 'care-rejected', 'aria-label': 'Rejected by you' }, x.rejected.map(function (t) { return el('li', { text: t }); })));
     if (x.after) sec.appendChild(el('p', { cls: 'muted tiny', text: x.after }));
     return sec;
   }
@@ -1224,6 +1240,11 @@
       })));
     }
     card.appendChild(el('p', { cls: 'muted tiny', text: v.note || '' }));
+    if (p.id) {                                          // LC2: the proposals over time, versions and the audit log
+      var lb = el('button', { type: 'button', cls: 'app-chip life-open', text: 'Open the Lifecycle view' });
+      lb.addEventListener('click', function () { if (!busy) lifeOpen(p); });
+      card.appendChild(lb);
+    }
     return card;
   }
 
@@ -1333,6 +1354,7 @@
   function careDo(v, a) {
     var pid = v.product.id;
     if (a.act === 'update_build') {
+      lifeApprove = false;                               // LC2: the report's own update; its reason is optional
       var b = a.build || {};
       state = { workspace: b.workspace, source: b.source, schema: b.schema };
       target = b.target || null;
@@ -1417,11 +1439,241 @@
     }, 1500);
   }
 
+  // ---------------------------------------------------------------- LC2: the Lifecycle view ------------------------
+  // A reason field for a dialog: a label and a one-line text box; required ones say so when left empty.
+  function reasonField(id, label, required) {
+    var box = el('input', { id: id, type: 'text', maxlength: '300', autocomplete: 'off', cls: 'life-reason' });
+    if (required) box.setAttribute('aria-required', 'true');
+    var said = el('p', { cls: 'life-reason-s warn tiny', id: id + '-s', role: 'status' });
+    box.setAttribute('aria-describedby', id + '-s');
+    var wrap = el('div', { cls: 'life-reason-w' }, [el('label', { for: id, text: label }), box, said]);
+    return {
+      box: wrap,
+      value: function () { return box.value.trim(); },
+      ok: function () {
+        if (!required || box.value.trim()) return true;
+        said.textContent = 'Write a reason first: it is kept with your decision.';
+        box.focus();
+        return false;
+      }
+    };
+  }
+
+  function lifeDialog(title, desc, names, reason, yes, onYes) {
+    var opener = document.activeElement;
+    if (dialog) dialog.remove();
+    var h = el('h2', { id: 'app-confirm-h', tabindex: '-1', text: title });
+    var cancel = el('button', { type: 'button', cls: 'app-chip', text: 'Cancel' });
+    var go = el('button', { type: 'button', cls: 'app-chip primary', text: yes });
+    dialog = el('dialog', { cls: 'app-dialog life-dialog', 'aria-labelledby': 'app-confirm-h', 'aria-describedby': 'app-confirm-d' }, [
+      h, el('p', { id: 'app-confirm-d', text: desc }),
+      names && names.length ? el('ol', { cls: 'app-confirm-list' }, names.map(function (n) { return el('li', null, [el('strong', { text: n })]); })) : null,
+      reason ? reason.box : null,
+      el('div', { cls: 'app-dialog-b' }, [cancel, go])
+    ]);
+    document.body.appendChild(dialog);
+    function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
+    cancel.addEventListener('click', function () { close(); careOffer(); });
+    dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
+    go.addEventListener('click', function () {
+      if (reason && !reason.ok()) return;
+      dialog.close(); input.dataset.focus = '1';
+      onYes(reason ? reason.value() : '');
+    });
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+    h.focus();
+  }
+
+  function lifeOpen(p) {
+    var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Reading the Lifecycle record of ' + (p.name || '') })]);
+    setBusy(true);
+    careApi({ action: 'lifecycle', product: p.id }).then(function (v) {
+      settle(reading, v.error ? 'The Lifecycle record was not read.' : '');
+      setBusy(false);
+      if (v.error) { say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error'); careOffer(); return; }
+      lifeView(v);
+      careOffer();
+    });
+  }
+
+  var LIFE_KIND = { approve: 'Approved', reject: 'Rejected', undo: 'Undone' };
+  function lifeWhen(t) { t = String(t || ''); return t.length >= 16 ? t.slice(0, 16).replace('T', ' ') + ' UTC' : t; }
+
+  function lifeRow(v, r) {
+    var li = el('li', { cls: 'life-prop s-' + r.state, 'data-state': r.state, 'data-rule': r.rule || '' });
+    li.appendChild(el('div', { cls: 'life-prop-h' }, [el('strong', { text: (r.rule || '') + ' · ' + (r.severity_words || '') }),
+      badge(r.state_words, 'life-' + r.state)]));
+    li.appendChild(el('p', { text: r.what || '' }));
+    li.appendChild(el('p', { cls: 'muted tiny', text: 'Issue class ' + (r.class || '') + (r.policy ? ' (' + r.policy + ')' : '') + '. Evidence ' + (r.evidence || '') + (r.current ? ', found by the report just read.' : ', from the record.') }));
+    if (r.fabric_says) li.appendChild(el('p', null, [el('span', { cls: 'muted', text: 'Fabric says: ' }), el('q', { cls: 'care-quote', text: r.fabric_says })]));
+    if (r.fix_words && r.state === 'open') li.appendChild(el('p', null, [el('span', { cls: 'muted', text: 'Fix: ' }), r.fix_words]));
+    if (r.note) li.appendChild(el('p', { cls: 'muted', text: r.note }));
+    if (r.decided) {
+      li.appendChild(el('p', { cls: 'life-decided', text: (LIFE_KIND[r.decided.kind] || '') + ' by ' + (r.decided.who || 'someone') + ', ' + lifeWhen(r.decided.at) + (r.decided.reason ? ': ' + r.decided.reason.replace(/[.!?]$/, '') : ', no reason given') + '.' }));
+    }
+    if ((r.held || []).length) li.appendChild(el('ul', { cls: 'care-held', 'aria-label': 'Did the fix hold' }, r.held.map(function (t) { return el('li', { text: t }); })));
+    var acts = [];
+    if (r.can.indexOf('approve') >= 0 && v.approve) acts.push(['Approve…', function () { lifeApproveNow(v); }]);
+    if (r.can.indexOf('reject') >= 0) acts.push(['Reject…', function () { lifeReject(v, r); }]);
+    if (r.can.indexOf('undo') >= 0) acts.push(['Undo…', function () { lifeUndo(v, r); }]);
+    if (acts.length) {
+      li.appendChild(el('div', { cls: 'life-acts', role: 'group', 'aria-label': 'Decide on ' + (r.rule || '') + ' ' + (r.object || '') }, acts.map(function (a) {
+        var b = el('button', { type: 'button', cls: 'app-chip' }, [el('span', { text: a[0] }), el('span', { cls: 'visually-hidden', text: ' ' + (r.rule || '') + ' on ' + (r.object || '') })]);
+        b.addEventListener('click', function () { if (!busy) a[1](); });
+        return b;
+      })));
+    }
+    return li;
+  }
+
+  function lifeView(v) {
+    var p = v.product || {};
+    var w = v.where || {};
+    var c = v.counts || {};
+    var card = el('article', { cls: 'life-card', 'aria-label': 'Lifecycle: ' + (p.name || '') }, [
+      el('h3', { cls: 'care-name', text: 'Lifecycle: ' + (p.name || '') }),
+      el('p', { cls: 'muted tiny', text: v.title + '. ' + (c.open || 0) + ' open, ' + (c.approved || 0) + ' approved, ' + (c.rejected || 0) + ' rejected, ' + (c.undone || 0) + ' undone.' })
+    ]);
+    if (v.done) card.appendChild(el('p', { cls: 'app-line life-done', role: 'status', text: v.done }));
+    var where = el('section', { cls: 'life-where s-' + (w.stored || ''), 'aria-label': 'Where the record is kept' }, [el('h4', { text: 'Where this record is kept' })]
+      .concat((w.words || []).map(function (t) { return el('p', { text: t }); })));
+    if (w.consent) {
+      where.appendChild(el('p', { cls: 'warn', text: [w.consent.error, w.consent.hint].filter(Boolean).join(' ') }));
+      if (w.consent.scope) where.appendChild(el('p', { cls: 'muted tiny', text: 'Permission: ' + w.consent.scope }));
+    }
+    card.appendChild(where);
+    var props = v.proposals || [];
+    var sec = el('section', { cls: 'life-props-s', 'aria-label': 'Proposals over time' }, [el('h4', { text: 'Proposals over time' })]);
+    if (props.length) sec.appendChild(el('ol', { cls: 'life-props' }, props.map(function (r) { return lifeRow(v, r); })));
+    else sec.appendChild(el('p', { text: 'No proposal yet: the report just read found nothing for the code care\'s rules, and the record names none.' }));
+    if (v.approve_words) sec.appendChild(el('p', { cls: 'muted tiny', text: v.approve_words }));
+    card.appendChild(sec);
+    card.appendChild(lifeVersions(v));
+    var logs = v.log || [];
+    var ls = el('section', { cls: 'life-log-s', 'aria-label': 'Audit log' }, [el('h4', { text: 'Audit log' })]);
+    if (logs.length) {
+      ls.appendChild(el('ol', { cls: 'life-log' }, logs.map(function (e) {
+        var li = el('li', null, [el('p', null, [el('strong', { text: e.when + ' · ' + (e.who || e.oid || 'someone') }), ' ', el('span', { text: e.what + (e.rules.length ? ' (' + e.rules.join(', ') + ')' : '') + '.' })])]);
+        if (e.objects.length) li.appendChild(el('p', { cls: 'muted tiny', text: e.objects.join('; ') }));
+        li.appendChild(el('p', { cls: 'tiny', text: 'Reason: ' + (e.reason || 'none given').replace(/[.!?]$/, '') + (e.notebooks.length ? '. Notebooks: ' + e.notebooks.join(', ') : '') + '.' }));
+        if (e.held_word) li.appendChild(el('p', { cls: 'tiny life-held', text: 'Did the fix hold: ' + e.held_word + '. ' + (e.held[1] || '') }));
+        if (e.failed) li.appendChild(el('p', { cls: 'warn tiny', text: 'Not written: ' + e.failed.join(', ') + '.' }));
+        if (e.kept) li.appendChild(el('p', { cls: 'muted tiny', text: 'Kept for ' + e.kept + '.' }));
+        return li;
+      })));
+    } else ls.appendChild(el('p', { text: 'No entry yet: an entry is written when you approve, reject or undo, after its dialog.' }));
+    card.appendChild(ls);
+    card.appendChild(el('p', { cls: 'muted tiny', text: v.note || '' }));
+    say('thinker', [card], 'lifecycle');
+  }
+
+  function lifeVersions(v) {
+    var vs = v.versions || [];
+    var sec = el('section', { cls: 'life-versions', 'aria-label': 'Versions' }, [el('h4', { text: 'Versions' })]);
+    if (vs.length < 2) {
+      sec.appendChild(el('p', { text: 'No versions yet: each approval keeps the notebooks\' code from before and after the update.' }));
+      return sec;
+    }
+    var uid = 'life-v-' + Date.now();
+    function pick(id, label, n) {
+      var s = el('select', { id: id }, vs.map(function (x, i) { var o = el('option', { value: x.id, text: x.label }); if (i === n) o.selected = true; return o; }));
+      return [el('label', { for: id, text: label }), s];
+    }
+    var a = pick(uid + '-a', 'From', 1), b = pick(uid + '-b', 'To', 0);
+    var out = el('div', { cls: 'life-diff', 'aria-live': 'polite' });
+    var go = el('button', { type: 'button', cls: 'app-chip', text: 'Show the difference' });
+    go.addEventListener('click', function () {
+      if (busy) return;
+      setBusy(true);
+      careApi({ action: 'versions', product: (v.product || {}).id, a: a[1].value, b: b[1].value }).then(function (d) {
+        setBusy(false);
+        if (d.error) { out.replaceChildren(el('p', { cls: 'warn', text: d.error + (d.hint ? ' ' + d.hint : '') })); careOffer(); return; }
+        out.replaceChildren.apply(out, [el('p', { cls: 'app-line', text: 'From ' + d.from + ' to ' + d.to })].concat((d.notebooks || []).map(function (n) {
+          var kids = [el('p', { cls: 'app-change-w', text: n.words })];
+          if (n.diff) kids.push(el('pre', { cls: 'app-def app-diff', tabindex: '0', 'aria-label': 'The difference in ' + n.name, text: n.diff + (n.cut ? '\n… (' + n.cut + ')' : '') }));
+          return el('div', null, kids);
+        })).concat([el('p', { cls: 'muted tiny', text: d.note || '' })]));
+        careOffer();
+      });
+    });
+    sec.appendChild(el('div', { cls: 'life-pick' }, [el('div', null, a), el('div', null, b), go]));
+    sec.appendChild(out);
+    return sec;
+  }
+
+  function lifeApproveNow(v) {
+    lifeApprove = true;
+    var b = v.approve || {};
+    state = { workspace: b.workspace, source: b.source, schema: b.schema };
+    target = b.target || null;
+    update = (b.update || []).slice();
+    careProduct = b.product || (v.product || {}).id;
+    dryRun();
+  }
+
+  function lifeReject(v, r) {
+    var why = reasonField('life-reject-r', 'Why you reject it (kept in the Lifecycle record)', true);
+    lifeDialog('Reject ' + r.rule + ' on ' + r.object + '?',
+      'Krusgraph records your reason in the Lifecycle record (' + ((v.where || {}).line || '') + ') and does not propose it again while its evidence stays the same. Nothing else is written; nothing is deleted.',
+      null, why, 'Yes, reject it', function (reason) {
+        you('Reject ' + r.rule + ' on ' + r.object + ': ' + reason);
+        setBusy(true);
+        careApi({ action: 'reject', product: (v.product || {}).id, proposal: r.id, reason: reason }).then(function (got) {
+          setBusy(false);
+          if (got.error) { say('thinker', [LINES.error || 'That did not work.', got.error, got.hint || ''], 'error'); careOffer(); return; }
+          lifeView(got);
+          careOffer();
+        });
+      });
+  }
+
+  function lifeUndo(v, r) {
+    var reading = say('builder', [el('p', { cls: 'app-busy', text: 'Preparing the dry run of Undo' })]);
+    setBusy(true);
+    careApi({ action: 'undo_preview', product: (v.product || {}).id, change: r.change }).then(function (pv) {
+      settle(reading, pv.error ? 'The dry run of Undo did not come back.' : '');
+      setBusy(false);
+      if (pv.error) { say('thinker', [LINES.error || 'That did not work.', pv.error, pv.hint || ''], 'error'); careOffer(); return; }
+      var parts = [el('p', { cls: 'app-line', text: pv.say })];
+      parts.push(el('ul', { cls: 'app-items life-undo', 'aria-label': 'What Undo would write' }, (pv.notebooks || []).map(function (n) {
+        var li = el('li', { cls: 'app-item' }, [el('p', { text: n.words })]);
+        if (n.changed_since) li.appendChild(el('p', { cls: 'warn', text: n.changed_since }));
+        if (n.diff) li.appendChild(el('details', { cls: 'app-change' }, [el('summary', { text: 'Show the change against Fabric now' }),
+          el('pre', { cls: 'app-def app-diff', tabindex: '0', 'aria-label': 'What Undo changes in ' + n.name, text: n.diff + (n.cut ? '\n… (' + n.cut + ')' : '') })]));
+        return li;
+      })));
+      parts.push(el('p', { cls: 'muted', text: pv.note }));
+      say('builder', parts, 'life-undo-dry');
+      if (!pv.token) { careOffer(); return; }
+      offer('What now?', [{ label: 'Undo…', primary: true, quiet: true, act: function () { lifeUndoConfirm(v, pv); } }, { label: 'Not now', act: careOffer }]);
+    });
+  }
+
+  function lifeUndoConfirm(v, pv) {
+    var why = reasonField('life-undo-r', 'Why you undo it (optional, kept in the Lifecycle record)', false);
+    lifeDialog('Undo the update in ' + (pv.items.length === 1 ? 'this notebook' : 'these ' + pv.items.length + ' notebooks') + '?',
+      'Writes the code from before the update of ' + pv.approved + ' back, as you, with your own Microsoft sign-in, and records it in the Lifecycle record. Only these notebooks; nothing is deleted or created.',
+      pv.items, why, 'Yes, undo it', function (reason) {
+        you('Yes, undo it: ' + pv.items.join(', '));
+        var status = el('p', { cls: 'app-status', role: 'status', text: 'Writing back.' });
+        say('builder', [status]);
+        setBusy(true);
+        careApi({ action: 'undo_confirm', token: pv.token, names: pv.items, reason: reason }).then(function (got) {
+          setBusy(false);
+          if (got.error) { status.textContent = got.error + (got.hint ? ' ' + got.hint : ''); careOffer(); return; }
+          status.textContent = (got.written || []).length ? 'Written back: ' + got.written.join(', ') + '.' : 'Nothing was written.';
+          if (got.proposals) lifeView(got); else say('builder', [got.done || '']);
+          careOffer();
+        });
+      });
+  }
+
   function run(args) {
     // APPOL2: the caretaker's update in place sets where to build, what to update and the product together; leaving it
     // (Back to Decide, Start over) clears all three, so a later dry run is a fresh one and says what it would do
     if (careProduct) { target = null; update = []; }
     careProduct = null;
+    lifeApprove = false;
     var reading = null;
     var shopRead = args.sample && (!args.step || args.step === 'check');   // APSAMPLE1: the shop's own busy words
     if (args.sample && !onSample) say('onto', [LINES.sample_in || LINES.sample]);   // on the way into the shop, first

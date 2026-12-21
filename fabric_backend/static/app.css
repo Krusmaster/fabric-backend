@@ -344,6 +344,41 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-care-fix ul { margin: 0 0 4px; padding-left: 20px }
 @media print { .care-code { break-inside: auto } }
 .care-acts li { overflow-wrap: anywhere }
+/* LC2: the Lifecycle view (guided_care.lifecycle_view): proposals over time, versions, the audit log; its dialogs */
+.life-card { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.life-card > * { margin: 0 0 8px; min-width: 0 }
+.life-card > :last-child { margin-bottom: 0 }
+.life-card section {
+  display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.life-card section > * { margin: 0 0 4px; min-width: 0 }
+.life-card section > :last-child { margin-bottom: 0 }
+.life-card h4 { margin: 0 0 4px; font-size: 15px; font-family: var(--font-head) }
+.life-where.s-session { border-color: var(--mustard-d) }
+.life-where .warn, .life-reason-s.warn, .life-log .warn { color: var(--coral-ink); font-weight: 700 }
+.life-props, .life-log { margin: 0; padding-left: 22px; display: grid; gap: 10px }
+.life-props p, .life-log p { margin: 0 0 2px }
+.life-prop-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
+.life-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px }
+.app-badge.life-open { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-badge.life-approved { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.app-badge.life-rejected, .app-badge.life-undone { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
+.life-pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end }
+.life-pick > div { display: grid; gap: 2px; min-width: 0; max-width: 100%; flex: 1 1 260px }
+.life-pick select { width: 100% }
+.life-pick label, .life-reason-w label { font-size: 13px; font-weight: 700; color: var(--muted) }
+.life-pick select, .life-reason {
+  font: inherit; font-size: 15px; min-height: 44px; box-sizing: border-box; max-width: 100%; border-radius: 10px; padding: 8px 10px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.life-pick select:focus-visible, .life-reason:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+.life-reason-w { display: grid; gap: 4px; margin: 8px 0 }
+.life-reason { width: 100% }
+.life-reason-s:empty { display: none }
+.care-open, .life-open { margin-top: 4px }
+.care-rejected { margin: 0 0 4px; padding-left: 22px }
+@media print { .life-card section { break-inside: auto } }
 /* MLAPP1: tick several schemas or several lakehouses (app.js ticks()): one fieldset, each box a 44 px row with its name
    and hint, the button under them counting what is ticked; consent said in the words' own colour, never colour alone */
 .app-several { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px dashed var(--line-strong); min-width: 0; display: grid; gap: 8px }
