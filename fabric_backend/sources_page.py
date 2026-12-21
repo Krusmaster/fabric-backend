@@ -23,8 +23,9 @@ exists is read from the code (cross_match.MASTERS, multi_system_demo, infer.plan
 (docs/M3-PACK-DESIGN.md, round XSYS1) proposes is hand-kept in M3_PROPOSED, labelled proposed, and checked by
 tests/test_sys1_system_pages.py. "Across systems" is generated from cross_match (masters, rules M0-M2 and the counts on
 the synthetic four-system demo), data_products/mapping.yaml with combine.CONCEPTS (gold.xref_customer, xref_product)
-and cross_links' constants (X2-X4); the document links D0 and D1 (XSYS1 section 3.4) are hand-kept in PROPOSED_LINKS
-and always labelled proposed.
+and cross_links' constants (X2-X4). SITE2: the document links D0 and D1 (rounds DL1 and DL2) are read from
+document_links (its document headers, D1 fields, bar and model note) and its counts on the same demo, labelled built on
+synthetic data only.
 """
 from __future__ import annotations
 
@@ -412,38 +413,6 @@ SYSTEMS = (
 MASTER_SYSTEMS = {"sap": ("SAP",), "salesforce": ("Salesforce",),
                   "dynamics365": ("Dynamics 365 (Dataverse)", "Business Central"), "m3": ("Infor M3",)}
 
-# XSYS1 section 3.4: document links, proposed and not on this page from code. Each item: rule, what it would read,
-# and where the field names come from. The Salesforce fields are in the PK1 reference (tests/fixtures/pk1/
-# salesforce_reference.json, which the test reads); the SAP and M3 fields are from general knowledge, unverified.
-PROPOSED_LINKS = {
-    "salesforce": [
-        ("D0", "A custom field on Opportunity or Order that names the ERP and a document word (an M3 or SAP order number), "
-               "counted against that ERP's order number.", ()),
-        ("D1", "The standard reference fields Order.OrderReferenceNumber and Order.PoNumber against the ERP's order number; "
-               "the ERP's copy of the customer's order number against Order.OrderNumber or Quote.QuoteNumber.",
-         ("OrderReferenceNumber", "PoNumber", "OrderNumber", "QuoteNumber")),
-    ],
-    "sap": [
-        ("D0", "A field in a CRM that names SAP and a document word, counted against the sales order number VBAK.VBELN.", ()),
-        ("D1", "VBAK.BSTNK, the customer's purchase order number, against Salesforce Order.OrderNumber or Quote.QuoteNumber "
-               "(BSTNK is from general knowledge, unverified; it is not in the SAP pack).", ("OrderNumber", "QuoteNumber")),
-    ],
-    "dynamics365": [
-        ("D0", "A column on a Dataverse or Business Central order or invoice that names another system and a document word, "
-               "counted against that system's document number. The design names no Dynamics 365 field for D1.", ()),
-    ],
-    "m3": [
-        ("D0", "A CRM field that names M3 and a document word (Opportunity.M3_Order_No__c), counted against the customer "
-               "order number OOHEAD.ORNO.", ()),
-        ("D1", "OOHEAD.CUOR, the customer's own order number, against Salesforce Order.OrderNumber or Quote.QuoteNumber "
-               "(CUOR is from general knowledge, unverified).", ("OrderNumber", "QuoteNumber")),
-    ],
-}
-PROPOSED_NOTE = ("Proposed in the XSYS1 design, not shown here from code. An accepted document link would be a bridge "
-                 "table with one row per pair (gold.link_opportunity_order), and no amount is summed across it. Without "
-                 "a document link, a CRM deal and an ERP order share only a matched customer and a period: that is "
-                 "never shown as one becoming the other.")
-
 # docs/M3-PACK-DESIGN.md (round XSYS1): what an M3 pack would declare. Hand-kept, always shown as proposed; the test
 # checks every name against the design file where it is in the checkout, and that none is shown as a pack table.
 M3_PROPOSED = {
@@ -529,6 +498,127 @@ def m3_general_rules() -> dict:
     return {"tables": len(ts), "keys": len(p.keys), "relationships": len(p.relationships), "keyless": list(p.keyless)}
 
 
+# The document links D0 and D1 (document_links, rounds DL1 and DL2), shown from the code: the document headers, the D1
+# fields, the bar and the engine's counts on the synthetic demo. Which document_links.DOCUMENTS systems each page covers:
+DOC_SYSTEMS = {"sap": ("sap",), "salesforce": ("salesforce",), "dynamics365": ("dataverse",), "m3": ("m3",)}
+# The D1 fields document_links says are from general knowledge, not checked against a live system (its REFERENCE_FIELDS
+# comment; tests/test_sys1_system_pages.py reads that comment and fails when it no longer says so).
+UNVERIFIED_FIELDS = ("OOHEAD.CUOR", "VBAK.BSTNK")
+DOC_HONESTY = ("Built, and counted only on the made-up rows of the synthetic demo: no document link has been checked "
+               "against a customer's system.")
+# Hand-kept, checked by tests/test_sys1_system_pages.py against the model the build drafts on the demo (DL2's not_related).
+M3_MODEL_NOTE = ("The M3 side of a bridge does not relate in the model yet: with no M3 pack, the M3 order header is in no "
+                 "data product and has no gold view, so the model relates the bridge to the Salesforce order only and says "
+                 "so. The bridge itself is built in gold and can be joined in SQL.")
+
+
+def model_sentence() -> str:
+    """document_links.MODEL_NOTE without its round tag: what the model on gold does with a bridge."""
+    from . import document_links as L
+    note = L.MODEL_NOTE.split(": ", 1)[1]
+    return note[0].upper() + note[1:]
+
+
+def doc_headers(key: str) -> list[dict]:
+    from . import document_links as L
+    return [d for d in L.DOCUMENTS if d["system"] in DOC_SYSTEMS[key]]
+
+
+def _targets(to: tuple) -> list[dict]:
+    from . import document_links as L
+    kind, concepts = to
+    return [d for d in L.DOCUMENTS if (d["kind"] == kind if kind in ("crm", "erp") else d["system"] == kind)
+            and d["concept"] in concepts]
+
+
+def reference_fields(key: str) -> list[dict]:
+    """document_links.REFERENCE_FIELDS (rule D1) that start in this page's system or point at its documents: {field,
+    targets, unverified}."""
+    from . import document_links as L
+    mine = set(DOC_SYSTEMS[key])
+    out = []
+    for r in L.REFERENCE_FIELDS:
+        ts = _targets(r["to"])
+        if r["system"] in mine or any(t["system"] in mine for t in ts):
+            field = f'{r["table"]}.{r["column"]}'
+            out.append({"system": next(d["name"] for d in L.DOCUMENTS if d["system"] == r["system"]), "field": field,
+                        "targets": [f'{t["table"]}.{t["number"]}' for t in ts if r["system"] in mine or t["system"] in mine],
+                        "unverified": field in UNVERIFIED_FIELDS})
+    return out
+
+
+@lru_cache(maxsize=None)
+def demo_document_links() -> dict:
+    """document_links.count on the synthetic four-system demo (multi_system_demo): the D0 and D1 candidates, counted."""
+    from . import document_links as L, multi_system_demo
+    s, execute = multi_system_demo.sqlite()
+    return L.count(s, execute)
+
+
+def doc_demo(key: str) -> list[dict]:
+    """The demo's counted D0 and D1 candidates that touch this page's system: rule, from, to, the engine's line, offer
+    and the bridge an Accept would build."""
+    from . import document_links as L
+    mine = set(DOC_SYSTEMS[key])
+    out = []
+    for c in demo_document_links()["candidates"]:
+        if not mine & {c["from"]["system"], c["to"]["system"]}:
+            continue
+        cd = L.card(c)
+        out.append({"id": c["id"], "rule": c["rule"], "rule_name": c["rule_name"], "line": cd["line"], "offer": cd["offer"],
+                    "bridge": cd.get("bridge", "")})
+    return out
+
+
+def documents_html(key: str) -> str:
+    """The document links part of "Across systems", from document_links and its counts on the demo."""
+    from . import document_links as L
+    pct = round(100 * L.HOLDS)
+    heads = doc_headers(key)
+    if heads:
+        lead = ("Document headers read here: " + ", ".join(
+            f'<code>{e(d["table"])}</code> (number <code>{e(d["number"])}</code>'
+            + (f', within <code>{e(d["company"])}</code>' if d.get("company") else "") + ")" for d in heads) + ".")
+    else:
+        lead = "No document header of this system is read."
+    if key == "dynamics365":
+        lead += " Business Central has no document header in the code."
+    refs = reference_fields(key)
+    d1 = ("; ".join(f'{e(r["system"])} <code>{e(r["field"])}</code> → ' + ", ".join(f"<code>{e(t)}</code>" for t in r["targets"])
+                    + (" (the field name is from general knowledge, unverified)" if r["unverified"] else "") for r in refs)
+          if refs else "no standard field of this system is read by D1")
+    rules = (f'<ul class="src-cross"><li><strong>D0 {e(L.RULE_NAMES["D0"])}</strong>: a column of a document header whose '
+             f"name names another system and a document word, such as <code>M3_Order_No__c</code> on a Salesforce "
+             f"opportunity, compared with that system's document number ({e(L.NORMS['S1'])}); with the word id, a CRM "
+             f"document's key ({e(L.NORMS['ID'])}).</li>"
+             f'<li><strong>D1 {e(L.RULE_NAMES["D1"])}</strong>: a standard field made for the other party\'s number '
+             f"({e(L.NORMS['S1'])}): {d1}.</li></ul>")
+    bar = (f"<p>Accept is offered only when at least {pct} % of the distinct values and {pct} % of the filled rows find "
+           f"exactly one document, the target number is unique within its company, and the column holds {L.MIN_DISTINCT} "
+           "or more distinct values. A value that finds two documents is ambiguous and never linked. Nothing is accepted "
+           "by a rule: a person accepts a link in the Krusgraph item's Decide step, and Create then builds it as a bridge "
+           "table in gold (<code>gold.link_*</code>), one row per pair of documents, keys and names only, no amount. "
+           f"{e(model_sentence())}</p>")
+    demo = doc_demo(key)
+    if demo:
+        items = "".join(f'<li><strong>{e(x["rule"])} {e(x["rule_name"])}</strong>: {e(x["line"])}'
+                        + (f' Accept would build <code>gold.{e(x["bridge"])}</code>.' if x["bridge"] else "") + "</li>"
+                        for x in demo)
+        offered = sum(1 for x in demo if x["offer"] == "accept")
+        shown = (f'<h4>On the synthetic demo</h4><ul class="src-cross">{items}</ul>'
+                 f'<p class="muted">Counted now by the engine on made-up rows: {offered} of the {len(demo)} '
+                 f'{"candidate" if len(demo) == 1 else "candidates"} here {"is" if offered == 1 else "are"} offered for Accept; '
+                 "the others are findings with their counts, never links.</p>")
+    else:
+        names = sorted({c[s]["system_name"] for c in demo_document_links()["candidates"] for s in ("from", "to")})
+        shown = (f'<p class="muted">{e(" and ".join(MASTER_SYSTEMS[key]))} {"has" if len(MASTER_SYSTEMS[key]) == 1 else "have"} '
+                 f'no document link in the synthetic demo (its document links are between {e(", ".join(names))}).</p>')
+    m3 = f'<p><strong>{e(M3_MODEL_NOTE)}</strong></p>' if key == "m3" else ""
+    return (f'<div class="src-built-box"><h3>Document links <span class="pill">Built, on synthetic data</span></h3>'
+            f"<p>{e(L.WORDING)}</p><p>{lead}</p>{rules}{bar}{shown}{m3}"
+            f'<p class="muted">{e(DOC_HONESTY)}</p></div>')
+
+
 def nav_html(current: str | None = None) -> str:
     """The per-system nav: every system page, what it rests on, and the SAP keys page."""
     items = []
@@ -552,7 +642,7 @@ def _rule_x() -> str:
 
 def across_html(key: str) -> str:
     """The "Across systems" section of a system page, from the code: the customer masters and the rules M0-M2, the
-    counts on the four-system demo, the shared gold tables, X2-X4, and the proposed document links."""
+    counts on the four-system demo, the shared gold tables, X2-X4, and the document links D0 and D1 (document_links)."""
     from . import cross_match
     pack = next((s["pack"] for s in SOURCES if s["key"] == key), None)
     parts = []
@@ -600,10 +690,7 @@ def across_html(key: str) -> str:
         extra = " X4 never links two tables a pack describes: the pack has said what links them."
     parts.append(f"<h3>Foreign keys across schemas</h3><p>{e(_rule_x())}{extra}</p>")
 
-    props = "".join(f'<li><span class="pill src-proposed">Proposed</span> <strong>{e(r)}</strong>: {e(t)}</li>'
-                    for r, t, _f in PROPOSED_LINKS[key])
-    parts.append('<div class="src-proposed-box"><h3>Document links <span class="pill src-proposed">Proposed, not built</span></h3>'
-                 f'<ul class="src-cross">{props}</ul><p class="muted">{e(PROPOSED_NOTE)}</p></div>')
+    parts.append(documents_html(key))
     return "".join(parts)
 
 
@@ -676,6 +763,7 @@ html[data-mascots="off"] .src-fig{display:none}
 .src-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px}
 .src-nav a[aria-current="page"]{font-weight:700;text-decoration:none}
 .src-proposed-box{border:1px dashed var(--line);border-radius:var(--radius-s);padding:4px 14px 10px;margin:14px 0 0}
+.src-built-box{border:1px solid var(--line);border-radius:var(--radius-s);padding:4px 14px 10px;margin:14px 0 0}
 .src-cross li{margin:0 0 8px}
 .src-rels{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding-left:0}
 .src-stack td{overflow-wrap:break-word}
