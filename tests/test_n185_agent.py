@@ -120,7 +120,7 @@ def test_the_source_layer_deselects_silver_copies_the_founder_saw(shop, two):  #
     assert sel["deselected"] == len(SHOP) and all(f2.state[f"silver.{t}"] is False for t in SHOP)
 
 
-def test_the_dry_run_names_the_layer(shop, monkeypatch):  # noqa: F811
+def test_the_dry_run_names_the_layer(shop, monkeypatch, no_live_model, no_workspace_items):  # noqa: F811
     assert agent(shop)["layer"] == "The agent reads the source tables in shop only."
     assert agent(shop, layer="silver")["layer"].endswith("The silver layer needs a lakehouse with schemas; this one has none.")
     real = server._source_inputs
