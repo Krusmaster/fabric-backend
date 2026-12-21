@@ -1698,7 +1698,7 @@ This needs dynamic registration on the server (on at krusgraph.com; a server you
 
 Read on 21 December 2026: [Model Context Protocol (MCP)](https://cursor.com/docs/mcp) (Cursor documentation).
 
-*{{PRODUCT}} is independent of Cursor and not affiliated with, endorsed by or sponsored by its maker. Cursor and its
+*{{PRODUCT}} is independent of Cursor and not affiliated with, endorsed by or sponsored by its owner. Cursor and its
 logo are trademarks of their owner.*
 
 ### Connect Krusgraph to GitHub Copilot
