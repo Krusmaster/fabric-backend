@@ -110,7 +110,7 @@ def test_built_from_plan_reads_type_and_description_and_never_takes_anothers_ite
 # ------------------------------------------------------------------ B: in the creating tools' answers ----------------
 
 @pytest.fixture
-def fabric(monkeypatch):
+def fabric(monkeypatch, no_live_model, no_workspace_items):
     p = plan(seed.schema("shop"))
     items = [{"id": "lh", "displayName": "demo_lh", "type": "Lakehouse", "description": ""},
              {"id": "p-1", "displayName": "pipeline_shop", "type": "DataPipeline", "description": "Krusgraph pipeline for demo_lh.shop"}]
@@ -323,7 +323,7 @@ def test_an_ontology_with_most_entities_keyless_is_gated_the_same_way(sap):
     assert [a["label"] for a in acts] == ["Give the keys first", "Create anyway"] and note == gate["said"]
 
 
-def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch):
+def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch, no_live_model, no_workspace_items):
     monkeypatch.setattr(server, "_source_inputs", lambda workspace, source, schema, keys, confirmed, ctx: (
         sap, {**INFO, "schema": "dbo", "item_kind": "Lakehouse"}))
     monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})

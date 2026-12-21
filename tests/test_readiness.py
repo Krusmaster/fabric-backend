@@ -36,7 +36,7 @@ def test_assessment_names_keyless_and_unlinked_types_and_the_portal_steps():
     assert {c["check"]: c for c in alone["checks"]}["relationships"]["status"] == "info"
 
 
-def test_app_readiness_tool_probes_introspection_with_the_users_token(monkeypatch):
+def test_app_readiness_tool_probes_introspection_with_the_users_token(monkeypatch, no_workspace_items):
     from test_creating_tools import Resp
     monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})
     monkeypatch.setattr(server, "_workspace_id", lambda workspace, headers: WS)

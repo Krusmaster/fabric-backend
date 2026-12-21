@@ -75,7 +75,7 @@ def _double(monkeypatch, p, info, w):
 
 
 @pytest.fixture
-def sap(monkeypatch):
+def sap(monkeypatch, no_live_model):          # NET1: the model of the same name is not read
     def make(silver, gold, with_pipeline=True):
         p = sap_plan()
         w = Workspace(p, INFO, silver, gold) if with_pipeline else None

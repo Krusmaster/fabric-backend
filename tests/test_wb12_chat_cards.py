@@ -207,6 +207,7 @@ def test_step_1_lists_the_workspaces_as_buttons(monkeypatch):
     monkeypatch.setattr(server, "_headers", lambda ctx: {})
     monkeypatch.setattr(server, "_workspaces", lambda h: [{"name": "sales", "id": "1", "capacity_id": "c"},
                                                           {"name": "Archive", "id": "2", "capacity_id": None}])
+    monkeypatch.setattr(server, "_workspace_hints", lambda ids, headers: {})   # NET1: WB13's hints are tested in test_wb13
     a = _start(step="workspace")                         # SM2: the list, as Change shows it (no choosing for you)
     picks = [x for x in a["actions"] if x["kind"] == "choose"]
     assert [(x["label"], x["arguments"], x["hint"]) for x in picks] == [
