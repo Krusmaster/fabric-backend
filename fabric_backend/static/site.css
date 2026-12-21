@@ -1432,6 +1432,33 @@ body.nav-open .kgc-launch{visibility:hidden}
 .wrap.docs-layout{max-width:1320px}
 
 /* n86b: the Concepts pages' figures (concepts.py): HTML and inline SVG in the site's tokens, so dark mode follows */
+/* ARCH1 (2): the docs diagram "What the app reads and builds" (fabric_diagram.py): lanes of HTML in the site's tokens.
+   The Fabric item icons are Microsoft's files, shown as <img> at an even scale and never restyled here. */
+.fa-fig{margin:22px 0 18px;padding:0}
+.fa-flow{display:flex;flex-direction:column;max-width:760px}
+.fa-lane{background:var(--card);border:1.6px solid var(--line-strong);border-radius:var(--radius-s);padding:14px 16px 16px;min-width:0}
+.fa-kg{border-color:var(--sage-d);background:var(--card-2)}
+.prose .fa-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;font-family:var(--font-head);font-weight:600;font-size:18px;line-height:1.25}
+.prose .fa-sub{margin:12px 0 8px;font-size:15px;font-weight:700;color:var(--muted)}
+.fa-h+.fa-sub{margin-top:0}
+.fa-mark{width:44px;height:44px;flex:none;border-radius:10px}
+.prose .fa-items,.prose .fa-uses{list-style:none;margin:0;padding:0}
+.fa-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.prose .fa-item{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.fa-ic{width:40px;height:40px;flex:none}
+.fa-noic{border:1.6px dashed var(--line-strong);border-radius:8px}
+.fa-txt{display:flex;flex-direction:column;min-width:0}
+.fa-name{font-weight:800;font-size:16px;line-height:1.25}
+.fa-role{font-family:var(--font-body);font-weight:400;font-size:14px;line-height:1.3;color:var(--muted)}
+.fa-tag{align-self:flex-start;margin-top:3px;padding:1px 8px;border-radius:999px;background:var(--mustard-soft);color:var(--mustard-ink);font-size:14px;font-weight:700;line-height:1.4}
+.prose .fa-steps{margin:0;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 34px}
+.prose .fa-steps li,.prose .fa-uses li{margin:0;font-size:16px;line-height:1.35}
+.fa-uses{display:grid;gap:6px}
+.prose .fa-uses li{padding-left:14px;border-left:3px solid var(--line-strong)}
+.prose .fa-go{position:relative;margin:0;padding:11px 0 15px 58px;min-height:46px;font-size:14px;line-height:1.3;color:var(--muted)}
+.fa-go::before{content:"";position:absolute;left:33px;top:4px;bottom:9px;width:2px;background:var(--muted)}
+.fa-go::after{content:"";position:absolute;left:29px;bottom:8px;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+@media (max-width:599px){.fa-lane{padding:12px 12px 14px}.fa-items{grid-template-columns:1fr;gap:8px}}
 .cx-fig{margin:22px 0 18px;padding:0}
 .cx-fig figcaption{margin-top:10px}
 .cx-arrow-svg{width:44px;height:16px;flex:none}
