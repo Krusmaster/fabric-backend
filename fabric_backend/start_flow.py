@@ -708,11 +708,16 @@ def _check(c: dict, review: dict | None) -> dict:
                      "No total counts twice.")
     found = {"tool": "review_plan", "summary": _review_summary(review)}
     lines += products_line(review.get("data_products"), found)
-    return {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
-            "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
-                       "doubled_totals": bad},
-            "found": found,
-            "actions": more}
+    out = {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
+           "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
+                      "doubled_totals": bad},
+           "found": found,
+           "actions": more}
+    from . import document_links as _DL
+    docs = _DL.check_view(review.get("document_links"))   # APDL1: links between documents, read-only; Accept is in Decide
+    if docs:
+        out["document_links"] = docs
+    return out
 
 
 # CS1: what changed since the saved plan, on Check. The update is a dry run of the creating tools under the names an
