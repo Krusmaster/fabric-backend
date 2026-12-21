@@ -108,7 +108,9 @@ def test_the_files_exist_and_are_small_enough():
     yt = {"krusgraph-demo-film-poster.webp"}
     # APFILM1: the Krusgraph app film on the home page and the Videos page (tests/test_apfilm1_site.py)
     app = {"krusgraph-app-film-en.mp4", "krusgraph-app-film-en-vertical.mp4", "krusgraph-app-film-en.vtt", "krusgraph-app-film-en-poster.webp"}
-    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon, *mig, *yt, *app])   # only the web versions; the masters stay out
+    # SOME2: two vertical social films, served only for the social scheduler; no page links them
+    social = {"krusgraph-social-unstructured-data-vertical.mp4", "krusgraph-social-new-year-vertical.mp4"}
+    assert sorted(p.name for p in MEDIA.iterdir()) == sorted([*vis1, *fika, *FILES, *sap, *shared, *why, *golden, *connect, *vision, *docs, *guide, *bps, *mk, *cj, *mon, *mig, *yt, *app, *social])   # only the web versions; the masters stay out
 
 
 def test_the_files_are_served_with_their_types(client):
