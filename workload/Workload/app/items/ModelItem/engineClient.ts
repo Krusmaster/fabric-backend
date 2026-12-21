@@ -700,7 +700,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1227,6 +1227,17 @@ export function runItem<T>(workloadClient: WorkloadClientAPI, body: object, fetc
  * Read-only (counts only); it counts rows, so it goes through the background path like the check. */
 export function analysis<T>(workloadClient: WorkloadClientAPI, body: object, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
   return call<T>(workloadClient, "analysis", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
+/** LC3: the Lifecycle tab (POST /workload/v1/lifecycle, fabric_backend/workload_api.run_lifecycle): one action on the
+ * record /app's Lifecycle view keeps. Reading the tab (view) runs the report's rules, so it goes through the background
+ * path; approve_state reads one item being written, a short read of its own. Writes only on approve_confirm and
+ * approve_item, reject and undo_confirm, each after its own dry run or dialog. */
+export function lifecycle<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  if (body.action === "approve_state") {
+    return callOnce<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl ?? ((u, i) => fetch(u, i)), false);
+  }
+  return call<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
 /** n213: the organisation's trial or subscription (POST /workload/v1/access, fabric_backend/billing.py). Opening the item

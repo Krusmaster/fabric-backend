@@ -23,6 +23,7 @@ ADDED = "28 October 2026"          # Notebook.ReadWrite.All, DataPipeline.ReadWr
 
 GRAPH, FABRIC, SQL = "Microsoft Graph", "Fabric", "Azure SQL Database"
 POWERBI = "Power BI Service"       # W7: the name Entra's API permissions page shows for Dataset.Read.All
+STORAGE = "Azure Storage"          # LC3: the name Entra's API permissions page shows for OneLake's delegated access
 RESOURCE_IDS = {GRAPH: "00000003-0000-0000-c000-000000000000", FABRIC: "00000009-0000-0000-c000-000000000000",
                 SQL: "022907d3-0f1b-48f7-badc-1ba6abab6d66"}
 
@@ -150,10 +151,17 @@ NOT_REQUESTED = (
 # Create can make the folder a Krusgraph item's outputs go in (folders.py). The hosted app (GRANTED, the deploy check's
 # REQUIRED_SCOPES) does not ask for it, and no MCP tool uses it. admin_steps.workload_permissions() lists it from here.
 WORKLOAD_FOLDER_SINCE = "18 December 2026"
+WORKLOAD_STORAGE_SINCE = "21 December 2026"
 WORKLOAD_ONLY = (
     Grant(POWERBI, "Workspace.ReadWrite.All", WORKLOAD_FOLDER_SINCE,
           "creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of "
           "or deletes a workspace", "no"),
+    # LC3 (21 December 2026, approved by the owner in chat): the Lifecycle tab keeps its record in the customer's
+    # lakehouse Files (lifecycle.py) with the person's on-behalf-of token for OneLake (csn_onelake.STORAGE_SCOPE).
+    Grant(STORAGE, "user_impersonation", WORKLOAD_STORAGE_SINCE,
+          "the Lifecycle tab reads and writes its record in a lakehouse's Files as the person (files are created once, "
+          "never overwritten or deleted); Save to lakehouse Files (WB14) writes a file you save there, replacing one only "
+          "when you choose Replace", "no"),
 )
 WORKLOAD_SENTENCE = (
     "The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since "
@@ -162,7 +170,12 @@ WORKLOAD_SENTENCE = (
     "deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the "
     "signed-in person's own workspace role allows; Krusgraph uses it only to create that folder. An organisation that "
     "gave admin consent to the workload app before that date grants it again; until then Create puts the items at the "
-    "top of the workspace and says so. The hosted app in the table above does not ask for it.")
+    f"top of the workspace and says so. Since {WORKLOAD_STORAGE_SINCE} that app also asks for `user_impersonation` "
+    "(Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, "
+    "creating files only, never overwriting or deleting one, and Save to lakehouse Files writes the files you save; "
+    "the person's own workspace role decides what can be written. Without it the tab keeps the record in Krusgraph's "
+    "server memory for two hours at most and says so, and Download stays. "
+    "The hosted app in the table above does not ask for it.")
 
 
 def scopes(resource: str | None = None) -> list[str]:

@@ -4829,6 +4829,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             tokens = Tokens(obo, token, claims["tid"], getattr(cfg, "client_id", None))
             if where in ("product", "catalog", "build"):   # n198: who removed or adopted an item; WB10: the catalog owner's Me; ED2: the data product's owner
                 req["by"] = who(claims)
+            if where == "lifecycle":                   # LC3: who decides, and this person's state in this item
+                req.update(lifecycle_identity(claims, req["item_id"]))
             if where == "operation":                   # n197: the state of a background operation, for its owner only
                 from . import operations
                 owner = operations.owner_of(claims)
@@ -4903,6 +4905,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/selfcheck", endpoint(selfcheck_request, run_selfcheck, "selfcheck"), methods=["POST", "OPTIONS"]),   # WB9
             Route(f"{PREFIX}/run", endpoint(run_item_request, run_item, "run"), methods=["POST", "OPTIONS"]),   # ED3: Run now
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
+            Route(f"{PREFIX}/lifecycle", endpoint(lifecycle_request, run_lifecycle, "lifecycle", gate=licence),
+                  methods=["POST", "OPTIONS"]),   # LC3: the Lifecycle tab
             Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])]
 
 
@@ -5347,3 +5351,205 @@ def _with_word(out: dict) -> dict:
     # n225: the run and the plan the word comes from, so the page never shows an older run's result as current
     return {**out, "word": p.get("health"), "status": p.get("health"), "words": words, "checked_at": p.get("checked_at"),
             "run_id": p.get("run_id"), "plan_id": p.get("plan_id")}
+
+
+# ------------------------------------------------------------------ LC3: the Lifecycle tab in the item ---------------
+# docs/LIFECYCLE-DESIGN.md section 6 and 5.5, docs/PIPELINE-CARE.md "The Lifecycle view". The item's Lifecycle tab shows
+# the same record /app's Lifecycle view writes (lifecycle.py, in the Files of the lakehouse with the health table) and
+# lets the person approve, reject or undo from the item, with /app's rules: every action below is guided_care's and
+# guided_build's own (the report, lifecycle_view, reject, undo_preview, undo_confirm, versions_diff; Approve is AP2's
+# dry run and confirm on the product's basis, with the reason required here). Nothing of the record's logic is here.
+#
+# The data product is this Krusgraph item, read on each "view" from its own definition as the signed-in person
+# (guided_care.model_product: outputs.json, source.json, review.json), so Fabric decides whether they may read it. Its
+# state (the report just read, a dry run's token, an Undo's token) is kept per person and item (`sid`: a keyed hash of
+# tenant, user and item, never the ids): another person, or the same person in another item, cannot use it. Writes
+# happen only on approve_confirm (then approve_item, one item at a time, in the dry run's order), reject and
+# undo_confirm, each after its own dry run or dialog; Fabric checks the person's rights on each write.
+LIFECYCLE_ACTIONS = ("view", "approve_preview", "approve_confirm", "approve_item", "approve_state", "reject",
+                     "undo_preview", "undo_confirm", "versions")
+LIFECYCLE_WRITES = ("approve_confirm", "approve_item")      # Create's licence (billing.CREATE_ROUTES), as /build
+LIFECYCLE_NAMES_MAX = 20
+LIFECYCLE_NOTE = "Nothing is written to Fabric until you confirm."
+ITEM_SESSION = ("Krusgraph keeps this record in its server's memory for you and this item only; it is gone after two "
+                "hours, or sooner if Krusgraph's server restarts.")
+APPROVE_NEEDS_REASON = "Say why you approve it: the reason is kept with the decision."
+_LC_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def lifecycle_request(body) -> dict:
+    """POST /workload/v1/lifecycle {workspace, item_id, action, ...}: workspace and item_id are the Krusgraph item's
+    (GUIDs). Per action: reject {proposal, reason}, approve_confirm {token, names, reason}, approve_item {run, kind},
+    approve_state {operation_id}, undo_preview {change}, undo_confirm {token, names, reason?}, versions {a, b}."""
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    ws, item, act = body.get("workspace"), body.get("item_id"), body.get("action")
+    if not isinstance(ws, str) or not _GUID.match(ws) or not isinstance(item, str) or not _GUID.match(item):
+        raise BadRequest("'workspace' and 'item_id' are the Krusgraph item's workspace and item ids (GUIDs)")
+    if act not in LIFECYCLE_ACTIONS:
+        raise BadRequest(f"'action' is one of {', '.join(LIFECYCLE_ACTIONS)}")
+    out = {"workspace": ws.lower(), "item_id": item.lower(), "action": act, "source": "", "source_name": "",
+           "dry_run": act not in LIFECYCLE_WRITES}
+    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id"):
+        v = body.get(k)
+        if v is not None:
+            if not isinstance(v, str) or not _LC_ID.match(v):
+                raise BadRequest(f"'{k}' is the id an earlier answer gave")
+            out[k] = v
+    if body.get("reason") is not None:
+        if not isinstance(body["reason"], str) or len(body["reason"]) > 600:
+            raise BadRequest("'reason' is one line of text, at most 600 characters")
+        out["reason"] = body["reason"]
+    names = body.get("names")
+    if names is not None:
+        if (not isinstance(names, list) or len(names) > LIFECYCLE_NAMES_MAX
+                or not all(isinstance(n, str) and 0 < len(n) <= 256 for n in names)):
+            raise BadRequest(f"'names' is the list of item names the dry run showed, at most {LIFECYCLE_NAMES_MAX}")
+        out["names"] = list(names)
+    return out
+
+
+def lifecycle_identity(claims: dict, item_id: str) -> dict:
+    """Who acts (the record's who: display name and Entra object id, never the tenant id or a token), the operations'
+    owner, and the state's key for this person in this item."""
+    from . import operations
+    owner = operations.owner_of(claims)
+    return {"actor": {"name": who(claims), "oid": str(claims.get("oid") or claims.get("sub") or "")[:64]}, "owner": owner,
+            "sid": "wl-" + hashlib.sha256(f"{owner}|{item_id}".encode()).hexdigest()[:40]}
+
+
+class _PersonTokens:
+    """The route's tokens with the `who` /app's session tokens carry (guided_build.flow reads the person's decisions by
+    it): here the person in this item. Every token still comes from the on-behalf-of exchange."""
+
+    def __init__(self, base, who_: str) -> None:
+        self._base, self.who = base, who_
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+
+def _product_id(item_id: str) -> str:
+    return "item-" + hashlib.sha256(item_id.encode()).hexdigest()[:24]
+
+
+def _item_product(tokens, sid: str, req: dict) -> dict | None:
+    """This Krusgraph item as a data product (guided_care.model_product), read as the person, kept for them in this
+    item under its fixed id. None when it has built nothing or lacks its plan."""
+    from . import guided_care as C, product_life as life, server as S
+    with S.workload_tokens(tokens):
+        headers = S._headers(None)
+        listed = S._workspace_items(req["workspace"], headers)
+        it = next((i for i in listed if str(i.get("id") or "").lower() == req["item_id"]
+                   and life.MODEL_TYPES.match(str(i.get("type") or ""))), None)
+        if it is None:
+            return None
+        parts = S._item_definition_parts(req["workspace"], "items", it["id"], headers)
+        name = next((str(w.get("name") or "") for w in S._workspaces(headers)
+                     if str(w.get("id") or "").lower() == req["workspace"]), "")
+    p = C.model_product({"id": req["workspace"], "name": name}, it, parts)
+    if p is None:
+        return None
+    pid = _product_id(req["item_id"])
+    p["id"], p["where"] = pid, name
+    C._state(sid)["products"][pid] = p
+    return p
+
+
+def _storage_steps(app_id: str | None) -> list[str]:
+    """The Entra admin centre steps that add Azure Storage's delegated user_impersonation to the workload's app."""
+    app = WORKLOAD_APP_NAME + (f" (Application (client) ID {app_id})" if app_id else "")
+    return [f"Entra admin centre (entra.microsoft.com) → App registrations → All applications → {app}.",
+            "API permissions → Add a permission → APIs my organization uses → Azure Storage → Delegated permissions.",
+            "Tick user_impersonation → Add permissions.",
+            "Grant admin consent for your organisation (a Global Administrator or Privileged Role Administrator) → Yes.",
+            "Reload the Fabric tab and open the item again, so the next sign-in carries the permission."]
+
+
+def _for_item(out: dict, app_id: str | None) -> dict:
+    """/app's words where the item says otherwise: where a session-only record lives, how to open it again, and for a
+    missing consent the Entra steps the item shows for every permission."""
+    if not isinstance(out, dict):
+        return out
+    text = json.dumps(out, ensure_ascii=False)
+    text = text.replace("Open /app again.", "Open the Lifecycle tab again.")
+    out = json.loads(text)
+    for where in (out.get("where"),):
+        if not isinstance(where, dict):
+            continue
+        if where.get("stored") == "session":
+            where["words"] = [w if "server's memory" not in w else ITEM_SESSION for w in where.get("words") or []]
+        if isinstance(where.get("consent"), dict):
+            where["consent"] = {**where["consent"], "kind": "consent", "entra_steps": _storage_steps(app_id)}
+    return out
+
+
+def run_lifecycle(req: dict) -> dict:
+    """LC3: one action of the item's Lifecycle tab, as the signed-in person (see above)."""
+    from . import guided_build as B, guided_care as C, server as S
+    base = S._WORKLOAD_TOKENS.get()
+    tokens = _PersonTokens(base, req["sid"])
+    sid, act, pid = req["sid"], req["action"], _product_id(req["item_id"])
+    app_id = getattr(base, "app_id", None)
+    stale = {"error": "Read the Lifecycle tab again: what it showed is no longer kept for you.", "kind": "stale",
+             "hint": "Choose Read again; nothing was written."}
+
+    if act == "view":
+        p = _item_product(tokens, sid, req)
+        if p is None:
+            return {"error": "This Krusgraph item has built nothing yet, or its plan is not saved: there is no data product "
+                             "to keep a record of.", "kind": "not_found",
+                    "hint": "Create the pipeline first; the Lifecycle tab shows what its runs propose."}
+        rep = C.report(tokens, sid, pid)
+        if rep.get("error"):
+            return _for_item(rep, app_id)
+        out = C.lifecycle_view(tokens, sid, pid)
+        if not out.get("error"):
+            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget")}
+            out["header"] = LIFECYCLE_NOTE
+            out.pop("approve", None)                            # the item asks for Approve's dry run by action, not by args
+            out["can_approve"] = "approve_words" in out
+        return _for_item(out, app_id)
+
+    if act == "approve_state":                                  # reads the operation of one item being written
+        return _for_item(B.item_state(tokens, sid, req.get("operation_id", ""), req["owner"]), app_id)
+    if act == "approve_item":
+        return _for_item(B.create_item(tokens, sid, req.get("run", ""), req.get("kind", ""), req["owner"]), app_id)
+    if act == "approve_confirm":
+        why = " ".join(str(req.get("reason") or "").split())
+        if not why:
+            return {"error": APPROVE_NEEDS_REASON, "kind": "bad_request"}
+        got = B.confirm(tokens, sid, req.get("token", ""), req.get("names") or [], why, req["actor"])
+        return _for_item(got, app_id)
+
+    p = C.product(sid, pid)
+    if p is None or "code" not in p:
+        return stale
+    if act == "approve_preview":
+        view = C.lifecycle_view(tokens, sid, pid)
+        if view.get("error"):
+            return _for_item(view, app_id)
+        if "approve" not in view:
+            return {"error": "No open proposal here is mended by updating the build in place.", "kind": "bad_request",
+                    "hint": "Read the Lifecycle tab again."}
+        args = view["approve"]
+        basis = C.basis(sid, pid)
+        c = {k: str(p["c"][k]) for k in ("workspace", "source", "schema")}
+        try:
+            target = B.target_of(tokens, c, args.get("target"))
+        except ValueError as e:
+            return {"error": str(e), "kind": "bad_request"}
+        update = list(basis["update"]) if basis.get("update") is not None else list(args.get("update") or [])
+        got = B.dry_run(tokens, sid, c, target, update, basis)
+        if not got.get("error"):
+            got["header"] = LIFECYCLE_NOTE
+            got["reason_needed"] = APPROVE_NEEDS_REASON
+        return _for_item(got, app_id)
+    if act == "reject":
+        return _for_item(C.reject(tokens, sid, pid, req.get("proposal", ""), req.get("reason", ""), req["actor"]), app_id)
+    if act == "undo_preview":
+        return _for_item(C.undo_preview(tokens, sid, pid, req.get("change", "")), app_id)
+    if act == "undo_confirm":
+        return _for_item(C.undo_confirm(tokens, sid, req.get("token", ""), req.get("names") or [], req.get("reason", ""),
+                                        req["actor"]), app_id)
+    return _for_item(C.versions_diff(tokens, sid, pid, req.get("a", ""), req.get("b", "")), app_id)

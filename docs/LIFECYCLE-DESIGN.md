@@ -68,9 +68,10 @@ flowchart LR
 
 ---
 
-## Status (20 December 2026)
+## Status (21 December 2026)
 
-Round LC1 read the code against sections 2 and 8; round LC2 built the Lifecycle view in /app. **Built** names the
+Round LC1 read the code against sections 2 and 8; round LC2 built the Lifecycle view in /app; round LC3 gave the
+item the same view as its Lifecycle tab. **Built** names the
 file; **partly** says what is missing; **missing** is work for a later round. "/app" is the guided chat's caretaker
 (`guided_care.py`); "the item" is the Fabric workload.
 
@@ -87,7 +88,7 @@ The build rounds of section 8:
 | 2. Proposals for `failed_run`, `capacity_limit` | built in /app | `guided_care.py` (Run the pipeline once); LC1: a capacity limit is said as needing no code change (`care_code.py`, CC9) |
 | 2. Proposal for `orphan_spike` | partly | /app re-checks the links (counts only); no quarantine-and-alert proposal |
 | 2. Proposals for `added_column`, `new_table` | partly | /app: Update the build in place on drift; LC1 adds the per-class words and each notebook's change (`added_column`); `new_table` has no words of its own |
-| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | built in /app (LC2); missing in the item | `lifecycle.py`, `guided_care.py` (`lifecycle_view`, `reject`, `undo_preview`, `undo_confirm`, `versions_diff`), `guided_build.py` (the approval at Create); the record in the lakehouse's Files, section 5.5. Undo covers notebooks only; no timeline of runs and health yet |
+| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | built in /app (LC2) and in the item (LC3) | `lifecycle.py`, `guided_care.py` (`lifecycle_view`, `reject`, `undo_preview`, `undo_confirm`, `versions_diff`), `guided_build.py` (the approval at Create); the record in the lakehouse's Files, section 5.5. The item: `workload_api.run_lifecycle` (`/workload/v1/lifecycle`), `LifecycleView.tsx`, `lifecycleWords.ts`. Undo covers notebooks only; no timeline of runs and health yet; Approve in the item does not yet update the item's own `outputs.json` |
 | 3. Retry once on the Notebook activities | missing | `pipeline.py` writes `retry: 0` |
 | 3. Quarantine and alert on `orphan_spike`, a notification per automatic action, the level switch | missing | — |
 
@@ -405,15 +406,33 @@ Where this differs from sections 4 to 6, and why:
 
 - Sections 5.2 and 6 put the log and the versions in parts of the item's definition (`lifecycle/log.json`). /app
   builds products in a session that may have no Krusgraph item, while every pipeline it builds has the lakehouse of the
-  health table. The item can read the same files when it gets its Lifecycle tab.
+  health table. The item's Lifecycle tab (LC3) reads and writes the same files.
 - Section 6 makes Approve's reason required. In the Lifecycle view it is required; Update in place, chosen in the
   report itself, asks for it and records the approval without one when left empty, as LC1 did.
 - Only decisions are written. A proposal is derived again from each report by rules CC1 to CC9, so the view's open
   proposals are those of the report just read.
 
-Limits: not run against OneLake in round LC2 (tests use an in-memory OneLake); OneLake's handling of the folders a first
-write creates is taken from the ADLS Gen2 documentation, not tried. A product built in a session (the workspace's name)
-and the same source built as an item (the workspace's id) keep two records. Undo writes back notebooks only, never the
+**One key for /app and the item (round LC3).** The product key is a digest of the workspace's **id**, the source and
+the schema. /app names a workspace by its name, so before the key is made the name is resolved to its id from the
+workspace list the person can see (`lifecycle.resolve_workspace`); the item already has the id. When the name cannot be
+resolved (the list cannot be read, or no workspace has that name) the name is used, as before. Records written before
+LC3 under the name's key are still read: the view merges those entries with the ones under the id's key, gives each
+proposal the id it has under the new key (so Reject and Undo keep working on it), and says "Also read: … kept under the
+earlier key". New entries go under the id's key only; nothing under the earlier key is changed or moved. Versions are
+looked up under both keys.
+
+**The item's Lifecycle tab (round LC3).** The item calls `/workload/v1/lifecycle` on Krusgraph's server, which reuses
+`lifecycle.py` and `guided_care.py` with the person's on-behalf-of tokens. The person is taken from the sign-in token,
+never from the request; their state is kept per person and per item, so another person or another item sees a stale
+answer, not someone else's dry run. The item's product is read from the item's definition as the person, so a person
+who cannot read the item gets not found. The workload app asks for Azure Storage's on-behalf-of token already (WB14,
+`docs/ONELAKE-SAVE-SETUP.md`); without consent the tab shows the consent message with the steps in Entra and says the
+record is kept in Krusgraph's server memory for that person and item, for two hours at most.
+
+Added after LC3 (21 December 2026, approved by the owner in chat): `fabric_backend/access.py`'s `WORKLOAD_ONLY` names Azure Storage `user_impersonation` for the workload app, so `/it`, `docs/SCOPES.md` and the admin steps list it. No sign-in scope changes in `entra.py`: the server asks Entra for the OneLake token on behalf of the person (`https://storage.azure.com/.default`), which carries the permission once the app registration has it with admin consent.
+
+Limits: not run against OneLake in rounds LC2 and LC3 (tests use an in-memory OneLake); OneLake's handling of the
+folders a first write creates is taken from the ADLS Gen2 documentation, not tried. Undo writes back notebooks only, never the
 pipeline's activities, the semantic model or the plan, and never deletes an item.
 
 Effort: approvals **S**, audit log **M**, notification wiring **S** (it exists), Learn-linked manual steps **S**.
@@ -421,6 +440,10 @@ Effort: approvals **S**, audit log **M**, notification wiring **S** (it exists),
 ---
 
 ## 6. The Lifecycle view in the item
+
+Round LC3 built the tab's first five parts: where the record is kept, proposals over time, Approve, Reject and Undo,
+versions and the audit log. It reads the Lifecycle record of section 5.5, not `lifecycle/log.json`. The plan versions,
+runs and health timeline in the sketch below are not built yet.
 
 A new tab in the Krusgraph item, next to the plan map, the flow and the code (layers b, c, d of section 8.2 in
 `FABRIC-IQ-AT-SCALE.md`). It reads `outputs.json`, `lifecycle/log.json`, `krusgraph.health`, `krusgraph.plans` and the

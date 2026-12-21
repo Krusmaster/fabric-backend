@@ -117,6 +117,7 @@ Each default is the suggestion the engine already makes, shown as already chosen
 | `outputs` (`OutputsView`) + `preview` (`PreviewView`) | 4 Dry run. "Choose what to build" becomes the **Change** drawer on the dry run, and the dry run starts with the suggested set |
 | `result` (`ResultView`, `FinishView`) | 5 Create (progress, then "Next, one at a time") |
 | `product` (`DataProductPage`) | 6 Data product, in tabs |
+| `lifecycle` (`LifecyclePanel`, round LC3) | beside 6: the Lifecycle record (proposals, Approve, Reject, Undo, versions, audit log); back goes to the Data product |
 
 `ModelView` keeps its values, so saved items reopen as before. `outputs` becomes an internal state of step 4 (the
 drawer open). No saved definition changes.
@@ -272,6 +273,7 @@ The ribbon has one tab, **Home**, first and sticky (Learn 3.1, 3.3).
 | Dry run | icon + label | from step 3 |
 | Create | icon + label | from step 4 (and disabled while a Create runs) |
 | Data product | icon + label | once anything was created or removed (today's rule, n198) |
+| Lifecycle | icon + label | once anything was built (round LC3) |
 
 - **Every button is `appearance="subtle"`, 32 px high, with no gap between adjacent buttons** (3.2, 3.10).
 - **Back leaves the ribbon.** It is in the foot bar, next to the primary.

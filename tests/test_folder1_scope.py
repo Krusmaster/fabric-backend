@@ -14,7 +14,7 @@ SCOPE = "Workspace.ReadWrite.All"
 
 def test_the_workload_app_asks_for_it_and_the_hosted_app_does_not():
     assert folders.CREATE_SCOPE == SCOPE
-    assert [g.scope for g in access.WORKLOAD_ONLY] == [SCOPE]
+    assert [g.scope for g in access.WORKLOAD_ONLY][:1] == [SCOPE]        # LC3 adds Azure Storage after it
     g = access.WORKLOAD_ONLY[0]
     assert g.since == "18 December 2026" and g.runs == "no"
     assert g.tools == ("creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, "
