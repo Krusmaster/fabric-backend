@@ -179,6 +179,7 @@ def generate(seed=30):
                 lines.append((cono, orno, str(p * 10), f"ITEM{1 + pick(60):04d}", qty, price, qty * price))
                 le.append(e)
     put("m3", "OOHEAD", ["CONO", "ORNO", "CUNO", "ORDT"], ["string"] * 4, head, he)
+    m3_head, m3_he, m3_lines = list(head), list(he), list(lines)      # DL1: the documents Salesforce refers to, below
     put("m3", "OOLINE", ["CONO", "ORNO", "PONR", "ITNO", "ORQT", "SAPR", "LNAM"], ["string"] * 4 + [D, D, D], lines, le)
 
     # ---------------------------------------------------------------- Oracle E-Business Suite
@@ -311,9 +312,56 @@ def generate(seed=30):
             for q, p in items:
                 oli.append((sfid("00k"), oid, sfid("01t"), q, p, q * p))
                 le.append(e)
-    put("sfdc", "Opportunity", ["Id", "AccountId", "Name", "StageName", "CloseDate", "Amount"], ["string"] * 5 + [D], opp, oe)
+
+    # ---------------------------------------------------------------- DL1: document links (no random draw below)
+    # The Nordic key accounts (0-9) order through Salesforce: an integration created each of their M3 orders from a
+    # Salesforce Order and wrote the M3 order number back to Order.OrderReferenceNumber (rule D1), typed with a stray
+    # space or a leading zero in some rows; three draft orders are not in M3 yet (empty reference). M3 keeps the
+    # Salesforce order number in OOHEAD.CUOR for those orders, and the customer's own purchase order number for the
+    # rest (D1 the other way: a finding). Order.PoNumber holds the customer's purchase order number, never an ERP
+    # number (D1: a finding). The won opportunities carry M3_Order_No__c (rule D0): five values, too few to offer.
+    aid_of = {e: a[0] for a, e in zip(sacc, sae)}
+    orders, ore, cuor = [], [], {}
+    total = {}
+    for ln in m3_lines:
+        total[(ln[0], ln[1])] = total.get((ln[0], ln[1]), 0) + ln[6]
+    won = {}
+    for k, ((oid, aid, name, stage, close, amt), e) in enumerate(zip(opp, oe)):
+        if e is not None and e < 10 and stage == "Closed Won":
+            won.setdefault(e, []).append(k)
+    m3_no = [None] * len(opp)
+    opp_of = {}
+    for (cono, orno, cu, ordt), e in zip(m3_head, m3_he):
+        if e is None or e not in aid_of or cono != "100":
+            continue
+        n = len(orders) + 1
+        number = f"{100 + n:08d}"
+        ks = won.get(e) or []
+        opp_id = None
+        if ks:
+            k = ks.pop(0)
+            m3_no[k] = orno
+            opp_id = opp[k][0]
+        ref = [orno, f" {orno}", f"0{orno}"][n % 3]
+        orders.append((f"8015g0000{n:09d}", aid_of[e], opp_id, number, ref, f"PO-{e:02d}{n:03d}" if n % 2 == 0 else None,
+                       "Activated", f"{ordt[:4]}-{ordt[4:6]}-{ordt[6:]}", total.get((cono, orno), Decimal(0))))
+        ore.append(e)
+        cuor[(cono, orno)] = number
+    for e in (0, 3, 6):                            # drafts: not in M3 yet, no reference
+        n = len(orders) + 1
+        orders.append((f"8015g0000{n:09d}", aid_of[e], None, f"{100 + n:08d}", None, None, "Draft", "2026-11-02",
+                       Decimal("150.00") * e + Decimal("90.00")))
+        ore.append(e)
+    opp = [o + (m3_no[k],) for k, o in enumerate(opp)]
+    put("sfdc", "Opportunity", ["Id", "AccountId", "Name", "StageName", "CloseDate", "Amount", "M3_Order_No__c"],
+        ["string"] * 5 + [D, "string"], opp, oe)
     put("sfdc", "OpportunityLineItem", ["Id", "OpportunityId", "Product2Id", "Quantity", "UnitPrice", "TotalPrice"],
         ["string"] * 3 + [D, D, D], oli, le)
+    put("sfdc", "Order", ["Id", "AccountId", "OpportunityId", "OrderNumber", "OrderReferenceNumber", "PoNumber", "Status",
+                          "EffectiveDate", "TotalAmount"], ["string"] * 8 + [D], orders, ore)
+    m3_head = [h + (cuor.get((h[0], h[1])) or (f"PO{(i * 7919) % 100000:05d}" if i % 2 else None),)
+               for i, h in enumerate(m3_head)]
+    put("m3", "OOHEAD", ["CONO", "ORNO", "CUNO", "ORDT", "CUOR"], ["string"] * 5, m3_head, m3_he)
     return t, w
 '''.strip("\n") + "\n"
 

@@ -3211,6 +3211,36 @@ has more than one key, an ambiguous row was merged, or a key is more than one ro
   lookups (`customerid` where `customeridtype` is account), composite links and links into a table now inside a shared
   entity are listed as notes, not written. On the pair, nothing proves a link to `Product`, so none is written.
 
+#### Links between documents (D0, D1)
+
+On a plan over several schemas, {{PRODUCT}} also proposes links between two systems' *documents*: a Salesforce order
+and the ERP order it became, an opportunity and its order. Such a link exists only when an integration or a person
+wrote one system's number into the other, so the rules read where that number is written:
+
+- **D0, declared:** a column of a document header that names another system and a document, such as
+  `Opportunity.M3_Order_No__c` (compared with M3's `OOHEAD.ORNO`) or `Order.SAP_Order__c` (SAP's `VBAK.VBELN`).
+- **D1, reference field:** a standard field made for the other party's number: Salesforce `Order.OrderReferenceNumber`
+  and `Order.PoNumber` against an ERP order number; M3 `OOHEAD.CUOR` and SAP `VBAK.BSTNK` against a Salesforce order or
+  quote number.
+
+Values are compared after trimming, case folding and stripping leading zeros, and counted with counting queries only.
+Accept is offered (a bar the owner confirmed in chat on 21 December 2026) when at least 95 % of the distinct values
+and of the filled rows find exactly one document, the
+column holds at least 10 distinct values, and no target number is on two rows of one company. A reference that finds
+two documents (the same number in two companies) is ambiguous: counted and never linked. `plan_backend` and
+`validate_plan` list the candidates under `document_links`; the person accepts one in the Krusgraph item's Decide step, and only there (the owner's decision in chat on
+21 December 2026; the chat does not accept a document link).
+
+An accepted link is never a relationship of the plan. Create's gold notebook builds it as a bridge table,
+`gold.link_<a>_<b>` (for example `gold.link_opportunity_order`), with the keys of both documents and the rule, one row
+per pair and each source document at most once. No amount is in the bridge. The semantic model on the gold views reads
+the bridge as a table with no measure, related many to one to each document view it links, with the filter one way
+only, from the document into the bridge, and never one document to the other, so no total is summed across the link.
+An ERP order keyed on company and number (M3's `CONO` + `ORNO`) is one column of the bridge, `to_key`. A side whose
+document has no view or no key in the model is listed as not related, with the reason. The model on the source tables
+leaves the bridge out. `verify_build` reads each bridge back and counts its checks again. Tested on synthetic rows
+only; not run against a live tenant.
+
 #### The flow and its safeguards
 
 - Every creating call answers with a dry run first; it changes Fabric only with `dry_run=false`.
@@ -3247,7 +3277,8 @@ relationship types (`tests/test_on1_shared_ontology.py`, `tests/test_on2_shared_
 - A person builds the ontology's graph in Fabric (open the ontology and refresh its graph); until a graph exists,
   `verify_build` does not report the ontology as verified.
 - Not built yet: the combined semantic model over this gold (`create_semantic_model` answers `not_yet` on this path),
-  Order and Invoice across sources, filtered lookups as relationships, and Business Central counted on rows (its names
+  Order and Invoice across sources on this path (the document links above are read on a plan over several schemas, and
+  name no Dataverse field), filtered lookups as relationships, and Business Central counted on rows (its names
   are recognised in the tests only).
 
 #### The calls, in order

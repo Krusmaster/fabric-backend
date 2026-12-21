@@ -183,6 +183,10 @@ def _keep_texts(notebooks) -> None:
 # notebook then builds the shared customer (cross_match.build_spec), the model on gold relates the re-keyed order tables
 # to dim_customer, and the ontology binds Customer and the order tables to the conformed gold. None: each system apart.
 SHARED_CUSTOMER = contextvars.ContextVar("krusgraph_shared_customer", default=None)
+# DL1: set by the Krusgraph item's build when the person accepted links between two systems' documents (document_links.py):
+# {"links", "gold_schema"}. The gold notebook then builds one bridge table per accepted link (document_links.build_spec),
+# nothing else: no relationship of the plan, no measure across it. None: no bridge.
+DOCUMENT_LINKS = contextvars.ContextVar("krusgraph_document_links", default=None)
 
 
 @contextlib.contextmanager
@@ -1692,6 +1696,7 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
     suggested = [s for s in _evidence.suggest_composite_keys(p) if keep is None or s["table"] in keep]
     products = _data_products(p)                                     # DP2: catalog data products, names and keys only
     cross = _cross_schema(p)                                         # MLD/MLE: X2 and X4 candidates between the schemas, names only
+    docs = _document_links(p)                                        # DL1: D0 and D1 between the systems' documents, names only
     if _compact.pick_detail(detail, len(shown.schema)) == "summary":
         body = _coverage.attach(_compact.plan_summary(shown, suggested, f"{len(shown.schema)} of {len(p.schema)} tables shown" if keep else ""),
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
@@ -1702,6 +1707,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
         _with_products(body, _products_short(products))                  # JPATH1: names and counts; detail="full" has the rest
         if cross:
             body["cross_schema"] = cross
+        if docs:
+            body["document_links"] = docs
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
         body = _coverage.attach(_compact.plan_full(shown, suggested, mermaid=bool(mermaid), states=_coverage.entry_states(p)),
@@ -1713,6 +1720,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
         _with_products(body, products)
         if cross:
             body["cross_schema"] = cross
+        if docs:
+            body["document_links"] = docs
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
 
@@ -1735,6 +1744,28 @@ def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
     if not found["candidates"] and not found["not_same_type"]:
         return None
     return _XL.answer(found, counted)
+
+
+def _document_links(p, execute=None) -> dict | None:
+    """DL1: on a plan over several schemas, the links between the systems' documents (document_links.py): D0 and D1
+    candidates by name (plan_backend), or with `execute` each counted on the rows (validate_plan, at most
+    document_links.MAX_COUNTED statements). None for a plan over one schema or with no candidate: the answer stays as
+    it was. A document link is never a relationship of the plan; a person accepts it in the item's Decide step."""
+    from . import cross_match as _X, document_links as _DL
+    if not _multi_schema.is_multi(p.schema.schema):
+        return None
+    s = _X.dotted(p.schema)
+    try:
+        if execute is None:
+            found, counted = {"candidates": _DL.candidates(s)}, False
+        else:
+            from .dialects import of as _dialect
+            found, counted = _DL.count(s, execute, _dialect(execute)), True
+    except Exception:                                                    # noqa: BLE001 - never breaks the plan or check
+        return None
+    if not found["candidates"]:
+        return None
+    return _DL.answer(found, counted)
 
 
 def _data_products(p, validation: dict | None = None, execute=None) -> dict | None:
@@ -1938,6 +1969,7 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
         label = _privacy.label_of(getattr(execute, "source_item", None))
         products = _data_products(p, out, execute)                      # DP2: confirmed by the same counts
         cross = _cross_schema(p, execute) if not resume_from else None   # MLD: the links between the schemas, counted (X3)
+        docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
         if sql_sums:                                                    # n134: view definitions only, no rows
@@ -1971,6 +2003,8 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     _with_products(out, products)
     if cross:
         out["cross_schema"] = cross
+    if docs:
+        out["document_links"] = docs
     if (warned := _graphs.confirmed_without_match(p, full_checks)):   # BL63: a confirmed link with no match, said loudly
         out["confirmed_without_match"] = warned
     if (decided := _graphs.r3_targets(p, full_checks)):            # E5 (XB1): several R3 targets, the counts decide
@@ -4101,6 +4135,11 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                         f"{info['item_name']} ({info['schema']}), which they create.")
     if og and not tables and gspec.get("shared_customer"):         # MLC2: the model relates the order tables to dim_customer
         out["shared_customer"] = _shared_said(gspec["shared_customer"], "model")
+    if og and not tables and (draft["summary"].get("bridges") or gspec.get("document_links")):   # DL2: the bridges in the model
+        b = draft["summary"].get("bridges") or {}
+        out["document_links"] = {"bridges": list(b.get("tables", [])), "relationships": list(b.get("relationships", [])),
+                                 "not_related": list(b.get("not_related", [])), "measures": [],
+                                 "line": b.get("said") or gspec["document_links"]["model"]["line"]}
     out |= _left_out_proposed(p, draft["summary"])                 # MK2: "Left out (proposed)", the measures with them
     out |= {"summary": draft["summary"], "read_from_rows": read["said"], "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
@@ -5076,9 +5115,25 @@ def _shared_said(sc: dict, kind: str) -> dict:
 
 
 def _with_shared(spec: dict, p) -> dict:
-    """MLC2: the gold spec with the shared customer in it (gold.cells builds it after the views), else as it was."""
+    """MLC2: the gold spec with the shared customer in it (gold.cells builds it after the views), else as it was. DL1:
+    with the accepted document links' bridges too (gold.link_cells, after the shared customer)."""
     sc = shared_customer_spec(p, spec["gold_schema"])
-    return {**spec, "shared_customer": sc} if sc else spec
+    out = {**spec, "shared_customer": sc} if sc else spec
+    dl = document_links_spec(p, spec["gold_schema"])
+    return {**out, "document_links": dl} if dl else out
+
+
+def document_links_spec(p, gold_schema: str = "gold") -> dict | None:
+    """DL1: the bridges this build makes (document_links.build_spec) from the accepted document links the Krusgraph
+    item's build handed over (DOCUMENT_LINKS), on a plan over several schemas; None without an accepted link whose two
+    tables are both in this plan."""
+    got = DOCUMENT_LINKS.get()
+    if not got or not _multi_schema.is_multi(p.schema.schema):
+        return None
+    from . import cross_match as _X, document_links as _DL
+    s = _X.dotted(p.schema)
+    acc = [m for m in _DL.accepted(got.get("links")) if m["from"]["table"] in s.tables and m["to"]["table"] in s.tables]
+    return _DL.build_spec(acc, gold_schema) if acc else None
 
 
 def _prediction_tables(ginfo: dict, gold_schema: str, ctx) -> list[dict]:
@@ -5189,6 +5244,9 @@ def create_gold_views(workspace: _p.Workspace, source: _p.Source, name: _p.GoldN
     out["dry_run"] = dry_run
     if spec.get("shared_customer"):                                # MLC2
         out["shared_customer"] = _shared_said(spec["shared_customer"], "gold")
+    if spec.get("document_links"):                                 # DL1: the bridges, names only
+        out["document_links"] = {"builds": [f"{spec['gold_schema']}.{t}" for t in spec["document_links"]["tables"]],
+                                 "model": spec["document_links"]["model"]["line"]}
     out["rest"] = {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks",
                    "update": f"{FABRIC}/v1/workspaces/{info['workspace_id']}/notebooks/{{id}}/updateDefinition",
                    "delegated_scope": NOTEBOOK_SCOPE, "workspace_role": "Contributor", "parts": ["notebook-content.py", ".platform"],
@@ -6536,6 +6594,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
         shared_line = _verify_shared(p, gold_schema or _shared_gold_schema(), execute, reading) if "pipeline" in items else None
         if shared_line:                                            # MLC2: the built shared customer, read back
             lines.append(shared_line)
+        docs_line = _verify_document_links(p, gold_schema or _document_links_gold_schema(), execute, reading) if "pipeline" in items else None
+        if docs_line:                                              # DL2: the built bridges, read back
+            lines.append(docs_line)
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
     lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
@@ -6591,6 +6652,35 @@ def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:
     ln = _verify.line("shared_customer", name, {"differences": [{"said": d} for d in got["differences"]],
                                                  "checked": {"gold_tables": len(sc["tables"]), "checks": len(sc["checks"])}},
                       notes=[sc["survivorship"]["line"]])
+    ln["counts"] = got["counts"]
+    return ln
+
+
+def _document_links_gold_schema() -> str:
+    return (DOCUMENT_LINKS.get() or {}).get("gold_schema") or "gold"
+
+
+def _verify_document_links(p, gold_schema: str, execute, reading) -> dict | None:
+    """DL2: one verify line for the bridges of the accepted document links, when the build had any (DOCUMENT_LINKS):
+    each read back on the SQL endpoint (counts only) and the gold notebook's checks counted again
+    (document_links.readback). None without an accepted link."""
+    spec = document_links_spec(p, gold_schema)
+    if not spec:
+        return None
+    from . import document_links as _DL
+    name = "Document link bridges (" + ", ".join(spec["tables"]) + ")"
+    try:
+        reading("reading the document links' bridge tables")
+        acc = _DL.accepted((DOCUMENT_LINKS.get() or {}).get("links"))
+        acc = [m for m in acc if m["id"] in spec["links"]]
+        got = _DL.readback(acc, execute, gold_schema)
+    except Exception as e:                                         # noqa: BLE001 - said on its own line
+        return _verify.line("document_links", name, not_checked=_verify._why(e))
+    if got["state"] == "not_checked":
+        return _verify.line("document_links", name, not_checked=got["why"])
+    ln = _verify.line("document_links", name, {"differences": [{"said": d} for d in got["differences"]],
+                                                "checked": {"bridges": len(spec["tables"]), "checks": len(spec["checks"])}},
+                      notes=[spec["model"]["line"]])
     ln["counts"] = got["counts"]
     return ln
 
