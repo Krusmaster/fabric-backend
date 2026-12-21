@@ -268,7 +268,7 @@ def test_the_time_budget_is_respected(shop_preview):
     assert out["answers"] == [] and all(x["why"] == budget.NOT_CHECKED for x in out["not_previewed"])
 
 
-def test_create_semantic_model_dry_run_answers_preview_answers(shop, monkeypatch):
+def test_create_semantic_model_dry_run_answers_preview_answers(shop, monkeypatch, no_live_model, no_workspace_items):
     ex = _executor(_shop_db())
 
     def execute(sql):

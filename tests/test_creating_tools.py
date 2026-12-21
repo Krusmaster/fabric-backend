@@ -67,7 +67,7 @@ def test_semantic_model_envelope_has_every_part_and_the_platform_file():
     assert semantic_model.envelope(draft["parts"], "shop_model") == semantic_model.envelope(draft["parts"], "shop_model")   # deterministic
 
 
-def test_create_semantic_model_dry_run_creates_nothing(shop, monkeypatch):
+def test_create_semantic_model_dry_run_creates_nothing(shop, monkeypatch, no_live_model, no_workspace_items):
     posted = []
     monkeypatch.setattr(requests, "post", lambda url, **k: posted.append(url) or Resp(500))
     out = json.loads(server.create_semantic_model(*shop, name="shop_model", schema="shop"))
