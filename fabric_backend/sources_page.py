@@ -26,6 +26,11 @@ the synthetic four-system demo), data_products/mapping.yaml with combine.CONCEPT
 and cross_links' constants (X2-X4). SITE2: the document links D0 and D1 (rounds DL1 and DL2) are read from
 document_links (its document headers, D1 fields, bar and model note) and its counts on the same demo, labelled built on
 synthetic data only.
+
+SYSMAT1 (21 December 2026): each system page opens with "What is built and what is missing" (status_rows): the pack and
+its counts from the manifest and module files, sap_pack.match on the pack's demo, the document links from document_links
+and its counts on the multi-system demo, the bridge side in the model, the demo's schemas, and that nothing was checked
+against a customer system. tests/test_sysmat1_system_status.py recomputes every cell; /sources links to each table.
 """
 from __future__ import annotations
 
@@ -734,6 +739,187 @@ def m3_honesty_html() -> str:
     return '<ul class="src-honest">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
 
 
+# ---------------------------------------------------------------- SYSMAT1: what is built and what is missing, per system
+
+# The publishers shown by name in the "rests on" row; any other publisher a pack cites is counted as "other" (the page
+# names no person). tests/test_sysmat1_system_status.py checks every publisher the packs cite is here or counted so.
+PUBLISHERS = ("SAP", "Salesforce", "Microsoft", "Microsoft Learn", "Microsoft (GitHub)")
+# The words of the state column, in the order a reader meets them. Each row's word follows from the code (status_rows).
+STATES = {"built": "Built", "missing": "Missing", "open": "Named as open", "relates": "Relates", "not_yet": "Not yet",
+          "no_bridge": "No bridge", "synthetic": "Synthetic", "not_in_demo": "Not in it", "none": "None"}
+
+
+def pack_of(key: str) -> str | None:
+    return next((s["pack"] for s in SOURCES if s["key"] == key), None)
+
+
+@lru_cache(maxsize=None)
+def pack_facts(pack: str) -> dict:
+    """What a pack's manifest and module files say about it: version, review status, counts, the sources it rests on by
+    publisher, the links it lists but does not apply, the sentences of its modules' status notes that say what is not
+    described, and how many of its links carry a run on real rows (sap_pack.write_verified's `verified` list)."""
+    import json
+    from . import sap_pack
+    m = manifest(pack)
+    rels = m["candidate_relationships"]
+    by = {}
+    for s in m["sources"]:
+        name = s.get("publisher") if s.get("publisher") in PUBLISHERS else "other"
+        by[name] = by.get(name, 0) + 1
+    notes = []
+    for mod in m["modules"]:
+        note = json.loads((PACKS.parent / mod["file"]).read_text(encoding="utf-8")).get("status_note", "")
+        notes += [x.strip().rstrip(".") + "." for x in note.split(". ") if " not described" in x]
+    loaded = sap_pack.load(pack)["relationships"]
+    return {"pack": pack, "version": m.get("version", ""), "review_status": m.get("review_status", ""),
+            "reviewed_by": m.get("reviewed_by", ""), "tables": len(m["entities"]), "modules": len(m["modules"]),
+            "keys": sum(1 for x in m["entities"] if x.get("key")), "listed": len(rels),
+            "applied": sum(1 for r in rels if r.get("applied")), "traps": len(m["traps"]),
+            "sources": len(m["sources"]), "opened": sum(1 for s in m["sources"] if s.get("verified")),
+            "publishers": sorted(by.items(), key=lambda kv: (kv[0] == "other", -kv[1], kv[0])),
+            "not_described": notes, "checked_on_rows": sum(1 for r in loaded if r.get("verified")),
+            "pack_links": len(loaded)}
+
+
+@lru_cache(maxsize=None)
+def demo_match(key: str) -> dict:
+    """sap_pack.match of the pack on its own synthetic demo: the tables it recognises, their keys and the links applied."""
+    from importlib import import_module
+    from . import sap_pack
+    s = next(s for s in SOURCES if s["key"] == key)
+    schema, _execute = import_module(f"fabric_backend.{s['demo']}").sqlite(**s.get("demo_kwargs", {}))
+    m = sap_pack.match(schema, s["pack"])
+    return {"demo_tables": demo_tables(key), "tables": len(m.tables), "keys": len(m.keys), "links": len(m.relationships)}
+
+
+def doc_offered(key: str) -> list[dict]:
+    """The demo's document links offered for Accept that touch this page's system: the bridge an Accept would build,
+    this system's document, the other side's system and document."""
+    from . import document_links as L
+    mine = set(DOC_SYSTEMS[key])
+    out = []
+    for c in demo_document_links()["candidates"]:
+        cd = L.card(c)
+        if cd["offer"] != "accept":
+            continue
+        for here, there in (("from", "to"), ("to", "from")):
+            if c[here]["system"] in mine:
+                out.append({"bridge": cd["bridge"], "system": c[here]["system_name"], "table": c[here]["table"].split(".", 1)[-1],
+                            "other": c[there]["system_name"], "other_table": c[there]["table"].split(".", 1)[-1]})
+    return out
+
+
+def multi_demo_side(key: str) -> dict | None:
+    """This page's system in the synthetic multi-system demo (cross_match's side: schema, system name), or None."""
+    return next((v for v in demo_counts()["sides"].values() if v["system"] in MASTER_SYSTEMS[key]), None)
+
+
+def multi_demo_synthetic() -> bool:
+    from . import multi_system_demo
+    return "SYNTHETIC DEMO DATA" in (multi_system_demo.__doc__ or "")
+
+
+def _n(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def status_rows(key: str) -> list[dict]:
+    """The rows of "What is built and what is missing" for one system: {part, state, detail (HTML)}. Every number and
+    name comes from the code now; tests/test_sysmat1_system_status.py recomputes each cell."""
+    pack = pack_of(key)
+    rows = []
+    if pack:
+        f = pack_facts(pack)
+        rev = f["review_status"] + ("" if f["reviewed_by"] else ", not reviewed yet")
+        rows.append({"part": "Knowledge pack", "state": "built",
+                     "detail": f'<code>{e(pack)}</code> {e(f["version"])}, review status {e(rev)}: {f["tables"]} tables in '
+                               f'{_n(f["modules"], "module")}, {f["traps"]} traps.'})
+        rows.append({"part": "Keys and links in the pack", "state": "built",
+                     "detail": f'{f["keys"]} table keys; {f["listed"]} links listed, {f["applied"]} of them applied.'})
+        pubs = ", ".join(f"{e(p)} {n}" for p, n in f["publishers"])
+        rows.append({"part": "What the pack rests on", "state": "built",
+                     "detail": f'{f["sources"]} public sources ({pubs}); {f["opened"]} were opened when it was written.'})
+        d = demo_match(key)
+        rows.append({"part": "Recognised on the synthetic demo", "state": "built",
+                     "detail": f'On the {d["demo_tables"]}-table demo of this pack: {d["tables"]} tables recognised, '
+                               f'{d["keys"]} keys, {d["links"]} links applied.'})
+        gaps = [f'{f["listed"] - f["applied"]} links listed but not applied, each with its condition',
+                f'{f["sources"] - f["opened"]} of the {f["sources"]} sources not opened']
+        rows.append({"part": "What the pack names as open", "state": "open",
+                     "detail": e("; ".join(gaps) + ".") + "".join(f" {e(x)}" for x in f["not_described"])})
+    else:
+        g = m3_general_rules()
+        rows.append({"part": "Knowledge pack", "state": "missing",
+                     "detail": f'No pack in the code; the page rests on a design (<code>{e(M3_DESIGN)}</code>).'})
+        rows.append({"part": "Keys and links in the pack", "state": "missing", "detail": "None declared."})
+        rows.append({"part": "What the pack rests on", "state": "missing",
+                     "detail": "No pack. The design's table names are from general knowledge, unverified."})
+        rows.append({"part": "Recognised on the synthetic demo", "state": "missing",
+                     "detail": f'On the {g["tables"]} M3 tables of the multi-system demo the general rules alone find '
+                               f'{g["keys"]} keys and {g["relationships"]} links; {len(g["keyless"])} of {g["tables"]} tables are keyless.'})
+        rows.append({"part": "What the pack names as open", "state": "missing",
+                     "detail": "Everything a pack declares: tables, keys, links and traps."})
+
+    heads = doc_headers(key)
+    refs = reference_fields(key)
+    here = [r for r in refs if r["system"] == next(d["name"] for d in heads)]
+    into = [r for r in refs if r not in here]
+    def fld(r: dict, system: bool) -> str:
+        return ((e(r["system"]) + " " if system else "") + f'<code>{e(r["field"])}</code>'
+                + (" (from general knowledge, unverified)" if r["unverified"] else ""))
+    demo = doc_demo(key)
+    offered = sum(1 for x in demo if x["offer"] == "accept")
+    rows.append({"part": "Document links (D0, D1)", "state": "built",
+                 "detail": ("Header " if len(heads) == 1 else "Headers ") + ", ".join(f'<code>{e(d["table"])}</code>' for d in heads) + ". D1 fields: "
+                           + ("; ".join(x for x in (
+                               ("from here " + ", ".join(fld(r, False) for r in here)) if here else "",
+                               ("pointing here " + ", ".join(fld(r, True) for r in into)) if into else "") if x) or "none")
+                           + f". On the multi-system demo: {_n(len(demo), 'candidate')}, {offered or 'none'} offered for Accept."})
+
+    off = doc_offered(key)
+    if not off:
+        rows.append({"part": "Bridge in the semantic model", "state": "no_bridge",
+                     "detail": "No document link of this system is offered for Accept on the demo, so no bridge is drafted."})
+    elif pack:
+        rows.append({"part": "Bridge in the semantic model", "state": "relates",
+                     "detail": "; ".join(f'<code>gold.{e(x["bridge"])}</code> relates to the {e(x["system"])} <code>{e(x["table"])}</code> view'
+                                         for x in off) + "."})
+    else:
+        rows.append({"part": "Bridge in the semantic model", "state": "not_yet",
+                     "detail": "; ".join(f'The {e(x["system"])} side of <code>gold.{e(x["bridge"])}</code> does not relate yet: with no '
+                                         f'{e(x["system"])} pack, <code>{e(x["table"])}</code> is not a view of the model; the bridge relates to the '
+                                         f'{e(x["other"])} <code>{e(x["other_table"])}</code> only' for x in off) + "."})
+
+    side = multi_demo_side(key)
+    if side and multi_demo_synthetic():
+        rows.append({"part": "Multi-system demo", "state": "synthetic",
+                     "detail": f'In it as schema <code>{e(side["schema"])}</code>: made-up rows only.'})
+    else:
+        rows.append({"part": "Multi-system demo", "state": "not_in_demo",
+                     "detail": f'Not in the {len(demo_systems())}-system demo ({e(", ".join(demo_systems()))}).'})
+
+    if pack:
+        f = pack_facts(pack)
+        detail = (f'None. {f["checked_on_rows"]} of the {f["pack_links"]} pack links carry a run on a real system\'s rows; '
+                  "the demos' rows are synthetic.")
+    else:
+        detail = "None. There is no pack to check, and the M3 tables in the code are synthetic."
+    rows.append({"part": "Checked against a customer system", "state": "none", "detail": detail})
+    return rows
+
+
+def status_html(key: str) -> str:
+    rows = [[e(r["part"]), f'<span class="pill src-st-{e(r["state"])}">{e(STATES[r["state"]])}</span>', r["detail"]]
+            for r in status_rows(key)]
+    return _wrap(("Part", "State", "What the code shows"), rows, "What is built and what is missing")
+
+
+def status_links_html() -> str:
+    """/sources: one line linking to each system's table."""
+    return ('<p id="src-status-links">What is built and what is missing, per system, read from the code: '
+            + ", ".join(f'<a href="{e(s["page"])}#src-status-h">{e(s["name"])}</a>' for s in SYSTEMS) + ".</p>")
+
+
 STYLE = """<style>
 .src-cards{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 @media (max-width:860px){.src-cards{grid-template-columns:minmax(0,1fr)}}
@@ -765,6 +951,8 @@ html[data-mascots="off"] .src-fig{display:none}
 .src-proposed-box{border:1px dashed var(--line);border-radius:var(--radius-s);padding:4px 14px 10px;margin:14px 0 0}
 .src-built-box{border:1px solid var(--line);border-radius:var(--radius-s);padding:4px 14px 10px;margin:14px 0 0}
 .src-cross li{margin:0 0 8px}
+.pill.src-st-missing,.pill.src-st-not_yet,.pill.src-st-none,.pill.src-st-no_bridge,.pill.src-st-not_in_demo{border-style:dashed}
+.pill[class*="src-st-"]{white-space:nowrap}
 .src-rels{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding-left:0}
 .src-stack td{overflow-wrap:break-word}
 @media (max-width:640px){
@@ -793,4 +981,7 @@ def page_vars(path: str) -> dict[str, str]:
         out[f"SRC_{k}_ACROSS"] = across_html(s["key"])
         out[f"SRC_{k}_COUNT"] = str(len(manifest(s["pack"])["entities"]))
         out[f"SRC_{k}_DEMO"] = str(demo_tables(s["key"]))
+    for s in SYSTEMS:
+        out[f"SRC_{s['key'].upper()}_STATUS"] = status_html(s["key"])
+    out["SRC_STATUS_LINKS"] = status_links_html()
     return out
