@@ -303,11 +303,50 @@ and how it reads the design:
   verifies the pipeline (`document_links.readback`: there, and the gold notebook's two checks at 0). Tested in
   `tests/test_dl2_bridge_model.py`: the model's measures are the same with and without the bridge.
 
-Still open after DL2: the M3 side of the bridge in the model (it relates once `OOHEAD` has a view and the key
-`CONO` + `ORNO`, and that view carries the combined column; both wait for the M3 pack); D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
-companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
-added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
-cards it gets; no editor code changed in DL1).
+**Counts per company: round XL2 (21 December 2026).** A candidate whose target has a company or client column (M3
+`OOHEAD.CONO`, SAP `VBAK.MANDT` and `VBRK.MANDT`, E-Business Suite `OE_ORDER_HEADERS_ALL.ORG_ID`, as `DOCUMENTS` in
+`document_links.py` names them) is counted per company too, in one more statement (`document_links.company_sql`). Per
+company: its numbers and those on more than one row, the source values and rows that find a document there, and how
+many of those find exactly one document in all (not also one in another company). What is offered:
+
+- **The default this round chose (`COMPANY_RULE = "total_and_each"`):** Accept needs the total to hold, as before,
+  **and** no company with 10 or more values found there below 95 %. A company with fewer than 10 values is listed
+  ("too few values to judge alone") and does not decide: 10 is the same floor as the total's, since a share over a
+  handful of numbers says little. When the per-company statement cannot be read, Accept is not offered (nothing is
+  offered on counts not seen).
+- **Why not the total alone:** a total of 99 % can hide a company where a fifth of the numbers also exist in another
+  company; the bridge would then leave that company's ambiguous documents out silently. **Why not every company:**
+  a company with three orders would decide a link for all the others on three values. **This is a decision for the
+  owner** (question 5 below); the rule is one named constant.
+- **What is shown.** validate_plan's `document_links` (each candidate's `companies.lines` and `below`), the Check
+  answer and the review file (each card's `companies`: the rule, the lines, and the counts of up to 20 companies, the
+  rest summed in one line and still judged). Counts only: a company is named by its rank, `CONO company 2` (most values
+  first), never by its code, and no row value is in a line.
+- Tested on synthetic rows in `tests/test_xl2_company_counts.py`, each edge on both sides (19 of 20 and 18 of 20 in a
+  company, 38 of 40 and 37 of 40, 9 and 10 values in a company), SAP's client as well as M3's company.
+
+**Salesforce `Order` in the demo plan (checked in XL2).** The Salesforce pack (PK1) already describes `Order` and
+`OrderItem` from the Object Reference (`Order.AccountId` -> Account, `OpportunityId` -> Opportunity, `ContractId`,
+`QuoteId`, `Pricebook2Id`; `OrderItem.OrderId` -> Order, `PricebookEntryId` -> PricebookEntry, `Product2Id` ->
+Product2, `QuoteLineItemId` -> QuoteLineItem), and the multi-system demo plan applies `Order.AccountId` and
+`Order.OpportunityId` by the pack. Nothing was added: `python -m fabric_backend.pack_manifest salesforce` and
+`python -m fabric_backend.salesforce_demo --doc` regenerate their files unchanged. A test now holds it.
+
+**Dataverse reference fields for D1 (checked in XL2).** Read on Microsoft Learn on 21 December 2026 (the entity
+reference pages of `salesorder`, `quote`, `invoice` and `opportunity`, ms.date 2026-09-18): none of the four has a
+standard column for another party's number, no purchase order or external reference column. `ordernumber`,
+`quotenumber` and `invoicenumber` are Dataverse's own numbers, "for customer reference" and not modifiable, so they stay
+what another system would write (the target of a link), never a D1 source; `lastbackofficesubmit` is the date a
+document was last sent to an accounting or ERP system, a date and not a number. So no Dataverse field is read as D1. A
+customer's own column naming the ERP and a document (`new_erpordernumber`) is read by D0 as before.
+
+Still open after XL2: the M3 side of the bridge in the model (it relates once `OOHEAD` has a view and the key
+`CONO` + `ORNO`, and that view carries the combined column; both wait for the M3 pack); D2 said in the dry run ("a
+shared customer, not a document link"); matching within one company when the source carries the company too (XL2
+counts per company of the target; a CRM document names no company, so an ambiguous value stays unlinked); the M3 and
+SAP field names checked against a system; whether M3 `CUOR` and SAP `BSTNK` should also be compared with Dataverse's
+`ordernumber` and `quotenumber` (today only with Salesforce's, as the design names); the wording on the item's Decide
+card (the editor shows the cards it gets; no editor code changed in DL1 or XL2).
 
 Decided by the owner in chat, 21 December 2026: a document link is accepted only in the item's Decide step, not from
 the chat; and the ontology dry run on the extended multi-system demo may stay as it is, with its entity parts left out
@@ -441,7 +480,10 @@ pack as a whole (M3-0 to M3-3) is.
    `MIN_DISTINCT`; an empty value does not count against the bar. Also decided in chat that day: a link is accepted
    only in the item's Decide step, not from the chat.)
 5. **The company or client**: is "match within one company" acceptable as the default offer when one company holds
-   nearly all matches?
+   nearly all matches? (Round XL2 built the counts per company with a default to confirm: Accept needs the total to
+   hold and no company with 10 or more values below 95 %; a company with fewer values is listed and does not decide;
+   companies are named by rank, never by code. The alternatives are the total alone, or every company. Open for the
+   owner.)
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a
    spreadsheet or a planning tool? The second is the catalog's *Budget and plan* gap and a different round.
 7. **Salesforce describe file**: is asking a customer's administrator to export object descriptions acceptable in a
