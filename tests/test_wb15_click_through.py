@@ -358,8 +358,8 @@ def test_ed1_the_editor_and_this_card_name_the_same_five_steps():
     editor = re.findall(r'"([^"]+)"', words)
     card = [sf.SHORT[k] for k in sf.KEYS]
     assert editor == card == ["Your data", "Check", "Decide", "Dry run", "Create"]
-    # five rows in the editor's step row, each labelled from STEP_WORDS; Data product is shown under Create's step
+    # five rows in the editor's step row, each labelled from STEP_WORDS; Data product and (LC3) Lifecycle are shown under Create's step
     assert len(re.findall(r"\{ view: \"\w+\", label: STEP_WORDS\[\d\]", steps)) == 5
-    assert 'label: STEP_WORDS[4], also: ["product"]' in steps
+    assert 'label: STEP_WORDS[4], also: ["product", "lifecycle"]' in steps
     for old in ("Source", "Keys and links", "Choose", "Built", "Data product"):
         assert not re.search(rf'label: "{old}"', steps), old
