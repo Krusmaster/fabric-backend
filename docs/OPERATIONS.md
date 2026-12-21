@@ -773,6 +773,8 @@ each line says where one lives.
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
+| `KRUSGRAPH_APP_TENANTS` | unset (404) | AP1: the tenant ids that may sign in to the guided chat at `/app` |
+| `KRUSGRAPH_APP_OPEN` | unset (off) | APMKT1: `billing` also opens `/app` to organisations with a subscription or a trial, with `KRUSGRAPH_TRIAL=1` only (`docs/BILLING-MODEL.md`, 1a) |
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |

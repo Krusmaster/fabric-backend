@@ -10,9 +10,9 @@
                                                                    requirements_draft reads it), for the next state
 
 Off by default. The route is the site's ordinary 404 for every method unless KRUSGRAPH_STUDIO_VIEW is 1, true, yes or
-on (read on every request) AND /app itself is open (KRUSGRAPH_APP_TENANTS names a tenant, Entra sign-in). With the
-switch on it sits behind exactly AP1's locks, in AP1's order: this site's Origin and JSON only, a session of an
-allow-listed tenant, a rate limit per session, no-store and noindex on every answer (guided_app.App.studio).
+on (read on every request) AND /app itself is open (KRUSGRAPH_APP_TENANTS names a tenant, or APMKT1's
+KRUSGRAPH_APP_OPEN=billing; Entra sign-in). With the switch on it sits behind exactly AP1's locks, in AP1's order: this
+site's Origin and JSON only, a session of an admitted tenant (guided_app.admitted), a rate limit per session, no-store and noindex on every answer (guided_app.App.studio).
 
 Read-only, and it reads nothing new. Asking for the state runs no count, no Fabric call and no write: it assembles what
 this session already holds, with studio_state's pure rules:

@@ -7711,7 +7711,8 @@ def build_app(host: str = "0.0.0.0"):
         app.router.routes.extend(layer.routes())
 
     # AP1: the guided chat at /app (guided_app.py): Entra sign-in with this app, then the read-only half of the start
-    # path. Every /app route answers the site's 404 while KRUSGRAPH_APP_TENANTS is empty, and for any other tenant.
+    # path. Every /app route answers the site's 404 while KRUSGRAPH_APP_TENANTS is empty, and for any other tenant;
+    # APMKT1: with KRUSGRAPH_APP_OPEN=billing (and KRUSGRAPH_TRIAL=1) also open to a subscription or a trial.
     from . import guided_app as _guided_app
     app.router.routes.extend(_guided_app.routes(cfg, auth.validator, auth.obo))
 

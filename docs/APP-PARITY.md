@@ -4,7 +4,10 @@ Round APPAR1, 18 December 2026; brought up to date with main by round APPAR2 the
 and APPOL2, each row checked against CHANGELOG.md and the code). The founder built a clickable prototype of the guided studio in an app builder (here
 "the reference app"). This page lists what the reference app does, screen by screen, and whether `/app` has it, has it
 in part, or not, with the plan. `/app`'s principles stay: no AI model, guided choices, rules decide, rows prove, the
-person approves; and `/app` stays closed to everyone but signed-in, allow-listed tenants.
+person approves; and `/app` stays closed to everyone but signed-in tenants on the allow-list
+(`KRUSGRAPH_APP_TENANTS`) and, with the switch `KRUSGRAPH_APP_OPEN=billing` on (round APMKT1, off by default), signed-in
+work accounts of organisations with an active Microsoft Marketplace subscription or a trial
+([BILLING-MODEL.md](BILLING-MODEL.md), section 1a).
 
 The reference app is a front end only: it plays a fixed script over invented data and fakes the sign-in, Create and the
 data agent's answers. `/app` does each of these for real, with the person's own Microsoft sign-in, so a row below that
@@ -18,7 +21,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | --- | --- | --- |
 | Top bar: brand, data product name, theme switch, sign in or account menu | has: the site's header and theme switch; "Signed in as" and Sign out on the chat's head | — |
 | Status pill that follows the path (Draft, Dry run ready, Built, Stopped) | has (APPAR1; before: missing): Draft, Stopped, Dry run ready, Created, Not created, Read back as the dry run, Differs from the dry run | done |
-| Mode pill "Demo, sample data" or "Your Fabric, signed in" | has (APSAMPLE1; before: partly): beside the status, "Your Fabric" or "Sample shop". The sample is the start tool's synthetic shop (`sample=true`), chosen with "Try the sample" at the first step, and only for the signed-in, allow-listed people `/app` already serves; its access locks are unchanged. On the shop no Fabric is read (the server gives it no token) and nothing is created | done |
+| Mode pill "Demo, sample data" or "Your Fabric, signed in" | has (APSAMPLE1; before: partly): beside the status, "Your Fabric" or "Sample shop". The sample is the start tool's synthetic shop (`sample=true`), chosen with "Try the sample" at the first step, and only for the signed-in people `/app` already admits; its access locks are unchanged. On the shop no Fabric is read (the server gives it no token) and nothing is created | done |
 | Desktop: chat on the left, live view on the right | has: the split view (VL6, `KRUSGRAPH_STUDIO_SPLIT` with `KRUSGRAPH_STUDIO_VIEW`) | — |
 | Phone: one control of three, Guided path, Data agent, Map | has: Guided path, Ask the data agent, Map (VL6, with the switches); the chat's head stays in view in a long chat (APFEAT1) | — |
 | Live view tabs: Map, Dry run, Data agent | partly: the map is the live view; the dry run is in the chat and under the map's Dry runs stage; the data agent is a tab of the chat column | later: a Dry run tab in the live view would repeat the chat's cards; not planned until a person asks for it |

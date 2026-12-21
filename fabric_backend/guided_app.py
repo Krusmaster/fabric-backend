@@ -27,6 +27,17 @@ Closed by default. Every route answers the site's ordinary 404 unless KRUSGRAPH_
 the list gets the same 404 and no session. The page is not linked from the navigation, the sitemap, robots.txt or
 llms.txt, and it says noindex (meta and X-Robots-Tag).
 
+APMKT1 (the founder's decision of 21 December 2026): behind KRUSGRAPH_APP_OPEN=billing (off by default, read on every
+request, and only while billing.py's trial is on, KRUSGRAPH_TRIAL=1) /app also admits a signed-in work account whose
+organisation billing.decide finds subscribed, in its trial, past its trial (reading, checks and dry runs only, as on the
+MCP server and in the workload) or exempt (the publisher's tenant, KRUSGRAPH_TRIAL_EXEMPT_TENANTS). Opening /app is
+first use, like the first MCP call and opening the Krusgraph item: the sign-in's billing.decide starts the trial. Every
+other state (billing off, the store unreadable, a personal Microsoft account, no tenant id) admits only the list, as
+before: an error never opens /app wider. With the switch on, the writes of /app/api/build (confirm, create,
+shortcuts_create) go through billing.decide(write=True) first, as the MCP creating tools and the workload's /build do,
+and are refused with kind upgrade; the care endpoint's runs and refreshes and the Lifecycle view's Reject and Undo stay
+free, as the workload's /run and its Lifecycle Reject and Undo are (billing.CREATE_ROUTES, workload_api.LIFECYCLE_WRITES).
+
 Sign-in (the smallest secure design for a page on this site). The server is a confidential OAuth client of the existing
 Krusgraph MCP Entra app (ENTRA_CLIENT_ID, its secret through EntraConfig.secret, which also reads Key Vault): the
 authorization code flow with PKCE (S256), state taken once, and a cookie that binds Entra's answer to the browser that
@@ -115,6 +126,51 @@ CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", 
 def allowed_tenants() -> frozenset[str]:
     """KRUSGRAPH_APP_TENANTS as a set of lower-case tenant ids; empty when unset. Read on every request."""
     return frozenset(t.strip().lower() for t in os.environ.get(ENV, "").split(",") if t.strip())
+
+
+OPEN_ENV, OPEN_VALUE = "KRUSGRAPH_APP_OPEN", "billing"     # APMKT1: /app for a subscription or a trial, off by default
+ADMITTED = ("subscribed", "trial", "ended", "exempt")      # billing.decide's states that open /app (ended: reads only)
+BILLED_BUILD = ("confirm", "create", "shortcuts_create")   # APMKT1: the build actions that write, gated by billing.decide
+
+
+def open_to_billing() -> bool:
+    """APMKT1: KRUSGRAPH_APP_OPEN is exactly "billing" and billing.py's trial is on (KRUSGRAPH_TRIAL=1). Anything else,
+    unset included, is off: /app admits KRUSGRAPH_APP_TENANTS only, as before. Read on every request."""
+    if os.environ.get(OPEN_ENV, "").strip().lower() != OPEN_VALUE:
+        return False
+    from . import billing
+    return billing.enabled()
+
+
+def billing_state(tid: str, oid: str | None) -> str:
+    """billing.decide's state for a read (it records the call, so the first one starts the trial), or "" when it cannot
+    be had: a tenant id that is not a GUID, a personal Microsoft account, or anything that went wrong."""
+    from . import billing
+    from .marketplace import GUID, MSA_TENANT
+    tid = (tid or "").lower()
+    if not GUID.match(tid) or tid == MSA_TENANT:
+        return ""
+    try:
+        return str(billing.decide(tid, oid, write=False, product="app").get("state") or "")
+    except Exception:  # noqa: BLE001 — an error never opens /app: the list alone decides then
+        return ""
+
+
+def admitted(tid: str, oid: str | None = None, record: bool = False) -> str:
+    """Why this tenant may use /app: "list" (KRUSGRAPH_APP_TENANTS), a billing state of ADMITTED while open_to_billing(),
+    or "" (the site's 404). `record`: also ask billing.decide for a tenant on the list (the sign-in, first use)."""
+    tid = (tid or "").lower()
+    if not tid:
+        return ""
+    listed = tid in allowed_tenants()
+    if not open_to_billing():
+        return "list" if listed else ""
+    if listed and not record:
+        return "list"
+    state = billing_state(tid, oid)
+    if listed:
+        return "list"
+    return state if state in ADMITTED else ""
 
 
 def log(event: str, **fields) -> None:
@@ -699,7 +755,7 @@ class App:
 
     # -- what every route checks first
     def on(self) -> bool:
-        return self.cfg is not None and bool(allowed_tenants())
+        return self.cfg is not None and (bool(allowed_tenants()) or open_to_billing())
 
     def session(self, request) -> dict | None:
         sid = request.cookies.get(SESSION_COOKIE) or ""
@@ -708,10 +764,26 @@ class App:
         s = SESSIONS.get(_digest(sid))
         if s is None:
             return None
-        if s["tid"] not in allowed_tenants():          # the list changed after the sign-in: the session ends
+        if not admitted(s["tid"], s.get("oid")):       # the list, the switch or the billing state changed: the session ends
             SESSIONS.drop(_digest(sid))
             return None
         return s
+
+    @staticmethod
+    def _billing_refusal(s: dict) -> dict | None:
+        """APMKT1: with KRUSGRAPH_APP_OPEN=billing, a write goes through billing.decide(write=True) first, as an MCP
+        creating tool with dry_run=false does: the refusal (kind upgrade, plain words, the offer link) or None. Off,
+        None, as before. An exempt tenant is never refused; an unreadable store refuses the write, never a read."""
+        if not open_to_billing():
+            return None
+        from . import billing
+        try:
+            got = billing.decide(s["tid"], s.get("oid"), write=True, product="app")
+        except Exception as e:  # noqa: BLE001 — closed for this write, never open
+            return {"error": f"Krusgraph could not check your organisation's trial or subscription just now "
+                             f"({type(e).__name__}), so nothing was created or changed in Fabric.",
+                    "kind": "upgrade", "hint": "Try again in a minute. Reading, checks and dry runs still work."}
+        return got.get("refusal")
 
     @staticmethod
     def not_found(request):
@@ -842,7 +914,8 @@ class App:
             return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
                               delete=[FLOW_COOKIE])
         tid = str(claims.get("tid") or "").lower()
-        if tid not in allowed_tenants() or not claims.get("oid"):
+        via = admitted(tid, str(claims.get("oid") or "").lower() or None, record=True) if claims.get("oid") else ""
+        if not via:                                     # APMKT1: the list, or a subscription or trial with the switch on
             log("refused", reason="tenant")
             resp = self.not_found(request)
             self._cookies(resp, (), [FLOW_COOKIE])
@@ -862,7 +935,7 @@ class App:
                                     "name": str(claims.get("name") or "")[:80],
                                     "oid": str(claims["oid"]).lower(),          # TENANT1: KRUSGRAPH_APP_ADMINS
                                     "actor": who_named(claims)}, until)         # TENANT1: the audit row's "who"
-        log("signed_in")
+        log("signed_in", via="list" if via == "list" else "billing")
         return self._redirect(PATH, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
 
     def logout(self, request):
@@ -1058,6 +1131,10 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
+        if act in BILLED_BUILD and (refusal := self._billing_refusal(s)) is not None:     # APMKT1: Create's licence
+            log("create_refused", reason="billing", action=act)
+            return answer({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                           if k in refusal}, 402)
         try:
             if act == "places":
                 return answer(B.places(tokens))
@@ -1431,5 +1508,6 @@ class App:
 
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:
-    """The /app routes (server.build_app adds them in Entra mode). Each answers 404 while KRUSGRAPH_APP_TENANTS is empty."""
+    """The /app routes (server.build_app adds them in Entra mode). Each answers 404 while KRUSGRAPH_APP_TENANTS is empty
+    and KRUSGRAPH_APP_OPEN=billing is off (APMKT1)."""
     return App(cfg, validator, obo, entra_post, run).routes()

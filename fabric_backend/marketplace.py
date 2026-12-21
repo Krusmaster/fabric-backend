@@ -891,8 +891,23 @@ def _ways() -> dict:
     from .registration import effective
     v = pages._vars()
     if effective():
-        return {"fabric": FABRIC_TUTORIAL, "assistant": "/mcp/connect", "address": v["CONNECT_URL"], "registration": True}
-    return {"fabric": FABRIC_TUTORIAL, "assistant": "/start#step-3", "address": v["CLAUDE_URL"], "registration": False}
+        out = {"fabric": FABRIC_TUTORIAL, "assistant": "/mcp/connect", "address": v["CONNECT_URL"], "registration": True}
+    else:
+        out = {"fabric": FABRIC_TUTORIAL, "assistant": "/start#step-3", "address": v["CLAUDE_URL"], "registration": False}
+    if app_way_on():                                     # APMKT1: the third way, only with KRUSGRAPH_APP_OPEN=billing
+        from .guided_app import PATH
+        out["browser"] = PATH
+    return out
+
+
+def app_way_on() -> bool:
+    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_billing() (KRUSGRAPH_APP_OPEN=billing with
+    KRUSGRAPH_TRIAL=1), the same switch that lets a subscription or a trial open /app."""
+    from .guided_app import open_to_billing
+    return open_to_billing()
+
+
+WAYS = ("fabric", "assistant", "browser")               # APMKT1: "browser" is offered only while app_way_on()
 
 
 def _copy(field_id: str, value: str, label: str, button: str, primary: bool = False) -> str:
@@ -942,6 +957,12 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
         f'<form method="post" action="{GUIDE_PATH}" class="ctas">{hidden}<input type="hidden" name="step" '
         f'value="way_chosen"><input type="hidden" name="way" value="{way}"><button type="submit" class="btn {kind}">'
         f'{label}</button></form>')
+    browser = "" if "browser" not in w else f"""
+<div class="guide-card"><h4>In the browser</h4>
+<p>Sign in at <a href="{e(w["browser"])}">{e(w["browser"])}</a> with your Microsoft work account. Krusgraph leads you
+through the workspace, the source, the schema and the check against your rows, then Decide and a dry run, with buttons,
+with your own Fabric rights. Create runs only after you have seen the dry run and said yes.</p>
+{way_form("browser", "Open Krusgraph in the browser", "secondary")}</div>"""
     return f"""<section class="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Get started</h2>
 <p>Three steps from here to a check on your own tables. You can come back to this list later at
@@ -968,7 +989,7 @@ permissions only: every call runs as the signed-in person, with that person's ow
 published to yours, choose <strong>+ New item</strong>, then <strong>Krusgraph</strong>, in a workspace on a Fabric
 capacity; until then, your administrator follows <a href="{FABRIC_ADMIN_TUTORIAL}">For administrators: turn on Krusgraph
 for your organisation</a>.</p>
-{way_form("fabric", "Add the Krusgraph item", "secondary")}</div>
+{way_form("fabric", "Add the Krusgraph item", "secondary")}</div>{browser}
 </div></li>
 <li id="step-3"><h3>Check your own tables</h3>
 <p>In the Krusgraph item: choose a source, then <strong>Check</strong>. In your assistant: type
@@ -1144,8 +1165,9 @@ def trial_line(tid: str, store) -> str:
         return ""
     ends = str((row or {}).get("trial_ends") or "")
     if not ends:
-        return ('<p class="muted">Your organisation\'s trial starts with its first sign-in in your assistant or in the '
-                'Krusgraph item.</p>')
+        where = ("in your assistant, in the Krusgraph item or in the browser" if app_way_on()      # APMKT1: /app too
+                 else "in your assistant or in the Krusgraph item")
+        return f'<p class="muted">Your organisation\'s trial starts with its first sign-in {where}.</p>'
     try:
         running, when = time.time() < billing._parse(ends), billing.date_words(ends)
     except ValueError:
@@ -1490,7 +1512,7 @@ who did them, and nothing until a step is marked.</p>""", script=True)
                                  + TRIAL_WELCOME_PATH + ".", 400)
         step, way = str(form.get("step", "")), str(form.get("way", ""))
         ways = _ways()
-        if step not in GUIDE_FLAGS or (step == "way_chosen" and way not in ("fabric", "assistant")):
+        if step not in GUIDE_FLAGS or (step == "way_chosen" and (way not in WAYS or way not in ways)):
             return _problem_page("This step is not on the list.", 400)
         subscribed = None
         try:          # OT1: the marketplace row when there is one (OB1), else the tenant's guide row
