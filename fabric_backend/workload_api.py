@@ -5147,6 +5147,7 @@ def run_verify(req: dict) -> dict:
     build_in = S.BUILD_IN.set(ws if cross else None)               # n221: where the build went
     made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
+    docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL2: the bridges, in the model and read back
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -5156,6 +5157,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
     out.pop("review_by_ai", None)                                  # the editor has no AI client beside it

@@ -4135,6 +4135,11 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
                         f"{info['item_name']} ({info['schema']}), which they create.")
     if og and not tables and gspec.get("shared_customer"):         # MLC2: the model relates the order tables to dim_customer
         out["shared_customer"] = _shared_said(gspec["shared_customer"], "model")
+    if og and not tables and (draft["summary"].get("bridges") or gspec.get("document_links")):   # DL2: the bridges in the model
+        b = draft["summary"].get("bridges") or {}
+        out["document_links"] = {"bridges": list(b.get("tables", [])), "relationships": list(b.get("relationships", [])),
+                                 "not_related": list(b.get("not_related", [])), "measures": [],
+                                 "line": b.get("said") or gspec["document_links"]["model"]["line"]}
     out |= _left_out_proposed(p, draft["summary"])                 # MK2: "Left out (proposed)", the measures with them
     out |= {"summary": draft["summary"], "read_from_rows": read["said"], "dry_run": dry_run,
            "rest": {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{_out_ws(info['workspace_id'])}/semanticModels",
@@ -6589,6 +6594,9 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
         shared_line = _verify_shared(p, gold_schema or _shared_gold_schema(), execute, reading) if "pipeline" in items else None
         if shared_line:                                            # MLC2: the built shared customer, read back
             lines.append(shared_line)
+        docs_line = _verify_document_links(p, gold_schema or _document_links_gold_schema(), execute, reading) if "pipeline" in items else None
+        if docs_line:                                              # DL2: the built bridges, read back
+            lines.append(docs_line)
     finally:
         getattr(conn.get("run"), "close", lambda: None)()
     lines.sort(key=_verify_group)                                  # VF1: read in VERIFY_READ_ORDER, said in VERIFY_ORDER
@@ -6644,6 +6652,35 @@ def _verify_shared(p, gold_schema: str, execute, reading) -> dict | None:
     ln = _verify.line("shared_customer", name, {"differences": [{"said": d} for d in got["differences"]],
                                                  "checked": {"gold_tables": len(sc["tables"]), "checks": len(sc["checks"])}},
                       notes=[sc["survivorship"]["line"]])
+    ln["counts"] = got["counts"]
+    return ln
+
+
+def _document_links_gold_schema() -> str:
+    return (DOCUMENT_LINKS.get() or {}).get("gold_schema") or "gold"
+
+
+def _verify_document_links(p, gold_schema: str, execute, reading) -> dict | None:
+    """DL2: one verify line for the bridges of the accepted document links, when the build had any (DOCUMENT_LINKS):
+    each read back on the SQL endpoint (counts only) and the gold notebook's checks counted again
+    (document_links.readback). None without an accepted link."""
+    spec = document_links_spec(p, gold_schema)
+    if not spec:
+        return None
+    from . import document_links as _DL
+    name = "Document link bridges (" + ", ".join(spec["tables"]) + ")"
+    try:
+        reading("reading the document links' bridge tables")
+        acc = _DL.accepted((DOCUMENT_LINKS.get() or {}).get("links"))
+        acc = [m for m in acc if m["id"] in spec["links"]]
+        got = _DL.readback(acc, execute, gold_schema)
+    except Exception as e:                                         # noqa: BLE001 - said on its own line
+        return _verify.line("document_links", name, not_checked=_verify._why(e))
+    if got["state"] == "not_checked":
+        return _verify.line("document_links", name, not_checked=got["why"])
+    ln = _verify.line("document_links", name, {"differences": [{"said": d} for d in got["differences"]],
+                                                "checked": {"bridges": len(spec["tables"]), "checks": len(spec["checks"])}},
+                      notes=[spec["model"]["line"]])
     ln["counts"] = got["counts"]
     return ln
 

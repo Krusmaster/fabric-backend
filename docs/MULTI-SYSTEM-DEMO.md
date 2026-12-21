@@ -248,6 +248,11 @@ Accepted, the bridge holds 15 rows, one per linked Salesforce order, and the Sal
 it equals their own total. The ambiguous case (one number in two M3 companies) and the edges of the bar are planted in
 the test's own small fixtures, not in the demo.
 
+Round DL2: the semantic model's dry run on the gold views has the bridge as a table with no measure, related
+`link_sfdc_order_m3_order.from_Id` -> `sfdc_Order.Id` (many to one, filter one way, from the order into the bridge).
+The M3 side is listed as not related: `OOHEAD` is in no data product of the demo and has no plan key. Every other
+measure and relationship of the model is the same as without the bridge (`tests/test_dl2_bridge_model.py`).
+
 ## Not done in this round
 
 - **Run in Fabric.** Nothing was run on Spark or on the SQL analytics endpoint: the SQL was run on SQLite, the

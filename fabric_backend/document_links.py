@@ -518,8 +518,14 @@ def bridge_names(acc: list[dict]) -> dict[str, str]:
 
 
 def _keytext(alias: str, cols: list[str], d: Dialect) -> str:
+    """A document's key as one text column. DL2: a composite key (M3's CONO + ORNO) is its parts as text joined by
+    U+001F, in combined_keys' form (Spark's concat, NULL when a part is NULL), so the bridge's from_key or to_key holds
+    the same value as the combined key column the silver step writes (CONO_ORNO_key) and the model can relate on it."""
     parts = [_text(f"{alias}.{c}", d) for c in cols]
-    return parts[0] if len(parts) == 1 else "CONCAT(" + ", '|', ".join(parts) + ")"
+    if len(parts) == 1:
+        return parts[0]
+    sep = "char(31)" if d.name == "databricks" else "CHAR(31)"
+    return ("concat(" if d.name == "databricks" else "CONCAT(") + f", {sep}, ".join(parts) + ")"
 
 
 def bridge_columns(c: dict) -> list[str]:
@@ -567,16 +573,55 @@ def checks(acc: list[dict], gold: str = "gold", d: Dialect = DATABRICKS) -> list
     return out
 
 
-MODEL_NOTE = ("The bridge is built in gold only. It is not added to the semantic model in this round: the model relates "
-              "each fact to the shared dimensions and has no relationship between two facts, so no amount is summed across "
-              "the link. Join through the bridge in SQL when you need the chain per deal.")
+def readback(acc: list[dict], execute, gold: str = "gold", d: Dialect = TSQL) -> dict:
+    """DL2, for verify_build: the built bridges read back on the SQL endpoint (counts only, never a row value) and
+    compared with the dry run: every bridge the dry run builds is there, and each check of the gold notebook (a source
+    document twice, more rows than the source) counts 0. {state: verified | differs | not_checked, differences, counts}."""
+    q = d.quote
+    names = bridge_names(acc)
+    diffs, counts = [], {}
+    try:
+        for m in acc:
+            name = names[m["id"]]
+            row = next(iter(execute(f"SELECT {d.count}(*) AS n FROM {q(gold)}.{q(name)}")), {})
+            counts[name] = int(row.get("n") or 0)
+    except Exception as e:                                              # noqa: BLE001 - said, nothing else compared
+        return {"state": "not_checked", "differences": [], "counts": counts,
+                "why": f"the bridge tables could not be read ({(str(e) or type(e).__name__).splitlines()[0][:160]}); run the pipeline once"}
+    for label, sql in checks(acc, gold, d):
+        n = int(next(iter(execute(sql)), {}).get("broken") or 0)
+        if n:
+            diffs.append(f"{label} ({n})")
+    return {"state": "differs" if diffs else "verified", "differences": diffs, "counts": counts}
+
+
+MODEL_NOTE = ("DL2: the model on the gold views reads each bridge as a table with no measure, related many to one to each "
+              "document view it links, filtering one way only, from the document into the bridge. No relationship joins "
+              "two documents and no amount is in the bridge, so a total is summed once, on its own fact. The model on the "
+              "source tables leaves the bridge out (it is in gold). Join through the bridge in SQL when you need the chain "
+              "per deal.")
 
 
 def model_note(acc: list[dict]) -> dict:
-    """What the model on gold does with the bridges: nothing in this round, said, so no relationship between two facts
-    and no measure across a link exists (the guard against a doubled total, as in COMBINE-SOURCES.md section 4)."""
-    return {"bridges": [bridge_names(acc)[m["id"]] for m in acc], "in_model": False, "fact_to_fact": [], "measures": [],
-            "line": MODEL_NOTE}
+    """What the model on gold does with the bridges (DL2, semantic_model._bridge_tables): each bridge a table with no
+    measure, related to its two documents with a filter one way only, never one document to the other, so no
+    relationship joins two facts and no measure crosses a link (the guard against a doubled total, as in
+    COMBINE-SOURCES.md section 4)."""
+    return {"bridges": [bridge_names(acc)[m["id"]] for m in acc], "in_model": "on_gold", "fact_to_fact": [], "measures": [],
+            "cross_filter": "oneDirection", "line": MODEL_NOTE}
+
+
+def model_relations(spec: dict, acc: list[dict] | None = None) -> list[dict]:
+    """DL2: for each bridge of build_spec's answer, the two sides it relates to: {"bridge", "side" ("from"/"to"),
+    "table" (the document, dotted), "key" (its columns), "single" (the bridge column for a one-column key),
+    "combined" (the bridge column holding the whole key, from_key or to_key)}."""
+    out = []
+    for name, link in zip(spec["tables"], spec.get("accepted") or acc or []):
+        for side in ("from", "to"):
+            key = list(link[side]["key"])
+            out.append({"bridge": name, "side": side, "table": link[side]["table"], "key": key,
+                        "single": f"{side}_{key[0]}" if len(key) == 1 else None, "combined": f"{side}_key"})
+    return out
 
 
 def build_spec(acc: list[dict], gold: str = "gold") -> dict:
@@ -588,6 +633,7 @@ def build_spec(acc: list[dict], gold: str = "gold") -> dict:
     return {"statements": [[names[m["id"]], bridge_sql(m, gold, name=names[m["id"]])] for m in acc],
             "checks": checks(acc, gold), "gold_schema": gold, "tables": [names[m["id"]] for m in acc],
             "columns": {names[m["id"]]: bridge_columns(m) for m in acc}, "links": [m["id"] for m in acc],
+            "accepted": [{"id": m["id"], "from": dict(m["from"]), "to": dict(m["to"])} for m in acc],
             "model": model_note(acc)}
 
 

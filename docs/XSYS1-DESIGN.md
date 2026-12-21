@@ -290,12 +290,21 @@ and how it reads the design:
   answers); neither makes a document link a relationship of the plan. Create's gold notebook builds one bridge per
   accepted link, `gold.link_<a>_<b>` (`link_opportunity_order`; `link_sfdc_order_m3_order` when both are orders), with
   keys and names only, each source document at most once, and two checks that fail the run.
-- **No double count.** The bridge is not added to the semantic model in this round, so the model has no relationship
-  between two facts and no measure across a link.
+- **No double count.** In DL1 the bridge was not in the semantic model. Round DL2 adds it to the model on the gold
+  views (`semantic_model._bridge_tables`): a table with no measure and every column `summarizeBy: none`, related many
+  to one to each document view it links, with `crossFilteringBehavior: oneDirection` written out, so the filter goes
+  from the document into the bridge and never back. The model has no relationship between two documents. A
+  composite key (M3's `CONO` + `ORNO`) is one column of the bridge, `to_key`, in combined_keys' form (the parts as text
+  joined by U+001F), the value of the combined key column `CONO_ORNO_key` the silver step writes. A bridge
+  relationship that would open a second route between two tables (a calendar that reaches both documents) stays
+  inactive, with the reason. A side whose document has no view or no key in the model is listed under
+  `not_related`; on the multi-system demo that is the M3 side, since `OOHEAD` is in no data product and has no plan key
+  yet (the M3 pack). The model on the source tables leaves the bridge out. `verify_build` reads each bridge back when it
+  verifies the pipeline (`document_links.readback`: there, and the gold notebook's two checks at 0). Tested in
+  `tests/test_dl2_bridge_model.py`: the model's measures are the same with and without the bridge.
 
-Still open after DL1: the bridge in the semantic model (a relationship from the bridge to each document table with a
-filter in one direction, and the composite key of an ERP order as one column); `verify_build` reading the bridges back;
-D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
+Still open after DL2: the M3 side of the bridge in the model (it relates once `OOHEAD` has a view and the key
+`CONO` + `ORNO`, and that view carries the combined column; both wait for the M3 pack); D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
 companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
 added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
 cards it gets; no editor code changed in DL1).
