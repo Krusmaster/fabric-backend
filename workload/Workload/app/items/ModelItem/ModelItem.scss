@@ -1029,3 +1029,17 @@
     font-weight: 600;
   }
 }
+
+/* LC3: the Lifecycle tab (LifecycleView.tsx): one column, each block on its own; a diff wraps instead of scrolling the page */
+.kg-lifecycle {
+  .kg-lc-part { margin: 16px 0; }
+  .kg-lc-plain { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .kg-lc-proposal, .kg-lc-dialog { border: 1px solid var(--colorNeutralStroke2, #d1d1d1); border-radius: 6px; padding: 8px 12px; }
+  .kg-lc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .kg-lc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .kg-lc-reason { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-width: 640px; }
+  .kg-lc-pick { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  .kg-lc-pick label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+  .kg-lc-pick select { max-width: 100%; }
+  .kg-lc-diff { white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+}

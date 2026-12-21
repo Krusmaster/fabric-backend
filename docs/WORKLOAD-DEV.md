@@ -1235,6 +1235,25 @@ To try it in Fabric (not run against a live workspace here):
 `tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
 `folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
 
+### 21. Round LC3: the Lifecycle tab
+
+The ribbon's **Lifecycle** (once anything was built) opens the Lifecycle record that /app's Lifecycle view writes, with
+the same rules (`docs/PIPELINE-CARE.md` "The Lifecycle tab in the Krusgraph item", `docs/LIFECYCLE-DESIGN.md`
+section 5.5). Files: `LifecycleView.tsx` (the tab), `lifecycleWords.ts` (the words and rules), `engineClient.lifecycle`,
+and `POST /workload/v1/lifecycle` (`workload_api.lifecycle_request`, `run_lifecycle`), which reuses `lifecycle.py` and
+`guided_care.py`.
+
+- **Actions.** `view`, `approve_preview`, `approve_confirm`, `approve_item`, `approve_state`, `reject`, `undo_preview`,
+  `undo_confirm`, `versions`. Only `approve_confirm`, `approve_item`, `reject` and `undo_confirm` write, each after the
+  tab's own dialog and confirm; Approve's reason is required.
+- **Who.** The person comes from the sign-in token; a person and item pair has its own state, so a token prepared for
+  one person or item is stale for another. An item the person cannot read answers not found.
+- **Consent.** Without Azure Storage user_impersonation the tab shows the consent message with the steps in Entra and
+  keeps the record in the server's memory for that person and item (two hours at most).
+- **Tests.** `tests/test_lc3_lifecycle_tab.py` (route, access and the key migration) and `lc3Lifecycle.test.tsx`.
+- **Not run against Fabric.** Fake Fabric and an in-memory OneLake only. The editor changed: a new workload package is
+  needed; the manifest did not change.
+
 ## Save to lakehouse Files
 
 Round WB14 (issue #108; Gustav's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file

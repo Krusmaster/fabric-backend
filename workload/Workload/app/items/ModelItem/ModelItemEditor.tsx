@@ -26,6 +26,7 @@ import {
   BoxMultiple24Regular,
   CheckmarkStarburst24Regular,
   Database24Regular,
+  History24Regular,
   Play24Regular,
 } from "@fluentui/react-icons";
 import { PageProps, ContextProps } from "../../App";
@@ -105,6 +106,7 @@ import type { CopilotAnswer } from "./copilotWords";
 import { FileContext, FileLink, FileSource, OneLakeContext, OneLakeSaveSource } from "./fileOffer";
 import { STORAGE_SCOPE, saveEnabled } from "./onelakeSave";
 import type { CatalogAnswer } from "./catalogWords";
+import { LifecycleContext, LifecyclePanel, LifecycleSource } from "./LifecycleView";   // LC3: the Lifecycle tab
 import {
   LeftoversAnswer, OutOfDate, ProductRow, RetireAnswer, StatusAnswer, createdAtOf, healthFor, outOfDate, planOf, rowsOf, withAdopted, withOwner,
   withPlan, withRemoved,
@@ -124,7 +126,7 @@ import { MultiDemoAnswer } from "./MatchesView";
 import { decideMatch } from "./matchWords";
 import { decideLink } from "./linkWords";
 
-const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product"];
+const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product", "lifecycle"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
 const NOTHING_KNOWN: Known = { answers: {}, running: {}, progress: {} };
 /** n197: what a reopened item says, in one line, when Fabric or the engine is too busy to answer */
@@ -1469,6 +1471,7 @@ export function ModelItemEditor(props: PageProps) {
     preview: () => go("review", "decide"),
     result: () => go("preview"),
     product: () => go("result"),
+    lifecycle: () => { go("product"); void loadProduct(); },   // LC3
   };
   const homeActions = (): RibbonAction[] => {
     // U2 (backlog U-02, docs/WORKLOAD-UX-DESIGN.md 5): Save (icon only), then the steps a person who knows the flow jumps
@@ -1484,6 +1487,9 @@ export function ModelItemEditor(props: PageProps) {
     if (view === "preview" || view === "outputs") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating || !preview, priority: 80 });
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
       actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
+    }
+    if (view !== "lifecycle" && def.outputs.created.length > 0 && itemMeta) {   // LC3: the Lifecycle tab, once something is built
+      actions.push({ key: "lifecycle", icon: History24Regular, label: "Lifecycle", onClick: () => go("lifecycle"), disabled: creating, priority: 25 });
     }
     // W13: every action but Save shows its label (Save stays icon only: Learn, publishing requirements for items, 3.4)
     return actions.map((a) => (a.key === "save" ? a : { ...a, showLabel: true }));
@@ -1732,6 +1738,9 @@ export function ModelItemEditor(props: PageProps) {
     <AdvancedAnalytics review={def.review} source={def.source} created={def.outputs.created} />
     <CatalogPanel />{nextPanel}
     <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.product!, label: "Back to the result" }} /></div></>) });   // CA1; ED3: Advanced analytics
+  // LC3: the Lifecycle tab: the record /app's Lifecycle view keeps, with Approve, Reject and Undo (LifecycleView.tsx)
+  views.push({ name: "lifecycle", component: wrap(<><LifecyclePanel />
+    <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.lifecycle!, label: "Back to the data product" }} /></div></>) });
 
 
   // n228: "Download as draw.io" under the map and the data flow (drawioDownload.tsx); the engine makes the file from what is shown
@@ -1776,6 +1785,16 @@ export function ModelItemEditor(props: PageProps) {
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workloadClient, catalogOwner, catalogPeople, catalogYou, catalogItems]
+  );
+
+  // LC3: the Lifecycle tab's one call: this Krusgraph item (its workspace and id), one action at a time
+  const lifecycleItem = itemMeta ? `${itemMeta.workspaceId}|${itemMeta.id}` : "";
+  const lifecycleSource = useMemo<LifecycleSource | undefined>(
+    () => (itemMeta ? {
+      run: (action, body = {}) => engine.lifecycle(workloadClient, { workspace: itemMeta.workspaceId, item_id: itemMeta.id, action, ...body }),
+    } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [workloadClient, lifecycleItem]
   );
 
   // W3: the happy mascot line at three milestones, once per Create (cheer.ts); outputs.json `cheered` remembers them
@@ -1875,6 +1894,7 @@ export function ModelItemEditor(props: PageProps) {
     <CatalogContext.Provider value={catalogSource}>
     <CheerContext.Provider value={cheerSource}>
     <AgentPublishContext.Provider value={agentPublishSource}>
+    <LifecycleContext.Provider value={lifecycleSource}>
     <ItemEditor
       isLoading={isLoading}
       loadingMessage="Opening the model…"
@@ -1886,6 +1906,7 @@ export function ModelItemEditor(props: PageProps) {
         if (!setView) setSetView(() => setter);
       }}
     />
+    </LifecycleContext.Provider>
     </AgentPublishContext.Provider>
     </CheerContext.Provider>
     </CatalogContext.Provider>
