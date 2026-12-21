@@ -39,7 +39,11 @@
    (open, approved, rejected, undone) with their rule, class, evidence and Fabric's text; Approve (the update's dry run,
    then the Create dialog, which asks for a reason), Reject (a dialog with the reason) and Undo (its own dry run, then a
    dialog naming the notebooks); the versions with a diff between any two; and the audit log with whether each fix held.
-   Every write waits for one of those dialogs. */
+   Every write waits for one of those dialogs.
+   APDL1 (docLinks()): on a plan over several schemas, Check shows the links between two systems' documents (rules D0
+   and D1) read-only, in the engine's own sentences: the rule and the two documents, the line, whether Accept is
+   offered with the bridge in gold or why not, and the lines per company (ranked, counts only). There is no Accept
+   here: the page says Accept is in the Krusgraph item's Decide step in Fabric. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -435,6 +439,45 @@
     return d;
   }
 
+  // APDL1: the links between two systems' documents (D0, D1) on Check, read-only. Every sentence is the engine's
+  // (document_links.check_view: line, evidence, company_lines, WORDING, WHERE); this only draws them. No link has a
+  // button: Accept is only in the Krusgraph item's Decide step in Fabric. A link that can be accepted is drawn in full;
+  // the findings are folded under one line. Without a link (one schema, the sample shop) nothing is drawn.
+  var DOC_BADGE = { accept: 'create', finding: 'wait', not_counted: 'skip' };
+  function docLink(m) {
+    var li = el('li', { cls: 'app-dlink', 'data-dlink': m.id, 'data-offer': m.offer });
+    li.appendChild(el('p', { cls: 'app-dlink-head' }, [badge(m.offer_words, DOC_BADGE[m.offer] || 'skip'), ' ',
+      el('strong', { text: m.rule + (m.rule_name ? ' (' + m.rule_name + ')' : '') + ': ' + m.documents })]));
+    li.appendChild(el('p', { cls: 'app-dlink-line', text: m.line }));
+    if (m.bridge) li.appendChild(el('p', { cls: 'app-dlink-bridge' }, ['Bridge in gold: ', el('code', { text: m.bridge })]));
+    if (m.said) li.appendChild(el('p', { cls: 'muted tiny', 'data-said': m.offer === 'accept' ? 'builds' : 'why-not', text: m.said }));
+    if (m.companies && (m.companies.lines || []).length) {
+      li.appendChild(el('p', { cls: 'muted tiny', text: 'Per ' + m.companies.column + (m.companies.rule_words ? ': ' + m.companies.rule_words : '') + '.' }));
+      li.appendChild(el('ul', { cls: 'app-dlink-cos', 'aria-label': 'Per ' + m.companies.column }, m.companies.lines.map(function (x) {
+        return el('li', x.below ? { 'data-below': 'yes', text: x.text } : { text: x.text });
+      })));
+    }
+    if ((m.counts || []).length) li.appendChild(el('details', null, [el('summary', { text: 'The counts' }),
+      el('ul', null, m.counts.map(function (x) { return el('li', { text: x }); }))]));
+    return li;
+  }
+  function docLinks(d) {
+    if (!d || !(d.items || []).length) return null;
+    var sec = el('section', { cls: 'app-dlinks', 'aria-label': 'Links between documents' });
+    sec.appendChild(el('p', { cls: 'app-line', text: d.line }));
+    sec.appendChild(el('p', { cls: 'muted tiny', text: d.wording }));
+    sec.appendChild(el('p', { cls: 'app-dlink-where', text: d.where + (d.note ? ' ' + d.note : '') }));
+    var first = d.items.filter(function (m) { return m.offer === 'accept'; });
+    var rest = d.items.filter(function (m) { return m.offer !== 'accept'; });
+    if (first.length) sec.appendChild(el('ul', { cls: 'app-dlink-list', 'aria-label': 'Links that can be accepted in Decide' }, first.map(docLink)));
+    if (rest.length) {
+      var n = rest.length;
+      sec.appendChild(el('details', { cls: 'app-dlink-more' }, [el('summary', { text: n + (n === 1 ? ' more candidate' : ' more candidates') + ', not offered' }),
+        el('ul', { cls: 'app-dlink-list' }, rest.map(docLink))]));
+    }
+    return sec;
+  }
+
   function show(v, sent) {
     if (!greeted) {
       greeted = true;
@@ -457,13 +500,16 @@
       if (v.counts) parts.push(kpis(v.counts));
       if (v.lines && v.lines.length) parts.push(el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); })));
       if (v.review_error) parts.push(v.review_error);
+      var docs = docLinks(v.document_links);       // APDL1: read-only; null on one schema and on the sample shop
+      if (docs) parts.push(docs);
       var map = v.map ? linksTable(v.map) : null;
       var rules = v.rules && v.rules.length ? el('details', null, [el('summary', { text: 'The rules behind the links' }),
         el('ul', null, v.rules.map(function (x) { return el('li', { text: x }); }))]) : null;
       var reads = readsBox();
       parts.push(map, rules, reads);
       parts.push(asks([{ q: 'What was counted?', target: map }, { q: 'The rules behind the links', target: rules },
-        { q: 'What can you read?', target: reads }]));
+        { q: 'What can you read?', target: reads },
+        { q: 'Where do I accept a document link?', target: docs && docs.querySelector('.app-dlink-where') }]));
       say('thinker', parts);
       say('builder', [v.next || LINES.next, onSample ? el('p', { cls: 'app-sample-note', text: v.closing || LINES.sample }) : (v.closing || LINES.nothing)]);
       offer('What now?', (v.buttons || []).concat(onSample ? [SEVERAL_SAMPLE, USE_MINE] : [reviewChip(), { label: 'Check another schema', arguments: { workspace: state.workspace, source: state.source, step: 'schema' } },
