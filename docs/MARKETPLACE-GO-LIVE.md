@@ -55,7 +55,7 @@ The landing page URL in Partner Center stays `https://krusgraph.com/marketplace/
      `/docs/tutorials/first-item`), and **With your AI assistant** (the connect address with **Copy the address**,
      "Tried with Claude and with GitHub Copilot in VS Code", `/choose`) with **Connect your assistant** (to
      `/mcp/connect`; `/start#step-3` while client registration is off). With `KRUSGRAPH_APP_OPEN=billing` and
-     `KRUSGRAPH_TRIAL=1` (round APMKT1, off by default; `docs/BILLING-MODEL.md`, 1a) a third card, **In the browser**
+     `KRUSGRAPH_TRIAL=1` (round APMKT1, off by default; `docs/OPERATIONS.md`, section 4.2) a third card, **In the browser**
      (sign in at `/app` with a work account; the workspace, the source, the schema and the check, then Decide and a dry
      run, with buttons; "Create runs only after you have seen the dry run and said yes"), with **Open Krusgraph in the
      browser** (to `/app`). The same three cards are on `/welcome`.

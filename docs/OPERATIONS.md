@@ -379,6 +379,47 @@ workspace.
 
 Nothing here changes Azure. Reading the workspace needs the operator's own Azure sign-in.
 
+### 4.2 The guided chat at `/app` for subscriptions and trials (round APMKT1, 21 December 2026)
+
+The founder's decision of 21 December 2026: `/app` opens to organisations with an active Marketplace subscription and to
+organisations in their trial, and the getting-started list after a purchase (and `/welcome`) offers it as a third way in,
+next to the Fabric item and the assistant. It is behind its own switch, **off by default**:
+`KRUSGRAPH_APP_OPEN=billing` (exactly that word; anything else is off), and it works only while `KRUSGRAPH_TRIAL=1`.
+Off, `/app` is as before: the site's 404 except for signed-in tenants on `KRUSGRAPH_APP_TENANTS`, and its Create is not
+gated by billing (`fabric_backend/guided_app.py`, `open_to_billing`, `admitted`).
+
+With the switch on, `billing.decide` (the one decision of `docs/BILLING-MODEL.md`) answers for `/app` too, with `product` `"app"`:
+
+| The organisation's state (`billing.decide`) | `/app` opens? | Create in `/app`? |
+| --- | --- | --- |
+| `subscribed` (an active subscription) | yes | yes |
+| `trial` (running) | yes | yes |
+| `ended` (trial over, no active subscription; `Suspended` and `Unsubscribed` count as none) | yes: reading, checks, Decide and dry runs | no: `kind: upgrade`, HTTP 402, plain words, the offer link |
+| `exempt` (the publisher's tenant, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS`) | yes | yes, never counted |
+| `unknown` (the store cannot be read) | no, unless on `KRUSGRAPH_APP_TENANTS` | no ("try again in a minute"), as on the MCP server |
+| a personal Microsoft account (MSA), or no tenant id | no | — |
+| on `KRUSGRAPH_APP_TENANTS` | yes, whatever the state | as its state above (pilots go in `KRUSGRAPH_TRIAL_EXEMPT_TENANTS`, as for the MCP server) |
+
+- **Opening `/app` is first use.** The sign-in at `/app/callback` asks `billing.decide`, which writes the trial row on
+  an organisation's first call, so a sign-in to `/app` starts the 30-day trial exactly as the first MCP call and opening
+  the Krusgraph item do (`first_product` `"app"`, the founder's `trial_started` event). Every later `/app` request asks
+  again (the row is cached for a minute), so a session ends when the switch goes off or the organisation's state no
+  longer opens `/app`. An error never opens `/app` wider.
+- **What counts as writing in `/app`**, as in the workload: `/app/api/build`'s `confirm` (the confirm dialog's yes,
+  which also records an approval in the Lifecycle record), `create` (each item) and `shortcuts_create` (the schema
+  shortcuts). They are the workload's `/build` and `shortcuts-create`. The care endpoint's pipeline run and model
+  refresh and the Lifecycle view's Reject and Undo stay open after the trial, as the workload's `/run` and its Lifecycle
+  Reject and Undo do (`billing.CREATE_ROUTES`, `workload_api.LIFECYCLE_WRITES`).
+- Every other `/app` lock stays: Entra sign-in with PKCE, the `__Host-` session cookie, this site's Origin and JSON
+  only, the rate limits per session, `no-store` and `noindex`.
+
+**To turn it on (the founder):** with `KRUSGRAPH_TRIAL=1` already on, GitHub → Actions → **App setting** → Run workflow,
+name `KRUSGRAPH_APP_OPEN`, mode `set`, value `billing` (`docs/AUTO-DEPLOY.md`, "Changing one setting"; it makes a new
+revision, which signs people out). The code must be deployed first (a push to `main` deploys it once automatic
+deployment is on; otherwise `bash deploy/krusgraph.sh --update` in Cloud Shell). Check: `/welcome`, signed in with a work
+account, shows "In the browser" in step 2, and `/app` signs that account in. **To turn it off:** the same workflow with
+an empty value; sessions opened through billing end at their next request.
+
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
 Today the hosted service is used from Claude, and the site says so until the clients below have been tried. Each of
@@ -774,7 +815,7 @@ each line says where one lives.
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
 | `KRUSGRAPH_APP_TENANTS` | unset (404) | AP1: the tenant ids that may sign in to the guided chat at `/app` |
-| `KRUSGRAPH_APP_OPEN` | unset (off) | APMKT1: `billing` also opens `/app` to organisations with a subscription or a trial, with `KRUSGRAPH_TRIAL=1` only (`docs/BILLING-MODEL.md`, 1a) |
+| `KRUSGRAPH_APP_OPEN` | unset (off) | APMKT1: `billing` also opens `/app` to organisations with a subscription or a trial, with `KRUSGRAPH_TRIAL=1` only (section 4.2) |
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |

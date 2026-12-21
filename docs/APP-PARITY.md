@@ -7,7 +7,7 @@ in part, or not, with the plan. `/app`'s principles stay: no AI model, guided ch
 person approves; and `/app` stays closed to everyone but signed-in tenants on the allow-list
 (`KRUSGRAPH_APP_TENANTS`) and, with the switch `KRUSGRAPH_APP_OPEN=billing` on (round APMKT1, off by default), signed-in
 work accounts of organisations with an active Microsoft Marketplace subscription or a trial
-([BILLING-MODEL.md](BILLING-MODEL.md), section 1a).
+([OPERATIONS.md](OPERATIONS.md), section 4.2).
 
 The reference app is a front end only: it plays a fixed script over invented data and fakes the sign-in, Create and the
 data agent's answers. `/app` does each of these for real, with the person's own Microsoft sign-in, so a row below that
