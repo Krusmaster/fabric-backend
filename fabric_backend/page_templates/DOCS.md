@@ -3351,6 +3351,11 @@ keeps the app's Entra secret on the server side.
 A live example: [Shop Desk](https://demo.krusgraph.com), built in Lovable, reads synthetic data in the demo workspace
 through a read-only API for GraphQL that `create_backend` made.
 
+When the Fabric capacity of the demo workspace is paused, the demo's pages show a saved copy of the same synthetic
+shop data instead, with a banner and tags that say it is a saved copy: the rows `fabric_backend.seed.rows(42)` makes
+(10 customers, 3 categories, 8 products, 17 addresses, 60 orders and 134 order lines). The demo's pages show units,
+not money. Ask needs the live capacity and gives no answer from the saved copy.
+
 <!-- figure:docs-film-apis-through-mcp -->
 **The API from any MCP client.** In 55 seconds: create_backend, describe_backend and query_graphql from an MCP client, on OneLake. [Film](/static/media/krusgraph-docs-apis-through-mcp.mp4). Made with AI. Synthetic data.
 <!-- /figure -->
