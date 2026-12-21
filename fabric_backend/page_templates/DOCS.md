@@ -1550,6 +1550,356 @@ A series of 3-minute explainers on Microsoft Fabric itself, published on YouTube
 3. [OneLake](https://www.youtube.com/watch?v=orAPF_QlJ4I) One data lake for the whole organization.
 4. [OneLake shortcuts](https://www.youtube.com/watch?v=W0DC5wNHtds) Use data without copying it.
 
+## Connect an AI tool
+
+{{PRODUCT}} is a remote MCP server. An AI tool that can add a remote MCP server over HTTPS and sign in with OAuth can
+use it: you add one address, sign in with your Microsoft work account, and type *start Krusgraph*. Every call then runs
+with your own Fabric permissions, and nothing is created before a dry run and your yes.
+{{#IF NO_CLIENT_REGISTRATION}}
+**This server has no client registration switched on**, so AI tools that register themselves cannot sign in to it.
+Claude can: see [Connect](/docs/get-started/connect). The pages for the other tools are on a server where it is on,
+such as krusgraph.com.
+{{/IF}}{{#IF CLIENT_REGISTRATION}}
+The address for every tool on these pages is `{{CONNECT_URL}}`.
+
+Pick your tool:
+
+| Tool | Where you add {{PRODUCT}} | Page |
+| --- | --- | --- |
+| Claude | A custom connector | [Connect](/docs/get-started/connect) |
+| ChatGPT and Codex | ChatGPT: Plugins, *Add custom MCP server*. Codex: `codex mcp add` | [Connect Krusgraph to ChatGPT and Codex](/docs/connect/chatgpt) |
+| Cursor | `mcp.json` | [Connect Krusgraph to Cursor](/docs/connect/cursor) |
+| GitHub Copilot in VS Code | *MCP Servers*, *Add Server* | [Connect Krusgraph to GitHub Copilot](/docs/connect/github-copilot) |
+| Microsoft Copilot Studio | The agent's *Tools* page | [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio) |
+| Grok | grok.com/connectors | [Connect Krusgraph to Grok](/docs/connect/grok) |
+| Le Chat (Mistral) | *Connectors*, *Custom MCP Connector* | [Connect Krusgraph to Le Chat](/docs/connect/le-chat) |
+| Qwen Code | `qwen mcp add` | [Connect Krusgraph to Qwen Code](/docs/connect/qwen-code) |
+| Lovable | *Connectors*, *Add custom*, *MCP server* | [Connect Krusgraph to Lovable](/docs/connect/lovable) |
+
+Another MCP client that adds a remote server by URL and signs in with OAuth uses the same address:
+[Other MCP clients](/docs/get-started/other-mcp-clients).
+
+**The sign-in is the same in every tool.** The tool opens {{PRODUCT}}'s approval page in your browser. It shows the
+name the tool gave itself and the address the answer goes to. Choose **Allow and sign in with Microsoft**, then sign
+in with the work account you use for Fabric. The first sign-in in an organisation may need an Entra admin's consent,
+given once ([for your IT admin](/start#it-admin)). {{PRODUCT}} asks for no API key, client ID or secret.
+
+**What you need in Fabric.** Access to the workspace you want to use (**Viewer** is enough to read and plan,
+**Contributor** to create) and a Fabric capacity; a trial is fine. No Fabric data yet? Type *start Krusgraph with the
+sample* to see the path on a synthetic shop.
+
+Each page gives the steps as the tool's own documentation describes them, with the pages and the date they were read.
+A tool's menus can change between versions; when a menu has moved, the tool's own page has the current name.
+
+*{{PRODUCT}} is independent and not affiliated with, endorsed by or sponsored by any of the companies behind the
+tools named on these pages. Their names are trademarks of their owners.*
+
+### Connect Krusgraph to ChatGPT and Codex
+
+**Use {{PRODUCT}} from ChatGPT or from Codex.** Add {{PRODUCT}} as a custom MCP server, sign in with Microsoft, and
+ask in the chat.
+
+#### Before you start
+
+- **ChatGPT:** OpenAI's help article says custom MCP server connections are available for ChatGPT Business and
+  Enterprise/Edu, on ChatGPT on the web. On Business, only admins and owners create custom apps for the workspace; on
+  Enterprise/Edu, admins can let members create them.
+- **Codex:** the Codex command-line tool.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### Add Krusgraph in ChatGPT
+
+1. In ChatGPT on the web, go to **Plugins**, select **+** and choose **Add custom MCP server**.
+2. Give it a name, `{{PRODUCT}}`, and as the server's address enter `{{CONNECT_URL}}`.
+3. As authentication, choose **OAuth**. If ChatGPT asks how to register, choose dynamic client registration. There is
+   no client ID or secret to enter.
+4. Read the risk warning ChatGPT shows for a custom server and confirm it.
+
+The first time a {{PRODUCT}} tool is used, ChatGPT starts the sign-in: {{PRODUCT}}'s approval page, then Microsoft's
+sign-in with your work account. Then type *start Krusgraph* in a new chat.
+
+#### Add Krusgraph in Codex
+
+```
+codex mcp add {{PRODUCT_LOWER}} --url {{CONNECT_URL}}
+codex mcp login {{PRODUCT_LOWER}}
+```
+
+`codex mcp login` opens your browser for {{PRODUCT}}'s approval page and Microsoft's sign-in. The answer goes to a
+program on your own computer, so the approval page comes back at each new sign-in. Then ask Codex: *start Krusgraph*.
+
+#### If something stops
+
+| You see | What to do |
+| --- | --- |
+| Microsoft says an administrator's approval is needed | Your Entra admin approves {{PRODUCT}} once for the organisation: [for your IT admin](/start#it-admin). |
+| {{PRODUCT}}'s page says the redirect address is not registered | Remove the server in ChatGPT and add it again with dynamic client registration. Still there? Tell us what the page said ({{CONTACT}}). |
+| A tool answers with `kind` `consent`, `no_access` or `capacity` | See [First-time errors](/docs/get-started/first-time-errors). |
+
+#### Sources
+
+Read on 21 December 2026:
+[Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) (OpenAI Help Center),
+[Authentication](https://developers.openai.com/plugins/build/auth) (OpenAI for developers),
+[Model Context Protocol](https://developers.openai.com/codex/mcp) (Codex documentation) and
+[the `codex mcp` commands](https://github.com/openai/codex/blob/main/codex-rs/cli/src/mcp_cmd.rs) in Codex's source.
+
+*{{PRODUCT}} is independent of ChatGPT and Codex and not affiliated with, endorsed by or sponsored by OpenAI. ChatGPT
+and Codex are trademarks of their owner.*
+
+### Connect Krusgraph to Cursor
+
+**Use {{PRODUCT}} from Cursor's agent.** Add one entry to `mcp.json`, sign in with Microsoft, and ask.
+
+#### Before you start
+
+- **Cursor**, the desktop app.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+In `~/.cursor/mcp.json` (for all your projects) or `.cursor/mcp.json` in a project, add:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Open Cursor's MCP settings and sign in to `{{PRODUCT_LOWER}}`. Your browser opens {{PRODUCT}}'s approval page, then
+Microsoft's sign-in with your work account. The answer goes to a program on your own computer, so the approval page
+comes back at each new sign-in.
+
+#### 3. Start Krusgraph
+
+In the agent chat, type *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### If the sign-in stops on the redirect address
+
+{{PRODUCT}} accepts only https and local (`http://localhost`, `http://127.0.0.1`) redirect addresses. Some Cursor
+builds register a `cursor://` address as well, and then the registration is refused. Cursor's documentation lets you
+give a client ID instead, with `http://localhost:8787/callback` as the desktop app's redirect address. Register Cursor
+once with that address:
+
+```
+curl -s {{CONNECT_URL_OAUTH}}/register -H 'Content-Type: application/json' -d '{"client_name": "Cursor", "redirect_uris": ["http://localhost:8787/callback"]}'
+```
+
+and give Cursor the `client_id` from the answer:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}", "auth": {"CLIENT_ID": "<the client_id>"}}}}
+```
+
+This needs dynamic registration on the server (on at krusgraph.com; a server you host yourself has it off unless
+`KRUSGRAPH_CLIENT_REGISTRATION_DCR=1`).
+
+#### Sources
+
+Read on 21 December 2026: [Model Context Protocol (MCP)](https://cursor.com/docs/mcp) (Cursor documentation).
+
+*{{PRODUCT}} is independent of Cursor and not affiliated with, endorsed by or sponsored by its maker. Cursor and its
+logo are trademarks of their owner.*
+
+### Connect Krusgraph to GitHub Copilot
+
+**Use {{PRODUCT}} from GitHub Copilot in VS Code.** Add {{PRODUCT}} as an HTTP MCP server, sign in with Microsoft, and
+ask Copilot.
+
+#### Before you start
+
+- **VS Code** with GitHub Copilot, and **Copilot** selected as the session target in the chat.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Run **Chat: Open Customizations** from the Command Palette and select **MCP Servers**. Select **Add Server**
+   (**+**) in the **User** group. (Or run **MCP: Add Server**.)
+2. Choose **HTTP (HTTP or Server-Sent Events)** and enter `{{CONNECT_URL}}`.
+3. As the server ID, enter `{{PRODUCT_LOWER}}`.
+4. Select **Global**, then **Copilot Global**, to have it in all your workspaces. To share it with a workspace
+   instead, use a `.mcp.json` at the workspace root:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"type": "http", "url": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Accept the server's trust request, then sign in when VS Code asks (or select **Authenticate** in the server's
+actions). Your browser opens {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account. Each user
+signs in with their own account, so every call runs with that user's own Fabric permissions.
+
+#### 3. Start Krusgraph
+
+In Copilot Chat, type *start Krusgraph*. Expand the tool call in the conversation to see that the answer came from
+{{PRODUCT}}'s `start` tool.
+
+Building an agent in Microsoft Copilot Studio instead? See [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio).
+
+#### Sources
+
+Read on 21 December 2026, from VS Code's documentation (approved 15 December 2026):
+[Add and use MCP servers in VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) and
+[MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+*{{PRODUCT}} is independent of GitHub Copilot and not affiliated with, endorsed by or sponsored by GitHub or Microsoft.
+GitHub Copilot and its logo are trademarks of their owner; Visual Studio Code is a trademark of its owner.*
+
+### Connect Krusgraph to Grok
+
+**Use {{PRODUCT}} from Grok.** Add {{PRODUCT}} as a custom connector on grok.com, sign in with Microsoft, and ask.
+
+#### Before you start
+
+- **Grok** on grok.com. On Grok Business and Enterprise, a team admin adds a connector in the console first; team
+  members then connect their own accounts on grok.com/connectors.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Go to [grok.com/connectors](https://grok.com/connectors) and add a new connector.
+2. Choose the custom connector (**Custom**; on Grok Business and Enterprise, **Other**).
+3. Enter `{{CONNECT_URL}}` as the MCP server's address.
+
+#### 2. Sign in with Microsoft
+
+Complete the sign-in Grok asks for: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account.
+
+#### 3. Start Krusgraph
+
+In a new chat, type *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### Sources
+
+Read on 21 December 2026, from xAI's documentation:
+[Connectors](https://docs.x.ai/grok/connectors),
+[Connector Management](https://docs.x.ai/grok/connector-management) (Grok Business and Enterprise) and
+[Custom MCP Server Tunneling](https://docs.x.ai/grok/connectors/custom-mcp-tunneling).
+
+*{{PRODUCT}} is independent of Grok and not affiliated with, endorsed by or sponsored by xAI. Grok is a trademark of
+its owner.*
+
+### Connect Krusgraph to Le Chat
+
+**Use {{PRODUCT}} from Mistral's Le Chat.** Add {{PRODUCT}} as a custom MCP connector, sign in with Microsoft, and ask.
+(Mistral's product page now calls the app Mistral Vibe, formerly Le Chat; its documentation keeps the name Le Chat.)
+
+#### Before you start
+
+- **Le Chat** with admin rights. Mistral's help centre says adding a custom connector is for admins, and the owners
+  of Free, Pro and Student accounts are admins by default.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Open the **Connectors** page, select **+ Add Connector** and open the **Custom MCP Connector** tab.
+2. As the name, enter `{{PRODUCT_LOWER}}` (no spaces or special characters) and as the server URL `{{CONNECT_URL}}`.
+3. Le Chat detects how the server signs in: OAuth 2.1 with dynamic client registration. There is no client ID or key
+   to enter.
+
+#### 2. Sign in with Microsoft
+
+Le Chat leads you through the consent flow: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work
+account.
+
+#### 3. Start Krusgraph
+
+In a new chat, type *start Krusgraph*. Mistral's documentation says custom connectors do not support prompt templates
+or resources, so the prompt **Start Krusgraph** that other tools list does not show; the guided start is also a tool,
+which typing *start Krusgraph* calls.
+
+#### Sources
+
+Read on 21 December 2026:
+[MCP Connectors](https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors) (Mistral documentation),
+[Configuring a custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) (Mistral Help Center) and
+[Mistral Vibe](https://mistral.ai/products/vibe/) (Mistral's product page).
+
+*{{PRODUCT}} is independent of Le Chat and not affiliated with, endorsed by or sponsored by Mistral AI. Le Chat, Mistral
+and their logo are trademarks of their owner.*
+
+### Connect Krusgraph to Qwen Code
+
+**Use {{PRODUCT}} from Qwen Code**, Qwen's agent for the terminal. Add {{PRODUCT}} with one command, sign in with
+Microsoft, and ask.
+
+#### Before you start
+
+- **Qwen Code**, on a computer with a browser: the sign-in opens a browser on the same machine.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+```
+qwen mcp add --transport http {{PRODUCT_LOWER}} {{CONNECT_URL}}
+```
+
+Or in `settings.json`:
+
+```json
+{"mcpServers": {"{{PRODUCT_LOWER}}": {"httpUrl": "{{CONNECT_URL}}"}}}
+```
+
+#### 2. Sign in with Microsoft
+
+Start Qwen Code. It finds that {{PRODUCT}} needs a sign-in, registers itself and opens your browser: {{PRODUCT}}'s
+approval page, then Microsoft's sign-in with your work account. The answer goes to `http://localhost:7777` on your own
+computer, so the approval page comes back at each new sign-in. Type `/mcp` to see the server and manage its sign-in.
+
+Qwen Code keeps the tokens in `~/.qwen/mcp-oauth-tokens.json` in plain text by default. On a shared computer, set
+`QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true`, which Qwen Code's documentation gives for encrypted storage.
+
+#### 3. Start Krusgraph
+
+Ask Qwen Code: *start Krusgraph*. The first answer is the choice of a Fabric workspace.
+
+#### Sources
+
+Read on 21 December 2026, from Qwen Code's documentation:
+[Connect Qwen Code to tools via MCP](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) and
+[MCP servers with Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/developers/tools/mcp-server/).
+
+*{{PRODUCT}} is independent of Qwen Code and not affiliated with, endorsed by or sponsored by Alibaba or the Qwen team.
+Qwen Code, Qwen and its logo are trademarks of their owner.*
+
+### Connect Krusgraph to Lovable
+
+**Use {{PRODUCT}} from Lovable's chat.** Add {{PRODUCT}} as a custom MCP server among your connectors, sign in with
+Microsoft, and plan and build in Fabric from the chat.
+
+#### Before you start
+
+- **Lovable**: Lovable's documentation says custom MCP servers are available on all plans. If **MCP server** is
+  greyed out, a workspace admin has turned off the Custom MCP setting.
+- **Fabric:** access to the workspace and a capacity ([what you need](/docs/connect)).
+
+#### 1. Add Krusgraph
+
+1. Open **Connectors**, choose **Add custom**, then **MCP server**.
+2. As the server name, enter `{{PRODUCT}}`; as the server URL, `{{CONNECT_URL}}`.
+3. Keep **OAuth**, the default, and keep **Direct connection**.
+4. Select **Add & authorize**.
+
+#### 2. Sign in with Microsoft
+
+Lovable asks you to authorize: {{PRODUCT}}'s approval page, then Microsoft's sign-in with your work account. The
+connection is yours alone; Lovable's documentation says chat connections are never part of a published app.
+
+#### 3. Start Krusgraph
+
+In the chat, type *start Krusgraph*. To have an app read the API that {{PRODUCT}} creates, see
+[Use with Lovable](/docs/build-from-a-plan/use-with-lovable).
+
+#### Sources
+
+Read on 21 December 2026:
+[Connect a custom MCP server as a chat connector](https://docs.lovable.dev/integrations/custom-mcp) (Lovable documentation).
+
+*{{PRODUCT}} is independent of Lovable and not affiliated with, endorsed by or sponsored by it. Lovable is a trademark
+of its owner.*
+{{/IF}}
+
 ## Tutorials
 
 Step by step, from turning Krusgraph on in Microsoft Fabric to a semantic model and a report built from a checked plan.
