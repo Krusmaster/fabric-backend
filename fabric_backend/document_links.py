@@ -14,6 +14,13 @@ and `VBRK`; Oracle E-Business Suite `OE_ORDER_HEADERS_ALL`. Each has a key, the 
 document number, or the key itself for an opportunity, which has no number) and, for an ERP, its company or client
 column. A schema with no document header takes no part.
 
+**Per company (round XL2).** A candidate whose target has a company or client column (M3 `CONO`, SAP `MANDT`, an
+E-Business Suite `ORG_ID`) is counted per company as well, in one more statement (company_sql): per company, its
+numbers, the source values and rows that find a document there and how many of those find exactly one document in all.
+A company with MIN_DISTINCT or more values found there and a share below HOLDS takes Accept away even when the total
+holds (COMPANY_RULE, the default this round chose and a decision for the owner); a company with fewer values is listed
+and does not decide. A company is named by its rank ("CONO company 2"), never by its code.
+
 **The rules** (no AI, no fuzzy matching; a fixed normalisation, then equality):
 
 | Rule | Candidate | Compared after |
@@ -99,8 +106,17 @@ DOCUMENTS = (
 
 # D1: the standard fields made for the other party's number, and what they are compared with: (kind of system,
 # concepts). The Salesforce fields are in the PK1 reference; the M3 and SAP fields are from general knowledge, not
-# checked against a live system (docs/XSYS1-DESIGN.md section 3.4). No Dataverse or E-Business Suite field is named by
-# the design, so none is read here.
+# checked against a live system (docs/XSYS1-DESIGN.md section 3.4). No E-Business Suite field is named by the design.
+# Dataverse (round XL2, read 21 December 2026 on Microsoft Learn, ms.date 2026-09-18 on each page):
+#   https://learn.microsoft.com/en-us/dynamics365/developer/reference/entities/salesorder
+#   https://learn.microsoft.com/en-us/dynamics365/developer/reference/entities/quote
+#   https://learn.microsoft.com/en-us/dynamics365/developer/reference/entities/invoice
+#   https://learn.microsoft.com/en-us/dynamics365/developer/reference/entities/opportunity
+# None of the four tables has a standard column for another party's number (no purchase order or external reference
+# column is listed). ordernumber, quotenumber and invoicenumber are Dataverse's own numbers ("for customer reference",
+# not modifiable): the `number` of DOCUMENTS above, what another system would write, never a D1 source.
+# lastbackofficesubmit (salesorder, invoice) is the date the document was last sent to an accounting or ERP system: a
+# date, not a number. So no Dataverse field is read here; a customer's own column (`new_erpordernumber`) is D0's.
 REFERENCE_FIELDS = (
     {"system": "salesforce", "table": "Order", "column": "OrderReferenceNumber", "to": ("erp", ("order",))},
     {"system": "salesforce", "table": "Order", "column": "PoNumber", "to": ("erp", ("order",))},
@@ -297,6 +313,31 @@ def count_sql(c: dict, d: Dialect = TSQL) -> str:
             f"(SELECT {n}(*) FROM p WHERE na > 1 AND nb > 1) AS many_to_many")
 
 
+COMPANY_FIELDS = ("target_numbers", "target_duplicated", "values_found", "values_single", "rows_found", "rows_single")
+
+
+def company_sql(c: dict, d: Dialect = TSQL) -> str:
+    """XL2: the one statement that counts a candidate per company of its target (M3 CONO, SAP MANDT, an E-Business
+    Suite ORG_ID), one row per company: its numbers and those on more than one row, the source values and rows that
+    find a document there, and how many of them find exactly one document in all. The company column is read to group
+    and to order the companies; it never leaves this module (company_lines labels them by rank)."""
+    n = d.count
+    kf = ", ".join(f"f.a{i}" for i in range(len(c["from"]["key"])))
+    co = "COALESCE(g.co, '')"
+    one = "SUM(CASE WHEN n = 1 THEN 1 ELSE 0 END)"
+    return ("WITH " + _ctes(c, d) + ",\n"
+            f"t AS (SELECT co, {n}(*) AS target_numbers, SUM(CASE WHEN k > 1 THEN 1 ELSE 0 END) AS target_duplicated "
+            f"FROM (SELECT COALESCE(co, '') AS co, v, {n}(*) AS k FROM g GROUP BY COALESCE(co, ''), v) AS x GROUP BY co),\n"
+            f"fv AS (SELECT DISTINCT {co} AS co, f.v, n.n FROM f JOIN g ON g.v = f.v JOIN n ON n.v = f.v),\n"
+            f"vv AS (SELECT co, {n}(*) AS values_found, {one} AS values_single FROM fv GROUP BY co),\n"
+            f"fr AS (SELECT DISTINCT {co} AS co, {kf}, n.n FROM f JOIN g ON g.v = f.v JOIN n ON n.v = f.v),\n"
+            f"rr AS (SELECT co, {n}(*) AS rows_found, {one} AS rows_single FROM fr GROUP BY co)\n"
+            "SELECT t.co AS co, t.target_numbers AS target_numbers, t.target_duplicated AS target_duplicated, "
+            "COALESCE(vv.values_found, 0) AS values_found, COALESCE(vv.values_single, 0) AS values_single, "
+            "COALESCE(rr.rows_found, 0) AS rows_found, COALESCE(rr.rows_single, 0) AS rows_single\n"
+            "FROM t LEFT JOIN vv ON vv.co = t.co LEFT JOIN rr ON rr.co = t.co")
+
+
 def pairs_sql(c: dict, d: Dialect = TSQL, linked_only: bool = True) -> str:
     """The pairs a candidate finds (both sides' key columns, na, nb). Never in an answer: the bridge reads it, and the
     tests compare it with what was planted. `linked_only`: the pairs the bridge keeps (a source document that finds
@@ -312,7 +353,9 @@ def _int(v) -> int:
 
 
 def _pl(noun: str, n: int) -> str:
-    return noun if n == 1 else noun + "s"
+    if n == 1:
+        return noun
+    return noun[:-1] + "ies" if noun.endswith("y") else noun + "s"
 
 
 def judge(k: dict) -> dict:
@@ -351,6 +394,78 @@ def judge(k: dict) -> dict:
             "offer": offer, "why_not": why_not, "warnings": warn}
 
 
+# XL2: the bar per company. A value counts for a company when it finds a document there; it holds there when it finds
+# exactly one document in all (not also one in another company, not one on two rows). A company is judged only with
+# MIN_DISTINCT or more such values; below that it is listed and does not decide. COMPANY_RULE is the default this round
+# chose, a decision for the owner (docs/XSYS1-DESIGN.md section 3.4): Accept needs the total to hold AND no company
+# with MIN_DISTINCT or more values below HOLDS.
+COMPANY_RULE = "total_and_each"
+COMPANY_RULE_WORDS = (f"the total must hold, and no company with {MIN_DISTINCT} or more values may be below "
+                      f"{round(100 * HOLDS)} %")
+MAX_COMPANIES = 20                 # company lines shown per candidate; the rest are summed in one line, still judged
+
+
+def companies(rows: list[dict], column: str) -> dict:
+    """The per-company counts read (rows from company_sql): each company labelled by rank (most values first), never by
+    its code; its shares; whether it is judged (MIN_DISTINCT or more values) and holds. Counts only."""
+    got = [{f: _int(r.get(f)) for f in COMPANY_FIELDS} | {"_co": str(r.get("co") or "")} for r in rows]
+    got.sort(key=lambda x: (-x["values_found"], -x["target_numbers"], x["_co"]))
+    out = []
+    for i, x in enumerate(got, 1):
+        sv = x["values_single"] / x["values_found"] if x["values_found"] else 0.0
+        sr = x["rows_single"] / x["rows_found"] if x["rows_found"] else 0.0
+        judged = x["values_found"] >= MIN_DISTINCT
+        holds = (min(sv, sr) >= HOLDS and not x["target_duplicated"]) if judged else None
+        e = {k: v for k, v in x.items() if k != "_co"}
+        out.append({"company": f"{column} company {i}", **e, "share_values": round(sv, 4), "share_rows": round(sr, 4),
+                    "share": round(min(sv, sr), 4), "judged": judged, "holds": holds})
+    below = [x["company"] for x in out if x["holds"] is False]
+    return {"column": column, "rule": COMPANY_RULE, "rule_words": COMPANY_RULE_WORDS, "count": len(out),
+            "judged": sum(1 for x in out if x["judged"]), "below": below, "companies": out}
+
+
+def company_line(x: dict) -> str:
+    """One company's line: counts and shares only."""
+    head = (f"{x['company']}: {x['values_single']} of {x['values_found']} {_pl('value', x['values_found'])} found there find "
+            f"exactly one document ({round(100 * x['share_values'])} %), {x['rows_single']} of {x['rows_found']} "
+            f"{_pl('row', x['rows_found'])} ({round(100 * x['share_rows'])} %); {x['target_numbers']} "
+            f"{_pl('number', x['target_numbers'])}" + (f", {x['target_duplicated']} on more than one row" if x["target_duplicated"] else ""))
+    if not x["judged"]:
+        return head + f"; too few values to judge alone ({MIN_DISTINCT} needed)."
+    return head + ("; holds." if x["holds"] else f"; below the bar ({round(100 * HOLDS)} % needed).")
+
+
+def company_lines(per: dict | None) -> list[str]:
+    """The company lines of a card, at most MAX_COMPANIES, the rest in one summed line."""
+    if not per:
+        return []
+    if per.get("not_counted"):
+        return [f"Per {per['column']}: not counted ({per['not_counted']})."]
+    cs = per["companies"]
+    out = [company_line(x) for x in cs[:MAX_COMPANIES]]
+    rest = cs[MAX_COMPANIES:]
+    if rest:
+        out.append(f"{len(rest)} more {_pl('company', len(rest))}: {sum(x['values_found'] for x in rest)} values found there, "
+                   f"{sum(1 for x in rest if x['holds'] is False)} below the bar.")
+    return out
+
+
+def apply_companies(k: dict, per: dict) -> dict:
+    """The total's judgement with the per-company bar (COMPANY_RULE): a company judged and below the bar takes Accept
+    away, said, even when the total holds; counts that could not be read take it away too (nothing is offered on
+    counts not seen)."""
+    k = {**k, "companies": per}
+    if per.get("not_counted"):
+        why = f"the counts per {per['column']} could not be read"
+    elif per["below"]:
+        n = len(per["below"])
+        why = (f"{n} {_pl('company', n)} of {per['column']} with {MIN_DISTINCT} or more values {'is' if n == 1 else 'are'} "
+               f"below {round(100 * HOLDS)} % ({', '.join(per['below'])})" + (" although the total holds" if k["offer"] == "accept" else ""))
+    else:
+        return k
+    return {**k, "offer": "finding", "linked": 0, "why_not": list(k["why_not"]) + [why]}
+
+
 def _rivals(out: list[dict]) -> list[dict]:
     """One column that holds against two or more target tables is offered for none: two documents answer."""
     by: dict[tuple, list[dict]] = {}
@@ -383,7 +498,16 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> di
         except Exception as e:                                           # noqa: BLE001 - said on the card
             out.append({**c, "not_counted": (str(e) or type(e).__name__).splitlines()[0][:160]})
             continue
-        out.append({**c, "counts": judge({f: _int(row.get(f)) for f in FIELDS})})
+        k = judge({f: _int(row.get(f)) for f in FIELDS})
+        if c["to"].get("company") and k["values_found"]:                 # XL2: the counts per company of the target
+            try:
+                per = companies(list(execute(company_sql(c, d))), c["to"]["company"])
+                queries += 1
+            except Exception as e:                                       # noqa: BLE001 - said; Accept is not offered
+                per = {"column": c["to"]["company"], "rule": COMPANY_RULE, "not_counted":
+                       (str(e) or type(e).__name__).splitlines()[0][:160]}
+            k = apply_companies(k, per)
+        out.append({**c, "counts": k})
     return {"documents": {k: [x["table"] for x in v] for k, v in dm.items()}, "candidates": _rivals(out),
             "queries": queries, "wording": WORDING}
 
@@ -414,6 +538,7 @@ def evidence(c: dict) -> list[str]:
             + (f" per {to['company']}" if to.get("company") else "") + ", "
             + ("each on one row." if k["unique"] else f"{k['target_duplicated']} on more than one row.")]
     out += [w[0].upper() + w[1:] + "." for w in k["warnings"]]
+    out += company_lines(k.get("companies"))
     if k["offer"] == "accept":
         out.append(f"Accept builds the bridge {bridge_name(c)} (one row per pair, no amount); nothing is built until you accept.")
     else:
@@ -428,9 +553,20 @@ def card(c: dict) -> dict:
     if c.get("not_counted"):
         return {**base, "offer": "not_counted", "not_counted": c["not_counted"], "line": line(c), "evidence": evidence(c)}
     k = c["counts"]
-    return {**base, "offer": k["offer"], "counts": {x: v for x, v in k.items() if x not in ("why_not", "warnings")},
+    return {**base, "offer": k["offer"], "counts": {x: v for x, v in k.items() if x not in ("why_not", "warnings", "companies")},
             "warnings": list(k["why_not"]) + list(k["warnings"]), "line": line(c), "evidence": evidence(c),
+            **({"companies": _company_view(k["companies"])} if k.get("companies") else {}),
             **({"bridge": bridge_name(c)} if k["offer"] == "accept" else {})}
+
+
+def _company_view(per: dict) -> dict:
+    """XL2: the card's per-company part (the review file and Check keep it): the rule, the lines, and the counts of each
+    company shown, labelled by rank. Counts only, never a company code or a row value."""
+    if per.get("not_counted"):
+        return {"column": per["column"], "rule": per["rule"], "not_counted": per["not_counted"], "lines": company_lines(per)}
+    return {"column": per["column"], "rule": per["rule"], "rule_words": per["rule_words"], "count": per["count"],
+            "judged": per["judged"], "below": list(per["below"]), "lines": company_lines(per),
+            "companies": [dict(x) for x in per["companies"][:MAX_COMPANIES]]}
 
 
 def summary(result: dict) -> dict:
@@ -668,6 +804,9 @@ def answer(result: dict | list, counted: bool) -> dict:
         if counted:
             cd = card(c)
             e.update({"offer": cd["offer"], "line": cd["line"], "evidence": cd["evidence"]})
+            if cd.get("companies"):                                          # XL2: the lines per company, counts only
+                e["companies"] = {"column": cd["companies"]["column"], "below": cd["companies"].get("below", []),
+                                  "lines": cd["companies"]["lines"]}
             if cd.get("bridge"):
                 e["bridge"] = cd["bridge"]
         items.append(e)

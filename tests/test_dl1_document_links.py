@@ -79,7 +79,8 @@ def test_d0_and_d1_fire_on_the_demo_rows_with_their_rule_and_why(counted):
                    ("dlink:sfdc.Order.OrderReferenceNumber>ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER", "D1"),
                    ("dlink:sfdc.Order.PoNumber>ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER", "D1"), (CUOR, "D1")]
     assert all(c["why"] and c["norm"] == "S1" for c in r["candidates"])
-    assert r["queries"] == len(r["candidates"])                                 # one statement each
+    per = sum(1 for c in r["candidates"] if c["to"]["company"] and c["counts"]["values_found"])
+    assert per == 2 and r["queries"] == len(r["candidates"]) + per              # one each, XL2: one more per company
     assert all("SELECT (SELECT" not in L.count_sql(c) for c in r["candidates"])
 
 
@@ -136,7 +137,7 @@ def test_a_statement_that_fails_leaves_its_candidate_not_counted_and_the_limit_i
     r = L.count(s, broken)
     assert r["queries"] == 0 and all(c["not_counted"] == "boom" for c in r["candidates"])
     r2 = L.count(s, ex, limit=2)
-    assert r2["queries"] == 2 and "not counted in this check" in r2["candidates"][2]["not_counted"]
+    assert r2["queries"] == 4 and "not counted in this check" in r2["candidates"][2]["not_counted"]   # 2 + 2 per company
     assert L.card(r2["candidates"][2])["offer"] == "not_counted"
 
 
