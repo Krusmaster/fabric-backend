@@ -2534,12 +2534,12 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
-DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
+DOCS_PATHS = {"Why": "/docs/why", "Connect an AI tool": "/docs/connect", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
@@ -2553,7 +2553,11 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
                    "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
                    # SR1: a short address that stays when the title is reworded
-                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules"}
+                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
+                   # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
+                   **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
+                       ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
+                       ("grok", "grok"), ("le-chat", "le-chat"), ("qwen-code", "qwen-code"), ("lovable", "lovable"))}}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
@@ -3080,6 +3084,7 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2:                                                    # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    body = _tool_logo(path, body)                                           # AGT1: a tool's logo beside its page's heading
     own = [(i, t) for _n, i, t in re.findall(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body)]
     otp = ("" if not own else '<aside class="docs-otp"><nav aria-label="On this page"><p class="docs-otp-h">On this page</p><ul>'
            + "".join(f'<li><a href="#{i}">{re.sub(r"<[^>]+>", "", t)}</a></li>' for i, t in own) + "</ul></nav></aside>")
@@ -3129,6 +3134,22 @@ def docs_page_html(path: str) -> str:
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
+
+
+# AGT1 (21 December 2026, Gustav's decision of that day): the tool's logo, small and nominative, beside the heading of its
+# page under /docs/connect and nowhere else (not in the menu, the header or a hero, never with Krusgraph's mark). The files
+# are Simple Icons 16.41.0 as published (static/tool-logos/LOGOS.md); a tool without one there has its name in text only.
+TOOL_LOGOS = {"/docs/connect/cursor": ("cursor.svg", "Cursor"), "/docs/connect/github-copilot": ("githubcopilot.svg", "GitHub Copilot"),
+              "/docs/connect/le-chat": ("mistralai.svg", "Mistral"), "/docs/connect/qwen-code": ("qwen.svg", "Qwen")}
+
+
+def _tool_logo(path: str, body: str) -> str:
+    if path not in TOOL_LOGOS:
+        return body
+    file, name = TOOL_LOGOS[path]
+    img = (f'<img class="tool-logo" src="/static/tool-logos/{file}" alt="{html.escape(name, quote=True)} logo" width="32" '
+           f'height="32" style="vertical-align:-4px;margin-right:12px;padding:5px;background:#fff;border-radius:8px">')
+    return re.sub(r"(<h1 id=\"[^\"]+\">)", lambda m: m.group(1) + img, body, count=1)
 
 
 def docs_page_md(path: str) -> str | None:
