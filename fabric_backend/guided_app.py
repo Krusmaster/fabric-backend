@@ -448,6 +448,9 @@ def view(out: dict) -> dict:
         _table_count(v)
         v["lines"] = _not_on_a_tile(v["lines"], v.get("counts") or {})
         v["next"] = NEXT_LINE
+        docs = document_links_view(out.get("document_links"))
+        if docs:                                      # APDL1: links between documents, read-only; none on one schema
+            v["document_links"] = docs
     if stage == "decide":                             # AP2: each decision as a card; the choices are the start tool's own
         from .guided_build import decisions_view
         v["decisions"] = decisions_view(out)
@@ -472,6 +475,38 @@ def view(out: dict) -> dict:
     elif stage == "workspace":
         v["sample"] = dict(SAMPLE_CHOICE)
     return v
+
+
+DOC_ITEMS = 20                                        # document_links.MAX_COUNTED: a Check counts no more
+
+
+def document_links_view(d) -> dict | None:
+    """APDL1: the start tool's `document_links` on Check (document_links.check_view) as the page draws it: the engine's
+    sentences as text, at most DOC_ITEMS links, nothing to tap. Accept is only in the Krusgraph item's Decide step in
+    Fabric, so no link here carries a button or an argument the page could send back. None without a link (one
+    schema, the sample shop): the page then draws nothing, not an empty box."""
+    if not isinstance(d, dict) or not isinstance(d.get("items"), list) or not d["items"]:
+        return None
+    items = []
+    for m in d["items"][:DOC_ITEMS]:
+        if not isinstance(m, dict):
+            continue
+        x = {k: str(m.get(k) or "")[:600] for k in ("id", "rule", "rule_name", "documents", "offer", "offer_words", "line")}
+        if x["offer"] not in ("accept", "finding", "not_counted"):
+            continue
+        for k in ("bridge", "said"):
+            if m.get(k):
+                x[k] = str(m[k])[:600]
+        x["counts"] = [str(e)[:600] for e in m.get("counts") or []][:12]
+        per = m.get("companies") if isinstance(m.get("companies"), dict) else None
+        if per and per.get("lines"):
+            x["companies"] = {"column": str(per.get("column") or "")[:60], "rule_words": str(per.get("rule_words") or "")[:300],
+                              "lines": [{"text": str(ln.get("text") or "")[:600], "below": bool(ln.get("below"))}
+                                        for ln in per["lines"][:21] if isinstance(ln, dict)]}
+        items.append(x)
+    if not items:
+        return None
+    return {k: str(d.get(k) or "")[:600] for k in ("line", "wording", "where", "note")} | {"items": items}
 
 
 def _decided_head(item: str) -> str:
