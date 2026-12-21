@@ -163,8 +163,10 @@ key and MLC's M0 to M2 link two customer masters.
   the target number unique within its company (`document_links.HOLDS`, `MIN_DISTINCT`; confirmed by the owner in chat, 21 December 2026). A value that finds two documents is ambiguous: counted, never linked. A column that holds against two
   tables is offered for neither.
 - **Never a relationship.** An accepted document link is a bridge table in gold (`gold.link_<a>_<b>`), keys and names
-  only, each source document at most once; it is not in the plan's relationships and not in the semantic model, so no
-  amount is summed across it. `plan_backend` and `validate_plan` answer `document_links`; the Krusgraph item's Check
+  only, each source document at most once; it is not in the plan's relationships, so no amount is summed across it.
+  Round DL2 puts the bridge in the semantic model on the gold views: a table with no measure, related many to one to
+  each document view, the filter one way only (from the document into the bridge), never one document to the other;
+  an ERP key on company and number is one column of the bridge (`to_key`). `verify_build` reads the bridges back. `plan_backend` and `validate_plan` answer `document_links`; the Krusgraph item's Check
   counts them, Decide accepts them (`dlink:...`; only there, not from the chat, as the owner decided in chat on 21 December 2026), and Create's gold notebook builds the bridges.
 - **Measured** on the multi-system demo (one D1 link offered, five findings) and on small fixtures for the edges.
   Not run in Fabric.

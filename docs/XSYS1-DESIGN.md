@@ -290,12 +290,21 @@ and how it reads the design:
   answers); neither makes a document link a relationship of the plan. Create's gold notebook builds one bridge per
   accepted link, `gold.link_<a>_<b>` (`link_opportunity_order`; `link_sfdc_order_m3_order` when both are orders), with
   keys and names only, each source document at most once, and two checks that fail the run.
-- **No double count.** The bridge is not added to the semantic model in this round, so the model has no relationship
-  between two facts and no measure across a link.
+- **No double count.** In DL1 the bridge was not in the semantic model. Round DL2 adds it to the model on the gold
+  views (`semantic_model._bridge_tables`): a table with no measure and every column `summarizeBy: none`, related many
+  to one to each document view it links, with `crossFilteringBehavior: oneDirection` written out, so the filter goes
+  from the document into the bridge and never back. The model has no relationship between two documents. A
+  composite key (M3's `CONO` + `ORNO`) is one column of the bridge, `to_key`, in combined_keys' form (the parts as text
+  joined by U+001F), the value of the combined key column `CONO_ORNO_key` the silver step writes. A bridge
+  relationship that would open a second route between two tables (a calendar that reaches both documents) stays
+  inactive, with the reason. A side whose document has no view or no key in the model is listed under
+  `not_related`; on the multi-system demo that is the M3 side, since `OOHEAD` is in no data product and has no plan key
+  yet (the M3 pack). The model on the source tables leaves the bridge out. `verify_build` reads each bridge back when it
+  verifies the pipeline (`document_links.readback`: there, and the gold notebook's two checks at 0). Tested in
+  `tests/test_dl2_bridge_model.py`: the model's measures are the same with and without the bridge.
 
-Still open after DL1: the bridge in the semantic model (a relationship from the bridge to each document table with a
-filter in one direction, and the composite key of an ERP order as one column); `verify_build` reading the bridges back;
-D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
+Still open after DL2: the M3 side of the bridge in the model (it relates once `OOHEAD` has a view and the key
+`CONO` + `ORNO`, and that view carries the combined column; both wait for the M3 pack); D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
 companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
 added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
 cards it gets; no editor code changed in DL1).
@@ -396,7 +405,7 @@ without a link" otherwise.
 | --- | --- | --- | --- | --- |
 | XL1 | Masters per concept: product, supplier for every system in 3.3; `MITMAS` and `Product2` codes; the SAP pack names `KNA1.STCEG` with a source | `cross_match.py` (`MASTERS` per concept), `combine.py`, `packs/sap/order_to_cash.json` | `tests/test_mlc_cross_match.py` with products and suppliers planted in `multi_system_demo.py` and in the ground truth of `tests/fixtures/multi_system.py` | M |
 | XL2 | Counts per company or client, and "match within company" as a decision | `cross_match.py`, the Decide cards | the demo's M3 company 200 rows; SAP client 200 in `tests/fixtures/sap_dynamics.py` | S |
-| XL3 | Document links D0 and D1, the bridge table, the wording that tells a link from a shared customer (D0, D1 and the bridge in gold built in round DL1; the model and the wording open, see 3.4) | new `fabric_backend/document_links.py`, `gold.py`, `semantic_model.py` (no measure across the bridge) | planted links, look-alikes (overlapping number series) and many-to-many cases with a known answer | M |
+| XL3 | Document links D0 and D1, the bridge table, the wording that tells a link from a shared customer (D0, D1 and the bridge in gold built in round DL1, the bridge in the model on gold in DL2; the wording open, see 3.4) | new `fabric_backend/document_links.py`, `gold.py`, `semantic_model.py` (no measure across the bridge) | planted links, look-alikes (overlapping number series) and many-to-many cases with a known answer | M |
 | XL4 | Rule C1: date, currency, country and unit dimensions across schemas; the rename | `combine.py` or a new `conformed.py`; COMBINE-SOURCES.md | values outside the list as findings | S |
 | XL5 | The customer's own crosswalk table as a declared link | `cross_match.py` | a planted crosswalk with unmapped and doubly mapped rows | S |
 | XL6 | `xref_<concept>` in one shape, with who accepted and when it was counted | `shared_gold.py`, `cross_match.build_spec` | `tests/test_on2_shared_gold.py`, `tests/test_mlc2_shared_customer.py` | S |

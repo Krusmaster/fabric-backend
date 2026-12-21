@@ -218,7 +218,7 @@ def test_the_bridge_holds_keys_and_names_only_and_is_named_after_the_documents(c
     assert L.bridge_name(opp) == "link_opportunity_order"                       # the design's name
     other = {**opp, "id": "dlink:y", "to": {**opp["to"], "schema": "sap"}}
     assert L.bridge_names([opp, other]) == {"dlink:x": "link_sfdc_opportunity_m3_order", "dlink:y": "link_sfdc_opportunity_sap_order"}
-    assert spec["model"]["in_model"] is False and spec["model"]["fact_to_fact"] == [] and spec["model"]["measures"] == []
+    assert spec["model"]["in_model"] == "on_gold" and spec["model"]["fact_to_fact"] == [] and spec["model"]["measures"] == []
 
 
 def test_the_bridge_built_on_the_rows_has_each_source_document_once_so_no_amount_doubles(counted):
@@ -340,8 +340,10 @@ def test_the_dry_run_and_create_build_a_bridge_only_after_accept(fixture_api, mo
     g = next(o["answer"] for o in after["outputs"] if o["output"] == "gold_views")
     assert g["document_links"]["builds"] == ["gold.link_sfdc_order_m3_order"]
     m = next(o["answer"] for o in after["outputs"] if o["output"] == "semantic_model")
-    text = json.dumps(m)
-    assert "link_sfdc_order_m3_order" not in text                              # the bridge is not in the model
+    assert m["document_links"]["bridges"] == ["link_sfdc_order_m3_order"]      # DL2: in the model, no measure
+    assert m["document_links"]["measures"] == []
+    plain = next(o["answer"] for o in before["outputs"] if o["output"] == "semantic_model")
+    assert "link_sfdc_order_m3_order" not in json.dumps(plain)                 # not before Accept
     assert S.DOCUMENT_LINKS.get() is None                                       # reset after the build
     # Create: the gold notebook builds exactly the dry run's bridge, after the guard named it
     import importlib

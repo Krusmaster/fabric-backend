@@ -3233,8 +3233,13 @@ two documents (the same number in two companies) is ambiguous: counted and never
 
 An accepted link is never a relationship of the plan. Create's gold notebook builds it as a bridge table,
 `gold.link_<a>_<b>` (for example `gold.link_opportunity_order`), with the keys of both documents and the rule, one row
-per pair and each source document at most once. No amount is in the bridge, and the bridge is not added to the
-semantic model, so no total is summed across the link. Tested on synthetic rows only; not run against a live tenant.
+per pair and each source document at most once. No amount is in the bridge. The semantic model on the gold views reads
+the bridge as a table with no measure, related many to one to each document view it links, with the filter one way
+only, from the document into the bridge, and never one document to the other, so no total is summed across the link.
+An ERP order keyed on company and number (M3's `CONO` + `ORNO`) is one column of the bridge, `to_key`. A side whose
+document has no view or no key in the model is listed as not related, with the reason. The model on the source tables
+leaves the bridge out. `verify_build` reads each bridge back and counts its checks again. Tested on synthetic rows
+only; not run against a live tenant.
 
 #### The flow and its safeguards
 
