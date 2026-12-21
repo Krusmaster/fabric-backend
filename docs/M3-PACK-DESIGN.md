@@ -26,8 +26,24 @@ system exports, and then counted on rows by `validate_plan`.
 What the general rules find on M3-shaped names, measured in this round on the three synthetic tables above
 (`infer.plan` on the `m3` schema of `multi_system_demo.sqlite`): **0 keys and 0 relationships; all three tables are
 reported as keyless.** The names say nothing a rule can read: `CUNO` is not `customer_id`, `OOHEAD` is not `orders`,
-and every key is composite and starts with the company. With the row profile switched on (`profile=True`) the answer
-was the same in this round; why was not investigated. This is the case a pack exists for, as with SAP.
+and every key is composite and starts with the company. This is the case a pack exists for, as with SAP.
+
+**With the rows counted (round CK1).** XSYS1 also tried the row profile (`profile=True`) and saw the same answer. The
+reason, found in CK1: that run used `multi_system_demo.sqlite` with the `m3` schema alone, where every counting
+statement failed (`no such table: m3.m3.OCUSMA`, the one-schema helper keeps the `m3.` in the table names), so nothing
+was counted. On the four-schema demo, as Check plans it, K6 already keyed `OOLINE` by its first three columns
+(`CONO` + `ORNO` + `PONR`) and left `OCUSMA` and `OOHEAD` keyless: the demo's `CUNO` and `ORNO` are unique alone (one
+number series over both companies), K6 takes a unique column only when it is named like an identifier or is the
+table's first column, and a column unique alone stops the leading-column combination. Since CK1, K6 reads a leading
+company column (`CONO`, and `DATAAREAID` for Dynamics 365 Finance and Operations) as it reads SAP's client column
+`MANDT`: when it leads the table, is never NULL and repeats in the rows, it is part of the key. The demo then gets
+`OCUSMA` `CONO` + `CUNO`, `OOHEAD` `CONO` + `ORNO` and `OOLINE` `CONO` + `ORNO` + `PONR` (all K6, counted unique and
+never NULL), R6 links `OOLINE` `CONO` + `ORNO` to `OOHEAD`, and `OOHEAD` `CONO` + `CUNO` to `OCUSMA` is proposed, not
+applied (3 of 68 orders point at a customer that is gone, planted). On real M3 rows, where order numbers repeat across
+companies, the leading-column rule gives `CONO` + `ORNO` with or without CK1. Every one is a candidate a person accepts
+in Check. This is not a pack: no table is named, nothing comes from a name alone, and the names-only plan above stays
+at 0 keys. A pack would still declare the keys, the links the rows cannot show (`FACI`, `WHLO`, the two roles of
+`FSLEDG`) and the traps.
 
 ## 2. The tables a pack would declare
 
