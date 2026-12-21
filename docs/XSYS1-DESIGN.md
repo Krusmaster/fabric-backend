@@ -344,8 +344,7 @@ Still open after XL2: the M3 side of the bridge in the model (it relates once `O
 `CONO` + `ORNO`, and that view carries the combined column; both wait for the M3 pack); D2 said in the dry run ("a
 shared customer, not a document link"); matching within one company when the source carries the company too (XL2
 counts per company of the target; a CRM document names no company, so an ambiguous value stays unlinked); the M3 and
-SAP field names checked against a system; whether M3 `CUOR` and SAP `BSTNK` should also be compared with Dataverse's
-`ordernumber` and `quotenumber` (today only with Salesforce's, as the design names); the wording on the item's Decide
+SAP field names checked against a system; the wording on the item's Decide
 card (the editor shows the cards it gets; no editor code changed in DL1 or XL2).
 
 Decided by the owner in chat, 21 December 2026: a document link is accepted only in the item's Decide step, not from
@@ -483,8 +482,9 @@ pack as a whole (M3-0 to M3-3) is.
    nearly all matches? (Round XL2 built the counts per company with a default to confirm: Accept needs the total to
    hold and no company with 10 or more values below 95 %; a company with fewer values is listed and does not decide;
    companies are named by rank, never by code. The alternatives were the total alone, or every company. Answered:
-   this rule, with the floor of 10 values and rank labels, confirmed by the owner in chat, 21 December 2026. Still
-   open: whether CUOR and BSTNK are also compared with Dataverse's own order and quote numbers.)
+   this rule, with the floor of 10 values and rank labels, confirmed by the owner in chat, 21 December 2026. Also
+   decided that day: M3 `CUOR` and SAP `BSTNK` are compared with Salesforce's order numbers only for now, not with
+   Dataverse's `ordernumber` or `quotenumber`.)
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a
    spreadsheet or a planning tool? The second is the catalog's *Budget and plan* gap and a different round.
 7. **Salesforce describe file**: is asking a customer's administrator to export object descriptions acceptable in a
