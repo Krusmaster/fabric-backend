@@ -22,7 +22,9 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
     page.on('request', r => { if (!r.url().startsWith(base)) errors.push(`${label}: external request ${r.url()}`); });
   };
   // the brief of 26 October 2026 asks for 375, 768 and 1440; dark mode at the widest
-  for (const [vname, width, scheme] of [['1440-light', 1440, 'light'], ['1440-dark', 1440, 'dark'], ['1280-light', 1280, 'light'], ['768-light', 768, 'light'], ['375-light', 375, 'light']]) {
+  // WEBT1: the five are independent (a context each) and mostly wait (a page's load, the 300 ms after it): four at a time
+  const views = [];
+  for (const [vname, width, scheme] of [['1440-light', 1440, 'light'], ['1440-dark', 1440, 'dark'], ['1280-light', 1280, 'light'], ['768-light', 768, 'light'], ['375-light', 375, 'light']]) views.push(async () => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
     for (const path of pages) {
       const page = await ctx.newPage(); const label = `${path}@${vname}`; watch(page, label);
@@ -82,7 +84,9 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
       await page.close();
     }
     await ctx.close();
-  }
+  });
+  let next = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (next < views.length) await views[next++](); }));
   // n55: the mascot toggle on /use-cases (it was tried on /explore, now a redirect to /check)
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage(); watch(page, '/use-cases mascots');

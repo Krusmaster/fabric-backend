@@ -135,7 +135,7 @@ async function drive(page, stop, click, onStep) {
     await shot(page, `split-${W}-${scheme}-dry-run-ready.png`);
   } else {
     out.violations.push(...await axe(page, 'chat tab, dry run ready'));
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await shot(page, `chat-${W}-${scheme}.png`);
   }
 
@@ -205,7 +205,7 @@ async function drive(page, stop, click, onStep) {
   if (W < 1100) {
     out.control.pressed.ask = await pressed(page);
     out.control.askShows = { log: await page.locator('#app-log').isVisible(), pane: await page.locator('#agent-pane').isVisible(), map: await page.locator('#studio').isVisible() };
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await shot(page, `agent-${W}-${scheme}.png`);
   }
   out.minTarget = await page.locator('.agent-tab, .studio-tab, .agent-pane .btn, .agent-q, .studio-tools .btn, .studio-ck-every summary, .studio-counted-sum').evaluateAll(
@@ -221,7 +221,7 @@ async function drive(page, stop, click, onStep) {
     out.control.mapShows = { log: await page.locator('#app-log').isVisible(), pane: await page.locator('#agent-pane').isVisible(), map: await page.locator('#studio').isVisible() };
     out.violations.push(...await axe(page, 'map choice'));
     out.overflow = Math.max(out.overflow, await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await shot(page, `map-${W}-${scheme}.png`);
   }
   await choose(page, 'Guided path');
