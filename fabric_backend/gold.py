@@ -613,7 +613,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
                          source_tables=_py_literal(s["source"]["tables"]), silver_tables=_py_literal(reads),
                          writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
                                             + ([s["sap_flow"]["name"].split(".", 1)[1]] if s.get("sap_flow") else [])
-                                            + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]))
+                                            + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
+                                            + [n for n, _ in (s.get("document_links") or {}).get("statements", [])]))
     if lh:
         intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
                   f"`{lh}.{s['silver_schema']}.<table>`; the views are created in this notebook's default lakehouse.")
@@ -635,6 +636,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
                                        f"created.append({_py_literal(name)})"])))
     if s.get("shared_customer"):                       # MLC2: the customer shared across the systems, after the views
         out += shared_cells(s)
+    if s.get("document_links"):                        # DL1: one bridge per accepted document link, last
+        out += link_cells(s)
     out.append(("code", "print(f\"{len(created)} gold view(s) in {GOLD_SCHEMA}: {', '.join(created)}\")\n"
                         "display(spark.sql(f\"SHOW MATERIALIZED LAKE VIEWS IN {q(GOLD_SCHEMA)}\"))"))
     return out
@@ -683,6 +686,42 @@ def shared_cells(s: dict) -> list[tuple[str, str]]:
     return [("markdown", md), ("code", consts + "\n" + SHARED_CODE)]
 
 
+LINK_CODE = r'''
+_owner = OWNER.replace("\\", "\\\\").replace("'", "\\'")
+for _name, _sql in LINK_STATEMENTS:
+    spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``")))
+    spark.sql(f"ALTER TABLE {q(GOLD_SCHEMA, _name)} SET TBLPROPERTIES ('krusgraph.gold' = '{_owner}')")
+    created.append(_name)
+_broken = []
+for _label, _sql in LINK_CHECKS:
+    _n = int(spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))).collect()[0][0] or 0)
+    if _n:
+        _broken.append(f"{_label} ({_n})")
+if _broken:
+    raise ValueError("A document link breaks a rule: " + "; ".join(_broken))
+print(f"Document links: {len(LINK_STATEMENTS)} bridge table(s) in {GOLD_SCHEMA}, every check 0")
+'''.replace("{GOLD_TOKEN}", GOLD_TOKEN)
+
+
+def link_cells(s: dict) -> list[tuple[str, str]]:
+    """DL1: the cells that build the accepted document links' bridges (document_links.build_spec) as Delta tables in the
+    gold schema, each marked as this notebook's, then the checks; a count above 0 fails the run. A bridge holds keys and
+    names only, never an amount."""
+    dl = s["document_links"]
+    gq = q(s["gold_schema"]) + "."
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    md = (f"## Document links\n\nBuilt from the document links you accepted only ({len(dl['links'])}): "
+          + ", ".join(f"`{t}`" for t in dl["tables"]) + ". One row per pair of documents, the keys of each side, the rule "
+          "and the column names; a document that finds more than one document is left out. No amount is in a bridge: "
+          "measures stay on their own fact. " + dl["model"]["line"] + " The last cell fails the run when a check counts "
+          "anything.")
+    consts = ("LINK_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in dl["statements"]]) + "\n"
+              + "LINK_CHECKS = " + _py_literal([[label, tok(x)] for label, x in dl["checks"]]))
+    return [("markdown", md), ("code", consts + "\n" + LINK_CODE)]
+
+
 def _and(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
@@ -696,7 +735,8 @@ def notebook_source(s: dict) -> str:
 def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
     return [v["name"].lower() for v in all_views(s)] + ([s["sap_flow"]["name"].lower()] if s.get("sap_flow") else []) + [f"{s['gold_schema']}.{n}".lower()
-                                                        for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
+                                                        for n, _ in (s.get("shared_customer") or {}).get("statements", [])
+                                                        + (s.get("document_links") or {}).get("statements", [])]
 
 
 def run_select(view: dict, s: dict, execute, quote=q) -> list[dict]:

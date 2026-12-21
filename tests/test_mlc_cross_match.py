@@ -62,7 +62,7 @@ def test_four_schemas_with_each_systems_own_names_deterministic():
     assert list(t) == ["d365", "sfdc", "m3", "ebs"] and demo.SCHEMA == "d365+sfdc+m3+ebs"
     assert {s: sorted(v) for s, v in t.items()} == {
         "d365": ["account", "contact", "salesorder", "salesorderdetail"],
-        "sfdc": ["Account", "Contact", "Opportunity", "OpportunityLineItem"],
+        "sfdc": ["Account", "Contact", "Opportunity", "OpportunityLineItem", "Order"],      # DL1: Order
         "m3": ["OCUSMA", "OOHEAD", "OOLINE"],
         "ebs": ["HZ_CUST_ACCOUNTS", "HZ_PARTIES", "OE_ORDER_HEADERS_ALL", "OE_ORDER_LINES_ALL"]}
     assert t["d365"]["account"][0][:3] == ["accountid", "name", "accountnumber"]

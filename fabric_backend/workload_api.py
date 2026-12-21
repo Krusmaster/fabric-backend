@@ -1105,7 +1105,8 @@ def run_review(req: dict) -> dict:
     prev = R.read(req["previous"]) if req["previous"] else None
     match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
     link_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("xlink:")]    # MLD: cross_links.py
-    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps]}
+    doc_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("dlink:")]     # DL1: document_links.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps and d not in doc_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
     s, execute = _connect(req)
@@ -1119,9 +1120,12 @@ def run_review(req: dict) -> dict:
                  decisions=req["decisions"], previous=prev)
     with_matches(rv, (prev or {}).get("matches"), match_taps)
     with_links(rv, (prev or {}).get("cross_links"), link_taps)
+    with_document_links(rv, (prev or {}).get("document_links"), doc_taps)
     out = _with_source(_answer(rv), p, execute)
     if rv.get("cross_links"):
         out["cross_links"] = link_view(rv)
+    if rv.get("document_links"):
+        out["document_links"] = document_link_view(rv)
     out["suggested_products"] = _suggested(p, rv)                  # n222
     if req.get("since_last"):                                       # CS1: what changed since the saved review.json
         out["since_last"] = _since_last(prev, rv, counted=False)
@@ -1337,6 +1341,67 @@ def links_dry_run(rv: dict) -> dict | None:
                      "semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL.")}
 
 
+# ------------------------------------------------------------------ DL1: links between the systems' documents ------
+# On a plan of several schemas, Check also counts the document_links.py candidates (D0 declared, D1 a reference field),
+# one statement each on the same connection, within what is left of max_items (at most document_links.MAX_COUNTED). The
+# review file keeps them as `document_links`, beside `matches` and `cross_links`. A tap (`dlink:...`) is applied by
+# document_links.decide, which refuses Accept for a link that does not hold. An accepted link is never a relationship
+# of the plan: Create builds it as a bridge table in gold (server.DOCUMENT_LINKS, gold.link_cells), nothing else.
+
+def count_document_links(p, execute, budget: int) -> dict | None:
+    """document_links.count on a plan of several schemas with at least one candidate; None otherwise."""
+    from . import cross_match as X, document_links as DL, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema):
+        return None
+    r = DL.count(X.dotted(p.schema), execute, of(execute), limit=max(0, min(DL.MAX_COUNTED, budget)))
+    if not r["candidates"]:
+        return None
+    return {"cards": [DL.card(c) for c in r["candidates"]], "summary": DL.summary(r), "queries": r["queries"]}
+
+
+def with_document_links(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `document_links`: fresh counts merged with the earlier decisions, or the previous file's
+    carried; then the person's taps. A tap with no counted link says Check comes first."""
+    from . import document_links as DL
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = DL.merge(fresh["cards"] if fresh else old, old)
+    if taps and not items:
+        raise BadRequest("there are no counted document links to decide on yet: run Check against the rows first")
+    try:
+        items = DL.decide(items, taps) if taps else items
+    except DL.DocumentLinkDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        rv["document_links"] = items
+    return rv
+
+
+def document_link_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each link's card and decision, and what is accepted."""
+    from . import document_links as DL
+    items = rv.get("document_links") or []
+    return {"summary": summary, "wording": DL.WORDING, "items": items,
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"],
+            "accepted": [m["id"] for m in DL.accepted(items)]}
+
+
+def document_links_dry_run(rv: dict, gold: str = "gold") -> dict | None:
+    """DL1: the build's word on the document links, from the review file's accepted links only; None without any."""
+    from . import document_links as DL
+    return DL.dry_run(rv.get("document_links"), gold)
+
+
+def document_links_of(rv: dict, req: dict) -> dict | None:
+    """DL1: what server.DOCUMENT_LINKS carries for this build: the review's accepted document links and the gold schema,
+    when one is accepted; None otherwise (Create builds no bridge)."""
+    from . import document_links as DL
+    acc = DL.accepted(rv.get("document_links"))
+    if not acc:
+        return None
+    return {"links": acc, "gold_schema": req.get("gold_schema") or "gold"}
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1353,6 +1418,8 @@ def run_check(req: dict) -> dict:
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
         counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
+        counted_docs = count_document_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0)
+                                            - ((counted_links or {}).get("queries") or 0))   # DL1
         flow = count_flow(p, execute)                               # SR6a: F3, F4 and F7, within their own budget
     finally:
         getattr(execute, "close", lambda: None)()
@@ -1364,11 +1431,15 @@ def run_check(req: dict) -> dict:
         with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
     if counted_links is not None:
         with_links(rv, prev.get("cross_links"), [], fresh=counted_links)
+    if counted_docs is not None:
+        with_document_links(rv, prev.get("document_links"), [], fresh=counted_docs)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
     if counted_matches is not None:
         out["matches"] = match_view(rv, counted_matches["summary"])
     if counted_links is not None:
         out["cross_links"] = link_view(rv, counted_links["summary"])
+    if counted_docs is not None:
+        out["document_links"] = document_link_view(rv, counted_docs["summary"])
     out["check"] = check_totals(rv)
     if flow is not None:                                            # SR6a: whether the process flow was counted
         cut = isinstance(flow.get("not_counted"), str)
@@ -4068,6 +4139,7 @@ def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen
                                        "workspace_name": place["name"]})   # n201: a read-only source; n221: another workspace
     build_in = S.BUILD_IN.set(place["workspace_id"] if place["cross"] else None)
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, chosen, req))   # MLC2: Create builds what the dry run shows
+    docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL1: the bridges of the accepted document links
     try:
         with _one_listing():                                # n222: the workspace's items listed once, not per name
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
@@ -4079,6 +4151,9 @@ def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen
         xl = links_dry_run(rv)                                     # MLD: the accepted links between schemas
         if xl is not None:
             out["cross_links"] = xl
+        dl = document_links_dry_run(rv, req.get("gold_schema") or "gold")   # DL1: the bridges, from accepted links only
+        if dl is not None:
+            out["document_links"] = dl
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
@@ -4086,6 +4161,7 @@ def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen
         _folder_answer(out, said, resolver)                        # FOLDER1
         return out
     finally:
+        S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
         S.WRITE_TARGET.reset(write_target)
