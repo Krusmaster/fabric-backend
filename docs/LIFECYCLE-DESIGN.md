@@ -429,11 +429,7 @@ who cannot read the item gets not found. The workload app asks for Azure Storage
 `docs/ONELAKE-SAVE-SETUP.md`); without consent the tab shows the consent message with the steps in Entra and says the
 record is kept in Krusgraph's server memory for that person and item, for two hours at most.
 
-Not changed in LC3, for the maintainer: `fabric_backend/access.py`'s permission list (`WORKLOAD_ONLY`, used by `/it`
-and `docs/SCOPES.md`) does not name Azure Storage user_impersonation for the workload app. Listing it needs one
-`Grant` row there: resource Azure Storage, scope `user_impersonation`, since the date it is added, tools "reads and
-writes the Lifecycle record and saved files in a lakehouse's Files as the person", runs "no". /app's sign-in list
-(`entra.py`) also still lacks the scope, as LC2 noted.
+Added after LC3 (21 December 2026, approved by the owner in chat): `fabric_backend/access.py`'s `WORKLOAD_ONLY` names Azure Storage `user_impersonation` for the workload app, so `/it`, `docs/SCOPES.md` and the admin steps list it. No sign-in scope changes in `entra.py`: the server asks Entra for the OneLake token on behalf of the person (`https://storage.azure.com/.default`), which carries the permission once the app registration has it with admin consent.
 
 Limits: not run against OneLake in rounds LC2 and LC3 (tests use an in-memory OneLake); OneLake's handling of the
 folders a first write creates is taken from the ADLS Gen2 documentation, not tried. Undo writes back notebooks only, never the
