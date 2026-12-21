@@ -3,11 +3,11 @@ WEBVTT
 00:00:00.180 --> 00:00:05.160
 We call it Fabric 2.0: intent-driven data engineering.
 
-00:00:05.180 --> 00:00:06.720
+00:00:05.180 --> 00:00:06.700
 You say what you want:
 
-00:00:06.740 --> 00:00:10.440
-pick a workspace, a lakehouse and a schema.
+00:00:06.720 --> 00:00:11.000
+pick a workspace, your lakehouses and their schemas.
 
 00:00:11.680 --> 00:00:15.620
 Krusgraph finds how the tables connect by fixed rules,

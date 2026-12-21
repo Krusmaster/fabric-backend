@@ -1278,7 +1278,7 @@ APP_FILM_POSTER = "/static/media/krusgraph-app-film-en-poster.webp"
 APP_FILM_VTT = "/static/media/krusgraph-app-film-en.vtt"
 APP_FILM_SECONDS = 52
 APP_FILM_TITLE = "The Krusgraph app"
-APP_FILM_LINE = ("Choose a lakehouse and a schema, see how the tables connect, decide what is unclear, and create the "
+APP_FILM_LINE = ("Choose one or several lakehouses and schemas, see how the tables connect, decide what is unclear, and create the "
                  "items you want: an API for a website, a data agent that answers questions, or tables another system reads. "
                  "The app builds notebooks, views, a pipeline, a semantic model, a report, a data agent, an API for GraphQL "
                  "and an ontology in your Fabric.")
