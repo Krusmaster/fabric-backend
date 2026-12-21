@@ -124,20 +124,20 @@ def test_the_app_wording_follows_the_switch_on_the_page_and_in_its_entries(clien
         assert f'href="{guided_app.PATH}"' not in page                     # AP1: /app stays unlinked while it is closed
         assert "opened per organisation on request" in _text(card) and "mailto:hello@krusgraph.test?subject=The%20Krusgraph%20app" in card
         assert "for free" not in text and "covers creating in all three" not in text
-    for path in ("/", "/pricing"):                                          # the entries say the same sentence
+    for path in ("/",):                                                     # the entry says the same sentence (/pricing's is for Gustav: path-guard)
         entry = _text(re.search(r'<(section|p) class="[^"]*"? ?id="ways-in".*?</\1>', client.get(path).text, re.S).group(0))
         assert (ways_in.ONE_ON if on else ways_in.ONE_OFF) in entry, path
         assert ("covers creating in all three" in entry) is on
 
 
-def test_the_page_is_in_the_footer_menu_the_sitemap_llms_and_the_docs_menu_and_linked_from_home_and_pricing(client):
+def test_the_page_is_in_the_footer_menu_the_sitemap_llms_and_the_docs_menu_and_linked_from_home(client):
     assert PATH in PUBLIC_PAGES and PATH in pages.PAGES
     assert f"<loc>https://krusgraph.test{PATH}</loc>" in client.get("/sitemap.xml").text
     assert f"[Three ways in](https://krusgraph.test{PATH})" in client.get("/llms.txt").text
     for path in ("/", "/pricing", "/docs", PATH):
         foot = re.search(r'<nav class="footer-links".*?</nav>', client.get(path).text, re.S).group(0)
         assert f'<a href="{PATH}">{ways_in.LINK}</a>' in foot, path
-    for path in ("/", "/pricing"):
+    for path in ("/",):                                                     # /pricing is protected (path-guard); its entry waits for Gustav
         main = _main(client.get(path).text)
         assert f'id="ways-in"' in main and f'<a href="{PATH}">{ways_in.LINK}</a>' in main, path
     assert (PATH, "Three ways in, one subscription") in pages.DOCS_GROUP_LINKS["Get started"]
@@ -220,7 +220,7 @@ def browser():
 
 def test_browser_no_sideways_scroll_at_390_and_1280_and_the_cards_stack_on_a_phone(browser):
     assert browser["errors"] == []
-    assert sorted(browser["pages"]) == sorted(f"{w}{p}" for w in (390, 1280) for p in ("/ways", "/", "/pricing"))
+    assert sorted(browser["pages"]) == sorted(f"{w}{p}" for w in (390, 1280) for p in ("/ways", "/"))
     for key, s in browser["pages"].items():
         assert s["overflow"] <= 0, key                                     # the page does not scroll sideways
         if key.endswith("/ways"):

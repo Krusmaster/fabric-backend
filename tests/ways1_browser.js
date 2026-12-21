@@ -1,4 +1,4 @@
-// WAYS1: /ways, and its entries on the home page and /pricing, at 390 and 1280 px: no sideways scroll, three cards shown,
+// WAYS1: /ways, and its entry on the home page, at 390 and 1280 px: no sideways scroll, three cards shown,
 // one column on a phone and three on a wide screen. One page.evaluate per page.
 // Usage: node tests/ways1_browser.js <base url> [screenshot dir]
 const { chromium } = require('playwright');
@@ -12,7 +12,7 @@ const shots = process.argv[3];
     const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => out.errors.push(`${width}: ${e.message}`));
-    for (const path of ['/ways', '/', '/pricing']) {
+    for (const path of ['/ways', '/']) {
       await open(page, base + path);
       out.pages[`${width}${path}`] = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('.way-card')].map((c) => c.getBoundingClientRect());
