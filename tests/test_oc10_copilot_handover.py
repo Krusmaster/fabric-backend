@@ -121,7 +121,7 @@ def test_result_leaves_the_block_out_when_there_is_none():
 # ------------------------------------------------------------------ a Create's answer and the card -------------------
 
 @pytest.fixture
-def created(monkeypatch):
+def created(monkeypatch, no_live_model, no_workspace_items):
     from test_n229_after_create import INFO
     from fabric_backend import seed
     from fabric_backend.infer import plan
