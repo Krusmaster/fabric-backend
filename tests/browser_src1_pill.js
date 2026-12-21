@@ -6,7 +6,7 @@ const [base, exe] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
   const errors = [], runs = {};
-  for (const path of ['/sources', '/sources/salesforce', '/sources/dynamics365']) {
+  for (const path of ['/sources', '/sources/salesforce', '/sources/dynamics365', '/sources/sap', '/sources/m3']) {
     for (const width of [390, 768, 1280, 1440]) {
       const mobile = width === 390;
       const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile });

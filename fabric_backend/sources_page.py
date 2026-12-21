@@ -1,4 +1,5 @@
-"""SRC1 (20 November 2026): the public pages /sources, /sources/salesforce and /sources/dynamics365.
+"""SRC1 (20 November 2026): the public pages /sources, /sources/salesforce and /sources/dynamics365. SYS1 (21 December
+2026): /sources/sap and /sources/m3, a nav of all system pages on each, and an "Across systems" section per system.
 
 Which raw tables Krusgraph knows for SAP, Salesforce and Dynamics 365 (Dataverse and Business Central), how they reach
 Fabric, and which data products the engine proposes from them. Nothing here is a hand-typed list of tables:
@@ -15,6 +16,15 @@ Fabric, and which data products the engine proposes from them. Nothing here is a
   checks that every source it names exists and was opened.
 
 Hand-written here, and checked by the tests to match the engine: the question each proposed data product answers.
+
+SYS1. /sources/sap takes the SAP section that /sources carried (#sap), in the same generated style as the other two; /sap
+stays the keys-and-film page it links to (n242 holds its film). /sources/m3 is a page for a system with no pack: what
+exists is read from the code (cross_match.MASTERS, multi_system_demo, infer.plan on its M3 schema); what the design
+(docs/M3-PACK-DESIGN.md, round XSYS1) proposes is hand-kept in M3_PROPOSED, labelled proposed, and checked by
+tests/test_sys1_system_pages.py. "Across systems" is generated from cross_match (masters, rules M0-M2 and the counts on
+the synthetic four-system demo), data_products/mapping.yaml with combine.CONCEPTS (gold.xref_customer, xref_product)
+and cross_links' constants (X2-X4); the document links D0 and D1 (XSYS1 section 3.4) are hand-kept in PROPOSED_LINKS
+and always labelled proposed.
 """
 from __future__ import annotations
 
@@ -30,9 +40,15 @@ PACKS = Path(__file__).resolve().parent / "packs"
 HONESTY = (
     "The packs are built from public documentation.",
     "The data products shown are what the engine proposes on synthetic demo data.",
-    "Nothing has been verified against a customer's SAP, Salesforce or Dynamics 365 system yet.",
+    "Nothing has been verified against a customer's SAP, Salesforce, Dynamics 365 or Infor M3 system yet.",
 )
-INDEPENDENT = "Krusgraph is independent and is not affiliated with SAP, Salesforce or Microsoft; the product names are used only as names."
+# SYS1: the pages name Infor M3 (the nav, the M3 page) and Oracle E-Business Suite (a customer master in cross_match)
+INDEPENDENT = ("Krusgraph is independent and is not affiliated with SAP, Salesforce, Microsoft, Infor or Oracle; the product "
+               "names are used only as names.")
+M3_HONESTY = (
+    "There is no Infor M3 pack yet: this page is a design (docs/M3-PACK-DESIGN.md) beside what the code already has.",
+    "The M3 tables marked proposed are from general knowledge and were not checked against Infor's documentation or an M3 system.",
+)
 
 LEVELS = {"header": "document header", "item": "document line", "schedule_line": "schedule line", "master": "master data",
           "organization": "organisation", "partner": "partner roles", "status": "status", "text": "text",
@@ -40,7 +56,7 @@ LEVELS = {"header": "document header", "item": "document line", "schedule_line":
 
 # key, display name, the pack, the page with the details, the demo module and the mascot's role (Onto says the numbers)
 SOURCES = (
-    {"key": "sap", "name": "SAP", "pack": "sap", "page": "/sources#sap", "keys_page": "/sap", "demo": "sap_demo",
+    {"key": "sap", "name": "SAP", "pack": "sap", "page": "/sources/sap", "keys_page": "/sap", "demo": "sap_demo",
      "demo_kwargs": {"full": True}},
     {"key": "salesforce", "name": "Salesforce", "pack": "salesforce", "page": "/sources/salesforce", "demo": "salesforce_demo"},
     {"key": "dynamics365", "name": "Dynamics 365", "pack": "dynamics365", "page": "/sources/dynamics365", "demo": "dynamics_demo"},
@@ -356,7 +372,7 @@ def overview_html() -> tuple[str, str]:
                   f'<p class="src-go"><a class="btn secondary small" href="{e(s["page"])}">{e(s["name"])} tables and products</a></p></li>')
         mods = "; ".join(e(module_name(m["module"])) + f' ({len(m["tables"])})' for m in modules(pack))
         # HC2: the overview names each product and its question; the tables it uses are in the source's own
-        # product table (#sap below, /sources/salesforce, /sources/dynamics365), one link away
+        # product table (/sources/sap, /sources/salesforce, /sources/dynamics365), one link away
         prods = "".join(f'<li><strong>{e(p["title"])}</strong>: <span class="muted">{e(p["question"])}</span></li>'
                         for p in s["products"])
         rows.append([f'<a href="{e(s["page"])}">{e(s["name"])}</a>',
@@ -375,6 +391,260 @@ def cross_html() -> str:
             f"<code>{e(a[1])}</code> to the Salesforce <code>{e(b[0].title())}.{e(b[1].title())}</code>, and warns: {e(c['trap'])}. "
             f"{c['younium_opened']} of its {c['younium_sources']} Younium sources could be opened: the Younium side is unverified.</li>"
             f"<li>{e(CROSS_SHORTCUTS)}</li><li>{e(CROSS_NOT_BUILT)}</li></ul>")
+
+
+# ---------------------------------------------------------------- SYS1: every system page, and what links them
+
+GITHUB = "https://github.com/Krusmaster/fabric-backend"
+M3_DESIGN = "docs/M3-PACK-DESIGN.md"
+XSYS1_DESIGN = "docs/XSYS1-DESIGN.md"
+
+# The system pages, in the nav's order. `basis` is what the page rests on; only the M3 page rests on a design.
+SYSTEMS = (
+    {"key": "sap", "name": "SAP", "page": "/sources/sap", "basis": "pack"},
+    {"key": "salesforce", "name": "Salesforce", "page": "/sources/salesforce", "basis": "pack"},
+    {"key": "dynamics365", "name": "Dynamics 365", "page": "/sources/dynamics365", "basis": "pack"},
+    {"key": "m3", "name": "Infor M3", "page": "/sources/m3", "basis": "design, no pack"},
+)
+
+# Which cross_match.MASTERS systems each page covers. tests/test_sys1_system_pages.py checks every name is a MASTERS
+# system and that every MASTERS system except Oracle E-Business Suite (no page) is on one page.
+MASTER_SYSTEMS = {"sap": ("SAP",), "salesforce": ("Salesforce",),
+                  "dynamics365": ("Dynamics 365 (Dataverse)", "Business Central"), "m3": ("Infor M3",)}
+
+# XSYS1 section 3.4: document links, proposed and not on this page from code. Each item: rule, what it would read,
+# and where the field names come from. The Salesforce fields are in the PK1 reference (tests/fixtures/pk1/
+# salesforce_reference.json, which the test reads); the SAP and M3 fields are from general knowledge, unverified.
+PROPOSED_LINKS = {
+    "salesforce": [
+        ("D0", "A custom field on Opportunity or Order that names the ERP and a document word (an M3 or SAP order number), "
+               "counted against that ERP's order number.", ()),
+        ("D1", "The standard reference fields Order.OrderReferenceNumber and Order.PoNumber against the ERP's order number; "
+               "the ERP's copy of the customer's order number against Order.OrderNumber or Quote.QuoteNumber.",
+         ("OrderReferenceNumber", "PoNumber", "OrderNumber", "QuoteNumber")),
+    ],
+    "sap": [
+        ("D0", "A field in a CRM that names SAP and a document word, counted against the sales order number VBAK.VBELN.", ()),
+        ("D1", "VBAK.BSTNK, the customer's purchase order number, against Salesforce Order.OrderNumber or Quote.QuoteNumber "
+               "(BSTNK is from general knowledge, unverified; it is not in the SAP pack).", ("OrderNumber", "QuoteNumber")),
+    ],
+    "dynamics365": [
+        ("D0", "A column on a Dataverse or Business Central order or invoice that names another system and a document word, "
+               "counted against that system's document number. The design names no Dynamics 365 field for D1.", ()),
+    ],
+    "m3": [
+        ("D0", "A CRM field that names M3 and a document word (Opportunity.M3_Order_No__c), counted against the customer "
+               "order number OOHEAD.ORNO.", ()),
+        ("D1", "OOHEAD.CUOR, the customer's own order number, against Salesforce Order.OrderNumber or Quote.QuoteNumber "
+               "(CUOR is from general knowledge, unverified).", ("OrderNumber", "QuoteNumber")),
+    ],
+}
+PROPOSED_NOTE = ("Proposed in the XSYS1 design, not shown here from code. An accepted document link would be a bridge "
+                 "table with one row per pair (gold.link_opportunity_order), and no amount is summed across it. Without "
+                 "a document link, a CRM deal and an ERP order share only a matched customer and a period: that is "
+                 "never shown as one becoming the other.")
+
+# docs/M3-PACK-DESIGN.md (round XSYS1): what an M3 pack would declare. Hand-kept, always shown as proposed; the test
+# checks every name against the design file where it is in the checkout, and that none is shown as a pack table.
+M3_PROPOSED = {
+    "areas": (
+        ("Organisation and master data", ("CMNDIV", "CFACIL", "MITWHL", "OCUSMA", "CIDMAS", "MITMAS", "MITFAC", "MITBAL",
+                                          "MITPOP", "CSYTAB")),
+        ("Order to cash", ("OOHEAD", "OOLINE", "ODHEAD", "ODLINE", "OSBSTD", "FSLEDG")),
+        ("Procure to pay", ("MPHEAD", "MPLINE", "MPLIND", "FPLEDG")),
+        ("Inventory", ("MITBAL", "MITTRA")),
+        ("Finance", ("FGLEDG", "FCHACC")),
+    ),
+    "points": (
+        "Every key would start with the company CONO, as SAP's start with the client MANDT; finance tables add the division DIVI.",
+        "M3 columns carry a two-letter table prefix in the database (OKCUNO in OCUSMA, OACUNO in OOHEAD), which a landing "
+        "may keep or drop. A pack would need one new field, column_prefix, to read both forms.",
+        "Dates are eight-digit numbers, and an empty date is 0.",
+        "Microsoft Learn lists no connector named for Infor or M3 (the Data Factory connector overview, read 21 December "
+        "2026). The general routes are SQL Server mirroring or the ODBC and Db2 connectors for a database on premises, and "
+        "files, shortcuts or open mirroring for a cloud landing. Which one an installation uses is unknown.",
+    ),
+    "products": ("order to cash", "delivery precision", "margin (on OSBSTD)", "procure to pay", "inventory", "record to report"),
+}
+
+
+def masters(key: str) -> list[dict]:
+    from . import cross_match
+    return [m for m in cross_match.MASTERS if m["system"] in MASTER_SYSTEMS[key]]
+
+
+@lru_cache(maxsize=None)
+def demo_counts() -> dict:
+    """cross_match on the synthetic four-system demo (multi_system_demo): the candidates M0-M6 with their counts."""
+    from . import cross_match, multi_system_demo
+    s, execute = multi_system_demo.sqlite()
+    return cross_match.count(s, execute)
+
+
+def demo_systems() -> list[str]:
+    return [v["system_name"] for v in demo_counts()["sides"].values()]
+
+
+def _col(side: dict) -> str:
+    return f'{side["table"].split(".", 1)[-1]}.{side["column"]}'
+
+
+def demo_links(key: str) -> dict:
+    """The key-class candidates (M0, M1, M2) on the demo that touch this page's systems, each with the engine's own
+    sentence (cross_match.line), and how many name or domain candidates (M5, M6) went to review."""
+    from . import cross_match
+    mine = set(MASTER_SYSTEMS[key])
+    hits = [c for c in demo_counts()["candidates"] if mine & {c["from"]["system"], c["to"]["system"]}]
+    keyed = [{"rule": c["rule"], "rule_name": cross_match.RULE_NAMES[c["rule"]], "from": _col(c["from"]), "to": _col(c["to"]),
+              "from_system": cross_match.system_name(c["from"]), "to_system": cross_match.system_name(c["to"]),
+              "line": cross_match.line(c), "offer": (c.get("counts") or {}).get("offer", "not counted")}
+             for c in hits if c["class"] == "key"]
+    return {"key": keyed, "review": sum(1 for c in hits if c["class"] == "review")}
+
+
+# The pack master tables that combine matches into gold.xref_<concept> (DP1's mapping, role master, a product in
+# combine.CONCEPTS). Kept here because the server image has no PyYAML to read data_products/mapping.yaml (SRC3);
+# tests/test_sys1_system_pages.py derives the same lists from the mapping and fails when they differ.
+XREF_MASTERS = {
+    "sap": {"customer": ["BUT000", "I_CUSTOMER", "KNA1"], "product": ["I_PRODUCT", "MARA"]},
+    "salesforce": {"customer": ["ACCOUNT"], "product": ["PRODUCT2"]},
+    "dynamics365": {"customer": ["ACCOUNT", "CUSTOMER"], "product": ["ITEM", "PRODUCT"]},
+}
+
+
+def xref(key: str) -> dict[str, list[str]]:
+    """{concept: [pack tables]} taking part in gold.xref_<concept>; empty for a system with no pack."""
+    return XREF_MASTERS.get(key, {})
+
+
+@lru_cache(maxsize=None)
+def m3_general_rules() -> dict:
+    """What the general rules (infer.plan, no pack) find on the demo's M3 schema alone: keys, links, keyless tables."""
+    from . import multi_system_demo as msd
+    from .infer import plan
+    from .schema import Schema
+    ts = msd.tables()["m3"]
+    info = [("m3", n, c, msd._kind(k), i) for n, (cols, kinds, _rows) in ts.items() for i, (c, k) in enumerate(zip(cols, kinds), 1)]
+    p = plan(Schema.from_information_schema(info, schema="m3"))
+    return {"tables": len(ts), "keys": len(p.keys), "relationships": len(p.relationships), "keyless": list(p.keyless)}
+
+
+def nav_html(current: str | None = None) -> str:
+    """The per-system nav: every system page, what it rests on, and the SAP keys page."""
+    items = []
+    for s in SYSTEMS:
+        cur = ' aria-current="page"' if s["key"] == current else ""
+        items.append(f'<li id="nav-{e(s["key"])}"><a href="{e(s["page"])}"{cur}>{e(s["name"])}</a> '
+                     f'<span class="pill{" src-design" if s["basis"] != "pack" else ""}">{e(s["basis"])}</span></li>')
+    items.append('<li><a href="/sap">SAP keys and order-to-cash links</a></li>')
+    allcur = ' aria-current="page"' if current is None else ""
+    return (f'<nav class="src-nav" aria-label="Source system pages"><a href="/sources"{allcur}>All sources</a>'
+            f'<ul>{"".join(items)}</ul></nav>')
+
+
+def _rule_x() -> str:
+    from . import cross_links as xl
+    return (f"Ordinary foreign keys between two schemas of one plan (cross_links): X2 proposes a column named after a table "
+            f"of another schema, or named exactly as its key; X4 tries weaker name shapes and needs {xl.MIN_DISTINCT_WEAK} or "
+            f"more distinct values; X3 counts each on the rows. Accept is offered only when {round(xl.HOLDS * 100)} % of the "
+            f"distinct values and of the filled rows find a unique target key.")
+
+
+def across_html(key: str) -> str:
+    """The "Across systems" section of a system page, from the code: the customer masters and the rules M0-M2, the
+    counts on the four-system demo, the shared gold tables, X2-X4, and the proposed document links."""
+    from . import cross_match
+    pack = next((s["pack"] for s in SOURCES if s["key"] == key), None)
+    parts = []
+    rows = [[f'<code>{e(m["table"])}</code>', e(m["name"]), ", ".join(f"<code>{e(c)}</code>" for c in m["key"]),
+             ", ".join(f'{e(o["name"])} <code>{e(o["table"])}</code>' for o in cross_match.MASTERS if o is not m)]
+            for m in masters(key)]
+    parts.append("<h3>The same customer in another system</h3>"
+                 f"<p>Rules M0 ({e(cross_match.RULE_NAMES['M0'])}), M1 ({e(cross_match.RULE_NAMES['M1'])}) and M2 "
+                 f"({e(cross_match.RULE_NAMES['M2'])}) propose that a customer row here is a customer row in another "
+                 f"system, by a stored customer number, a registered identifier such as a VAT id, or a key-shaped column. Each is counted on "
+                 f"the rows, and Accept is offered only when {round(cross_match.HOLDS * 100)} % of the filled values find "
+                 f"the other side. Names and web domains (M5, M6) only go to a person for review. Nothing is joined until "
+                 f"a person accepts.</p>"
+                 + _wrap(("Customer master", "System", "Key", "Matched against"), rows, "Customer masters matched across systems"))
+
+    d = demo_links(key)
+    if d["key"]:
+        items = "".join(f'<li><strong>{e(x["rule"])} {e(x["rule_name"])}</strong>: {e(x["from_system"])} '
+                        f'<code>{e(x["from"])}</code> → {e(x["to_system"])} <code>{e(x["to"])}</code>. {e(x["line"])}</li>'
+                        for x in d["key"])
+        parts.append(f'<h4>On the synthetic {len(demo_systems())}-system demo ({e(", ".join(demo_systems()))})</h4>'
+                     f'<ul class="src-cross">{items}</ul>'
+                     f'<p class="muted">Counted now by the engine on made-up rows. {d["review"]} name or domain '
+                     f'{"candidate goes" if d["review"] == 1 else "candidates go"} to review, never joined by a rule.</p>')
+    else:
+        parts.append(f'<p class="muted">{e(" and ".join(MASTER_SYSTEMS[key]))} {"is" if len(MASTER_SYSTEMS[key]) == 1 else "are"} '
+                     f'not in the synthetic {len(demo_systems())}-system demo ({e(", ".join(demo_systems()))}).</p>')
+
+    x = xref(key)
+    if x:
+        gold = "".join(f'<li><code>gold.xref_{e(c)}</code>: {" ".join(_code(pack, t) for t in ts)}</li>' for c, ts in x.items() if ts)
+        parts.append("<h3>Shared gold tables</h3><p>Once a match is accepted, the pipeline builds one crosswalk per concept "
+                     "with a shared key for rows accepted as the same, and the shared dimension over it. The master tables "
+                     "of this pack that can take part, one per schema:</p>" f'<ul class="src-cross">{gold}</ul>')
+    else:
+        parts.append("<h3>Shared gold tables</h3><p>With no pack, only the customer master above takes part: an accepted "
+                     "M0 to M2 link builds <code>gold.xref_customer</code> and <code>gold.dim_customer</code>. There is no "
+                     "product match for this system: the item master is not in the code.</p>")
+
+    extra = ""
+    if key == "sap":
+        extra = (" X2 also reads the SAP pack's own key links when SAP's modules landed in two schemas, such as "
+                 + _code("sap", "VBAP") + " → " + _code("sap", "MARA") + " on <code>MATNR</code>.")
+    elif pack:
+        extra = " X4 never links two tables a pack describes: the pack has said what links them."
+    parts.append(f"<h3>Foreign keys across schemas</h3><p>{e(_rule_x())}{extra}</p>")
+
+    props = "".join(f'<li><span class="pill src-proposed">Proposed</span> <strong>{e(r)}</strong>: {e(t)}</li>'
+                    for r, t, _f in PROPOSED_LINKS[key])
+    parts.append('<div class="src-proposed-box"><h3>Document links <span class="pill src-proposed">Proposed, not built</span></h3>'
+                 f'<ul class="src-cross">{props}</ul><p class="muted">{e(PROPOSED_NOTE)}</p></div>')
+    return "".join(parts)
+
+
+def m3_exists_html() -> str:
+    """/sources/m3: what the code has for M3, read from it."""
+    from . import cross_match, multi_system_demo as msd
+    m = masters("m3")[0]
+    facts = ", ".join(f'<code>{e(t)}</code> on {", ".join(f"<code>{e(c)}</code>" for c in cols)}' for t, cols in m["facts"])
+    lines = ", ".join(f'<code>{e(t)}</code> → <code>{e(h)}</code>' for t, _c, h, _hc in m["lines"])
+    ts = msd.tables()["m3"]
+    ident = {c: cross_match.identifier_of(c) for cols, _k, _r in ts.values() for c in cols if cross_match.identifier_of(c)}
+    rows = [[f"<code>{e(n)}</code>", ", ".join(f"<code>{e(c)}</code>" for c in cols), str(len(r))] for n, (cols, _k, r) in ts.items()]
+    g = m3_general_rules()
+    return (f'<ul class="src-cross"><li><strong>A customer master</strong> in <code>cross_match.MASTERS</code>: '
+            f'<code>{e(m["table"])}</code>, key {" + ".join(f"<code>{e(c)}</code>" for c in m["key"])}, customer number '
+            f'<code>{e(m["number"])}</code>, name <code>{e(m["name_column"])}</code>; order headers {facts}; order lines {lines}. '
+            + (f'Read as an official identifier by M1: {", ".join(f"<code>{e(c)}</code> ({e(v)})" for c, v in ident.items())}. ' if ident else "")
+            + "</li>"
+            f'<li><strong>{len(ts)} synthetic tables</strong> in <code>multi_system_demo.py</code>, schema <code>m3</code>, '
+            f'columns written without the table prefix, every row made up.</li>'
+            f'<li><strong>What the general rules find</strong> on those {g["tables"]} tables alone, without a pack: '
+            f'{g["keys"]} keys and {g["relationships"]} relationships; {len(g["keyless"])} of {g["tables"]} tables are keyless. '
+            f'The names say nothing the general rules can read, which is what a pack is for.</li></ul>'
+            + _wrap(("Synthetic table", "Columns", "Rows"), rows, "The synthetic M3 tables"))
+
+
+def m3_proposed_html() -> str:
+    areas = "".join(f'<li><strong>{e(a)}</strong>: {" ".join(f"<code>{e(t)}</code>" for t in ts)}</li>' for a, ts in M3_PROPOSED["areas"])
+    points = "".join(f"<li>{e(p)}</li>" for p in M3_PROPOSED["points"])
+    prods = ", ".join(e(p) for p in M3_PROPOSED["products"])
+    return ('<div class="src-proposed-box"><p><span class="pill src-proposed">Proposed, not built</span> From '
+            f'<a href="{GITHUB}/blob/main/{M3_DESIGN}" target="_blank" rel="noopener">the M3 pack design</a>. '
+            "Every table and column name here is from general knowledge, unverified.</p>"
+            f'<h3>Tables a pack would declare</h3><ul class="src-cross">{areas}</ul>'
+            f'<h3>What is special about M3</h3><ul class="src-cross">{points}</ul>'
+            f"<h3>Data products it would make possible</h3><p>{prods}.</p></div>")
+
+
+def m3_honesty_html() -> str:
+    items = list(M3_HONESTY) + [HONESTY[2], INDEPENDENT]
+    return '<ul class="src-honest">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
 
 
 STYLE = """<style>
@@ -402,6 +672,11 @@ html[data-mascots="off"] .src-fig{display:none}
 .pill.src-read{color:var(--ink)}
 .src-stack table{width:100%}
 .src-stack tbody th{min-width:5em}
+.src-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:14px 0 0}
+.src-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px}
+.src-nav a[aria-current="page"]{font-weight:700;text-decoration:none}
+.src-proposed-box{border:1px dashed var(--line);border-radius:var(--radius-s);padding:4px 14px 10px;margin:14px 0 0}
+.src-cross li{margin:0 0 8px}
 .src-rels{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding-left:0}
 .src-stack td{overflow-wrap:break-word}
 @media (max-width:640px){
@@ -417,14 +692,17 @@ html[data-mascots="off"] .src-fig{display:none}
 
 def page_vars(path: str) -> dict[str, str]:
     cards, table = overview_html()
-    out = {"SRC_CARDS": cards, "SRC_TABLE": table, "SRC_CROSS": cross_html(), "SRC_HONEST": honesty_html(lead=False), "SRC_STYLE": STYLE,
-           "SRC_HONEST_TOP": " ".join(e(x) for x in HONESTY)}
+    current = next((x["key"] for x in SYSTEMS if x["page"] == path), None)
+    out = {"SRC_NAV": nav_html(current), "SRC_M3_EXISTS": m3_exists_html(), "SRC_M3_PROPOSED": m3_proposed_html(),
+           "SRC_M3_HONEST": m3_honesty_html(), "SRC_M3_ACROSS": across_html("m3"), "SRC_CARDS": cards, "SRC_TABLE": table, "SRC_CROSS": cross_html(), "SRC_HONEST": honesty_html(lead=False), "SRC_STYLE": STYLE,
+           "SRC_HONEST_TOP": " ".join(e(x) for x in HONESTY), "SRC_M3_HONEST_TOP": " ".join(e(x) for x in M3_HONESTY)}
     for s in SOURCES:
         k = s["key"].upper()
         out[f"SRC_{k}_TABLES"] = tables_html(s["key"])
         out[f"SRC_{k}_ROUTES"] = routes_html(s["key"])
         out[f"SRC_{k}_PRODUCTS"] = products_html(s["key"])
         out[f"SRC_{k}_HONEST"] = honesty_html(s["key"])
+        out[f"SRC_{k}_ACROSS"] = across_html(s["key"])
         out[f"SRC_{k}_COUNT"] = str(len(manifest(s["pack"])["entities"]))
         out[f"SRC_{k}_DEMO"] = str(demo_tables(s["key"]))
     return out
