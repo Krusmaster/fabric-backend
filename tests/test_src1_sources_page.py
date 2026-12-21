@@ -24,7 +24,7 @@ from fabric_backend.discovery import PUBLIC_PAGES
 from test_site import SALES
 
 ROOT = Path(__file__).resolve().parents[1]
-PATHS = ("/sources", "/sources/salesforce", "/sources/dynamics365")
+PATHS = ("/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap")   # SYS1: SAP has its own page
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def test_every_table_named_is_in_a_manifest(pages):
 
 
 def test_the_tables_come_from_the_manifests(pages):
-    text = pages["/sources"].text + pages["/sources/salesforce"].text + pages["/sources/dynamics365"].text
+    text = "".join(r.text for r in pages.values())
     for pack in ("sap", "salesforce", "dynamics365"):
         for ent in sp.manifest(pack)["entities"]:
             assert f'data-pack="{pack}" data-pack-table="{ent["name"]}"' in text, (pack, ent["name"])
@@ -95,7 +95,7 @@ def test_sap_products_are_what_test_domains_pins(pages):
     """SAPD1: /sources shows the products of the SAP full demo (sap_demo.tables(full=True)), which
     tests/test_sapd1_sap_full_demo.py pins; the small demo's two stay pinned by tests/test_domains.py."""
     from fabric_backend import sap_demo
-    got = dict(_products(pages["/sources"].text))
+    got = dict(_products(pages["/sources/sap"].text))         # SYS1: the SAP section moved from /sources#sap
     assert tuple(got) == sap_demo.EXPECTED_FULL["products"]
     assert {"VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP"} <= set(got["order-to-cash"])
     assert {"EKKO", "EKPO", "RBKP", "RSEG"} <= set(got["procure-to-pay"]) and {"ACDOCA", "BKPF"} <= set(got["finance"])
@@ -197,7 +197,7 @@ def test_the_cards_and_tables_ask_the_demo_button_to_step_aside(pages):
     it would cover one (as on /check)."""
     for p, r in pages.items():
         mods = re.findall(r'<details class="src-mod"[^>]*>', r.text)
-        assert mods and all("data-kgc-avoid" in m for m in mods), p
+        assert (mods or p == "/sources") and all("data-kgc-avoid" in m for m in mods), p   # SYS1: /sources lists no module
         outside = re.sub(r'<details class="src-mod".*?</details>', "", r.text, flags=re.S)
         found = re.findall(r'<(?:li|div) class="(?:card[^"]*|table-wrap[^"]*)"[^>]*>', outside)
         assert found and all("data-kgc-avoid" in m for m in found), (p, [m for m in found if "data-kgc-avoid" not in m])
@@ -209,7 +209,7 @@ def test_the_demo_button_covers_no_card_or_table_at_390_768_1280_1440():
     to bottom at four widths, wherever the button is visible its box intersects no card and no table."""
     res = _run_browser("browser_src1_pill.js")
     assert res["errors"] == []
-    assert len(res["runs"]) == 12
+    assert len(res["runs"]) == 20                                  # SYS1: five pages at four widths
     for key, r in res["runs"].items():
         assert r["pill"] and r["steps"] > 1, (key, r)
         assert r["hits"] == [], (key, r["hits"])

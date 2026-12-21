@@ -67,6 +67,11 @@ PAGES = {
                             "The Salesforce standard objects {{PRODUCT}} knows, how a Copy job lands them in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any org.", "usecases"),
     "/sources/dynamics365": ("sources_dynamics365.html", "Dynamics 365 tables and data products — {{PRODUCT}}",
                              "The Dataverse and Business Central tables {{PRODUCT}} knows, how they land in Fabric, and the data products the engine proposes on a synthetic demo. Not verified against any environment.", "usecases"),
+    # SYS1: one page per source system; SAP moved here from /sources#sap, Infor M3 is a design with no pack
+    "/sources/sap": ("sources_sap.html", "SAP tables and data products — {{PRODUCT}}",
+                     "The SAP ERP and S/4HANA tables {{PRODUCT}} knows, how they land in Fabric, the data products the engine proposes on a synthetic demo, and how SAP customers connect to other systems. Not verified against an SAP system.", "usecases"),
+    "/sources/m3": ("sources_m3.html", "Infor M3: a design, no pack yet — {{PRODUCT}}",
+                    "{{PRODUCT}} has no Infor M3 pack: the M3 customer master and synthetic tables the code has, how M3 customers connect to other systems, and what the M3 pack design proposes, marked as proposed.", "usecases"),
     "/use-cases": ("use_cases.html", "Use cases — {{PRODUCT}}",
                    "Start from an undocumented lakehouse, a join to check or an app to build. Three synthetic examples drawn as maps show what {{PRODUCT}} proposes and what still needs your judgement.", "usecases"),
     "/use-cases/build": ("use_cases_build.html", "What you can build from a plan — {{PRODUCT}}",

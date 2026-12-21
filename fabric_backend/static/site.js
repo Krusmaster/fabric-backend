@@ -770,6 +770,10 @@
     kgc.addEventListener('blur', kgcSoon);
     if (window.MutationObserver) new MutationObserver(kgcSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
     kgcPlace();
+    // SYS1: the layout can still move after this first look (the load event, web fonts), with no scroll or resize to
+    // say so; at the top of a page the button could then sit on a table until the reader scrolled
+    window.addEventListener('load', kgcSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(kgcSoon);
     var kgcState = 0, kgcThen = [];                  // 0 not loaded, 1 loading, 2 loaded, 3 failed
     var kgcLoad = function (then) {
       if (kgcState === 2) { then(true); return; }
