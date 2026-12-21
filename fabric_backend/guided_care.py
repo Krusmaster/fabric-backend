@@ -739,6 +739,10 @@ def code_care(sid: str, p: dict, sig: dict, rebuild: list[str], tokens=None) -> 
     record only; writes nothing."""
     from . import care_code as CC, lifecycle as L
     issues = CC.diagnose(sig.get("failed"), sig.get("changes"), ((p["review"].get("snapshot") or {}).get("tables")) or {})
+    if tokens is not None:                                      # LC3: one key per product, by its workspace's id
+        from . import server
+        with server.workload_tokens(tokens):
+            L.resolve_workspace(p)
     key = L.key_of(p)
     for i, pr in zip(issues, L.proposals(key, issues)):
         i["proposal"], i["evidence"] = pr["id"], pr["evidence"]

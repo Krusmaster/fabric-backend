@@ -82,6 +82,26 @@ proposals over time and what was decided about them (`fabric_backend/lifecycle.p
 - **Audit log.** Each entry: who (display name, else the Entra object id), what, when (UTC), the rules, the reason,
   and for an approval whether the fix held, read from the pipeline's runs since.
 
+## The Lifecycle tab in the Krusgraph item
+
+Round LC3, 21 December 2026. In the Fabric item, the ribbon's **Lifecycle** action (shown once something is built)
+opens the same record as /app's Lifecycle view, with the same rules. The server side is `/workload/v1/lifecycle` in
+`fabric_backend/workload_api.py`; the tab is `workload/Workload/app/items/ModelItem/LifecycleView.tsx`.
+
+- The tab reads the product from the item's definition, as you, and reads Fabric's state again on each open. It says
+  "Nothing is written to Fabric until you confirm."
+- **Where this record is kept**, **Proposals over time**, **Versions** and **Audit log** are as in /app above.
+- **Approve…** shows the dry run with each notebook's change; "Confirm and write" stays off until you give a reason.
+  Then each notebook is updated in place and the approval is recorded with its versions.
+- **Reject…** asks for a reason (required) and a confirm, as in /app. **Undo…** shows its dry run first, takes a
+  reason if you give one, and writes only after you confirm. Undo covers notebooks only and deletes nothing.
+- A product built in /app and the same source built as an item share one record (one key from the workspace's id,
+  [LIFECYCLE-DESIGN.md](LIFECYCLE-DESIGN.md) section 5.5).
+- Without the Azure Storage permission the tab shows what is missing and the steps in Entra, and says that the record
+  is then kept in Krusgraph's server memory for you and this item only, for two hours at most.
+- Who did something is taken from your sign-in, never from what the page sends. A dry run or an undo prepared by one
+  person cannot be confirmed by another, nor in another item.
+
 ## What it never does
 
 - Write anything without your confirm, run a pipeline without its own preview and confirm, or delete anything. The

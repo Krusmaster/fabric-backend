@@ -73,10 +73,59 @@ def _h(*parts) -> str:
     return hashlib.sha256(json.dumps([str(p) for p in parts]).encode()).hexdigest()
 
 
+_GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def _key(workspace, source, schema) -> str:
+    return "dp-" + _h(*(str(x or "").lower() for x in (workspace, source, schema)))[:16]
+
+
 def key_of(p: dict) -> str:
-    """The data product's key: a digest of its source (workspace, source, schema), the same in every session."""
+    """The data product's key: a digest of its source (workspace, source, schema), the same in every session.
+    LC3: the workspace is its id. A product built in an /app session names its workspace by name, and the same source
+    built as a Krusgraph item by id; resolve_workspace finds the id for a name once, so both keep one record. When the
+    name cannot be resolved (Fabric did not answer), the name is used, as in round LC2."""
     c = p.get("c") or {}
-    return "dp-" + _h(*(str(c.get(k) or "").lower() for k in ("workspace", "source", "schema")))[:16]
+    ws = (p.get("ws_ids") or {}).get("id") or c.get("workspace")
+    return _key(ws, c.get("source"), c.get("schema"))
+
+
+def old_keys(p: dict) -> list[str]:
+    """LC3: the keys round LC2 may have written this product's record under: its workspace's name in place of its id.
+    They are read, never written (Book.events, Book.version)."""
+    c = p.get("c") or {}
+    ids = p.get("ws_ids") or {}
+    new = key_of(p)
+    out = []
+    for name in (ids.get("name"), c.get("workspace")):
+        if name and not _GUID.match(str(name)):
+            k = _key(name, c.get("source"), c.get("schema"))
+            if k != new and k not in out:
+                out.append(k)
+    return out
+
+
+def resolve_workspace(p: dict) -> None:
+    """LC3: the id and the name of the product's source workspace, kept on the product (p["ws_ids"]) so key_of uses the
+    id. Call inside server.workload_tokens. The workspaces the person can see are listed once: an id there (or any
+    GUID) keeps its name for the old key; a name is looked up (server._workspace_id). Reads only; never raises: a
+    failed lookup is tried again next time, and the key is the name's meanwhile."""
+    from . import server
+    if (p.get("ws_ids") or {}).get("id"):
+        return
+    ws = str((p.get("c") or {}).get("workspace") or "").strip()
+    if not ws:
+        return
+    try:
+        headers = server._headers(None)
+        listed = server._workspaces(headers)
+        hit = next((w for w in listed if str(w.get("id") or "").lower() == ws.lower()), None)
+        if hit is not None or _GUID.match(ws):                  # an id: its name for the old key
+            p["ws_ids"] = {"id": ws.lower(), "name": str((hit or {}).get("name") or (hit or {}).get("displayName") or "")}
+        else:                                                   # a name: its id (one workspace of that name)
+            p["ws_ids"] = {"id": str(server._workspace_id(ws, headers)).lower(), "name": ws}
+    except Exception:                                           # noqa: BLE001 — tried again next time; key_of
+        pass                                                    # uses the workspace as named meanwhile
 
 
 def proposal_of(key: str, issue: dict) -> dict:
@@ -254,10 +303,12 @@ def clear() -> None:
 
 class Book:
     """The record of one data product: in the lakehouse when it can be written there, else for this session. Once a
-    read or write in the lakehouse fails, this book uses the session record and says why (`where`)."""
+    read or write in the lakehouse fails, this book uses the session record and says why (`where`).
+    LC3: `old` are the record's folders under an earlier key (old_keys): their entries and versions are read with the
+    rest, each proposal's id made again under the product's key now; nothing is ever written there."""
 
-    def __init__(self, primary, session: SessionLog, where: dict) -> None:
-        self.primary, self.session, self.where = primary, session, where
+    def __init__(self, primary, session: SessionLog, where: dict, old=()) -> None:
+        self.primary, self.session, self.where, self.old = primary, session, where, list(old)
 
     @property
     def log(self):
@@ -270,9 +321,29 @@ class Book:
     def events(self) -> list[dict]:
         if self.primary is not None:
             try:
-                return self.primary.events() + [e for e in self.session.events() if e.get("kept_here")]
+                got = self.primary.events()
             except NotStored as e:
                 self._fail(e)
+            else:
+                seen = {e["id"] for e in got}
+                moved = 0
+                for log in self.old:
+                    try:
+                        more = log.events()
+                    except NotStored:                           # an old folder not read hides nothing of the new one
+                        continue
+                    for e in more:
+                        if e["id"] not in seen:
+                            seen.add(e["id"])
+                            got.append(moved_entry(e, self.primary.key))
+                            moved += 1
+                if moved:
+                    self.where = {**self.where, "old": (
+                        f"Also read: {moved} entr{'y' if moved == 1 else 'ies'} kept under the earlier key of this data "
+                        f"product ({', '.join(x.key for x in self.old)}, from its workspace's name). New entries go under "
+                        f"{self.primary.key} only; nothing under the earlier key is changed.")}
+                got.sort(key=lambda e: (str(e.get("at")), str(e.get("id"))))
+                return got + [e for e in self.session.events() if e.get("kept_here")]
         return self.session.events()
 
     def write(self, event: dict, versions: list[dict] = ()) -> None:
@@ -294,10 +365,26 @@ class Book:
         if got or self.primary is None:
             return got
         try:
-            return self.primary.version(vid)
+            got = self.primary.version(vid)
         except NotStored as e:
             self._fail(e)
             return None
+        for log in self.old if got is None else ():
+            try:
+                got = log.version(vid)
+            except NotStored:
+                continue
+            if got:
+                break
+        return got
+
+
+def moved_entry(e: dict, key: str) -> dict:
+    """LC3: an entry kept under an earlier key, its proposals' ids made again under `key` (a proposal's id is its rule,
+    class and object in the product, so it is the same proposal), marked as read from there."""
+    out = {**e, "old_key": True}
+    out["proposals"] = [{**x, "id": proposal_of(key, x)["id"]} for x in e.get("proposals") or [] if isinstance(x, dict)]
+    return out
 
 
 def fallback_words(kind: str, why: str, consent: dict | None = None) -> dict:
@@ -319,6 +406,8 @@ def open_book(tokens, sid: str, p: dict) -> Book:
     """The record of data product `p`: the lakehouse of its health table, as the person, else this session's memory."""
     from . import server
     from .errors import explain
+    with server.workload_tokens(tokens):
+        resolve_workspace(p)                                    # LC3: the key by the workspace's id
     key = key_of(p)
     session = SessionLog(sid, key)
     h = p.get("health") or {}
@@ -347,7 +436,8 @@ def open_book(tokens, sid: str, p: dict) -> Book:
     where = {"stored": "fabric", "line": line, "lakehouse": name,
              "words": [f"Kept in your Fabric: the Files of the lakehouse {name}, next to the health table, under {DIR}/{key}.",
                        "Written with your own sign-in, only after you confirm; nothing there is overwritten or deleted."]}
-    return Book(OneLakeLog(ws, str(lh["id"]), token, key, line), session, where)
+    old = [OneLakeLog(ws, str(lh["id"]), token, k, f"{name} › {DIR}/{k}") for k in old_keys(p)]
+    return Book(OneLakeLog(ws, str(lh["id"]), token, key, line), session, where, old)
 
 
 # ------------------------------------------------------------------ entries ---------------------------------------

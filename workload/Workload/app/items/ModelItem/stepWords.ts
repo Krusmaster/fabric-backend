@@ -35,7 +35,7 @@ const ORDER: { view: ModelView; label: string; part?: ReviewPart; also?: ModelVi
   { view: "review", label: STEP_WORDS[1], part: "map" },
   { view: "review", label: STEP_WORDS[2], part: "decide" },
   { view: "preview", label: STEP_WORDS[3], also: ["outputs"] },
-  { view: "result", label: STEP_WORDS[4], also: ["product"] },
+  { view: "result", label: STEP_WORDS[4], also: ["product", "lifecycle"] },
 ];
 
 /**
