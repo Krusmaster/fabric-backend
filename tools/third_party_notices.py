@@ -217,6 +217,23 @@ Microsoft icon stands for Krusgraph. Microsoft, Microsoft Fabric, OneLake and Po
 group of companies.
 
 
+### Microsoft Fabric item icons in the docs architecture diagram
+
+The diagram "What the app reads and builds" on the docs page `/docs/hosting-and-permissions/architecture` (round
+ARCH1 (2), `fabric_backend/fabric_diagram.py`) shows nine of Microsoft's Fabric item icons from the npm package
+`@fabric-msft/svg-icons@13.0.0`, stored in `fabric_backend/static/fabric-icons/` and copied byte for byte from the
+package's `svg/` folder: `lakehouse_48_item.svg`, `data_warehouse_48_item.svg`, `sql_database_48_item.svg`,
+`notebook_48_item.svg`, `pipeline_48_item.svg`, `semantic_model_48_item.svg`, `report_48_item.svg`,
+`data_agent_48_item.svg` and `ontology_48_item.svg`. `manifest.json` in that folder names each file with its SHA-256
+and the item name shown beside it, and `README.md` there quotes the terms. They are shown unchanged, only scaled evenly,
+each with its item name beside it, on that docs page and nowhere else. **These files are not under this repository's MIT
+licence.** The package's `package.json` says MIT, but the tarball holds no licence file, so the terms relied on are
+Microsoft Learn's, *Microsoft Fabric product, experience, and item icons*
+(https://learn.microsoft.com/fabric/fundamentals/icons): "Microsoft permits the use of these icons in architectural
+diagrams, training materials, or documentation"; Microsoft reserves all other rights. No Microsoft icon stands for
+Krusgraph. Microsoft, Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies.
+
+
 ### Microsoft Fabric icons in the VIS1 films
 
 The nine films of round VIS1 and their three Swedish versions of round VIS2-SV (`social/films/2026-12-05-vis1-*`,
