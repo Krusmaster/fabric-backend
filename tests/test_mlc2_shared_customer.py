@@ -320,7 +320,11 @@ def test_create_builds_what_the_dry_run_showed(fixture_api, monkeypatch):
     assert "SHARED_STATEMENTS" not in sent[f"silver_{F.SCHEMA.replace('+', '_')}"]
 
 
-def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api):
+def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api, monkeypatch):
+    # DL1 added sfdc.Order and two reference columns to the demo; the ontology's dry run then passes one answer's size and
+    # leaves its entity parts out (said under `omitted`). This test reads the parts, so it lifts the size bound.
+    from fabric_backend import server as _S
+    monkeypatch.setattr(_S, "MAX_RESULT_CHARS", 200000)
     out = _dry(_review())
     m = _answer(out, "semantic_model")
     assert "dim_customer across Dynamics 365, Salesforce, Infor M3 and Oracle E-Business Suite" in m["shared_customer"]["line"]

@@ -269,6 +269,37 @@ Where it is written differs per customer, so the rules propose and the counts de
 - The fields in D1 on the Salesforce side are in the PK1 reference; the M3 and SAP fields are from general knowledge,
   unverified in this round.
 
+**Status: D0 and D1 implemented in round DL1 (21 December 2026).** `fabric_backend/document_links.py`, tested on
+synthetic rows only (`tests/test_dl1_document_links.py`; the multi-system demo now has a Salesforce `Order` table, an
+`Opportunity.M3_Order_No__c` and an M3 `OOHEAD.CUOR`, see [MULTI-SYSTEM-DEMO.md](MULTI-SYSTEM-DEMO.md)). What was built
+and how it reads the design:
+
+- **Which documents.** Salesforce `Opportunity`, `Order`, `Quote`; Dataverse `opportunity`, `salesorder`, `quote`,
+  `invoice`; M3 `OOHEAD`; SAP `VBAK`, `VBRK`; E-Business Suite `OE_ORDER_HEADERS_ALL`, each recognised by table and key
+  column names, with the number another system writes and the company or client column a number is unique within.
+- **D0** reads a column of a document header that names another system and a document word (`M3_Order_No__c`,
+  `SAP_Order__c`); with the word `id` it compares a CRM target's key as it is (`SF_Opportunity_Id` -> `Opportunity.Id`).
+  **D1** reads only the four fields named above. No Dataverse or E-Business Suite reference field is read: the design
+  names none (E-Business Suite's purchase order column, for one, would need a source first).
+- **The bar** is two named constants, `document_links.HOLDS` (0.95) and `document_links.MIN_DISTINCT` (10). **The
+  founder has not confirmed them yet** (question 4 below). A value counts towards the bar only when it finds exactly
+  one document; a value that finds two (the same number in two companies) is ambiguous, counted and never linked. The
+  target number must be unique within its company. One column that holds against two tables is offered for neither.
+- **Built only after Accept**, in the Krusgraph item's Decide step (taps `dlink:...`; the API refuses Accept for a
+  finding). `plan_backend` lists the candidates by name and `validate_plan` counts them (`document_links` in both
+  answers); neither makes a document link a relationship of the plan. Create's gold notebook builds one bridge per
+  accepted link, `gold.link_<a>_<b>` (`link_opportunity_order`; `link_sfdc_order_m3_order` when both are orders), with
+  keys and names only, each source document at most once, and two checks that fail the run.
+- **No double count.** The bridge is not added to the semantic model in this round, so the model has no relationship
+  between two facts and no measure across a link.
+
+Still open after DL1: the bridge in the semantic model (a relationship from the bridge to each document table with a
+filter in one direction, and the composite key of an ERP order as one column); `verify_build` reading the bridges back;
+D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
+companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
+added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
+cards it gets; no editor code changed in DL1).
+
 ### 3.5 Code lists
 
 Currency, country, unit and date are the same in every system by construction, apart from spelling (`SEK`, a country
@@ -361,7 +392,7 @@ without a link" otherwise.
 | --- | --- | --- | --- | --- |
 | XL1 | Masters per concept: product, supplier for every system in 3.3; `MITMAS` and `Product2` codes; the SAP pack names `KNA1.STCEG` with a source | `cross_match.py` (`MASTERS` per concept), `combine.py`, `packs/sap/order_to_cash.json` | `tests/test_mlc_cross_match.py` with products and suppliers planted in `multi_system_demo.py` and in the ground truth of `tests/fixtures/multi_system.py` | M |
 | XL2 | Counts per company or client, and "match within company" as a decision | `cross_match.py`, the Decide cards | the demo's M3 company 200 rows; SAP client 200 in `tests/fixtures/sap_dynamics.py` | S |
-| XL3 | Document links D0 and D1, the bridge table, the wording that tells a link from a shared customer | new `fabric_backend/document_links.py`, `gold.py`, `semantic_model.py` (no measure across the bridge) | planted links, look-alikes (overlapping number series) and many-to-many cases with a known answer | M |
+| XL3 | Document links D0 and D1, the bridge table, the wording that tells a link from a shared customer (D0, D1 and the bridge in gold built in round DL1; the model and the wording open, see 3.4) | new `fabric_backend/document_links.py`, `gold.py`, `semantic_model.py` (no measure across the bridge) | planted links, look-alikes (overlapping number series) and many-to-many cases with a known answer | M |
 | XL4 | Rule C1: date, currency, country and unit dimensions across schemas; the rename | `combine.py` or a new `conformed.py`; COMBINE-SOURCES.md | values outside the list as findings | S |
 | XL5 | The customer's own crosswalk table as a declared link | `cross_match.py` | a planted crosswalk with unmapped and doubly mapped rows | S |
 | XL6 | `xref_<concept>` in one shape, with who accepted and when it was counted | `shared_gold.py`, `cross_match.build_spec` | `tests/test_on2_shared_gold.py`, `tests/test_mlc2_shared_customer.py` | S |
@@ -392,7 +423,8 @@ pack as a whole (M3-0 to M3-3) is.
 3. **Which comes first**: the M3 pack (a new audience) or the document links (more value for the systems already
    there)? Section 4 puts the small link rounds first and the M3 pack second.
 4. **Document links**: is a bar of 95 % and 10 distinct values right, or should a declared column (D0) be offered
-   at a lower share, since integrations often fill it only for recent orders?
+   at a lower share, since integrations often fill it only for recent orders? (Round DL1 built the bar as it stands,
+   as the constants `document_links.HOLDS` and `MIN_DISTINCT`; an empty value does not count against it.)
 5. **The company or client**: is "match within one company" acceptable as the default offer when one company holds
    nearly all matches?
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a
