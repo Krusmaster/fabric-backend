@@ -346,7 +346,12 @@ def test_the_model_and_the_ontology_name_the_conformed_tables(fixture_api, monke
     assert "entityName: fact_d365_salesorder" in o["parts"]["tables/D365Salesorder.tmdl"]
     assert "entityName: fact_ebs_oe_order_lines_all" in o["parts"]["tables/EbsOEORDERLINESALL.tmdl"]
     assert "entityRelationship D365SalesorderHasCustomer" in o["parts"]["entityRelationships.tmdl"]
-    assert "entityName: account" in o["parts"]["tables/D365Account.tmdl"]         # each system's own record stays
+    # each system's own record stays. CK1: the rows give M3 its composite keys (K6, CONO + ORNO) and R6 carries
+    # OOLINE -> OOHEAD on them, so the ontology reads the silver layer, where the combined key columns are (n226), and
+    # says so: the record is silver.d365_account, no longer the source table account
+    account = o["parts"]["tables/D365Account.tmdl"]
+    assert "entityName: d365_account" in account and "schemaName: silver" in account
+    assert o["summary"]["reads"].startswith("Reads the silver layer") and o["summary"]["with_key"] == o["summary"]["entity_types"]
 
 
 def test_accepting_nothing_builds_each_system_apart_exactly_as_before(fixture_api):

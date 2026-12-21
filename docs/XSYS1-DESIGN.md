@@ -14,7 +14,8 @@ The short answer:
   custom fields. Section 1.
 - **Infor M3** has no pack. Three M3 tables exist as a customer master and synthetic rows for the cross-system match.
   The general rules find nothing on M3-shaped names (measured: 0 keys, 0 relationships), so M3 needs a pack as SAP
-  did. The design is its own page: [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md). Section 2 is the summary.
+  did. With the rows counted, K6 and R6 do give the demo's three M3 tables their keys and one link (round CK1, see the
+  M3 page), as candidates a person accepts; a pack is still what declares them. The design is its own page: [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md). Section 2 is the summary.
 - **Across systems**, the same *customer* is already matched by rules and counted on the rows (rules M0 to M2, six
   systems) and the same *product* for three of them. What is missing is the product, supplier and organisation match
   for all systems, links between *documents* (a won opportunity and the ERP order it became), and code-list

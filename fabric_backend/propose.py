@@ -19,6 +19,9 @@ A key or link a name rule or a pack gives is a candidate until the rows are coun
    the table's leading two, three and four columns are counted together (one statement each) and the shortest unique
    combination is the key: "the first columns of the table", as ERP tables are laid out. A combination of every
    column of the table is not taken (it says only that no row repeats), nor one that contains a column unique alone.
+   A client column (MANDT) that leads the table and is never NULL is part of the key, and so (round CK1) is a company
+   column (infer._COMPANY: M3's CONO, DATAAREAID) that leads it, is never NULL and repeats: OOHEAD is CONO + ORNO even
+   when ORNO alone is unique. R6 below compares the number and links on the client or company column on both sides.
 
 3. R6, a link from the rows. For a column the name rules left ambiguous, for an unlinked column named like a
    reference, for a table's own single key column that another table's key column has the same name as (a subtype:
@@ -377,7 +380,7 @@ class Profile:
         """K6 for the tables without a key: {table: (columns, "K6")}."""
         from . import evidence
         from .infer import _table_prefix
-        from .infer import _CLIENT
+        from .infer import _CLIENT, _COMPANY
         out: dict[str, tuple[list[str], str]] = {}
         for t in self.schema:
             c0 = self.key_counts.get(t.name)
@@ -409,6 +412,12 @@ class Profile:
             prefix = _table_prefix(t)
             names = t.column_names
             client = names[0] if names and names[0].upper() in _CLIENT + ("CLIENT",) and cols[names[0]][0] == 0 else None
+            # CK1: a company column (CONO) that leads the table and repeats is part of the key as the client column is;
+            # unique alone, it is the company table's own key and is left to the rules below
+            company = (names[0] if not client and names and names[0].upper() in _COMPANY and cols[names[0]][0] == 0
+                       and cols[names[0]][1] is not None and cols[names[0]][1] < n else None)
+            word = "company" if company else "client"
+            client = client or company
             first = names[1] if client and len(names) > 1 else names[0]
             cands = [c.name for c in t.columns if type_class(c.data_type) and cols[c.name] == (0, n) and c.name != client]
             named = [c for c in cands if _id_named(c, prefix)]
@@ -421,7 +430,7 @@ class Profile:
                 others = [c for c in cands if c != pick]
                 self.keys_how[t.name] = (f"{pick} is unique and never NULL in all {n} rows"
                                          + (", and is named like an identifier" if named else ", and is the table's first column")
-                                         + (f" after the client column {client}, which is part of the key" if client else "")
+                                         + (f" after the {word} column {client}, which is part of the key" if client else "")
                                          + (f"; also unique: {', '.join(others)}" if others else "") + was)
                 continue
             if cands and not refuted:                                # listed; the leading columns together are still tried
@@ -467,8 +476,10 @@ class Profile:
         schema = self.schema
         prefixes = {t.name: _table_prefix(t) for t in schema}
         types = {t.name: {c.name: c.data_type for c in t.columns} for t in schema}
-        from .infer import _CLIENT
+        from .infer import _CLIENT, _COMPANY
         clients = {t.name: next((c for c in t.column_names if c.upper() in _CLIENT + ("CLIENT",)), None) for t in schema}
+        for t in schema:                                            # CK1: else a company column (CONO), on both sides as the key is
+            clients[t.name] = clients[t.name] or next((c for c in t.column_names if c.upper() in _COMPANY), None)
         single: dict[str, str] = {}                                 # table -> the one key column values are compared with
         with_client: dict[str, str] = {}                            # table -> its client column, when the key is client + one column
         for t, (cols, _rule) in keys.items():
