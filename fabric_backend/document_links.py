@@ -793,6 +793,12 @@ def dry_run(links: list[dict] | None, gold: str = "gold") -> dict | None:
 
 
 # ------------------------------------------------------------------------------------------------ the MCP answer
+# Where a person accepts a document link: only in the Krusgraph item's Decide step (the owner's decision); validate_plan's
+# answer and /app's Check say it in these words.
+WHERE = ("Nothing is linked by a rule, and a document link is never a relationship of the plan. Accept one that holds in "
+         "the Krusgraph item's Decide step; Create then builds its bridge table in gold.")
+
+
 def answer(result: dict | list, counted: bool) -> dict:
     """The MCP tools' `document_links`: plan_backend lists the D0 and D1 candidates (names only), validate_plan the
     counted ones. Counts only, never a value. A document link is never a relationship of the plan."""
@@ -814,9 +820,56 @@ def answer(result: dict | list, counted: bool) -> dict:
                    f"{MIN_DISTINCT} or more values", "wording": WORDING, "candidates": items}
     if counted:
         out["summary"] = summary(result if isinstance(result, dict) else {"candidates": cands})
-        out["hint"] = ("Nothing is linked by a rule, and a document link is never a relationship of the plan. Accept one "
-                       "that holds in the Krusgraph item's Decide step; Create then builds its bridge table in gold.")
+        out["hint"] = WHERE
     else:
         out["hint"] = ("Names only. validate_plan on the same schemas counts each candidate on the rows and says which hold; "
                        "nothing is linked until a person accepts it.")
     return out
+
+
+# ------------------------------------------------------------------------------------------------ /app's Check (APDL1)
+OFFER_WORDS = {"accept": "Accept is offered", "finding": "A finding, not a link", "not_counted": "Not counted"}
+APP_NOTE = "Shown read-only here: this chat accepts no document link."   # APDL1: the cautious default, for the owner
+
+
+def _doc_side(s: dict, column: bool) -> str:
+    name = f"{s['system_name']} " if s.get("system_name") else ""
+    return f"{name}{s['table']}" + (f".{s['column']}" if column else "")
+
+
+def check_view(items: list[dict] | None, gold: str = "gold") -> dict | None:
+    """APDL1: what /app's Check shows of the review file's document links (cards, as `merge` keeps them), read-only:
+    the summary line, the engine's wording and WHERE, and per link its rule, the two documents, the engine's line,
+    whether Accept is offered (the bridge it builds, or why not: the engine's own sentence), the lines per company and
+    the other evidence. Every sentence is the engine's (line, evidence, company_lines, WORDING, WHERE), as the item's
+    Decide step shows them (workload documentLinkWords.ts); nothing is decided here. None without any link."""
+    got = [m for m in items or [] if isinstance(m, dict) and m.get("type") == "document_link" and m.get("id")]
+    if not got:
+        return None
+    n = {o: sum(1 for m in got if m.get("offer") == o) for o in OFFER_WORDS}
+    acc, fin, nc = n["accept"], n["finding"], n["not_counted"]
+    out = []
+    for m in sorted(got, key=lambda m: list(OFFER_WORDS).index(m.get("offer")) if m.get("offer") in OFFER_WORDS else 3):
+        ev = [str(e) for e in m.get("evidence") or []]
+        said = next((e for e in ev if e.startswith("Accept builds the bridge")), None) \
+            or next((e for e in ev if e.startswith("Not offered:")), None) or next((e for e in ev if e.startswith("Not counted:")), None)
+        per = m.get("companies") if isinstance(m.get("companies"), dict) else None
+        lines = [str(x) for x in (per or {}).get("lines") or []]
+        below = [str(x) for x in (per or {}).get("below") or []]
+        shown = {said, *lines}
+        offer = m.get("offer") if m.get("offer") in OFFER_WORDS else "not_counted"
+        v = {"id": str(m["id"]), "rule": str(m.get("rule") or ""), "rule_name": str(m.get("rule_name") or ""),
+             "documents": f"{_doc_side(m['from'], True)} \u2192 {_doc_side(m['to'], False)}", "offer": offer,
+             "offer_words": OFFER_WORDS[offer], "line": str(m.get("line") or ""),
+             "counts": [e for e in ev if e not in shown]}
+        if offer == "accept" and m.get("bridge"):
+            v["bridge"] = f"{gold}.{m['bridge']}"
+        if said:
+            v["said"] = said
+        if per and lines:
+            v["companies"] = {"column": str(per.get("column") or ""), "rule_words": str(per.get("rule_words") or ""),
+                              "lines": [{"text": x, "below": any(x.startswith(f"{b}:") for b in below)} for x in lines]}
+        out.append(v)
+    return {"line": (f"Between documents: {acc} {_pl('link', acc)} to accept, {fin} {_pl('finding', fin)}"
+                     + (f", {nc} not counted" if nc else "") + "."),
+            "wording": WORDING, "where": WHERE, "note": APP_NOTE, "accept": acc, "items": out}

@@ -189,6 +189,22 @@ html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibili
 .app-dec-opts .app-chip { border-radius: 14px }
 .app-dec-opts .app-chip[aria-pressed="true"] { opacity: 1; background: var(--sage-soft); border-color: var(--sage-d); color: var(--sage-ink) }
 .app-decided { font-size: 14px }
+/* APDL1: the links between two systems' documents on Check, read-only (app.js docLinks); no button on them */
+.app-dlinks { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px }
+.app-dlinks > * { margin: 0; min-width: 0 }
+.app-dlink code { overflow-wrap: anywhere; white-space: normal }
+.app-dlink-more > .app-dlink-list, .app-dlink details li { min-width: 0; overflow-wrap: anywhere }
+.app-dlink details li { font-size: 13px }
+.app-dlink-where { font-weight: 700; overflow-wrap: anywhere }
+.app-bub .app-dlink-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0 }
+.app-dlink { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; background: var(--card); min-width: 0 }
+.app-dlink > * { margin: 0; overflow-wrap: anywhere }
+.app-dlink[data-offer="accept"] { border-color: var(--sage-d) }
+.app-dlink-head .app-badge { white-space: normal; vertical-align: 1px }
+.app-bub .app-dlink-cos { margin: 0; padding-left: 18px; font-size: 13px }
+.app-dlink-cos li[data-below="yes"] { font-weight: 700 }
+.app-dlink-more > summary { font-weight: 700 }
+.app-bub .app-dlink-more > .app-dlink-list { margin-top: 8px }
 /* APPOL4: an answered or earlier decision card is one row (app.js foldCard): what it is about and the answer's badge,
    44 px high, opening to the whole card */
 .app-dec.folded { padding: 0 12px; display: block }

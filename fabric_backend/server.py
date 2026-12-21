@@ -1542,7 +1542,7 @@ def _start_review(workspace: str, source: str, schema: str, step: str, plan: dic
         return None
     try:
         rv = _review_file(c["workspace"], c["source"], c["schema"], plan.get("keys"), plan.get("confirmed"), None, None,
-                          True, None, 60, ctx, products=now == "check")
+                          True, None, 60, ctx, products=now == "check", documents=now == "check")
         from . import guided_studio                         # VL4b: kept for /app's studio view only while it is on
         guided_studio.saw_review(rv)
         return rv
@@ -2069,9 +2069,11 @@ def review_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = 
 
 
 def _review_file(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx,
-                 products: bool = False) -> dict:
+                 products: bool = False, documents: bool = False) -> dict:
     """review_plan's file (review.build), the one way it is made: review_plan's answer and, since WB13 (#66), the start
-    card's step 6 on your own data, which asks about the same items with the same evidence."""
+    card's step 6 on your own data, which asks about the same items with the same evidence. APDL1: with `documents`
+    (the start tool's Check), a plan over several schemas also counts the links between the systems' documents, as the
+    Krusgraph item's Check does (workload_api.count_document_links), into the file's `document_links`; read-only."""
     from datetime import datetime, timezone
     from . import review as _review
     prev = _review.read(previous) if previous else None
@@ -2088,6 +2090,7 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
             if _sap_flow.applies(p):
                 checks["sap_flow"] = _sap_flow.check(p, execute)
         found = _data_products(p, checks, execute) if products else None     # DP2: the start card's check step
+        docs = _start_document_links(p, execute) if documents and checks is not None else None   # APDL1
     finally:
         getattr(execute, "close", lambda: None)()
     rv = _review.build(p, base, {"platform": "fabric", "workspace": workspace, "source": source, "schema": schema},
@@ -2095,7 +2098,21 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
                          checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     if found:
         rv["data_products"] = found
+    if docs:
+        from . import document_links as _DL
+        rv["document_links"] = _DL.merge(docs["cards"], (prev or {}).get("document_links"))
     return rv
+
+
+def _start_document_links(p, execute) -> dict | None:
+    """APDL1: the document links of the start tool's Check, counted exactly as the Krusgraph item's Check counts them
+    (D0 and D1, at most document_links.MAX_COUNTED statements). None for a plan over one schema, with no candidate, or
+    when counting fails: the Check is never broken by it."""
+    from . import workload_api as _W, document_links as _DL
+    try:
+        return _W.count_document_links(p, execute, _DL.MAX_COUNTED)
+    except Exception:                                                    # noqa: BLE001 - the Check stays as it was
+        return None
 
 
 @mcp.tool(title="Show a few rows of a table", annotations=RO)
