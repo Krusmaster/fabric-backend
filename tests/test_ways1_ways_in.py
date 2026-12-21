@@ -2,8 +2,9 @@
 
 The page renders, is in the footer menu, the sitemap, llms.txt and the docs menu, and is linked from the home page and
 /pricing. It shows no price and none of the words the site does not use, every link on it goes to a route that exists,
-and what it says about the Krusgraph app follows one switch (ways_in.APP_SUBSCRIBERS_ENV): off, the app is opened per
-organisation on request and /app is not linked; on, it is included with a subscription or a trial and /app is linked.
+and what it says about the Krusgraph app follows one switch (round APMKT1's KRUSGRAPH_APP_OPEN=billing with KRUSGRAPH_TRIAL on): off, the app is opened per
+organisation on request and /app is not linked; on, reading is free there for everyone who can sign in, creating needs a
+subscription or a trial, and /app is linked.
 The browser half runs tests/ways1_browser.js at 390 and 1280 px. No test here reaches the network."""
 import html as _html
 import json
@@ -41,7 +42,8 @@ def client(monkeypatch):
     monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
     monkeypatch.setenv("MCP_PUBLIC_URL", "https://krusgraph.test/mcp")
     monkeypatch.setenv("CONTACT_EMAIL", "hello@krusgraph.test")
-    monkeypatch.delenv(ways_in.APP_SUBSCRIBERS_ENV, raising=False)
+    monkeypatch.delenv(ways_in.APP_OPEN_ENV, raising=False)
+    monkeypatch.delenv("KRUSGRAPH_TRIAL", raising=False)
     monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
     with TestClient(server.build_app()) as c:
         yield c
@@ -96,27 +98,36 @@ def test_the_trial_and_independence_lines_are_the_sites_own(client):
     assert f'href="{offering.MARKETPLACE_LISTING_URL}"' in client.get(PATH).text
 
 
-@pytest.mark.parametrize("switch", ["", "0", "off", "1", "true", "on"])
-def test_the_app_wording_follows_the_switch_on_the_page_and_in_its_entries(client, monkeypatch, switch):
-    monkeypatch.setenv(ways_in.APP_SUBSCRIBERS_ENV, switch)
-    on = switch in ("1", "true", "on")
-    assert ways_in.app_for_subscribers() is on
+def _switch(monkeypatch, on) -> None:
+    monkeypatch.setenv(ways_in.APP_OPEN_ENV, "billing" if on else "")
+    monkeypatch.setenv("KRUSGRAPH_TRIAL", "1" if on else "")
+
+
+@pytest.mark.parametrize("value,trial,on", [("", "", False), ("billing", "", False), ("1", "1", False), ("all", "1", False),
+                                            ("", "1", False), ("billing", "1", True), (" Billing ", "true", True)])
+def test_the_app_wording_follows_the_switch_on_the_page_and_in_its_entries(client, monkeypatch, value, trial, on):
+    monkeypatch.setenv(ways_in.APP_OPEN_ENV, value)
+    monkeypatch.setenv("KRUSGRAPH_TRIAL", trial)
+    assert ways_in.app_open() is on
+    theirs = getattr(guided_app, "open_to_billing", None)                   # APMKT1, once merged: one answer for both
+    assert theirs is None or theirs() is on
     page = client.get(PATH).text
     main, text = _main(page), _text(_main(page))
     card = re.search(r'<section class="card soft way-card way-app".*?</section>', main, re.S).group(0)
     if on:
         assert ways_in.APP_ON in text and ways_in.ONE_ON in text
         assert f'href="{guided_app.PATH}"' in card and "closed test" not in text and "on request" not in _text(card)
-        assert "A subscription or a trial through Microsoft Marketplace" in _text(card)
+        assert "To create the Fabric items: a subscription or a trial through Microsoft Marketplace" in _text(card)
+        assert "for free in the app" in _text(card) and "for everyone who can sign in" in text
     else:
         assert ways_in.APP_OFF in text and ways_in.ONE_OFF in text
         assert f'href="{guided_app.PATH}"' not in page                     # AP1: /app stays unlinked while it is closed
         assert "opened per organisation on request" in _text(card) and "mailto:hello@krusgraph.test?subject=The%20Krusgraph%20app" in card
-        assert "Included with a subscription" not in text and "covers all three" not in text
+        assert "for free" not in text and "covers creating in all three" not in text
     for path in ("/", "/pricing"):                                          # the entries say the same sentence
         entry = _text(re.search(r'<(section|p) class="[^"]*"? ?id="ways-in".*?</\1>', client.get(path).text, re.S).group(0))
         assert (ways_in.ONE_ON if on else ways_in.ONE_OFF) in entry, path
-        assert ("covers all three" in entry) is on
+        assert ("covers creating in all three" in entry) is on
 
 
 def test_the_page_is_in_the_footer_menu_the_sitemap_llms_and_the_docs_menu_and_linked_from_home_and_pricing(client):
@@ -135,7 +146,7 @@ def test_the_page_is_in_the_footer_menu_the_sitemap_llms_and_the_docs_menu_and_l
 
 @pytest.mark.parametrize("switch", ["", "1"])
 def test_no_prices_and_no_ruled_out_words_on_the_page_or_in_its_entries(client, monkeypatch, switch):
-    monkeypatch.setenv(ways_in.APP_SUBSCRIBERS_ENV, switch)
+    _switch(monkeypatch, switch)
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     texts = {PATH: _text(_main(client.get(PATH).text)),
              "home entry": _text(ways_in.entry_html("home")), "pricing entry": _text(ways_in.entry_html("pricing"))}
@@ -151,7 +162,7 @@ def test_no_prices_and_no_ruled_out_words_on_the_page_or_in_its_entries(client, 
 
 @pytest.mark.parametrize("switch", ["", "1"])
 def test_every_link_on_the_page_goes_to_a_route_that_exists(client, monkeypatch, switch):
-    monkeypatch.setenv(ways_in.APP_SUBSCRIBERS_ENV, switch)
+    _switch(monkeypatch, switch)
     main = _main(client.get(PATH).text)
     hrefs = re.findall(r'href="([^"]+)"', main)
     internal = sorted({h for h in hrefs if h.startswith("/")})

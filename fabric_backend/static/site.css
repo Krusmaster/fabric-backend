@@ -2030,5 +2030,5 @@ a.chip:hover{text-decoration:underline}
 /* WAYS1: /ways, three cards and the shared steps */
 .way-card .way-label{font-size:15px;margin:14px 0 4px}
 .way-card .ctas{flex-wrap:wrap}
-.ways-same{max-width:74ch;margin:0 auto 14px;padding-left:22px;line-height:1.6;text-align:left}
+.ways-same{max-width:74ch;margin:0 0 14px;padding-left:22px;line-height:1.6;text-align:left}
 .ways-same li{margin-bottom:6px}

@@ -729,6 +729,9 @@ an assistant, or back, has not been tried.
 
 Which one suits you: [Which Krusgraph should I use?](/choose)
 
+The guided chat in the browser is a third way in, with the same rules; what a subscription is about, and who each way
+suits: [Three ways in](/ways).
+
 ### Connect
 
 The [step-by-step guide on /start](/start) shows each step in Claude with a picture, the steps for the other clients that sign in on their own, a box for your IT admin and what to do when something goes wrong. In short:

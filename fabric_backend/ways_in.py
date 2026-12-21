@@ -12,12 +12,12 @@ five steps are the ones the docs give ("Two ways in, one plan", the tutorials); 
 (TRIAL, kept equal by a test); the independence line is the app film's (pages.APP_FILM_NOTE). No prices: the site has
 none (PT1), and Microsoft Marketplace shows them.
 
-The app's availability follows one switch. Today /app is open only to organisations on KRUSGRAPH_APP_TENANTS
-(guided_app.py), and the site says "closed test: ask to try it" and links no /app. Round APMKT1 adds a switch, off by
-default, that opens /app to organisations with a subscription or a trial. APP_SUBSCRIBERS_ENV is the name this round
-expects for it; APMKT1 was not pushed when this was written, so the name is to be aligned with that round (one line).
-Off: the page says the app is opened per organisation on request and links no /app. On: it says the app is included
-with a subscription or a trial, and links /app.
+The app's availability follows one switch, round APMKT1's: KRUSGRAPH_APP_OPEN=billing, effective while KRUSGRAPH_TRIAL
+is on (guided_app.open_to_billing once APMKT1 is merged; until then app_open() reads the same two settings itself).
+Off, as today: /app is open only to organisations on KRUSGRAPH_APP_TENANTS, the site says "closed test: ask to try
+it", and this page links no /app. On, the founder's decision of 21 December 2026: the app is for everyone who can sign
+in with a work account, and reading is free there (the plan, the check, the decisions, the dry run, drafts): it finds
+the relationships in your data and creates nothing. Creating the Fabric items needs a subscription or a trial.
 
 `/choose` stays the comparison of the four products (Lovable and Open Source with them); this page links to it.
 """
@@ -29,9 +29,8 @@ import os
 PATH = "/ways"
 TITLE = "Three ways in. The same rules."
 LINK = "Three ways in"                              # the words of every link to the page
-# The switch of round APMKT1 (/app for organisations with a subscription or a trial). Expected name: align with APMKT1.
-APP_SUBSCRIBERS_ENV = "KRUSGRAPH_APP_SUBSCRIBERS"
-ON = ("1", "true", "yes", "on")
+# Round APMKT1's switch (guided_app.OPEN_ENV, OPEN_VALUE there): /app beyond the allow-list, off by default
+APP_OPEN_ENV, APP_OPEN_VALUE = "KRUSGRAPH_APP_OPEN", "billing"
 
 FABRIC_TUTORIAL = "/docs/tutorials/first-item"
 FABRIC_ADMIN = "/docs/tutorials/turn-on-krusgraph"
@@ -44,10 +43,12 @@ TRIAL = ("Every plan starts with a one-month free trial in Microsoft Marketplace
          "full and nothing is billed.")
 FREE = ("Reading, checks, drafts and dry runs are free without a plan; a plan adds creating items in Microsoft Fabric. "
         "Prices and plans are shown in Microsoft Marketplace.")
-ONE_ON = "One subscription through Microsoft Marketplace covers all three ways in, for your organisation."
-ONE_OFF = ("One subscription through Microsoft Marketplace covers Krusgraph for Fabric and the MCP server, for your whole "
+ONE_ON = ("One subscription through Microsoft Marketplace covers creating in all three ways in, for your organisation. "
+          "Finding the relationships in your data is free in the Krusgraph app, for everyone who can sign in.")
+ONE_OFF = ("One subscription through Microsoft Marketplace covers Krusgraph for Fabric and the MCP server, for your "
            "organisation. The Krusgraph app is in a closed test and is opened per organisation on request.")
-APP_ON = "Included with a subscription or a trial: sign in with your work account."
+APP_ON = ("Find the relationships in your data for free in the app; create the Fabric items with a subscription or a "
+          "trial.")
 APP_OFF = "In a closed test: opened per organisation on request."
 
 # the app film's independence line (pages.APP_FILM_NOTE ends with it; a test keeps it so)
@@ -67,9 +68,14 @@ CONTINUE = ("Start in one, continue in another. The same tables give the same pl
             "built is an ordinary Fabric item in your own workspace.")
 
 
-def app_for_subscribers() -> bool:
-    """APMKT1's switch, read on every request; off unless 1, true, yes or on."""
-    return os.environ.get(APP_SUBSCRIBERS_ENV, "").strip().lower() in ON
+def app_open() -> bool:
+    """APMKT1's switch, read on every request: KRUSGRAPH_APP_OPEN is exactly "billing" and billing.py's trial is on.
+    guided_app.open_to_billing is asked when it exists, so this page and /app cannot disagree."""
+    from . import billing, guided_app
+    theirs = getattr(guided_app, "open_to_billing", None)
+    if theirs is not None:
+        return bool(theirs())
+    return os.environ.get(APP_OPEN_ENV, "").strip().lower() == APP_OPEN_VALUE and billing.enabled()
 
 
 def _e(s: str) -> str:
@@ -81,12 +87,12 @@ def ways() -> list[dict]:
     from . import offering as o
     from .guided_app import PATH as APP
     fabric, claude = o.way("fabric"), o.way("claude")
-    on = app_for_subscribers()
+    on = app_open()
     app_needs = ["A browser and a Microsoft work account",
                  "To read your own tables: access to a Fabric workspace on a capacity (the sample shop in the app reads "
                  "no Fabric)",
                  "Your Entra admin's consent for Krusgraph's Entra app, once (the same consent as for the MCP server)",
-                 "A subscription or a trial through Microsoft Marketplace, for your organisation" if on else
+                 "To create the Fabric items: a subscription or a trial through Microsoft Marketplace, for your organisation" if on else
                  "Your organisation opened for the app: it is in a closed test, opened per organisation on request"]
     return [
         {"key": "fabric", "colour": "sage", "name": fabric["name"], "what": "The Krusgraph item in Microsoft Fabric",
@@ -109,8 +115,9 @@ def ways() -> list[dict]:
          "who": "Analysts and business users who have a browser and a work account, and want to be led one step at a "
                 "time with buttons.",
          "needs": app_needs,
-         "does": "The same path as a chat with buttons: your workspace, source and schema, the check, Decide, the dry "
-                 "run, then Create after a confirm that lists each item by name. No AI model writes its answers.",
+         "does": "The same path as a chat with buttons: your workspace, source and schema, the check, Decide and the dry "
+                 "run. It finds the relationships in your data and creates nothing on its own: Create comes after a "
+                 "confirm that lists each item by name. No AI model writes its answers.",
          "status": APP_ON if on else APP_OFF,
          "links": ([(APP, "Open the Krusgraph app")] if on else []) + [(APP_FILM, "Film: the Krusgraph app")]},
     ]
@@ -125,7 +132,7 @@ def cards_html() -> str:
         links = "".join(f'<a class="btn {"primary" if i == 0 else "ghost"} small" href="{_e(h)}">{_e(t)}</a>'
                         for i, (h, t) in enumerate(w["links"]))
         ask = ""
-        if w["key"] == "app" and not app_for_subscribers():          # the site's own words for the closed test (APFILM1)
+        if w["key"] == "app" and not app_open():          # the site's own words for the closed test (APFILM1)
             ask = (f'<a class="btn ghost small" href="mailto:{contact}?subject=The%20Krusgraph%20app">Ask to try it</a>')
         out.append(
             f'<section class="card soft way-card way-{w["key"]}" id="{w["key"]}" aria-labelledby="way-{w["key"]}-h" '
@@ -146,7 +153,7 @@ def same_html() -> str:
 
 
 def one_line() -> str:
-    return ONE_ON if app_for_subscribers() else ONE_OFF
+    return ONE_ON if app_open() else ONE_OFF
 
 
 def page_vars() -> dict[str, str]:
