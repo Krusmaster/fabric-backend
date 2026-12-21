@@ -2,7 +2,7 @@
 
 The page renders, is in the footer menu, the sitemap, llms.txt and the docs menu, and is linked from the home page and
 /pricing. It shows no price and none of the words the site does not use, every link on it goes to a route that exists,
-and what it says about the Krusgraph app follows one switch (round APMKT1's KRUSGRAPH_APP_OPEN=billing with KRUSGRAPH_TRIAL on): off, the app is opened per
+and what it says about the Krusgraph app follows one switch (round APMKT1's KRUSGRAPH_APP_OPEN, through guided_app.open_to_all): off, the app is opened per
 organisation on request and /app is not linked; on, reading is free there for everyone who can sign in, creating needs a
 subscription or a trial, and /app is linked.
 The browser half runs tests/ways1_browser.js at 390 and 1280 px. No test here reaches the network."""
@@ -42,7 +42,7 @@ def client(monkeypatch):
     monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
     monkeypatch.setenv("MCP_PUBLIC_URL", "https://krusgraph.test/mcp")
     monkeypatch.setenv("CONTACT_EMAIL", "hello@krusgraph.test")
-    monkeypatch.delenv(ways_in.APP_OPEN_ENV, raising=False)
+    monkeypatch.setattr(guided_app, "open_to_all", lambda: False, raising=False)   # APMKT1 defaults to on; these start closed
     monkeypatch.delenv("KRUSGRAPH_TRIAL", raising=False)
     monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
     with TestClient(server.build_app()) as c:
@@ -99,18 +99,19 @@ def test_the_trial_and_independence_lines_are_the_sites_own(client):
 
 
 def _switch(monkeypatch, on) -> None:
-    monkeypatch.setenv(ways_in.APP_OPEN_ENV, "billing" if on else "")
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", "1" if on else "")
+    """APMKT1's guided_app.open_to_all, stood in for until that round is merged (raising=False: it may not exist yet)."""
+    monkeypatch.setattr(guided_app, "open_to_all", lambda: bool(on), raising=False)
 
 
-@pytest.mark.parametrize("value,trial,on", [("", "", False), ("billing", "", False), ("1", "1", False), ("all", "1", False),
-                                            ("", "1", False), ("billing", "1", True), (" Billing ", "true", True)])
-def test_the_app_wording_follows_the_switch_on_the_page_and_in_its_entries(client, monkeypatch, value, trial, on):
-    monkeypatch.setenv(ways_in.APP_OPEN_ENV, value)
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", trial)
-    assert ways_in.app_open() is on
-    theirs = getattr(guided_app, "open_to_billing", None)                   # APMKT1, once merged: one answer for both
-    assert theirs is None or theirs() is on
+def test_without_apmkt1s_switch_the_app_is_closed(monkeypatch):
+    monkeypatch.delattr(guided_app, "open_to_all", raising=False)
+    assert ways_in.app_open() is False
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_app_wording_follows_the_switch_on_the_page_and_in_its_entries(client, monkeypatch, on):
+    _switch(monkeypatch, on)
+    assert ways_in.app_open() is on                                         # one answer for /app and this page
     page = client.get(PATH).text
     main, text = _main(page), _text(_main(page))
     card = re.search(r'<section class="card soft way-card way-app".*?</section>', main, re.S).group(0)
