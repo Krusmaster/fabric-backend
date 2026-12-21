@@ -383,7 +383,11 @@ is a count; none returns a row value.
   neither (`rowguid`) is listed, not taken. When no single column is taken, the first two, three and four columns are
   counted together and the shortest unique combination is the key; never every column of the table (that says only
   that no row repeats) and never a combination with a column that is unique alone. A client column that leads the
-  table is part of the key.
+  table is part of the key, and so is a company column (`CONO` in Infor M3, `DATAAREAID` in Dynamics 365 Finance and
+  Operations; from general knowledge) that leads the table, is never NULL and repeats in the rows (round CK1): M3's
+  `OOHEAD` is keyed by `CONO` + `ORNO` even where `ORNO` alone is unique. A company column unique alone (the company
+  table itself) is the key alone, as before. R6 then links on the company column and the number on both sides, as it
+  does with the client column. No name rule reads a company column: a plan without rows is unchanged. (Infor M3 and Dynamics 365 are trademarks of their owners; Krusgraph is independent.)
 - **R6, a link from the rows.** For a column the names left ambiguous, an unlinked column named like a reference, a
   table's own key column that another key is named as (a subtype), a link by name whose column another key is also
   named as, and then other unlinked text columns: the values are looked up in the single-column keys of the same type

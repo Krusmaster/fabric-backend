@@ -652,6 +652,11 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
                           r'<div class="cg-panel" role="tabpanel" id="cursor".*?</p></div>', " ", text, flags=re.S)   # else why not; tests/test_cn1_start_guide.py)
         if path in ("/start.md", "/llms-full.txt"):     # CN1: the same Cursor tab, as Markdown
             text = re.sub(r"### Add \w+ to Cursor.*?(?=### Add \w+ to VS Code)", " ", text, flags=re.S)
+        if registration:                # AGT1: the "Connect an AI tool" pages (only with registration on) give Cursor's steps;
+            # Cursor is Tested end to end in tool_status.CLIENTS, and tests/test_agt1_connect_agents.py checks those pages
+            text = re.sub(r"## Connect an AI tool\n.*?(?=\n## Tutorials\n)", " ", text, flags=re.S)
+            text = re.sub(r"\[Connect Krusgraph to Cursor\]\([^)]*\)|Connect Krusgraph to Cursor|connect-krusgraph-to-cursor|/docs/connect/cursor",
+                          " ", text)
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
         low = plain.lower()
         for banned in ("every tool", "nothing stored", "stores nothing", "never data", "stays in your tenant"):   # n66: the last one
@@ -755,7 +760,8 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
     # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
     # TT1: Tutorials after Get started
-    assert groups[1:] == ["why-krusgraph", "get-started", "tutorials", "how-it-works", "check", "build", "krusgraph-for-fabric",
+    assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
+                          "how-it-works", "check", "build", "krusgraph-for-fabric",
                           "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
                           "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",

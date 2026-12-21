@@ -147,9 +147,12 @@ def test_the_m3_rows_say_there_is_no_pack(pages):
     g = sp.m3_general_rules()
     ts = multi_system_demo.tables()["m3"]
     assert g["tables"] == len(ts) and (g["keys"], g["relationships"]) == (0, 0)
+    r = sp.m3_row_rules()                                                       # CK1: the rows counted (K6, R6)
+    assert (len(r["keys"]), len(r["relationships"]), len(r["proposed"])) == (3, 1, 1)
     assert cells["Recognised on the synthetic demo"][1] == (
-        f"On the {len(ts)} M3 tables of the multi-system demo the general rules alone find 0 keys and 0 links; "
-        f'{len(g["keyless"])} of {len(ts)} tables are keyless.')
+        f"On the {len(ts)} M3 tables of the multi-system demo the general rules find from the names alone 0 keys and 0 links; "
+        f'{len(g["keyless"])} of {len(ts)} tables are keyless. With the rows counted (K6, R6): 3 keys and 1 link, '
+        "1 more proposed, candidates a person accepts in Check, not a pack.")
     assert "from general knowledge, unverified" in cells["What the pack rests on"][1]
 
 
@@ -182,9 +185,10 @@ def test_the_document_link_rows_are_document_links_and_its_counts(pages):
 
 
 def test_the_bridge_row_is_the_model_the_build_drafts_on_the_demo(pages, dl2_api):
-    """After the demo's one offered link is accepted, the model on gold relates the bridge to the Salesforce Order and
-    says the M3 order header is not related (DL2): Relates on /sources/salesforce, Not yet on /sources/m3, No bridge on
-    the pages with no offered link."""
+    """After the demo's one offered link is accepted, the model on gold relates the bridge to the Salesforce Order and,
+    since CK1 (the rows give OOHEAD its key, K6 CONO + ORNO), to the M3 order header (DL2): Relates on
+    /sources/salesforce and /sources/m3, the M3 one saying the key is from the rows and not a pack; No bridge on the pages
+    with no offered link. Not yet stays for a side the model does not relate."""
     bridges = dl2_model(True)["summary"]["bridges"]
     not_related = {(r["bridge"], r["table"]) for r in bridges["not_related"]}
     offered = [c for c in _counted()["candidates"] if c["counts"]["offer"] == "accept"]
@@ -203,8 +207,10 @@ def test_the_bridge_row_is_the_model_the_build_drafts_on_the_demo(pages, dl2_api
                 assert sp.pack_of(key) is None, key
             else:
                 assert state == "Relates" and f'gold.{bridge} relates to the {c[side]["system_name"]} {c[side]["table"].split(".")[1]} view' in detail, key
+                assert sp.pack_of(key) or "keyed from the rows (K6: CONO + ORNO), not by a pack" in detail, key
+    assert not_related == set()
     assert _cells(pages["/sources/salesforce"])["Bridge in the semantic model"][0] == "Relates"
-    assert _cells(pages["/sources/m3"])["Bridge in the semantic model"][0] == "Not yet"
+    assert _cells(pages["/sources/m3"])["Bridge in the semantic model"][0] == "Relates"
 
 
 def test_the_multi_system_demo_row_is_the_demos_schemas(pages):

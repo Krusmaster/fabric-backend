@@ -255,8 +255,11 @@ company below the bar while the total holds, and SAP's client, are planted in `t
 
 Round DL2: the semantic model's dry run on the gold views has the bridge as a table with no measure, related
 `link_sfdc_order_m3_order.from_Id` -> `sfdc_Order.Id` (many to one, filter one way, from the order into the bridge).
-The M3 side is listed as not related: `OOHEAD` is in no data product of the demo and has no plan key. Every other
-measure and relationship of the model is the same as without the bridge (`tests/test_dl2_bridge_model.py`).
+Round CK1: with the row profile on, as Check plans, K6 keys `OOHEAD` by `CONO` + `ORNO` (a leading company column that
+repeats is part of the key) and R6 links `OOLINE` to it, so `OOHEAD` is a gold view of the model and the M3 side relates
+too: `link_sfdc_order_m3_order.to_key` -> `m3_OOHEAD.CONO_ORNO_key` (many to one, filter one way). Before CK1 the M3
+side was listed as not related, because `OOHEAD` had no plan key. Every other measure and relationship of the model is
+the same as without the bridge (`tests/test_dl2_bridge_model.py`).
 
 ## Not done in this round
 

@@ -32,7 +32,8 @@ Keys (per table):
   K6  counted in the rows (propose.py; only with `execute` and profile=True), where no name gives a key: the column
       that is unique and never NULL in two or more rows and is named like an identifier (the first such column), or
       the table's first column when it is unique; else the shortest unique combination of the table's first two to
-      four columns, never all of its columns. A client column that leads the table is part of the key.
+      four columns, never all of its columns. A client column that leads the table is part of the key, and so is a
+      company column (CONO, DATAAREAID) that leads the table and repeats in the rows (round CK1).
       With the profile on, every key by name or from a pack is also counted in the same call (plan.profile).
 
 Relationships (per column of a table A that is not A's own key):
@@ -399,6 +400,12 @@ PACK_RULES = {PACK_RULE: "keys and relationships of tables a knowledge pack desc
                          "VBRK…; packs/younium_salesforce/ since round n78), recognised with or without a prefix; each "
                          "relationship names its pack and public source; name rules add nothing between two such tables"}
 _CLIENT = ("MANDT", "RCLNT")
+# CK1: a company column, the number series a document number is unique within: Infor M3's CONO, Dynamics 365 Finance and
+# Operations' DATAAREAID (from general knowledge, not read from either system). Only K6 and R6 read it (propose.py), and
+# only from the rows: one that leads the table, is never NULL and repeats (fewer distinct values than rows) is part of a
+# key from the rows as the client column is. A company column unique alone is not taken this way: that table is the
+# company table itself (M3's CMNCMP), keyed by it alone. Never read by a name rule, so a plan without rows is unchanged.
+_COMPANY = ("CONO", "DATAAREAID")
 # MLD: the rule of a link between two schemas a person accepted (cross_links.py, docs/MULTI-SOURCE.md). Not in RULES, as
 # PACK_RULES: the rule tables a plan renders stay as they were; the texts that name a link's rule look it up here too.
 CROSS_RULES = {"X3": "a link between two schemas accepted in the review, its values counted in the target's key (95 % or more "

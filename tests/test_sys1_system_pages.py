@@ -224,13 +224,18 @@ def test_the_document_links_on_the_demo_are_the_engines(pages):
     assert "gold.link_sfdc_order_m3_order" in html.unescape(pages["/sources/m3"].text)
 
 
-def test_the_m3_page_says_its_side_of_a_bridge_does_not_relate_in_the_model_yet(dl2_api):
+def test_the_m3_page_says_when_its_side_of_a_bridge_relates_in_the_model(dl2_api):
     """The model the build drafts on the demo after the D1 link is accepted relates the bridge to the Salesforce order
-    and says the M3 order header is not a view of the model (DL2), which is what M3_MODEL_NOTE says on /sources/m3."""
+    and, since CK1, to the M3 order header too: Check plans with the row profile, K6 keys OOHEAD by CONO + ORNO and R6
+    links OOLINE to it (DL2), which is what M3_MODEL_NOTE says on /sources/m3. Without a pack, from the names alone,
+    OOHEAD has no key (m3_general_rules)."""
     m = dl2_model(True)
     bridges = m["summary"]["bridges"]
-    assert [(r["side"], r["table"]) for r in bridges["not_related"]] == [("to", "m3_OOHEAD")]
-    assert "is not a view of this model" in bridges["not_related"][0]["why"]
+    assert bridges["not_related"] == []
+    assert sorted(r["target"] for r in bridges["relationships"]) == ["m3_OOHEAD", "sfdc_Order"]
+    assert sp.m3_row_rules()["keys"]["OOHEAD"] == (["CONO", "ORNO"], "K6")
+    assert ("OOLINE", ["CONO", "ORNO"], "OOHEAD", "R6") in sp.m3_row_rules()["relationships"]
+    assert sp.m3_general_rules()["keys"] == 0
     assert not (sp.PACKS / "m3").exists()
     assert html.escape(sp.M3_MODEL_NOTE) in sp.across_html("m3")
     assert all(sp.M3_MODEL_NOTE not in sp.across_html(k) for k in ("sap", "salesforce", "dynamics365"))
@@ -258,6 +263,14 @@ def test_the_m3_page_lists_only_what_exists_from_the_code(pages):
     g = sp.m3_general_rules()
     assert (g["keys"], g["relationships"], len(g["keyless"])) == (0, 0, 3)                 # as XSYS1 measured
     assert f'{g["keys"]} keys and {g["relationships"]} relationships' in exists
+    rows = sp.m3_row_rules()                                                      # CK1: the same tables, the rows counted
+    assert rows["keys"] == {"OCUSMA": (["CONO", "CUNO"], "K6"), "OOHEAD": (["CONO", "ORNO"], "K6"),
+                            "OOLINE": (["CONO", "ORNO", "PONR"], "K6")} and rows["keyless"] == []
+    assert rows["relationships"] == [("OOLINE", ["CONO", "ORNO"], "OOHEAD", "R6")]
+    assert [x[:4] for x in rows["proposed"]] == [("OOHEAD", ["CONO", "CUNO"], "OCUSMA", "R6")]   # the planted orphans
+    plain = html.unescape(exists)
+    assert "With the rows counted" in plain and "3 of 3 tables get a key from the rows" in plain
+    assert "Not applied, for review" in plain and "3 of 68 value(s) of m3.OOHEAD.CUNO are not in m3.OCUSMA.CUNO" in plain
     assert "Proposed" not in exists and "MITMAS" not in exists                    # the proposed part is apart
 
 
