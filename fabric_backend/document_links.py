@@ -18,7 +18,7 @@ column. A schema with no document header takes no part.
 E-Business Suite `ORG_ID`) is counted per company as well, in one more statement (company_sql): per company, its
 numbers, the source values and rows that find a document there and how many of those find exactly one document in all.
 A company with MIN_DISTINCT or more values found there and a share below HOLDS takes Accept away even when the total
-holds (COMPANY_RULE, the default this round chose and a decision for the owner); a company with fewer values is listed
+holds (COMPANY_RULE, confirmed by the owner in chat, 21 December 2026); a company with fewer values is listed
 and does not decide. A company is named by its rank ("CONO company 2"), never by its code.
 
 **The rules** (no AI, no fuzzy matching; a fixed normalisation, then equality):
@@ -396,8 +396,8 @@ def judge(k: dict) -> dict:
 
 # XL2: the bar per company. A value counts for a company when it finds a document there; it holds there when it finds
 # exactly one document in all (not also one in another company, not one on two rows). A company is judged only with
-# MIN_DISTINCT or more such values; below that it is listed and does not decide. COMPANY_RULE is the default this round
-# chose, a decision for the owner (docs/XSYS1-DESIGN.md section 3.4): Accept needs the total to hold AND no company
+# MIN_DISTINCT or more such values; below that it is listed and does not decide. COMPANY_RULE was confirmed by the owner
+# in chat, 21 December 2026 (docs/XSYS1-DESIGN.md section 3.4): Accept needs the total to hold AND no company
 # with MIN_DISTINCT or more values below HOLDS.
 COMPANY_RULE = "total_and_each"
 COMPANY_RULE_WORDS = (f"the total must hold, and no company with {MIN_DISTINCT} or more values may be below "
