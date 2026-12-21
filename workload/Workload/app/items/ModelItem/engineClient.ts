@@ -24,6 +24,7 @@ import type { WaitKind, WaitSignal } from "./waitWords";
 import type { RolesCard } from "./roleWords";
 import type { SharedCustomerAnswer } from "./matchWords";
 import type { CrossLinksAnswer } from "./linkWords";
+import type { DocumentLinksAnswer } from "./documentLinkWords";
 import type { SinceLast } from "./sinceLast";
 
 export interface EngineError {
@@ -535,6 +536,8 @@ export interface ManyAnswer {
   shared_customer?: SharedCustomerAnswer;
   /** MLD: the accepted links between schemas Create builds (rule X3) */
   cross_links?: CrossLinksAnswer;
+  /** DEC1: the bridges Create builds from the accepted links between documents (document_links.dry_run) */
+  document_links?: DocumentLinksAnswer;
   /** n180: outputs whose existing items wait for Update or a new name */
   to_decide?: number;
   note: string;
