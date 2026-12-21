@@ -316,8 +316,8 @@ many of those find exactly one document in all (not also one in another company)
   offered on counts not seen).
 - **Why not the total alone:** a total of 99 % can hide a company where a fifth of the numbers also exist in another
   company; the bridge would then leave that company's ambiguous documents out silently. **Why not every company:**
-  a company with three orders would decide a link for all the others on three values. **This is a decision for the
-  owner** (question 5 below); the rule is one named constant.
+  a company with three orders would decide a link for all the others on three values. **Confirmed by the owner in
+  chat, 21 December 2026** (question 5 below); the rule is one named constant.
 - **What is shown.** validate_plan's `document_links` (each candidate's `companies.lines` and `below`), the Check
   answer and the review file (each card's `companies`: the rule, the lines, and the counts of up to 20 companies, the
   rest summed in one line and still judged). Counts only: a company is named by its rank, `CONO company 2` (most values
@@ -482,8 +482,9 @@ pack as a whole (M3-0 to M3-3) is.
 5. **The company or client**: is "match within one company" acceptable as the default offer when one company holds
    nearly all matches? (Round XL2 built the counts per company with a default to confirm: Accept needs the total to
    hold and no company with 10 or more values below 95 %; a company with fewer values is listed and does not decide;
-   companies are named by rank, never by code. The alternatives are the total alone, or every company. Open for the
-   owner.)
+   companies are named by rank, never by code. The alternatives were the total alone, or every company. Answered:
+   this rule, with the floor of 10 values and rank labels, confirmed by the owner in chat, 21 December 2026. Still
+   open: whether CUOR and BSTNK are also compared with Dataverse's own order and quote numbers.)
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a
    spreadsheet or a planning tool? The second is the catalog's *Budget and plan* gap and a different round.
 7. **Salesforce describe file**: is asking a customer's administrator to export object descriptions acceptable in a
