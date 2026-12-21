@@ -109,6 +109,7 @@ def test_resolve_takes_the_call_then_the_pipeline_then_the_defaults():
 
 # ------------------------------------------------------------------ #54: the readers -----------------------------------
 
+@pytest.mark.fabric_unreachable("find_item_by_name")   # NET1
 @pytest.mark.parametrize("silver,gold", LAYERS)
 def test_the_semantic_model_reads_the_pipelines_silver_and_dry_run_and_create_agree(sap, monkeypatch, silver, gold):
     sap(silver, gold)
@@ -145,6 +146,7 @@ def test_without_a_pipeline_the_model_reads_silver_and_says_the_default(sap):
     assert out["summary"]["reads"]["schema"] == "silver" and out["summary"]["reads"]["schema_from"] == "the default"
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name")   # NET1
 def test_two_pipelines_that_disagree_are_not_guessed_and_pipeline_names_the_one(sap, monkeypatch):
     p, w = sap("sap_silver", "sap_gold")
     other = Workspace(p, INFO, "silver", "gold", name="old_pipeline", silver_name="old_silver", gold_name="old_gold")

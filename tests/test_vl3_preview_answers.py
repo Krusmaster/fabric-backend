@@ -268,6 +268,7 @@ def test_the_time_budget_is_respected(shop_preview):
     assert out["answers"] == [] and all(x["why"] == budget.NOT_CHECKED for x in out["not_previewed"])
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_create_semantic_model_dry_run_answers_preview_answers(shop, monkeypatch):
     ex = _executor(_shop_db())
 

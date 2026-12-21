@@ -203,6 +203,7 @@ def test_the_prompt_accepts_yes_no_true_false_and_empty(answer, sample):
 
 # ------------------------------------------------------------------ 11 (#76): steps 1-3 list the choices -----------------
 
+@pytest.mark.fabric_unreachable("workspace_hint")   # NET1
 def test_step_1_lists_the_workspaces_as_buttons(monkeypatch):
     monkeypatch.setattr(server, "_headers", lambda ctx: {})
     monkeypatch.setattr(server, "_workspaces", lambda h: [{"name": "sales", "id": "1", "capacity_id": "c"},

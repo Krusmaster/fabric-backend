@@ -98,6 +98,7 @@ def test_sample_rows_masks_with_the_rule_and_shows_on_request(shop):
         products["personal_data"]["columns"] == []
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name")   # NET1
 def test_no_personal_value_of_the_shop_seed_reaches_an_answer_without_the_parameter(shop):
     answers_text = []
     for t in seed.SCHEMAS:

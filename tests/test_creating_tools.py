@@ -69,6 +69,7 @@ def test_semantic_model_envelope_has_every_part_and_the_platform_file():
 
 def test_create_semantic_model_dry_run_creates_nothing(shop, monkeypatch):
     posted = []
+    monkeypatch.setattr(requests, "get", lambda url, **k: Resp(200, {"value": []}))   # NET1: the workspace's items, none
     monkeypatch.setattr(requests, "post", lambda url, **k: posted.append(url) or Resp(500))
     out = json.loads(server.create_semantic_model(*shop, name="shop_model", schema="shop"))
     assert out["dry_run"] is True and posted == [] and "error" not in out

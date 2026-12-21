@@ -417,6 +417,7 @@ def test_entitlements_off_changes_nothing(shop, monkeypatch):
     assert "error" not in json.loads(server.create_views("Sales", "shop_lh", schema="shop", dry_run=False))
 
 
+@pytest.mark.fabric_unreachable("workspace_items")   # NET1
 def test_entitlements_on_refuses_paid_features_with_upgrade_but_dry_runs_stay_free(shop, monkeypatch):
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS", "1")
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS_SOURCE", "env")

@@ -126,6 +126,7 @@ def fabric(monkeypatch):
     return items
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_a_create_that_succeeded_ends_with_the_next_steps_and_a_dry_run_does_not(fabric):
     dry = json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop"))
     assert dry["dry_run"] is True and "next_steps" not in dry and "gate" not in dry
@@ -139,12 +140,14 @@ def test_a_create_that_succeeded_ends_with_the_next_steps_and_a_dry_run_does_not
     assert keys(onto)[0] == "verify" and "report" not in keys(onto) and "refresh" not in keys(onto)
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_a_create_that_failed_gets_no_next_steps(fabric, monkeypatch):
     monkeypatch.setattr(server, "_create_semantic_model", lambda body, ws, token_provider=None: {"status": "Failed", "http": 403, "body": "{}"})
     out = json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop", dry_run=False))
     assert out["result"]["status"] == "Failed" and "next_steps" not in out
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_when_the_workspace_cannot_be_listed_the_create_still_answers_with_its_own_item_as_built(fabric, monkeypatch):
     def refuse(ws, headers):
         raise RuntimeError("HTTP 500")
@@ -154,6 +157,7 @@ def test_when_the_workspace_cannot_be_listed_the_create_still_answers_with_its_o
     assert out["next_steps"][0]["args"]["items"] == {"semantic_model": "shop_model"}
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_refresh_true_is_said_in_the_dry_run_and_only_refreshes_a_model_that_exists(fabric, monkeypatch):
     dry = json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop", refresh=True))
     assert dry["refresh"]["planned"] is True and "refreshed once right after it is created" in dry["refresh"]["said"]
@@ -323,6 +327,7 @@ def test_an_ontology_with_most_entities_keyless_is_gated_the_same_way(sap):
     assert [a["label"] for a in acts] == ["Give the keys first", "Create anyway"] and note == gate["said"]
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_the_dry_run_of_the_sap_sample_carries_the_gate_first_in_the_answer(sap, monkeypatch):
     monkeypatch.setattr(server, "_source_inputs", lambda workspace, source, schema, keys, confirmed, ctx: (
         sap, {**INFO, "schema": "dbo", "item_kind": "Lakehouse"}))

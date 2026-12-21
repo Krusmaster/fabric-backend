@@ -137,6 +137,7 @@ def created(monkeypatch):
     monkeypatch.setattr(server, "_create_ontology", lambda body, ws, token_provider=None: {"status": "Succeeded", "id": ONTO_ID, "mode": "created"})
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_a_created_model_and_ontology_carry_their_hand_over_and_a_dry_run_does_not(created):
     dry = json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop"))
     assert "handover" not in dry
@@ -146,6 +147,7 @@ def test_a_created_model_and_ontology_carry_their_hand_over_and_a_dry_run_does_n
     assert onto["handover"]["result_lines"] == [ONTOLOGY_LINE]
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_a_failed_create_has_no_hand_over(created, monkeypatch):
     monkeypatch.setattr(server, "_create_semantic_model", lambda body, ws, token_provider=None: {"status": "Failed", "http": 403, "body": "{}"})
     assert "handover" not in json.loads(server.create_semantic_model("demo", "demo_lh", "shop_model", schema="shop", dry_run=False))

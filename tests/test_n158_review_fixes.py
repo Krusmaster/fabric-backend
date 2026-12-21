@@ -309,6 +309,7 @@ def test_l3_the_package_declares_the_python_it_needs():
 from test_creating_tools import shop  # noqa: E402,F401  (the mocked hosted source)
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_l4_no_row_values_also_covers_read_from_rows(shop, monkeypatch):  # noqa: F811
     import json
     from fabric_backend import server, switches

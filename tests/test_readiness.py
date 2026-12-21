@@ -1,6 +1,8 @@
 """app_readiness: what an app still needs on a created API, from the definition and one introspection probe."""
 import json
 
+import pytest
+
 from fabric_backend import readiness, seed, server
 from fabric_backend.graphql import decode, definition
 from fabric_backend.infer import plan
@@ -36,6 +38,7 @@ def test_assessment_names_keyless_and_unlinked_types_and_the_portal_steps():
     assert {c["check"]: c for c in alone["checks"]}["relationships"]["status"] == "info"
 
 
+@pytest.mark.fabric_unreachable("workspace_items")   # NET1
 def test_app_readiness_tool_probes_introspection_with_the_users_token(monkeypatch):
     from test_creating_tools import Resp
     monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})

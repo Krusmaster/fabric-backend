@@ -261,6 +261,7 @@ def test_the_month_chart_uses_year_month_so_years_stay_apart():
 
 # ------------------------------------------------------------------ create_semantic_model reads two counts ----------
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_create_semantic_model_reads_the_date_range_and_whole_quantities(shop, monkeypatch):
     def execute(sql):
         if "first_date" in sql:
@@ -276,6 +277,7 @@ def test_create_semantic_model_reads_the_date_range_and_whole_quantities(shop, m
     assert "whole numbers only" in out["read_from_rows"][1]
 
 
+@pytest.mark.fabric_unreachable("find_item_by_name", "workspace_items")   # NET1
 def test_create_semantic_model_keeps_the_placeholder_when_the_rows_cannot_be_read(shop, monkeypatch):
     def execute(sql):
         if "first_date" in sql or "fractions" in sql:

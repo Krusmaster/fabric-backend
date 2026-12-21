@@ -51,6 +51,7 @@ def test_plan_backend_reports_rules_ambiguity_and_a_diagram(shop):
     assert with_keys["keys"]["order_items"]["columns"] == ["order_id", "line_no"]
 
 
+@pytest.mark.fabric_unreachable("list_items")   # NET1
 def test_create_backend_returns_the_card_when_fabric_succeeds(shop, monkeypatch):
     monkeypatch.setattr(server, "source_for", lambda ws, item, headers: ("ep-1", "SqlAnalyticsEndpoint"))
     envs = []
@@ -79,6 +80,7 @@ def test_create_backend_explains_a_refusal_and_a_timeout(shop, monkeypatch):
     assert out["kind"] == "timeout" and out["result"]["operation"] == "op-1"
 
 
+@pytest.mark.fabric_unreachable("rayfin_preflight")   # NET1
 def test_rayfin_connector_writes_entities_for_the_endpoint_type(shop):
     out = json.loads(server.rayfin_connector(*shop, connector="shop", schema="shop"))
     assert {"rayfin/connectors/shop/schema.ts", "rayfin/connectors/shop/Orders.ts", "rayfin/connectors/shop/README.generated.md"} <= set(out)
@@ -92,6 +94,7 @@ def test_a_typo_in_keys_or_confirmed_is_a_bad_input_answer_not_a_fabric_error(sh
     assert out["kind"] == "bad_input" and "nowhere" in out["error"] and "list_tables" in out["hint"]
 
 
+@pytest.mark.fabric_unreachable("list_items", "rayfin_preflight")   # NET1
 def test_a_tables_filter_must_name_real_tables(shop, monkeypatch):
     monkeypatch.setattr(server, "source_for", lambda ws, item, headers: ("ep-1", "SqlAnalyticsEndpoint"))
     monkeypatch.setattr(server, "deploy", lambda env, ws, **k: {"status": "Succeeded", "mode": "created", "id": "api-1"})
@@ -103,6 +106,7 @@ def test_a_tables_filter_must_name_real_tables(shop, monkeypatch):
     assert out["kind"] == "bad_input" and "empty" in out["error"]
 
 
+@pytest.mark.fabric_unreachable("list_items")   # NET1
 def test_create_backend_will_not_silently_drop_a_relationship_the_api_has(shop, monkeypatch):
     """The live shop_api has orders.ship_to_id -> addresses, confirmed earlier. A plain re-run must not remove it."""
     from fabric_backend.graphql import decode, definition

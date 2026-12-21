@@ -27,8 +27,10 @@ def _fabric(monkeypatch, p, schema):
     monkeypatch.setattr(server, "_headers", lambda ctx: {"Authorization": "Bearer test-only"})
     monkeypatch.setattr(server, "_workspace_id", lambda workspace, headers: WS)
     monkeypatch.setattr(server, "_list_items", lambda ws, headers: list(items))
+    monkeypatch.setattr(server, "_workspace_items", lambda ws, headers: list(items))   # NET1: the layers' pipeline lookup
     monkeypatch.setattr(server, "_model_reads", lambda *a, **k: read.append(1) or {"date_range": None, "whole": set(), "said": []})
     monkeypatch.setattr(server, "_model_replacement", lambda *a, **k: None)
+    monkeypatch.setattr(server, "_live_model", lambda ws, name, headers: {"item": None, "parts": None, "listed": True, "error": None})   # NET1
     monkeypatch.setattr(server, "_source_schemas", lambda workspace, source, ctx: [{"schema": schema, "tables": len(p.schema.tables)}])
     monkeypatch.setattr(server, "_create_semantic_model", lambda body, ws, token_provider=None: {"status": "Succeeded", "id": "m-1", "mode": "created"})
     return read
