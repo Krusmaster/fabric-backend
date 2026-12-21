@@ -1,9 +1,9 @@
-"""SYS1 (21 December 2026): one page per source system (fabric_backend/sources_page.py).
+"""SYS1 (21 December 2026): one page per source system (fabric_backend/sources_page.py). SITE2 (21 December 2026):
+the document links D0 and D1 on every system page are read from document_links and its counts on the demo.
 
 /sources/sap takes the SAP section /sources carried; /sources/m3 is a design page for a system with no pack; every
-system page has an "Across systems" section generated from cross_match, combine and cross_links, with the document
-links D0 and D1 labelled proposed; /sources and every system page carry a nav of all system pages. The hand-kept text
-(PROPOSED_LINKS, M3_PROPOSED, MASTER_SYSTEMS) is checked against the code, the PK1 reference and the M3 design."""
+system page has an "Across systems" section generated from cross_match, combine, cross_links and document_links; /sources and every system page carry a nav of all system pages. The hand-kept text
+(M3_PROPOSED, MASTER_SYSTEMS, DOC_SYSTEMS, UNVERIFIED_FIELDS, M3_MODEL_NOTE) is checked against the code, the PK1 reference and the M3 design."""
 from __future__ import annotations
 
 import html
@@ -14,7 +14,10 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from fabric_backend import cross_links, cross_match, multi_system_demo, server, sources_page as sp
+from test_dl2_bridge_model import _model as dl2_model
+from test_dl2_bridge_model import api as dl2_api  # noqa: F401  (fixture)
+
+from fabric_backend import cross_links, cross_match, document_links, multi_system_demo, server, sources_page as sp
 from fabric_backend.discovery import PUBLIC_PAGES, page_dates
 from fabric_backend.pages import PAGES
 
@@ -57,7 +60,7 @@ def test_every_page_has_the_nav_of_all_system_pages(pages):
         current = re.findall(r'href="([^"]+)" aria-current="page"', nav)
         assert current == [p], (p, current)
     assert [s["page"] for s in sp.SYSTEMS] == list(SYSTEM_PAGES)
-    assert {s["key"] for s in sp.SYSTEMS} == set(sp.MASTER_SYSTEMS) == set(sp.PROPOSED_LINKS)
+    assert {s["key"] for s in sp.SYSTEMS} == set(sp.MASTER_SYSTEMS) == set(sp.DOC_SYSTEMS)
 
 
 def test_sap_moved_to_its_own_page_and_sources_keeps_only_the_overview(pages):
@@ -78,7 +81,8 @@ def test_every_system_page_has_an_across_systems_section(pages):
         text = _plain(across)
         for rule in ("M0", "M1", "M2", "X2", "X3", "X4", "D0"):
             assert rule in text, (p, rule)
-        assert "Proposed, not built" in text and sp.PROPOSED_NOTE in text, p
+        assert "Document links Built, on synthetic data" in text and sp.DOC_HONESTY in text, p
+        assert "Proposed" not in text, p                                         # D0 and D1 are built (DL1, DL2)
         assert f"{round(cross_match.HOLDS * 100)} %" in text and f"{cross_links.MIN_DISTINCT_WEAK} or more" in text, p
         assert "gold.xref_customer" in text, p
 
@@ -139,20 +143,97 @@ def test_the_x_rules_are_cross_links(pages):
     assert "VBAP" in html.unescape(_main(pages["/sources/sap"])).split("X2 also reads the SAP pack")[1][:400]
 
 
-def test_document_links_are_labelled_proposed_and_their_salesforce_fields_are_in_the_reference(pages):
+def _box(page: str) -> str:
+    box = page[page.index('<div class="src-built-box"><h3>Document links'):]
+    return box[:box.index("</div>")]
+
+
+def test_document_links_are_document_links_own_headers_fields_and_bar(pages):
+    """SITE2: the headers, the D1 fields and the bar are document_links' own (DOCUMENTS, REFERENCE_FIELDS, HOLDS,
+    MIN_DISTINCT, MODEL_NOTE), and the Salesforce field names are in Salesforce's reference (PK1)."""
     ref = json.dumps(json.loads((ROOT / "tests" / "fixtures" / "pk1" / "salesforce_reference.json").read_text(encoding="utf-8")))
-    for key, links in sp.PROPOSED_LINKS.items():
+    systems = {d["system"] for d in document_links.DOCUMENTS}
+    assert {x for xs in sp.DOC_SYSTEMS.values() for x in xs} <= systems
+    assert systems - {x for xs in sp.DOC_SYSTEMS.values() for x in xs} == {"ebs"}          # no page for E-Business Suite
+    pct = round(100 * document_links.HOLDS)
+    for key in sp.DOC_SYSTEMS:
         page = pages[next(x["page"] for x in sp.SYSTEMS if x["key"] == key)].text
-        for rule, text, fields in links:
-            assert rule in ("D0", "D1")
-            item = f'<li><span class="pill src-proposed">Proposed</span> <strong>{rule}</strong>: {html.escape(text)}</li>'
-            assert item in page, (key, rule)
-            for f in fields:
-                assert f'"{f}"' in ref, (key, f)                               # read against Salesforce's reference (PK1)
-        box = page[page.index('<div class="src-proposed-box"><h3>Document links'):]
-        assert "Proposed, not built" in box[:200]
-    for key in ("sap", "m3"):                                                    # the ERP-side fields are said to be unverified
-        assert all("unverified" in t for r, t, _f in sp.PROPOSED_LINKS[key] if r == "D1")
+        box = _box(page)
+        text = _plain(box)
+        assert html.escape(document_links.WORDING) in box and sp.model_sentence() in text, key
+        assert document_links.MODEL_NOTE.endswith(sp.model_sentence()[1:])
+        assert f"at least {pct} % of the distinct values and {pct} % of the filled rows" in text, key
+        assert f"{document_links.MIN_DISTINCT} or more distinct values" in text, key
+        assert "Decide step" in text and "Decide step" in document_links.answer({"candidates": []}, True)["hint"]
+        assert "gold.link_*" in text and "no amount" in text, key
+        for rule in document_links.RULES:
+            assert f"{rule} {document_links.RULE_NAMES[rule]}" in text, (key, rule)
+        heads = [d for d in document_links.DOCUMENTS if d["system"] in sp.DOC_SYSTEMS[key]]
+        assert heads == sp.doc_headers(key) and heads, key
+        for d in heads:
+            assert f'<code>{d["table"]}</code> (number <code>{d["number"]}</code>' in box, (key, d["table"])
+        want = [r for r in document_links.REFERENCE_FIELDS
+                if r["system"] in sp.DOC_SYSTEMS[key] or any(t["system"] in sp.DOC_SYSTEMS[key] for t in sp._targets(r["to"]))]
+        assert [f'{r["table"]}.{r["column"]}' for r in want] == [r["field"] for r in sp.reference_fields(key)], key
+        for r in sp.reference_fields(key):
+            assert f'<code>{r["field"]}</code> → ' in box, (key, r["field"])
+            assert all(f"<code>{t}</code>" in box for t in r["targets"]), (key, r["field"])
+            if r["system"] == "Salesforce":
+                assert f'"{r["field"].split(".")[1]}"' in ref, (key, r["field"])         # read against Salesforce's reference
+        if not want:
+            assert "no standard field of this system is read by D1" in text, key
+    for d in document_links.DOCUMENTS:
+        if d["system"] == "salesforce" and d["number"] != "Id":
+            assert f'"{d["number"]}"' in ref, d["number"]
+
+
+def test_the_sap_and_m3_field_names_are_said_to_be_unverified_as_document_links_says():
+    source = (ROOT / "fabric_backend" / "document_links.py").read_text(encoding="utf-8")
+    assert "the M3 and SAP fields are from general knowledge" in source
+    fields = {f'{r["table"]}.{r["column"]}' for r in document_links.REFERENCE_FIELDS if r["system"] in ("m3", "sap")}
+    assert fields == set(sp.UNVERIFIED_FIELDS) == {"OOHEAD.CUOR", "VBAK.BSTNK"}
+    for key in ("sap", "m3", "salesforce"):
+        box = _box(sp.across_html(key))
+        for f in sp.UNVERIFIED_FIELDS:
+            if f"<code>{f}</code>" in box:
+                assert re.search(rf"<code>{re.escape(f)}</code> → [^;]*?from general knowledge, unverified", box), (key, f)
+    assert "<code>OOHEAD.CUOR</code>" in _box(sp.across_html("m3")) and "<code>VBAK.BSTNK</code>" in _box(sp.across_html("sap"))
+
+
+def test_the_document_links_on_the_demo_are_the_engines(pages):
+    """The lines under "On the synthetic demo" are document_links.line of what count() gives now on multi_system_demo:
+    one D1 link offered (Salesforce Order.OrderReferenceNumber to M3 OOHEAD), the rest findings."""
+    s, ex = multi_system_demo.sqlite()
+    result = document_links.count(s, ex)
+    offered = [c for c in result["candidates"] if c["counts"]["offer"] == "accept"]
+    assert [(c["rule"], c["from"]["table"], c["from"]["column"], c["to"]["table"]) for c in offered] == [
+        ("D1", "sfdc.Order", "OrderReferenceNumber", "m3.OOHEAD")]
+    for key, systems in sp.DOC_SYSTEMS.items():
+        box = _plain(_box(pages[next(x["page"] for x in sp.SYSTEMS if x["key"] == key)].text))
+        mine = [c for c in result["candidates"] if set(systems) & {c["from"]["system"], c["to"]["system"]}]
+        for c in mine:
+            assert document_links.line(c) in box, (key, c["id"])
+        for c in offered:
+            if c in mine:
+                assert f"Accept would build gold.{document_links.card(c)['bridge']} ." in box, key
+        if mine:
+            n = sum(1 for c in mine if c in offered)
+            assert f"{n} of the {len(mine)} candidates here {'is' if n == 1 else 'are'} offered for Accept" in box, key
+        else:
+            assert "no document link in the synthetic demo" in box, key
+    assert "gold.link_sfdc_order_m3_order" in html.unescape(pages["/sources/m3"].text)
+
+
+def test_the_m3_page_says_its_side_of_a_bridge_does_not_relate_in_the_model_yet(dl2_api):
+    """The model the build drafts on the demo after the D1 link is accepted relates the bridge to the Salesforce order
+    and says the M3 order header is not a view of the model (DL2), which is what M3_MODEL_NOTE says on /sources/m3."""
+    m = dl2_model(True)
+    bridges = m["summary"]["bridges"]
+    assert [(r["side"], r["table"]) for r in bridges["not_related"]] == [("to", "m3_OOHEAD")]
+    assert "is not a view of this model" in bridges["not_related"][0]["why"]
+    assert not (sp.PACKS / "m3").exists()
+    assert html.escape(sp.M3_MODEL_NOTE) in sp.across_html("m3")
+    assert all(sp.M3_MODEL_NOTE not in sp.across_html(k) for k in ("sap", "salesforce", "dynamics365"))
 
 
 def test_the_m3_page_says_plainly_it_is_a_design_with_no_pack(pages):
