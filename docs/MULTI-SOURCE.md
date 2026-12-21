@@ -160,8 +160,7 @@ key and MLC's M0 to M2 link two customer masters.
   `Order.OrderReferenceNumber` and `PoNumber` -> an ERP order number; M3 `OOHEAD.CUOR` and SAP `VBAK.BSTNK` -> a
   Salesforce order or quote number). Compared after trimming, upper case and leading zeros removed; an id as it is.
 - **The bar.** 95 % of the distinct values and of the filled rows find exactly one document, 10 or more distinct values,
-  the target number unique within its company (`document_links.HOLDS`, `MIN_DISTINCT`; not yet confirmed by the
-  founder). A value that finds two documents is ambiguous: counted, never linked. A column that holds against two
+  the target number unique within its company (`document_links.HOLDS`, `MIN_DISTINCT`; confirmed by the owner in chat, 21 December 2026). A value that finds two documents is ambiguous: counted, never linked. A column that holds against two
   tables is offered for neither.
 - **Never a relationship.** An accepted document link is a bridge table in gold (`gold.link_<a>_<b>`), keys and names
   only, each source document at most once; it is not in the plan's relationships and not in the semantic model, so no

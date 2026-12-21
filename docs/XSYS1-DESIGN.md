@@ -281,8 +281,8 @@ and how it reads the design:
   `SAP_Order__c`); with the word `id` it compares a CRM target's key as it is (`SF_Opportunity_Id` -> `Opportunity.Id`).
   **D1** reads only the four fields named above. No Dataverse or E-Business Suite reference field is read: the design
   names none (E-Business Suite's purchase order column, for one, would need a source first).
-- **The bar** is two named constants, `document_links.HOLDS` (0.95) and `document_links.MIN_DISTINCT` (10). **The
-  founder has not confirmed them yet** (question 4 below). A value counts towards the bar only when it finds exactly
+- **The bar** is two named constants, `document_links.HOLDS` (0.95) and `document_links.MIN_DISTINCT` (10),
+  **confirmed by the owner in chat, 21 December 2026** (question 4 below). A value counts towards the bar only when it finds exactly
   one document; a value that finds two (the same number in two companies) is ambiguous, counted and never linked. The
   target number must be unique within its company. One column that holds against two tables is offered for neither.
 - **Built only after Accept**, in the Krusgraph item's Decide step (taps `dlink:...`; the API refuses Accept for a
@@ -298,7 +298,10 @@ filter in one direction, and the composite key of an ERP order as one column); `
 D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
 companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
 added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
-cards it gets; no editor code changed in DL1).
+cards it gets; no editor code changed in DL1); whether a document link may also be accepted from the chat (today
+only in the item's Decide step; the owner has not answered); and the ontology dry run on the extended multi-system
+demo, which now passes one answer's size and leaves its entity parts out, listed under `omitted` (kept as it is; the
+owner has not answered).
 
 ### 3.5 Code lists
 
@@ -423,8 +426,9 @@ pack as a whole (M3-0 to M3-3) is.
 3. **Which comes first**: the M3 pack (a new audience) or the document links (more value for the systems already
    there)? Section 4 puts the small link rounds first and the M3 pack second.
 4. **Document links**: is a bar of 95 % and 10 distinct values right, or should a declared column (D0) be offered
-   at a lower share, since integrations often fill it only for recent orders? (Round DL1 built the bar as it stands,
-   as the constants `document_links.HOLDS` and `MIN_DISTINCT`; an empty value does not count against it.)
+   at a lower share, since integrations often fill it only for recent orders? (Answered: 95 % and 10 distinct values,
+   confirmed by the owner in chat, 21 December 2026, for D0 and D1 alike. Round DL1 built them as the constants `document_links.HOLDS` and
+   `MIN_DISTINCT`; an empty value does not count against the bar.)
 5. **The company or client**: is "match within one company" acceptable as the default offer when one company holds
    nearly all matches?
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a

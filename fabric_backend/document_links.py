@@ -30,7 +30,7 @@ the distinct values, how many values and rows find exactly one target document, 
 the target rows, its numbers per company and the numbers held by more than one row within one company, and how the
 pairs pair (one-to-one, many-to-one, one-to-many, many-to-many). At most MAX_COUNTED statements per Check.
 
-**What is offered** (HOLDS, MIN_DISTINCT; the bar of the design, not yet confirmed by the founder): Accept is offered
+**What is offered** (HOLDS, MIN_DISTINCT; the bar of the design, confirmed by the owner in chat, 21 December 2026): Accept is offered
 only when at least 95 % of the distinct values and 95 % of the filled rows find exactly one target document, the target
 number is unique within its company, and the column holds at least 10 distinct values (two systems' order numbers
 overlap by chance far more easily than VAT ids do). A value that finds two or more target documents (the same number
@@ -55,7 +55,7 @@ from .dialects import DATABRICKS, TSQL, Dialect
 from .schema import Schema
 
 PREFIX = "dlink:"
-# The bar of docs/XSYS1-DESIGN.md section 3.4. Not yet confirmed by the founder (open question 4 of that document):
+# The bar of docs/XSYS1-DESIGN.md section 3.4, confirmed by the owner in chat, 21 December 2026 (question 4 of that document):
 # change it here only, every word and test reads these names.
 HOLDS = 0.95                       # share of the distinct values and of the filled rows that find exactly one document
 MIN_DISTINCT = 10                  # distinct values a column must hold before a link is offered

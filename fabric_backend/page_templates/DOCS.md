@@ -3224,7 +3224,8 @@ wrote one system's number into the other, so the rules read where that number is
   quote number.
 
 Values are compared after trimming, case folding and stripping leading zeros, and counted with counting queries only.
-Accept is offered when at least 95 % of the distinct values and of the filled rows find exactly one document, the
+Accept is offered (a bar the owner confirmed in chat on 21 December 2026) when at least 95 % of the distinct values
+and of the filled rows find exactly one document, the
 column holds at least 10 distinct values, and no target number is on two rows of one company. A reference that finds
 two documents (the same number in two companies) is ambiguous: counted and never linked. `plan_backend` and
 `validate_plan` list the candidates under `document_links`; the person accepts one in the Krusgraph item's Decide step.
