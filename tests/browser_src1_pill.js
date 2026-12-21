@@ -17,9 +17,11 @@ const [base, exe] = process.argv.slice(2);
       const run = { pill: false, steps: 0, shown: 0, hits: [] };
       const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
       for (let y = 0; ; y = Math.min(y + 150, total)) {
-        await page.evaluate((top) => window.scrollTo(0, top), y);
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-        const r = await page.evaluate(() => {
+        // one round trip per step (scroll, two frames, look): the system pages grew with SITE2, and three round trips
+        // per 150 px took the 20 runs past the test's 300 s limit on CI
+        const r = await page.evaluate(async (top) => {
+          window.scrollTo(0, top);
+          await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
           const b = document.getElementById('kgcLaunch');
           if (!b || b.hidden) return { pill: false };
           const s = getComputedStyle(b), p = b.getBoundingClientRect();
@@ -30,7 +32,7 @@ const [base, exe] = process.argv.slice(2);
               return q.width && q.left < p.right && p.left < q.right && q.top < p.bottom && p.top < q.bottom; })
             .map((el) => el.tagName + '.' + el.className + (el.id ? '#' + el.id : ''));
           return { pill: true, shown: true, hits };
-        });
+        }, y);
         run.steps++;
         if (r.pill) run.pill = true;
         if (r.shown) { run.shown++; if (r.hits.length) run.hits.push({ y, hits: r.hits.slice(0, 3) }); }
