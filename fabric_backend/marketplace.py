@@ -894,17 +894,17 @@ def _ways() -> dict:
         out = {"fabric": FABRIC_TUTORIAL, "assistant": "/mcp/connect", "address": v["CONNECT_URL"], "registration": True}
     else:
         out = {"fabric": FABRIC_TUTORIAL, "assistant": "/start#step-3", "address": v["CLAUDE_URL"], "registration": False}
-    if app_way_on():                                     # APMKT1: the third way, only with KRUSGRAPH_APP_OPEN=billing
+    if app_way_on():                                     # APMKT1: the third way, while KRUSGRAPH_APP_OPEN is on
         from .guided_app import PATH
         out["browser"] = PATH
     return out
 
 
 def app_way_on() -> bool:
-    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_billing() (KRUSGRAPH_APP_OPEN=billing with
-    KRUSGRAPH_TRIAL=1), the same switch that lets a subscription or a trial open /app."""
-    from .guided_app import open_to_billing
-    return open_to_billing()
+    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, on unless
+    "off"), the same switch that opens /app's reading to every signed-in work account."""
+    from .guided_app import open_to_all
+    return open_to_all()
 
 
 WAYS = ("fabric", "assistant", "browser")               # APMKT1: "browser" is offered only while app_way_on()
@@ -959,9 +959,10 @@ def guide_html(tid: str, row: dict | None, csrf: str, consent_client_id: str = "
         f'{label}</button></form>')
     browser = "" if "browser" not in w else f"""
 <div class="guide-card"><h4>In the browser</h4>
-<p>Sign in at <a href="{e(w["browser"])}">{e(w["browser"])}</a> with your Microsoft work account. Krusgraph leads you
-through the workspace, the source, the schema and the check against your rows, then Decide and a dry run, with buttons,
-with your own Fabric rights. Create runs only after you have seen the dry run and said yes.</p>
+<p>Find the relationships in your data for free; create with a subscription or trial. Sign in at
+<a href="{e(w["browser"])}">{e(w["browser"])}</a> with your Microsoft work account: Krusgraph leads you through the
+workspace, the source, the schema and the check against your rows, then Decide and a dry run, with buttons, with your
+own Fabric rights. Create runs only after you have seen the dry run and said yes.</p>
 {way_form("browser", "Open Krusgraph in the browser", "secondary")}</div>"""
     return f"""<section class="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Get started</h2>
@@ -1165,9 +1166,9 @@ def trial_line(tid: str, store) -> str:
         return ""
     ends = str((row or {}).get("trial_ends") or "")
     if not ends:
-        where = ("in your assistant, in the Krusgraph item or in the browser" if app_way_on()      # APMKT1: /app too
-                 else "in your assistant or in the Krusgraph item")
-        return f'<p class="muted">Your organisation\'s trial starts with its first sign-in {where}.</p>'
+        more = ", or with its first Create in the browser" if app_way_on() else ""       # APMKT1: reading in /app starts none
+        return (f'<p class="muted">Your organisation\'s trial starts with its first sign-in in your assistant or in the '
+                f'Krusgraph item{more}.</p>')
     try:
         running, when = time.time() < billing._parse(ends), billing.date_words(ends)
     except ValueError:

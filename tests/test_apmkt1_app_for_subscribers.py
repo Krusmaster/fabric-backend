@@ -1,15 +1,14 @@
-"""Round APMKT1 (21 December 2026): /app for organisations with a Marketplace subscription or a trial.
+"""Round APMKT1 (21 December 2026): /app for everyone who can sign in; creating needs a subscription or a trial.
 
-The founder's decision of 21 December 2026: /app opens to organisations with an active Microsoft Marketplace
-subscription and to organisations in their trial, behind KRUSGRAPH_APP_OPEN=billing (off by default, and only with
-KRUSGRAPH_TRIAL=1), and the getting-started list offers it as a third way in. Create in /app follows billing.decide,
-the gate of the MCP server and the workload: after the trial without a subscription, reading, checks and dry runs stay
-open and Create is refused with kind upgrade.
+The founder's decision of 21 December 2026: "/app works for everyone who can sign in: we can find relationships in the
+data, but not create anything." With KRUSGRAPH_APP_OPEN on (the default; "off" closes it) every signed-in work
+account may use /app's reading steps; opening /app starts no trial. A write to Fabric from /app needs billing.decide
+(KRUSGRAPH_TRIAL=1): the first one starts the organisation's trial and is allowed; after the trial without an active
+subscription, with billing off or with the store unreadable it is refused with kind upgrade and the offer link.
+KRUSGRAPH_APP_TENANTS keeps full access, ungated, as before. Personal Microsoft accounts stay out.
 
-Every state is tested for access and for Create: the switch off; on with subscribed, suspended, unsubscribed, trial
-running, trial ended, the store unreadable, a personal Microsoft account, a tenant on KRUSGRAPH_APP_TENANTS, the
-publisher and an exempt tenant. In-memory store, fake clock, fake Entra (tests/ap1_support.py); the build functions
-behind /app/api/build are doubles that record the call, so nothing reaches Fabric, Entra or Azure.
+In-memory store, fake clock, fake Entra (tests/ap1_support.py); the functions behind /app/api/build and /app/api/care
+are doubles that record the call, so nothing reaches Fabric, Entra or Azure.
 """
 from __future__ import annotations
 
@@ -58,10 +57,11 @@ class Clock:
 
 @pytest.fixture
 def world(monkeypatch):
-    """Billing on (KRUSGRAPH_TRIAL=1, Marketplace on) with an in-memory store and a fake clock; the switch on."""
+    """Billing on (KRUSGRAPH_TRIAL=1, Marketplace on) with an in-memory store and a fake clock; the switch at its
+    default (unset: on)."""
+    monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
     for k, v in (("KRUSGRAPH_TRIAL", "1"), ("KRUSGRAPH_MARKETPLACE", "1"), ("KRUSGRAPH_MARKETPLACE_OFFER_URL", OFFER),
-                 ("KRUSGRAPH_MARKETPLACE_TENANT_ID", PUB), ("KRUSGRAPH_TRIAL_EXEMPT_TENANTS", PILOT),
-                 (guided_app.OPEN_ENV, "billing")):
+                 ("KRUSGRAPH_MARKETPLACE_TENANT_ID", PUB), ("KRUSGRAPH_TRIAL_EXEMPT_TENANTS", PILOT)):
         monkeypatch.setenv(k, v)
     for k in ("KRUSGRAPH_ENTITLEMENTS", "KRUSGRAPH_PUBLISHER_TENANT_ID", "KRUSGRAPH_PLAN_USER_CAPS",
               "KRUSGRAPH_FOUNDER_WEBHOOK_URL", "KRUSGRAPH_TENANT_BLOCK"):
@@ -96,6 +96,7 @@ def calls(monkeypatch):
     monkeypatch.setattr(L, "dry_run", rec("shortcuts"))
     for name in ("reject", "undo_confirm", "confirm"):
         monkeypatch.setattr(C, name, rec("care_" + name))
+    monkeypatch.setattr(C, "find_products", lambda tokens, sid: [])
     return seen
 
 
@@ -109,21 +110,21 @@ def _close_clients():
         _OPEN.pop().__exit__(None, None, None)
 
 
-def app_for(monkeypatch, keys, tenants: str | None = LISTED):
+def app_for(monkeypatch, keys, tenants: str | None = LISTED, open_all: bool = True):
     """The hosted app in Entra mode. Built with the Marketplace routes off (they need a fulfilment app); the switch is
     read on every call, so it is set again after the build, for billing.decide's subscription read."""
     import os
     market = os.environ.pop("KRUSGRAPH_MARKETPLACE", None)
     monkeypatch.setattr(billing, "start_sweeper", lambda *a, **k: False)       # no background thread in a test
-    app, _, fake = s.entra_app(monkeypatch, keys, tenants)
+    app, _, fake = s.entra_app(monkeypatch, keys, tenants, open_all=open_all)
     if market is not None:
         monkeypatch.setenv("KRUSGRAPH_MARKETPLACE", market)
     return TestClient(app, base_url=s.ORIGIN, follow_redirects=False), fake
 
 
-def signed_in(monkeypatch, keys, tid: str, tenants: str | None = LISTED):
+def signed_in(monkeypatch, keys, tid: str, tenants: str | None = LISTED, open_all: bool = True):
     """A browser that signed in to /app as a person of `tid`: (client, the callback's answer)."""
-    c, fake = app_for(monkeypatch, keys, tenants)
+    c, fake = app_for(monkeypatch, keys, tenants, open_all)
     c.__enter__()
     _OPEN.append(c)
     c.fake = fake
@@ -162,6 +163,8 @@ def admitted(c) -> bool:
     return r.status_code == 200 and "app.js" in r.text
 
 
+CARE_WRITES = [("confirm", {"token": "t", "names": ["x"]}), ("reject", {"product": "p", "proposal": "a", "reason": "no"}),
+               ("undo_confirm", {"token": "t", "names": ["x"]})]
 WRITES = [("confirm", {"token": "t", "names": ["x"]}), ("create", {"run": "r", "kind": "views"}),
           ("shortcuts_create", {"workspace": "w", "lakehouses": ["a"], "confirm": True})]
 READS = [("dry_run", {"workspace": "w", "source": "s", "schema": "dbo"}), ("places", {}), ("verify", {}),
@@ -173,105 +176,107 @@ def writes_refused(c) -> list[dict]:
     for act, body in WRITES:
         r = build(c, act, **body)
         out.append({"status": r.status_code, **r.json()})
+    for act, body in CARE_WRITES:
+        r = care(c, act, **body)
+        out.append({"status": r.status_code, **r.json()})
     return out
+
+
+ALL_WRITES = ["confirm", "create_item", "shortcuts_create", "care_confirm", "care_reject", "care_undo_confirm"]
+
+
+def no_trial(world, tid) -> bool:
+    return world.store.get(billing.PARTITION, tid)[0] is None
 
 
 # ------------------------------------------------------------------ the switch -----------------------------------------
 
-def test_the_switch_reads_exactly_billing_and_needs_the_trial_on(world, monkeypatch):
-    assert guided_app.open_to_billing() is True
-    for value in ("", "1", "on", "true", "yes", "billing,", "billings"):
+def test_the_switch_is_on_by_default_and_off_closes_it(monkeypatch):
+    monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
+    assert guided_app.open_to_all() is True
+    for value in ("on", "1", "true", "YES", " on "):
         monkeypatch.setenv(guided_app.OPEN_ENV, value)
-        assert guided_app.open_to_billing() is False, value
-    monkeypatch.setenv(guided_app.OPEN_ENV, " Billing ")
-    assert guided_app.open_to_billing() is True
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", "0")                  # billing off: the list alone, as before
-    assert guided_app.open_to_billing() is False
-    monkeypatch.delenv(guided_app.OPEN_ENV)
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", "1")
-    assert guided_app.open_to_billing() is False                # off by default
+        assert guided_app.open_to_all() is True, value
+    for value in ("off", "0", "false", "no", "billing", "anything"):         # an unknown value closes it
+        monkeypatch.setenv(guided_app.OPEN_ENV, value)
+        assert guided_app.open_to_all() is False, value
 
 
-@pytest.mark.parametrize("value", [None, "1", "on"])
-def test_switch_off_every_app_address_is_the_404_and_nothing_is_written(world, monkeypatch, keys, value):
-    if value is None:
-        monkeypatch.delenv(guided_app.OPEN_ENV)
-    else:
-        monkeypatch.setenv(guided_app.OPEN_ENV, value)
+def test_switch_off_a_work_account_not_on_the_list_is_refused_as_before(world, monkeypatch, keys):
     subscribe(world, SUBD)
-    c, _ = app_for(monkeypatch, keys, tenants=None)
+    c, r = signed_in(monkeypatch, keys, SUBD, open_all=False)   # the list names another tenant, so /app is up
+    assert r.status_code == 404 and not session_cookie(r) and no_trial(world, SUBD)
+
+
+def test_switch_off_and_no_list_every_app_address_is_the_404(world, monkeypatch, keys):
+    c, _ = app_for(monkeypatch, keys, tenants=None, open_all=False)
     with c:
         for method, path in [("GET", guided_app.PATH), ("GET", guided_app.LOGIN), ("POST", guided_app.BUILD)]:
             assert c.request(method, path, headers=HTML).status_code == 404, path
-    assert world.store.get(billing.PARTITION, SUBD)[0] is None
 
 
-def test_switch_off_a_subscriber_not_on_the_list_is_refused_like_today(world, monkeypatch, keys):
-    monkeypatch.delenv(guided_app.OPEN_ENV)
-    subscribe(world, SUBD)
-    c, r = signed_in(monkeypatch, keys, SUBD)                   # the list names another tenant, so /app is up
-    assert r.status_code == 404 and not session_cookie(r)
-    assert world.store.get(billing.PARTITION, SUBD)[0] is None  # no trial row: /app did not count as use
+# ------------------------------------------------------------------ reading for everyone ----------------------------
 
-
-def test_switch_off_the_list_creates_without_the_billing_gate_as_today(world, monkeypatch, keys, calls):
-    monkeypatch.delenv(guided_app.OPEN_ENV)
-    trial_over(world, LISTED)
-    c, r = signed_in(monkeypatch, keys, LISTED)
-    assert r.status_code == 302 and admitted(c)
-    for act, body in WRITES:
+def test_a_signed_in_non_subscriber_finds_relationships_and_opening_app_starts_no_trial(world, monkeypatch, keys, calls):
+    c, r = signed_in(monkeypatch, keys, NEW, tenants=None)     # the list empty: everyone who can sign in
+    assert r.status_code == 302 and r.headers["location"] == guided_app.PATH and admitted(c)
+    for act, body in READS:
         assert build(c, act, **body).status_code == 200, act
-    assert calls == ["confirm", "create_item", "shortcuts_create"]
+    assert calls == ["dry_run", "places", "verify", "shortcuts"]
+    assert care(c, "products").status_code != 402
+    assert no_trial(world, NEW) and world.events == []          # opening /app, reading and dry runs start no trial
 
 
-def test_billing_off_with_the_switch_set_is_the_list_only(world, monkeypatch, keys):
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", "0")
-    c, r = signed_in(monkeypatch, keys, NEW)
-    assert r.status_code == 404
-    r = again(c, keys, LISTED)
-    assert r.status_code == 302 and admitted(c)
+def test_the_read_steps_run_for_a_non_subscriber_and_start_no_trial(world, monkeypatch, keys):
+    seen = []
+
+    def run(tokens, args):
+        seen.append(args.get("step", ""))
+        return {"stage": "workspace", "actions": [], "say": "x"}
+    monkeypatch.setattr(guided_app, "run_start", run)
+    c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
+    for step in ("", "check", "decide"):
+        r = c.post(guided_app.STEP, content=json.dumps({"step": step, "workspace": "w", "source": "s", "schema": "dbo"}),
+                   headers=JSON)
+        assert r.status_code == 200, step
+    assert no_trial(world, ENDED)
 
 
-# ------------------------------------------------------------------ the states, switch on --------------------------------
-
-def test_a_new_organisation_starts_its_trial_by_opening_app(world, monkeypatch, keys, calls):
-    c, r = signed_in(monkeypatch, keys, NEW, tenants=None)      # the list empty: the switch alone opens /app
-    assert r.status_code == 302 and r.headers["location"] == guided_app.PATH
-    assert admitted(c)
+def test_the_first_create_starts_the_trial_and_is_allowed(world, monkeypatch, keys, calls):
+    c, _ = signed_in(monkeypatch, keys, NEW, tenants=None)
+    assert no_trial(world, NEW)
+    assert all(x["status"] == 200 for x in writes_refused(c))
+    assert calls == ALL_WRITES
     row = world.store.get(billing.PARTITION, NEW)[0]
-    assert row["first_product"] == "app" and row["trial_ends"]
-    assert [e["event"] for e in world.events] == ["trial_started"] and world.events[0]["product"] == "app"
-    for act, body in WRITES + READS:
-        assert build(c, act, **body).status_code == 200, act
-    assert calls == ["confirm", "create_item", "shortcuts_create", "dry_run", "places", "verify", "shortcuts"]
+    assert row["first_product"] == "app" and [e["event"] for e in world.events] == ["trial_started"]
 
 
-def test_signed_out_with_the_switch_on_app_sends_the_browser_to_sign_in(world, monkeypatch, keys):
+def test_signed_out_app_sends_the_browser_to_sign_in(world, monkeypatch, keys):
     c, _ = app_for(monkeypatch, keys, tenants=None)
     with c:
         r = c.get(guided_app.PATH, headers=HTML)
         assert r.status_code == 302 and r.headers["location"] == guided_app.LOGIN
 
 
-def test_a_subscriber_is_admitted_and_creates(world, monkeypatch, keys, calls):
+# ------------------------------------------------------------------ creating ----------------------------------------
+
+def test_a_subscriber_creates(world, monkeypatch, keys, calls):
     trial_over(world, SUBD)
     subscribe(world, SUBD)
-    c, r = signed_in(monkeypatch, keys, SUBD, tenants=None)
-    assert r.status_code == 302 and admitted(c)
-    assert all(x["status"] == 200 for x in writes_refused(c))
-    assert calls == ["confirm", "create_item", "shortcuts_create"]
+    c, _ = signed_in(monkeypatch, keys, SUBD, tenants=None)
+    assert all(x["status"] == 200 for x in writes_refused(c)) and calls == ALL_WRITES
 
 
-def test_a_running_trial_is_admitted_and_creates(world, monkeypatch, keys, calls):
+def test_a_running_trial_creates(world, monkeypatch, keys, calls):
     world.trials.touch(ENDED, None, "mcp")
     world.clock.t = T0 + 10 * DAY
-    c, r = signed_in(monkeypatch, keys, ENDED, tenants=None)
-    assert r.status_code == 302 and admitted(c)
-    assert all(x["status"] == 200 for x in writes_refused(c)) and len(calls) == 3
+    c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
+    assert all(x["status"] == 200 for x in writes_refused(c)) and calls == ALL_WRITES
 
 
 @pytest.mark.parametrize("tid,status", [(ENDED, None), (SUSP, "Suspended"), (UNSUB, "Unsubscribed")])
-def test_after_the_trial_without_a_subscription_app_reads_and_create_is_refused(world, monkeypatch, keys, calls, tid, status):
+def test_after_the_trial_without_a_subscription_reading_stays_and_every_write_is_refused(world, monkeypatch, keys, calls,
+                                                                                       tid, status):
     trial_over(world, tid)
     if status:
         subscribe(world, tid, status)
@@ -279,83 +284,69 @@ def test_after_the_trial_without_a_subscription_app_reads_and_create_is_refused(
     assert r.status_code == 302 and admitted(c)
     for x in writes_refused(c):
         assert x["status"] == 402 and x["kind"] == "upgrade" and x["upgrade_url"] == OFFER
-        assert "Nothing was created or changed" in x["error"] and "dry runs" in x["hint"] and OFFER in x["hint"]
+        assert "Nothing was created or changed" in x["error"]
+        assert x["hint"].startswith("Finding the relationships in your data stays free") and OFFER in x["hint"]
     assert calls == []                                          # nothing behind the gate ran
     for act, body in READS:
         assert build(c, act, **body).status_code == 200, act
     assert calls == ["dry_run", "places", "verify", "shortcuts"]
 
 
-def test_reject_undo_and_the_care_runs_stay_free_as_in_the_workload(world, monkeypatch, keys, calls):
-    trial_over(world, ENDED)
-    c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
-    assert care(c, "reject", product="p", proposal="a", reason="no").status_code == 200
-    assert care(c, "undo_confirm", token="t", names=["x"]).status_code == 200
-    assert care(c, "confirm", token="t", names=["x"]).status_code == 200
-    assert calls == ["care_reject", "care_undo_confirm", "care_confirm"]
+def test_billing_off_reading_is_open_and_creating_is_refused(world, monkeypatch, keys, calls):
+    monkeypatch.setenv("KRUSGRAPH_TRIAL", "0")
+    c, r = signed_in(monkeypatch, keys, NEW, tenants=None)
+    assert r.status_code == 302 and admitted(c)
+    for x in writes_refused(c):
+        assert x["status"] == 402 and x["kind"] == "upgrade" and "subscription or trial" in x["error"]
+    assert calls == [] and no_trial(world, NEW)
+    assert build(c, "places").status_code == 200
 
 
-def test_an_unreadable_store_opens_nothing_and_closes_writing(world, monkeypatch, keys, calls):
+def test_an_unreadable_store_keeps_reading_and_refuses_writing(world, monkeypatch, keys, calls):
     def broken(*a, **k):
         raise mp.MarketplaceError("the table answered HTTP 503", 503)
     monkeypatch.setattr(world.store, "get", broken)
     monkeypatch.setattr(world.subs, "tenant", broken)
-    c, r = signed_in(monkeypatch, keys, NEW)
-    assert r.status_code == 404 and not session_cookie(r)
-    r = again(c, keys, LISTED)                                  # the list still opens /app ...
+    c, r = signed_in(monkeypatch, keys, NEW, tenants=None)
     assert r.status_code == 302 and admitted(c)
-    for x in writes_refused(c):                                 # ... and writing waits for the store, as on the MCP server
+    for x in writes_refused(c):
         assert x["status"] == 402 and x["kind"] == "upgrade" and "Try again" in x["hint"]
     assert calls == []
-
-
-def test_the_store_failing_after_the_sign_in_ends_the_session(world, monkeypatch, keys):
-    c, r = signed_in(monkeypatch, keys, NEW)
-    assert admitted(c)
-
-    def broken(*a, **k):
-        raise mp.MarketplaceError("the table answered HTTP 503", 503)
-    monkeypatch.setattr(world.store, "get", broken)
-    monkeypatch.setattr(world.subs, "tenant", broken)
-    world.clock.t += billing.ROW_TTL + 1                        # past the row's cache
-    world.subs._cache.clear()
-    assert c.get(guided_app.PATH, headers=HTML).headers.get("location") == guided_app.LOGIN
-    assert build(c, "places").status_code == 401
+    assert build(c, "places").status_code == 200
 
 
 def test_a_personal_microsoft_account_stays_out(world, monkeypatch, keys):
     c, r = signed_in(monkeypatch, keys, mp.MSA_TENANT, tenants=None)
     assert r.status_code == 404 and not session_cookie(r)
-    assert world.store.get(billing.PARTITION, mp.MSA_TENANT)[0] is None and world.events == []
+    assert no_trial(world, mp.MSA_TENANT) and world.events == []
     assert guided_app.admitted(mp.MSA_TENANT) == "" and guided_app.admitted("not-a-guid") == ""
 
 
-def test_the_list_keeps_working_and_with_the_switch_on_its_create_is_gated(world, monkeypatch, keys, calls):
+@pytest.mark.parametrize("open_all", [True, False])
+def test_the_list_keeps_full_access_ungated_as_before(world, monkeypatch, keys, calls, open_all):
     trial_over(world, LISTED)
-    c, r = signed_in(monkeypatch, keys, LISTED)
+    c, r = signed_in(monkeypatch, keys, LISTED, open_all=open_all)
     assert r.status_code == 302 and admitted(c)
-    assert all(x["status"] == 402 and x["kind"] == "upgrade" for x in writes_refused(c))
-    assert calls == []
+    assert all(x["status"] == 200 for x in writes_refused(c)) and calls == ALL_WRITES
 
 
 @pytest.mark.parametrize("tid", [PUB, PILOT])
-def test_the_publisher_and_an_exempt_tenant_are_admitted_never_gated_never_written(world, monkeypatch, keys, calls, tid):
+def test_the_publisher_and_an_exempt_tenant_create_and_are_never_written(world, monkeypatch, keys, calls, tid):
     world.clock.t = T0 + 400 * DAY
-    c, r = signed_in(monkeypatch, keys, tid, tenants=None)
-    assert r.status_code == 302 and admitted(c)
-    assert all(x["status"] == 200 for x in writes_refused(c)) and len(calls) == 3
-    assert world.store.get(billing.PARTITION, tid)[0] is None and world.events == []
+    c, _ = signed_in(monkeypatch, keys, tid, tenants=None)
+    assert all(x["status"] == 200 for x in writes_refused(c)) and calls == ALL_WRITES
+    assert no_trial(world, tid) and world.events == []
 
 
-def test_switching_off_after_the_sign_in_ends_a_billing_session(world, monkeypatch, keys):
+def test_switching_off_after_the_sign_in_ends_the_session(world, monkeypatch, keys):
     c, _ = signed_in(monkeypatch, keys, NEW)                    # the list names LISTED, so /app stays up
     assert admitted(c)
-    monkeypatch.delenv(guided_app.OPEN_ENV)
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     assert c.get(guided_app.PATH, headers=HTML).headers.get("location") == guided_app.LOGIN
     assert build(c, "places").status_code == 401
 
 
-def test_app_keeps_its_protections_for_a_billing_session(world, monkeypatch, keys, calls):
+def test_app_keeps_its_protections_for_an_open_session(world, monkeypatch, keys, calls):
     c, r = signed_in(monkeypatch, keys, NEW, tenants=None)
     cookie = next(x for x in r.headers.get_list("set-cookie") if x.startswith(guided_app.SESSION_COOKIE + "="))
     for flag in ("httponly", "secure", "samesite=lax", "path=/"):
@@ -370,7 +361,14 @@ def test_app_keeps_its_protections_for_a_billing_session(world, monkeypatch, key
     assert calls == []
 
 
-def test_a_refused_create_is_answered_once_in_the_log_without_ids(world, monkeypatch, keys, capsys):
+def test_the_rate_limits_are_unchanged():
+    src = __import__("inspect").getsource(guided_app.App.__init__)
+    for rule in ('"30/minute,300/hour"', '"60/minute,1200/hour"', '"120/minute,2400/hour"', '"60/minute,600/hour"',
+                 '"20/minute,200/hour"'):
+        assert rule in src, rule
+
+
+def test_a_refused_create_is_logged_without_ids(world, monkeypatch, keys, capsys):
     trial_over(world, ENDED)
     c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
     capsys.readouterr()
@@ -386,33 +384,31 @@ def _guide(**kw) -> str:
     return mp.guide_html(NEW, {}, "csrf-x", **kw)
 
 
-def test_the_list_offers_the_browser_only_with_the_switch_on(world, monkeypatch):
+def test_the_list_offers_the_browser_while_the_switch_is_on(world, monkeypatch):
     on = _guide()
     assert "<h4>In the browser</h4>" in on and 'href="/app"' in on and 'name="way" value="browser"' in on
-    assert on.count('class="btn primary"') == _guide().count('class="btn primary"')
-    trial_on = _guide(welcome=mp.TRIAL_WELCOME_PATH)
-    assert "<h4>In the browser</h4>" in trial_on
-    monkeypatch.delenv(guided_app.OPEN_ENV)
+    assert "Find the relationships in your data for free; create with a subscription or trial." in on
+    assert "<h4>In the browser</h4>" in _guide(welcome=mp.TRIAL_WELCOME_PATH)
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     off = _guide()
     assert "In the browser" not in off and "/app" not in off and 'value="browser"' not in off
-    monkeypatch.setenv(guided_app.OPEN_ENV, "billing")
-    monkeypatch.setenv("KRUSGRAPH_TRIAL", "0")
-    assert "In the browser" not in _guide()
+    assert off.count('class="btn primary"') == on.count('class="btn primary"')        # the card adds no primary button
 
 
-def test_the_browser_card_makes_no_new_claims(world):
+def test_the_browser_card_makes_no_new_claims_and_names_no_price(world):
     card = re.search(r"<h4>In the browser</h4>(.*?)</div>", _guide(), re.S).group(1).lower()
-    for banned in ("fast", "quick", "save", "proven", "verified", "integrated with", "seamless", "one-click", "partner",
-                   "certified", "official", "the only", "self-learning", "minutes", "free"):
+    for banned in ("fast", "quick", "saving", "proven", "verified", "integrated with", "seamless", "one-click", "partner",
+                   "certified", "official", "the only", "self-learning", "minutes", "€", "$", "sek", "per month", "price"):
         assert banned not in card, banned
     assert "create runs only after you have seen the dry run and said yes" in card
 
 
-def test_the_trial_line_names_the_browser_only_with_the_switch_on(world, monkeypatch):
-    assert "or in the browser" in mp.trial_line(NEW, world.store)
-    monkeypatch.delenv(guided_app.OPEN_ENV)
+def test_the_trial_line_says_reading_in_the_browser_starts_no_trial(world, monkeypatch):
     line = mp.trial_line(NEW, world.store)
-    assert "browser" not in line and "in your assistant or in the Krusgraph item" in line
+    assert "or with its first Create in the browser" in line
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
+    line = mp.trial_line(NEW, world.store)
+    assert "browser" not in line and "in your assistant or in the Krusgraph item." in line
 
 
 def _landing(monkeypatch):
@@ -436,7 +432,7 @@ def test_at_purchase_the_landing_page_offers_app_and_the_choice_leads_there(worl
 
 
 def test_switch_off_the_landing_page_has_two_ways_and_refuses_browser(world, monkeypatch):
-    monkeypatch.delenv(guided_app.OPEN_ENV)
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     c, page = _landing(monkeypatch)
     assert "Choose your way in" in page.text and "In the browser" not in page.text
     r = c.post("/marketplace/guide", data={"csrf": _csrf(page.text), "step": "way_chosen", "way": "browser"},
@@ -444,10 +440,10 @@ def test_switch_off_the_landing_page_has_two_ways_and_refuses_browser(world, mon
     assert r.status_code == 400
 
 
-def test_the_trial_welcome_offers_app_with_the_switch_on(world, monkeypatch):
+def test_the_trial_welcome_offers_app_while_the_switch_is_on(world, monkeypatch):
     from test_ot1_trial_getting_started import FakeAPI, signed_in as welcome_signed_in
     c, back = welcome_signed_in(FakeAPI(), mp.Subscriptions(mp.MemoryStore()), monkeypatch)
     page = c.get(back.headers["location"]) if back.status_code in (302, 303) else back
     assert "Choose your way in" in page.text and "<h4>In the browser</h4>" in page.text
-    monkeypatch.delenv(guided_app.OPEN_ENV)
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     assert "In the browser" not in c.get(mp.TRIAL_WELCOME_PATH).text

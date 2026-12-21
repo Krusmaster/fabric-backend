@@ -4,10 +4,9 @@ Round APPAR1, 18 December 2026; brought up to date with main by round APPAR2 the
 and APPOL2, each row checked against CHANGELOG.md and the code). The founder built a clickable prototype of the guided studio in an app builder (here
 "the reference app"). This page lists what the reference app does, screen by screen, and whether `/app` has it, has it
 in part, or not, with the plan. `/app`'s principles stay: no AI model, guided choices, rules decide, rows prove, the
-person approves; and `/app` stays closed to everyone but signed-in tenants on the allow-list
-(`KRUSGRAPH_APP_TENANTS`) and, with the switch `KRUSGRAPH_APP_OPEN=billing` on (round APMKT1, off by default), signed-in
-work accounts of organisations with an active Microsoft Marketplace subscription or a trial
-([OPERATIONS.md](OPERATIONS.md), section 4.2).
+person approves. Since round APMKT1 (21 December 2026), with `KRUSGRAPH_APP_OPEN` on (the default), every signed-in
+work account may use `/app` to find the relationships in its data, and creating in Fabric needs a subscription or a
+trial; tenants on the allow-list (`KRUSGRAPH_APP_TENANTS`) keep full access ([OPERATIONS.md](OPERATIONS.md), section 4.2).
 
 The reference app is a front end only: it plays a fixed script over invented data and fakes the sign-in, Create and the
 data agent's answers. `/app` does each of these for real, with the person's own Microsoft sign-in, so a row below that
