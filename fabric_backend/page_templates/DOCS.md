@@ -3228,7 +3228,8 @@ Accept is offered (a bar the owner confirmed in chat on 21 December 2026) when a
 and of the filled rows find exactly one document, the
 column holds at least 10 distinct values, and no target number is on two rows of one company. A reference that finds
 two documents (the same number in two companies) is ambiguous: counted and never linked. `plan_backend` and
-`validate_plan` list the candidates under `document_links`; the person accepts one in the Krusgraph item's Decide step.
+`validate_plan` list the candidates under `document_links`; the person accepts one in the Krusgraph item's Decide step, and only there (the owner's decision in chat on
+21 December 2026; the chat does not accept a document link).
 
 An accepted link is never a relationship of the plan. Create's gold notebook builds it as a bridge table,
 `gold.link_<a>_<b>` (for example `gold.link_opportunity_order`), with the keys of both documents and the rule, one row

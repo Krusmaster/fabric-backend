@@ -298,10 +298,11 @@ filter in one direction, and the composite key of an ERP order as one column); `
 D2 said in the dry run ("a shared customer, not a document link"); counts per company (XL2), so a reference into two
 companies can be matched within one; the M3 and SAP field names checked against a system; the Salesforce `Order` table
 added to the Salesforce pack's links of the demo plan; the wording on the item's Decide card (the editor shows the
-cards it gets; no editor code changed in DL1); whether a document link may also be accepted from the chat (today
-only in the item's Decide step; the owner has not answered); and the ontology dry run on the extended multi-system
-demo, which now passes one answer's size and leaves its entity parts out, listed under `omitted` (kept as it is; the
-owner has not answered).
+cards it gets; no editor code changed in DL1).
+
+Decided by the owner in chat, 21 December 2026: a document link is accepted only in the item's Decide step, not from
+the chat; and the ontology dry run on the extended multi-system demo may stay as it is, with its entity parts left out
+and listed under `omitted` when the answer passes one answer's size.
 
 ### 3.5 Code lists
 
@@ -428,7 +429,8 @@ pack as a whole (M3-0 to M3-3) is.
 4. **Document links**: is a bar of 95 % and 10 distinct values right, or should a declared column (D0) be offered
    at a lower share, since integrations often fill it only for recent orders? (Answered: 95 % and 10 distinct values,
    confirmed by the owner in chat, 21 December 2026, for D0 and D1 alike. Round DL1 built them as the constants `document_links.HOLDS` and
-   `MIN_DISTINCT`; an empty value does not count against the bar.)
+   `MIN_DISTINCT`; an empty value does not count against the bar. Also decided in chat that day: a link is accepted
+   only in the item's Decide step, not from the chat.)
 5. **The company or client**: is "match within one company" acceptable as the default offer when one company holds
    nearly all matches?
 6. **Forecast**: is Salesforce's own forecast object the right start, or do the pilots keep forecast and budget in a

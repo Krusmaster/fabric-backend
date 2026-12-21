@@ -165,6 +165,6 @@ key and MLC's M0 to M2 link two customer masters.
 - **Never a relationship.** An accepted document link is a bridge table in gold (`gold.link_<a>_<b>`), keys and names
   only, each source document at most once; it is not in the plan's relationships and not in the semantic model, so no
   amount is summed across it. `plan_backend` and `validate_plan` answer `document_links`; the Krusgraph item's Check
-  counts them, Decide accepts them (`dlink:...`), and Create's gold notebook builds the bridges.
+  counts them, Decide accepts them (`dlink:...`; only there, not from the chat, as the owner decided in chat on 21 December 2026), and Create's gold notebook builds the bridges.
 - **Measured** on the multi-system demo (one D1 link offered, five findings) and on small fixtures for the edges.
   Not run in Fabric.
