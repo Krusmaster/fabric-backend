@@ -11,7 +11,8 @@ import { RunNow } from "./RunNowView";
 import { CsnChooser, SapDemo, SapDemoAnswer, SapFields } from "./SapViews";
 import { FindingCards } from "./FindingsView";
 import { openFindings } from "./findingWords";
-import { CrossLinksLine, LinkCards, LinkCheckLine, MatchCards, MatchCheckLine, MultiDemo, MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
+import { CrossLinksLine, DocumentLinkCards, DocumentLinkCheckLine, DocumentLinksLine, LinkCards, LinkCheckLine, MatchCards, MatchCheckLine, MultiDemo,
+  MultiDemoAnswer, SharedCustomerLine } from "./MatchesView";
 import { matchesOf } from "./matchWords";
 import { LandingHint } from "./AfterMirroringViews";
 import { AFTER_MIRRORING_BUTTON, AFTER_MIRRORING_LINE, Landing, afterMirroringSteps } from "./afterMirroring";
@@ -536,6 +537,8 @@ export function ReviewView(props: {
   onMultiDemo?: (dryRun: boolean, confirm?: string) => Promise<MultiDemoAnswer>;
   /** MLD: a tap on a link between schemas (Accept the link, Leave it out, Undo) */
   onLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
+  /** DEC1: a tap on a link between two systems' documents (Accept the link, Leave it out, Undo) */
+  onDocumentLink?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
   /** SR6a: a tap on an SAP finding (A rule here, Not a rule here, Undo); kept in the review, nothing built changes */
   onFinding?: (id: string, status: "accepted" | "rejected" | "proposed") => void;
 }) {
@@ -602,6 +605,7 @@ export function ReviewView(props: {
       {part === "map" && !props.sap && props.onSapDemo && <SapDemo send={props.onSapDemo} />}
       {part === "map" && <MatchCheckLine review={props.review} />}
       {part === "map" && <LinkCheckLine review={props.review} />}
+      {part === "map" && <DocumentLinkCheckLine review={props.review} />}
       {part === "map" && props.onMultiDemo && schemasOf(props.source).length > 1 && !matchesOf(props.review).length && (
         <MultiDemo send={props.onMultiDemo} />
       )}
@@ -635,6 +639,9 @@ export function ReviewView(props: {
       {part === "decide" && totals.checked > 0 && <ProofStrip review={props.review} />}
       {part === "decide" && props.onMatch && <MatchCards review={props.review} onDecide={props.onMatch} disabled={props.checking} />}
       {part === "decide" && props.onLink && <LinkCards review={props.review} onDecide={props.onLink} disabled={props.checking} />}
+      {part === "decide" && props.onDocumentLink && (
+        <DocumentLinkCards review={props.review} onDecide={props.onDocumentLink} disabled={props.checking} />
+      )}
       {part === "decide" && props.onFinding && <FindingCards review={props.review} onDecide={props.onFinding} disabled={props.checking} />}
 
       {/* U2: Thinker's questions are decisions, so they are on Decide, right under Thinker's "left for you, below" */}
@@ -1690,6 +1697,7 @@ export function PreviewView(props: {
         {a.lakehouse && <Body1 as="p" data-ed2="lakehouse">{a.lakehouse.words}</Body1>}
         {a.shared_customer && <SharedCustomerLine shared={a.shared_customer} />}
         {a.cross_links && <CrossLinksLine links={a.cross_links} />}
+        {a.document_links && <DocumentLinksLine links={a.document_links} />}
         <NoFactNote noFact={noFactOf(a.outputs)} place="summary" />
         {props.onChange && (
           <div>

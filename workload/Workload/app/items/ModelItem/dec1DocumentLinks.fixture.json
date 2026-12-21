@@ -1,0 +1,787 @@
+{
+ "wording": "A link between two systems' documents is found by a column that holds the other system's number, counted on the rows; you decide. A link that holds for 95 % or more, with 10 or more values and a unique number, can be accepted and is built as a bridge table; no amount is summed across it.",
+ "summary_line": "Between documents: 1 link to accept, 5 findings.",
+ "demo": [
+  {
+   "id": "dlink:sfdc.Opportunity.M3_Order_No__c>m3.OOHEAD.ORNO",
+   "type": "document_link",
+   "rule": "D0",
+   "rule_name": "declared",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Opportunity",
+    "concept": "opportunity",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "M3_Order_No__c"
+   },
+   "to": {
+    "schema": "m3",
+    "system": "m3",
+    "system_name": "Infor M3",
+    "table": "m3.OOHEAD",
+    "concept": "order",
+    "key": [
+     "CONO",
+     "ORNO"
+    ],
+    "company": "CONO",
+    "column": "ORNO"
+   },
+   "why": "M3_Order_No__c names Infor M3 and a order; compared with m3.OOHEAD.ORNO",
+   "offer": "finding",
+   "counts": {
+    "source_rows": 43,
+    "source_filled": 4,
+    "source_values": 4,
+    "values_found": 4,
+    "values_single": 4,
+    "rows_found": 4,
+    "rows_single": 4,
+    "target_rows": 68,
+    "target_numbers": 68,
+    "target_duplicated": 0,
+    "one_to_one": 4,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 1.0,
+    "share_rows": 1.0,
+    "share": 1.0,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 0,
+    "not_found_rows": 0,
+    "empty_rows": 39,
+    "linked": 0,
+    "would_link": 4,
+    "unique": true,
+    "offer": "finding"
+   },
+   "warnings": [
+    "the column holds 4 distinct values: too few to show a link (10 needed)"
+   ],
+   "line": "4 of 4 distinct sfdc.Opportunity.M3_Order_No__c values find one m3.OOHEAD (100 %). A finding, not a link.",
+   "evidence": [
+    "D0 (declared): M3_Order_No__c names Infor M3 and a order; compared with m3.OOHEAD.ORNO. sfdc.Opportunity.M3_Order_No__c = m3.OOHEAD.ORNO, compared after: trimmed, upper case, leading zeros removed.",
+    "sfdc.Opportunity: 43 rows, 4 with a value (39 empty), 4 distinct; 4 of the values (100 %) and 4 of the rows (100 %) find exactly one document.",
+    "m3.OOHEAD: 68 rows, 68 numbers per CONO, each on one row.",
+    "CONO company 1: 4 of 4 values found there find exactly one document (100 %), 4 of 4 rows (100 %); 58 numbers; too few values to judge alone (10 needed).",
+    "CONO company 2: 0 of 0 values found there find exactly one document (0 %), 0 of 0 rows (0 %); 10 numbers; too few values to judge alone (10 needed).",
+    "Not offered: the column holds 4 distinct values: too few to show a link (10 needed). Shown so you can see it; never a link."
+   ],
+   "companies": {
+    "column": "CONO",
+    "rule": "total_and_each",
+    "rule_words": "the total must hold, and no company with 10 or more values may be below 95 %",
+    "count": 2,
+    "judged": 0,
+    "below": [],
+    "lines": [
+     "CONO company 1: 4 of 4 values found there find exactly one document (100 %), 4 of 4 rows (100 %); 58 numbers; too few values to judge alone (10 needed).",
+     "CONO company 2: 0 of 0 values found there find exactly one document (0 %), 0 of 0 rows (0 %); 10 numbers; too few values to judge alone (10 needed)."
+    ],
+    "companies": [
+     {
+      "company": "CONO company 1",
+      "target_numbers": 58,
+      "target_duplicated": 0,
+      "values_found": 4,
+      "values_single": 4,
+      "rows_found": 4,
+      "rows_single": 4,
+      "share_values": 1.0,
+      "share_rows": 1.0,
+      "share": 1.0,
+      "judged": false,
+      "holds": null
+     },
+     {
+      "company": "CONO company 2",
+      "target_numbers": 10,
+      "target_duplicated": 0,
+      "values_found": 0,
+      "values_single": 0,
+      "rows_found": 0,
+      "rows_single": 0,
+      "share_values": 0.0,
+      "share_rows": 0.0,
+      "share": 0.0,
+      "judged": false,
+      "holds": null
+     }
+    ]
+   },
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "dlink:sfdc.Order.OrderReferenceNumber>m3.OOHEAD.ORNO",
+   "type": "document_link",
+   "rule": "D1",
+   "rule_name": "reference field",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Order",
+    "concept": "order",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "OrderReferenceNumber"
+   },
+   "to": {
+    "schema": "m3",
+    "system": "m3",
+    "system_name": "Infor M3",
+    "table": "m3.OOHEAD",
+    "concept": "order",
+    "key": [
+     "CONO",
+     "ORNO"
+    ],
+    "company": "CONO",
+    "column": "ORNO"
+   },
+   "why": "OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number",
+   "offer": "accept",
+   "counts": {
+    "source_rows": 18,
+    "source_filled": 15,
+    "source_values": 15,
+    "values_found": 15,
+    "values_single": 15,
+    "rows_found": 15,
+    "rows_single": 15,
+    "target_rows": 68,
+    "target_numbers": 68,
+    "target_duplicated": 0,
+    "one_to_one": 15,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 1.0,
+    "share_rows": 1.0,
+    "share": 1.0,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 0,
+    "not_found_rows": 0,
+    "empty_rows": 3,
+    "linked": 15,
+    "would_link": 15,
+    "unique": true,
+    "offer": "accept"
+   },
+   "warnings": [],
+   "line": "15 of 15 distinct sfdc.Order.OrderReferenceNumber values find one m3.OOHEAD (100 %). Accept is offered.",
+   "evidence": [
+    "D1 (reference field): OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number. sfdc.Order.OrderReferenceNumber = m3.OOHEAD.ORNO, compared after: trimmed, upper case, leading zeros removed.",
+    "sfdc.Order: 18 rows, 15 with a value (3 empty), 15 distinct; 15 of the values (100 %) and 15 of the rows (100 %) find exactly one document.",
+    "m3.OOHEAD: 68 rows, 68 numbers per CONO, each on one row.",
+    "CONO company 1: 15 of 15 values found there find exactly one document (100 %), 15 of 15 rows (100 %); 58 numbers; holds.",
+    "CONO company 2: 0 of 0 values found there find exactly one document (0 %), 0 of 0 rows (0 %); 10 numbers; too few values to judge alone (10 needed).",
+    "Accept builds the bridge link_sfdc_order_m3_order (one row per pair, no amount); nothing is built until you accept."
+   ],
+   "companies": {
+    "column": "CONO",
+    "rule": "total_and_each",
+    "rule_words": "the total must hold, and no company with 10 or more values may be below 95 %",
+    "count": 2,
+    "judged": 1,
+    "below": [],
+    "lines": [
+     "CONO company 1: 15 of 15 values found there find exactly one document (100 %), 15 of 15 rows (100 %); 58 numbers; holds.",
+     "CONO company 2: 0 of 0 values found there find exactly one document (0 %), 0 of 0 rows (0 %); 10 numbers; too few values to judge alone (10 needed)."
+    ],
+    "companies": [
+     {
+      "company": "CONO company 1",
+      "target_numbers": 58,
+      "target_duplicated": 0,
+      "values_found": 15,
+      "values_single": 15,
+      "rows_found": 15,
+      "rows_single": 15,
+      "share_values": 1.0,
+      "share_rows": 1.0,
+      "share": 1.0,
+      "judged": true,
+      "holds": true
+     },
+     {
+      "company": "CONO company 2",
+      "target_numbers": 10,
+      "target_duplicated": 0,
+      "values_found": 0,
+      "values_single": 0,
+      "rows_found": 0,
+      "rows_single": 0,
+      "share_values": 0.0,
+      "share_rows": 0.0,
+      "share": 0.0,
+      "judged": false,
+      "holds": null
+     }
+    ]
+   },
+   "bridge": "link_sfdc_order_m3_order",
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "dlink:sfdc.Order.PoNumber>m3.OOHEAD.ORNO",
+   "type": "document_link",
+   "rule": "D1",
+   "rule_name": "reference field",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Order",
+    "concept": "order",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "PoNumber"
+   },
+   "to": {
+    "schema": "m3",
+    "system": "m3",
+    "system_name": "Infor M3",
+    "table": "m3.OOHEAD",
+    "concept": "order",
+    "key": [
+     "CONO",
+     "ORNO"
+    ],
+    "company": "CONO",
+    "column": "ORNO"
+   },
+   "why": "PoNumber is Salesforce's field for the other party's number; compared with Infor M3's order number",
+   "offer": "finding",
+   "counts": {
+    "source_rows": 18,
+    "source_filled": 7,
+    "source_values": 7,
+    "values_found": 0,
+    "values_single": 0,
+    "rows_found": 0,
+    "rows_single": 0,
+    "target_rows": 68,
+    "target_numbers": 68,
+    "target_duplicated": 0,
+    "one_to_one": 0,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 0.0,
+    "share_rows": 0.0,
+    "share": 0.0,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 7,
+    "not_found_rows": 7,
+    "empty_rows": 11,
+    "linked": 0,
+    "would_link": 0,
+    "unique": true,
+    "offer": "finding"
+   },
+   "warnings": [
+    "the column holds 7 distinct values: too few to show a link (10 needed)",
+    "0 % of the distinct values find exactly one document (95 % needed)"
+   ],
+   "line": "0 of 7 distinct sfdc.Order.PoNumber values find one m3.OOHEAD (0 %). A finding, not a link.",
+   "evidence": [
+    "D1 (reference field): PoNumber is Salesforce's field for the other party's number; compared with Infor M3's order number. sfdc.Order.PoNumber = m3.OOHEAD.ORNO, compared after: trimmed, upper case, leading zeros removed.",
+    "sfdc.Order: 18 rows, 7 with a value (11 empty), 7 distinct; 0 of the values (0 %) and 0 of the rows (0 %) find exactly one document.",
+    "m3.OOHEAD: 68 rows, 68 numbers per CONO, each on one row.",
+    "Not offered: the column holds 7 distinct values: too few to show a link (10 needed); 0 % of the distinct values find exactly one document (95 % needed). Shown so you can see it; never a link."
+   ],
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "dlink:sfdc.Order.OrderReferenceNumber>ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER",
+   "type": "document_link",
+   "rule": "D1",
+   "rule_name": "reference field",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Order",
+    "concept": "order",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "OrderReferenceNumber"
+   },
+   "to": {
+    "schema": "ebs",
+    "system": "ebs",
+    "system_name": "Oracle E-Business Suite",
+    "table": "ebs.OE_ORDER_HEADERS_ALL",
+    "concept": "order",
+    "key": [
+     "HEADER_ID"
+    ],
+    "company": "ORG_ID",
+    "column": "ORDER_NUMBER"
+   },
+   "why": "OrderReferenceNumber is Salesforce's field for the other party's number; compared with Oracle E-Business Suite's order number",
+   "offer": "finding",
+   "counts": {
+    "source_rows": 18,
+    "source_filled": 15,
+    "source_values": 15,
+    "values_found": 0,
+    "values_single": 0,
+    "rows_found": 0,
+    "rows_single": 0,
+    "target_rows": 50,
+    "target_numbers": 50,
+    "target_duplicated": 0,
+    "one_to_one": 0,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 0.0,
+    "share_rows": 0.0,
+    "share": 0.0,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 15,
+    "not_found_rows": 15,
+    "empty_rows": 3,
+    "linked": 0,
+    "would_link": 0,
+    "unique": true,
+    "offer": "finding"
+   },
+   "warnings": [
+    "0 % of the distinct values find exactly one document (95 % needed)"
+   ],
+   "line": "0 of 15 distinct sfdc.Order.OrderReferenceNumber values find one ebs.OE_ORDER_HEADERS_ALL (0 %). A finding, not a link.",
+   "evidence": [
+    "D1 (reference field): OrderReferenceNumber is Salesforce's field for the other party's number; compared with Oracle E-Business Suite's order number. sfdc.Order.OrderReferenceNumber = ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER, compared after: trimmed, upper case, leading zeros removed.",
+    "sfdc.Order: 18 rows, 15 with a value (3 empty), 15 distinct; 0 of the values (0 %) and 0 of the rows (0 %) find exactly one document.",
+    "ebs.OE_ORDER_HEADERS_ALL: 50 rows, 50 numbers per ORG_ID, each on one row.",
+    "Not offered: 0 % of the distinct values find exactly one document (95 % needed). Shown so you can see it; never a link."
+   ],
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "dlink:sfdc.Order.PoNumber>ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER",
+   "type": "document_link",
+   "rule": "D1",
+   "rule_name": "reference field",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Order",
+    "concept": "order",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "PoNumber"
+   },
+   "to": {
+    "schema": "ebs",
+    "system": "ebs",
+    "system_name": "Oracle E-Business Suite",
+    "table": "ebs.OE_ORDER_HEADERS_ALL",
+    "concept": "order",
+    "key": [
+     "HEADER_ID"
+    ],
+    "company": "ORG_ID",
+    "column": "ORDER_NUMBER"
+   },
+   "why": "PoNumber is Salesforce's field for the other party's number; compared with Oracle E-Business Suite's order number",
+   "offer": "finding",
+   "counts": {
+    "source_rows": 18,
+    "source_filled": 7,
+    "source_values": 7,
+    "values_found": 0,
+    "values_single": 0,
+    "rows_found": 0,
+    "rows_single": 0,
+    "target_rows": 50,
+    "target_numbers": 50,
+    "target_duplicated": 0,
+    "one_to_one": 0,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 0.0,
+    "share_rows": 0.0,
+    "share": 0.0,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 7,
+    "not_found_rows": 7,
+    "empty_rows": 11,
+    "linked": 0,
+    "would_link": 0,
+    "unique": true,
+    "offer": "finding"
+   },
+   "warnings": [
+    "the column holds 7 distinct values: too few to show a link (10 needed)",
+    "0 % of the distinct values find exactly one document (95 % needed)"
+   ],
+   "line": "0 of 7 distinct sfdc.Order.PoNumber values find one ebs.OE_ORDER_HEADERS_ALL (0 %). A finding, not a link.",
+   "evidence": [
+    "D1 (reference field): PoNumber is Salesforce's field for the other party's number; compared with Oracle E-Business Suite's order number. sfdc.Order.PoNumber = ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER, compared after: trimmed, upper case, leading zeros removed.",
+    "sfdc.Order: 18 rows, 7 with a value (11 empty), 7 distinct; 0 of the values (0 %) and 0 of the rows (0 %) find exactly one document.",
+    "ebs.OE_ORDER_HEADERS_ALL: 50 rows, 50 numbers per ORG_ID, each on one row.",
+    "Not offered: the column holds 7 distinct values: too few to show a link (10 needed); 0 % of the distinct values find exactly one document (95 % needed). Shown so you can see it; never a link."
+   ],
+   "review": "proposed",
+   "reason": ""
+  },
+  {
+   "id": "dlink:m3.OOHEAD.CUOR>sfdc.Order.OrderNumber",
+   "type": "document_link",
+   "rule": "D1",
+   "rule_name": "reference field",
+   "norm": "S1",
+   "norm_words": "trimmed, upper case, leading zeros removed",
+   "from": {
+    "schema": "m3",
+    "system": "m3",
+    "system_name": "Infor M3",
+    "table": "m3.OOHEAD",
+    "concept": "order",
+    "key": [
+     "CONO",
+     "ORNO"
+    ],
+    "company": "CONO",
+    "column": "CUOR"
+   },
+   "to": {
+    "schema": "sfdc",
+    "system": "salesforce",
+    "system_name": "Salesforce",
+    "table": "sfdc.Order",
+    "concept": "order",
+    "key": [
+     "Id"
+    ],
+    "company": null,
+    "column": "OrderNumber"
+   },
+   "why": "CUOR is Infor M3's field for the other party's number; compared with Salesforce's order number",
+   "offer": "finding",
+   "counts": {
+    "source_rows": 68,
+    "source_filled": 42,
+    "source_values": 42,
+    "values_found": 15,
+    "values_single": 15,
+    "rows_found": 15,
+    "rows_single": 15,
+    "target_rows": 18,
+    "target_numbers": 18,
+    "target_duplicated": 0,
+    "one_to_one": 15,
+    "many_to_one": 0,
+    "one_to_many": 0,
+    "many_to_many": 0,
+    "share_values": 0.3571,
+    "share_rows": 0.3571,
+    "share": 0.3571,
+    "ambiguous_values": 0,
+    "ambiguous_rows": 0,
+    "not_found_values": 27,
+    "not_found_rows": 27,
+    "empty_rows": 26,
+    "linked": 0,
+    "would_link": 15,
+    "unique": true,
+    "offer": "finding"
+   },
+   "warnings": [
+    "36 % of the distinct values find exactly one document (95 % needed)"
+   ],
+   "line": "15 of 42 distinct m3.OOHEAD.CUOR values find one sfdc.Order (36 %). A finding, not a link.",
+   "evidence": [
+    "D1 (reference field): CUOR is Infor M3's field for the other party's number; compared with Salesforce's order number. m3.OOHEAD.CUOR = sfdc.Order.OrderNumber, compared after: trimmed, upper case, leading zeros removed.",
+    "m3.OOHEAD: 68 rows, 42 with a value (26 empty), 42 distinct; 15 of the values (36 %) and 15 of the rows (36 %) find exactly one document.",
+    "sfdc.Order: 18 rows, 18 numbers, each on one row.",
+    "Not offered: 36 % of the distinct values find exactly one document (95 % needed). Shown so you can see it; never a link."
+   ],
+   "review": "proposed",
+   "reason": ""
+  }
+ ],
+ "below": {
+  "id": "dlink:sfdc.Order.OrderReferenceNumber>m3.OOHEAD.ORNO",
+  "type": "document_link",
+  "rule": "D1",
+  "rule_name": "reference field",
+  "norm": "S1",
+  "norm_words": "trimmed, upper case, leading zeros removed",
+  "from": {
+   "schema": "sfdc",
+   "system": "salesforce",
+   "system_name": "Salesforce",
+   "table": "sfdc.Order",
+   "concept": "order",
+   "key": [
+    "Id"
+   ],
+   "company": null,
+   "column": "OrderReferenceNumber"
+  },
+  "to": {
+   "schema": "m3",
+   "system": "m3",
+   "system_name": "Infor M3",
+   "table": "m3.OOHEAD",
+   "concept": "order",
+   "key": [
+    "CONO",
+    "ORNO"
+   ],
+   "company": "CONO",
+   "column": "ORNO"
+  },
+  "why": "OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number",
+  "offer": "finding",
+  "counts": {
+   "source_rows": 208,
+   "source_filled": 208,
+   "source_values": 208,
+   "values_found": 208,
+   "values_single": 206,
+   "rows_found": 208,
+   "rows_single": 206,
+   "target_rows": 210,
+   "target_numbers": 210,
+   "target_duplicated": 0,
+   "one_to_one": 206,
+   "many_to_one": 0,
+   "one_to_many": 4,
+   "many_to_many": 0,
+   "share_values": 0.9904,
+   "share_rows": 0.9904,
+   "share": 0.9904,
+   "ambiguous_values": 2,
+   "ambiguous_rows": 2,
+   "not_found_values": 0,
+   "not_found_rows": 0,
+   "empty_rows": 0,
+   "linked": 0,
+   "would_link": 206,
+   "unique": true,
+   "offer": "finding"
+  },
+  "warnings": [
+   "1 company of CONO with 10 or more values is below 95 % (CONO company 2) although the total holds",
+   "2 values (2 rows) find more than one document: ambiguous, never linked"
+  ],
+  "line": "206 of 208 distinct sfdc.Order.OrderReferenceNumber values find one m3.OOHEAD (99 %). A finding, not a link.",
+  "evidence": [
+   "D1 (reference field): OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number. sfdc.Order.OrderReferenceNumber = m3.OOHEAD.ORNO, compared after: trimmed, upper case, leading zeros removed.",
+   "sfdc.Order: 208 rows, 208 with a value (0 empty), 208 distinct; 206 of the values (99 %) and 206 of the rows (99 %) find exactly one document.",
+   "m3.OOHEAD: 210 rows, 210 numbers per CONO, each on one row.",
+   "2 values (2 rows) find more than one document: ambiguous, never linked.",
+   "CONO company 1: 198 of 200 values found there find exactly one document (99 %), 198 of 200 rows (99 %); 200 numbers; holds.",
+   "CONO company 2: 8 of 10 values found there find exactly one document (80 %), 8 of 10 rows (80 %); 10 numbers; below the bar (95 % needed).",
+   "Not offered: 1 company of CONO with 10 or more values is below 95 % (CONO company 2) although the total holds. Shown so you can see it; never a link."
+  ],
+  "companies": {
+   "column": "CONO",
+   "rule": "total_and_each",
+   "rule_words": "the total must hold, and no company with 10 or more values may be below 95 %",
+   "count": 2,
+   "judged": 2,
+   "below": [
+    "CONO company 2"
+   ],
+   "lines": [
+    "CONO company 1: 198 of 200 values found there find exactly one document (99 %), 198 of 200 rows (99 %); 200 numbers; holds.",
+    "CONO company 2: 8 of 10 values found there find exactly one document (80 %), 8 of 10 rows (80 %); 10 numbers; below the bar (95 % needed)."
+   ],
+   "companies": [
+    {
+     "company": "CONO company 1",
+     "target_numbers": 200,
+     "target_duplicated": 0,
+     "values_found": 200,
+     "values_single": 198,
+     "rows_found": 200,
+     "rows_single": 198,
+     "share_values": 0.99,
+     "share_rows": 0.99,
+     "share": 0.99,
+     "judged": true,
+     "holds": true
+    },
+    {
+     "company": "CONO company 2",
+     "target_numbers": 10,
+     "target_duplicated": 0,
+     "values_found": 10,
+     "values_single": 8,
+     "rows_found": 10,
+     "rows_single": 8,
+     "share_values": 0.8,
+     "share_rows": 0.8,
+     "share": 0.8,
+     "judged": true,
+     "holds": false
+    }
+   ]
+  },
+  "review": "proposed",
+  "reason": ""
+ },
+ "few": {
+  "id": "dlink:sfdc.Order.OrderReferenceNumber>m3.OOHEAD.ORNO",
+  "type": "document_link",
+  "rule": "D1",
+  "rule_name": "reference field",
+  "norm": "S1",
+  "norm_words": "trimmed, upper case, leading zeros removed",
+  "from": {
+   "schema": "sfdc",
+   "system": "salesforce",
+   "system_name": "Salesforce",
+   "table": "sfdc.Order",
+   "concept": "order",
+   "key": [
+    "Id"
+   ],
+   "company": null,
+   "column": "OrderReferenceNumber"
+  },
+  "to": {
+   "schema": "m3",
+   "system": "m3",
+   "system_name": "Infor M3",
+   "table": "m3.OOHEAD",
+   "concept": "order",
+   "key": [
+    "CONO",
+    "ORNO"
+   ],
+   "company": "CONO",
+   "column": "ORNO"
+  },
+  "why": "OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number",
+  "offer": "accept",
+  "counts": {
+   "source_rows": 404,
+   "source_filled": 404,
+   "source_values": 404,
+   "values_found": 404,
+   "values_single": 399,
+   "rows_found": 404,
+   "rows_single": 399,
+   "target_rows": 409,
+   "target_numbers": 409,
+   "target_duplicated": 0,
+   "one_to_one": 399,
+   "many_to_one": 0,
+   "one_to_many": 10,
+   "many_to_many": 0,
+   "share_values": 0.9876,
+   "share_rows": 0.9876,
+   "share": 0.9876,
+   "ambiguous_values": 5,
+   "ambiguous_rows": 5,
+   "not_found_values": 0,
+   "not_found_rows": 0,
+   "empty_rows": 0,
+   "linked": 399,
+   "would_link": 399,
+   "unique": true,
+   "offer": "accept"
+  },
+  "warnings": [
+   "5 values (5 rows) find more than one document: ambiguous, never linked"
+  ],
+  "line": "399 of 404 distinct sfdc.Order.OrderReferenceNumber values find one m3.OOHEAD (99 %). Accept is offered.",
+  "evidence": [
+   "D1 (reference field): OrderReferenceNumber is Salesforce's field for the other party's number; compared with Infor M3's order number. sfdc.Order.OrderReferenceNumber = m3.OOHEAD.ORNO, compared after: trimmed, upper case, leading zeros removed.",
+   "sfdc.Order: 404 rows, 404 with a value (0 empty), 404 distinct; 399 of the values (99 %) and 399 of the rows (99 %) find exactly one document.",
+   "m3.OOHEAD: 409 rows, 409 numbers per CONO, each on one row.",
+   "5 values (5 rows) find more than one document: ambiguous, never linked.",
+   "CONO company 1: 395 of 400 values found there find exactly one document (99 %), 395 of 400 rows (99 %); 400 numbers; holds.",
+   "CONO company 2: 4 of 9 values found there find exactly one document (44 %), 4 of 9 rows (44 %); 9 numbers; too few values to judge alone (10 needed).",
+   "Accept builds the bridge link_sfdc_order_m3_order (one row per pair, no amount); nothing is built until you accept."
+  ],
+  "companies": {
+   "column": "CONO",
+   "rule": "total_and_each",
+   "rule_words": "the total must hold, and no company with 10 or more values may be below 95 %",
+   "count": 2,
+   "judged": 1,
+   "below": [],
+   "lines": [
+    "CONO company 1: 395 of 400 values found there find exactly one document (99 %), 395 of 400 rows (99 %); 400 numbers; holds.",
+    "CONO company 2: 4 of 9 values found there find exactly one document (44 %), 4 of 9 rows (44 %); 9 numbers; too few values to judge alone (10 needed)."
+   ],
+   "companies": [
+    {
+     "company": "CONO company 1",
+     "target_numbers": 400,
+     "target_duplicated": 0,
+     "values_found": 400,
+     "values_single": 395,
+     "rows_found": 400,
+     "rows_single": 395,
+     "share_values": 0.9875,
+     "share_rows": 0.9875,
+     "share": 0.9875,
+     "judged": true,
+     "holds": true
+    },
+    {
+     "company": "CONO company 2",
+     "target_numbers": 9,
+     "target_duplicated": 0,
+     "values_found": 9,
+     "values_single": 4,
+     "rows_found": 9,
+     "rows_single": 4,
+     "share_values": 0.4444,
+     "share_rows": 0.4444,
+     "share": 0.4444,
+     "judged": false,
+     "holds": null
+    }
+   ]
+  },
+  "bridge": "link_sfdc_order_m3_order",
+  "review": "proposed",
+  "reason": ""
+ }
+}

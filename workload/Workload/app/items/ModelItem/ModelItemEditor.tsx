@@ -125,6 +125,7 @@ import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
 import { decideMatch } from "./matchWords";
 import { decideLink } from "./linkWords";
+import { decideDocumentLink } from "./documentLinkWords";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product", "lifecycle"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -574,6 +575,14 @@ export function ModelItemEditor(props: PageProps) {
   function onLink(id: string, status: "accepted" | "rejected" | "proposed") {
     setDef((d) => (d.review ? { ...d, review: decideLink(d.review, id, status) } : d));
     whileQuiet.current?.push((r) => decideLink(r, id, status));
+    setDirty(true);
+  }
+
+  /** DEC1: a tap on a link between two systems' documents; the review file keeps it (the engine refuses an Accept the
+   * counts do not allow, and Create builds only an accepted link's bridge) */
+  function onDocumentLink(id: string, status: "accepted" | "rejected" | "proposed") {
+    setDef((d) => (d.review ? { ...d, review: decideDocumentLink(d.review, id, status) } : d));
+    whileQuiet.current?.push((r) => decideDocumentLink(r, id, status));
     setDirty(true);
   }
 
@@ -1655,6 +1664,7 @@ export function ModelItemEditor(props: PageProps) {
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
             onMatch={onMatch}
             onLink={onLink}
+            onDocumentLink={onDocumentLink}
             onFinding={onFinding}
             onMultiDemo={(dryRun, confirm) => engine.multiDemo<MultiDemoAnswer>(workloadClient,
               { ...sourceRequest(defRef.current), dry_run: dryRun, ...(confirm ? { confirm } : {}) })}
