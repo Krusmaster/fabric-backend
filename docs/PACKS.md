@@ -13,6 +13,10 @@ Each lives in `fabric_backend/packs/<pack>/`, one JSON file per module (`pack.sc
 `sap_pack.py` their loader), and since this round one **manifest** per pack,
 `fabric_backend/packs/<pack>/manifest.yaml`, in one shape for every pack.
 
+Designed, not built (round XSYS1, 21 December 2026): a pack for Infor M3's tables ([M3-PACK-DESIGN.md](M3-PACK-DESIGN.md)),
+a second Salesforce module for stage history and forecasts, and the links between the tables of different systems
+([XSYS1-DESIGN.md](XSYS1-DESIGN.md)). The M3 names there are from general knowledge and not yet read on a source.
+
 The module files are what the engine runs on. The manifest is the same knowledge laid out for a person to review:
 what the pack claims, where each claim comes from and whether that source was actually read, which check on the rows
 can confirm each claim, which synthetic fixture exercises the pack, and whether anyone has reviewed it. A test keeps
