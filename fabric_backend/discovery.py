@@ -230,6 +230,11 @@ def llms_full_txt(parts: list[tuple[str, str]]) -> str:
     return "".join(out)
 
 
+# review L16 / TXT1: the words llms.txt uses for the records a /mcp/connect sign-in leaves (only with client
+# registration on); tests/test_n158_review_fixes.py reads this constant, so the sentence has one source
+CONNECT_RECORDS = "leaves encrypted sign-in records, Microsoft's refresh token among them"
+
+
 def llms_txt() -> str:
     from . import access, tool_status as ts
     from . import switches, ways_in
@@ -266,9 +271,8 @@ def llms_txt() -> str:
     # connector dialog signs in there too, so the sentence no longer says "other MCP clients" only)
     from . import registration as reg
     others_kept = (f"; a client that signs in at {v['CONNECT_URL']} (Claude's connector dialog and other MCP clients) also "
-                   "leaves encrypted sign-in records, Microsoft's refresh token among them for at most "
-                   f"{reg.FAMILY_TTL // 86400} days from the first sign-in, as the privacy policy describes"
-                   if v["CLIENT_REGISTRATION"] else "")
+                   f"{CONNECT_RECORDS} for at most {reg.FAMILY_TTL // 86400} days from the first sign-in, as the privacy "
+                   "policy describes" if v["CLIENT_REGISTRATION"] else "")
     return f"""# {p}
 
 > {USP} {p} turns the tables in a Microsoft Fabric lakehouse, warehouse or SQL database into an explainable graph and an API for GraphQL item. It is a remote MCP server at {v['MCP_URL']}: you add it to Claude as a custom connector and sign in with a Microsoft Entra work account, and every call runs with that account's own Fabric permissions. {clients_said}
