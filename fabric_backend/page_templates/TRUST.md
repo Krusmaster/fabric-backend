@@ -34,9 +34,9 @@ them.
 | Table contents | Nowhere | Nothing: rows and results pass through memory during the call | Not kept |
 | The reviewed plan (Krusgraph for Fabric) | The Krusgraph item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
 | Items {{PRODUCT}} builds | Your own Fabric workspace | Ordinary Fabric items (notebooks, views, pipeline, semantic model, report, API, ontology, data agent) | Until you delete them, yourself or with Delete from Fabric on the data product page (a dry run, then the data product's name typed); never a lakehouse, a warehouse or a table |
-| Access tokens | Server memory only | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
+| Access tokens | Server memory only | The access token your client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
 | Usage and route logs | Azure Log Analytics, Sweden Central, when switched on | Tool or route, outcome, duration. No user id, no IP address, no table contents, no item names | The configured retention (shown on [For your IT department](/it#stored)) |
-| Sign-in records for MCP clients other than Claude | Azure Table Storage, Sweden Central, encrypted with {{PRODUCT}}'s own key | The sign-in in progress and Microsoft's tokens | 10 minutes for a sign-in; at most 90 days for a refresh token |
+| Sign-in records for clients that sign in at `/mcp/connect` (Claude's connector dialog and other MCP clients) | Azure Table Storage, Sweden Central, encrypted (AES-256-GCM) with {{PRODUCT}}'s own key | The sign-in in progress, Microsoft's tokens until the client collects them, and Microsoft's refresh token, never given to the client | 10 minutes for a sign-in; 60 seconds for the collected tokens; the refresh token for as long as the client keeps renewing, at most 90 days from the first sign-in. A Claude connector added earlier at `/mcp` leaves no refresh token |
 
 [Check my tables](/check) runs entirely in your browser: the files you drop are not uploaded.
 
@@ -66,8 +66,10 @@ own agreement with them: {{PRODUCT}} sends no data to an AI provider itself. Kru
   can reach nothing that person cannot reach. Neither Entra app has application permissions.
 - Tokens are checked before anything runs: signature against Microsoft's keys, expiry, audience, issuer, the delegated
   scope and the tenant allow-list.
-- No long-lived tokens for Krusgraph for Fabric. The one exception is on the MCP path: for MCP clients other than
-  Claude, Microsoft's refresh token is kept encrypted for at most 90 days.
+- No long-lived tokens for Krusgraph for Fabric. The one exception is on the MCP path: for a client that signs in at
+  `/mcp/connect`, the address given for Claude's connector dialog and for other MCP clients, Microsoft's refresh token is
+  kept encrypted for at most 90 days from the first sign-in. A Claude connector added earlier at `/mcp` leaves none:
+  Claude renews that sign-in with Microsoft itself.
 
 The permissions the Krusgraph app asks for, and why each one, are listed on
 [For your IT department](/it#permissions); per tool, with the Fabric REST operation behind each, in
@@ -78,8 +80,9 @@ The permissions the Krusgraph app asks for, and why each one, are listed on
 
 | Step | Who | Effect |
 | --- | --- | --- |
-| Remove admin consent, or delete the app (Entra admin centre → Enterprise applications → the Krusgraph app) | Your Entra admin | No new tokens; a token already issued expires within 60 to 90 minutes |
-| Disconnect the connector | The person | Their AI client stops calling {{PRODUCT}} |
+| Remove admin consent, or delete the app (Entra admin centre → Enterprise applications → the Krusgraph app) | Your Entra admin | No new tokens; a token already issued expires within 60 to 90 minutes. A refresh token kept for a sign-in at `/mcp/connect` is refused at its next renewal, and its record is deleted then |
+| Revoke the person's sessions (Entra admin centre → Users → the person → Revoke sessions) | Your Entra admin | Microsoft refuses the next renewal of a refresh token kept for that person's sign-in at `/mcp/connect`, and the record is deleted then |
+| Disconnect the connector | The person | Their AI client stops calling {{PRODUCT}}. A refresh token kept for a sign-in at `/mcp/connect` stays encrypted and unused until it expires, at most 90 days after the first sign-in |
 | Delete the Krusgraph items and anything {{PRODUCT}} built | A user or workspace admin | Removes the stored plan and the items; {{PRODUCT}} deletes nothing on its own |
 | Turn off the tenant setting for additional workloads | Your Fabric admin | The workload is hidden |
 | Ask us to remove your tenant from the allow-list | Kruse Consulting AB | The engine stops answering your tenant at once |

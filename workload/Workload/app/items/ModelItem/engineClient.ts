@@ -72,6 +72,10 @@ export interface ReviewAnswer {
   sap?: SapOffer;
   /** n222: domain_draft's proposal as suggested data products (workload_api.suggest_products); null if not made */
   suggested_products?: SuggestedProducts | null;
+  /** TBL1: a lakehouse's tables its SQL analytics endpoint does not show yet; absent for other sources and older engines */
+  table_gap?: TableGap;
+  /** TBL1: the outcome of Sync SQL endpoint, only on the review the button asked for */
+  sql_endpoint_sync?: SqlEndpointSync;
 }
 
 /** n222: one link that crosses to another suggestion: this one provides the key, or consumes the other's. */
@@ -135,6 +139,33 @@ export interface CheckAnswer extends ReviewAnswer {
 export interface Corrections {
   keys?: Record<string, string[]>;
   confirmed?: { source: string; source_cols: string[]; target: string; target_cols: string[] }[];
+  /** TBL1: only when the person pressed Sync SQL endpoint: Fabric syncs the SQL analytics endpoint, then the review reads */
+  sync_sql_endpoint?: true;
+}
+
+/** TBL1 (fabric_backend/table_gap.py): Fabric's own list of the lakehouse's tables against what its SQL analytics endpoint
+ * showed. gap: Delta tables not visible yet (missing); not_tables: entries under Tables/ that are not Delta tables;
+ * skipped: a lakehouse with schemas (Fabric's list does not cover it); not_read: the list could not be read. */
+export interface TableGap {
+  state: "gap" | "not_tables" | "no_gap" | "skipped" | "not_read";
+  words: string[];
+  missing?: string[];
+  not_tables?: { name: string; why: string }[];
+  /** SEE1: shortcuts under Tables/ whose target could not be read as a Delta table */
+  unreachable_shortcuts?: string[];
+  /** SEE1: each cause by name: not_synced, shortcut_unreachable, folder_no_delta, file_not_delta, other_schema */
+  causes?: { cause: string; words: string; names: string[] }[];
+  /** the explicit action, whenever something is missing; absent when nothing is */
+  offer?: { label: string; does: string; delegated_scope: string; role: string };
+}
+
+/** TBL1: how the Sync SQL endpoint the person pressed went (synced, accepted, or failed with error, kind and hint). */
+export interface SqlEndpointSync {
+  state: "synced" | "accepted" | "failed";
+  words?: string;
+  error?: string;
+  kind?: string;
+  hint?: string;
 }
 
 export interface LeftOut {

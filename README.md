@@ -324,14 +324,18 @@ Entra app asks for (7 November 2026): `User.Read`; Fabric `Workspace.Read.All`, 
 `GraphQLApi.Execute.All`, `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `Item.ReadWrite.All` (the last three
 since 28 October 2026); Azure SQL `user_impersonation`. Opt-in (round n220): `DataPipeline.Execute.All`, so that
 `create_pipeline` can run or schedule its pipeline after a dry run and your confirmation. Not requested: `Item.Execute.All`. What each tool uses them for: [docs/SCOPES.md](docs/SCOPES.md). Metadata, the counts from the checks, requested sample rows
-and query results pass through the server in memory only and are not kept; Claude's tokens stay in memory, and the only
-stored records are the encrypted sign-in records of other MCP clients described below. Each tool call leaves an anonymous
-usage record, and `/privacy` says which technical logs the deployment keeps. MCP clients other than Claude (VS Code, Cursor, Glama)
-register themselves as OAuth clients, which Entra cannot do; `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at
+and query results pass through the server in memory only and are not kept; access tokens and the on-behalf-of tokens stay
+in memory. A client that signs in at `/mcp/connect` (described below; since 8 November 2026 also Claude's connector
+dialog) leaves encrypted sign-in records in Azure Table Storage, Microsoft's refresh token among them for at most 90 days
+from the first sign-in; the same table holds the Fabric editor's background operations (2 days) and the guided chat's
+decisions (4 hours). Each tool call leaves an anonymous
+usage record, and `/privacy` says which technical logs the deployment keeps. MCP clients that
+register themselves as OAuth clients (VS Code, Cursor, Glama and, since 8 November 2026, Claude's new connector dialog)
+need a registration that Entra cannot offer; `KRUSGRAPH_CLIENT_REGISTRATION=1` serves them at
 `/mcp/connect` through Krusgraph's own authorization server at `/oauth` in front of Entra: Client ID Metadata Documents,
 optional strict dynamic registration, a consent page of Krusgraph's own per client, PKCE S256, and the same token
-validation as `/mcp`, with a few short-lived sign-in records in Azure Table Storage; Claude's sign-in at `/mcp` is
-unchanged either way ([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at
+validation as `/mcp`, with encrypted sign-in records in Azure Table Storage (from 10 minutes to, for Microsoft's
+refresh token, at most 90 days); the sign-in of a Claude connector at `/mcp` is unchanged either way ([docs/CLIENT-REGISTRATION.md](docs/CLIENT-REGISTRATION.md); off by default; switched on at
 krusgraph.com since 27 October 2026, where VS Code, Cursor and Glama signed in on 27 October and Lovable on 30 October
 2026, while Claude Code has not been tried: the status per client is on https://krusgraph.com/docs#test-status). The same process serves the website (`/`, `/check`, `/start`,
 `/support`, `/partners`, `/docs`, `/privacy`; static files under `fabric_backend/static/`, no external resources).
