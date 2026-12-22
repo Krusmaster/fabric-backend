@@ -12,12 +12,17 @@ five steps are the ones the docs give ("Two ways in, one plan", the tutorials); 
 (TRIAL, kept equal by a test); the independence line is the app film's (pages.APP_FILM_NOTE). No prices: the site has
 none (PT1), and Microsoft Marketplace shows them.
 
-The app's availability follows one switch, round APMKT1's: KRUSGRAPH_APP_OPEN (on means open, unset or off closed; read through guided_app.open_to_all) and, as before, KRUSGRAPH_TRIAL
-is on (guided_app.open_to_all once APMKT1 is merged; until then /app has no such switch and the page says it is closed).
+The app's availability follows one switch, round APMKT1's: KRUSGRAPH_APP_OPEN (unset or on means open; read through guided_app.open_to_all) and, as before, KRUSGRAPH_TRIAL
+is on (without guided_app.open_to_all /app has no such switch and the page says it is closed).
 Off, as today: /app is open only to organisations on KRUSGRAPH_APP_TENANTS, the site says "closed test: ask to try
 it", and this page links no /app. On, the founder's decision of 21 December 2026: the app is for everyone who can sign
 in with a work account, and reading is free there (the plan, the check, the decisions, the dry run, drafts): it finds
 the relationships in your data and creates nothing. Creating the Fabric items needs a subscription or a trial.
+
+Round APP2 (22 December 2026): every other public place that speaks of the app follows the same switch through
+app_line and app_line_html: the app film on the home page and on the docs' Videos page, /choose and /choose.md, the
+docs' "Two ways in, one plan", the docs diagram "What the app reads and builds" and llms.txt. With it on, /app is
+linked from this page, /choose and the app film only; never from the main navigation or the footer.
 
 `/choose` stays the comparison of the four products (Lovable and Open Source with them); this page links to it.
 """
@@ -49,6 +54,18 @@ ONE_OFF = ("One subscription through Microsoft Marketplace covers Krusgraph for 
 APP_ON = ("Find the relationships in your data for free in the app; create the Fabric items with a subscription or a "
           "trial.")
 APP_OFF = "In a closed test: opened per organisation on request."
+# APP2 (22 December 2026): the words every other public place says about the app, so the site follows one switch.
+# On: OPEN_LINE and APP_ON, and those places that link the app (this page, /choose and the app film) link /app.
+# Off: CLOSED_LINE (the app film keeps its own "closed test: ask to try it" with the mail link), and nothing links /app.
+OPEN_LINE = "The Krusgraph app is open to everyone who signs in with a Microsoft work account."
+CLOSED_LINE = "The Krusgraph app is in a closed test: it is opened per organisation on request."
+OPEN_LINK = "Open the Krusgraph app"
+# The app film (APFILM1) was made during the closed test, and its last lines say so in the voice, the burned-in captions
+# and the transcript; with the switch on, the line under the film says that before what holds now.
+FILM_THEN = "The film's last lines are from the closed test."
+SHORT_ON = ("open to everyone who signs in with a Microsoft work account: finding the relationships is free, creating "
+            "the Fabric items needs a subscription or a trial")
+SHORT_OFF = "in a closed test, opened per organisation on request"
 
 # the app film's independence line (pages.APP_FILM_NOTE ends with it; a test keeps it so)
 INDEPENDENT = "Krusgraph is independent and not a Microsoft product."
@@ -75,8 +92,49 @@ def app_open() -> bool:
     return bool(theirs()) if theirs is not None else False
 
 
+def app_linked() -> bool:
+    """APP2: /app may be linked: the switch is on and this server signs people in to /app (guided_app.served), so no
+    page links the site's 404."""
+    from . import guided_app
+    return app_open() and guided_app.served()
+
+
+def app_line() -> str:
+    """APP2: the app's availability in one plain sentence or two, for pages that do not link /app (the docs, llms.txt)."""
+    return f"{OPEN_LINE} {APP_ON}" if app_open() else CLOSED_LINE
+
+
+def film_line() -> str:
+    """APP2: the line under the app film in the docs' Markdown (no link: /docs.md links no /app)."""
+    return f"{FILM_THEN} {app_line()}" if app_open() else "The Krusgraph app is in a closed test: ask to try it."
+
+
+def app_short() -> str:
+    """APP2: the same in a clause, for a line that names the app (llms.txt, the docs diagram's label)."""
+    return SHORT_ON if app_open() else SHORT_OFF
+
+
+def app_line_html(film: bool = False) -> str:
+    """APP2: the same as HTML for the places that may link /app (this page's entries, /choose, the app film). On: the
+    sentences and a link to /app. Off: no link to /app; the app film keeps APFILM1's mail link to ask for the test."""
+    from .guided_app import PATH as APP
+    if app_open():
+        then = f"{FILM_THEN} " if film else ""
+        link = f' <a href="{APP}">{_t(OPEN_LINK)}</a>.' if app_linked() else ""
+        return f'{_t(then + app_line())}{link}'
+    if film:
+        from .pages import _vars
+        contact = _e(_vars()["CONTACT"])
+        return f'The Krusgraph app is in a closed test: <a href="mailto:{contact}?subject=The%20Krusgraph%20app">ask to try it</a>.'
+    return _e(CLOSED_LINE)
+
+
 def _e(s: str) -> str:
     return html.escape(s, quote=True)
+
+
+def _t(s: str) -> str:
+    return html.escape(s, quote=False)
 
 
 def ways() -> list[dict]:
@@ -116,7 +174,7 @@ def ways() -> list[dict]:
                  "run. It finds the relationships in your data and creates nothing on its own: Create comes after a "
                  "confirm that lists each item by name. No AI model writes its answers.",
          "status": APP_ON if on else APP_OFF,
-         "links": ([(APP, "Open the Krusgraph app")] if on else []) + [(APP_FILM, "Film: the Krusgraph app")]},
+         "links": ([(APP, OPEN_LINK)] if app_linked() else []) + [(APP_FILM, "Film: the Krusgraph app")]},
     ]
 
 

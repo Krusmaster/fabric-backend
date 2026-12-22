@@ -7327,6 +7327,8 @@ def build_app(host: str = "0.0.0.0"):
 
     app = mcp.streamable_http_app(stateless_http=True, host=host)
     cfg = auth.entra
+    from . import guided_app as _ga
+    _ga.SERVED = False                       # APP2: until the /app routes are added below with an Entra sign-in
 
     async def health(_request):
         body = {"ok": True, "auth": "entra" if cfg else "bearer-or-service-principal"}
