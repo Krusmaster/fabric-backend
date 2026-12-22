@@ -21,7 +21,11 @@ Keys (per table):
       table's name (`ps_partkey` in PARTSUPP names PART) is a reference, not a key. When nothing matches literally, the
       same through the synonym table (`KundNr` in `kunder`, `cust_id` in `dim_customer`), reported under `synonyms`.
       A date table (`date`, `dates`, `calendar` after the prefixes) with no such column is keyed by its column `Date`
-      when that column has a date type (`dimension_date.Date`, round NAMES1).
+      when that column has a date type (`dimension_date.Date`, round NAMES1). Round LINK1: when no other name fits,
+      `<table>_number` (`CustomerNumber` in customers), then a column named after the last word of a table name of two
+      or more words with a key suffix (`SalesTerritory.TerritoryID`), only when no other table is named after that
+      word or after the words before it (`order_items.item_id` is not taken: `orders` is a table) and exactly one
+      column fits.
   K3  nothing — the table gets no key; it can be queried but not by pk, and nothing can point at it
   K4  junction: no column names a key and the table starts with two or more reference columns; together they are the key
       (film_actor: actor_id + film_id). Not applied to history tables (a column named start_*, valid_from,
@@ -48,6 +52,11 @@ Relationships (per column of a table A that is not A's own key):
       `ShipToAddressID` → Address), or an abbreviation of B of four letters or more (`o_custkey` → customer); never
       across suffixes (`wwi_order_id` does not point at a table keyed by `order_key`). When two tables answer to the
       same name, the one whose key carries the column's suffix wins; otherwise the column is ambiguous.
+      Round LINK1, table name: a column named B alone or B plus `number` (`invoices.Customer`, `CustomerNumber`;
+      singular or plural, any case) where B's single key is named after B (`CustomerNo`, `CustomerID`,
+      `CustomerCode`, `CustomerNumber`), only when the two types are of the same kind (whole numbers, text, guid; a
+      date or an alias type never; a columns list without types is not compared). `Customers.Region` (text, the
+      region's name) does not point at Region keyed by RegionID (int). Two tables: ambiguous. Noted on the relationship.
   R5  checked against the rows: a code column `<stem>_code` / `<stem>_no` / `<stem>_key` where a table with the same stem
       (singular/plural, snake/camel; a trailing Salesforce `__c` aside, words before the stem allowed:
       `ERP_Customer_No__c`) is keyed by `code`/`no`/`key` or `<stem>_code`/`_no`/`_key`, or has no key and a column
@@ -323,7 +332,10 @@ RULES = {
           "suffixes (`<table>snr` too: the Swedish genitive, `Leverantorsnr` in `Leverantor`); a leading `dim_`/`dimension_`/`fact_`/`tbl_` is not part of the table's name, nor a leading word every table name of the schema shares "
           "(`bronze_`, `src_`, `saleslt_`; all but one from four tables up; reported on `name_prefix`); a date table (`date`, `dates`, "
           "`calendar`) is keyed by its column `Date` of a date type; when nothing matches literally, the same through the "
-          "synonym table (`KundNr` in `kunder`, `cust_id` in `dim_customer`), reported under `synonyms`",
+          "synonym table (`KundNr` in `kunder`, `cust_id` in `dim_customer`), reported under `synonyms`; when no other name "
+          "fits, `<table>_number` (`CustomerNumber` in `customers`), then a column named after the last word of a name of two "
+          "or more words (`TerritoryID` in `SalesTerritory`) when no other table is named after that word or the words "
+          "before it and one column fits",
     "K3": "nothing — the table gets no key; it can be queried but not by pk, and nothing can point at it",
     "K4": "junction: no column names a key and the table starts with two or more reference columns; together they are the key "
           "(not applied to history tables with a start_*/valid_from/effective_* column)",
@@ -334,7 +346,10 @@ RULES = {
     "R3": "all of B's composite key columns appear in A",
     "R4": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (`Kunde_ID` → `Kunden`, `cust_id` → "
           "`customers`, noted on the relationship), a role before B's name (`manager_staff_id` → staff), or an abbreviation of B of four "
-          "letters or more (`o_custkey` → customer); never across suffixes (`wwi_order_id` does not point at a table keyed by `order_key`)",
+          "letters or more (`o_custkey` → customer); never across suffixes (`wwi_order_id` does not point at a table keyed by `order_key`); "
+          "or B's name alone or with `number` (`invoices.Customer`, `CustomerNumber` → customers) where B's key is named after B "
+          "(`CustomerNo`, `CustomerID`, `CustomerCode`) and the two types are of the same kind (whole numbers, text, guid; "
+          "a list without types is not compared), noted on the relationship",
     "R5": "checked against the rows: a code column `<stem>_code` / `<stem>_no` / `<stem>_key` where a table with the same stem "
           "(singular/plural, snake/camel) has the key `code`/`no`/`key`, or a role name (`ship_to_id`, `created_by`, `approved_by`) "
           "whose role word says what the table holds; planned only when every value is in that table's key, the type family is "
@@ -671,6 +686,9 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
             bare = _bare(t, prefix)
             cands = _key_candidates(t.name)
             hits = [c for c in t.column_names if bare[c] in cands]
+            if not hits:                                                   # LINK1: <table>_number, only when no other K2 name is there
+                numbered = {b + "number" for b in _bases(t.name)}
+                hits = [c for c in t.column_names if bare[c] in numbered]
             if not hits and "".join(_content_words(t.name)) in _DATE_TABLES:   # NAMES1: Date in dimension_date, of a date type
                 hits = [c.name for c in t.columns if c.name in bare and bare[c.name] == "date" and _family(c.data_type) == "date"]
             # prefer the most specific name: <table>_id over id
@@ -695,11 +713,33 @@ def infer_keys(schema: Schema, keys: dict[str, list[str]] | None = None, notes: 
                         hits.append(c)
                 hits.sort(key=len)
                 via = "abbreviation"
+            if not hits:                                                   # LINK1: SalesTerritory keyed by TerritoryID
+                hits = _last_word_key(t, schema, bare)
             if hits:
                 out[t.name] = ([hits[0]], "K2")
                 if via == "synonym" and notes is not None:
                     notes.append({"table": t.name, "column": hits[0], "rule": "K2", "via": _synonym_words(t.name, hits[0])})
     return out
+
+
+def _last_word_key(t: Table, schema: Schema, bare: dict[str, str]) -> list[str]:
+    """K2, last word (round LINK1): a table whose name has two or more words and no column named after the whole name,
+    keyed by a column named after its last word with a key suffix (`SalesTerritory.TerritoryID`). Only when no table of
+    the schema is named after that last word (a `territories` table would own `TerritoryID`), when the words before it
+    name no table (`order_items.item_id` is the item, not the line), and when exactly one column fits."""
+    words = _content_words(_without_shared(_own_name(t.name)))
+    if len(words) < 2:
+        return []
+    last = {_norm(x) for x in _singulars(words[-1])}
+    head = {_norm(x) for x in _singulars("".join(words[:-1]))} | {_norm(x) for w in words[:-1] for x in _singulars(w)}
+    for o in schema:
+        if o.name == t.name:
+            continue
+        ob = _bases(o.name)
+        if ob & last or ob & head:
+            return []
+    hits = [c for c in t.column_names if any(bare[c] == b + suf for b in last for suf in ("id", "key", "code", "no", "nr"))]
+    return hits if len(hits) == 1 else []
 
 
 def _synonym_words(*names: str) -> str:
@@ -710,6 +750,56 @@ def _synonym_words(*names: str) -> str:
             if w in SYNONYMS and SYNONYMS[w] != w and f"{w} -> {SYNONYMS[w]}" not in used:
                 used.append(f"{w} -> {SYNONYMS[w]}")
     return ", ".join(used)
+
+
+_TN_KEY_SUFFIXES = _SUFFIXES + ("number",)     # R4 table name (LINK1): the target's key is <table> plus one of these (CustomerNo, CustomerID)
+_TN_COLUMN_SUFFIXES = ("number",)               # R4 table name: the column is the table's name alone, or the name plus one of these
+_UNKNOWN_TYPES = ("", "unknown")                # a columns list without types: R4's table-name shape cannot compare them
+_TN_FAMILIES = {
+    "number": {"int", "integer", "bigint", "smallint", "tinyint", "int64", "int32", "int16", "long", "short", "byte",
+               "decimal", "numeric", "number", "float", "real", "double", "float64", "float32"},
+    "text": {"varchar", "nvarchar", "char", "nchar", "string", "text", "ntext", "str", "character", "varchar2", "nvarchar2", "object"},
+    "guid": {"uniqueidentifier", "uuid", "guid"},
+}
+
+
+def _type_known(data_type: str | None) -> bool:
+    return (data_type or "").strip().lower() not in _UNKNOWN_TYPES
+
+
+def _tn_family(data_type: str | None) -> str:
+    """The kind of value R4's table-name shape compares: number, text or guid; a type outside these (a date, an alias
+    type such as AdventureWorks' `OrderNumber`) is its own kind, so it never matches by accident."""
+    t = (data_type or "").strip().lower().split("(")[0].strip()
+    return next((f for f, names in _TN_FAMILIES.items() if t in names), "other:" + t)
+
+
+def _tn_forms(n: str) -> set[str]:
+    """What a column names when it is a table's name alone (`Customer`, `customers`) or that name plus `number`
+    (`CustomerNumber`): the singular forms of that name, normalised. Empty for a bare suffix (`number`)."""
+    out = {n}
+    for suf in _TN_COLUMN_SUFFIXES:
+        if n.endswith(suf) and len(n) > len(suf):
+            out.add(n[: -len(suf)])
+    return {_norm(x) for f in out for x in _singulars(f) if x}
+
+
+def _tn_targets(t: Table, c: str, n: str, by_table_name: dict[str, list[str]], tables: dict[str, Table],
+                single_key: dict[str, str]) -> list[str]:
+    """R4, table name (round LINK1): the tables a column is named after without a reference suffix (`invoices.Customer`
+    -> customers keyed by CustomerNo), when the column's type and the key's type are of the same kind (number, text,
+    guid). Another kind, a date or an alias type is not linked: `Customers.Region` (text, the region's name) does not
+    point at Region keyed by RegionID (int). A type that is not known (a columns list without types) is not compared."""
+    named = []
+    for f in _tn_forms(n):
+        named += [b for b in by_table_name.get(f, []) if b != t.name and b not in named]
+    mine = next((x.data_type for x in t.columns if x.name == c), "")
+    out = []
+    for b in named:
+        theirs = next((x.data_type for x in tables[b].columns if x.name == single_key[b]), "")
+        if not (_type_known(mine) and _type_known(theirs)) or (_tn_family(mine) == _tn_family(theirs) and not _tn_family(mine).startswith("other:")):
+            out.append(b)
+    return out
 
 
 def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
@@ -756,6 +846,7 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
     by_syn_key: dict[str, list[str]] = {}
     bases_of: dict[str, set[str]] = {}
     key_suffix: dict[str, str] = {}
+    by_table_name: dict[str, list[str]] = {}                              # R4 table name: a table's own name -> tables keyed by <name><suffix>
     for t, k in single_key.items():
         for cand in _ref_candidates(t):
             by_ref_name.setdefault(cand, []).append(t)
@@ -765,6 +856,11 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
         by_syn_key.setdefault(_canon_column(_strip_prefix(k, prefixes.get(t, ""))), []).append(t)
         bases_of[t] = _bases(t) | _canon_bases(t)
         key_suffix[t] = _stem(_strip_prefix(k, prefixes.get(t, "")))[1]
+        kb = bares.get(t, {}).get(k, _norm(k))                            # R4 table-name index (LINK1)
+        if any(kb == b + suf for b in _bases(t) for suf in _TN_KEY_SUFFIXES):
+            for b in _bases(t):
+                by_table_name.setdefault(b, []).append(t)
+    tables = {t.name: t for t in schema}
 
     for t in schema:
         own_key = set(x.lower() for x in keys.get(t.name, ([], ""))[0])
@@ -806,6 +902,11 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                     rule = "R4"
                     if targets and cstem != stem:
                         via = "synonym"
+            if not targets and n != "id":                                 # R4 (c), LINK1: named after the table, no suffix
+                targets = _tn_targets(t, c, n, by_table_name, tables, single_key)
+                rule = "R4"
+                if targets:
+                    via = "table name"
             if in_pack:                                                   # between two pack tables the pack has said it all
                 targets = [b for b in targets if b not in pack_tables]
             if across:                                                    # MLA: a combined plan links by name only inside a schema
@@ -827,6 +928,11 @@ def infer_relationships(schema: Schema, keys: dict[str, tuple[list[str], str]],
                     r.note = "through the synonym table: " + (_synonym_words(c, b) or "a translated or abbreviated name")
                     if notes is not None:
                         notes.append({"table": t.name, "column": c, "target": b, "rule": rule, "via": _synonym_words(c, b)})
+                if via == "table name":                                  # LINK1: say what the link rests on, and what it does not
+                    mine = next((x.data_type for x in t.columns if x.name == c), "")
+                    r.note = (f"named after {b} without a key suffix, and {b} is keyed by {single_key[b]}"
+                              + (", the same kind of type" if _type_known(mine) else "; the types are not known, so not compared")
+                              + ": by name only until the rows are counted (validate_plan)")
                 add(r)
         for b, (bk, _) in keys.items():                                  # R3
             if b == t.name or len(bk) < 2 or (in_pack and b in pack_tables):

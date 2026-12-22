@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # (keys right, wrong, missed, extra; links found, wrong) of (true keys, true links), per corpus:
 # names only | names and R5, main at 8066dd0 | with the row profile of round F2
 SCORES = {
-    "adventureworks": {"true": (71, 90), "names": (47, 4, 20, 0, 62, 17), "before": (47, 4, 20, 0, 62, 17), "after": (62, 6, 3, 0, 87, 6)},
+    "adventureworks": {"true": (71, 90), "names": (48, 5, 18, 0, 67, 18), "before": (48, 5, 18, 0, 67, 18), "after": (62, 6, 3, 0, 87, 6)},
     "shop":           {"true": (6, 7),   "names": (6, 0, 0, 0, 6, 0),     "before": (6, 0, 0, 0, 7, 0),     "after": (6, 0, 0, 0, 7, 0)},
     "sap_sd":         {"true": (12, 18), "names": (10, 0, 2, 0, 17, 2),   "before": (10, 0, 2, 0, 17, 2),   "after": (12, 0, 0, 0, 17, 2)},
     "sap_mm":         {"true": (8, 7),   "names": (7, 0, 1, 0, 7, 1),     "before": (7, 0, 1, 0, 7, 1),     "after": (8, 0, 0, 0, 7, 1)},
@@ -90,7 +90,7 @@ def test_no_corpus_gets_worse_with_the_profile(results):
 
 
 def test_adventureworks_names_only_is_the_inference_benchmark():
-    """The same 47 of 71 keys and 62 of 90 links as tests/test_inference_quality.py, which this corpus does not replace."""
+    """The same 48 of 71 keys and 67 of 90 links (LINK1; 47 and 62 before) as tests/test_inference_quality.py, which this corpus does not replace."""
     import test_inference_quality as q
     e = q.EXPECTED["adventureworks"]
     assert (e["key_hits"], e["key_wrong"], e["key_missed"], 0, e["rel_hits"], e["rel_wrong"]) == SCORES["adventureworks"]["names"]
@@ -109,8 +109,8 @@ def test_the_published_page_carries_the_pinned_numbers_and_says_what_the_rows_ar
     for c in js["corpora"]:
         for way in ("names", "before", "after"):
             assert _six(c[way]) == SCORES[c["name"]][way]
-    assert "| AdventureWorks (OLTP) (`adventureworks`) | 71 | 71 | 47 / 4 / 20 / 0 | 47 / 4 / 20 / 0 | 62 / 6 / 3 / 0 |" in md
-    assert "| AdventureWorks (OLTP) (`adventureworks`) | 90 | 62 / 17 | 62 / 17 | 87 / 6 |" in md
+    assert "| AdventureWorks (OLTP) (`adventureworks`) | 71 | 71 | 48 / 5 / 18 / 0 | 48 / 5 / 18 / 0 | 62 / 6 / 3 / 0 |" in md
+    assert "| AdventureWorks (OLTP) (`adventureworks`) | 90 | 67 / 18 | 67 / 18 | 87 / 6 |" in md
     assert "The rows are synthetic in every corpus" in md and "not a measurement on the sample's own rows" in md
     assert "sap_cds" in js["not_present"] and "`sap_cds`" in md
     low = md.lower()

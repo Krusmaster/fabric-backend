@@ -90,13 +90,13 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
   out.focused = await page.evaluate(() => { const b = document.getElementById("kgcLaunch"), s = getComputedStyle(b);
     return { active: document.activeElement === b, opacity: Number(s.opacity), events: s.pointerEvents, visibility: s.visibility }; });
 
-  // screenshots: /check with the heading under the guided panel ("Enough to start") at the foot of the screen, where the
+  // screenshots: /check with the heading under the guided panel ("Enough to start", or "We need your knowledge about" since LINK1) at the foot of the screen, where the
   // button sits; and the page's end
   if (shots) {
     fs.mkdirSync(shots, { recursive: true });
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     const where = await page.evaluate(() => {
-      const h = [...document.querySelectorAll("h2,h3,h4,p,strong,span")].find((e) => /^Enough to start/.test(e.textContent.trim()) && e.offsetParent);
+      const h = [...document.querySelectorAll("h2,h3,h4,p,strong,span")].find((e) => /^(Enough to start|We need your knowledge about)/.test(e.textContent.trim()) && e.offsetParent);
       if (!h) return false;
       const r = h.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + r.bottom - innerHeight + 40, behavior: "instant" });

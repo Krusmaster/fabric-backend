@@ -400,7 +400,7 @@ def why_decide(it: dict) -> str:
         return "Some rows point at nothing, so a person decides whether the link is right."
     if c.get("status") == "stale":
         return "The tables changed since the check, so the old count no longer counts."
-    return {"R4": "Only a synonym of the name links it, so a person confirms it.",
+    return {"R4": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it.",
             "R5": "A code column, linked by counting its values in the rows, so a person confirms it.",
             "R6": "Linked by its values alone (every value was found), so a person confirms it."}.get(
         str(it.get("rule")), "A person left it open.")

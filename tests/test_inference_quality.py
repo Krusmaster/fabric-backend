@@ -68,8 +68,11 @@ EXPECTED = {
                 "fks_declared": 11, "rel_hits": 9, "rel_missed": 2, "rel_wrong": 0, "ambiguous": 0},
     "tpch": {"tables": 8, "keys_declared": 8, "key_hits": 8, "key_wrong": 0, "key_missed": 0,
              "fks_declared": 8, "rel_hits": 8, "rel_missed": 0, "rel_wrong": 2, "ambiguous": 0},
-    "adventureworks": {"tables": 71, "keys_declared": 71, "key_hits": 47, "key_wrong": 4, "key_missed": 20,
-                       "fks_declared": 90, "rel_hits": 62, "rel_missed": 28, "rel_wrong": 17, "ambiguous": 0},
+    # LINK1: SalesTerritory keyed by TerritoryID (K2, last word) and five TerritoryID links (R2): 62 -> 67 found; one
+    # more wrong (SalesTerritoryHistory.BusinessEntityID+TerritoryID -> SalesPerson, R3: the declared link is on
+    # BusinessEntityID alone, to the same table) and SalesPerson's junction key (K4) counted wrong: 17 -> 18, 4 -> 5
+    "adventureworks": {"tables": 71, "keys_declared": 71, "key_hits": 48, "key_wrong": 5, "key_missed": 18,
+                       "fks_declared": 90, "rel_hits": 67, "rel_missed": 23, "rel_wrong": 18, "ambiguous": 0},
     "sakila": {"tables": 16, "keys_declared": 16, "key_hits": 15, "key_wrong": 0, "key_missed": 1,
                "fks_declared": 22, "rel_hits": 22, "rel_missed": 0, "rel_wrong": 1, "ambiguous": 0},
     "wideworldimporters": {"tables": 33, "keys_declared": 31, "key_hits": 30, "key_wrong": 0, "key_missed": 1,
