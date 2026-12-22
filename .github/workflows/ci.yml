@@ -1,8 +1,15 @@
 name: CI
 on: { push: { branches: [main] }, pull_request: {} }
 jobs:
-  test:
+  test-shard:
+    # CI1 (22 December 2026): the suite runs in four shards side by side, each on its own runner; the single job took
+    # 31 to 41 minutes (run 50953400022: 30 min 53 s in pytest). tools/ci_shard.py gives every test file to exactly one
+    # shard, balanced by the seconds per file in tools/ci_shard_durations.json; the job "test" below is the merge gate.
+    name: test (shard ${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
     # n235: 1.63.0 (Chromium build 1243) honours media on a video's <source>, so tests/test_n161_film_by_device.py checks
     # the 4:5 film on phones here; 1.49.1 (Chromium 131) played the 16:9 one. The same build as the cloud sessions' browser.
     env: { PLAYWRIGHT_VERSION: "1.63.0" }
@@ -35,12 +42,45 @@ jobs:
       # CI1: the suite runs on every CPU of the runner (pytest-xdist, pinned in the test extra); serially the job took 21 min
       # 44 s (run 43971148114, 16 November 2026). --dist loadscope keeps a test file on one worker, so its module fixtures
       # (a local server, a Chromium script of up to 4.5 minutes in tests/test_browser.py) run once, not once per worker.
-      # --durations=30 lists the slowest tests in the log.
-      - run: pytest -q -n auto --dist loadscope --durations=30
+      # --durations=30 lists the slowest tests in the log. CI1: each shard runs only its own test files, with the same
+      # options; the junit report gives the seconds per file printed in the next step, for refreshing the durations file.
+      - run: python tools/ci_shard.py show --of 4
+      - run: |
+          python tools/ci_shard.py files --shard ${{ matrix.shard }} --of 4 > "$RUNNER_TEMP/shard.txt"
+          test -s "$RUNNER_TEMP/shard.txt"
+          pytest -q -n auto --dist loadscope --durations=30 --junitxml="$RUNNER_TEMP/junit.xml" $(cat "$RUNNER_TEMP/shard.txt")
         env: { RAYFIN_APP_SHOTS: "${{ runner.temp }}/rayfin-app-shots" }
+      - name: Durations of this shard
+        if: always()
+        run: test -f "$RUNNER_TEMP/junit.xml" && python tools/ci_shard.py durations "$RUNNER_TEMP/junit.xml" || true
+      # tests/test_n189_rayfin_design.py is in one shard only, so one shard uploads this artifact and the others have no files
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: rayfin-app-shots, path: "${{ runner.temp }}/rayfin-app-shots", if-no-files-found: ignore, retention-days: 14 }
+  test-shards-cover:
+    # CI1: every file pytest collects in a plain run of the suite is in exactly one shard (tools/ci_shard.py check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            deploy/constraints.txt
+            pyproject.toml
+      - run: pip install -c deploy/constraints.txt -e ".[server,test]"
+      - run: python tools/ci_shard.py check --of 4
+  test:
+    # CI1: the check named "test" that a merge waits for; it fails unless all four shards and the cover check passed
+    if: always()
+    needs: [test-shard, test-shards-cover]
+    runs-on: ubuntu-latest
+    steps:
+      - env: { SHARDS: "${{ needs.test-shard.result }}", COVER: "${{ needs.test-shards-cover.result }}" }
+        run: |
+          echo "shards: $SHARDS, cover: $COVER"
+          test "$SHARDS" = success && test "$COVER" = success
   notebooks:
     # The generated Fabric notebooks (silver tables, drift monitor) run on a local Spark against the shop seed:
     # tests/test_spark_notebooks.py imports only pure modules, so no server dependencies; Delta is not available in a
