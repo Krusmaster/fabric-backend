@@ -58,7 +58,7 @@ def test_every_static_reference_in_a_rendered_page_is_packaged(client):
 
 def test_every_static_reference_in_the_sources_is_packaged():
     have, missing = packaged(), {}
-    sources = [*PKG.glob("*.py"), *PKG.glob("page_templates/*"), *STATIC.glob("*.js"), *STATIC.glob("*.css")]
+    sources = [*PKG.glob("*.py"), *(p for p in PKG.glob("page_templates/**/*") if p.is_file()), *STATIC.glob("*.js"), *STATIC.glob("*.css")]
     for f in sources:
         for ref in refs_in(f.read_text(encoding="utf-8")):
             if (STATIC / ref).is_file() and f"static/{ref}" not in have:

@@ -10,6 +10,7 @@ import subprocess
 import pytest
 from conftest import docs_all
 from fabric_backend.pages import docs_pages
+from fabric_backend import pages   # BLOG1: the blog posts in PUBLIC
 
 from starlette.testclient import TestClient
 
@@ -307,8 +308,7 @@ def test_home_hero_and_trust_row(client):
 # ------------------------------------------------------------------ SEO and agent discovery ---------------------
 
 PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/ways", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap", "/sources/m3", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
-          "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
-          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report",                          # D2
+          "/blog", *["/blog/" + x["slug"] for x in pages.BLOG_POSTS],                                     # n145, D2; BLOG1: the folder
           "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
 LANGS = {"/de": "de", "/ch": "de-CH", "/dk": "da", "/sv": "sv"}                                               # LANG1: the pages not in English
 
@@ -321,9 +321,11 @@ def test_every_public_page_has_canonical_open_graph_and_twitter_tags(client):
         canonical = "https://krusgraph.test" + path
         assert f'<link rel="canonical" href="{canonical}">' in html, path
         assert f'<meta property="og:url" content="{canonical}">' in html, path
-        assert '<meta property="og:image" content="https://krusgraph.test/static/og.png">' in html
+        own = next((x["image"] for x in pages.BLOG_POSTS if path == "/blog/" + x["slug"] and x["image"].endswith((".webp", ".png"))), "")
+        img = "https://krusgraph.test" + (own or "/static/og.png")              # BLOG1: a post with a raster image shares it
+        assert f'<meta property="og:image" content="{img}">' in html
         assert '<meta name="twitter:card" content="summary_large_image">' in html
-        assert '<meta name="twitter:image" content="https://krusgraph.test/static/og.png">' in html
+        assert f'<meta name="twitter:image" content="{img}">' in html
         assert re.search(r'<meta name="twitter:title" content="[^"]{5,}">', html)
         assert 'content="noindex' not in html, path
         titles.add(re.search(r"<title>([^<]+)</title>", html).group(1))

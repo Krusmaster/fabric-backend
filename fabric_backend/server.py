@@ -546,6 +546,32 @@ def _demo_capacity_call(fn, name: str, sig, args, kwargs, dry_run):
     return _demo_capacity.around(name, workspace, dry_run is False, run)
 
 
+def _workload_tenant() -> str | None:
+    """APSUB1: the tenant of the Fabric workload's or the /app page's own call (server.workload_tokens), whose tokens
+    come from a validated sign-in and its on-behalf-of exchange; None outside such a call."""
+    w = _WORKLOAD_TOKENS.get()
+    t = getattr(w, "tenant", None) if w is not None else None
+    return t if isinstance(t, str) and t else None
+
+
+def create_gate(name: str, dry_run: bool | None, who: dict | None, product: str = "mcp") -> tuple[dict | None, str | None]:
+    """The licence decision of a tool call, as (refusal, notice); (None, None) lets it run. With KRUSGRAPH_TRIAL=1 the
+    trial and subscription decision (billing.decide, n213: writing refused after the trial without an active
+    subscription, reading never); else with KRUSGRAPH_ENTITLEMENTS=1 the paid-feature check (entitlements.check: an
+    entitled tenant or, with KRUSGRAPH_MARKETPLACE=1, an active Marketplace subscription); with neither nothing is
+    gated. APSUB1: the /app page asks this same function for its writes (guided_app.write_refusal), so the page and
+    the MCP creating tools decide alike. Inside the workload's or /app's own call there is no MCP sign-in on the
+    request, so the paid-feature check reads the tenant of that call's tokens (before APSUB1 it read none and refused
+    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before."""
+    tid, oid = (who or {}).get("tid"), (who or {}).get("oid")
+    if _billing.enabled():
+        got = _billing.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)
+        return got.get("refusal"), got.get("notice")
+    if _entitlements.enabled():
+        return _entitlements.check(name, dry_run, tid or _workload_tenant()), None
+    return None, None
+
+
 def _instrumented(fn, name: str):
     """Around every tool: the fair-use limit per user and organisation (limits.py), the paid-feature check when
     KRUSGRAPH_ENTITLEMENTS=1 (entitlements.py), or with KRUSGRAPH_TRIAL=1 instead the trial and subscription decision
@@ -572,12 +598,8 @@ def _instrumented(fn, name: str):
             hit = limiter.check(who.get("oid"), who.get("tid"))
             refusal = _limits.answer(hit) if hit else None
         notice = None
-        if refusal is None and _billing.enabled():         # n213: the trial and the subscription (billing.decide)
-            got = _billing.decide((who or {}).get("tid"), (who or {}).get("oid"), write=_billing.tool_writes(name, dry_run),
-                                  product="mcp")
-            refusal, notice = got.get("refusal"), got.get("notice")
-        elif refusal is None and _entitlements.enabled():
-            refusal = _entitlements.check(name, dry_run, (who or {}).get("tid"))
+        if refusal is None:                                # n213 / APSUB1: the one licence decision (create_gate)
+            refusal, notice = create_gate(name, dry_run, who, product="mcp")
         text = (json.dumps(refusal, indent=2) if refusal is not None
                 else _billing.with_notice(_demo_capacity_call(fn, name, sig, args, kwargs, dry_run), notice))
         if refusal is None:
@@ -7532,6 +7554,14 @@ def build_app(host: str = "0.0.0.0"):
     page_route("/blog", blog_index_html)
     for _post in BLOG_POSTS:
         page_route("/blog/" + _post["slug"], (lambda slug: lambda: blog_post_html(slug))(_post["slug"]))
+
+    # BLOG1: the blog's Atom feed, every post newest first
+    from .pages import BLOG_FEED, blog_feed_xml
+
+    async def blog_feed(request):
+        return compressed(request, blog_feed_xml().encode("utf-8"), "application/atom+xml; charset=utf-8",
+                          {"Cache-Control": PAGE_CACHE, "X-Content-Type-Options": "nosniff"})
+    app.router.routes.append(Route(BLOG_FEED, blog_feed))
 
     # n68: the return page of the admin consent link on /start; it depends on the query string, so it is not cached
     from .pages import CONSENT_PATH, consent_done_html

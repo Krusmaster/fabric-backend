@@ -13,8 +13,8 @@ from fabric_backend import amounts, browser_check, evidence, pages, sap_sample, 
 from fabric_backend.infer import plan
 
 SALES_SLUG, BI_SLUG = "sap-sales-tables-in-fabric", "sap-tables-to-power-bi-report"
-DIR = Path(pages.__file__).parent / "page_templates"
-TEXT = {s: (DIR / f"BLOG-{s}.md").read_text(encoding="utf-8") for s in (SALES_SLUG, BI_SLUG)}
+DIR = Path(pages.__file__).parent / "page_templates" / "blog"                         # BLOG1: the posts' folder
+TEXT = {s: pages.blog_split((DIR / f"{s}.md").read_text(encoding="utf-8"))[1] for s in (SALES_SLUG, BI_SLUG)}
 MODEL_TABLES = ["KNA1", "MARA", "VBAK", "VBAP", "LIKP", "LIPS", "VBRK", "VBRP"]
 
 
@@ -107,7 +107,7 @@ def test_the_article_is_served_listed_and_in_the_sitemap_and_llms_txt(client, sl
     path = "/blog/" + slug
     r = client.get(path)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert client.get(path + ".md").content == (DIR / f"BLOG-{slug}.md").read_bytes()
+    assert client.get(path + ".md").text == TEXT[slug]                                # the body after the front matter
     assert f'href="{path}"' in client.get("/blog").text
     assert f"https://krusgraph.test{path}</loc>" in client.get("/sitemap.xml").text
     assert f"https://krusgraph.test{path}.md" in client.get("/llms.txt").text
