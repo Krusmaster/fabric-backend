@@ -1019,6 +1019,7 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     if saved and saved.get("carried") and not plan.get("keys") and not plan.get("confirmed"):
         plan["keys"], plan["confirmed"] = saved["carried"].get("keys") or None, saved["carried"].get("confirmed") or None
     review = _start_review(workspace, source, schema, step, plan, bool(sample), ctx)
+    dry_links = _start_dry_links(workspace, source, schema, step, plan, bool(sample), ctx)     # APDL2
     since = _start_since(saved, review, workspace, ctx)
     combined = _start_combine(workspace, source, schema, step, plan, bool(sample), ctx)
     taken, taken_error = _start_taken(workspace, source, schema, step, bool(sample), ctx)
@@ -1028,7 +1029,8 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
                             sample=sample, options=options, review=review, picked=picked, suggested=suggested,
                             targets=_start_targets(workspace, source, schema, step, bool(sample), ctx),
                             combine=combined, taken=taken, taken_error=taken_error,
-                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx), since=since)
+                            flat=_start_flat(workspace, source, schema, step, bool(sample), ctx), since=since,
+                            document_links=dry_links)
     missing = _start_missing(workspace, source, schema, step, options, bool(sample), ctx)
     if missing:                                            # AUTO2: what blocks this workspace, said before any table is read
         out["missing"] = missing
@@ -1550,6 +1552,35 @@ def _start_review(workspace: str, source: str, schema: str, step: str, plan: dic
         return {"error": (str(e) or type(e).__name__).splitlines()[0][:200]}
 
 
+def _start_dry_links(workspace: str, source: str, schema: str, step: str, plan: dict, sample: bool, ctx) -> list | None:
+    """APDL2: the document links the dry run's line names, on a plan over several schemas only. With review_plan's file
+    as plan.previous (the file the Krusgraph item's Decide step keeps), its counted links and their decisions; else the
+    D0 and D1 candidates by name (plan_backend's, nothing counted). None elsewhere, on the sample, and when it cannot be
+    read: the dry run stays as it was. Read-only: nothing here accepts a link."""
+    from . import cross_match as _X, document_links as _DL, review as _review
+    c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
+         "schema": (schema or "").strip() or None}
+    if sample or not all(c.values()) or _multi_schema.SEP not in c["schema"]:
+        return None
+    if _start_flow.current((step or "").strip().lower() or None, c) != "dry_run":
+        return None
+    try:
+        if plan.get("previous") is not None:
+            prev = _review.read(plan["previous"])
+            got = [m for m in prev.get("document_links") or [] if isinstance(m, dict) and m.get("id")]
+            if got:
+                return _DL.merge(got, got)
+        s, execute = _connected(c["workspace"], c["source"], c["schema"], ctx)
+        try:
+            if not _multi_schema.is_multi(s.schema):
+                return None
+            return [{**m, "type": "document_link", "review": "proposed"} for m in _DL.candidates(_X.dotted(s))] or None
+        finally:
+            getattr(execute, "close", lambda: None)()
+    except Exception:                                                    # noqa: BLE001 - the dry run is never broken by it
+        return None
+
+
 @mcp.prompt(name=_start_flow.PROMPT, title=_start_flow.PROMPT_TITLE,
             description="A guided path from your workspace to a checked plan and a dry run of what would be built; "
                         "nothing is created until you confirm the names. Leave the field empty for your own Fabric "
@@ -2064,7 +2095,8 @@ def review_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = 
     Markdown report. Requires workspace and source. Returns JSON with the file, the report and what needs attention
     first, no row values. Changes nothing. Errors: {error, kind, hint}."""
     from . import review as _review
-    rv = _review_file(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx)
+    rv = _review_file(workspace, source, schema, keys, confirmed, decisions, previous, validate, tables, max_items, ctx,
+                      documents=True)                      # APDL2: the file's "Document links" section, read-only
     return _review.answer(rv, MAX_RESULT_CHARS)
 
 
@@ -2073,7 +2105,9 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
     """review_plan's file (review.build), the one way it is made: review_plan's answer and, since WB13 (#66), the start
     card's step 6 on your own data, which asks about the same items with the same evidence. APDL1: with `documents`
     (the start tool's Check), a plan over several schemas also counts the links between the systems' documents, as the
-    Krusgraph item's Check does (workload_api.count_document_links), into the file's `document_links`; read-only."""
+    Krusgraph item's Check does (workload_api.count_document_links), into the file's `document_links`; read-only.
+    APDL2: review_plan and /app's dry run and review download count them too; a decision taken in the item's Decide step
+    comes with `previous` (merge carries it), and without a count the previous file's links are carried as they were."""
     from datetime import datetime, timezone
     from . import review as _review
     prev = _review.read(previous) if previous else None
@@ -2098,9 +2132,10 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
                          checked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     if found:
         rv["data_products"] = found
-    if docs:
+    old_docs = [m for m in (prev or {}).get("document_links") or [] if isinstance(m, dict) and m.get("id")]
+    if docs or (documents and old_docs and _multi_schema.is_multi(p.schema.schema)):
         from . import document_links as _DL
-        rv["document_links"] = _DL.merge(docs["cards"], (prev or {}).get("document_links"))
+        rv["document_links"] = _DL.merge(docs["cards"] if docs else old_docs, old_docs)
     return rv
 
 
