@@ -729,8 +729,8 @@ an assistant, or back, has not been tried.
 
 Which one suits you: [Which Krusgraph should I use?](/choose)
 
-The guided chat in the browser is a third way in, with the same rules; what a subscription is about, and who each way
-suits: [Three ways in](/ways).
+The Krusgraph app, the guided chat in the browser, is a third way in, with the same rules. {{APP_LINE}} What a
+subscription is about, and who each way suits: [Three ways in](/ways).
 
 ### Connect
 
@@ -1472,7 +1472,7 @@ Every film here has captions and a transcript, and nothing loads until you press
 #### The Krusgraph app
 
 <!-- figure:videos-app-film -->
-The Krusgraph app, 52 seconds: Choose one or several lakehouses and schemas, see how the tables connect, decide what is unclear, and create the items you want: an API for a website, a data agent that answers questions, or tables another system reads. [Film](/static/media/krusgraph-app-film-en.mp4) · [Captions](/static/media/krusgraph-app-film-en.vtt). Fabric 2.0 is our name for intent-driven data engineering. Voice and music made with AI. Krusgraph is independent and not a Microsoft product. The Krusgraph app is in a closed test: ask to try it.
+The Krusgraph app, 52 seconds: Choose one or several lakehouses and schemas, see how the tables connect, decide what is unclear, and create the items you want: an API for a website, a data agent that answers questions, or tables another system reads. [Film](/static/media/krusgraph-app-film-en.mp4) · [Captions](/static/media/krusgraph-app-film-en.vtt). Fabric 2.0 is our name for intent-driven data engineering. Voice and music made with AI. Krusgraph is independent and not a Microsoft product. {{APP_FILM_LINE}}
 <!-- /figure -->
 
 {{#IF CLIENT_REGISTRATION}}#### Krusgraph in Claude

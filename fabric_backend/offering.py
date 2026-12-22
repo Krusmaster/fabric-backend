@@ -247,6 +247,24 @@ NOT_PRODUCTS = ("The chat demo on this site and Check my tables (/check) are way
                 "Marketplace (/pricing).")
 
 
+# APP2 (22 December 2026): the Krusgraph app, the guided chat in the browser, is a way in to the same engine (/ways), not
+# a fifth product. /choose says what it is and whether it is open from ways_in (APMKT1's switch); on, it links /app.
+APP_WAY = "The Krusgraph app, the guided chat in the browser, is a third way in to the same engine, with the same rules."
+
+
+def app_html() -> str:
+    from . import ways_in
+    return (f'<p class="muted tiny choose-app" id="app">{_e(APP_WAY)} {ways_in.app_line_html()} '
+            f'<a href="{ways_in.PATH}">{_e(ways_in.LINK)}</a>.</p>')
+
+
+def app_md(o: str) -> str:
+    from . import ways_in
+    from .guided_app import PATH as APP
+    link = f" [{ways_in.OPEN_LINK}]({o}{APP})." if ways_in.app_linked() else ""
+    return f"{APP_WAY} {ways_in.app_line()}{link} [{ways_in.LINK}]({o}{ways_in.PATH})."
+
+
 def val(w: dict, key: str):
     """A way's field; the ones that depend on today's status are functions."""
     return w[key]() if callable(w[key]) else w[key]
@@ -455,7 +473,7 @@ def short_html(where: str) -> str:
 def choose_vars() -> dict[str, str]:
     from .pages import HOME_DIAGRAM_INTRO            # HC2: MP-1's breadth line over the diagram here too; the cards keep "who"
     return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
-            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS),
+            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS), "CHOOSE_APP": app_html(),
             "CHOOSE_COMPARE": compare_html(), "CHOOSE_DECIDE": decide_html(), "CHOOSE_NO_AI": _e(NO_AI),
             "CHOOSE_SHORT_START": short_html("start"), "CHOOSE_ALTERNATIVES": alternatives_html()}
 
@@ -477,7 +495,7 @@ def choose_md() -> str:
             out.append(f"- **{label}:** " + ("; ".join(v) if isinstance(v, (list, tuple)) else v))
         out += [f"- **Docs:** {o}{val(w, 'docs')}", ""]
     out += alternatives_md()
-    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "",
+    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "", app_md(o), "",
             f"Security, data and what is in place: {o}/trust.md", ""]
     return "\n".join(out)
 
