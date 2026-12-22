@@ -1,0 +1,144 @@
+"""Snowflake drafts from the plan (round PLAT1, Draft only): a pure generator that turns a plan into a Snowflake
+semantic view as YAML. Nothing here calls Snowflake. The views and the dbt sources file need no module of their own:
+views.py with dialects.SNOWFLAKE and dbt.py with the database as `database` write them.
+
+What the semantic view rests on. docs.snowflake.com could not be opened from the environment this was written in, so
+this follows Snowflake's YAML specification for semantic views (user-guide/views-semantic/semantic-view-yaml-spec) and
+SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML (sql-reference/stored-procedures/system_create_semantic_view_from_yaml) as known
+before this round, confirmed only through search summaries: the procedure takes the schema qualified with its database,
+the YAML, and an optional last argument that, when TRUE, only checks that the view can be created; the view's name is
+the YAML's `name`. The keys used (name, description, tables with base_table {database, schema, table}, primary_key
+{columns}, dimensions, time_dimensions, facts and metrics with name and expr, relationships with left_table,
+right_table and relationship_columns {left_column, right_column}) are not confirmed in detail: run the draft's `verify_sql`
+(it creates nothing) before `create_sql`. docs/SNOWFLAKE.md lists this under Uncertainties.
+
+A relationship is written only where the right table has a key in the plan and the relationship points at exactly that
+key, because a semantic view joins to a table's primary or unique key. Personal columns (privacy.py) are left out.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from . import privacy as _privacy
+from .infer import RULES, Plan, PlanInputError
+
+_PLAIN_UPPER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]{0,254}$")
+
+
+def _y(text) -> str:
+    """A YAML double-quoted scalar (JSON's string syntax is valid YAML)."""
+    return json.dumps(str(text), ensure_ascii=False)
+
+
+def col_expr(name: str) -> str:
+    """A column in a semantic view expression: as it is when Snowflake would read it unquoted (upper case), else quoted."""
+    return name if _PLAIN_UPPER.match(name) else '"' + name.replace('"', '""') + '"'
+
+
+def logical(name: str) -> str:
+    """A logical name for the YAML (tables, dimensions, facts, metrics): lower case, letters, digits and _."""
+    out = re.sub(r"[^a-z0-9_]+", "_", str(name).lower()).strip("_") or "x"
+    return out if not out[0].isdigit() else "_" + out
+
+
+def sf_type(data_type: str) -> str:
+    t = (data_type or "").lower()
+    if t.startswith(("number", "decimal", "numeric", "int", "bigint", "smallint", "tinyint")):
+        return "NUMBER"
+    if t.startswith(("float", "double", "real")):
+        return "FLOAT"
+    if t.startswith("timestamp") or t.startswith("datetime"):
+        return "TIMESTAMP"
+    if t == "date":
+        return "DATE"
+    if t == "boolean":
+        return "BOOLEAN"
+    return "VARCHAR"
+
+
+def _rule_text(rule: str | None) -> str:
+    return RULES.get(rule or "", rule or "")
+
+
+def semantic_view(plan: Plan, database: str, target_schema: str = "krusgraph", name: str | None = None,
+                  show_personal_data: bool = False) -> dict:
+    """The plan as one semantic view: every table with its key, its columns as dimensions (dates as time dimensions),
+    the numbers summarizeBy sums in fact tables as facts with a SUM metric, a row count metric per fact table, and the
+    many-to-one relationships that point at a table's key."""
+    from . import graphs, semantic_model
+    schema = plan.schema.schema
+    for label, value in (("target_schema", target_schema), ("database", database)):
+        if not _IDENT.match(str(value or "")):
+            raise PlanInputError(f"{label} {value!r}: letters, digits, _ and $ only")
+    view = logical(name or f"{schema}_semantic_view")
+    roles = {t: r["role"] for t, r in graphs.analyze(plan)["roles"].items()}
+    ref_cols = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
+    flagged = {} if show_personal_data else _privacy.personal_columns(plan.schema)
+    lines = [f"name: {view}", f"description: {_y(f'Krusgraph semantic view of {database}.{schema}, generated from the plan (Draft only)')}",
+             "tables:"]
+    omitted, metrics, keyed = [], [], {}
+    for t in sorted(plan.schema, key=lambda x: x.name.lower()):
+        key = plan.keys.get(t.name, ([], ""))
+        measures = semantic_model.suggested_measures(plan, [t], roles, ref_cols)
+        summed = {m["column"] for m in measures if m["column"]}
+        lines += [f"  - name: {logical(t.name)}",
+                  f"    description: {_y(f'{t.name} ({roles.get(t.name, 'table')})')}",
+                  "    base_table:", f"      database: {_y(database)}", f"      schema: {_y(schema)}", f"      table: {_y(t.name)}"]
+        if key[0]:
+            keyed[t.name] = [c.lower() for c in key[0]]
+            lines += [f"    # {key[1]}: {_rule_text(key[1])}", "    primary_key:", "      columns:"]
+            lines += [f"        - {_y(c)}" for c in key[0]]
+        dims, times, facts = [], [], []
+        for c in t.columns:
+            if (t.name, c.name) in flagged:
+                omitted.append({"table": t.name, "column": c.name, **flagged[(t.name, c.name)]})
+                continue
+            entry = (logical(f"{t.name}_{c.name}") if logical(c.name) in ("name", "id") else logical(c.name), col_expr(c.name), sf_type(c.data_type))
+            (facts if c.name in summed else times if entry[2] in ("DATE", "TIMESTAMP") else dims).append(entry)
+        for section, entries in (("dimensions", dims), ("time_dimensions", times), ("facts", facts)):
+            if entries:
+                lines.append(f"    {section}:")
+                for n, e, dt in entries:
+                    lines += [f"      - name: {n}", f"        expr: {_y(e)}", f"        data_type: {dt}"]
+        table_metrics = []
+        for m in measures:
+            expr = "COUNT(1)" if m["column"] is None else f"SUM({logical(t.name)}.{logical(m['column'])})"
+            table_metrics.append((logical(m["name"]), expr, m["why"]))
+        if table_metrics:
+            lines.append("    metrics:")
+            for n, e, why in table_metrics:
+                lines += [f"      - name: {n}", f"        expr: {_y(e)}", f"        description: {_y(why)}"]
+            metrics += [n for n, _, _ in table_metrics]
+    rels, skipped = [], []
+    for r in plan.relationships:
+        if r.target not in keyed or [c.lower() for c in r.target_cols] != keyed[r.target] or r.source == r.target:
+            skipped.append({"relationship": f"{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}",
+                            "why": "the right table has no key in the plan, or the relationship does not point at that key"})
+            continue
+        rels.append(r)
+    if rels:
+        lines.append("relationships:")
+        used: set[str] = set()
+        for r in rels:
+            rn = logical(f"{r.source}_{'_'.join(r.source_cols)}_{r.target}")
+            while rn in used:
+                rn += "_2"
+            used.add(rn)
+            lines += [f"  - name: {rn}", f"    # {r.rule}: {_rule_text(r.rule)}", f"    left_table: {logical(r.source)}",
+                      f"    right_table: {logical(r.target)}", "    relationship_columns:"]
+            for a, b in zip(r.source_cols, r.target_cols):
+                lines += [f"      - left_column: {_y(a)}", f"        right_column: {_y(b)}"]
+    yaml = "\n".join(lines) + "\n"
+    where = f"{database}.{target_schema}"
+    call = "CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML({where}, $$\n{yaml}$$, {verify})"
+    return {"name": view, "database": database, "schema": schema, "target": where, "yaml": yaml,
+            "verify_sql": call.format(where=_sql_literal(where), yaml=yaml, verify="TRUE"),
+            "create_sql": call.format(where=_sql_literal(where), yaml=yaml, verify="FALSE"),
+            "tables": len(plan.schema), "relationships": len(rels), "relationships_left_out": skipped, "metrics": metrics,
+            "personal_data": {"shown": bool(show_personal_data), "omitted": omitted}}
+
+
+def _sql_literal(text: str) -> str:
+    return "'" + str(text).replace("'", "''") + "'"

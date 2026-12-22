@@ -128,6 +128,8 @@ ALLOW: list[tuple[str, str, str, str]] = [
     # --- status: a Status column that is not the hosted tool's status ----------------------------------------------
     ("status", "docs/DATABRICKS.md", r".",
      "The table's Status is the tool's status on Databricks (the local server), not the hosted tool_status."),
+    ("status", "docs/SNOWFLAKE.md", r".",
+     "The table's Status is the tool's status on Snowflake (the local server, PLAT1), not the hosted tool_status."),
 ]
 
 # The words ROUND-RULES bans in public text ("Truthfulness"). "saves" is a saving claim; the verb "save" (a button,
