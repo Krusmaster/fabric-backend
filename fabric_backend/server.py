@@ -53,6 +53,7 @@ from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
 from . import billing as _billing
+from . import invoice_entitlements as _invoices          # INV1: an invoiced organisation answers as subscribed
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
@@ -582,10 +583,19 @@ def create_gate(name: str, dry_run: bool | None, who: dict | None, product: str 
     gated. APSUB1: the /app page asks this same function for its writes (guided_app.write_refusal), so the page and
     the MCP creating tools decide alike. Inside the workload's or /app's own call there is no MCP sign-in on the
     request, so the paid-feature check reads the tenant of that call's tokens (before APSUB1 it read none and refused
-    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before."""
+    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before. INV1: with
+    KRUSGRAPH_INVOICES=1 a write by a tenant revoked on the admin page is refused first, whatever else it holds."""
     tid, oid = (who or {}).get("tid"), (who or {}).get("oid")
+    if _billing.tool_writes(name, dry_run) and _invoices.revoked(tid or _workload_tenant()):
+        # INV1: a revoked tenant is refused before any licence decision (tenant_access's order: revoked, then a
+        # subscription, an invoice or a trial), so an active invoiced row never reopens what the operator turned off.
+        from . import tenant_access as _ta
+        from .workload_api import PILOT_PAGE
+        r = _ta.refusal(str(tid or _workload_tenant() or ""), "revoked", "", PILOT_PAGE)
+        r["hint"] = r["hint"].replace(" Nothing was read or changed.", " Nothing was created or changed.")
+        return r, None
     if _billing.enabled():
-        got = _billing.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)
+        got = _invoices.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)   # INV1: invoices
         return got.get("refusal"), got.get("notice")
     if _entitlements.enabled():
         return _entitlements.check(name, dry_run, tid or _workload_tenant()), None
@@ -3484,7 +3494,7 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
 @safe
 def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                     confirmed: _p.Confirmed = None, validate: _p.Validate = False, max_items: _p.MaxItems = 60,
-                    tables: _p.TablesShown = None, ctx: Context = None) -> str:
+                    tables: _p.TablesShown = None, comments: _p.Comments = False, ctx: Context = None) -> str:
     """Writes hand-over documentation: tables, columns and types, keys and relationships with their rules, keyless tables,
     ambiguous columns, the ER diagram and an empty Description column. Requires workspace and source. Returns
     Markdown text, cut on a line above 60 000 characters. Changes nothing. Errors: {error, kind, hint}."""
@@ -3501,6 +3511,15 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
         schema = p.schema.schema                                   # n175: the name the metadata returns
         checked = None
     keep = _compact.match_tables(p.schema, tables)
+    if comments:                                                    # DESC1: the same texts as a notebook draft the user runs
+        from . import descriptions as _descriptions
+        d = _descriptions.notebook(p, source, schema, keep, max_chars=MAX_RESULT_CHARS // 2 - 4_000)   # the entries repeat the texts
+        return json.dumps({"path": f"notebooks/{source}-{schema}-descriptions/notebook-content.py", **d,
+                           "summary": p.summary().splitlines()[0] + f"; {d['counts']['tables']} table and {d['counts']['columns']} "
+                           "column description(s); the notebook never overwrites a comment and changes nothing while WRITE = False",
+                           "next": "Read the notebook, run it once as it is, then with WRITE = True. Docs: docs/DESCRIPTIONS.md."
+                                   + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
+                                      if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
     return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
 
