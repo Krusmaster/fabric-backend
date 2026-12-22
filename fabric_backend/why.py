@@ -61,8 +61,9 @@ def points() -> list[dict]:
              links=[("/local", "Run it locally"), ("/it#open-source", "For your IT department"),
                     ("/trust", "Security and data")]),
         dict(id="free-and-workload", title="Free to try; on Microsoft Marketplace", qual="Workload: public preview, Workload Hub listing planned",
-             line=("Check my tables, the connector for Claude and the open-source code are free today; Krusgraph is on "
-                   "Microsoft Marketplace, where the Team and Business plans start with a one-month free trial. "
+             line=("Check my tables and the open-source code are free, and so are reading, checks, drafts and dry runs "
+                   "in the connector for Claude; creating items in Fabric needs a Team or Business plan on Microsoft "
+                   "Marketplace, and each plan starts with a one-month free trial. "
                    "Krusgraph for Fabric, the packaged workload, is in public preview (ask at krusgraph.com, or your "
                    "Microsoft sales representative), and a Workload Hub listing is planned, not available yet."),
              links=[("/choose", "Which Krusgraph should I use?"), ("/check", "Check my tables")]),

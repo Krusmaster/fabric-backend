@@ -92,6 +92,7 @@ BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
+HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
 ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
 ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
 ADMIN_API = PATH + "/api/admin/tenants"   # TENANT1: the same as JSON
@@ -903,6 +904,11 @@ def page_html(name: str = "") -> str:
     if agent is not None:
         body = body.replace('\n  <noscript>', "\n" + agent["body"] + '\n  <noscript>', 1) + agent["script"]
         head += agent["head"]
+    from .guided_handoff import page_parts as handoff_parts
+    handoff = handoff_parts()                # APLLM2: None while KRUSGRAPH_APP_HANDOFF is off, and the page is as before
+    if handoff is not None:
+        body = body.replace('\n  <noscript>', "\n" + handoff["body"] + '\n  <noscript>', 1) + handoff["script"]
+        head += handoff["head"]
     from .guided_studio import page_parts
     studio = page_parts()                    # VL4c: None while KRUSGRAPH_STUDIO_VIEW is off, and the page is as before
     if studio is not None:
@@ -1339,6 +1345,8 @@ class App:
             from .guided_build import remember_rules
             remember_rules(sid, v["decisions"])
         keep_place(sid, v)
+        from .guided_handoff import saw as handoff_saw
+        handoff_saw(sid, v)                                   # APLLM2: the place and its open decisions, only while on
         if not step and not text and v.get("stage") == "workspace" and (back := resume_button(sid)):
             v["resume"] = back                                # APPOL1: the page's first step after a reload
         if v.get("stage") == "check":
@@ -1715,6 +1723,12 @@ class App:
             log("agent_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def handoff(self, request, body: bytes):
+        """POST /app/api/handoff {after} (APLLM2, guided_handoff.py): the card "Continue in your assistant", with the
+        agent pane's locks, only while KRUSGRAPH_APP_HANDOFF is on (else the site's 404). Reads memory only."""
+        from .guided_handoff import endpoint
+        return endpoint(self, request, body)
+
     # -- TENANT1: tenant access (tenant_admin.py). Every check is here, on every request, not in the page.
     def admin_session(self, request) -> dict | None:
         """The session when it is an admin's (KRUSGRAPH_APP_ADMINS names its tenant and object id), else None."""
@@ -1851,6 +1865,7 @@ class App:
                 route(CARE, "POST", self.care, threaded=True, body=True, api=True),
                 route(STUDIO, "POST", self.studio, threaded=True, body=True, api=True),
                 route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
+                route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
                 route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]
