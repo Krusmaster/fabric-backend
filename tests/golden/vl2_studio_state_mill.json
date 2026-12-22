@@ -103,7 +103,7 @@
     "id": "rel:bill_of_materials.component_item_id>items",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    },
    {
     "check": "passed",
@@ -113,7 +113,7 @@
     "id": "rel:bill_of_materials.parent_item_id>items",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    },
    {
     "check": "passed",
@@ -123,7 +123,7 @@
     "id": "rel:sales_orders.ship_to_customer_id>customers",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    }
   ],
   "questions": [
@@ -1075,6 +1075,6 @@
   }
  },
  "read_only": true,
- "state_id": "state-ea02efbf398cfaea",
+ "state_id": "state-b02e38858d3d801e",
  "version": 1
 }

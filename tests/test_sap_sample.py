@@ -200,7 +200,11 @@ def test_the_doubled_total_is_flagged_and_the_fixed_view_is_not(facts):
 def test_check_shows_exactly_the_fixture(facts):
     for name in s.SAMPLES:
         r = bc.analyze(name)
-        assert r["verdict"]["headline"]["title"] == FIX[name]["engine"]["check"]["headline"] == "Enough to start"
+        # LINK1: sap_sd's ZSD_KAM_ASSIGN is linked to no table (its ZZ_KUNDE_NR is found by nothing), so not "enough"
+        assert r["verdict"]["headline"]["title"] == FIX[name]["engine"]["check"]["headline"] == {
+            "sap_sd": "We need your knowledge about", "sap_mm": "Enough to start"}[name]
+        if name == "sap_sd":
+            assert "1 table(s) linked to no other table (ZSD_KAM_ASSIGN)" in r["verdict"]["headline"]["text"]
         assert sorted([f["severity"], f["check"], f["title"]] for f in r["findings"]) == FIX[name]["engine"]["check"]["findings"]
         assert s.LABEL in r["source"]["label"] and r["evidence_report"]["name"] == f"{name}_evidence_report.md"
 

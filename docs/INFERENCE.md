@@ -22,7 +22,7 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | northwind | 13 | 13 | 11 | 0 | 2 | 13 | 10 | 3 | 0 | 0 |
 | chinook | 11 | 11 | 11 | 0 | 0 | 11 | 9 | 2 | 0 | 0 |
 | tpch | 8 | 8 | 8 | 0 | 0 | 8 | 8 | 0 | 2 | 0 |
-| adventureworks | 71 | 71 | 47 | 4 | 20 | 90 | 62 | 28 | 17 | 0 |
+| adventureworks | 71 | 71 | 48 | 4 | 19 | 90 | 67 | 23 | 17 | 0 |
 | sakila | 16 | 16 | 15 | 0 | 1 | 22 | 22 | 0 | 1 | 0 |
 | wideworldimporters | 33 | 31 | 30 | 0 | 1 | 98 | 65 | 33 | 0 | 0 |
 | wideworldimportersdw | 14 | 13 | 8 | 5 | 0 | 29 | 26 | 3 | 0 | 0 |
@@ -31,8 +31,62 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | dw_names (synthetic) | 4 | 4 | 4 | 0 | 0 | 3 | 3 | 0 | 0 | 0 |
 | app_names (synthetic) | 7 | 7 | 7 | 0 | 0 | 8 | 6 | 2 | 0 | 0 |
 
+The AdventureWorks row is the one of round LINK1 (22 December 2026; below); until then it was 47 / 4 / 20 keys and
+62 found, 28 missed, 17 wrong links. Every other row is as on 26 October.
+
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
+
+## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
+
+An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`
+next to `customers.CustomerNo` gave no link, the orphan planted in it was not found, and the page still said "Enough to
+start" (with `customer_id` it found both). Two shapes were added to the existing rules, so the name rules are still K0–K5,
+R0–R4 (the rule ranges the site quotes stay true); each is named in `infer.RULES` and in the module docstring, and a
+relationship it makes says so in its note. Pinned in `tests/test_link1_unnamed_links.py` on synthetic schemas.
+
+| Shape | Rule | What it links | What it never links |
+| --- | --- | --- | --- |
+| **Table name**: the column is B's name alone or B plus `number`, singular or plural, any case (`Customer`, `customers`, `CustomerNumber`) | R4 | B when B's single key is named after B (`CustomerNo`, `CustomerID`, `CustomerCode`, `CustomerNumber`) and the two types are of the same kind (whole numbers, text, guid). The note: "named after customers without a key suffix, and customers is keyed by CustomerNo, the same kind of type: by name only until the rows are counted (validate_plan)" | Another kind of type: Northwind's `Customers.Region` (text, the region's name) does not point at `Region` keyed by `RegionID` (int); AdventureWorks' `SalesOrderHeader.PurchaseOrderNumber` (the alias type `OrderNumber`) does not point at `PurchaseOrderHeader`. A date or an alias type is never compared as equal. A key not named after B (`id`). Two tables that both answer (`customers` and `dim_customer`): ambiguous, nothing picked. A columns list without types is not compared, and the note says so |
+| `<table>_number` as a key | K2 | `customers.CustomerNumber` when no other K2 name fits | A table with `id` or `CustomerID` keeps that key |
+| **Last word**: a table name of two or more words keyed by a column named after its last word with a key suffix | K2 | `SalesTerritory.TerritoryID`; the `TerritoryID` columns elsewhere then point at it by R2 | When a table is named after that word (`territories`) or after the words before it (`order_items.item_id`: `orders` is a table), when the column is a line number (`order_lines.line_no`), or when more than one column fits |
+| A table that another table names by one column (`Store.SalesPersonID` for `SalesPerson`) is not a junction | K4 | nothing new: it keeps `SalesPerson` from being keyed by its two leading references once `TerritoryID` became one | |
+
+Measured with the rules before and after on the same fixtures (`tests/test_inference_quality.py`, names only):
+
+| Schema | Keys hit / wrong / missed before → after | Rels hit / missed / wrong before → after |
+| --- | --- | --- |
+| adventureworks | 47 / 4 / 20 → 48 / 4 / 19 | 62 / 28 / 17 → 67 / 23 / 17 |
+| northwind, chinook, tpch, sakila, wideworldimporters, wideworldimportersdw, nordic_sv, nordic_de, dw_names, app_names | unchanged | unchanged |
+
+What moved on AdventureWorks, each one: `SalesTerritory` is keyed by `TerritoryID` (right), and the five declared links
+`Customer`, `SalesOrderHeader`, `SalesPerson`, `SalesTerritoryHistory` and `StateProvince`.`TerritoryID` →
+`SalesTerritory` are found (R2). Nothing new is wrong: `SalesPerson` (`BusinessEntityID`, `TerritoryID`) now starts
+with two reference columns, but `Store.SalesPersonID` and `SalesOrderHeader.SalesPersonID` name it, so it is not read as
+a junction (K4) and stays without a key, as before. The history-key suggestion of
+`SalesTerritoryHistory` names `TerritoryID + StartDate` instead of `BusinessEntityID + StartDate` (both are part of the
+declared key; validate_plan counts either). The table-name shape adds nothing on these fixtures: every column there
+that is named after a table is of another type than the table's key.
+
+With the row profile (`docs/SCORES.md`, synthetic rows) AdventureWorks is unchanged at 62 / 6 / 3 keys and 87 found, 6
+wrong links: what the names now give, the profile found before. The shop, the SAP-shaped samples, the Nordic-ERP-like,
+Business-Central-like, Dynamics 365 and Salesforce corpora are unchanged by names, before and after; so are the plans (keys,
+links, notes, ambiguous, proposed) of all seven examples of /check, compared before and after; the shop's golden answer
+(`tests/golden/demo.json`) changes only in its verdict, AdventureWorks' (`tests/golden/engine_adventureworks.json`) by
+the links above, and every golden data dictionary by the longer K2 and R4 rule texts it quotes.
+
+**"Enough to start" now needs the links.** /check and the local demo said "Enough to start" whenever two tables and
+one relationship were there. Now (`demo_app.verdict`) it is shown only when every table is linked to another and no
+column that looks like a reference is left unlinked or ambiguous (`graphs.unlinked_references`: a reference suffix and
+a name that resembles a table with a single key, a name that is a table's name, or a link in `plan.proposed`).
+Otherwise the headline is "We need your knowledge about" and says what is not linked, for example on the shop sample:
+"7 tables and 6 relationships so far, with rows to count, but not everything is linked: 1 column(s) that look like
+references not linked (orders.ship_to_id)." The item under it names the candidate suggest_relationships counted, as a
+candidate for the person to decide on, never as a link: "orders.ship_to_id (addresses?; candidate from the values:
+addresses.address_id, 60 of 60 rows with a value found, for you to decide)". On the examples of /check: the shop
+(`orders.ship_to_id`), SAP (`sap_vbfa`, `sap_adrc`, `sap_adr6` linked to no table), Salesforce + ERP
+(`Account.ERP_Customer_No__c`) and the SAP-shaped order-to-invoice sample (`ZSD_KAM_ASSIGN`) now say what is open; billing,
+manufacturing and purchase-to-pay still say "Enough to start".
 
 ## Star schemas and landing words (round NAMES1, 18 December 2026; unit tests only, synthetic schemas)
 
@@ -48,8 +102,9 @@ on synthetic schemas with invented names; nothing here was measured on customer 
 Unchanged, and pinned: a column two tables answer to stays ambiguous (`CustomerKey` with both `dimension_customer` and
 `dim_customer`); a source-system id (`WWIInvoiceID`) is not a reference; `SalespersonKey` is not linked to
 `dimension_employee`, since no name says so. R1 already links `customer_id` to a table keyed by `customer_key` (the
-stem is the table's name), so no change was needed there. A column named only `customer` (no suffix) is not linked by
-name, and the row rule R6 does not take it either, because the name is not shaped like an identifier.
+stem is the table's name), so no change was needed there. A column named only `customer` (no suffix) was not linked by
+name, and the row rule R6 does not take it either, because the name is not shaped like an identifier; since round LINK1
+(below) R4 links it when the table's key is named after the table and the types are of the same kind.
 
 ## The naming rules of 26 October: before and after
 
@@ -140,9 +195,10 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 - **History tables** keyed by a reference plus a date (`ProductCostHistory`, `EmployeePayHistory`,
   `SalesTerritoryHistory`): not guessed; `plan_backend` suggests `reference + start_date` under `suggested_keys`
   where a start column exists, and `validate_plan` checks the suggestion for uniqueness.
-- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `SalesTerritory.TerritoryID`,
-  `TransactionHistory.TransactionID`, `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred; a rule
-  that strips words from table names would mis-key tables such as `order_items` (`item_id`) and was not added.
+- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `TransactionHistory.TransactionID`,
+  `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred. Since round LINK1 a key named after the last
+  word of the table's name (`SalesTerritory.TerritoryID`) is, but only when no table is named after that word or the
+  words before it, so `order_items` (`item_id`, next to `orders`) is not mis-keyed.
 - **Composite primary keys that include a surrogate** (`SalesOrderDetail`: `SalesOrderID + SalesOrderDetailID`): the
   rules take the `<table>ID` column alone, which is unique on its own. Counted as "wrong" here.
 - **A part of a compound word** (`StockItems.OuterPackageID` → `PackageTypes`): `package` is a prefix of
