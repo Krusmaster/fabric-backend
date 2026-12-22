@@ -901,8 +901,8 @@ def _ways() -> dict:
 
 
 def app_way_on() -> bool:
-    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, off unless set on;
-    "off"), the same switch that opens /app's reading to every signed-in work account."""
+    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, on unless set
+    "off": APOPEN1), the same switch that opens /app's reading to every signed-in work account."""
     from .guided_app import open_to_all
     return open_to_all()
 
