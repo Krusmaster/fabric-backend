@@ -187,6 +187,15 @@ def write_refusal(tid: str, oid: str | None) -> dict | None:
     return r
 
 
+class WriteRefused(Exception):
+    """SEC3: raised by a write action's gate (App._gate) when write_refusal refuses: the action has passed its own
+    checks (token, names, the dry run again) and stops before its first write to Fabric. `answer` is the 402 body."""
+
+    def __init__(self, answer: dict) -> None:
+        super().__init__("write refused (kind upgrade)")
+        self.answer = answer
+
+
 def log(event: str, **fields) -> None:
     """One JSON line for the operator. Never a token, a tenant id, a user id or a session id."""
     line = {"event": f"krusgraph.app.{event}", **{k: v for k, v in fields.items() if v is not None}}
@@ -829,21 +838,31 @@ class App:
         s = SESSIONS.get(_digest(sid))
         if s is None:
             return None
+        from .tenant_access import blocked
+        if blocked(s["tid"]):                           # SEC3: the emergency block (KRUSGRAPH_BLOCKED_TENANTS) ends it now
+            SESSIONS.drop(_digest(sid))
+            log("session_ended", reason="blocked")
+            return None
         if not admitted(s["tid"]):                     # the list or the switch changed after the sign-in: the session ends
             SESSIONS.drop(_digest(sid))
             return None
         return s
 
     @staticmethod
-    def _refused(s: dict, act: str, answer):
-        """APMKT1: a write of a tenant not on the list goes through write_refusal first; the refusal is answered with
-        402, as the workload answers kind upgrade, and nothing behind it runs."""
-        refusal = write_refusal(s["tid"], s.get("oid"))
-        if refusal is None:
-            return None
-        log("create_refused", reason="billing", action=act)
-        return answer({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
-                       if refusal.get(k) not in (None, "")}, 402)
+    def _gate(s: dict, act: str):
+        """APMKT1, SEC3: the billing gate of one write action, handed to the action (guided_build, guided_care,
+        guided_lakehouses), which calls it after its own checks and just before its first write to Fabric. A tenant not
+        on the list goes through write_refusal then (the first allowed write starts the organisation's trial), so a
+        confirm that fails its own checks starts nothing; a refusal raises WriteRefused, answered with 402 as the
+        workload answers kind upgrade, and nothing behind it runs."""
+        def gate() -> None:
+            refusal = write_refusal(s["tid"], s.get("oid"))
+            if refusal is None:
+                return
+            log("create_refused", reason="billing", action=act)
+            raise WriteRefused({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                                if refusal.get(k) not in (None, "")})
+        return gate
 
     @staticmethod
     def not_found(request):
@@ -1198,8 +1217,7 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        if act in BUILD_WRITES and (no := self._refused(s, act, answer)) is not None:     # APMKT1: creating needs billing
-            return no
+        gate = self._gate(s, act) if act in BUILD_WRITES else None             # APMKT1, SEC3
         try:
             if act == "places":
                 return answer(B.places(tokens))
@@ -1229,16 +1247,17 @@ class App:
                 names = data.get("names")
                 return answer(B.confirm(tokens, sid, str(data.get("token") or "")[:80],
                                         names if isinstance(names, list) and len(names) <= 20 else [],
-                                        str(data.get("reason") or "")[:600], self._who_acts(s)))      # LC2
+                                        str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))      # LC2
             if act == "create":
-                return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner))
+                return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner,
+                                            gate=gate))
             if act in ("shortcuts", "shortcuts_create"):     # MLAPP1: several lakehouses (guided_lakehouses.py)
                 from . import guided_lakehouses as L
                 ws = str(data.get("workspace") or "").strip()[:NAME_MAX]
                 if not ws:
                     return answer({"error": "Choose the workspace first.", "kind": "bad_request"}, 400)
                 try:
-                    got = (L.dry_run if act == "shortcuts" else L.create)(tokens, ws, data)
+                    got = L.dry_run(tokens, ws, data) if act == "shortcuts" else L.create(tokens, ws, data, gate=gate)
                 except ValueError as e:
                     return answer({"error": str(e), "kind": "bad_request"}, 400)
                 log("shortcuts", action=act, lakehouses=len(data.get("lakehouses") or []),
@@ -1252,6 +1271,8 @@ class App:
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
             return answer(B.verify(tokens, sid))
+        except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app {act}")
             log("build_failed", action=act, error=type(exc).__name__, kind=got.get("kind"))
@@ -1299,8 +1320,7 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        if act in CARE_WRITES and (no := self._refused(s, "care_" + act, answer)) is not None:   # APMKT1
-            return no
+        gate = self._gate(s, "care_" + act) if act in CARE_WRITES else None        # APMKT1, SEC3
         try:
             if act == "products":
                 return answer({"products": C.find_products(tokens, sid)})
@@ -1315,23 +1335,25 @@ class App:
             if act == "confirm":
                 names = data.get("names")
                 return answer(C.confirm(tokens, sid, str(data.get("token") or "")[:80],
-                                        names if isinstance(names, list) and len(names) <= 5 else [], owner))
+                                        names if isinstance(names, list) and len(names) <= 5 else [], owner, gate=gate))
             if act == "lifecycle":
                 return answer(C.lifecycle_view(tokens, sid, data.get("product")))
             if act == "reject":
                 return answer(C.reject(tokens, sid, data.get("product"), str(data.get("proposal") or "")[:40],
-                                       str(data.get("reason") or "")[:600], self._who_acts(s)))
+                                       str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))
             if act == "undo_preview":
                 return answer(C.undo_preview(tokens, sid, data.get("product"), data.get("change")))
             if act == "undo_confirm":
                 names = data.get("names")
                 return answer(C.undo_confirm(tokens, sid, str(data.get("token") or "")[:80],
                                              names if isinstance(names, list) and len(names) <= 10 else [],
-                                             str(data.get("reason") or "")[:600], self._who_acts(s)))
+                                             str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))
             if act == "versions":
                 return answer(C.versions_diff(tokens, sid, data.get("product"), str(data.get("a") or "")[:20],
                                               str(data.get("b") or "")[:20]))
             return answer(C.op_state(tokens, str(data.get("operation_id") or "")[:64], owner))
+        except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app care {act}")
             log("care_failed", action=act, error=type(exc).__name__, kind=got.get("kind"))

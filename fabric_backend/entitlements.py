@@ -165,6 +165,12 @@ def source():
         return _source
 
 
+def _error_text(e: BaseException) -> str:
+    """SEC3: a storage or Marketplace error in a few words, without values, hosts, addresses or logins."""
+    from .propose import error_text
+    return error_text(e)
+
+
 def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
     """None when the call may run; the `kind: upgrade` answer otherwise. Never called while the flag is off."""
     feature = feature_of(tool, dry_run)
@@ -175,7 +181,7 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
         try:
             have = source().features(tid)
         except Exception as e:  # noqa: BLE001 — an unreadable source denies the paid feature, never more
-            have, note = set(), f" (the entitlement could not be read: {str(e)[:120]})"
+            have, note = set(), f" (the entitlement could not be read: {_error_text(e)})"
         if "*" in have or feature in have:
             return None
         if _marketplace():
@@ -184,7 +190,7 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
                 if marketplace.features(tid):
                     return None
             except Exception as e:  # noqa: BLE001 — the same rule for the Marketplace rows
-                note = f" (the subscription could not be read: {str(e)[:120]})"
+                note = f" (the subscription could not be read: {_error_text(e)})"
     what = {"create": "Creating items in Fabric", "lineage": "Lineage across the workspace",
             "drift_monitor": "The nightly drift monitor"}[feature]
     if _marketplace():

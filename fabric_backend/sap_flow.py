@@ -299,7 +299,9 @@ def check(plan, rows, as_of: str | None = None, categories_: dict | None = None,
         try:
             return fn()
         except Exception as e:  # noqa: BLE001
-            report["not_counted"].append({"rule": rule, "why": f"the count failed ({type(e).__name__}: {str(e)[:160]})"})
+            from .propose import error_text            # SEC3: the driver's message without values, hosts or logins
+            report["not_counted"].append({"rule": rule, "why": f"the count failed ({type(e).__name__}: "
+                                                                f"{error_text(e, plan.schema)})"})
             return None
     st = report["staircase"]
     vb_date = "ERDAT" if t.has("VBAP", "ERDAT") else None

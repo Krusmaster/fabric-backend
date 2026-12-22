@@ -489,7 +489,8 @@ def for_drift(edges: list[dict], drift: dict, read_parts) -> dict | None:
         try:
             parts = read_parts(model_id)
         except Exception as e:  # noqa: BLE001 — one unreadable model must not hide the others
-            out.append({"model": name, "id": model_id, "could_not_read_the_model": f"{type(e).__name__}: {str(e)[:200]}"})
+            from .propose import error_text            # SEC3: the service's message without values, hosts or logins
+            out.append({"model": name, "id": model_id, "could_not_read_the_model": f"{type(e).__name__}: {error_text(e)}"})
             continue
         out.append({"model": name, "id": model_id,
                     **for_source_changes(parts, drift.get("removed_columns", []), drift.get("tables_gone", []))})
