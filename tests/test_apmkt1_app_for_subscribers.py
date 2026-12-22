@@ -206,12 +206,22 @@ def test_the_switch_is_on_by_default_and_off_closes_it(monkeypatch):
 
 
 def test_switch_off_a_work_account_not_on_the_list_is_refused_as_before(world, monkeypatch, keys):
+    c, r = signed_in(monkeypatch, keys, ENDED, open_all=False)  # the list names another tenant, so /app is up
+    assert r.status_code == 404 and not session_cookie(r)
+
+
+def test_switch_off_a_marketplace_subscriber_still_gets_in(world, monkeypatch, keys):
+    """APOPEN1: an organisation with an active Marketplace subscription (tenant_access.subscribed) is admitted with the
+    switch off, with no list of /app's own; one whose subscription is suspended is not."""
     subscribe(world, SUBD)
-    c, r = signed_in(monkeypatch, keys, SUBD, open_all=False)   # the list names another tenant, so /app is up
-    assert r.status_code == 404 and not session_cookie(r) and no_trial(world, SUBD)
+    c, r = signed_in(monkeypatch, keys, SUBD, tenants=None, open_all=False)
+    assert r.status_code == 302 and r.headers["location"] == guided_app.PATH and session_cookie(r)
+    subscribe(world, SUSP, "Suspended")
+    assert guided_app.admitted(SUBD) == "known" and guided_app.admitted(SUSP) == ""
 
 
-def test_switch_off_and_no_list_every_app_address_is_the_404(world, monkeypatch, keys):
+def test_switch_off_no_list_and_no_marketplace_every_app_address_is_the_404(world, monkeypatch, keys):
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE", "0")                 # APOPEN1: with it on, a subscriber may sign in
     c, _ = app_for(monkeypatch, keys, tenants=None, open_all=False)
     with c:
         for method, path in [("GET", guided_app.PATH), ("GET", guided_app.LOGIN), ("POST", guided_app.BUILD)]:
