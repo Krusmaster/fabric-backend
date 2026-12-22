@@ -117,7 +117,8 @@ BUILD_LINE = "Bronze to silver to gold: a dry run first."
 DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
-                 "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "resume", "check_again", "start_trial", "plan")   # APBUY1: app_subscribe.py, app_trial.py
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
@@ -819,15 +820,23 @@ class App:
         return s
 
     @staticmethod
-    def _refused(s: dict, act: str, answer):
+    def _refused(s: dict, act: str, answer, sid: str = ""):
         """APMKT1: a write of a tenant not on the list goes through write_refusal first; the refusal is answered with
-        402, as the workload answers kind upgrade, and nothing behind it runs."""
+        402, as the workload answers kind upgrade, and nothing behind it runs. APBUY1 (app_subscribe.py): the cached
+        entitlement is dropped first, the refusal carries the step to the free month, and a refused Create keeps the
+        dry run's inputs for the way back."""
+        from . import app_subscribe as S, app_trial, billing
+        S.forget(s["tid"])
+        if not billing.enabled() and app_trial.allows(s["tid"]):     # APBUY1: the organisation's trial from /app
+            return None
         refusal = write_refusal(s["tid"], s.get("oid"))
         if refusal is None:
             return None
         log("create_refused", reason="billing", action=act)
-        return answer({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
-                       if refusal.get(k) not in (None, "")}, 402)
+        if act == "confirm" and sid:
+            S.remember(s.get("who") or "", sid)
+        return answer(S.with_step({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                                   if refusal.get(k) not in (None, "")}, s["tid"]), 402)
 
     @staticmethod
     def not_found(request):
@@ -980,7 +989,9 @@ class App:
                                     "oid": str(claims["oid"]).lower(),          # TENANT1: KRUSGRAPH_APP_ADMINS
                                     "actor": who_named(claims)}, until)         # TENANT1: the audit row's "who"
         log("signed_in", via=via)
-        return self._redirect(PATH, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
+        from .app_subscribe import after_sign_in                 # APBUY1: back to a dry run that waits for this person
+        back = after_sign_in((SESSIONS.get(_digest(sid)) or {}).get("who", ""))
+        return self._redirect(back, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
 
     def logout(self, request):
         if not self.on():
@@ -1175,9 +1186,12 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        if act in BUILD_WRITES and (no := self._refused(s, act, answer)) is not None:     # APMKT1: creating needs billing
+        if act in BUILD_WRITES and (no := self._refused(s, act, answer, sid)) is not None:   # APMKT1: creating needs billing
             return no
         try:
+            from . import app_subscribe as S
+            if act in S.ACTIONS:                              # APBUY1: back from Marketplace; the organisation's trial
+                return answer(*S.answer(act, tokens, sid, s))
             if act == "places":
                 return answer(B.places(tokens))
             if act == "lakehouses":
