@@ -965,9 +965,11 @@ def preview(tokens, sid: str, pid, act: str) -> dict:
             "say": words, "note": "This is the preview: nothing is done until you confirm."}
 
 
-def confirm(tokens, sid: str, token, names, owner: str) -> dict:
+def confirm(tokens, sid: str, token, names, owner: str, gate=None) -> dict:
     """The confirm dialog's yes: the preview's token, fresh and unused, and exactly its item's name; the preview is made
-    again and must give the same token. Then the action, once."""
+    again and must give the same token. Then the action, once. SEC3: `gate` (/app's billing gate) is called once those
+    checks (and, for a run, the permission to run) have passed, just before the action; when it raises, the preview's
+    token stays good."""
     from . import operations, server, workload_api as W
     st = _state(sid)
     pv = st["previews"].pop(token, None) if isinstance(token, str) else None
@@ -988,6 +990,7 @@ def confirm(tokens, sid: str, token, names, owner: str) -> dict:
             ok, why = can_run()
             if not ok:
                 return {"error": why, "kind": "needs_permission", "hint": "Open the pipeline in Fabric and choose Run there."}
+            _pass(gate, lambda: st["previews"].__setitem__(token, pv))
             run = W.run_item(W.run_item_request({"workspace": item["workspace"], "item_id": item["id"], "item_type": "DataPipeline",
                                                  "name": item["name"]}))
         from . import pipeline_jobs
@@ -996,6 +999,7 @@ def confirm(tokens, sid: str, token, names, owner: str) -> dict:
                 "words": run.get("words") or "", "only_when": W.RUN_ONLY_WHEN,
                 "link": pipeline_jobs.run_link(item["workspace"], item["id"], item["name"], run.get("run_id")).get("run")
                 or pipeline_jobs.run_link(item["workspace"], item["id"], item["name"], None)["pipeline"]}
+    _pass(gate, lambda: st["previews"].__setitem__(token, pv))
     c = p["c"]
     with server.workload_tokens(tokens):
         req = W.build_request({"workspace": c["workspace"], "source": c["source"], "source_name": c["source"], "schema": c["schema"],
@@ -1013,6 +1017,18 @@ def confirm(tokens, sid: str, token, names, owner: str) -> dict:
     op = operations.start("app-care", owner, work, tokens=tokens, output="semantic_model", create=pv["pid"])
     log("care_refresh")
     return {"stage": "care_started", "act": "refresh_model", "item": item["name"], "operation_id": op["id"]}
+
+
+def _pass(gate, undo) -> None:
+    """SEC3: /app's billing gate of a write, after the write's own checks; `undo` puts back what the checks used up
+    (the confirm token) when the gate refuses, and the refusal goes on to the endpoint."""
+    if gate is None:
+        return
+    try:
+        gate()
+    except BaseException:
+        undo()
+        raise
 
 
 REFRESH_WORDS = {"refreshed": "Refreshed once: the model's tables show the data now.",
@@ -1187,7 +1203,7 @@ def lifecycle_view(tokens, sid: str, pid) -> dict:
     return out
 
 
-def reject(tokens, sid: str, pid, proposal, reason, actor: dict | None) -> dict:
+def reject(tokens, sid: str, pid, proposal, reason, actor: dict | None, gate=None) -> dict:
     """LC2: the Reject dialog's yes: the person's reason (required) for an open proposal of the report just read goes
     to the Lifecycle record. The same proposal with the same evidence is not proposed again. Writes only that entry."""
     from . import lifecycle as L
@@ -1201,6 +1217,7 @@ def reject(tokens, sid: str, pid, proposal, reason, actor: dict | None) -> dict:
     if issue is None:
         return {"error": "That proposal is not open in the report just read; nothing was recorded.", "kind": "stale",
                 "hint": "Read the report again."}
+    _pass(gate, lambda: None)                                # SEC3: billing after the checks, before the record
     props = L.proposals(L.key_of(p), [issue])
     book = L.open_book(tokens, sid, p)
     book.write(L.entry("reject", actor, props, why))
@@ -1283,7 +1300,7 @@ def undo_preview(tokens, sid: str, pid, change) -> dict:
     return out
 
 
-def undo_confirm(tokens, sid: str, token, names, reason, actor: dict | None) -> dict:
+def undo_confirm(tokens, sid: str, token, names, reason, actor: dict | None, gate=None) -> dict:
     """LC2: the Undo dialog's yes: the preview's token, fresh and unused, and exactly its notebooks' names; the preview
     is made again and must give the same token. Then each notebook's definition is written back (updateDefinition,
     as the person), and the undo goes to the Lifecycle record. Never a delete."""
@@ -1304,6 +1321,7 @@ def undo_confirm(tokens, sid: str, token, names, reason, actor: dict | None) -> 
     if plan.get("error") or plan["token"] != token:
         log("lifecycle_undo_refused", reason="stale")
         return {"error": STALE, "kind": "stale", "hint": plan.get("error") or "A notebook changed in Fabric. Make Undo's dry run again."}
+    _pass(gate, lambda: st.setdefault("undos", {}).__setitem__(token, pv))     # SEC3: billing after the checks
     written, failed = [], []
     with server.workload_tokens(tokens):
         headers = server._headers(None)
