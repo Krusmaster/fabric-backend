@@ -5147,6 +5147,13 @@ def read_shortcuts_back(records: list[dict]) -> list[dict]:
     return lines
 
 
+def verify_mark(rv: dict) -> dict | None:
+    """FIX2: the plan id and schema fingerprint Create wrote into the notebooks (plan_mark: the review's own), for the
+    verifier's dry run; None for a review without a plan id, where the dry run uses the plan's own id as before."""
+    mark = {k: rv.get(k) for k in ("plan_id", "schema_fingerprint") if rv.get(k)}
+    return mark if mark.get("plan_id") else None
+
+
 def run_verify(req: dict) -> dict:
     """The verifier on what this Krusgraph item built, as the signed-in user, on the plan the review left. Only reads."""
     from . import after_create as AC, review as R, server as S
@@ -5186,6 +5193,11 @@ def run_verify(req: dict) -> dict:
     made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
     docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL2: the bridges, in the model and read back
+    # FIX2: the plan id Create wrote into the silver and check notebooks is the review's (plan_mark), not the id of the
+    # plan the review left; with a link rejected the two differ, and the notebooks read "differs" for that line alone.
+    # The dry run here is rebuilt with the same mark, so the comparison is against the id actually used.
+    mark = verify_mark(rv)
+    jobs_on = S.PIPELINE_JOBS.set({"plan": mark} if mark else None)
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -5195,6 +5207,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.PIPELINE_JOBS.reset(jobs_on)
         S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)

@@ -119,7 +119,18 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
     Krusgraph item's Decide step, and such a decision comes with `previous`)."""
     from . import server
     return server._review_file(c["workspace"], c["source"], c["schema"], None, kept.get("confirmed"),
-                               kept.get("decisions"), previous, True, None, 60, None, documents=True)
+                               recorded_decisions(kept), previous, True, None, 60, None, documents=True)
+
+
+def recorded_decisions(kept: dict) -> list[dict] | None:
+    """FIX2: the path's decisions as the review file takes them. "Skip for now" is recorded as review "skipped" (the
+    start card's word); the review file has no such review (review.REVIEW), and a skipped decision is still open, so it
+    goes in as "open": the link is then left out or flagged by the review file's own rules (review.needs_person). The
+    flow state itself keeps "skipped"."""
+    ds = kept.get("decisions")
+    if not ds:
+        return ds
+    return [{**d, "review": "open"} if isinstance(d, dict) and d.get("review") == "skipped" else d for d in ds]
 
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
