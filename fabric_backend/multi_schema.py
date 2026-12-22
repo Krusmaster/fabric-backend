@@ -78,13 +78,31 @@ def combine(schemas: list[Schema]) -> Schema:
 
 def read(read_one, execute, schema: str) -> Schema:
     """read_one(execute, name) for each schema in `schema`, combined; one name is read as before. An empty schema stays
-    out of the combination (the caller's SchemaEmpty speaks when every one is empty)."""
+    out of the combination (the caller's SchemaEmpty speaks when every one is empty).
+
+    MS1: when one schema alone has tables ("sap+crm" with `crm` empty), that schema is returned as a one-schema read
+    gives it (named `sap`, tables keyed `KNA1`), with `asked` set to the request, never combined alone: a Schema named
+    `sap` with tables keyed `sap.KNA1` is quoted `[sap].[sap.KNA1]` by Dialect.table and nothing can be counted.
+    errors.note_schema then says which of the schemas asked for were empty."""
     names = parts(schema)
     if len(names) <= 1:
         return read_one(execute, schema)
     read_ = [read_one(execute, n) for n in names]
     kept = [s for s in read_ if len(s)]
+    if len(kept) == 1:
+        one = kept[0]
+        one.asked = schema
+        return one
     return combine(kept or read_[:1])
+
+
+def empty_parts(asked: str | None, used: str | None) -> list[str]:
+    """MS1: the schemas named in `asked` that are not in `used` (case aside): those read() left out for having no
+    tables. [] when `asked` names one schema."""
+    if not is_multi(asked):
+        return []
+    have = {p.lower() for p in parts(used)}
+    return [p for p in parts(asked) if p.lower() not in have]
 
 
 def by_schema(s: Schema) -> dict[str, int]:

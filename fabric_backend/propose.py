@@ -52,6 +52,7 @@ A pack table recognised by its key columns (signature): see signature_aliases.
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
 
 from . import budget as _time
@@ -296,6 +297,47 @@ def affinity(column: str, prefix: str, target: str, key: str, target_prefix: str
 
 # ------------------------------------------------------------------ the profile -------------------------------------
 
+ERROR_CHARS = 160                   # MS1: the most of a failed statement's message a plan carries
+_VENDOR = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")                 # [42S02] [Microsoft][ODBC Driver 18 ...][SQL Server]
+_CALL = re.compile(r"(?:\s*\((?:\d+|SQL\w+)\))+\s*$")             # (208) (SQLExecDirectW)
+_QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
+_DOTTED = re.compile(r"[\w\[\]-]+(?:\.[\w\[\]-]+)+")
+_LONG = re.compile(r"[A-Za-z0-9+/=_-]{32,}")
+
+
+def error_text(e: BaseException, schema=None) -> str:
+    """MS1: a failed counting statement's error in a few words, for the plan: the driver's own message (the last text
+    argument of a pyodbc error, else str(e)), its first line, without the driver's [vendor] prefix and (code) suffix.
+    Nothing from the rows or the connection is kept: quoted text stays only when it is the plan's own schema, table or
+    column names (a value in quotes becomes '…'), a dotted name that is not made of them (a server's host name) becomes
+    …, and so does any long token; then at most ERROR_CHARS characters. The exception's class when nothing is left."""
+    texts = [a for a in getattr(e, "args", ()) if isinstance(a, str) and a.strip()]
+    raw = (texts[-1] if texts else str(e)).strip().splitlines()
+    msg = _CALL.sub("", _VENDOR.sub("", raw[0] if raw else "")).strip()
+    names: set[str] = set()
+    if schema is not None:
+        for x in [getattr(schema, "schema", "")] + [t.name for t in schema] + [c.name for t in schema for c in t.columns]:
+            for part in [str(x)] + str(x).replace("+", ".").split("."):
+                if part:
+                    names.add(part.lower())
+
+    def known(text: str) -> bool:
+        bits = [b.strip("[]") for b in text.split(".")]
+        return bool(text) and all(b.lower() in names for b in bits if b)
+
+    def quoted(m):
+        inner = m.group(1) if m.group(1) is not None else m.group(2)
+        q = "'" if m.group(1) is not None else '"'
+        return m.group(0) if known(inner) else f"{q}…{q}"
+
+    msg = _QUOTED.sub(quoted, msg)
+    msg = _DOTTED.sub(lambda m: m.group(0) if known(m.group(0)) else "…", msg)
+    msg = _LONG.sub("…", msg)
+    if len(msg) > ERROR_CHARS:
+        msg = msg[:ERROR_CHARS - 1].rstrip() + "…"
+    return msg or type(e).__name__
+
+
 class Profile:
     """The row profile of one plan() call. `summary` becomes plan.profile."""
 
@@ -309,6 +351,7 @@ class Profile:
         self.pack_tables = set(pack_tables or ())
         self.queries = 0
         self.failed = 0
+        self.first_error: str | None = None                        # MS1: the first statement's error, shortened
         self.key_counts: dict[str, dict] = {}                      # table -> {columns, rows, nulls, distinct, unique}
         self.not_counted: dict[str, str] = {}                      # item -> reason ("time", "budget", "failed")
         self.key_candidates: dict[str, list[dict]] = {}            # keyless table -> candidates not applied
@@ -333,8 +376,10 @@ class Profile:
         self.queries += 1
         try:
             rows = list(self.execute(sql))
-        except Exception:                                           # noqa: BLE001 - the item stays a candidate, the call goes on
+        except Exception as e:                                      # noqa: BLE001 - the item stays a candidate, the call goes on
             rows = None
+            if self.first_error is None:                            # MS1: the first one, said once (error_text)
+                self.first_error = error_text(e, self.schema)
         if not rows or not isinstance(rows[0], dict) or not rows[0]:   # no answer is not "an empty table": the item is not counted
             self.failed += 1
             return None
@@ -771,10 +816,13 @@ class Profile:
         left = getattr(self, "links_not_reached", 0)
         if by or left:
             out["not_checked"] = {**{{"time": _time.NOT_CHECKED, "budget": "not counted: the statements allowed in this call were used up",
-                                      "failed": "not counted: the statement could not run"}[w]: sorted(v) for w, v in by.items()},
+                                      "failed": "not counted: the statement could not run"
+                                      + (f" ({self.first_error})" if self.first_error else "")}[w]: sorted(v) for w, v in by.items()},
                                   **({"columns_not_compared": left} if left else {})}
         if self.failed:
             out["failed"] = self.failed
+        if self.first_error:
+            out["first_error"] = self.first_error
         return out
 
 

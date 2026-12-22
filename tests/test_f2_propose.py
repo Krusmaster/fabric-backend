@@ -402,7 +402,7 @@ def test_a_statement_that_fails_leaves_its_item_not_counted_and_the_plan_stands(
         return execute(sql)
     p = plan(schema, execute=flaky, profile=True)
     assert p.keys == {"kus": (["ftgnr"], "K6")} and p.profile["failed"] == 1
-    assert p.profile["not_checked"] == {"not counted: the statement could not run": ["table:fh"]}
+    assert p.profile["not_checked"] == {"not counted: the statement could not run (boom)": ["table:fh"]}
 
 
 def test_the_hosted_cap_and_its_switch(monkeypatch):
