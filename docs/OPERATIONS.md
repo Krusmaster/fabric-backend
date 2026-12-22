@@ -379,6 +379,51 @@ workspace.
 
 Nothing here changes Azure. Reading the workspace needs the operator's own Azure sign-in.
 
+### 4.2 The guided chat at `/app` for everyone who can sign in (round APMKT1, 21 December 2026)
+
+The founder's decision of 21 December 2026: "/app works for everyone who can sign in: we can find relationships in the
+data, but not create anything." In the site's words: find the relationships in your data for free; create with a
+subscription or trial. The code is `fabric_backend/guided_app.py` (`open_to_all`, `admitted`, `write_refusal`).
+
+The switch is `KRUSGRAPH_APP_OPEN`, **off by default**: `on` (or `1`, `true`, `yes`) opens it; unset, `off` or any other
+value keeps `/app` closed to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. The founder sets it on when the
+subscriber path, the consent help and the legal pages are live (22 December 2026). It is read on every
+request.
+
+| Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |
+| --- | --- | --- | --- |
+| a tenant on `KRUSGRAPH_APP_TENANTS` | yes | yes | yes, not gated by billing, as before |
+| any other work account the server's sign-in accepts, switch on | yes | yes; starts no trial, asks billing nothing | only through `billing.decide(write=True)` with `KRUSGRAPH_TRIAL=1`: see below |
+| the same, switch `off` | no (the site's 404) | — | — |
+| a personal Microsoft account (MSA) | no | — | — |
+
+For a tenant not on the list, a write to Fabric from `/app` (`/app/api/build`'s `confirm`, `create`, `shortcuts_create`;
+`/app/api/care`'s `confirm`, `reject`, `undo_confirm`) is answered by `billing.decide`, with `product` `"app"`:
+
+| `billing.decide` | The write |
+| --- | --- |
+| never seen | allowed: this first write starts the organisation's 30-day trial (billing.py's first use) |
+| `trial` (running), `subscribed`, `exempt` (the publisher's tenant, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS`) | allowed |
+| `ended` (trial over, no active subscription; `Suspended` and `Unsubscribed` count as none) | refused |
+| the store cannot be read | refused, "try again in a minute" |
+| billing off (`KRUSGRAPH_TRIAL` not `1`) | refused: nothing can say whether there is a subscription or a trial |
+
+A refusal is HTTP 402 with `kind: upgrade`, in plain words, starting "Finding the relationships in your data stays
+free", with the Marketplace offer link (`upgrade_url`), which the page shows as "Subscribe through Microsoft
+Marketplace". No price is named. Nothing behind the gate runs. The Lifecycle view's Reject and Undo and the care
+endpoint's run and refresh are gated here too, although the workload leaves them open after the trial: in `/app` a
+tenant without a subscription or trial changes nothing in Fabric.
+
+Every other `/app` lock stays: the server's own sign-in (the tenant rules of the MCP server apply), PKCE, the `__Host-`
+session cookie, this site's Origin and JSON only, the rate limits per session (unchanged), `no-store` and `noindex`.
+The getting-started list after a purchase and `/welcome` show a third way in, **In the browser**, while the switch is on.
+
+**Turn it off (the founder):** GitHub → Actions → **App setting** → Run workflow, name `KRUSGRAPH_APP_OPEN`, mode `set`,
+value `off` (`docs/AUTO-DEPLOY.md`, "Changing one setting"; a new revision signs people out). Sessions of tenants not on
+the list end at their next request. To turn it on again, set it to `on` (or an empty value). **The default is on:** once
+this code is deployed (a push to `main` with automatic deployment, or `bash deploy/krusgraph.sh --update`), `/app`
+opens to every work account the sign-in accepts. To deploy it closed, set `KRUSGRAPH_APP_OPEN=off` first.
+
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
 Today the hosted service is used from Claude, and the site says so until the clients below have been tried. Each of
@@ -777,6 +822,8 @@ each line says where one lives.
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
+| `KRUSGRAPH_APP_TENANTS` | unset (404) | AP1: the tenant ids that may sign in to the guided chat at `/app` |
+| `KRUSGRAPH_APP_OPEN` | on | APMKT1: `/app`'s reading for every signed-in work account; creating there needs a subscription or trial; `off` closes it (section 4.2) |
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |

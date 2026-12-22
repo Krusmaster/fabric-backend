@@ -552,6 +552,9 @@ def check_site(client) -> list[Finding]:
                 continue
             if href.startswith(("/mcp", "/oauth", "/.well-known/oauth", "/consent", "/check/event", "/admin", "/metrics")):
                 continue
+            # /app (APMKT1) needs the app's Entra sign-in, which the lint's server has not: it answers the site's 404 here
+            if re.match(r"/app(?:[/?#]|$)", href):
+                continue
             links.setdefault(href, set()).add(page)
             target = href.split("#")[0].split("?")[0]
             if target not in seen and not re.search(r"\.(png|jpe?g|webp|svg|mp4|webm|vtt|zip|js|css|json|ico|woff2?|pdf|xml|txt)$", target) \
