@@ -661,8 +661,9 @@ What the harness does and refuses:
   confirmed step announced.
 - It deletes only an item that is in the Krusgraph Model item's `outputs.json`, is a type Krusgraph makes, is not where data
   lives (lakehouse, warehouse, SQL database, mirrored database and the others in `product_life.NEVER`) and whose
-  description in Fabric carries Krusgraph's plan marker (`[Krusgraph plan …]`, the rule `leftovers` uses). It never
-  deletes data.
+  description in Fabric carries Krusgraph's plan marker (`[Krusgraph plan …]`). `product_life.retire` applies the
+  same rule since this round: an item without the marker is skipped and named "not built by Krusgraph (no plan
+  marker), left as it is" in the dry run and the answer. It never deletes data.
 - Writes `report.md` (paste it back), one JSON receipt per write and `calls.json` (method, address and status of every
   request; never a token or a body) to the `--out` folder. Nothing is sent anywhere else.
 
@@ -674,7 +675,8 @@ What the harness does and refuses:
    - the planted findings for `cost_sweep`: a notebook on an hourly schedule that writes to a lakehouse nothing else
      reads (R3), a semantic model with a scheduled refresh and no report bound to it (R2), an item named like a copy,
      for example `shop_silver_copy` (R7);
-   - the drift monitor: `create_drift_monitor` with `dry_run=false` from Claude, its pipeline run once by hand (the
+   - the drift monitor: `create_drift_monitor` with `dry_run=false` from Claude (a new one; it carries the plan marker,
+     one made before 22 December 2026 does not and retire leaves it alone), its pipeline run once by hand (the
      first run saves the baseline), and, for one night, its schedule (Fabric's Schedule pane, or `schedule=true` with
      the opt-in permission);
    - for the caretaker, one deliberately broken run: rename a column the silver notebook reads, then run the pipeline.
@@ -721,7 +723,7 @@ on. `--pause` waits for Enter between a write and its undo, to look at it in Fab
 | sweep_apply: off, receipt, back on | PASS: switched off and read back as expected, then switched back on equal to the receipt; two receipts | | |
 | Caretaker report (read-only) | The test data product found; Pipeline runs says failed with Fabric's message; Update the build in place proposed first | | |
 | Drift monitor (read-only) | PASS: the manual run Completed, then one Scheduled run Completed the next night | | |
-| Retire (read-only) | Status rows read; the delete dry run lists the product's items, each with the marker; the lakehouse refused | | |
+| Retire (read-only) | Status rows read; the delete dry run lists the product's items, each with the marker; an item without it and the lakehouse refused | | |
 | Retire soft | PASS: the schedule Krusgraph made removed, created again with the same configuration (a new id) | | |
 | Retire delete | PASS: deleted (not listed), recovered, listed again with the same id | | |
 
@@ -787,4 +789,6 @@ Run On Demand Item Job now takes the job type in the path (`/jobs/{jobType}/inst
 Fabric for backward compatibility), which the caretaker's "Run the pipeline once" now sends; a notebook schedule's
 `executionData` (new in the schedule's documented shape) is sent back unchanged when `sweep_apply` switches it; a
 deleted item's result names Recoverable Items - Recover Item as its undo; `create_drift_monitor` reads every page of a
-pipeline's schedules before it adds one.
+pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
+`create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
+an older monitor stays without it).

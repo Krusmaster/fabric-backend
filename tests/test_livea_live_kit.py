@@ -214,7 +214,7 @@ def test_the_default_run_only_reads_and_writes_a_report(tmp_path, monkeypatch):
                   "Retire (read-only: status, dry runs, leftovers)"):
         assert f"## {title}" in md, title
     assert "the same ids" in md and "Update the build in place" in md and "drift_monitor_shop_nightly" in md
-    assert "shop_report `cccccccc-0000-0000-0000-000000000002`: Krusgraph marker in Fabric NO" in md
+    assert "refused: shop_report: not built by Krusgraph (no plan marker), left as it is" in md
     assert "Lakehouse" in md and "never deletes a Lakehouse" in md                # data is refused in the dry run
     assert "## Changes sent\n\n- none" in md and SECRET not in md
     calls = json.loads((tmp_path / "calls.json").read_text())
@@ -334,6 +334,35 @@ def test_a_deleted_items_result_carries_the_documented_recover_call():
     assert res["undo"]["url"] == f"{F}/workspaces/{WS}/recoverableItems/{SM['id']}/recover"
     assert res["undo"]["method"] == "POST" and res["undo"]["doc"] == life.RECOVER_DOC
     assert ("post", res["undo"]["url"]) not in fake.changes()                # said, never sent by the product
+
+
+def test_retire_needs_the_plan_marker_as_well_as_outputs_json():
+    """The founder's decision (22 December 2026): outputs.json AND the marker; the dry run names what it skips."""
+    fake = FakeFabric()
+    listings = {WS: dict(fake.items)}
+    req = {"outputs": OUTPUTS, "product": "Shop product", "workspace": WS, "scope": "delete", "dry_run": True}
+    dry = life.retire(fake, req, listings)
+    assert BARE["id"] not in {x["id"] for x in dry["items"]}
+    [skip] = [x for x in dry["refused"] if x["id"] == BARE["id"]]
+    assert skip["why"] == "not built by Krusgraph (no plan marker), left as it is" == life.NO_MARK and skip["no_marker"]
+    assert {x["id"] for x in dry["items"]} == {NB["id"], PL["id"], SM["id"]}                 # the marked ones
+    assert any(x["id"] == LH["id"] and "never deletes a Lakehouse" in x["why"] for x in dry["refused"])
+    got = life.retire(fake, {**req, "dry_run": False, "confirm": dry["confirm"], "typed_name": "Shop product"}, listings)
+    assert {x["id"] for x in got["results"] if x["result"] == "deleted"} == {NB["id"], PL["id"], SM["id"]}
+    assert BARE["id"] in fake.items and LH["id"] in fake.items
+    assert ("delete", f"{F}/workspaces/{WS}/items/{BARE['id']}") not in fake.changes()
+    # one item asked for by id, without the marker: refused, nothing sent
+    one = life.retire(fake, {**req, "items": [BARE["id"]]}, {WS: dict(fake.items)})
+    assert one["items"] == [] and one["confirm"] is None and one["refused"][0]["why"] == life.NO_MARK
+
+
+def test_retire_soft_leaves_the_schedules_of_a_pipeline_without_the_marker():
+    fake = FakeFabric()
+    fake.items[PL["id"]]["description"] = "a pipeline someone renamed into outputs.json"
+    req = {"outputs": OUTPUTS, "product": "Shop product", "workspace": WS, "scope": "soft", "dry_run": True}
+    dry = life.retire(fake, req, {WS: dict(fake.items)})
+    assert dry["steps"] == [] and dry["confirm"] is None
+    assert any(x["id"] == PL["id"] and x["why"] == life.NO_MARK for x in dry["refused"])
 
 
 def test_the_public_text_says_precisely_what_is_deleted():

@@ -35,7 +35,11 @@ writes.
 - **No change, no delete.** It reads. Every next step is a manual step for a person, or, for a schedule (R3) or a
   model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes.
 - **What is deleted, precisely.** The MCP tools never delete. The workload's retire (the Krusgraph item's data product
-  page in Fabric) can soft-delete only items Krusgraph built, after a dry run and the data product's name typed; Fabric
+  page in Fabric) can soft-delete only items Krusgraph built, after a dry run and the data product's name typed. Built
+  means both: the item is in the Krusgraph item's `outputs.json` and its Fabric description carries Krusgraph's plan
+  marker (`[Krusgraph plan …]`); an item without the marker is skipped and named in the dry run and the answer ("not
+  built by Krusgraph (no plan marker), left as it is"), and so are its schedules. Drift monitors made before
+  22 December 2026 carry no marker and stay untouched; `create_drift_monitor` writes it on new ones. Fabric
   keeps a soft-deleted item for the workspace's retention period, and Recoverable Items - Recover Item puts it back.
   Data is never deleted: no lakehouse, warehouse, SQL database, mirrored database, table or view's data.
 - **No money it has not measured.** It counts load: run and refresh minutes, statements and CPU seconds. CPU time is not
