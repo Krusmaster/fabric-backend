@@ -461,7 +461,7 @@ def test_l15_offline_access_is_named_beside_the_permissions_table():
 
 def test_l16_llms_txt_names_other_clients_records_only_when_registration_is_on(monkeypatch):
     from fabric_backend import discovery
-    clause = "sign-ins from other MCP clients keep a few encrypted records"
+    clause = discovery.CONNECT_RECORDS          # TXT1: Claude's connector dialog signs in at /mcp/connect too
     monkeypatch.delenv("KRUSGRAPH_CLIENT_REGISTRATION", raising=False)
     assert clause not in discovery.llms_txt()
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")

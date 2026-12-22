@@ -472,7 +472,7 @@ def short_html(where: str) -> str:
 
 def choose_vars() -> dict[str, str]:
     from .pages import HOME_DIAGRAM_INTRO            # HC2: MP-1's breadth line over the diagram here too; the cards keep "who"
-    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
+    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four products", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
             "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS), "CHOOSE_APP": app_html(),
             "CHOOSE_COMPARE": compare_html(), "CHOOSE_DECIDE": decide_html(), "CHOOSE_NO_AI": _e(NO_AI),
             "CHOOSE_SHORT_START": short_html("start"), "CHOOSE_ALTERNATIVES": alternatives_html()}

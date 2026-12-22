@@ -41,7 +41,7 @@
   <h2 id="stored">What is stored, where and for how long</h2>
   <ul>
     <li><strong>No table contents.</strong> Metadata (workspace, item, table and column names and types), the counts from checks, sample rows and query results pass through {{PRODUCT}} to the person’s MCP client and are not kept after the request.</li>
-    <li><strong>Tokens.</strong> From Claude, tokens are exchanged on the person’s behalf (OAuth 2.0 on-behalf-of) and held in memory only, never written to disk or logs.{{#IF CLIENT_REGISTRATION}} From MCP clients other than Claude, which sign in through {{DOMAIN}}/oauth, the sign-in records are kept encrypted in {{REGISTRATION_WHERE}}; the <a href="/privacy#sign-in-from-mcp-clients-other-than-claude">privacy policy</a> has the details.{{/IF}} The table below gives each token and how long it lives.</li>
+    <li><strong>Tokens.</strong> Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are held in memory only, never written to disk or logs.{{#IF CLIENT_REGISTRATION}} A client that signs in at {{CONNECT_URL}}, the address this site gives for Claude’s connector dialog and for other MCP clients, also leaves sign-in records: Microsoft’s refresh token is kept encrypted in {{REGISTRATION_WHERE}} (AES-256-GCM, under a key of the service’s own), is never given to the client, and is kept for as long as the client keeps renewing, at most 90 days from the first sign-in. A Claude connector added earlier at /mcp leaves no refresh token here: Claude renews that sign-in with Microsoft itself. The <a href="/privacy#sign-in-from-mcp-clients-other-than-claude">privacy policy</a> has the details.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft itself, so the service holds no refresh token.{{/IF}} The table below gives each token and how long it lives.</li>
     <li><strong>A usage record per tool call</strong>: the tool’s name, the outcome, the duration and, for creating tools, whether it was a dry run{{#IF USAGE_ORG}}, plus a salted hash of the organisation’s tenant id{{/IF}}. No user id, no table or column names.</li>
     <li><strong>Where</strong>: the service runs in Azure, Sweden Central (EU).{{#IF LOGS_KEPT_DAYS}} The usage records and the technical console log (no IP addresses, headers, tokens or query text) go to a Log Analytics workspace in the same region and are deleted after {{LOGS_KEPT_DAYS}} days.{{/IF}}{{#IF LOGS_NOT_KEPT}} Console logs are not sent to any storage; nothing persists beyond the live console stream.{{/IF}}</li>
     <li>Microsoft Entra ID records sign-ins in your own tenant, as for any app.</li>
@@ -69,7 +69,8 @@
   <ul>
     <li>An administrator revokes the app at any time in Microsoft Entra ID, under <strong>Enterprise applications</strong>: removing the consent or the app ends every renewal of its tokens.</li>
     <li>A person disconnects the connector in their MCP client (in Claude: Customize → Connectors → Yours).</li>
-    {{#IF CLIENT_REGISTRATION}}<li>Sign-in approvals for MCP clients other than Claude are withdrawn on request to {{CONTACT}}.</li>{{/IF}}
+    {{#IF CLIENT_REGISTRATION}}<li>A refresh token kept for a sign-in at /mcp/connect stops working when the administrator removes the consent or the app, or revokes the person’s sessions in Microsoft Entra ID: Microsoft refuses its next renewal, and the record is deleted then. Disconnecting the connector alone does not delete it: it stays encrypted and unused until it expires, at most 90 days after the first sign-in.</li>
+    <li>Sign-in approvals given at /mcp/connect (kept 180 days) are withdrawn on request to {{CONTACT}}.</li>{{/IF}}
   </ul>
 
   <h2 id="unavailable">If Gustav is unavailable</h2>
