@@ -26,6 +26,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   const chip = (text) => page.locator('#app-input .app-chip', { hasText: text }).first();
   const named = (name) => page.locator('#app-input .app-chip').filter({ has: page.locator('span', { hasText: new RegExp('^' + name + '$') }) }).first();
   async function axe() {
+    await settle(page);
     await page.evaluate(AXE);
     const got = await page.evaluate(async (tags) => {
       const x = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
