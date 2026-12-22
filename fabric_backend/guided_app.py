@@ -1642,5 +1642,16 @@ class App:
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:
     """The /app routes (server.build_app adds them in Entra mode). Each answers 404 while KRUSGRAPH_APP_TENANTS is empty
-    and KRUSGRAPH_APP_OPEN is off (APMKT1)."""
+    and KRUSGRAPH_APP_OPEN is off (APMKT1). APP2: records whether this server can sign anyone in to /app (SERVED)."""
+    global SERVED
+    SERVED = cfg is not None
     return App(cfg, validator, obo, entra_post, run).routes()
+
+
+# APP2 (22 December 2026): whether the app built last has an Entra sign-in for /app. Without one (a local preview, a
+# server without Entra) every /app address is the site's 404, so the site's pages say what the switch says but link no /app.
+SERVED = False
+
+
+def served() -> bool:
+    return SERVED
