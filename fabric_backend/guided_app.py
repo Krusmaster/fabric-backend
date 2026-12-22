@@ -205,6 +205,15 @@ def write_refusal(tid: str, oid: str | None) -> dict | None:
     return r
 
 
+class WriteRefused(Exception):
+    """SEC3: raised by a write action's gate (App._gate) when write_refusal refuses: the action has passed its own
+    checks (token, names, the dry run again) and stops before its first write to Fabric. `answer` is the 402 body."""
+
+    def __init__(self, answer: dict) -> None:
+        super().__init__("write refused (kind upgrade)")
+        self.answer = answer
+
+
 def log(event: str, **fields) -> None:
     """One JSON line for the operator. Never a token, a tenant id, a user id or a session id."""
     line = {"event": f"krusgraph.app.{event}", **{k: v for k, v in fields.items() if v is not None}}
@@ -264,6 +273,22 @@ class Store:
 
 SESSIONS = Store(MAX_SESSIONS)
 TXNS = Store(MAX_TXNS)
+APP_THREADS = 16                        # SEC2: threads for /app's blocking work, apart from the server's shared pool
+PERSON_SESSIONS = 5                     # SEC2: sessions one person holds at a time; a further sign-in ends the oldest
+
+
+def one_person(who: str, keep: int = PERSON_SESSIONS - 1) -> int:
+    """SEC2: before a new session is stored for `who`, end that person's sessions beyond the `keep` that last longest,
+    so one account signing in again and again never fills SESSIONS and pushes other people's sessions out. Returns how
+    many were ended."""
+    if not who:
+        return 0
+    with SESSIONS._lock:
+        mine = sorted((k for k, (v, _) in SESSIONS._d.items() if v.get("who") == who),
+                      key=lambda k: SESSIONS._d[k][1], reverse=True)
+        for k in mine[max(0, keep):]:
+            del SESSIONS._d[k]
+        return len(mine[max(0, keep):])
 
 
 class SessionTokens:
@@ -781,11 +806,68 @@ def page_html(name: str = "") -> str:
                   nav="", noindex=True, head=head)
 
 
-def message_html(title: str, text: str, again: bool = True) -> str:
+def message_html(title: str, text: str, again: bool = True, detail: str = "") -> str:
+    """A short page; `detail` (APCONS1: Entra's answer, plain text) goes under the text, escaped."""
     from .pages import _shell
     link = f'<div class="ctas"><a class="btn primary" href="{LOGIN}">Sign in again</a></div>' if again else ""
+    extra = f'<p class="muted"><code>{html.escape(detail[:300])}</code></p>' if detail else ""
     body = (f'<section class="wrap app-wrap"><div class="app-chat app-note"><h1>{html.escape(title)}</h1>'
-            f'<p class="lede">{html.escape(text)}</p>{link}</div></section>')
+            f'<p class="lede">{html.escape(text)}</p>{extra}{link}</div></section>')
+    return _shell(f"{title} — {{{{PRODUCT}}}}", title, body, page="app", nav="", noindex=True,
+                  head='<link rel="stylesheet" href="/static/app.css">')
+
+
+# APCONS1: why Entra stopped a sign-in to /app, read from its error and error_description (the AADSTS codes), and the
+# page that says so. "admin_consent": the n80 codes (registration_flow.needs_admin_consent: consent_required,
+# AADSTS65001, AADSTS90094, AADSTS90095, AADSTS65004); "declined": access_denied without them (the person chose Cancel,
+# or the approval was declined); "interaction": interaction_required without them (a step Entra could not ask for
+# here). Anything else keeps the plain "Sign-in stopped", now with Entra's answer under it. The words and the note for
+# the admin are the MCP sign-in's (registration_flow.admin_consent_html), with the consent link for /app's own app
+# registration (its EntraConfig's client id, never a tenant id: the link goes to /organizations).
+class EntraAnswer(TokenError):
+    """APCONS1: Entra refused the token request; str() is the error code alone, as the TokenError before it was."""
+
+    def __init__(self, error: str, description: str = "") -> None:
+        super().__init__(error)
+        self.error, self.description = error, description
+
+
+def entra_answer_of(e: "EntraAnswer") -> str:
+    from .registration_flow import entra_answer
+    return entra_answer(e.error, e.description)
+
+
+def consent_help_kind(error: str, description: str = "") -> str | None:
+    from .registration_flow import needs_admin_consent
+    if needs_admin_consent(error, description):
+        return "admin_consent"
+    return {"access_denied": "declined", "interaction_required": "interaction"}.get(error)
+
+
+def consent_help_html(kind: str, answer: str, client_id: str | None = None) -> str:
+    from .pages import _shell, admin_note, _vars
+    from .registration_flow import admin_consent_html
+    product = _vars()["PRODUCT"]
+    p = html.escape(product)
+    heading = lede = None
+    if kind == "declined":
+        heading = "The sign-in was cancelled or declined"
+        lede = (f"Microsoft Entra answered that the sign-in was cancelled, or that the approval was declined. If you chose "
+                f"Cancel or closed Microsoft’s page, sign in again. If your organisation does not let people approve apps "
+                f"themselves, an administrator of your organisation’s Microsoft Entra tenant approves {p} once for "
+                f"everyone (admin consent). Nothing was shared.")
+    elif kind == "interaction":
+        heading = "Microsoft Entra needs one more step"
+        lede = (f"Microsoft Entra could not finish the sign-in without a step it could not ask for here, for example a "
+                f"further sign-in step your organisation requires, or an approval. Sign in again and follow Microsoft’s "
+                f"steps; if it stops again, an administrator of your organisation’s Microsoft Entra tenant can approve "
+                f"{p} once for everyone (admin consent). Nothing was shared.")
+    ctas = (f'<a class="btn primary" href="{LOGIN}">Sign in again</a>'
+            '<a class="btn secondary" href="/">Back to the home page</a>')
+    inner = admin_consent_html(product, answer, "sign in again here.", ctas, note=admin_note(client_id),
+                               heading=heading, lede=lede)
+    body = f'<section class="wrap app-wrap"><div class="app-chat app-note app-consent">{inner}</div></section>'
+    title = "Approval needed" if kind == "admin_consent" else "Sign-in stopped"
     return _shell(f"{title} — {{{{PRODUCT}}}}", title, body, page="app", nav="", noindex=True,
                   head='<link rel="stylesheet" href="/static/app.css">')
 
@@ -813,7 +895,7 @@ class App:
         self._post = entra_post
         self.run = run or run_start
         self.sign_in_limit = Limiter(parse("30/minute,300/hour"), [])        # per network
-        self.step_limit = Limiter(parse("60/minute,1200/hour"), [])          # per session
+        self.step_limit = Limiter(parse("60/minute,1200/hour"), [])          # per person (SEC2: _person), as the ones below
         self.build_limit = Limiter(parse("120/minute,2400/hour"), [])        # per session; Create's progress is polled
         self.care_limit = Limiter(parse("60/minute,600/hour"), [])           # per session; AP3's reports read a lot
         self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
@@ -831,21 +913,31 @@ class App:
         s = SESSIONS.get(_digest(sid))
         if s is None:
             return None
+        from .tenant_access import blocked
+        if blocked(s["tid"]):                           # SEC3: the emergency block (KRUSGRAPH_BLOCKED_TENANTS) ends it now
+            SESSIONS.drop(_digest(sid))
+            log("session_ended", reason="blocked")
+            return None
         if not admitted(s["tid"]):                     # the list or the switch changed after the sign-in: the session ends
             SESSIONS.drop(_digest(sid))
             return None
         return s
 
     @staticmethod
-    def _refused(s: dict, act: str, answer):
-        """APMKT1: a write of a tenant not on the list goes through write_refusal first; the refusal is answered with
-        402, as the workload answers kind upgrade, and nothing behind it runs."""
-        refusal = write_refusal(s["tid"], s.get("oid"))
-        if refusal is None:
-            return None
-        log("create_refused", reason="billing", action=act)
-        return answer({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
-                       if refusal.get(k) not in (None, "")}, 402)
+    def _gate(s: dict, act: str):
+        """APMKT1, SEC3: the billing gate of one write action, handed to the action (guided_build, guided_care,
+        guided_lakehouses), which calls it after its own checks and just before its first write to Fabric. A tenant not
+        on the list goes through write_refusal then (the first allowed write starts the organisation's trial), so a
+        confirm that fails its own checks starts nothing; a refusal raises WriteRefused, answered with 402 as the
+        workload answers kind upgrade, and nothing behind it runs."""
+        def gate() -> None:
+            refusal = write_refusal(s["tid"], s.get("oid"))
+            if refusal is None:
+                return
+            log("create_refused", reason="billing", action=act)
+            raise WriteRefused({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                                if refusal.get(k) not in (None, "")})
+        return gate
 
     @staticmethod
     def not_found(request):
@@ -903,7 +995,8 @@ class App:
             raise TokenError(f"Microsoft Entra could not be reached ({type(e).__name__})") from e
         body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code != 200 or not isinstance(body, dict) or not body.get("access_token"):
-            raise TokenError(str((body or {}).get("error") or f"http_{r.status_code}"))
+            body = body if isinstance(body, dict) else {}
+            raise EntraAnswer(str(body.get("error") or f"http_{r.status_code}"), str(body.get("error_description") or ""))
         return body
 
     def _redeem(self, code: str, verifier: str) -> dict:
@@ -919,6 +1012,12 @@ class App:
 
     def _limited(self, limiter, key: str) -> bool:
         return limiter.check(key, None) is not None
+
+    @staticmethod
+    def _person(s: dict) -> str:
+        """SEC2: the key of a session's rate limits: the person (the digest of tenant and object id), so a second
+        sign-in of the same person shares the first one's buckets; the token's digest when a session names no one."""
+        return str(s.get("who") or "") or _digest(s["token"])[:24]
 
     # -- the endpoints
     def page(self, request):
@@ -962,15 +1061,28 @@ class App:
             return self._html(message_html("This sign-in was started in another browser", "Start it again here."), 403,
                               delete=[FLOW_COOKIE])
         if q.get("error"):
-            log("refused", reason="entra_error")
-            return self._html(message_html("Sign-in stopped", "Microsoft Entra did not complete the sign-in."), 400,
-                              delete=[FLOW_COOKIE])
+            from .registration_flow import entra_answer
+            error, description = str(q.get("error"))[:200], str(q.get("error_description") or "")
+            answer = entra_answer(error, description)
+            kind = consent_help_kind(error, description)          # APCONS1: why Entra stopped, in plain words
+            log("refused", reason="entra_error", kind=kind)
+            if kind:
+                return self._html(consent_help_html(kind, answer, self.cfg.client_id), 400, delete=[FLOW_COOKIE])
+            return self._html(message_html("Sign-in stopped", "Microsoft Entra did not complete the sign-in.", detail=answer),
+                              400, delete=[FLOW_COOKIE])
         try:
             tokens = self._redeem(q.get("code", ""), txn["verifier"])
             claims = self.validator.validate(tokens["access_token"])
         except TenantNotAllowed:
             log("refused", reason="tenant")
             return self.not_found(request)
+        except EntraAnswer as e:                               # APCONS1: the code redemption refused for want of consent
+            kind = consent_help_kind(e.error, e.description)
+            log("refused", reason="token", kind=kind)
+            if kind == "admin_consent":
+                return self._html(consent_help_html(kind, entra_answer_of(e), self.cfg.client_id), 403, delete=[FLOW_COOKIE])
+            return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
+                              delete=[FLOW_COOKIE])
         except (TokenError, KeyError, TypeError):
             log("refused", reason="token")
             return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
@@ -992,6 +1104,7 @@ class App:
         sid = secrets.token_urlsafe(32)
         from .flow_state import who_of
         from .workload_api import who as who_named
+        one_person(who_of({"oid": str(claims["oid"]), "tid": tid}, None))     # SEC2: at most PERSON_SESSIONS each
         SESSIONS.put(_digest(sid), {"token": tokens["access_token"], "tid": tid,
                                     "who": who_of({"oid": str(claims["oid"]), "tid": tid}, None),
                                     "name": str(claims.get("name") or "")[:80],
@@ -1026,7 +1139,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.step_limit, _digest(s["token"])[:24]):
+        if self._limited(self.step_limit, self._person(s)):
             return answer({"error": "Too many steps at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1176,7 +1289,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.build_limit, _digest(s["token"])[:24]):
+        if self._limited(self.build_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1193,8 +1306,7 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        if act in BUILD_WRITES and (no := self._refused(s, act, answer)) is not None:     # APMKT1: creating needs billing
-            return no
+        gate = self._gate(s, act) if act in BUILD_WRITES else None             # APMKT1, SEC3
         try:
             if act == "places":
                 return answer(B.places(tokens))
@@ -1224,16 +1336,17 @@ class App:
                 names = data.get("names")
                 return answer(B.confirm(tokens, sid, str(data.get("token") or "")[:80],
                                         names if isinstance(names, list) and len(names) <= 20 else [],
-                                        str(data.get("reason") or "")[:600], self._who_acts(s)))      # LC2
+                                        str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))      # LC2
             if act == "create":
-                return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner))
+                return answer(B.create_item(tokens, sid, str(data.get("run") or "")[:64], str(data.get("kind") or "")[:40], owner,
+                                            gate=gate))
             if act in ("shortcuts", "shortcuts_create"):     # MLAPP1: several lakehouses (guided_lakehouses.py)
                 from . import guided_lakehouses as L
                 ws = str(data.get("workspace") or "").strip()[:NAME_MAX]
                 if not ws:
                     return answer({"error": "Choose the workspace first.", "kind": "bad_request"}, 400)
                 try:
-                    got = (L.dry_run if act == "shortcuts" else L.create)(tokens, ws, data)
+                    got = L.dry_run(tokens, ws, data) if act == "shortcuts" else L.create(tokens, ws, data, gate=gate)
                 except ValueError as e:
                     return answer({"error": str(e), "kind": "bad_request"}, 400)
                 log("shortcuts", action=act, lakehouses=len(data.get("lakehouses") or []),
@@ -1247,6 +1360,8 @@ class App:
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
             return answer(B.verify(tokens, sid))
+        except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app {act}")
             log("build_failed", action=act, error=type(exc).__name__, kind=got.get("kind"))
@@ -1286,7 +1401,7 @@ class App:
         if not isinstance(data, dict) or data.get("action") not in CARE_ACTIONS:
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         # AP3b: "progress" reads this session's memory only (which parts of a report are read), so the page may ask often
-        if data["action"] != "progress" and self._limited(self.care_limit, _digest(s["token"])[:24]):
+        if data["action"] != "progress" and self._limited(self.care_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         from . import guided_care as C
         from .errors import explain
@@ -1294,8 +1409,7 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        if act in CARE_WRITES and (no := self._refused(s, "care_" + act, answer)) is not None:   # APMKT1
-            return no
+        gate = self._gate(s, "care_" + act) if act in CARE_WRITES else None        # APMKT1, SEC3
         try:
             if act == "products":
                 return answer({"products": C.find_products(tokens, sid)})
@@ -1310,23 +1424,25 @@ class App:
             if act == "confirm":
                 names = data.get("names")
                 return answer(C.confirm(tokens, sid, str(data.get("token") or "")[:80],
-                                        names if isinstance(names, list) and len(names) <= 5 else [], owner))
+                                        names if isinstance(names, list) and len(names) <= 5 else [], owner, gate=gate))
             if act == "lifecycle":
                 return answer(C.lifecycle_view(tokens, sid, data.get("product")))
             if act == "reject":
                 return answer(C.reject(tokens, sid, data.get("product"), str(data.get("proposal") or "")[:40],
-                                       str(data.get("reason") or "")[:600], self._who_acts(s)))
+                                       str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))
             if act == "undo_preview":
                 return answer(C.undo_preview(tokens, sid, data.get("product"), data.get("change")))
             if act == "undo_confirm":
                 names = data.get("names")
                 return answer(C.undo_confirm(tokens, sid, str(data.get("token") or "")[:80],
                                              names if isinstance(names, list) and len(names) <= 10 else [],
-                                             str(data.get("reason") or "")[:600], self._who_acts(s)))
+                                             str(data.get("reason") or "")[:600], self._who_acts(s), gate=gate))
             if act == "versions":
                 return answer(C.versions_diff(tokens, sid, data.get("product"), str(data.get("a") or "")[:20],
                                               str(data.get("b") or "")[:20]))
             return answer(C.op_state(tokens, str(data.get("operation_id") or "")[:64], owner))
+        except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app care {act}")
             log("care_failed", action=act, error=type(exc).__name__, kind=got.get("kind"))
@@ -1357,7 +1473,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.studio_limit, _digest(s["token"])[:24]):
+        if self._limited(self.studio_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1419,7 +1535,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.agent_limit, _digest(s["token"])[:24]):
+        if self._limited(self.agent_limit, self._person(s)):
             return answer({"error": "Too many questions at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1473,7 +1589,7 @@ class App:
         s = self.admin_session(request)
         if s is None:
             return self.not_found(request)
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
         got, status = tenant_admin.handle({"action": "list"}, self._actor(s))
         key = tenant_admin.form_key(request.cookies.get(SESSION_COOKIE) or "")
@@ -1490,7 +1606,7 @@ class App:
         if not self._same_origin(request) or not tenant_admin.form_key_ok(sid, form.get("key", "")):
             from starlette.responses import PlainTextResponse
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
         done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
@@ -1509,7 +1625,7 @@ class App:
         if not self._same_origin(request) or not request.headers.get("content-type", "").startswith("application/json"):
             return JSONResponse({"error": "This address takes JSON from Krusgraph's own page.", "kind": "bad_request"},
                                 status_code=403, headers=nostore)
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return JSONResponse({"error": "Too many requests. Wait a minute.", "kind": "rate_limited"}, status_code=429,
                                 headers=nostore)
         try:
@@ -1545,10 +1661,17 @@ class App:
 
     def routes(self) -> list:
         """Every method is routed here, so a method a route does not take answers the same 404 as no route (a 405
-        would say that something lives at the address)."""
-        from starlette.concurrency import run_in_threadpool
+        would say that something lives at the address). SEC2: the blocking work runs on this page's own threads
+        (APP_THREADS), as the client registration layer's does, so slow steps of /app can never take the threads the
+        MCP tools, the Fabric workload and the Marketplace webhook run on."""
+        import functools
+        import anyio
         from starlette.routing import Route
         every = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+        threads = anyio.CapacityLimiter(APP_THREADS)
+
+        async def run_in_threadpool(fn, *args):
+            return await anyio.to_thread.run_sync(functools.partial(fn, *args), limiter=threads)
 
         def route(path: str, method: str, fn, threaded: bool = False, body: bool = False):
             async def handler(request):

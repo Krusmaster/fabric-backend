@@ -46,7 +46,7 @@ is open; otherwise it is the site's ordinary 404 for every method, and the site 
 | `{"action": "definition", "ref", "state_id"}` | The definition text a dry-run card of the current state refers to |
 
 The locks are `/app`'s, in the same order: allow-listed tenants and Entra sign-in, this site's Origin and JSON only, a
-session, a rate limit per session, `no-store` and `noindex` on every answer.
+session, a rate limit per person, `no-store` and `noindex` on every answer.
 
 Where the state comes from, and what it does not do:
 
