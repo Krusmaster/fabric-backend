@@ -15,7 +15,7 @@ Every creating step answers with a dry run: the items it would create in your Fa
 semantic model. A report. An API for GraphQL. Notebooks and a pipeline. Nothing has changed at that point.
 
 You read the list. You change what you do not like. Only when you confirm those names is anything created, as ordinary
-Fabric items you open and edit like any other. A separate step, `verify_build` (experimental), reads back what was built
+Fabric items you open and edit like any other. A separate step, `verify_build`, reads back what was built
 and compares it with the dry run.
 
 The picture is that list in the Krusgraph item, on the synthetic shop schema.
