@@ -99,6 +99,13 @@ def _links() -> dict[str, str]:
     return _cached("links", pages.connect_links)
 
 
+def _docs_link(key: str) -> str:
+    """CG2: the client's step-by-step page under /docs/connect (connect_guide.docs_link, from the docs' own page list);
+    "" while client registration is off, when the docs serve no such page."""
+    from . import connect_guide
+    return connect_guide.docs_link(key, _cached("tool_pages", connect_guide.tool_pages))
+
+
 def _img(key: str) -> str:
     s = SHOTS[key]
     return (f'<figure class="cg-shot"><img src="{IMG_DIR}{s.file}" alt="{_e(s.alt)}" width="{s.width}" height="{s.height}" '
@@ -260,7 +267,7 @@ def cursor_panel() -> str:
               f"{p}’s tools listed in Cursor’s MCP settings."),
         _check_step(4, "In Cursor’s agent chat", False),
     ]
-    return head + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
+    return head + _docs_link("cursor") + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
 
 
 def vscode_panel() -> str:
@@ -296,7 +303,7 @@ def vscode_panel() -> str:
               f"{p} running in the list of MCP servers."),
         _check_step(4, "In Copilot Chat, in agent mode", False),
     ]
-    return head + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
+    return head + _docs_link("vscode") + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
 
 
 # ------------------------------------------------------------------ for your IT admin --------------------------------
