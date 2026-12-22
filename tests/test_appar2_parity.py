@@ -5,13 +5,14 @@ says "has (ROUND ...)" names a round CHANGELOG.md has; the page does not name th
 makes none of the banned claims. Nothing here reads the app: the rows themselves were checked against the code by hand (see the CHANGELOG)."""
 from __future__ import annotations
 
+from tests.changelog_text import changelog_text
 import hashlib
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = (ROOT / "docs" / "APP-PARITY.md").read_text(encoding="utf-8")
-CHANGELOG = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+CHANGELOG = changelog_text()
 WORDS = ("has", "partly", "missing", "out of scope")
 
 
