@@ -494,6 +494,19 @@
     return sec;
   }
 
+  // TBL1: the engine's sentences on a lakehouse's tables that its SQL analytics endpoint does not show yet (or folders
+  // and files under Tables/ that are not Delta tables), and how the Sync SQL endpoint the person pressed went. Text only;
+  // the button itself is one of v.buttons, Check again with sync_sql_endpoint, sent only when pressed.
+  function tableGap(v) {
+    var g = v.table_gap, y = v.sql_endpoint_sync;
+    if (!(g && (g.words || []).length) && !y) return null;
+    var sec = el('section', { cls: 'app-table-gap', 'data-gap': g ? g.state : 'none', 'aria-label': 'Tables not visible yet' });
+    if (y) sec.appendChild(el('p', { cls: y.error ? 'app-line error' : 'app-line', 'data-sync': y.state || '',
+      text: y.error ? y.error + (y.hint ? ' ' + y.hint : '') : y.words }));
+    ((g && g.words) || []).forEach(function (x) { sec.appendChild(el('p', { cls: 'app-line', text: x })); });
+    return sec;
+  }
+
   function show(v, sent) {
     if (!greeted) {
       greeted = true;
@@ -514,6 +527,8 @@
     } else if (v.stage === 'check') {
       var parts = [LINES.check, el('p', { cls: 'app-line', text: v.say })];
       if (v.counts) parts.push(kpis(v.counts));
+      var gap = tableGap(v);                       // TBL1: tables the SQL analytics endpoint does not show yet
+      if (gap) parts.push(gap);
       if (v.lines && v.lines.length) parts.push(el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); })));
       if (v.review_error) parts.push(v.review_error);
       var docs = docLinks(v.document_links);       // APDL1: read-only; null on one schema and on the sample shop
@@ -808,9 +823,95 @@
   }
 
   function failed(v, again) {
+    if (v.kind === 'upgrade' && v.subscribe) { subscribeStep(v); return; }   // APBUY1: one step to the free month
     phase('stopped');
     say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || '', upgradeLink(v)], 'error');
     offer('What now?', [{ label: 'Try again', act: again }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]);
+  }
+
+  // APBUY1: Create refused for want of a plan. One step: the free month in Microsoft Marketplace (the purchase is
+  // Microsoft's, with the person's own work sign-in), who can buy, a note to copy for that person, and Check again,
+  // which re-reads the subscription and, once it is active, shows the same dry run's Create step again.
+  var subscribeN = 0;
+  function subscribeSection(st, lead) {
+    var id = 'app-sub-' + (++subscribeN);
+    var h = el('h3', { id: id, cls: 'app-verify-h', tabindex: '-1', text: st.title });
+    var sec = el('section', { cls: 'app-subscribe', 'aria-labelledby': id }, [h]);
+    if (lead) sec.appendChild(lead);
+    (st.lines || []).forEach(function (x) { sec.appendChild(el('p', { text: x })); });
+    if (/^https:\/\//.test(st.buy_url || '')) {
+      sec.appendChild(el('p', { cls: 'ctas' }, [el('a', { cls: 'btn primary app-buy', href: st.buy_url, target: '_blank', rel: 'noopener noreferrer', text: st.buy_label })]));
+    }
+    if (st.note) {
+      sec.appendChild(el('h4', { text: st.note_label }));
+      var pre = el('pre', { cls: 'app-def app-note', tabindex: '0', 'aria-label': st.note_label, text: st.note });
+      sec.appendChild(copyButton(st.note, pre, 'Copy the note', 'for the person who can buy', 'the note'));
+      sec.appendChild(pre);
+    }
+    return { sec: sec, h: h };
+  }
+
+  function subscribeStep(v) {
+    phase('stopped');
+    var st = v.subscribe;
+    var lead = v.pending && v.say ? el('p', { cls: 'app-line', text: v.say }) : v.error ? el('p', { cls: 'muted', text: v.error }) : null;
+    var got = subscribeSection(st, lead);
+    say('thinker', [got.sec], 'subscribe');
+    var buttons = [];
+    if (st.trial) buttons.push({ label: st.trial.label, primary: true, quiet: true, act: function () { askTrial(v); } });
+    buttons.push({ label: st.check_again || 'Check again', primary: !st.trial, act: function () { checkAgain('check_again'); } });
+    buttons.push({ label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } });
+    offer('What now?', buttons);
+    got.h.focus({ preventScroll: true });
+  }
+
+  // APBUY1 (app_trial.py, behind a switch): the organisation's trial, after a confirm dialog that says it is for
+  // everyone in the organisation, one per organisation, and that nothing is bought
+  function askTrial(v) {
+    var t = v.subscribe.trial;
+    var opener = document.activeElement;
+    if (dialog) dialog.remove();
+    var h = el('h2', { id: 'app-trial-h', tabindex: '-1', text: t.confirm_title });
+    var cancel = el('button', { type: 'button', cls: 'app-chip', text: 'Cancel' });
+    var go = el('button', { type: 'button', cls: 'app-chip primary', text: t.yes });
+    dialog = el('dialog', { cls: 'app-dialog', 'aria-labelledby': 'app-trial-h', 'aria-describedby': 'app-trial-d' }, [
+      h, el('p', { id: 'app-trial-d', text: t.confirm }), el('div', { cls: 'app-dialog-b' }, [cancel, go])]);
+    document.body.appendChild(dialog);
+    function close() { dialog.close(); if (opener && opener.focus) opener.focus(); }
+    cancel.addEventListener('click', function () { close(); input.dataset.focus = '1'; subscribeStep(v); });
+    dialog.addEventListener('cancel', function () { setTimeout(function () { if (opener && opener.focus) opener.focus(); }, 0); });
+    go.addEventListener('click', function () { dialog.close(); input.dataset.focus = '1'; you(t.yes); checkAgain('start_trial'); });
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+    h.focus();
+  }
+
+  // APBUY1: the trial's quiet line when /app opens (days left); near the end and after it, the step to buy as well
+  function planLine() {
+    // the server puts it in the page (id app-trial): opening /app, the sample shop included, asks no endpoint for it
+    var node = document.getElementById('app-trial');
+    var tr = null;
+    try { tr = node ? JSON.parse(node.textContent) : null; } catch (e) { tr = null; }
+    if (!tr) return;
+    if (tr.subscribe) say('thinker', [subscribeSection(tr.subscribe, null).sec], 'subscribe');
+    else say('thinker', [el('p', { cls: 'muted app-trial-line', text: tr.words })]);
+  }
+
+  function checkAgain(action) {
+    var reading = say('builder', [el('p', { cls: 'app-busy', text: action === 'start_trial' ? 'Starting the trial and making the dry run again' : action === 'resume' ? 'Reading your subscription and making the dry run again' : 'Reading your subscription again' })]);
+    setBusy(true);
+    api({ action: action }).then(function (v) {
+      settle(reading, '');
+      setBusy(false);
+      if (v.kind === 'upgrade' && v.subscribe) { subscribeStep(v); return; }
+      if (v.error) { failed(v, function () { checkAgain(action); }); return; }
+      if (v.expired) {
+        say('builder', [el('p', { cls: 'app-line', text: v.say })]);
+        offer('What now?', [Object.assign({ primary: true }, v.again)]);
+        return;
+      }
+      if (v.say) say('builder', [el('p', { cls: 'app-line', text: v.say })]);
+      if (v.dry) showDry(v.dry);
+    });
   }
 
   // ---------------------------------------------------------------- AP2: the dry run -------------------------------
@@ -1780,7 +1881,18 @@
 
   // mascots.js is deferred after this file: start once every deferred script has run, so the first bubble has its figure
   var begun = false;
-  function begin() { if (begun) return; begun = true; careStart(); }
+  function begin() {
+    if (begun) return;
+    begun = true;
+    // APBUY1: back from Microsoft Marketplace (the landing page's "Back to Krusgraph and build"): the same dry run
+    if (/[?&]back=build(&|$)/.test(window.location.search)) {
+      try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* the address stays */ }
+      checkAgain('resume');
+      return;
+    }
+    planLine();
+    careStart();
+  }
   if (window.Mascots || document.readyState === 'complete') begin();
   else { document.addEventListener('DOMContentLoaded', begin); window.addEventListener('load', begin); }
 })();
