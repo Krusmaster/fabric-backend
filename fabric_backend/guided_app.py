@@ -217,9 +217,9 @@ def write_refusal(tid: str, oid: str | None, kinds=()) -> dict | None:
     (Create's confirm: every item of the dry run; one item's Create: that item); with the entitlements the decision is
     asked for the MCP tool of each (app_tools), so an item an MCP creating tool would refuse is refused here before
     anything is written. With the trial the decision does not depend on the tool, and it is asked once (billing.decide
-    records the use)."""
-    from . import billing, entitlements
-    if (tid or "").lower() in allowed_tenants():
+    records the use). INV1: an organisation with an active invoiced row (KRUSGRAPH_INVOICES=1) writes as a listed one."""
+    from . import billing, entitlements, invoice_entitlements
+    if (tid or "").lower() in allowed_tenants() or invoice_entitlements.allows(tid):   # INV1: an invoiced organisation
         return None
     url = billing.offer_url()
     hint = ("Finding the relationships in your data stays free: the workspace, the source, the map, the check, Decide "
@@ -1786,7 +1786,7 @@ class App:
 
     @staticmethod
     def _actor(s: dict) -> dict:
-        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or ""}
+        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or "", "oid": s.get("oid") or ""}
 
     def admin_page(self, request):
         from . import tenant_admin
@@ -1812,7 +1812,7 @@ class App:
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
         if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
-        done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
+        done, status = tenant_admin.handle({k: form.get(k) for k in tenant_admin.FORM_FIELDS}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
         listed, _ = tenant_admin.handle({"action": "list"}, self._actor(s))
         message = (f"Done: {done['done']} for {done['tenant']}." if status == 200 else "")
