@@ -1,6 +1,7 @@
 """SK2: the skill krusgraph-data-architecture. Its system files are generated from the packs (fabric_backend/skill_reference.py)
 and must match them; its frontmatter and size follow Anthropic's Agent Skills rules; every generated file states the
 pack's review status; the plugins and the marketplace that carry it are valid."""
+from tests.changelog_text import changelog_text
 import json
 import re
 from pathlib import Path
@@ -249,4 +250,4 @@ def test_the_docs_page_covers_the_three_surfaces_and_quotes_both_plan_lists():
                    "code_execution_20250825", "Customize, Skills", "Free, Pro, Max, Ultra, Team and Enterprise",
                    "Pro, Max, Ultra, Team and Enterprise", "python -m fabric_backend.skill_reference --write", "nothing is published"):
         assert needle.lower() in doc.lower(), needle
-    assert "Round SK2" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "Round SK2" in changelog_text()
