@@ -392,12 +392,12 @@ request.
 | Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |
 | --- | --- | --- | --- |
 | a tenant on `KRUSGRAPH_APP_TENANTS` | yes | yes | yes, not gated by billing, as before |
-| any other work account the server's sign-in accepts, switch on | yes | yes; starts no trial, asks billing nothing | only through `billing.decide(write=True)` with `KRUSGRAPH_TRIAL=1`: see below |
+| any other work account the server's sign-in accepts, switch on | yes | yes; starts no trial, asks billing nothing | only when the MCP creating tools would allow it (`server.create_gate`): see below |
 | the same, switch `off` | no (the site's 404) | — | — |
 | a personal Microsoft account (MSA) | no | — | — |
 
 For a tenant not on the list, a write to Fabric from `/app` (`/app/api/build`'s `confirm`, `create`, `shortcuts_create`;
-`/app/api/care`'s `confirm`, `reject`, `undo_confirm`) is answered by `billing.decide`, with `product` `"app"`:
+`/app/api/care`'s `confirm`, `reject`, `undo_confirm`) with `KRUSGRAPH_TRIAL=1` is answered by `billing.decide`, with `product` `"app"`:
 
 | `billing.decide` | The write |
 | --- | --- |
@@ -406,6 +406,14 @@ For a tenant not on the list, a write to Fabric from `/app` (`/app/api/build`'s 
 | `ended` (trial over, no active subscription; `Suspended` and `Unsubscribed` count as none) | refused |
 | the store cannot be read | refused, "try again in a minute" |
 | billing off (`KRUSGRAPH_TRIAL` not `1`) | refused: nothing can say whether there is a subscription or a trial |
+
+With `KRUSGRAPH_TRIAL` not `1` and `KRUSGRAPH_ENTITLEMENTS=1` (the go-live, `docs/MARKETPLACE-GO-LIVE.md` phase B), the
+write is answered instead by the paid-feature check the MCP creating tools use (`entitlements.check` for `create_backend`
+with `dry_run=false`, round APSUB1): allowed for a tenant with an active Marketplace subscription (with
+`KRUSGRAPH_MARKETPLACE=1`) or an entitlement row, refused otherwise and when the subscription cannot be read. Only with
+both `KRUSGRAPH_TRIAL` and `KRUSGRAPH_ENTITLEMENTS` off (a dev or demo server) is every write refused as in the last row.
+`/app` and the MCP creating tools come to the same answer for the same tenant in every combination of these switches
+(`tests/test_apsub1_app_matches_mcp.py`), apart from the list above, which only `/app` reads.
 
 A refusal is HTTP 402 with `kind: upgrade`, in plain words, starting "Finding the relationships in your data stays
 free", with the Marketplace offer link (`upgrade_url`), which the page shows as "Subscribe through Microsoft
