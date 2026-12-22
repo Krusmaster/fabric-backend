@@ -90,6 +90,7 @@ from . import mcp_apps_words as _mcp_apps_words  # noqa: E402  (n172: the cards'
 from . import mcp_apps_next as _mcp_apps_next  # noqa: E402  (n218: next steps and the check rows; only while a card listens)
 from . import start_flow as _start_flow  # noqa: E402  (n219: Start Krusgraph)
 from . import after_create as _after_create, verify_build as _verify  # noqa: E402  (n229: next steps, the gate, the verifier)
+from . import model_binding as _model_binding  # noqa: E402  (BIND1: does the model point where you think; KRUSGRAPH_BIND1)
 from . import directory as _directory  # noqa: E402  (DIR1: answers describe options, and are bounded in size)
 from . import tool_listing as _tool_listing  # noqa: E402  (SM4: about 15 tools listed by default)
 
@@ -3652,7 +3653,34 @@ def plan_drift(workspace: _p.Workspace, source: _p.Source, api: _p.DriftApi, sch
                                  "said": f"Stopped after {DRIFT_SECONDS} s: the comparison above is complete, but {len(late)} "
                                          "item(s) that may build on the changed tables were not read in time. lineage with "
                                          "table= reads them one table at a time."}
+    if _model_binding.enabled():                                       # BIND1: off by default; the answer is as before then
+        out["bindings"] = _drift_bindings(workspace, workspace_id, item, headers, deadline)
     return json.dumps(out, indent=2)
+
+
+def _drift_bindings(workspace: str, workspace_id: str, item: dict, headers: dict, deadline: float | None) -> dict:
+    """BIND1: the semantic models Krusgraph built in the API's workspace (model_binding.is_krusgraph_model), each
+    against the workspace it sits in. Reads each model's TMDL definition, as compare_semantic_model does (the same
+    permission); reports are not read here (verify_build checks a report's binding). Changes nothing."""
+    names = _bind_names((workspace_id, workspace))
+    hosts = {str(item.get("sql_host") or "").lower(): str(workspace_id).lower()} if item.get("sql_host") else {}
+    read = _before(deadline, _item_definition_parts)
+    found, not_read = [], []
+    for it in _workspace_items(workspace_id, headers):
+        if it.get("type") != "SemanticModel":
+            continue
+        name = str(it.get("displayName") or it.get("id"))
+        try:
+            parts = read(workspace_id, "semanticModels", it["id"], headers, fmt="TMDL")
+        except Exception as e:                                         # noqa: BLE001 - said, by name
+            not_read.append({"item": name, "why": str(e) if isinstance(e, TimeLimit) else _verify._why(e)})
+            continue
+        if _model_binding.is_krusgraph_model(name, parts):
+            found += _model_binding.check_model(name, workspace_id, parts, names, hosts)
+    out = _model_binding.block(found)
+    if not_read:
+        out["not_read"] = not_read
+    return out
 
 
 # LFD5: the change-by-chat tool, registered only with KRUSGRAPH_CHANGES=1 (off by default; tool_listing.changes_on). Read-only:
@@ -6690,6 +6718,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
         from dataclasses import replace as _replace
         p = _replace(p, checked_keys={**(getattr(p, "checked_keys", None) or {}), **key_checks})
     lines, models = [], {}
+    bound: list = []                                               # BIND1: the definitions read, for the binding check
 
     def model_of(item: dict) -> dict:
         if item["id"] not in models:
@@ -6718,6 +6747,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     continue
                 if kind == "semantic_model":
                     actual = model_of(item)
+                    bound.append(("semantic_model", shown, actual))
                     draft, basis, refused = _verify_model_basis(p, info, workspace, source, schema, keys, confirmed, tables, shown,
                                                                 actual, silver_schema, gold_schema, items.get("pipeline", ""), ctx)
                     if refused:
@@ -6732,6 +6762,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
                 elif kind == "report":
                     actual = read(("reports", item["id"]), _item_definition_parts, ws, "reports", item["id"], headers)
+                    bound.append(("report", shown, actual))
                     shape = _verify.report_shape(actual)
                     m_item = next((i for i in listing if i.get("type") == "SemanticModel" and str(i.get("id") or "").lower() == (shape["model_id"] or "")), None)
                     if not m_item:
@@ -6921,6 +6952,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     _verify_which(out, items, listing, source, schema, info)
     if instead:
         out["instead"] = instead
+    if _model_binding.enabled():                                   # BIND1: off by default; the answer is as before then
+        _verify_bindings(out, bound, ws, listing, info, build_workspace or workspace, workspace if build_workspace else "")
     args = {"workspace": workspace, "source": source, "schema": schema, "keys": keys, "confirmed": confirmed}
     if out["fixes"]:
         out["next_steps"] = _verify_fix_steps(out["fixes"], args, items, build_workspace)
@@ -6929,6 +6962,31 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     if _mcp_apps.enabled():                                        # the cards' rows; with the flag off the answer has none
         out["checks"] = _verify_checks(out)
     return out
+
+
+def _bind_names(*given: tuple[str, str]) -> dict:
+    """BIND1: {workspace id: name} for the workspaces the call gave by name (an id given is no name)."""
+    return {str(i).lower(): n for i, n in given if i and n and not _model_binding.is_id(n)}
+
+
+def _verify_bindings(out: dict, bound: list, ws: str, listing, info: dict, build_ws_given: str, source_ws_given: str) -> None:
+    """BIND1: where the semantic model verify_build read gets its tables, and which model the report is bound to,
+    against the workspace each sits in (model_binding). Uses the definitions already read; reads nothing more. A
+    mismatch is one more line in `bindings` and in result_lines."""
+    src_ws = str(info.get("workspace_id") or "").lower()
+    names = _bind_names((ws, build_ws_given), (src_ws, source_ws_given or (build_ws_given if src_ws == str(ws).lower() else "")))
+    hosts = {str(info.get("sql_endpoint") or "").lower(): src_ws} if info.get("sql_endpoint") else {}
+    allowed = {src_ws} if source_ws_given else set()                # a build in another workspace reads the source's, on purpose
+    models = {str(i.get("id") or "").lower(): ws for i in listing if i.get("type") == "SemanticModel"}
+    model_names = {str(i.get("id") or "").lower(): i.get("displayName") or "" for i in listing if i.get("type") == "SemanticModel"}
+    found = []
+    for kind, name, parts in bound:
+        if kind == "semantic_model":
+            found += _model_binding.check_model(name, ws, parts, names, hosts, allowed)
+        else:
+            found += _model_binding.check_report(name, ws, parts, models, names, model_names)
+    out["bindings"] = _model_binding.block(found)
+    out["result_lines"] = out["result_lines"] + [ln["said"] for ln in found if ln["state"] == _model_binding.DIFFERS]
 
 
 def _verify_handover(ws: str, found_items: dict, listing, source: str, schema: str, info: dict) -> dict | None:
