@@ -1854,7 +1854,7 @@
   function fixSection(fixes) {
     var sec = el('section', { cls: 'care-fixes', 'aria-label': 'Guided fixes' }, [
       el('div', { cls: 'care-sec-h' }, [el('h4', { text: 'Guided fixes' }), badge('Dry run first', 'care-warn')]),
-      el('p', { cls: 'care-src muted tiny', text: 'Proposed by rules from the health check\u2019s latest run; counts decide; nothing is written without a dry run and your confirm.' })
+      el('p', { cls: 'care-src muted tiny', text: 'Proposed by rules from the health check\u2019s latest run; counts decide; every write comes after a dry run and your confirm.' })
     ]);
     sec.appendChild(el('ol', { cls: 'care-issues fix-list' }, fixes.map(function (fx) {
       var li = el('li', { cls: 'fix-card', 'data-class': fx['class'] }, [el('p', null, [el('strong', { text: fx.title + ': ' }), fx.object])]);

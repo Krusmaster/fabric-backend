@@ -110,8 +110,8 @@ does not hold), `sums_mismatch` (a gold view's joins change the sums of its fact
 `orphan_spike` (many more rows than in the previous run point at nothing). The report now shows a **Guided fixes**
 card for each, at most three, and offers its options as buttons. The code is `fabric_backend/care_fix.py`; the actions
 are `fix_preview`, `fix_confirm`, `fix_recount`, `fix_undo_preview` and `fix_undo_confirm` of `/app/api/care`, and the
-same actions of `/workload/v1/lifecycle` for the Krusgraph item. The rules propose, counts decide, and nothing is
-written without a dry run and a confirm.
+same actions of `/workload/v1/lifecycle` for the Krusgraph item. The rules propose, counts decide, and every write
+comes after a dry run and a confirm.
 
 | Class | The card says | Options |
 | --- | --- | --- |

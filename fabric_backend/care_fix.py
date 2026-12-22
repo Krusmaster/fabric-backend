@@ -2,7 +2,7 @@
 (issue_catalogue.py): `duplicate_keys`, `sums_mismatch` (doubled totals) and `orphan_spike`. docs/PIPELINE-CARE.md,
 "Guided fixes".
 
-The product's rule holds here as everywhere: the rules propose, counts decide, and nothing is written without a dry run
+The product's rule holds here as everywhere: the rules propose, counts decide, and every write comes after a dry run
 and a confirm. No AI model. Every read and write is made with the signed-in person's own on-behalf-of tokens (the
 caretaker's, guided_care.py), through the paths Krusgraph already has: the health table the pipeline's check writes
 (workload_api.run_health), validate_plan's key count (evidence.key_sql and key_verdict, on the source's SQL analytics
