@@ -176,6 +176,43 @@ def test_an_active_invoice_opens_create_in_every_gate_and_it_ends_at_its_end_day
     assert entitlements.check("create_views", False, ORG)["kind"] == "upgrade"
 
 
+@pytest.mark.parametrize("trial,entitled", [(True, False), (False, True)])
+def test_a_revoked_organisation_with_an_active_invoice_is_refused_in_app_and_through_mcp(monkeypatch, store, trial,
+                                                                                         entitled):
+    from fabric_backend import server
+    monkeypatch.setenv(inv.ENV, "1")
+    if trial:
+        monkeypatch.setenv("KRUSGRAPH_TRIAL", "1")
+    if entitled:
+        monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS", "1")
+    grant(store)
+    who = {"tid": ORG, "oid": "person-1"}
+    assert inv.allows(ORG) and guided_app.write_refusal(ORG, "person-1", ("semantic_model",)) is None
+    assert server.create_gate("create_semantic_model", False, who) == (None, None)
+    ta.set_revoked(store, ORG, True, time.time())          # the operator turns the organisation off on the admin page
+    assert inv.active_row(ORG) is None and not inv.allows(ORG) and not ta.subscribed(ORG)
+    for kinds in ((), ("semantic_model",)):
+        got = guided_app.write_refusal(ORG, "person-1", kinds)                     # /app
+        assert got is not None and got["kind"] == "upgrade" and "Nothing was created or changed" in got["error"]
+    for tool in ("create_backend", "create_semantic_model"):                      # MCP, before any licence decision
+        refusal, notice = server.create_gate(tool, False, who)
+        assert refusal["kind"] == "tenant_not_allowed" and refusal["reason"] == "revoked" and notice is None
+    assert store.get("trial", ORG)[0] is None                                    # no trial was started for it
+    assert server.create_gate("create_semantic_model", True, who)[0] is None             # a dry run is a read, never refused
+    inv.forget()
+    ta.set_revoked(store, ORG, False, time.time())         # restored: the invoice opens Create again
+    assert inv.allows(ORG) and server.create_gate("create_semantic_model", False, who) == (None, None)
+
+
+def test_an_unreadable_access_row_refuses_the_write_closed(monkeypatch, store):
+    from fabric_backend import server
+    monkeypatch.setenv(inv.ENV, "1")
+    assert inv.revoked(ORG, BrokenStore()) is True
+    monkeypatch.delenv(inv.ENV)
+    assert inv.revoked(ORG, BrokenStore()) is False                              # switch off: nothing is read
+    assert server.create_gate("create_semantic_model", False, {"tid": ORG}) == (None, None)
+
+
 def test_ending_closes_create_and_extending_reopens_nothing_ended(monkeypatch, store):
     monkeypatch.setenv(inv.ENV, "1")
     grant(store)

@@ -856,6 +856,13 @@ organisation has more than one active row, the best one wins: the higher plan (B
 Marketplace plan, then the trial), then Marketplace before invoice before trial, then the later end. An unreadable
 table counts as no row.
 
+**Revoked comes first.** A tenant whose access was revoked on the admin page (PartitionKey `access`, revoked true) is
+refused, in the same order as the workload's access from the table: revoked first, then a subscription, an invoice or
+a trial. With `KRUSGRAPH_INVOICES=1` an active invoiced row of a revoked tenant opens nothing, and its writes through
+the MCP creating tools and `/app` are refused before any licence decision, so no trial starts either. Dry runs and
+reads are not affected. An access row that cannot be read refuses the write. Restoring the access opens the invoice
+again.
+
 **Invoices within Europe only.** For now the publisher invoices only customers whose billing country is in Europe:
 the EU and EEA countries, Switzerland and the United Kingdom (`EUROPE` in the module). Everyone else buys through
 Microsoft Marketplace. A grant with a country outside that list is refused unless you pass `--force` (on the page,

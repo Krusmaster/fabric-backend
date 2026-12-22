@@ -250,11 +250,27 @@ def active_row(tid: str | None, store=None, now: float | None = None) -> dict | 
         got = row(str(tid), store)
     except Exception:  # noqa: BLE001 — InvoiceError for a non-tenant, or the store failed: no invoiced row
         return None
-    return got if row_active(got, time.time() if now is None else now) else None
+    if not row_active(got, time.time() if now is None else now):
+        return None
+    return None if revoked(tid, store) else got     # tenant_access's order: revoked first, then what is active
+
+
+def revoked(tid: str | None, store=None) -> bool:
+    """True when an administrator revoked this tenant's access on the admin page (tenant_access, PartitionKey "access",
+    revoked true), read from the same store as the invoiced rows and never cached, so a revoke counts at once. False
+    with this switch off (nothing is read). Every error answers True: a store outage never opens a write."""
+    if not enabled() or not tid:
+        return False
+    from . import tenant_access
+    try:
+        acc = (store if store is not None else _store()).get(tenant_access.ACCESS_PARTITION, str(tid).strip().lower())[0]
+    except Exception:  # noqa: BLE001 — closed
+        return True
+    return bool((acc or {}).get("revoked"))
 
 
 def allows(tid: str | None) -> bool:
-    """True while the tenant has an active invoiced row (and the switch is on)."""
+    """True while the tenant has an active invoiced row (and the switch is on) and its access is not revoked."""
     return active_row(tid) is not None
 
 

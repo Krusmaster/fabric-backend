@@ -570,8 +570,17 @@ def create_gate(name: str, dry_run: bool | None, who: dict | None, product: str 
     gated. APSUB1: the /app page asks this same function for its writes (guided_app.write_refusal), so the page and
     the MCP creating tools decide alike. Inside the workload's or /app's own call there is no MCP sign-in on the
     request, so the paid-feature check reads the tenant of that call's tokens (before APSUB1 it read none and refused
-    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before."""
+    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before. INV1: with
+    KRUSGRAPH_INVOICES=1 a write by a tenant revoked on the admin page is refused first, whatever else it holds."""
     tid, oid = (who or {}).get("tid"), (who or {}).get("oid")
+    if _billing.tool_writes(name, dry_run) and _invoices.revoked(tid or _workload_tenant()):
+        # INV1: a revoked tenant is refused before any licence decision (tenant_access's order: revoked, then a
+        # subscription, an invoice or a trial), so an active invoiced row never reopens what the operator turned off.
+        from . import tenant_access as _ta
+        from .workload_api import PILOT_PAGE
+        r = _ta.refusal(str(tid or _workload_tenant() or ""), "revoked", "", PILOT_PAGE)
+        r["hint"] = r["hint"].replace(" Nothing was read or changed.", " Nothing was created or changed.")
+        return r, None
     if _billing.enabled():
         got = _invoices.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)   # INV1: invoices
         return got.get("refusal"), got.get("notice")
