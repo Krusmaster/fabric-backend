@@ -1,0 +1,38 @@
+{
+  "card": "sql_server",
+  "system": "SQL Server (an ERP or line-of-business database)",
+  "aliases": ["sql server", "mssql", "azure sql"],
+  "category": "database",
+  "written": "2026-12-22, round SRC2",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "mirroring", "rule": "I4", "status": "listed", "what": "Mirroring for SQL Server (2016-2022 through a gateway; 2025 with Azure Arc; Azure SQL with its managed identity)",
+     "first": [{"what": "on premises: change data capture turned on, and an on-premises data gateway", "who": "database administrator", "fact": "sql_mirror"},
+               {"what": "Azure SQL: the source's managed identity given rights on the mirrored database", "who": "Azure administrator", "fact": "azsql_mirror"},
+               {"what": "tables with a primary key (the others need Copy job)", "who": "database administrator", "fact": "connect_design"}],
+     "fact": "sql_mirror"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job with a watermark column, through the gateway", "fact": "copy_sql"}
+  ],
+  "credentials": [
+    {"what": "a SQL sign-in that may read the tables", "who": "database administrator", "where": "in a Fabric connection created by the customer", "fact": "connection"}
+  ],
+  "limits": [
+    {"what": "the vendor of an ERP on SQL Server may not allow change data capture on its database; ask before you turn it on", "fact": "connect_design"}
+  ],
+  "traps": [
+    {"what": "an ERP's tables may have no declared keys; plan_backend infers them from the names after landing (K0-K5)", "fact": "connect_design"}
+  ],
+  "questions": [
+    {"ask": "Where does the SQL Server run: on premises, in a virtual machine, or as Azure SQL?", "unless": ["sql_on_premises", "sql_azure"]},
+    {"ask": "Which tables does the need read? A database has no fixed object list: name them, or land the schema and let plan_backend read it.", "always": true}
+  ],
+  "facts": {
+    "sql_mirror": {"says": "SQL Server 2016-2022 mirrors with change data capture through a gateway; SQL Server 2025 through Azure Arc", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sql-server", "read": "learn", "unverified": false},
+    "azsql_mirror": {"says": "Azure SQL Database mirrors with the source's managed identity", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/overview", "read": "learn", "unverified": false},
+    "copy_sql": {"says": "Copy job has SQL Server as source and target", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "connection": {"says": "the customer creates the connection with the credentials; Krusgraph never does", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/connections/create-connection", "read": "learn", "unverified": false},
+    "connect_design": {"says": "docs/CONNECT-DESIGN.md: an ERP database takes Copy job by default and mirroring with the database administrator's yes", "read": "repo", "unverified": false}
+  }
+}

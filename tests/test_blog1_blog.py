@@ -14,6 +14,14 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
+import codecs as _codecs
+
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
+
 from fabric_backend import pages, server
 
 BLOG = Path(pages.__file__).parent / "page_templates" / "blog"
@@ -30,7 +38,7 @@ BANNED = [r"\bproven\b", r"integrated with", r"\bworks with\b", r"\bpartners?\b(
           r"\b\d+\s?(?:x|times) faster\b", r"\bhours? of work\b", r"\bdays? of work\b", r"\binstantly\b",
           # prices
           r"(?:€|\$|£)\s?\d", r"\b\d[\d  ,.]*\s?(?:€|EUR|USD|SEK|CHF|kr\b|kronor)", r"\bper (?:month|user|seat)\b"]
-NAMES = ["boards on fire", "cirql", "theobald", "sandvik", "graphify", "mindstudio"]
+NAMES = [_r("obneqf ba sver"), _r("pvedy"), _r("gurbonyq"), _r("fnaqivx"), _r("tencuvsl"), _r("zvaqfghqvb")]
 # The posts that were on the site before BLOG1 keep their reviewed text; their own SQL and SAP terms are checked by
 # tests/test_blog.py and tests/test_d2_explainers.py.
 # Uses in the reviewed posts that are not the claim the rule bans: (slug, banned regex, the phrase that makes it so).
