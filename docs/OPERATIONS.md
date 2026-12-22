@@ -564,9 +564,13 @@ The steps it prints, for the app in `deploy/krusgraph.json`:
    account; back in VS Code, agent mode: *"Which Fabric workspaces can I see?"* → `demo`. Because the answer goes to a
    program on this computer, the page comes back at every new sign-in (not at each refresh); with vscode.dev in the
    browser (`https://vscode.dev/redirect`) the approval is remembered.
-2. **Cursor.** Cursor's automatic registration asks for `cursor://anysphere.cursor-mcp/oauth/callback`, which this
-   layer refuses (only https and loopback addresses). Register Cursor once with its desktop loopback address and give
-   Cursor the client id:
+2. **Cursor.** Cursor's automatic registration lists `cursor://anysphere.cursor-mcp/oauth/callback`, an https
+   callback on cursor.com and `http://localhost:8787/callback`. Since round OAUTH2 the layer leaves the `cursor://`
+   address out and registers the other two; Cursor is reported to use the addresses the answer returns. Try that
+   first: add only the `url` and sign in; expected: the page shows `http://localhost:8787/callback` (note in
+   `docs/LIVE-TEST.md` which address Cursor sent). If the page says `cursor://...` is not registered, or an older
+   build registers only that address, register Cursor once with its desktop loopback address and give Cursor the
+   client id:
 
    ```bash
    curl -s https://krusgraph.com/oauth/register -H 'Content-Type: application/json' \

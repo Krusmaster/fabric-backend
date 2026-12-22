@@ -3,6 +3,7 @@
 What this keeps: both pages exist and are linked from docs/PACKS.md and the changelog; every file, doc and test they
 point at as existing is there; every M3 table the M3 page names is covered by its "unverified in this round" marking;
 and neither page makes a claim the repository does not allow about a system no run has been recorded on."""
+from tests.changelog_text import changelog_text
 import re
 from pathlib import Path
 
@@ -20,7 +21,7 @@ def test_the_pages_are_linked_and_the_changelog_has_the_round():
     packs = (DOCS / "PACKS.md").read_text(encoding="utf-8")
     assert "(XSYS1-DESIGN.md)" in packs and "(M3-PACK-DESIGN.md)" in packs
     assert "(M3-PACK-DESIGN.md)" in MAIN and "(XSYS1-DESIGN.md)" in M3
-    newest = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    newest = changelog_text().split("\n## ")[1]
     assert "- Round XSYS1: **" in newest and "unverified in this round" in newest
 
 
@@ -69,5 +70,5 @@ def test_the_wording():
         hits = [m.group(0) for m in banned.finditer(text)]
         assert hits == [], (name, hits)
         assert "independent and not affiliated" in text
-    line = next(l for l in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines() if l.startswith("- Round XSYS1:"))
+    line = next(l for l in changelog_text().splitlines() if l.startswith("- Round XSYS1:"))
     assert banned.search(line) is None
