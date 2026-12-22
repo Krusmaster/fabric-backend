@@ -709,7 +709,8 @@ def _hosting(inner: str) -> str:
 
 
 # ---- ARCH1: the architecture page: three ways in, one engine, your Fabric. Every fact is read where the site already
-# keeps it: the ways in from offering.py's names, the sources and their status from
+# keeps it: the ways in from ways_in.py (TXT1: the item, the MCP server and the Krusgraph app, as /ways gives them; open
+# source is said beside them as the same code run by you), the names from offering.py, the sources and their status from
 # tool_status.SOURCES, where the hosted service runs and what passes through from the /it page (it_facts), and the folder
 # from folders.py (FOLDER1). The six built items are the ones "Two ways in, one plan" names; views are left out of the
 # picture because they are created through the SQL endpoint, and the words say so.
@@ -735,7 +736,9 @@ def _arch_facts() -> dict:
     from . import pages
     who = "Claude and other MCP clients ([Connect](/docs/get-started/connect))" if pages._registration_on() else "Claude"
     hosted = it_facts()["where"][_hosted_key(it_facts())].split(".")[0]          # "Azure, Sweden Central"
-    return {"fabric": names["fabric"], "self": names["self"], "clients": who, "hosted": hosted,
+    from . import ways_in
+    app = ways_in.APP_ON if ways_in.app_open() else ways_in.APP_OFF
+    return {"fabric": names["fabric"], "self": names["self"], "clients": who, "hosted": hosted, "app": app,
             "sources": [(n, ts.source_word(t)) for n, t in ts.SOURCES]}
 
 
@@ -746,7 +749,9 @@ def architecture_md() -> str:
         "**The picture in words**", "",
         f"1. **Three ways in.** **{a['fabric']}** (public preview): the Krusgraph item in your Fabric workspace, with its "
         f"editor inside Fabric. **The hosted MCP server**: for {a['clients']}, where you ask in a chat and the assistant calls "
-        f"the tools. **{a['self']}**: the same code under the MIT licence, run by you in your own Azure or on your own machine.",
+        f"the tools. **The Krusgraph app**: the guided chat in your browser, with buttons ({(a['app'][0].lower() + a['app'][1:]).rstrip('.')}). "
+        f"All three are described on [Three ways in](/ways). **{a['self']}** is the same code under the MIT licence, run by "
+        "you in your own Azure or on your own machine.",
         "2. **Your own Microsoft sign-in.** You sign in with your Microsoft work account. The Entra apps ask for delegated "
         "permissions only, so every call runs as you, with your own Fabric rights.",
         "3. **One engine.** It reads table and column names and types through the SQL endpoint, proposes keys and links by "
@@ -775,7 +780,7 @@ def _architecture(inner: str) -> str:
     def make(width: int, cols: int) -> str:
         bands = [
             {"title": "Three ways in", "tone": "c", "one_on_phone": True,
-             "items": [(a["fabric"], "", "none"), ("Hosted MCP server", "", "none"), ("Open source, run by you", "", "none")]},
+             "items": [(a["fabric"], "", "none"), ("Hosted MCP server", "", "none"), ("The Krusgraph app", "", "none")]},
             {"title": f"The {p} engine", "tone": "a", "one_on_phone": True,
              "items": [("Reads names, counts rows", "", "none"), ("Proposes keys and links", "", "none"),
                        ("Builds after your yes", "", "none")]},
@@ -785,7 +790,7 @@ def _architecture(inner: str) -> str:
         links = [{"text": "signed in as you"}, {"text": "Fabric's REST APIs"}, {"text": "built on your tables"}]
         side = {"from": 1, "to": 3, "edge": "right", "text": "SQL endpoint: names and counts"}
         return _bands_svg(bands, links, width, cols, f"The architecture of {p}: three ways in, one engine, your Fabric", "cx-arch1", side)
-    said = (f"Four layers, top to bottom. Three ways in: {a['fabric']}, the hosted MCP server, and open source run by you. "
+    said = (f"Four layers, top to bottom. Three ways in: {a['fabric']}, the hosted MCP server, and the Krusgraph app. "
             f"They reach one {p} engine, signed in as you. The engine reads names and counts rows in your tables through the SQL "
             "endpoint, proposes keys and links, and builds after your yes through Fabric's REST APIs: "
             f"{ARCH_BUILT_WORDS}, in your Fabric workspace. Your tables, in "

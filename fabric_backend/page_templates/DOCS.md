@@ -10,7 +10,7 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 [SAP tables: keys with MANDT and the order-to-cash links, each citing a public SAP page](/sap).
 
-**Two ways in, one plan.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan).
+**The same plan in every way in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan). The Krusgraph app, a guided chat in the browser, is the third way in: [Three ways in](/ways).
 
 **To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
 
@@ -199,8 +199,9 @@ pilot, experimental or planned, the line says so.
 {{WHY_POINTS}}
 
 What these points do not say: nothing here claims a speed, a saving or a price, because none is measured or set; the
-numbers that are measured, keys and relationships found, missed and wrong on schemas whose answers are known, are on
-[the scores page](/scores). {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
+numbers that are measured, keys and relationships found, missed and wrong on schemas whose answers are known, are in
+[`docs/scores.json`]({{GITHUB}}/blob/main/docs/scores.json), and on [the scores page](/scores) where the server carries
+that file. {{PRODUCT}} itself calls no AI model, but your MCP client's model reads its answers, and a
 data agent it creates answers with Fabric's own model ([Where it runs](/docs/concepts/where-it-runs)).
 
 ### Business value
@@ -700,7 +701,7 @@ three steps are at `/welcome` for any work account, with your organisation's pro
 
 Get the connections right first. Build the rest on them.
 
-{{PRODUCT}} comes in two ways:
+This page puts two of the [three ways in](/ways) side by side:
 
 - **Krusgraph for Fabric**, an item in your Fabric workspace. It is in public preview and is published to an
   organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric)). You
@@ -930,8 +931,9 @@ type is a list of several types is cut. {{PRODUCT}}'s tool inputs use neither (a
 #### What Krusgraph does with your sign-in
 
 Every call runs on behalf of the signed-in user, with delegated permissions only, so the agent can read and change in
-Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude,
-Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} Nothing is created before a
+Fabric only what that person can. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at
+`/mcp/connect` (Copilot Studio, Claude's connector dialog and other MCP clients), Microsoft's refresh token is kept encrypted
+for at most 90 days from the first sign-in.{{/IF}} Nothing is created before a
 dry run and the user's yes, and the MCP tools never delete. The layers that decide what an agent can do, from your
 Entra sign-in to Fabric's workspace roles, are in [Copilot Studio, Joule and Krusgraph](/docs/get-started/copilot-studio-joule-and-krusgraph#sign-in-and-permissions).
 
@@ -1144,7 +1146,7 @@ control most of them; Krusgraph's code and its operator control the rest.
 | Consent for creating | Your Entra admin | A create that needs a permission not yet granted answers "consent" and names the scope. The dry run still works. | [First-time errors](/docs/get-started/first-time-errors) |
 | Dry run, then the user's yes | The user | Nothing is created until the user has seen the dry run and said yes. The MCP tools never delete; an item of the same name is updated in place. | [Review, check, then create](/docs/explore-and-check/review-check-then-create) |
 | Columns that look like personal data | Krusgraph's rules | Masked in sample rows unless the user asks for them. | [Tools](/docs/reference/tools) |
-| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For MCP clients other than Claude, Microsoft's refresh token is kept encrypted for at most 90 days.{{/IF}} No table contents are stored. | [Trust](/trust) |
+| What the Krusgraph server keeps | The Krusgraph operator | Runs in Azure, Sweden Central. Access tokens are kept in memory only.{{#IF CLIENT_REGISTRATION}} For a client that signs in at `/mcp/connect` (Claude's connector dialog included), Microsoft's refresh token is kept encrypted for at most 90 days from the first sign-in.{{/IF}} No table contents are stored. | [Trust](/trust) |
 
 #### Status
 
@@ -2059,8 +2061,8 @@ workspace.
 - A Krusgraph item that has been through **Check** and **Decide**:
   [Your first Krusgraph item](/docs/tutorials/first-item).
 - The Contributor role, or higher, in the workspace, to create items.
-- Reading your tables, the check, the drafts and every dry run are free. Creating items will need a Team or Business
-  plan once Krusgraph is sold in Microsoft Marketplace; see [Pricing](/pricing).
+- Reading your tables, the check, the drafts and every dry run are free. Creating items needs a Team or Business plan
+  through Microsoft Marketplace, each with a one-month free trial; see [Pricing](/pricing).
 - The permissions the outputs need, from your administrator's consent: the semantic model needs
   `SemanticModel.ReadWrite.All` (or `Item.ReadWrite.All`), and the report also needs `Report.ReadWrite.All` (or
   `Item.ReadWrite.All`). [Permissions in plain words](/docs/krusgraph-for-fabric/permissions-in-plain-words) lists them
@@ -2526,7 +2528,7 @@ OneLake, {{PRODUCT}} can help a project see whether they do.
 
 #### Get started
 
-[Get started](/docs/get-started) shows the two ways in, and [Connect](/docs/get-started/connect) adds {{PRODUCT}} to
+[Get started](/docs/get-started) shows the ways in, and [Connect](/docs/get-started/connect) adds {{PRODUCT}} to
 your AI assistant. Without Fabric data of your own, [/start](/start) shows the steps on a synthetic sample shop.
 
 *{{PRODUCT}} is open source (MIT), independent and not affiliated with Microsoft. Microsoft, Microsoft Fabric, OneLake
@@ -3849,7 +3851,7 @@ stated keys, it has to guess how they join, and a wrong join gives a wrong numbe
 layer with keys, relationships, measures with definitions, a data dictionary and an ontology, it has the joins and the
 names written down, each with the rule and the count behind it.
 
-- **Two ways in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same
+- **The item and the MCP server.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same
   rules, the same plan and the same checks ([Two ways in, one plan](/docs/get-started/two-ways-in-one-plan)). In an
   assistant, the AI model writes the conversation; the keys, the links and the counts come from the rules.
 - **The Fabric data agent.** `create_data_agent` writes the plan into a data agent's instructions and examples: the
@@ -4086,8 +4088,8 @@ A data agent it creates is Fabric's own item, and Fabric's AI answers there when
 
 Krusgraph for Fabric is in public preview. Ask at krusgraph.com, or your Microsoft sales representative. The name
 Krusgraph.Modeler is registered with Microsoft, and we publish it to each organisation's tenant on request (up to 20
-tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four ways to use
-{{PRODUCT}} suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
+tenants while it is not listed in the Workload Hub); a listing in the Workload Hub is planned and not available. Which of the four products
+suits you (Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source):
 [Which Krusgraph should I use?](/choose)
 
 ### What the Krusgraph item does
@@ -4182,7 +4184,9 @@ item with **+ New item**. The same steps as a tutorial, with what to check at th
   to.
 - **What it needs:** a workspace on a Fabric capacity (it does not run on Power BI Pro alone), and it is blocked where
   Private Link is on.
-- **Cost:** not on [Pricing](/pricing) yet. Ask at krusgraph.com, or your Microsoft sales representative.
+- **Plan:** reading, the check, drafts and dry runs in the item are free. Create needs a Team or Business plan, the same
+  Microsoft Marketplace subscription that covers the MCP server, and every plan starts with a one-month free trial
+  ([Pricing](/pricing)). Ask at krusgraph.com, or your Microsoft sales representative.
 
 ### Permissions in plain words
 
@@ -4268,14 +4272,16 @@ call, and never deletes.
 the rows in Fabric with counting queries and return only the counts. {{ACCESS_CHECKS}} `sample_rows` returns up to 20 example rows of one table, and `query_graphql` returns the results you ask
 for. `describe_backend`, `plan_drift`, `app_starter` and `lineage` read the definitions of items in the workspace.
 Metadata, requested samples and query results pass through {{PRODUCT}} on their way to your MCP client and are not kept
-after the request. From Claude, your tokens are exchanged on your behalf and held in memory only, never written to disk
-or logs.{{#IF CLIENT_REGISTRATION}} From an MCP client other than Claude (signing in through {{DOMAIN}}/oauth), the Microsoft
-tokens of a sign-in are kept encrypted in {{REGISTRATION_WHERE}} until your client collects them (at most 60 seconds), and
-Microsoft's refresh token stays there encrypted for as long as your client keeps renewing its access, at most 90 days,
-and is never given to the client; after each renewal the answer given (an access token and the next refresh token)
-is kept there encrypted too, used for at most 60 seconds to answer the client again if it asks again ([sign-in from MCP clients other than Claude](/privacy#sign-in-from-mcp-clients-other-than-claude));
-apart from those sign-in records there is no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} There is no
-database and no file storage.{{/IF}} Each tool call leaves an anonymous usage record (the tool, how the call ended, how long it took), and the
+after the request. Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only,
+never written to disk or logs.{{#IF CLIENT_REGISTRATION}} When your client signs in at {{CONNECT_URL}} (the address given for
+Claude's connector dialog and for other MCP clients, signing in through {{DOMAIN}}/oauth), the Microsoft tokens of a sign-in are kept encrypted in {{REGISTRATION_WHERE}} until your client collects them (at most 60 seconds), and
+Microsoft's refresh token stays there encrypted (AES-256-GCM, under a key of the service's own) for as long as your
+client keeps renewing its access, at most 90 days from the first sign-in, and is never given to the client; after each renewal the answer given (an access token and the next refresh token)
+is kept there encrypted too, used for at most 60 seconds to answer the client again if it asks again ([the sign-in records in the privacy policy](/privacy#sign-in-from-mcp-clients-other-than-claude));
+a Claude connector added earlier at `/mcp` leaves no refresh token: Claude renews that sign-in with Microsoft itself.
+Apart from those sign-in records, the editor's background operations (2 days) and the guided chat's decisions (4 hours),
+there is no database and no file storage.{{/IF}}{{#IF NO_CLIENT_REGISTRATION}} Claude renews its sign-in with Microsoft
+itself, so the service holds no refresh token. There is no database and no file storage.{{/IF}} Each tool call leaves an anonymous usage record (the tool, how the call ended, how long it took), and the
 service writes technical logs. Details: [privacy policy](/privacy).
 
 **Where the answers go.** Hosted or self-hosted, the AI client receives the tools' answers:
@@ -4374,9 +4380,10 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
 [BCDR plan]({{GITHUB}}/blob/main/docs/BCDR.md):
 
 - **Table contents:** none. Names, counts, sample rows and query results pass through memory to your client and are not kept.
-- **Tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
-- **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins of MCP clients other than
-  Claude, encrypted (10 minutes to at most 90 days); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
+- **Access tokens:** in server memory only, until shortly before they expire; never written to disk or logs.
+- **Records in our Azure Table Storage (Sweden Central):** {{#IF CLIENT_REGISTRATION}}sign-ins at `/mcp/connect` (Claude's
+  connector dialog and other MCP clients), encrypted (10 minutes to at most 90 days; Microsoft's refresh token is the one
+  kept longest); approvals of such clients (180 days, your user as a keyed hash); {{/IF}}the editor's background
   operations such as a Create in progress (2 days: item names, states, counts and Fabric's messages, the owner as a
   keyed hash); the decisions of the guided path in the chat (4 hours).
 - **Usage records and technical logs:** a usage record holds the tool, how the call ended and how long it took, with no
@@ -4384,7 +4391,10 @@ From the [privacy policy](/privacy), [Security and data](/trust) and the
   [For your IT department](/it#stored). Daily totals (calls and errors per tool, and how many organisations and users,
   counted by salted hashes that are dropped after 35 days) are kept 400 days.
 
-Each of these expires by itself. To have something deleted sooner, or to ask what we hold about you, write to
+Each of these expires by itself.{{#IF CLIENT_REGISTRATION}} A refresh token kept for a sign-in at `/mcp/connect` stops
+working when your administrator removes the consent or revokes your sessions in Microsoft Entra ID: Microsoft refuses
+its next renewal, and the record is deleted then. Disconnecting the connector alone leaves it, encrypted and unused,
+until it expires.{{/IF}} To have something deleted sooner, or to ask what we hold about you, write to
 {{CONTACT}}; the privacy policy promises an answer within one month. Deleting log lines before they age out is not
 yet a stated service ([Security and data](/trust), question 13).
 
