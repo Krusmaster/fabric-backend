@@ -16,23 +16,23 @@
    "names": {
     "tables": 71,
     "keys_true": 71,
-    "keys_right": 47,
+    "keys_right": 48,
     "keys_wrong": 4,
-    "keys_missed": 20,
+    "keys_missed": 19,
     "keys_extra": 0,
     "links_true": 90,
-    "links_found": 62,
+    "links_found": 67,
     "links_wrong": 17
    },
    "before": {
     "tables": 71,
     "keys_true": 71,
-    "keys_right": 47,
+    "keys_right": 48,
     "keys_wrong": 4,
-    "keys_missed": 20,
+    "keys_missed": 19,
     "keys_extra": 0,
     "links_true": 90,
-    "links_found": 62,
+    "links_found": 67,
     "links_wrong": 17
    },
    "after": {

@@ -124,7 +124,7 @@ RULE_WORDS = {
     "R1": "the column is named after the table it points at",
     "R2": "the column has the same name as the other table's key",
     "R3": "the table holds every column of the other table's composite key",
-    "R4": "a weaker name match, through the synonym table",
+    "R4": "a weaker name match: through the synonym table, a role or an abbreviation, or the table's name alone",
     "R5": "a code column checked against the rows of the table with the same stem",
     "R6": "every value was found in the other table's key, counted in the rows",
     "X3": "a link between two schemas you accepted: its values were found in the other schema's key, counted in the rows",
