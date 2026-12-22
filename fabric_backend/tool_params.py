@@ -319,3 +319,10 @@ RepoFiles = Annotated[dict[str, str] | None, _d('Repository files as {path: text
 RepoWorkspace = Annotated[str | None, _d('Fabric workspace, to match the names to a source. Default none.')]
 RepoSource = Annotated[str | None, _d('Lakehouse, warehouse or SQL database whose tables the names are matched to.')]
 RepoSchema = Annotated[str | None, _d('Schema of the source. Default "dbo" when a source is given.')]
+# SRC2: ingest_plan_draft, with KRUSGRAPH_INGEST_PLAN=1 only (docs/INGEST-PLAN.md)
+IngestNeed = Annotated[str, _d('The need in a sentence or a list. Example: "revenue per customer from Fortnox and HubSpot".')]
+IngestSystems = Annotated[list[str] | None, _d('Systems, by name or card id. Default: the ones the need names.')]
+IngestHas = Annotated[list[str] | None, _d(
+    'What the customer has, from a fixed list (docs/INGEST-PLAN.md), e.g. ["sap_datasphere", "bc_on_premises"]; '
+    '"<card>:<word>" for one system. Default none.')]
+IngestLanded = Annotated[list[str] | None, _d('Systems already in the workspace (rule I1). Default none.')]

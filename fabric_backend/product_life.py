@@ -22,6 +22,8 @@ Four actions, each as the signed-in user (POST /workload/v1/product, workload_ap
              Definition). If another Model cannot be read, nothing is offered for deletion: its items cannot be told
              apart from leftovers.
   adopt      a leftover whose marker names this data product's plan, added to outputs.json (the editor saves it).
+  (ARCH1: archive and restore, between retire's soft and delete scopes, are in archive.py behind KRUSGRAPH_ARCHIVE;
+  they use _targets, NEVER and the plan marker from here.)
 
 Each removal and adoption comes back with when and by whom (the sign-in's name), which the editor writes into
 outputs.json (removed[] and created[].adopted_at).
