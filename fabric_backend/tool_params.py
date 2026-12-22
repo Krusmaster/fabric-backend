@@ -25,7 +25,7 @@ PlanSchema = Annotated[str | None, _d(
 Keys = Annotated[dict[str, list[str]] | None, _d(
     'Primary keys replacing the inferred ones. Default: inferred. Example: {"order_items": ["order_id", "line_no"]}.')]
 Confirmed = Annotated[list[dict] | None, _d(
-    'Relationships the user confirmed, added to the plan. Default none. Example: [{"source": "orders", "source_cols": '
+    'Relationships the user confirmed, added to the plan. Example: [{"source": "orders", "source_cols": '
     '["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}].')]
 TablesShown = Annotated[list[str] | None, _d('Table names or globs to show. Default all. Example: ["sales_*"].')]
 TablesOnly = Annotated[list[str] | None, _d('Exact table names to include. Default all.')]
@@ -43,6 +43,7 @@ SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amoun
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
 CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
+Comments = Annotated[bool, _d('true returns a notebook draft that sets empty table and column comments.')]   # DESC1
 Receipt = Annotated[bool, _d('true adds krusgraph-receipt.md: each number with its SQL.')]   # RCPT1
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
@@ -309,3 +310,20 @@ SweepDays = Annotated[int, _d('Days back, 1-30.')]
 SweepSwitchOff = Annotated[list[str] | None, _d('Ids from cost_sweep: "<item id>/<schedule id>" or "<model id>/refresh".')]
 SweepSwitchOn = Annotated[list[dict] | None, _d('Receipts of earlier switch-offs, as given, to switch back on.')]
 SweepConfirmed = Annotated[list[str] | None, _d('With dry_run=false: the confirm code of each item the person said yes to.')]
+
+# ------------------------------------------------------------------ SCAN2: analyze_repo, repo_hints ---------------------
+# Listed only with KRUSGRAPH_REPO_HINTS=1 (repo_hints.on); off, tools/list is as before SCAN2.
+RepoHints = Annotated[dict | None, _d('The hints analyze_repo answered: keys and links the repo declares, '
+                                      'rule "repo declaration". Default none.')]
+RepoFiles = Annotated[dict[str, str] | None, _d('Repository files as {path: text}: dbt YAML, dbt_project.yml, TMDL. '
+                                                'profiles.yml, .env, seeds/, target/ are refused unread.')]
+RepoWorkspace = Annotated[str | None, _d('Fabric workspace, to match the names to a source. Default none.')]
+RepoSource = Annotated[str | None, _d('Lakehouse, warehouse or SQL database whose tables the names are matched to.')]
+RepoSchema = Annotated[str | None, _d('Schema of the source. Default "dbo" when a source is given.')]
+# SRC2: ingest_plan_draft, with KRUSGRAPH_INGEST_PLAN=1 only (docs/INGEST-PLAN.md)
+IngestNeed = Annotated[str, _d('The need in a sentence or a list. Example: "revenue per customer from Fortnox and HubSpot".')]
+IngestSystems = Annotated[list[str] | None, _d('Systems, by name or card id. Default: the ones the need names.')]
+IngestHas = Annotated[list[str] | None, _d(
+    'What the customer has, from a fixed list (docs/INGEST-PLAN.md), e.g. ["sap_datasphere", "bc_on_premises"]; '
+    '"<card>:<word>" for one system. Default none.')]
+IngestLanded = Annotated[list[str] | None, _d('Systems already in the workspace (rule I1). Default none.')]

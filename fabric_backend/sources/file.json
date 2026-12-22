@@ -1,0 +1,34 @@
+{
+  "card": "file",
+  "system": "Files (Excel or CSV exports)",
+  "aliases": ["files", "file", "excel", "csv", "spreadsheet", "spreadsheets", "filer", "fil"],
+  "category": "file",
+  "written": "2026-12-22, round SRC2",
+  "pack": null,
+  "generic": true,
+  "objects": [],
+  "routes": [
+    {"route": "shortcut", "rule": "I2", "status": "listed", "requires_any": ["files_in_sharepoint", "delta_in_storage"],
+     "what": "A shortcut to the SharePoint or OneDrive folder (target oneDriveSharePoint), with the csvToDelta transform for CSV files",
+     "first": [{"what": "a cloud connection to SharePoint or OneDrive that already exists in Fabric", "who": "Fabric administrator", "fact": "shortcut_sp"}],
+     "fact": "shortcut_sp"},
+    {"route": "file_export", "rule": "I8", "status": "listed", "what": "Upload the files through Krusgraph's file path, or put them in a lakehouse's Files", "fact": "file_path"}
+  ],
+  "credentials": [
+    {"what": "none for an upload: the person signs in to Fabric", "who": "workspace member", "where": "nowhere: no secret is made", "fact": "file_path"}
+  ],
+  "limits": [
+    {"what": "a shortcut turns CSV into Delta; an Excel workbook needs Dataflow Gen2 or an upload", "fact": "shortcut_sp"}
+  ],
+  "traps": [
+    {"what": "an export is a picture of one day; it goes stale unless someone exports again", "fact": "file_path"}
+  ],
+  "questions": [
+    {"ask": "Which files, and what is one row in each? Name the sheets or files the need reads.", "always": true},
+    {"ask": "Do the files lie in SharePoint or OneDrive? Then a shortcut can read them where they are.", "unless": ["files_in_sharepoint", "files_local"]}
+  ],
+  "facts": {
+    "shortcut_sp": {"says": "Create Shortcut has the target oneDriveSharePoint and the transform csvToDelta; not tried by Krusgraph", "url": "https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut", "read": "learn", "unverified": false},
+    "file_path": {"says": "Krusgraph's file path plans uploaded CSV and Excel files (unit-tested, not run in Fabric)", "read": "repo", "unverified": false}
+  }
+}

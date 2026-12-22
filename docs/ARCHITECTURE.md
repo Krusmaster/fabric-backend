@@ -8,6 +8,7 @@ front ends      server.py (hosted, Fabric only)   mcp_server.py (local stdio)   
                         │                                   │                       │            │
 adapters        platforms/fabric.py               platforms/local.py  (ODBC string, SQLite, files, columns list)
                                                   platforms/databricks.py  (Unity Catalog, SQL warehouse; Draft only)
+                                                  platforms/snowflake.py  (INFORMATION_SCHEMA, SQL API v2; Draft only)
                         │   read a schema · run SQL in a dialect · build objects from a plan
 engine          schema · infer · evidence · paths · graphs · drift · dictionary · dbt · privacy · answers ·
                 silver · gold · compact · dialects · review · planning · changes
@@ -50,6 +51,14 @@ Statement Execution API, `read_schema()` from Unity Catalog's `information_schem
 tags for the personal-data rules), `unsupported()` for the Fabric-only tools, and its builders in
 `databricks_drafts.py`. The engine did not change for it beyond what the dialect needed (`views.py` takes a dialect for
 the CREATE VIEW). [DATABRICKS.md](DATABRICKS.md) has the tools and their status.
+
+## The third adapter: Snowflake (round PLAT1, Draft only)
+
+`platforms/snowflake.py`: `SNOWFLAKE` in `dialects.py` (double quotes, `COMMENT = '...'` on a view), `connect()` over the
+SQL API v2 with key-pair JWT or OAuth, `read_schema()` from `INFORMATION_SCHEMA.COLUMNS` with the declared, not enforced,
+keys from `SHOW PRIMARY KEYS` / `SHOW IMPORTED KEYS`, `unsupported()` for the Fabric-only tools, and the semantic view
+draft in `snowflake_drafts.py`. The engine did not change for it; the dialect gained one field (`comment_equals`).
+[SNOWFLAKE.md](SNOWFLAKE.md) has the tools and their status, [PLATFORMS.md](PLATFORMS.md) every platform side by side.
 
 ## Adding a platform
 
