@@ -161,6 +161,8 @@ MonitorDraftName = Annotated[str, _d('Base name of the notebook and pipeline. De
                                      'Example: "drift_shop".')]
 MonitorName = Annotated[str, _d('Base name of the notebook and pipeline; existing items with these names are updated '
                                 'in place. Example: "drift_shop".')]
+AlertEmail = Annotated[str | None, _d('Who the e-mail on changes goes to. Default: your own address. "off": none.')]
+AlertConnection = Annotated[str | None, _d('Office 365 Outlook connection id. Default: choose it on the activity.')]
 HealthModel = Annotated[bool, _d('true builds the health model and report instead of the monitor: a Direct Lake semantic '
                                  'model <name>_health and a one-page report <name>_health_report on the lakehouse\'s '
                                  'krusgraph.health table, for one data product. Default false.')]

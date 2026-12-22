@@ -1046,9 +1046,35 @@
     "read_only_hint": false,
     "title": "Create or update the nightly drift monitor in Fabric (dry run by default)"
    },
-   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. health_model=true builds\ninstead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data\nproduct (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is\ndeleted and no secret is written. Errors: {error, kind, hint}.",
+   "description": "Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with\nschedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and\nname; Notebook.ReadWrite.All and DataPipeline.ReadWrite.All (or Item.ReadWrite.All), and Contributor. schedule is\nfalse by default: the schedule needs DataPipeline.Execute.All, opt-in on the hosted app. health_model=true builds\ninstead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data\nproduct (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes\nFabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is\ndeleted, no secret is written and no e-mail is sent (the pipeline's Outlook activity e-mails alert_email, by\ndefault your own address, only when a run finds changes). Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "alert_connection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Office 365 Outlook connection id. Default: choose it on the activity.",
+      "title": "Alert Connection"
+     },
+     "alert_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Who the e-mail on changes goes to. Default: your own address. \"off\": none.",
+      "title": "Alert Email"
+     },
      "at": {
       "default": "02:00",
       "description": "Daily run time, hh:mm in time_zone. Default \"02:00\". Example: \"05:30\".",
@@ -2519,9 +2545,22 @@
     "read_only_hint": true,
     "title": "Draft a nightly drift monitor: notebook, pipeline and schedule (nothing created)"
    },
-   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and post a summary to a webhook set as a pipeline parameter. Requires workspace and a\nlakehouse source. Returns JSON with the notebook, the pipeline definition and the schedule. Changes nothing;\ncreate_drift_monitor creates the items. Errors: {error, kind, hint}.",
+   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and e-mail a summary of changes (the pipeline's Outlook activity). Requires workspace and a\nlakehouse source. Returns JSON with the notebook, the pipeline, the schedule and the alert. Changes nothing;\ncreate_drift_monitor creates the items. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
+     "alert_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Who the e-mail on changes goes to. Default: your own address. \"off\": none.",
+      "title": "Alert Email"
+     },
      "at": {
       "default": "02:00",
       "description": "Daily run time, hh:mm in time_zone. Default \"02:00\". Example: \"05:30\".",
