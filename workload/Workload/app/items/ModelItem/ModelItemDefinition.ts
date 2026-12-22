@@ -136,6 +136,21 @@ export interface RemovedItem {
   by: string;
 }
 
+/** ARCH1: what Archive did to one item (archive.py): the folder before, each schedule as it was, the saved definition
+ * (left out when too large to keep here; its digest stays) and a digest of its own fields, which Restore checks. */
+export interface ArchiveReceipt {
+  action: "archive";
+  receipt_id: string;
+  item: { id: string; type: string; name: string; workspace: string; output?: string | null };
+  folder_before: string | null;
+  archive_folder: { id: string; name: string };
+  schedules: { id: string; enabled: boolean; configuration?: unknown; switched_off: boolean }[];
+  definition_digest: string;
+  definition?: { parts: { path: string; payload: string; payloadType?: string }[] };
+  at: string;
+  by: string;
+}
+
 /** n180: what an output was built from (workload_api.plan_mark): the review's plan id and schema fingerprint, the exact
  * schema name and the number of links left after the review. */
 export interface PlanMark {
@@ -236,6 +251,8 @@ export interface OutputsDefinition {
   create_run?: unknown;
   /** n198: items Retire deleted from Fabric, with when and by whom (productWords.withRemoved) */
   removed?: RemovedItem[];
+  /** ARCH1: the receipts of Archive (fabric_backend/archive.py), one per archived item; Restore sends one back */
+  archived?: ArchiveReceipt[];
   /** n222: the suggested data products the person ticked (productSuggestions.ts); optional */
   products?: { id: string; name: string }[];
   /** n225: the plan of the latest Create and when it ran (productWords.withPlan); optional */
@@ -573,6 +590,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(Array.isArray(def.outputs?.pending) ? { pending: def.outputs.pending.filter((x) => x && typeof x.name === "string" && typeof x.type === "string") } : {}),   // n197
       ...(def.outputs?.create_run && typeof def.outputs.create_run === "object" ? { create_run: def.outputs.create_run } : {}),   // n197
       ...(Array.isArray(def.outputs?.removed) ? { removed: def.outputs.removed.filter((x) => x && typeof x.id === "string" && typeof x.removed_at === "string") } : {}),   // n198
+      ...(Array.isArray(def.outputs?.archived) ? { archived: def.outputs.archived.filter((x) => x && typeof x.receipt_id === "string" && x.item && typeof x.item.id === "string") } : {}),   // ARCH1
       ...(def.outputs?.plan && typeof def.outputs.plan.plan_id === "string" && typeof def.outputs.plan.at === "string"
         ? { plan: { plan_id: def.outputs.plan.plan_id, at: def.outputs.plan.at } } : {}),   // n225
       ...(Array.isArray(def.outputs?.products) ? { products: def.outputs.products.filter((x) => x && typeof x.id === "string" && typeof x.name === "string") } : {}),   // n222

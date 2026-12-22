@@ -1,0 +1,46 @@
+{
+  "card": "finance_supply_chain",
+  "system": "Dynamics 365 Finance and Supply Chain",
+  "aliases": ["finance and supply chain", "finance & supply chain", "f&sc", "fsc", "f&o", "finance and operations", "d365 finance", "d365 fo", "dynamics 365 finance"],
+  "category": "ERP",
+  "written": "2026-12-22, round SRC2",
+  "pack": null,
+  "objects": [
+    {"id": "CustTable", "what": "customers", "covers": ["customer"], "key": ["DataAreaId", "AccountNum"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "InventTable", "what": "items", "covers": ["product"], "key": ["DataAreaId", "ItemId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "SalesTable", "what": "sales order headers", "covers": ["order"], "key": ["DataAreaId", "SalesId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "SalesLine", "what": "sales order lines", "covers": ["order_line"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "CustInvoiceJour", "what": "customer invoice headers", "covers": ["invoice"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "CustInvoiceTrans", "what": "customer invoice lines", "covers": ["invoice_line"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "CustTrans", "what": "customer transactions (open and settled)", "covers": ["receivable"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "GeneralJournalAccountEntry", "what": "general ledger entries", "covers": ["ledger"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "fact": "fsc_tables"},
+    {"id": "DirPartyTable", "what": "the party behind a customer: its name", "covers": ["customer"], "key": ["RecId"], "change_columns": ["SinkModifiedOn"], "personal_columns": ["Name"], "fact": "fsc_tables"}
+  ],
+  "routes": [
+    {"route": "vendor_link", "rule": "I3", "status": "listed", "what": "Link to Microsoft Fabric through Dataverse (finance and operations tables are added to the link)",
+     "first": [{"what": "a Power Platform environment linked to the Finance and Supply Chain environment", "who": "Power Platform administrator", "fact": "link"},
+               {"what": "a Power Platform administrator who adds the tables to Link to Microsoft Fabric", "who": "Power Platform administrator", "fact": "link"}],
+     "cost_notes": ["Learn: the linked tables use Dataverse storage."],
+     "fact": "link"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job or a pipeline with Dynamics AX (OData) as the source", "fact": "copy_ax"}
+  ],
+  "credentials": [
+    {"what": "none for the link: the administrator signs in to Power Apps", "who": "Power Platform administrator", "where": "nowhere: no secret is made", "fact": "link"}
+  ],
+  "limits": [
+    {"what": "which tables land and under which names is to be read on Learn before any of these keys is relied on", "fact": "fsc_tables"}
+  ],
+  "traps": [
+    {"what": "DataAreaId (the legal entity) is part of every business key; a key without it doubles rows across legal entities", "fact": "fsc_traps"},
+    {"what": "RecId is a row id, not a business key; links go through business keys or RefRecId columns", "fact": "fsc_traps"},
+    {"what": "a customer's name is on its party (DirPartyTable), not on CustTable", "fact": "fsc_traps"},
+    {"what": "deleted rows stay as IsDelete = true in the linked tables", "fact": "link"}
+  ],
+  "match": {"table": "CustTable", "key": ["DataAreaId", "AccountNum"], "number": "AccountNum", "name_column": null, "identifier_columns": ["VATNum"], "domain_columns": [], "fact": "fsc_tables"},
+  "facts": {
+    "link": {"says": "Link to Microsoft Fabric covers all Dynamics 365 apps, including finance and operations; it is set up in Power Apps", "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric", "read": "learn", "unverified": false},
+    "copy_ax": {"says": "Copy job and pipelines have Dynamics AX as a source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "fsc_tables": {"says": "the table names, their keys and the Sink columns are from general knowledge of Finance and Supply Chain and the repository's design notes; no table list was read on Learn", "read": "general", "unverified": true},
+    "fsc_traps": {"says": "DataAreaId, RecId and IsDelete are the known traps of finance and operations tables", "read": "general", "unverified": true}
+  }
+}
