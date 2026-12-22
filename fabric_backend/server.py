@@ -7531,6 +7531,14 @@ def build_app(host: str = "0.0.0.0"):
     for _post in BLOG_POSTS:
         page_route("/blog/" + _post["slug"], (lambda slug: lambda: blog_post_html(slug))(_post["slug"]))
 
+    # BLOG1: the blog's Atom feed, every post newest first
+    from .pages import BLOG_FEED, blog_feed_xml
+
+    async def blog_feed(request):
+        return compressed(request, blog_feed_xml().encode("utf-8"), "application/atom+xml; charset=utf-8",
+                          {"Cache-Control": PAGE_CACHE, "X-Content-Type-Options": "nosniff"})
+    app.router.routes.append(Route(BLOG_FEED, blog_feed))
+
     # n68: the return page of the admin consent link on /start; it depends on the query string, so it is not cached
     from .pages import CONSENT_PATH, consent_done_html
 
@@ -7763,7 +7771,8 @@ def build_app(host: str = "0.0.0.0"):
         app.router.routes.extend(layer.routes())
 
     # AP1: the guided chat at /app (guided_app.py): Entra sign-in with this app, then the read-only half of the start
-    # path. Every /app route answers the site's 404 while KRUSGRAPH_APP_TENANTS is empty, and for any other tenant.
+    # path. Every /app route answers the site's 404 while KRUSGRAPH_APP_TENANTS is empty, and for any other tenant;
+    # APMKT1: with KRUSGRAPH_APP_OPEN on (the default) every signed-in work account reads; creating needs billing.
     from . import guided_app as _guided_app
     app.router.routes.extend(_guided_app.routes(cfg, auth.validator, auth.obo))
 

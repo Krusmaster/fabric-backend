@@ -54,7 +54,11 @@ The landing page URL in Partner Center stays `https://krusgraph.com/marketplace/
      published on request, with the administrators' tutorial) with **Add the Krusgraph item** (to
      `/docs/tutorials/first-item`), and **With your AI assistant** (the connect address with **Copy the address**,
      "Tried with Claude and with GitHub Copilot in VS Code", `/choose`) with **Connect your assistant** (to
-     `/mcp/connect`; `/start#step-3` while client registration is off).
+     `/mcp/connect`; `/start#step-3` while client registration is off). While `KRUSGRAPH_APP_OPEN` is on (round APMKT1, off by default;
+     `docs/OPERATIONS.md`, section 4.2) a third card, **In the browser**: "Find the relationships in your data for free;
+     create with a subscription or trial", sign in at `/app` with a work account, the workspace, the source, the schema
+     and the check, then Decide and a dry run, with buttons, "Create runs only after you have seen the dry run and said
+     yes", with **Open Krusgraph in the browser** (to `/app`). The same three cards are on `/welcome`.
    - **Check your own tables**: in the item, a source, then **Check**; in the assistant, type `Start Krusgraph`, with
      **Copy the words**. "Or try it on the sample data first" (`/check?example=sample`, or
      `start Krusgraph with the sample`). "Reading, checks, drafts and dry runs never change anything in Fabric. Create

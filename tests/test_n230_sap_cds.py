@@ -237,6 +237,7 @@ def test_nothing_says_certified_or_compatible_about_sap():
     paths += [ROOT / "fabric_backend" / n for n in ("sap_cds_demo.py", "sap_pack.py", "sap_demo.py", "sap_sample.py", "seed.py", "pack_manifest.py")]
     paths += [ROOT / "docs" / n for n in ("SAP-CDS.md", "SAP.md", "PACKS.md", "SAMPLE-SAP.md", "SAP-MIRRORING.md", "LIVE-TEST-SAP.md")]
     paths += [ROOT / "README.md", ROOT / "CHANGELOG.md"]
+    paths += sorted((ROOT / "changelog.d").glob("*.md"))                # pending changelog lines (round CL1)
     hits = []
     for path in paths:
         if path.is_file() and path.suffix in (".json", ".yaml", ".md", ".py", ".html", ".txt"):
