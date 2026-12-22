@@ -808,7 +808,7 @@ def pack_facts(pack: str) -> dict:
         by[name] = by.get(name, 0) + 1
     notes = []
     for mod in m["modules"]:
-        note = json.loads((PACKS.parent / mod["file"]).read_text(encoding="utf-8")).get("status_note", "")
+        note = json.loads(sap_pack.module_path(mod["file"]).read_text(encoding="utf-8")).get("status_note", "")
         notes += [x.strip().rstrip(".") + "." for x in note.split(". ") if " not described" in x]
     loaded = sap_pack.load(pack)["relationships"]
     return {"pack": pack, "version": m.get("version", ""), "review_status": m.get("review_status", ""),
