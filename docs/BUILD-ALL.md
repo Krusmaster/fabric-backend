@@ -6,7 +6,7 @@ Tests: `tests/test_bld1_build_all.py` and its Chromium driver `tests/bld1_build_
 
 **One screen, one confirmation: every item in one dry run, created only when you confirm the names.** The screen is
 `/app`'s dry run in a mode, followed by `/app`'s own confirm dialog, Create and `verify_build`. Rules propose, counts
-decide, and nothing is created without a dry run and a confirmation that lists the names. Counted from the dry run's
+decide, and every create comes after a dry run and a confirmation that lists the names. Counted from the dry run's
 bubble it is two presses: "Build from this audit", then "Yes, create them" in the dialog.
 
 ## What the screen shows, from the top
