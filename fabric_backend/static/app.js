@@ -1328,8 +1328,8 @@
       if (v.refresh && v.refresh.product) next.unshift({ label: v.refresh.label, hint: 'A preview first', primary: true,
         act: function () { careDo({ product: { id: v.refresh.product } }, { act: 'refresh_model', label: v.refresh.label }); } });
       // FD1: after the Foundry step, the same buttons without the step itself; OPS1: after the read, all of them again
-      var fchip = v.foundry ? foundryChip(v.foundry, function () { return next.filter(function (x) { return x !== fchip; }); }) : null;
-      if (fchip) next.push(fchip);
+      var fchip = null;
+      if (v.foundry) { fchip = foundryChip(v.foundry, function () { return next.filter(function (x) { return x !== fchip; }); }); next.push(fchip); }
       if (v.keep_fresh) next.push({ label: 'Is it running?', hint: 'Reads only', act: function () { keepFreshStatus(next); } });   // OPS1
       offer('What now?', next);
     });
