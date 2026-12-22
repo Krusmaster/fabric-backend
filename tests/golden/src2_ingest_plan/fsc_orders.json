@@ -1,0 +1,322 @@
+{
+  "approval": "A person decides: the systems, the objects to land, the route, and every key. The plan is a proposal; the facts marked unverified are to be read on the vendor's page before anything is built on them.",
+  "cross_system": null,
+  "dry_run": {
+    "after_landing": [
+      "plan_backend on the landed tables, one schema per system (finance_supply_chain)",
+      "validate_plan: each key and link counted on the rows"
+    ],
+    "said": "Krusgraph would create nothing: this is a draft. No connection, shortcut, mirrored database, Copy job, dataflow or notebook is created, and no new permission is asked for.",
+    "would_create": []
+  },
+  "ingest_plan_version": "SRC2-1 (22 December 2026)",
+  "kind": "draft",
+  "need": {
+    "dims": [
+      "customer"
+    ],
+    "grain": "month",
+    "measures": [
+      "order_value"
+    ],
+    "phrases": [],
+    "questions": [],
+    "roles": [
+      "customer",
+      "order",
+      "order_line"
+    ],
+    "text": "Order value per customer per month in D365 F&SC",
+    "traps": []
+  },
+  "never": "Krusgraph creates nothing here and never takes a password, token or secret: every credential below is created by the customer and kept in the customer's own Fabric connection or Azure Key Vault.",
+  "questions": [],
+  "said": [],
+  "systems": [
+    {
+      "card": "sources/finance_supply_chain.json",
+      "category": "ERP",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": false,
+          "what": "none for the link: the administrator signs in to Power Apps",
+          "where": "nowhere: no secret is made",
+          "who": "Power Platform administrator"
+        }
+      ],
+      "facts": {
+        "fsc_tables": {
+          "read": "general",
+          "says": "the table names, their keys and the Sink columns are from general knowledge of Finance and Supply Chain and the repository's design notes; no table list was read on Learn",
+          "unverified": true
+        },
+        "fsc_traps": {
+          "read": "general",
+          "says": "DataAreaId, RecId and IsDelete are the known traps of finance and operations tables",
+          "unverified": true
+        },
+        "link": {
+          "read": "learn",
+          "says": "Link to Microsoft Fabric covers all Dynamics 365 apps, including finance and operations; it is set up in Power Apps",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric"
+        }
+      },
+      "id": "finance_supply_chain",
+      "left_out": [],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "which tables land and under which names is to be read on Learn before any of these keys is relied on"
+        }
+      ],
+      "links": [],
+      "objects": [
+        {
+          "change_columns": [
+            "SinkModifiedOn"
+          ],
+          "covers": [
+            "customer"
+          ],
+          "fact": "fsc_tables",
+          "key": [
+            "DataAreaId",
+            "AccountNum"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "CustTable",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "customers"
+        },
+        {
+          "change_columns": [
+            "SinkModifiedOn"
+          ],
+          "covers": [
+            "order"
+          ],
+          "fact": "fsc_tables",
+          "key": [
+            "DataAreaId",
+            "SalesId"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "SalesTable",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "sales order headers"
+        },
+        {
+          "change_columns": [
+            "SinkModifiedOn"
+          ],
+          "covers": [
+            "order_line"
+          ],
+          "fact": "fsc_tables",
+          "key": [
+            "RecId"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "SalesLine",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "sales order lines"
+        },
+        {
+          "change_columns": [
+            "SinkModifiedOn"
+          ],
+          "covers": [
+            "customer"
+          ],
+          "fact": "fsc_tables",
+          "key": [
+            "RecId"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "DirPartyTable",
+          "personal_columns": [
+            "Name"
+          ],
+          "unverified": true,
+          "what": "the party behind a customer: its name"
+        }
+      ],
+      "pack": null,
+      "questions": [],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "copy_job",
+            "rule": "I5",
+            "status": "listed",
+            "what": "Copy job or a pipeline with Dynamics AX (OData) as the source",
+            "why_not": "a rule before it fits (I3)"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I3)"
+          }
+        ],
+        "cost_notes": [
+          "The vendor's link decides where the data is stored and billed; see the system's notes.",
+          "Learn: the linked tables use Dataverse storage."
+        ],
+        "fact": "link",
+        "first": [
+          {
+            "fact": "link",
+            "what": "a Power Platform environment linked to the Finance and Supply Chain environment",
+            "who": "Power Platform administrator"
+          },
+          {
+            "fact": "link",
+            "what": "a Power Platform administrator who adds the tables to Link to Microsoft Fabric",
+            "who": "Power Platform administrator"
+          }
+        ],
+        "label": "The vendor's link to Fabric",
+        "route": "vendor_link",
+        "rule": "I3",
+        "status": "listed",
+        "what": "Link to Microsoft Fabric through Dataverse (finance and operations tables are added to the link)",
+        "who_does_what": [],
+        "why": "I3: the system's vendor has its own link to Fabric"
+      },
+      "system": "Dynamics 365 Finance and Supply Chain",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "DataAreaId",
+              "AccountNum",
+              "SinkModifiedOn"
+            ],
+            "delta_columns": [
+              "SinkModifiedOn"
+            ],
+            "keyColumns": [
+              "DataAreaId",
+              "AccountNum"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "CustTable",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          },
+          {
+            "columns": [
+              "DataAreaId",
+              "SalesId",
+              "SinkModifiedOn"
+            ],
+            "delta_columns": [
+              "SinkModifiedOn"
+            ],
+            "keyColumns": [
+              "DataAreaId",
+              "SalesId"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "SalesTable",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by order"
+          },
+          {
+            "columns": [
+              "RecId",
+              "SinkModifiedOn"
+            ],
+            "delta_columns": [
+              "SinkModifiedOn"
+            ],
+            "keyColumns": [
+              "RecId"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "SalesLine",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by order_line"
+          },
+          {
+            "columns": [
+              "RecId",
+              "SinkModifiedOn"
+            ],
+            "delta_columns": [
+              "SinkModifiedOn"
+            ],
+            "keyColumns": [
+              "RecId"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial_and_delta",
+            "object": "DirPartyTable",
+            "optional": false,
+            "personal_columns": {
+              "Name": "named in the pack or card"
+            },
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": true,
+          "what": "DataAreaId (the legal entity) is part of every business key; a key without it doubles rows across legal entities"
+        },
+        {
+          "unverified": true,
+          "what": "RecId is a row id, not a business key; links go through business keys or RefRecId columns"
+        },
+        {
+          "unverified": true,
+          "what": "a customer's name is on its party (DirPartyTable), not on CustTable"
+        },
+        {
+          "unverified": false,
+          "what": "deleted rows stay as IsDelete = true in the linked tables"
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    "Dynamics 365 Finance and Supply Chain: DataAreaId, RecId and IsDelete are the known traps of finance and operations tables",
+    "Dynamics 365 Finance and Supply Chain: the table names, their keys and the Sink columns are from general knowledge of Finance and Supply Chain and the repository's design notes; no table list was read on Learn"
+  ]
+}
