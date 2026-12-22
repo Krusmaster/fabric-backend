@@ -252,6 +252,10 @@ def llms_txt() -> str:
             f"- Other MCP clients: streamable HTTP at `{v['MCP_URL']}`, OAuth discovery at {o}/.well-known/oauth-protected-resource. Only "
             f"Claude's sign-in redirect is registered on the hosted app, so Cursor and other local clients cannot sign in to it today. Other "
             f"MCP clients should work when you host {p} yourself (not tested yet).")
+    connect_lines += (f"\n- Agents you build yourself (meant for Azure AI Foundry and Copilot Studio; untested): the read-only address "
+                      f"`{v['READ_URL']}`, the same Microsoft sign-in as `{v['MCP_URL']}`, with only the tools that read and draft: "
+                      f"nothing there creates anything in Fabric, sample_rows and query_graphql are left out, and a create asked "
+                      f"for by name answers kind not_available_here. Details: {o}/docs.md#read-only-address-for-agents-you-build-yourself")
     claude_reg = " → keep “Register automatically” (no client ID or secret)" if v["CLIENT_REGISTRATION"] else ""
     usp = "\n".join("- " + x for x in USP_POINTS) + f"\n\n{USP_SAP[0]}: {o}{USP_SAP[1]}"
     from .pages import blog_post as _bp

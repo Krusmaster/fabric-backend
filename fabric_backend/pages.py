@@ -187,6 +187,7 @@ def _vars() -> dict[str, str]:
         # the MCP clients the site names as working with the hosted service, and the address for those that register
         "MCP_CLIENTS": _clients_sentence(), "CONNECT_URL": mcp_base(url) + "/mcp/connect", "CONNECT_TESTED": _connect_tested(),
         "CONNECT_URL_OAUTH": mcp_base(url) + "/oauth",
+        "READ_URL": mcp_base(url) + "/mcp/read",                          # MCPRO1: the read-only address (read_address.py)
         # n169: the address Claude's connector dialog takes. Live on 8 November 2026: Claude's new custom-connector dialog
         # registers itself as an OAuth client, which /mcp does not offer ("Automatic client registration isn't supported"),
         # so with client registration on Claude uses /mcp/connect with "Register automatically"; /mcp keeps working for
