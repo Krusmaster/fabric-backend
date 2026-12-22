@@ -80,7 +80,7 @@ def test_off_by_default_nothing_is_offered_written_or_granted(tw, monkeypatch, k
     assert "trial" not in v["subscribe"] and calls == []
     r = m.build(c, "start_trial")
     assert r.status_code == 409 and r.json()["reason"] == "off" and _row(tw, NEW) is None
-    assert m.build(c, "plan").json() == {"trial": None}
+    assert 'id="app-trial"' not in c.get(guided_app.PATH, headers=m.HTML).text
     TA.grant_trial(tw.store, NEW, 30, time.time(), product="app")          # a row from elsewhere grants nothing here
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS", "1")
     assert entitlements.check("create_views", False, NEW)["kind"] == "upgrade"
@@ -202,7 +202,10 @@ def test_an_ended_trial_closes_create_and_offers_no_second_trial(tw, monkeypatch
 def _plan(tw, monkeypatch, keys, left_days: float):
     TA.grant_trial(tw.store, NEW, 30, time.time() - (30 - left_days) * DAY, product="app")
     c = _signed(monkeypatch, keys, with_dry=False)
-    return m.build(c, "plan").json()["trial"]
+    page = c.get(guided_app.PATH, headers=m.HTML).text                 # in the page: opening /app asks no endpoint
+    import json
+    import re
+    return json.loads(re.search(r'<script type="application/json" id="app-trial">(.*?)</script>', page).group(1))
 
 
 def test_the_page_shows_the_days_left(tw, monkeypatch, keys):

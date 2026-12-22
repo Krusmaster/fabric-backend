@@ -61,7 +61,7 @@ from .guided_app import MAX_SESSIONS, PATH, Store
 
 OFFER_ENV = "KRUSGRAPH_MARKETPLACE_OFFER_URL"
 BACK_PATH = PATH + "?back=build"                      # the landing page's "Back to Krusgraph and build"
-ACTIONS = ("resume", "check_again", "start_trial", "plan")   # /app/api/build actions served here
+ACTIONS = ("resume", "check_again", "start_trial")   # /app/api/build actions served here
 PENDING_TTL = 24 * 3600                               # seconds a dry run's inputs are remembered for the way back
 PENDING = Store(MAX_SESSIONS)                          # person digest -> {"c", "target", "update", "at"}
 
@@ -190,14 +190,6 @@ def answer(action: str, tokens, sid: str, s: dict) -> tuple[dict, int]:
     "start_trial" (the organisation's trial, app_trial.py) and "plan" (the page's quiet line about the trial)."""
     from . import app_trial, guided_build as B
     from .guided_app import log
-    if action == "plan":
-        v = app_trial.view(s.get("tid"))
-        if v and v["near_end"]:
-            v["subscribe"] = step(None)
-            v["subscribe"]["title"] = ("Your organisation's trial ends soon: keep building with a plan" if v["running"]
-                                       else "Your organisation's trial has ended: keep building with a plan")
-            v["subscribe"]["lines"][0] = v["words"]
-        return {"trial": v}, 200
     started = None
     if action == "start_trial":
         started = app_trial.start(s.get("tid"), s.get("who") or "")
@@ -233,6 +225,34 @@ def answer(action: str, tokens, sid: str, s: dict) -> tuple[dict, int]:
     return {"stage": "resume", "active": True, "dry": v, "trial": started,
             "say": head + " Here is the same dry run again, made now: check it, then Create asks once more before "
                           "anything is written."}, 200
+
+
+def plan(tid: str | None) -> dict | None:
+    """The organisation's trial as /app shows it when it opens: the days left; near the end and after it, the step to
+    buy. None while the trial switch is off or the organisation has no trial row."""
+    from . import app_trial
+    v = app_trial.view(tid)
+    if v and v["near_end"]:
+        v["subscribe"] = step(None)
+        v["subscribe"]["title"] = ("Your organisation's trial ends soon: keep building with a plan" if v["running"]
+                                   else "Your organisation's trial has ended: keep building with a plan")
+        v["subscribe"]["lines"][0] = v["words"]
+    return v
+
+
+def with_plan(page: str, tid: str | None) -> str:
+    """The /app page with plan() as JSON in the page (id app-trial), so opening /app asks no endpoint for it (the sample
+    shop never reaches /app/api/build). The page is unchanged when there is nothing to say."""
+    import json
+    try:
+        v = plan(tid)
+    except Exception:  # noqa: BLE001 — the line is a convenience
+        v = None
+    if not v:
+        return page
+    data = json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
+    anchor = '<script type="application/json" id="app-lines">'
+    return page.replace(anchor, f'<script type="application/json" id="app-trial">{data}</script>\n' + anchor, 1)
 
 
 def back_link_html() -> str:

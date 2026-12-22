@@ -118,7 +118,7 @@ DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
                  "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
-                 "resume", "check_again", "start_trial", "plan")   # APBUY1: app_subscribe.py, app_trial.py
+                 "resume", "check_again", "start_trial")   # APBUY1: app_subscribe.py, app_trial.py
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
@@ -918,7 +918,8 @@ class App:
         s = self.session(request)
         if s is None:
             return self._redirect(LOGIN)
-        return self._html(page_html(s.get("name") or ""))
+        from .app_subscribe import with_plan                     # APBUY1: the trial's line, in the page, no request
+        return self._html(with_plan(page_html(s.get("name") or ""), s.get("tid")))
 
     def login(self, request):
         if not self.on():

@@ -872,12 +872,13 @@
 
   // APBUY1: the trial's quiet line when /app opens (days left); near the end and after it, the step to buy as well
   function planLine() {
-    return api({ action: 'plan' }).then(function (v) {
-      var tr = v && v.trial;
-      if (!tr) return;
-      if (tr.subscribe) say('thinker', [subscribeSection(tr.subscribe, null).sec], 'subscribe');
-      else say('thinker', [el('p', { cls: 'muted app-trial-line', text: tr.words })]);
-    }, function () { /* the line is a convenience */ });
+    // the server puts it in the page (id app-trial): opening /app, the sample shop included, asks no endpoint for it
+    var node = document.getElementById('app-trial');
+    var tr = null;
+    try { tr = node ? JSON.parse(node.textContent) : null; } catch (e) { tr = null; }
+    if (!tr) return;
+    if (tr.subscribe) say('thinker', [subscribeSection(tr.subscribe, null).sec], 'subscribe');
+    else say('thinker', [el('p', { cls: 'muted app-trial-line', text: tr.words })]);
   }
 
   function checkAgain(action) {
@@ -1874,7 +1875,8 @@
       checkAgain('resume');
       return;
     }
-    planLine().then(careStart, careStart);
+    planLine();
+    careStart();
   }
   if (window.Mascots || document.readyState === 'complete') begin();
   else { document.addEventListener('DOMContentLoaded', begin); window.addEventListener('load', begin); }
