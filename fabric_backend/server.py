@@ -15,7 +15,7 @@ Authentication, in order:
      "custom connection" model Lovable's Fabric connector uses: one principal, no per-user identity.
 The server stores nothing: no tokens beyond their lifetime, no data, no query results.
 
-Tools (all annotated for the Claude directory): forty-nine, from start to semantic_view_draft; docs page
+Tools (all annotated for the Claude directory): fifty, from start to directlake_move_draft; docs page
 /docs lists them. Around every tool: fair-use limits (limits.py), anonymous usage counts (usage.py) and the dormant paid-plan
 check (entitlements.py).
 """
@@ -3322,23 +3322,21 @@ def compare_semantic_model(workspace: _p.Workspace, source: _p.Source, model: _p
 
 
 # MIGDL1 (round 1 of 2): what blocks moving an Import model to Direct Lake (directlake_move.py, docs/DIRECT-LAKE-MOVE.md).
-# Read-only; the model is read as compare_semantic_model reads it (_model_tmdl). Registered only with
-# KRUSGRAPH_DIRECT_LAKE_MOVE=1 (directlake_move.on; off by default, like cost_sweep, so every listing, count, cap and
-# golden stays as it is until the maintainer switches it on); never in the default listing. The function exists either
-# way, for the tests.
+# Read-only; the model is read as compare_semantic_model reads it (_model_tmdl). Registered by default (Gustav, 22 December
+# 2026); outside the default listing of 16, like compare_semantic_model.
+@mcp.tool(title="Direct Lake move blockers", annotations=RO)
 @safe
-def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.CompareModel = "", schema: _p.Schema = "dbo",
-                          keys: _p.Keys = None, confirmed: _p.Confirmed = None, tmdl: _p.Tmdl = None, ctx: Context = None) -> str:
-    """What blocks moving an Import semantic model to Direct Lake on the source: each table straight over, to redo (with
-    the reason and its Microsoft Learn rule) or missing from the lakehouse; measures unchanged, flagged when they use a
-    table being redone. Requires workspace, source and model (SemanticModel.ReadWrite.All or Item.ReadWrite.All) or tmdl
-    (no permission). Changes nothing. Errors: {error, kind, hint}."""
+def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.MoveModel = "", schema: _p.Schema = "dbo",
+                          tmdl: _p.MoveTmdl = None, ctx: Context = None) -> str:
+    """What blocks moving an Import model to Direct Lake on source: per table straight over, to redo (reason, Learn
+    rule) or missing; measures flagged. Needs model (as compare_semantic_model) or tmdl. Returns JSON; changes nothing.
+    Errors: {error, kind, hint}."""
     from . import directlake_move as _dlm
     if not model and not tmdl:
         return json.dumps({"error": "Name the semantic model (`model`, its name or id), or pass its definition files as `tmdl`.",
                            "kind": "bad_input", "hint": "The same model compare_semantic_model reads: a name or id in the workspace, "
                                                         "or the TMDL files of a PBIP folder or the workspace's Git repository."}, indent=2)
-    p, _, headers = _plan(workspace, source, schema, keys, confirmed, ctx)
+    p, _, headers = _plan(workspace, source, schema, None, None, ctx)
     workspace_id = _workspace_id(workspace, headers)
     parts, meta, refused = _model_tmdl(workspace_id, workspace, model, tmdl, headers)
     if refused:
@@ -3349,11 +3347,6 @@ def directlake_move_draft(workspace: _p.Workspace, source: _p.Source, model: _p.
     out["note"] = ("A draft report by fixed rules, unit-tested on synthetic TMDL fixtures; not run against Fabric. It reads names "
                    "and metadata only, no rows, and changes neither the model nor its reports.")
     return _bounded(out, MAX_RESULT_CHARS, "Pass fewer TMDL files in `tmdl` (one table's file and relationships.tmdl).")
-
-
-from . import directlake_move as _directlake_move  # noqa: E402  (MIGDL1)
-if _directlake_move.on():
-    directlake_move_draft = mcp.tool(title="What blocks moving a model to Direct Lake (draft)", annotations=RO)(directlake_move_draft)
 
 
 @mcp.tool(title="Shortest join path between two tables", annotations=RO)

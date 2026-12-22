@@ -224,6 +224,8 @@ _RAW = {
     "requirements_draft": (HOSTED, READS, "nothing (counting queries)", "unit tests and goldens on the synthetic SAP demo (SQLite)"),    # BL64: the plan as Fabric semantic view YAML (preview); writing to the lakehouse and Publish are left for later
     "semantic_view_draft": (HOSTED, DRAFT, "nothing (counting queries with validate=true)",
                             "unit tests on the synthetic samples (SQLite); not run against Fabric"),
+    # MIGDL1: what blocks moving an Import model to Direct Lake; reads the model's TMDL, never a row
+    "directlake_move_draft": (HOSTED, DRAFT, _NO, "unit tests on synthetic TMDL fixtures; not run against Fabric"),
 }
 # LFD5: the change-by-chat tool exists only with KRUSGRAPH_CHANGES=1 (off by default); off, it has no status, so no page,
 # listing or instruction names it.

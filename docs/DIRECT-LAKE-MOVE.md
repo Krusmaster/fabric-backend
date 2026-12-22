@@ -20,7 +20,7 @@ The model's TMDL definition, from one of the two places `compare_semantic_model`
   model, the same permission `compare_semantic_model` already uses; a refusal answers `kind: consent` with the scope and
   the `tmdl` way round. [SCOPES.md](SCOPES.md) explains why no read-only REST path returns a model's definition today.
 
-The plan of `workspace`, `source` and `schema` (the lakehouse the model should move onto) says which tables exist
+The plan of `workspace`, `source` and `schema` (inferred keys only) (the lakehouse the model should move onto) says which tables exist
 there. The model is parsed by `model_compare.from_tmdl`; a small line scan in `directlake_move.py` adds what that
 parser does not keep (partition source text, calculation groups, hierarchies, the auto date/time annotation and
 `joinOnDateBehavior`). What each measure uses comes from `dax_refs.Model`.
@@ -100,18 +100,17 @@ What is Krusgraph's reading and not Learn's:
 - Whether queries fall back to DirectQuery once the model is built. Round OPS1 (pull request 513, not merged yet) adds
   that check after a build in `keep_fresh.py`; this report does not repeat it. Run that check after the move.
 
-## Why a tool of its own, behind a switch
+## Why a tool of its own
 
 `compare_semantic_model` answers "does this model agree with the plan"; this answers "what stops this model from
-moving". A mode of `compare_semantic_model` would have mixed two answers in one result and added an argument to a
-listed tool, which changes the hosted listing (`tests/golden/hosted_listing.json`) and its read-only size cap. A
-separate draft tool reuses the same reading path and the same permission, and leaves `compare_semantic_model` as it is.
+moving". A mode of `compare_semantic_model` would have mixed two answers in one result. A separate draft tool reuses
+the same reading path and the same permission, and leaves `compare_semantic_model` as it is.
 
-It is registered only when the operator sets `KRUSGRAPH_DIRECT_LAKE_MOVE=1` (off by default, like `cost_sweep`), so the
-listing, the tool counts and the golden files stay as they are until it is switched on. With the switch on, it is
-listed with `KRUSGRAPH_ADVANCED_TOOLS=1` and answers when called by name; it is never in the default listing of 16.
-Switching it on by default would follow the repository's way of adding a tool: the golden listing regenerated, the tool
-counts in the prose updated and a status in `tool_status.py`.
+It is registered by default (decided 22 December 2026) and, like `compare_semantic_model`, is not in the default
+listing of 16: it is listed with `KRUSGRAPH_ADVANCED_TOOLS=1` and answers when called by name. Adding it followed the
+repository's way of adding a tool: the golden listing regenerated, the tool counts in the prose updated and a status
+in `tool_status.py` (draft only). Its listing texts are kept short (no `keys` or `confirmed`, which only change
+relationships and not which tables match), and the read-only listing cap was raised by the rest (86 250, room for the KRUSGRAPH_IGNITE=1 listing too).
 
 ## Next: round 2
 

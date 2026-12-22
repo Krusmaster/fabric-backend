@@ -53,7 +53,7 @@ TOOLS_NAMED = (
     "validate_plan",
     "verify_build", "publish_catalog",
     "qlik_plan", "qlik_measures_draft", "qlik_reconcile_draft", "requirements_draft",
-    "semantic_view_draft")
+    "semantic_view_draft", "directlake_move_draft")
 TOOL_NAME = re.compile(r"\b(?:" + "|".join(sorted(TOOLS_NAMED, key=len, reverse=True)) + r")\b")
 SAP_PACK = "SAP pack: Krusgraph's list of known SAP keys"
 # What each creating tool makes, for the result line.
@@ -143,7 +143,7 @@ _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "t
                "dbt_schema": "the dbt draft", "domain_draft": "the data products draft",
                "drift_monitor_draft": "the drift monitor draft", "silver_notebook_draft": "the silver notebook draft",
                "semantic_view_draft": "the semantic view draft", "export_item_definitions": "the export of the item definitions",
-               "compare_semantic_model": "the model comparison", "app_starter": "the app starter",
+               "compare_semantic_model": "the model comparison", "directlake_move_draft": "the Direct Lake move report", "app_starter": "the app starter",
                "rayfin_connector": "the Rayfin connector", "analysis_plan": "the analysis plan",
                "analysis_notebook_draft": "the analysis notebook draft", "requirements_draft": "the requirements check",
                "publish_catalog": "the catalog entry"}

@@ -220,7 +220,7 @@ print(json.dumps({"names": sorted(t.name for t in tools),
                                [mcp_apps_review.CARD_URI, "text/html;profile=mcp-app"],
                                [mcp_apps_build.CARD_URI, "text/html;profile=mcp-app"],
                                [mcp_apps_start.CARD_URI, "text/html;profile=mcp-app"]]
-    assert on["ro_size"] <= 81_000 and on["ro_size"] - off["ro_size"] < 500, (on["ro_size"], off["ro_size"])   # 81 000 since AP2: the two analysis tools
+    assert on["ro_size"] <= 82_500 and on["ro_size"] - off["ro_size"] < 500, (on["ro_size"], off["ro_size"])   # 81 000 since AP2: the two analysis tools; 82 500 since MIGDL1 (directlake_move_draft)
 
 
 # ------------------------------------------------------------------ the card in a browser -----------------------------

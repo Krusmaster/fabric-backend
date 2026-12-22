@@ -28,7 +28,7 @@ What changed since round D2 wrote this pack, so the forms describe today's produ
 - **Business first** (https://krusgraph.com/docs/why/business-first): a docs page that starts from the business need (one
   number everyone can trace, questions in your own words, nothing built without a yes) and say which parts still need a
   platform owner today.
-- **The default tool listing** (round SM4): the hosted server registers 49 tools and lists 16 of them in `tools/list`
+- **The default tool listing** (round SM4): the hosted server registers 50 tools and lists 16 of them in `tools/list`
   (the guided path); the other 33 answer when called by name. The directory's step 2 therefore syncs 16 tools
   ([DIRECTORY-READINESS.md](DIRECTORY-READINESS.md), "SM4").
 - **Answers pages**: eleven question pages and "Krusgraph in brief" under https://krusgraph.com/docs/answers, each question with a short answer
@@ -161,7 +161,7 @@ submission page, opened 16 Nov 2026). Each row says what to enter. Text fields a
 | Step | What the portal asks | What to enter |
 | --- | --- | --- |
 | 1 Connection | the server's `https://` URL, one for every user | `https://krusgraph.com/mcp` |
-| 2 Tools | synced from the server, grouped read-only and write | nothing to type. The default `tools/list` holds 16 tools (round SM4); all 49 registered tools carry a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`, `tests/test_dir1_directory_readiness.py`). Fix any flag on the server, not in the portal |
+| 2 Tools | synced from the server, grouped read-only and write | nothing to type. The default `tools/list` holds 16 tools (round SM4); all 50 registered tools carry a `title` and `readOnlyHint` or `destructiveHint` (`tests/test_submission.py`, `tests/test_dir1_directory_readiness.py`). Fix any flag on the server, not in the portal |
 | 3 Listing | server name (up to 100 characters), one-liner (up to 200), description (up to 2,000), one to five categories, documentation URL, privacy policy URL, support contact, icon, URL slug (permanent once published) | name, one_liner, description, documentation_url, privacy_url, support_email, icon from section 2. Categories: the two closest to "Data & Analytics" and "Developer tools" in the portal's list (the names C1 and `deploy/SUBMISSION.md` recorded; the list itself is only in the portal). Slug: `krusgraph` |
 | 4 Use cases | primary use cases, what users need before they connect, read or write | the three use cases below; prerequisites below; **read and write** |
 | 5 Company | company name, website, a primary contact for review updates | Kruse Consulting AB, `https://krusgraph.com/`, the founder with hello@krusgraph.com |

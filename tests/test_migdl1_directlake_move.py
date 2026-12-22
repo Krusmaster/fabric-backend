@@ -4,8 +4,6 @@ schema with one table for each blocker kind; the tool is tried with Fabric mocke
 interpreter."""
 import importlib.util
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -210,21 +208,13 @@ def test_the_tool_answers_consent_not_found_and_bad_input(shop):
 
 # ------------------------------------------------------------------ the switch, and the docs ---------------------------
 
-def _listed(env: dict) -> dict:
-    """tools/list in a fresh interpreter (registration is decided at import): name -> read_only."""
-    code = ("import asyncio, json; from fabric_backend import server; print(json.dumps({t.name: t.annotations.read_only_hint "
-            "for t in asyncio.run(server.mcp.list_tools())}))")
-    full = {k: v for k, v in os.environ.items() if k not in (dlm.FLAG, tool_listing.ADVANCED)} | env
-    run = subprocess.run([sys.executable, "-c", code], env=full, capture_output=True, text=True, check=True, cwd=ROOT)
-    return json.loads(run.stdout.strip().splitlines()[-1])
-
-
-def test_registered_only_with_the_switch_and_never_in_the_default_listing():
+def test_registered_read_only_with_a_status_and_never_in_the_default_listing():
+    import asyncio
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    t = tools["directlake_move_draft"]
+    assert t.annotations.read_only_hint is True and sorted(t.input_schema["properties"]) == ["model", "schema", "source", "tmdl", "workspace"]
     assert "directlake_move_draft" not in tool_listing.DEFAULT and len(tool_listing.DEFAULT) == 16
-    assert "directlake_move_draft" not in _listed({tool_listing.ADVANCED: "1"})      # off by default: every count stays
-    assert "directlake_move_draft" not in _listed({dlm.FLAG: "1"})                   # on: still not in the default listing
-    assert _listed({dlm.FLAG: "1", tool_listing.ADVANCED: "1"})["directlake_move_draft"] is True
-    assert "directlake_move_draft" not in tool_status.STATUS and dlm.on({dlm.FLAG: "yes"}) and not dlm.on({})
+    assert tool_status.STATUS["directlake_move_draft"].kind == tool_status.DRAFT
 
 
 def test_the_docs_pass_the_lint():

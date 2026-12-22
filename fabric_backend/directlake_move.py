@@ -25,14 +25,11 @@ text from the model (a filter step or a measure may hold a literal value). Nothi
 """
 from __future__ import annotations
 
-import os
 import re
 
 from . import dax_refs as _dax
 from . import model_compare as _mc
 
-FLAG = "KRUSGRAPH_DIRECT_LAKE_MOVE"      # the tool is registered only when the operator sets it (off by default)
-_ON = {"1", "true", "yes", "on"}
 
 OVERVIEW = "https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview"
 DEVELOP = "https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-develop"
@@ -99,11 +96,6 @@ NOT_CHECKED = [
 
 NEXT = ("Round 2 (not built): a Direct Lake model draft from the tables that move straight over, and a draft that "
         "compares three numbers between the Import model and the Direct Lake draft. Nothing is created in round 1.")
-
-
-def on(environ=None) -> bool:
-    """KRUSGRAPH_DIRECT_LAKE_MOVE: register directlake_move_draft. Read at import."""
-    return (environ if environ is not None else os.environ).get(FLAG, "").strip().lower() in _ON
 
 
 # ------------------------------------------------------------------ what from_tmdl does not keep -------------------

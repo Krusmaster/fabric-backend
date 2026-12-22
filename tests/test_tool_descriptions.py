@@ -96,4 +96,7 @@ def test_read_only_listing_stays_small():
     # paid for by a shorter sql_sums text: 84 802 after
     # RCPT1: receipt on validate_plan (krusgraph-receipt.md; one short phrase), paid for by shorter max_items and profile
     # texts: 84 488 before, 84 451 after (84 803 with KRUSGRAPH_IGNITE=1); the cap is not raised
-    assert size <= 84_850, f"read-only tools/list is {size} characters"
+    # 86 250 since MIGDL1: directlake_move_draft on by default (Gustav, 22 December 2026), about 1 400 characters after its
+    # own texts were cut to the minimum (no keys or confirmed, short model and tmdl texts): 85 859 after, 86 211 with
+    # KRUSGRAPH_IGNITE=1 (test_igf1_ignite); no other tool's text was shortened for it
+    assert size <= 86_250, f"read-only tools/list is {size} characters"

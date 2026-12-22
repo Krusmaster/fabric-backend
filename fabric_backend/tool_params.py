@@ -134,6 +134,8 @@ CheckData = Annotated[bool, _d('true counts the plan\'s keys and relationships a
 Tmdl = Annotated[dict[str, str] | None, _d(
     '{path: text} of the model\'s TMDL files (as in a PBIP folder or Git), read instead of fetching the model. '
     'Default: none. Example: {"definition/relationships.tmdl": "relationship …"}.')]
+MoveModel = Annotated[str, _d('Import semantic model, name or id. Default "" (then tmdl).')]     # MIGDL1: short, for the listing cap
+MoveTmdl = Annotated[dict[str, str] | None, _d('{path: TMDL text}, read instead of the model.')]
 Start = Annotated[str, _d('Table the path starts at. Example: "order_items".')]
 End = Annotated[str, _d('Table the path ends at. Example: "customers".')]
 JoinRole = Annotated[str | None, _d('Your question\'s role: "ship to".')]
