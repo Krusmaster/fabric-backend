@@ -503,6 +503,25 @@ def m3_general_rules() -> dict:
     return {"tables": len(ts), "keys": len(p.keys), "relationships": len(p.relationships), "keyless": list(p.keyless)}
 
 
+@lru_cache(maxsize=None)
+def m3_row_rules() -> dict:
+    """CK1: what the general rules find on the demo's M3 tables with the rows counted (infer.plan with the row profile on,
+    as plan_backend and Check plan): the keys K6 gives, the links R6 applies and the ones it only proposes. Planned on
+    the four-schema demo, as Check sees it; R6 never links across two schemas, so the M3 part is M3's own."""
+    from . import multi_system_demo as msd
+    from .infer import plan
+    schema, execute = msd.sqlite()
+    p = plan(schema, execute=execute, profile=True)
+    m3 = lambda t: t.startswith("m3.")
+    keys = {t.split(".", 1)[1]: (list(cols), rule) for t, (cols, rule) in p.keys.items() if m3(t)}
+    rels = [(r.source.split(".", 1)[1], list(r.source_cols), r.target.split(".", 1)[1], r.rule) for r in p.relationships
+            if m3(r.source) and m3(r.target)]
+    proposed = [(x["source"].split(".", 1)[1], list(x["source_cols"]), x["target"].split(".", 1)[1], x["rule"], x.get("reason", ""))
+                for x in p.proposed if m3(x.get("source", "")) and m3(x.get("target", ""))]
+    return {"tables": len(msd.tables()["m3"]), "keys": keys, "relationships": rels, "proposed": proposed,
+            "keyless": [t.split(".", 1)[1] for t in p.keyless if m3(t)]}
+
+
 # The document links D0 and D1 (document_links, rounds DL1 and DL2), shown from the code: the document headers, the D1
 # fields, the bar and the engine's counts on the synthetic demo. Which document_links.DOCUMENTS systems each page covers:
 DOC_SYSTEMS = {"sap": ("sap",), "salesforce": ("salesforce",), "dynamics365": ("dataverse",), "m3": ("m3",)}
@@ -512,9 +531,11 @@ UNVERIFIED_FIELDS = ("OOHEAD.CUOR", "VBAK.BSTNK")
 DOC_HONESTY = ("Built, and counted only on the made-up rows of the synthetic demo: no document link has been checked "
                "against a customer's system.")
 # Hand-kept, checked by tests/test_sys1_system_pages.py against the model the build drafts on the demo (DL2's not_related).
-M3_MODEL_NOTE = ("The M3 side of a bridge does not relate in the model yet: with no M3 pack, the M3 order header is in no "
-                 "data product and has no gold view, so the model relates the bridge to the Salesforce order only and says "
-                 "so. The bridge itself is built in gold and can be joined in SQL.")
+M3_MODEL_NOTE = ("The M3 side of a bridge relates in the model only when the rows give the M3 order header its key: with "
+                 "the row profile on, as Check plans, K6 keys OOHEAD by CONO + ORNO and R6 links OOLINE to it, so OOHEAD "
+                 "is a gold view of the model and the bridge relates to its combined key column as well as to the "
+                 "Salesforce order. Planned from the names alone, with no M3 pack, OOHEAD has no key, and the model "
+                 "relates the bridge to the Salesforce order only and says so. The bridge itself is built in gold and can be joined in SQL.")
 
 
 def model_sentence() -> str:
@@ -718,8 +739,27 @@ def m3_exists_html() -> str:
             f'columns written without the table prefix, every row made up.</li>'
             f'<li><strong>What the general rules find</strong> on those {g["tables"]} tables alone, without a pack: '
             f'{g["keys"]} keys and {g["relationships"]} relationships; {len(g["keyless"])} of {g["tables"]} tables are keyless. '
-            f'The names say nothing the general rules can read, which is what a pack is for.</li></ul>'
+            f'The names say nothing the name rules can read, which is what a pack is for.</li>'
+            + m3_rows_li() + '</ul>'
             + _wrap(("Synthetic table", "Columns", "Rows"), rows, "The synthetic M3 tables"))
+
+
+def m3_rows_li() -> str:
+    """CK1: the same tables with the rows counted (K6, R6), each a candidate for a person to accept in Check."""
+    g = m3_row_rules()
+    keys = ", ".join(f'<code>{e(t)}</code> {" + ".join(f"<code>{e(c)}</code>" for c in cols)} ({e(rule)})'
+                     for t, (cols, rule) in g["keys"].items())
+    link = lambda s, cols, t, rule: (f'<code>{e(s)}</code> {" + ".join(f"<code>{e(c)}</code>" for c in cols)} → '
+                                     f'<code>{e(t)}</code> ({e(rule)})')
+    rels = ", ".join(link(*r) for r in g["relationships"]) or "none"
+    prop = "; ".join(link(*x[:4]) + f": {e(x[4])}" for x in g["proposed"])
+    return (f'<li><strong>With the rows counted</strong> (the row profile, which plan_backend and Check switch on by default): '
+            f'{len(g["keys"])} of {g["tables"]} tables get a key from the rows, each counted unique and never NULL: {keys}. '
+            f'A company column (<code>CONO</code>) that leads a table and repeats is part of the key, as SAP\'s client '
+            f'column is. Links applied: {rels}.'
+            + (f" Not applied, for review: {prop}." if prop else "")
+            + " Each is a candidate a person accepts or rejects in Check; nothing is joined before that, and a pack would "
+              "declare these keys instead of counting them.</li>")
 
 
 def m3_proposed_html() -> str:
@@ -805,7 +845,8 @@ def doc_offered(key: str) -> list[dict]:
         for here, there in (("from", "to"), ("to", "from")):
             if c[here]["system"] in mine:
                 out.append({"bridge": cd["bridge"], "system": c[here]["system_name"], "table": c[here]["table"].split(".", 1)[-1],
-                            "other": c[there]["system_name"], "other_table": c[there]["table"].split(".", 1)[-1]})
+                            "other": c[there]["system_name"], "other_table": c[there]["table"].split(".", 1)[-1],
+                            "key": list(c[here]["key"])})
     return out
 
 
@@ -848,15 +889,18 @@ def status_rows(key: str) -> list[dict]:
         rows.append({"part": "What the pack names as open", "state": "open",
                      "detail": e("; ".join(gaps) + ".") + "".join(f" {e(x)}" for x in f["not_described"])})
     else:
-        g = m3_general_rules()
+        g, r = m3_general_rules(), m3_row_rules()
         rows.append({"part": "Knowledge pack", "state": "missing",
                      "detail": f'No pack in the code; the page rests on a design (<code>{e(M3_DESIGN)}</code>).'})
         rows.append({"part": "Keys and links in the pack", "state": "missing", "detail": "None declared."})
         rows.append({"part": "What the pack rests on", "state": "missing",
                      "detail": "No pack. The design's table names are from general knowledge, unverified."})
         rows.append({"part": "Recognised on the synthetic demo", "state": "missing",
-                     "detail": f'On the {g["tables"]} M3 tables of the multi-system demo the general rules alone find '
-                               f'{g["keys"]} keys and {g["relationships"]} links; {len(g["keyless"])} of {g["tables"]} tables are keyless.'})
+                     "detail": f'On the {g["tables"]} M3 tables of the multi-system demo the general rules find from the names alone '
+                               f'{g["keys"]} keys and {g["relationships"]} links; {len(g["keyless"])} of {g["tables"]} tables are keyless. '
+                               f'With the rows counted (K6, R6): {_n(len(r["keys"]), "key")} and {_n(len(r["relationships"]), "link")}'
+                               + (f', {len(r["proposed"])} more proposed' if r["proposed"] else "")
+                               + ", candidates a person accepts in Check, not a pack."})
         rows.append({"part": "What the pack names as open", "state": "missing",
                      "detail": "Everything a pack declares: tables, keys, links and traps."})
 
@@ -883,6 +927,14 @@ def status_rows(key: str) -> list[dict]:
     elif pack:
         rows.append({"part": "Bridge in the semantic model", "state": "relates",
                      "detail": "; ".join(f'<code>gold.{e(x["bridge"])}</code> relates to the {e(x["system"])} <code>{e(x["table"])}</code> view'
+                                         for x in off) + "."})
+    elif key == "m3" and all(m3_row_rules()["keys"].get(x["table"], ([], ""))[0] == x["key"] for x in off):
+        # CK1: no pack, but the rows give the document its key (K6), so the model on gold relates the bridge to it
+        keyed = m3_row_rules()["keys"]
+        rows.append({"part": "Bridge in the semantic model", "state": "relates",
+                     "detail": "; ".join(f'<code>gold.{e(x["bridge"])}</code> relates to the {e(x["system"])} <code>{e(x["table"])}</code> view, '
+                                         f'keyed from the rows ({e(keyed[x["table"]][1])}: {" + ".join(f"<code>{e(c)}</code>" for c in x["key"])}), '
+                                         f'not by a pack, and to the {e(x["other"])} <code>{e(x["other_table"])}</code> view'
                                          for x in off) + "."})
     else:
         rows.append({"part": "Bridge in the semantic model", "state": "not_yet",

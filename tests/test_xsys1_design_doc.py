@@ -59,7 +59,7 @@ def test_the_measured_sentence_still_holds():
     from fabric_backend import infer, multi_system_demo
     schema, _ = multi_system_demo.sqlite(data={k: v for k, v in multi_system_demo.tables().items() if k == "m3"})
     plan = infer.plan(schema)
-    assert plan.keys == {} and plan.relationships == [] and sorted(plan.keyless) == ["m3.OCUSMA", "m3.OOHEAD", "m3.OOLINE"]
+    assert plan.keys == {} and plan.relationships == [] and sorted(plan.keyless) == ["OCUSMA", "OOHEAD", "OOLINE"]
 
 
 def test_the_wording():

@@ -212,4 +212,5 @@ def test_the_demo_button_covers_no_card_or_table_at_390_768_1280_1440():
     assert len(res["runs"]) == 20                                  # SYS1: five pages at four widths
     for key, r in res["runs"].items():
         assert r["pill"] and r["steps"] > 1, (key, r)
+        assert r["off"] == [], (key, "the page was not where the step scrolled it", r["off"][:5])   # WEBT1
         assert r["hits"] == [], (key, r["hits"])

@@ -2807,7 +2807,10 @@ def run_shortcuts_create(req: dict) -> dict:
         from . import multi_schema
         p, _item, _ = S._plan(pws, pid, schema, None, None, None)
         out["plan"] = {"possible": True, "schema": schema, "tables": len(p.schema.tables),
-                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(schema) else {schema: len(p.schema.tables)}}
+                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(p.schema.schema)
+                       else {x: (len(p.schema.tables) if x.lower() == p.schema.schema.lower() else 0)   # MS1: one left
+                             for x in multi_schema.parts(schema)} if multi_schema.is_multi(schema)
+                       else {schema: len(p.schema.tables)}}
     except Exception as exc:  # noqa: BLE001 — the shortcuts stay; the plan is said in plain words
         out["plan"] = {"possible": False, **explain(exc, f"the plan over {schema}")}
     out["schema"] = schema

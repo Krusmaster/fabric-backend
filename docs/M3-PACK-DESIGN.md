@@ -26,8 +26,31 @@ system exports, and then counted on rows by `validate_plan`.
 What the general rules find on M3-shaped names, measured in this round on the three synthetic tables above
 (`infer.plan` on the `m3` schema of `multi_system_demo.sqlite`): **0 keys and 0 relationships; all three tables are
 reported as keyless.** The names say nothing a rule can read: `CUNO` is not `customer_id`, `OOHEAD` is not `orders`,
-and every key is composite and starts with the company. With the row profile switched on (`profile=True`) the answer
-was the same in this round; why was not investigated. This is the case a pack exists for, as with SAP.
+and every key is composite and starts with the company. This is the case a pack exists for, as with SAP.
+
+**With the rows counted (rounds CK1 and DEMO2).** XSYS1 also tried the row profile (`profile=True`) and saw the same
+answer, but that run counted nothing: it used `multi_system_demo.sqlite` with the `m3` schema alone, where every
+counting statement failed (`no such table: m3.m3.OCUSMA`, the one-schema helper kept the `m3.` in the table names;
+found in CK1). Measured again in round DEMO2 (21 December 2026), after the helper was fixed: `plan_backend` and
+`validate_plan` on the `m3` schema alone, row profile on, give 3 keys (all K6, counted unique: `OCUSMA` 49 rows,
+`OOHEAD` 68, `OOLINE` 146), 1 link (R6, `OOLINE` -> `OOHEAD`, 146 of 146 rows hold), 1 link proposed and not applied
+(`OOHEAD` -> `OCUSMA`, 65 of 68 orders match) and 0 keyless tables; the row profile ran 15 counting statements
+(`infer.plan` over the helper) and none failed. validate_plan: 3 of 3 keys and 1 of 1 link hold. Before the fix the
+same run gave 0 keys, 0 links and 3 keyless tables, with all 3 of its counting statements failed
+(`tests/test_demo2_one_schema.py`). The `m3` schema alone and the four-schema demo give the same M3 keys and links.
+On the four-schema demo, as Check plans it, K6 already keyed `OOLINE` by its first three columns
+(`CONO` + `ORNO` + `PONR`) and left `OCUSMA` and `OOHEAD` keyless: the demo's `CUNO` and `ORNO` are unique alone (one
+number series over both companies), K6 takes a unique column only when it is named like an identifier or is the
+table's first column, and a column unique alone stops the leading-column combination. Since CK1, K6 reads a leading
+company column (`CONO`, and `DATAAREAID` for Dynamics 365 Finance and Operations) as it reads SAP's client column
+`MANDT`: when it leads the table, is never NULL and repeats in the rows, it is part of the key. The demo then gets
+`OCUSMA` `CONO` + `CUNO`, `OOHEAD` `CONO` + `ORNO` and `OOLINE` `CONO` + `ORNO` + `PONR` (all K6, counted unique and
+never NULL), R6 links `OOLINE` `CONO` + `ORNO` to `OOHEAD`, and `OOHEAD` `CONO` + `CUNO` to `OCUSMA` is proposed, not
+applied (3 of 68 orders point at a customer that is gone, planted). On real M3 rows, where order numbers repeat across
+companies, the leading-column rule gives `CONO` + `ORNO` with or without CK1. Every one is a candidate a person accepts
+in Check. This is not a pack: no table is named, nothing comes from a name alone, and the names-only plan above stays
+at 0 keys. A pack would still declare the keys, the links the rows cannot show (`FACI`, `WHLO`, the two roles of
+`FSLEDG`) and the traps.
 
 ## 2. The tables a pack would declare
 

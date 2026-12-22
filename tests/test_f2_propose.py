@@ -126,6 +126,69 @@ def test_k6_puts_a_leading_client_column_into_the_key():
     assert "after the client column MANDT, which is part of the key" in p.profile["keys_from_rows"]["zext"]
 
 
+# CK1: a company column (M3's CONO, Dynamics 365 Finance and Operations' DATAAREAID) leads a table as SAP's client
+# column does. Invented tables and codes; no system's rows.
+HEAD = [("CONO", "nvarchar"), ("ORNO", "nvarchar"), ("CUNO", "nvarchar"), ("ORDT", "nvarchar")]
+CUST = [("CONO", "nvarchar"), ("CUNO", "nvarchar"), ("CUNM", "nvarchar")]
+LINE = [("CONO", "nvarchar"), ("ORNO", "nvarchar"), ("PONR", "nvarchar"), ("ITNO", "nvarchar")]
+
+
+def test_k6_puts_a_leading_company_column_that_repeats_into_the_key():
+    """The number is unique alone (one series over both companies) and named neither like an identifier nor first: before
+    CK1 it was only listed, and the table stayed keyless."""
+    p = k6({"OOHEAD": HEAD}, {"OOHEAD": [("100", "1000001", "C1", "20260101"), ("100", "1000002", "C2", "20260102"),
+                                         ("200", "1000003", "C1", "20260103")]})
+    assert p.keys == {"OOHEAD": (["CONO", "ORNO"], "K6")} and p.keyless == []
+    assert "after the company column CONO, which is part of the key" in p.profile["keys_from_rows"]["OOHEAD"]
+    assert p.profile["key_counts"]["OOHEAD"] == {"columns": ["CONO", "ORNO"], "rows": 3, "nulls": 0, "distinct": 3, "unique": True}
+    assert plan(p.schema).keys == {}                                   # never read by a name rule: no rows, no key
+
+
+def test_k6_takes_company_and_number_when_the_number_repeats_across_companies():
+    """As M3 numbers its orders per company: ORNO repeats, so no single column is unique and the first two columns are
+    counted together (the leading-column rule, unchanged by CK1)."""
+    p = k6({"OOHEAD": HEAD}, {"OOHEAD": [("100", "1000001", "C1", "20260101"), ("100", "1000002", "C2", "20260101"),
+                                         ("200", "1000001", "C1", "20260101")]})
+    assert p.keys == {"OOHEAD": (["CONO", "ORNO"], "K6")}
+    assert p.profile["keys_from_rows"]["OOHEAD"].startswith("no single column is taken; the first 2 columns together are unique")
+
+
+def test_k6_leaves_a_company_column_unique_alone_as_the_company_tables_own_key():
+    p = k6({"CMP": [("CONO", "nvarchar"), ("CONM", "nvarchar")]}, {"CMP": [("100", "Alpha AB"), ("200", "Beta AB")]})
+    assert p.keys == {"CMP": (["CONO"], "K6")}
+    assert "is the table's first column" in p.profile["keys_from_rows"]["CMP"] and "company column" not in p.profile["keys_from_rows"]["CMP"]
+
+
+def test_k6_reads_dataareaid_as_a_company_column_and_only_when_it_leads_the_table():
+    rows = [("usmf", "S-1", "x"), ("usmf", "S-2", "y"), ("demf", "S-3", "x")]
+    p = k6({"salestable": [("DATAAREAID", "nvarchar"), ("SALESNUM", "nvarchar"), ("NOTE", "nvarchar")]}, {"salestable": rows})
+    assert p.keys == {"salestable": (["DATAAREAID", "SALESNUM"], "K6")}
+    second = k6({"t": [("SALESNUM", "nvarchar"), ("DATAAREAID", "nvarchar")]}, {"t": [(b, a) for a, b, _ in rows]})
+    assert second.keys == {"t": (["SALESNUM"], "K6")}                   # not leading: the first column, as before
+
+
+def test_k6_never_takes_a_company_column_with_a_null():
+    p = k6({"OOHEAD": HEAD}, {"OOHEAD": [("100", "1000001", "C1", "d"), (None, "1000002", "C2", "d"), ("200", "1000003", "C1", "d")]})
+    assert "OOHEAD" not in p.keys and [c["columns"] for c in p.profile["key_candidates"]["OOHEAD"]][:1] == [["ORNO"]]
+
+
+def test_r6_links_company_and_number_on_both_sides_and_proposes_what_has_orphans():
+    tables = {"OCUSMA": CUST, "OOHEAD": HEAD, "OOLINE": LINE}
+    rows = {"OCUSMA": [("100", "C1", "Alpha AB"), ("100", "C2", "Beta AB"), ("200", "C3", "Gamma AB")],
+            "OOHEAD": [("100", "1000001", "C1", "d"), ("100", "1000002", "C2", "d"), ("200", "1000003", "C3", "d"),
+                       ("100", "1000004", "C9", "d")],                 # C9: a customer that is gone
+            "OOLINE": [("100", "1000001", "10", "I1"), ("100", "1000001", "20", "I2"), ("200", "1000003", "10", "I1")]}
+    p = k6(tables, rows)
+    assert p.keys == {"OCUSMA": (["CONO", "CUNO"], "K6"), "OOHEAD": (["CONO", "ORNO"], "K6"),
+                      "OOLINE": (["CONO", "ORNO", "PONR"], "K6")}
+    assert links(p) == ["OOLINE.CONO+ORNO -> OOHEAD [R6]"]
+    prop = [x for x in p.proposed if x["source"] == "OOHEAD"]
+    assert [(x["source_cols"], x["target"], x["target_cols"]) for x in prop] == [(["CONO", "CUNO"], "OCUSMA", ["CONO", "CUNO"])]
+    assert "1 of 4 value(s) of OOHEAD.CUNO are not in OCUSMA.CUNO" in prop[0]["reason"]
+    names = plan(p.schema)                                             # the names alone: nothing, as before CK1
+    assert names.keys == {} and names.relationships == [] and sorted(names.keyless) == ["OCUSMA", "OOHEAD", "OOLINE"]
+
+
 def test_a_key_named_after_its_table_stays_when_the_rows_have_duplicates():
     p = k6({"customers": [("customer_id", "int"), ("name", "nvarchar")]}, {"customers": [(1, "a"), (2, "b"), (2, "c"), (2, "d")]})
     assert p.keys == {"customers": (["customer_id"], "K2")} and "keys_from_rows" not in p.profile
@@ -339,7 +402,7 @@ def test_a_statement_that_fails_leaves_its_item_not_counted_and_the_plan_stands(
         return execute(sql)
     p = plan(schema, execute=flaky, profile=True)
     assert p.keys == {"kus": (["ftgnr"], "K6")} and p.profile["failed"] == 1
-    assert p.profile["not_checked"] == {"not counted: the statement could not run": ["table:fh"]}
+    assert p.profile["not_checked"] == {"not counted: the statement could not run (boom)": ["table:fh"]}
 
 
 def test_the_hosted_cap_and_its_switch(monkeypatch):
