@@ -873,3 +873,115 @@ def check_view(items: list[dict] | None, gold: str = "gold") -> dict | None:
     return {"line": (f"Between documents: {acc} {_pl('link', acc)} to accept, {fin} {_pl('finding', fin)}"
                      + (f", {nc} not counted" if nc else "") + "."),
             "wording": WORDING, "where": WHERE, "note": APP_NOTE, "accept": acc, "items": out}
+
+
+# ------------------------------------------------------------------------------------------------ the dry run and the review file (APDL2)
+STATE_WORDS = {"proposed": "proposed", "accepted": "accepted in Decide", "rejected": "left out in Decide"}
+
+
+def _items(items: list[dict] | None) -> list[dict]:
+    return [m for m in items or [] if isinstance(m, dict) and m.get("id") and m.get("rule") in RULES]
+
+
+def _rules_said(got: list[dict]) -> str:
+    return ", ".join(f"{n} {r} {RULE_NAMES[r]}" for r in RULES for n in [sum(1 for m in got if m["rule"] == r)] if n)
+
+
+def state_of(m: dict) -> str:
+    """A link's state in the review file: accepted only when the person accepted it in the Krusgraph item's Decide step
+    and its counts still offer Accept (accepted()); otherwise proposed, or left out."""
+    if m.get("review") == "accepted":
+        return "accepted" if m.get("offer") == "accept" else "proposed"
+    return "rejected" if m.get("review") == "rejected" else "proposed"
+
+
+def dry_run_view(items: list[dict] | None, gold: str = "gold") -> dict | None:
+    """APDL2: the dry run's one line on the document links the plan holds (the review file's cards, as `merge` keeps
+    them, or plan_backend's names-only candidates): which links, and, for each accepted in the Krusgraph item's Decide
+    step, the bridge table the build would add in gold; with none accepted, that each is shown and can be accepted in
+    Decide in the Krusgraph item. Read-only: nothing here accepts a link (APP_NOTE). None without any link."""
+    got = _items(items)
+    if not got:
+        return None
+    acc = accepted(got)
+    names = bridge_names(acc)
+    builds = [f"{gold}.{names[m['id']]}" for m in acc]
+    head = f"Document links in this plan: {len(got)} ({_rules_said(got)})"
+    rest = len(got) - len(acc)
+    counted = [m for m in got if m.get("offer") in OFFER_WORDS]
+    offered = sum(1 for m in got if m.get("offer") == "accept" and state_of(m) != "accepted")
+    if acc:
+        text = (f"{head}. {len(acc)} accepted in the Krusgraph item's Decide step: the build would add the bridge "
+                f"{_pl('table', len(acc))} {', '.join(builds)} (one row per pair, no amount).")
+    else:
+        text = f"{head}. None is accepted in the Krusgraph item's Decide step, so the build adds no bridge."
+    if rest:
+        who = ("Each link is" if not acc else f"The other {rest} {'is' if rest == 1 else 'are'}")
+        text += (f" {who} shown, and a link that holds in the rows can be accepted in Decide in the Krusgraph item"
+                 + ((f" ({offered} {'does' if offered == 1 else 'do'} now)." if offered else " (none does now).") if counted
+                    else " (Check counts each first)."))
+    text += " " + APP_NOTE
+    return {"line": text, "accepted": len(acc), "builds": builds,
+            "links": [{"id": str(m["id"]), "rule": m["rule"],
+                       "documents": f"{_doc_side(m['from'], True)} \u2192 {_doc_side(m['to'], False)}",
+                       "state": STATE_WORDS[state_of(m)],
+                       **({"bridge": f"{gold}.{names[m['id']]}"} if m["id"] in names else {})} for m in got]}
+
+
+def _total_holds(k: dict) -> bool:
+    """The total's own bar (judge), apart from the companies: enough values, the shares, a unique number, a pair."""
+    return (k.get("source_values", 0) >= MIN_DISTINCT and k.get("share", 0) >= HOLDS and bool(k.get("unique"))
+            and k.get("would_link", 0) > 0)
+
+
+def company_verdict(m: dict) -> str:
+    """COMPANY_RULE's verdict on one counted card: met, or not met with the reason, by rank label only."""
+    per = m.get("companies") if isinstance(m.get("companies"), dict) else None
+    k = m.get("counts") or {}
+    if not per:
+        co = (m.get("to") or {}).get("company")
+        if co:
+            return f"{COMPANY_RULE}: not counted per {co}, no value finds a document there; the total decides"
+        return f"{COMPANY_RULE}: no company column on the target, the total alone decides"
+    if per.get("not_counted"):
+        return f"{COMPANY_RULE}: not met, the counts per {per['column']} could not be read"
+    below = list(per.get("below") or [])
+    total = _total_holds(k)
+    if not total:
+        return f"{COMPANY_RULE}: not met, the total does not hold" + (f" and {', '.join(below)} {'is' if len(below) == 1 else 'are'} below the bar" if below else "")
+    if below:
+        return (f"{COMPANY_RULE}: not met, {', '.join(below)} {'is' if len(below) == 1 else 'are'} below "
+                f"{round(100 * HOLDS)} % although the total holds")
+    return f"{COMPANY_RULE}: met, the total holds and no company with {MIN_DISTINCT} or more values is below {round(100 * HOLDS)} %"
+
+
+def review_section(items: list[dict] | None) -> list[str]:
+    """APDL2: the review file's Markdown section "Document links": per link its rule (D0/D1), the two documents, the
+    counts (the total, and per company by rank label, never by code), COMPANY_RULE's verdict and its state (proposed,
+    accepted in Decide). Counts only, never a row value. Empty without any link."""
+    got = _items(items)
+    if not got:
+        return []
+    acc = sum(1 for m in got if state_of(m) == "accepted")
+    out = ["## Document links", "",
+           f"{len(got)} {_pl('link', len(got))} between two systems' documents ({_rules_said(got)}); {acc} accepted in the "
+           "Krusgraph item's Decide step. " + WHERE, ""]
+    for m in got:
+        out.append(f"### {m['rule']} ({RULE_NAMES[m['rule']]}): {_doc_side(m['from'], True)} \u2192 {_doc_side(m['to'], False)}")
+        out.append("")
+        out.append(f"- State: {STATE_WORDS[state_of(m)]}" + (f" ({m['reason']})" if m.get("reason") else "") + ".")
+        k = m.get("counts")
+        if m.get("offer") == "not_counted" or not k:
+            out.append("- Counts: not counted" + (f" ({m['not_counted']})" if m.get("not_counted") else "") + ".")
+        else:
+            out.append(f"- Total: {k['values_single']} of {k['source_values']} distinct {_pl('value', k['source_values'])} "
+                       f"({round(100 * k['share_values'])} %) and {k['rows_single']} of {k['source_filled']} filled "
+                       f"{_pl('row', k['source_filled'])} ({round(100 * k['share_rows'])} %) find exactly one document.")
+            per = m.get("companies") if isinstance(m.get("companies"), dict) else None
+            for x in (per or {}).get("lines") or []:
+                out.append(f"- {x}")
+            out.append(f"- Rule per company: {company_verdict(m)}.")
+            out.append("- Offer: " + OFFER_WORDS.get(str(m.get("offer")), "Not counted")
+                       + (f"; the bridge would be gold.{m['bridge']}" if m.get("offer") == "accept" and m.get("bridge") else "") + ".")
+        out.append("")
+    return out

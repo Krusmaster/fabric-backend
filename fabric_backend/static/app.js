@@ -43,7 +43,9 @@
    APDL1 (docLinks()): on a plan over several schemas, Check shows the links between two systems' documents (rules D0
    and D1) read-only, in the engine's own sentences: the rule and the two documents, the line, whether Accept is
    offered with the bridge in gold or why not, and the lines per company (ranked, counts only). There is no Accept
-   here: the page says Accept is in the Krusgraph item's Decide step in Fabric. */
+   here: the page says Accept is in the Krusgraph item's Decide step in Fabric.
+   APDL2 (docLinksDry()): the dry run says in one line which document links the plan holds and, for one accepted in
+   the item's Decide step, the bridge table the build would add in gold; text only, nothing here accepts a link. */
 (function () {
   'use strict';
   var log = document.getElementById('app-log');
@@ -474,6 +476,20 @@
       var n = rest.length;
       sec.appendChild(el('details', { cls: 'app-dlink-more' }, [el('summary', { text: n + (n === 1 ? ' more candidate' : ' more candidates') + ', not offered' }),
         el('ul', { cls: 'app-dlink-list' }, rest.map(docLink))]));
+    }
+    return sec;
+  }
+
+  // APDL2: the dry run's line on the document links the plan holds, and per link its state; text only, no button
+  function docLinksDry(d) {
+    if (!d || !d.line) return null;
+    var sec = el('section', { cls: 'app-dlinks', 'aria-label': 'Links between documents in this build' });
+    sec.appendChild(el('p', { cls: 'app-line', text: d.line }));
+    if ((d.links || []).length) {
+      sec.appendChild(el('details', { cls: 'app-dlink-more' }, [el('summary', { text: 'The document links' }),
+        el('ul', { cls: 'app-dlink-list' }, d.links.map(function (m) {
+          return el('li', { text: m.rule + ': ' + m.documents + ' (' + m.state + (m.bridge ? '; bridge ' + m.bridge : '') + ')' });
+        }))]));
     }
     return sec;
   }
@@ -957,6 +973,8 @@
       { q: 'What can the data agent read?', target: def('data_agent') }]);
     if (v.decided && v.decided.length) parts.push(el('ul', { cls: 'app-decided', 'aria-label': 'Decided by you' }, v.decided.map(function (x) { return el('li', { text: 'Decided by you: ' + x }); })));
     if (v.left_out && v.left_out.length) parts.push('Left out by your decisions: ' + v.left_out.join('; ') + '.');
+    var dl = docLinksDry(v.document_links);       // APDL2: one line, read-only; null on one schema and on the sample shop
+    if (dl) parts.push(dl);
     if (v.care && (v.care.lines || []).length) {
       parts.push(el('section', { cls: 'app-care-fix', 'aria-label': v.care.title }, [el('p', { cls: 'app-line', text: v.care.title }),
         el('ul', null, v.care.lines.map(function (t) { return el('li', { text: t }); })), el('p', { cls: 'muted tiny', text: v.care.after })]));

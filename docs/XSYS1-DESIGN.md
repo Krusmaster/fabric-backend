@@ -323,6 +323,10 @@ many of those find exactly one document in all (not also one in another company)
   answer and the review file (each card's `companies`: the rule, the lines, and the counts of up to 20 companies, the
   rest summed in one line and still judged). Counts only: a company is named by its rank, `CONO company 2` (most values
   first), never by its code, and no row value is in a line.
+- **APDL2 (21 December 2026):** the dry run (/app's and the start tool's dry_run step) says in one line which document
+  links the plan holds and, for one accepted in the Krusgraph item's Decide step, the bridge table the build would add
+  in gold; review_plan's and /app's review file has a "Document links" section in its report (per link the rule, the
+  total and per-company counts by rank, the `total_and_each` verdict and the state). Read-only: Accept stays in Decide.
 - Tested on synthetic rows in `tests/test_xl2_company_counts.py`, each edge on both sides (19 of 20 and 18 of 20 in a
   company, 38 of 40 and 37 of 40, 9 and 10 values in a company), SAP's client as well as M3's company.
 
