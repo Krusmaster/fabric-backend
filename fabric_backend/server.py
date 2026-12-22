@@ -5558,11 +5558,10 @@ def _monitor_answer(p, src: dict, name: str, at: str, time_zone: str, library_re
 @safe
 def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", name: _p.MonitorDraftName = "", at: _p.At = "02:00",
                         time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None,
-                        alert_email: _p.AlertEmail = None, ctx: Context = None) -> str:
+                        alert_email: _p.AlertEmail = "", ctx: Context = None) -> str:
     """Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one
-    saved in krusgraph.plans and e-mail a summary of changes (the pipeline's Outlook activity). Requires workspace and a
-    lakehouse source. Returns JSON with the notebook, the pipeline, the schedule and the alert. Changes nothing;
-    create_drift_monitor creates the items. Errors: {error, kind, hint}."""
+    saved in krusgraph.plans and e-mail the changes. Requires workspace and a lakehouse source. Returns the notebook,
+    pipeline, schedule and alert. Changes nothing. Errors: {error, kind, hint}."""
     _check_at(at)
     alert = _monitor_alert(alert_email, None, ctx)
     p, src, refusal = _monitor_inputs(workspace, source, schema, ctx)
@@ -5578,7 +5577,7 @@ def drift_monitor_draft(workspace: _p.Workspace, source: _p.Source, schema: _p.S
 def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.MonitorName, schema: _p.Schema = "dbo", at: _p.At = "02:00",
                          time_zone: _p.TimeZone = "W. Europe Standard Time", library_ref: _p.LibraryRef = None, schedule: _p.Schedule = False,
                          dry_run: _p.DryRun = True, health_model: _p.HealthModel = False, product: _p.HealthProduct = "",
-                         plan_id: _p.HealthPlanId = "", alert_email: _p.AlertEmail = None, alert_connection: _p.AlertConnection = None,
+                         plan_id: _p.HealthPlanId = "", alert_email: _p.AlertEmail = "", alert_connection: _p.AlertConnection = None,
                          ctx: Context = None) -> str:
     """Creates drift_monitor_draft's notebook and pipeline, or updates the items of those names in place; with
     schedule=true also adds a daily schedule unless one at that time exists. Requires workspace, a lakehouse source and

@@ -1063,17 +1063,10 @@
       "title": "Alert Connection"
      },
      "alert_email": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "Who the e-mail on changes goes to. Default: your own address. \"off\": none.",
-      "title": "Alert Email"
+      "default": "",
+      "description": "Who gets changes; default you, \"off\" none.",
+      "title": "Alert Email",
+      "type": "string"
      },
      "at": {
       "default": "02:00",
@@ -2545,21 +2538,14 @@
     "read_only_hint": true,
     "title": "Draft a nightly drift monitor: notebook, pipeline and schedule (nothing created)"
    },
-   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and e-mail a summary of changes (the pipeline's Outlook activity). Requires workspace and a\nlakehouse source. Returns JSON with the notebook, the pipeline, the schedule and the alert. Changes nothing;\ncreate_drift_monitor creates the items. Errors: {error, kind, hint}.",
+   "description": "Drafts a nightly Fabric notebook and pipeline that read the lakehouse schema, compare the plan with the last one\nsaved in krusgraph.plans and e-mail the changes. Requires workspace and a lakehouse source. Returns the notebook,\npipeline, schedule and alert. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "alert_email": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "Who the e-mail on changes goes to. Default: your own address. \"off\": none.",
-      "title": "Alert Email"
+      "default": "",
+      "description": "Who gets changes; default you, \"off\" none.",
+      "title": "Alert Email",
+      "type": "string"
      },
      "at": {
       "default": "02:00",
