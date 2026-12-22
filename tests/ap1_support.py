@@ -85,10 +85,10 @@ def entra_app(monkeypatch, keys, tenants: str | None = TID, open_all: bool = Fal
               "KRUSGRAPH_WORKLOAD_APP_ID_URI", "KRUSGRAPH_WORKLOAD_HOST",
               "KRUSGRAPH_BUILD_PATH"):                   # DBTC1: off unless a test switches it on
         monkeypatch.delenv(k, raising=False)
-    # APMKT1: /app's reading for every signed-in work account is on by default; these tests are about the list, so
-    # they switch it off unless a test asks for it (tests/test_apmkt1_app_for_subscribers.py)
+    # APMKT1: /app's reading for every signed-in work account (off by default); these tests are about the list, so
+    # they keep it off unless a test asks for it (tests/test_apmkt1_app_for_subscribers.py)
     if open_all:
-        monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
+        monkeypatch.setenv(guided_app.OPEN_ENV, "on")
     else:
         monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     if tenants is None:

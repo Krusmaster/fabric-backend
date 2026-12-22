@@ -385,8 +385,9 @@ The founder's decision of 21 December 2026: "/app works for everyone who can sig
 data, but not create anything." In the site's words: find the relationships in your data for free; create with a
 subscription or trial. The code is `fabric_backend/guided_app.py` (`open_to_all`, `admitted`, `write_refusal`).
 
-The switch is `KRUSGRAPH_APP_OPEN`, **on by default** (unset, `on`, `1`, `true` or `yes`); `off` (or `0`, `false`, `no`,
-or any other value) closes `/app` to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. It is read on every
+The switch is `KRUSGRAPH_APP_OPEN`, **off by default**: `on` (or `1`, `true`, `yes`) opens it; unset, `off` or any other
+value keeps `/app` closed to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. The founder sets it on when the
+subscriber path, the consent help and the legal pages are live (22 December 2026). It is read on every
 request.
 
 | Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |

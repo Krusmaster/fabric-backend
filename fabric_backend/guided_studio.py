@@ -11,7 +11,7 @@
 
 Off by default. The route is the site's ordinary 404 for every method unless KRUSGRAPH_STUDIO_VIEW is 1, true, yes or
 on (read on every request) AND /app itself is open (KRUSGRAPH_APP_TENANTS names a tenant, or APMKT1's
-APMKT1's KRUSGRAPH_APP_OPEN, on by default; Entra sign-in). With the switch on it sits behind exactly AP1's locks, in AP1's order: this
+APMKT1's KRUSGRAPH_APP_OPEN, off by default; Entra sign-in). With the switch on it sits behind exactly AP1's locks, in AP1's order: this
 site's Origin and JSON only, a session of an admitted tenant (guided_app.admitted), a rate limit per session, no-store and noindex on every answer (guided_app.App.studio).
 
 Read-only, and it reads nothing new. Asking for the state runs no count, no Fabric call and no write: it assembles what
