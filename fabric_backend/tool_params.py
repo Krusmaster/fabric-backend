@@ -25,7 +25,7 @@ PlanSchema = Annotated[str | None, _d(
 Keys = Annotated[dict[str, list[str]] | None, _d(
     'Primary keys replacing the inferred ones. Default: inferred. Example: {"order_items": ["order_id", "line_no"]}.')]
 Confirmed = Annotated[list[dict] | None, _d(
-    'Relationships the user confirmed, added to the plan. Default none. Example: [{"source": "orders", "source_cols": '
+    'Relationships the user confirmed, added to the plan. Example: [{"source": "orders", "source_cols": '
     '["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}].')]
 TablesShown = Annotated[list[str] | None, _d('Table names or globs to show. Default all. Example: ["sales_*"].')]
 TablesOnly = Annotated[list[str] | None, _d('Exact table names to include. Default all.')]
@@ -43,6 +43,7 @@ SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amoun
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
 CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
+Comments = Annotated[bool, _d('true returns a notebook draft that sets empty table and column comments.')]   # DESC1
 Receipt = Annotated[bool, _d('true adds krusgraph-receipt.md: each number with its SQL.')]   # RCPT1
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
