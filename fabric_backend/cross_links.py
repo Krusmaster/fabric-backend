@@ -460,7 +460,8 @@ def count(p, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED, weak_limit: i
             row = next(iter(execute(count_sql(c, p.schema.schema, d))))
             queries += 1
         except Exception as e:                                           # noqa: BLE001 - said on the card
-            out.append({**c, "not_counted": (str(e) or type(e).__name__).splitlines()[0][:160]})
+            from .propose import error_text                             # SEC2: the driver's message without values
+            out.append({**c, "not_counted": error_text(e, p.schema)})
             continue
         out.append({**c, "counts": judge({f: _int(row.get(f)) for f in FIELDS}, c["shape"])})
     out = _rivals(out)

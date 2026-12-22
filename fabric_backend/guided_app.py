@@ -246,6 +246,22 @@ class Store:
 
 SESSIONS = Store(MAX_SESSIONS)
 TXNS = Store(MAX_TXNS)
+APP_THREADS = 16                        # SEC2: threads for /app's blocking work, apart from the server's shared pool
+PERSON_SESSIONS = 5                     # SEC2: sessions one person holds at a time; a further sign-in ends the oldest
+
+
+def one_person(who: str, keep: int = PERSON_SESSIONS - 1) -> int:
+    """SEC2: before a new session is stored for `who`, end that person's sessions beyond the `keep` that last longest,
+    so one account signing in again and again never fills SESSIONS and pushes other people's sessions out. Returns how
+    many were ended."""
+    if not who:
+        return 0
+    with SESSIONS._lock:
+        mine = sorted((k for k, (v, _) in SESSIONS._d.items() if v.get("who") == who),
+                      key=lambda k: SESSIONS._d[k][1], reverse=True)
+        for k in mine[max(0, keep):]:
+            del SESSIONS._d[k]
+        return len(mine[max(0, keep):])
 
 
 class SessionTokens:
@@ -795,7 +811,7 @@ class App:
         self._post = entra_post
         self.run = run or run_start
         self.sign_in_limit = Limiter(parse("30/minute,300/hour"), [])        # per network
-        self.step_limit = Limiter(parse("60/minute,1200/hour"), [])          # per session
+        self.step_limit = Limiter(parse("60/minute,1200/hour"), [])          # per person (SEC2: _person), as the ones below
         self.build_limit = Limiter(parse("120/minute,2400/hour"), [])        # per session; Create's progress is polled
         self.care_limit = Limiter(parse("60/minute,600/hour"), [])           # per session; AP3's reports read a lot
         self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
@@ -902,6 +918,12 @@ class App:
     def _limited(self, limiter, key: str) -> bool:
         return limiter.check(key, None) is not None
 
+    @staticmethod
+    def _person(s: dict) -> str:
+        """SEC2: the key of a session's rate limits: the person (the digest of tenant and object id), so a second
+        sign-in of the same person shares the first one's buckets; the token's digest when a session names no one."""
+        return str(s.get("who") or "") or _digest(s["token"])[:24]
+
     # -- the endpoints
     def page(self, request):
         if not self.on():
@@ -974,6 +996,7 @@ class App:
         sid = secrets.token_urlsafe(32)
         from .flow_state import who_of
         from .workload_api import who as who_named
+        one_person(who_of({"oid": str(claims["oid"]), "tid": tid}, None))     # SEC2: at most PERSON_SESSIONS each
         SESSIONS.put(_digest(sid), {"token": tokens["access_token"], "tid": tid,
                                     "who": who_of({"oid": str(claims["oid"]), "tid": tid}, None),
                                     "name": str(claims.get("name") or "")[:80],
@@ -1008,7 +1031,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.step_limit, _digest(s["token"])[:24]):
+        if self._limited(self.step_limit, self._person(s)):
             return answer({"error": "Too many steps at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1158,7 +1181,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.build_limit, _digest(s["token"])[:24]):
+        if self._limited(self.build_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1268,7 +1291,7 @@ class App:
         if not isinstance(data, dict) or data.get("action") not in CARE_ACTIONS:
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         # AP3b: "progress" reads this session's memory only (which parts of a report are read), so the page may ask often
-        if data["action"] != "progress" and self._limited(self.care_limit, _digest(s["token"])[:24]):
+        if data["action"] != "progress" and self._limited(self.care_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         from . import guided_care as C
         from .errors import explain
@@ -1339,7 +1362,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.studio_limit, _digest(s["token"])[:24]):
+        if self._limited(self.studio_limit, self._person(s)):
             return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1401,7 +1424,7 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.agent_limit, _digest(s["token"])[:24]):
+        if self._limited(self.agent_limit, self._person(s)):
             return answer({"error": "Too many questions at once. Wait a minute.", "kind": "rate_limited"}, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
@@ -1455,7 +1478,7 @@ class App:
         s = self.admin_session(request)
         if s is None:
             return self.not_found(request)
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
         got, status = tenant_admin.handle({"action": "list"}, self._actor(s))
         key = tenant_admin.form_key(request.cookies.get(SESSION_COOKIE) or "")
@@ -1472,7 +1495,7 @@ class App:
         if not self._same_origin(request) or not tenant_admin.form_key_ok(sid, form.get("key", "")):
             from starlette.responses import PlainTextResponse
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
         done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
@@ -1491,7 +1514,7 @@ class App:
         if not self._same_origin(request) or not request.headers.get("content-type", "").startswith("application/json"):
             return JSONResponse({"error": "This address takes JSON from Krusgraph's own page.", "kind": "bad_request"},
                                 status_code=403, headers=nostore)
-        if self._limited(self.admin_limit, _digest(s["token"])[:24]):
+        if self._limited(self.admin_limit, self._person(s)):
             return JSONResponse({"error": "Too many requests. Wait a minute.", "kind": "rate_limited"}, status_code=429,
                                 headers=nostore)
         try:
@@ -1527,10 +1550,17 @@ class App:
 
     def routes(self) -> list:
         """Every method is routed here, so a method a route does not take answers the same 404 as no route (a 405
-        would say that something lives at the address)."""
-        from starlette.concurrency import run_in_threadpool
+        would say that something lives at the address). SEC2: the blocking work runs on this page's own threads
+        (APP_THREADS), as the client registration layer's does, so slow steps of /app can never take the threads the
+        MCP tools, the Fabric workload and the Marketplace webhook run on."""
+        import functools
+        import anyio
         from starlette.routing import Route
         every = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+        threads = anyio.CapacityLimiter(APP_THREADS)
+
+        async def run_in_threadpool(fn, *args):
+            return await anyio.to_thread.run_sync(functools.partial(fn, *args), limiter=threads)
 
         def route(path: str, method: str, fn, threaded: bool = False, body: bool = False):
             async def handler(request):
