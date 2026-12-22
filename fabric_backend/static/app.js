@@ -1337,7 +1337,7 @@
   // OPS1: keep it running and fresh. The server writes every sentence (keep_fresh.py); the page only draws them.
   function keepFresh(k) {
     if (!k || !(k.lines || []).length) return null;
-    return el('section', { cls: 'app-care-fix', 'aria-label': k.title }, [el('p', { cls: 'app-line', text: k.title }),
+    return el('section', { cls: 'app-keep-fresh', 'aria-label': k.title }, [el('p', { cls: 'app-line', text: k.title }),
       el('ul', null, k.lines.map(function (t) { return el('li', { text: t }); }))]);
   }
   function keepFreshStatus(back) {
