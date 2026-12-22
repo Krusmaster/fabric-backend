@@ -102,6 +102,8 @@ Seen, not changed: `demo_lh` already holds the view `krusgraph.vw_order_items`, 
 there at some point, but no protocol of that run exists. Creating with `create_views` stays Experimental until row 20
 is run and written down.
 
+TBL1/SEE1 (22 December 2026, unit-tested only): to confirm in a live tenant, on a lakehouse without schemas with a Delta table written minutes ago, a folder and a CSV file under `Tables/`, and a shortcut under `Tables/` to a target the person cannot read: that `list_tables` (and the item's review, and /app's Check) names the unsynced table, the folder, the file and the shortcut each under its cause; whether Tables - List Tables and List Shortcuts answer the hosted app's and the workload app's tokens (they need `Lakehouse.Read.All` and `OneLake.Read.All`, which docs/SCOPES.md does not list) or the comparison falls back or says it could not compare; and that Sync SQL endpoint (`sync_sql_endpoint=true`) syncs with `Item.ReadWrite.All` and Contributor, answers `consent` or `no_access` without them, and that the table appears on the read after it.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
