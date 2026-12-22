@@ -150,7 +150,8 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402,
           # REV: refusals the editor's person fixes (a confirm that does not match, a permission, an owner), not a 502
-          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400}
+          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400,
+          "folders_unavailable": 409}                              # ARCH1: Fabric's folders API (preview) does not answer
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
 # AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
 # editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
@@ -785,8 +786,8 @@ def product_request(body) -> dict:
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
     action = body.get("action")
-    if action not in ("status", "retire", "leftovers", "adopt"):
-        raise BadRequest("'action' is status, retire, leftovers or adopt")
+    if action not in ("status", "retire", "leftovers", "adopt", "archive", "restore"):
+        raise BadRequest("'action' is status, retire, leftovers, adopt, archive or restore")
     ws = body.get("workspace")
     if not isinstance(ws, str) or not _GUID.match(ws):
         raise BadRequest("'workspace' is the Krusgraph item's workspace id (a GUID)")
@@ -816,7 +817,9 @@ def product_request(body) -> dict:
     out["product"] = out["source_name"] = name.strip()
     plan = body.get("plan_id")
     out["plan_id"] = plan if isinstance(plan, str) and len(plan) <= 80 else None
-    if action in ("retire", "adopt"):
+    if action in ("archive", "restore"):                         # ARCH1 (archive.py), behind KRUSGRAPH_ARCHIVE
+        out.update(_archive_request(body, action))
+    if action in ("retire", "adopt", "archive"):
         items = body.get("items")
         if action == "adopt" or items is not None:
             if not isinstance(items, list) or not items or len(items) > 200 or not all(isinstance(i, str) and _GUID.match(i) for i in items):
@@ -842,9 +845,31 @@ def product_request(body) -> dict:
     return out
 
 
+def _archive_request(body: dict, action: str) -> dict:
+    """ARCH1: the fields Archive and Restore read besides the ones Retire reads: dry_run, confirm, typed_name and, for
+    restore, the receipts Archive gave (at most archive.MAX_ITEMS)."""
+    from . import archive as A
+    out = {}
+    v = body.get("dry_run", True)
+    if not isinstance(v, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    out["dry_run"] = v
+    for k, limit in (("confirm", 40), ("typed_name", 120)):
+        x = body.get(k)
+        if x is not None and (not isinstance(x, str) or len(x) > limit):
+            raise BadRequest(f"'{k}' is text of at most {limit} characters")
+        out[k] = x
+    if action == "restore":
+        recs = body.get("receipts")
+        if not isinstance(recs, list) or not recs or len(recs) > A.MAX_ITEMS or not all(isinstance(r, dict) for r in recs):
+            raise BadRequest(f"'receipts' is a list of 1 to {A.MAX_ITEMS} receipts that Archive gave")
+        out["receipts"] = recs
+    return out
+
+
 def run_product(req: dict) -> dict:
     """n198: the data product page's actions as the signed-in user (product_life.py). Lists and deletes only."""
-    from . import product_life as life, server as S
+    from . import archive as A, product_life as life, server as S
     from .deploy import send
     from .lineage import _definition_response
     headers = S._headers(None)
@@ -873,13 +898,25 @@ def run_product(req: dict) -> dict:
         if req["action"] == "status":
             rows = life.status(o, listings)
             log("product", action="status", **{s: sum(1 for r in rows if r["state"] == s) for s in life.STATES})
-            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED}
+            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED,
+                    "archive": A.on()}
+        if req["action"] in ("archive", "restore"):                # ARCH1: between Turn off and Delete from Fabric
+            if not A.on():
+                return {"error": "Archive is not switched on for this server.", "kind": "feature_disabled",
+                        "hint": f"The operator sets {A.FLAG}=1. Turn off and Delete from Fabric work without it."}
+            areq = {**req, "scopes": token_scopes()}
+            got = (A.archive(http, areq, listings, read_definition) if req["action"] == "archive"
+                   else A.restore(http, areq, listings))
+            log("product", action=req["action"], dry_run=got["dry_run"], items=len(got.get("results") or got.get("steps") or []),
+                refused=len(got["refused"]))
+            return got
         got = life.retire(http, {**req, "items": req.get("items")}, listings, lefts)
         log("product", action="retire", scope=req["scope"], dry_run=req["dry_run"], leftovers=bool(lefts),
             items=len(got.get("items") or got.get("results") or got.get("steps") or []), refused=len(got["refused"]))
         return got
     except life.Refused as e:
-        return {"error": str(e), "kind": "bad_input", "hint": "Nothing was deleted or changed in Fabric."}
+        return {"error": str(e), "kind": getattr(e, "kind", "bad_input"),
+                "hint": getattr(e, "hint", "") or "Nothing was deleted or changed in Fabric."}
 
 
 def run_pipeline_status(req: dict) -> dict:
@@ -3885,7 +3922,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         create = (lambda url, body: write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/appBackends", body, headers, mode="created",
                                                    item_type="AppBackend", find=lambda: find_item(ws, o["name"], headers, "AppBackend")))
         return rayfin_app.answer(p, info, headers, o["name"], o.get("app"), dry_run, token_scopes(), S._out_ws(req["workspace"]),
-                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"))
+                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"),
+                                 review=req.get("review"), created=req.get("created"))   # RAYF2: the studio pages' snapshot
     elif kind == "report":
         model = o.get("model")
         if not model:
@@ -4925,9 +4963,9 @@ def routes(cfg, validator=None, obo=None) -> list:
                 return reply({"error": str(e) if isinstance(e, BadRequest) else "the body is not valid JSON",
                               "kind": "bad_request"}, 400, origin)
 
-            from . import billing
-            if billing.enabled():                      # n213: one decision for every route (billing.decide)
-                got = await run_in_threadpool(lambda: billing.decide(
+            from . import billing, invoice_entitlements
+            if billing.enabled():                      # n213: one decision for every route (billing.decide; INV1: invoices)
+                got = await run_in_threadpool(lambda: invoice_entitlements.decide(
                     str(claims.get("tid") or ""), claims.get("oid") or claims.get("sub"),
                     write=billing.route_writes(where, req), product="workload"))
                 if where == "access":
@@ -5496,8 +5534,10 @@ def _with_word(out: dict) -> dict:
 # happen only on approve_confirm (then approve_item, one item at a time, in the dry run's order), reject and
 # undo_confirm, each after its own dry run or dialog; Fabric checks the person's rights on each write.
 LIFECYCLE_ACTIONS = ("view", "approve_preview", "approve_confirm", "approve_item", "approve_state", "reject",
-                     "undo_preview", "undo_confirm", "versions")
-LIFECYCLE_WRITES = ("approve_confirm", "approve_item")      # Create's licence (billing.CREATE_ROUTES), as /build
+                     "undo_preview", "undo_confirm", "versions",
+                     "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
+LIFECYCLE_WRITES = ("approve_confirm", "approve_item",      # Create's licence (billing.CREATE_ROUTES), as /build
+                    "fix_confirm", "fix_undo_confirm")      # FIX1: a guided fix and its Undo write one definition
 LIFECYCLE_NAMES_MAX = 20
 LIFECYCLE_NOTE = "Nothing is written to Fabric until you confirm."
 ITEM_SESSION = ("Krusgraph keeps this record in its server's memory for you and this item only; it is gone after two "
@@ -5519,7 +5559,7 @@ def lifecycle_request(body) -> dict:
         raise BadRequest(f"'action' is one of {', '.join(LIFECYCLE_ACTIONS)}")
     out = {"workspace": ws.lower(), "item_id": item.lower(), "action": act, "source": "", "source_name": "",
            "dry_run": act not in LIFECYCLE_WRITES}
-    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id"):
+    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id", "fix"):
         v = body.get(k)
         if v is not None:
             if not isinstance(v, str) or not _LC_ID.match(v):
@@ -5529,6 +5569,7 @@ def lifecycle_request(body) -> dict:
         if not isinstance(body["reason"], str) or len(body["reason"]) > 600:
             raise BadRequest("'reason' is one line of text, at most 600 characters")
         out["reason"] = body["reason"]
+    _fix_arguments(body, out)                                   # FIX1: option, winner, columns
     names = body.get("names")
     if names is not None:
         if (not isinstance(names, list) or len(names) > LIFECYCLE_NAMES_MAX
@@ -5536,6 +5577,26 @@ def lifecycle_request(body) -> dict:
             raise BadRequest(f"'names' is the list of item names the dry run showed, at most {LIFECYCLE_NAMES_MAX}")
         out["names"] = list(names)
     return out
+
+
+def _fix_arguments(body: dict, out: dict) -> None:
+    """FIX1: a guided fix's option (care_fix.WRITING or other_key), the winner column of a de-duplication step and the
+    columns of another key, checked for shape only; care_fix checks them against the table."""
+    from .care_fix import MAX_KEY_COLUMNS, OPTIONS
+    if body.get("option") is not None:
+        if body["option"] not in {o for opts in OPTIONS.values() for o in opts}:
+            raise BadRequest("'option' is one the fix's card offers")
+        out["option"] = body["option"]
+    if body.get("winner") is not None:
+        if not isinstance(body["winner"], str) or not 0 < len(body["winner"]) <= 128:
+            raise BadRequest("'winner' is the name of one column of the table")
+        out["winner"] = body["winner"]
+    cols = body.get("columns")
+    if cols is not None:
+        if (not isinstance(cols, list) or not 0 < len(cols) <= MAX_KEY_COLUMNS
+                or not all(isinstance(c, str) and 0 < len(c) <= 128 for c in cols)):
+            raise BadRequest(f"'columns' is 1 to {MAX_KEY_COLUMNS} column names of the table")
+        out["columns"] = list(cols)
 
 
 def lifecycle_identity(claims: dict, item_id: str) -> dict:
@@ -5634,7 +5695,8 @@ def run_lifecycle(req: dict) -> dict:
             return _for_item(rep, app_id)
         out = C.lifecycle_view(tokens, sid, pid)
         if not out.get("error"):
-            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget")}
+            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget"),
+                             "fixes": rep.get("fixes") or []}             # FIX1: the guided fixes (care_fix.py)
             out["header"] = LIFECYCLE_NOTE
             out.pop("approve", None)                            # the item asks for Approve's dry run by action, not by args
             out["can_approve"] = "approve_words" in out
@@ -5654,6 +5716,9 @@ def run_lifecycle(req: dict) -> dict:
     p = C.product(sid, pid)
     if p is None or "code" not in p:
         return stale
+    if act.startswith("fix_"):                                  # FIX1: care_fix's own dry runs and confirms
+        from .care_fix import handle
+        return _for_item(handle(act, tokens, sid, {**req, "product": pid}, req["actor"]), app_id)
     if act == "approve_preview":
         view = C.lifecycle_view(tokens, sid, pid)
         if view.get("error"):
