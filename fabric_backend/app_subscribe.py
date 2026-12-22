@@ -256,10 +256,11 @@ def with_plan(page: str, tid: str | None) -> str:
 
 
 def back_link_html() -> str:
-    """The landing page's way back to /app, shown once the subscription is Subscribed, while /app is on."""
+    """The landing page's way back to /app, shown once the subscription is Subscribed, while /app is on. A plain
+    button: the getting-started guide keeps its one primary button per step (OB1, CF1)."""
     from .guided_app import allowed_tenants, open_to_all
     if not (open_to_all() or allowed_tenants()):
         return ""
-    return (f'<p class="ctas"><a class="btn primary" href="{BACK_PATH}">Back to Krusgraph and build</a></p>'
+    return (f'<p class="ctas"><a class="btn" href="{BACK_PATH}">Back to Krusgraph and build</a></p>'
             '<p class="muted">If you started from a dry run in Krusgraph in the browser, it is waiting there: Create '
             'asks once more before anything is written.</p>')
