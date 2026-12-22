@@ -209,7 +209,7 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
 
 def test_docs_describe_the_data_path(client):
     html = docs_all(client)
-    assert 'id="what-it-accesses"' in html and "From Claude, your tokens" in html and "held in memory only" in html and "no database" in html
+    assert 'id="what-it-accesses"' in html and "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf" in html and "held in memory only" in html and "no database" in html
     assert "https://krusgraph.test/mcp" in html and "client_id=cid-123" in html
     assert "<td><code>create_backend</code></td>" in html
     for code, text in infer.RULES.items():                                                 # the rules table comes from the engine
@@ -1560,9 +1560,13 @@ def test_it_and_docs_say_where_tokens_are_kept_as_exactly_as_privacy(client, mon
     for the times /privacy gives, and /it and /docs say so in the same words and link there."""
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     it, docs, privacy = client.get("/it").text, docs_all(client), client.get("/privacy").text
-    assert "From Claude, tokens are exchanged on the person’s behalf (OAuth 2.0 on-behalf-of) and held in memory only, never written to disk or logs." in it
-    assert "From Claude, your tokens are exchanged on your behalf and held in memory only, never written to disk or logs." in docs
-    for text in (" are kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
+    assert ("Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are "
+            "held in memory only, never written to disk or logs.") in it
+    assert "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only," in docs
+    # TXT1: Claude's connector dialog signs in at /mcp/connect, so no page says that Claude's sign-in keeps nothing
+    for page in (it, docs):
+        assert "From Claude, tokens are exchanged" not in page and "From Claude, your tokens" not in page
+    for text in (" kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
                  'href="/privacy#sign-in-from-mcp-clients-other-than-claude"'):
         assert (text in it) == bool(registration) and (text in docs) == bool(registration), (text, registration)
     if registration:

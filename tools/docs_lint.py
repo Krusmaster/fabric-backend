@@ -64,8 +64,6 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "A graph term: the edge weight in Dijkstra's algorithm, not a cost claim."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"cost running away",
      "Names a signal the monitor watches, not a saving claim. Audit DOCS4-14 suggests 'capacity use running away'."),
-    ("banned", "fabric_backend/page_templates/DOCS.md", r"\*\*Cost:\*\* not on \[Pricing\]",
-     "Says the price is not published; states no price. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"proven (grain|keys)|are proven",
      "'proven' here means counted against the rows; reword to 'checked' needs Gustav's eye on DOCS.md. Audit DOCS4-08."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Partner API key|partner API key",
