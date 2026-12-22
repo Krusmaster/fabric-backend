@@ -24,6 +24,12 @@ Which clients, and why only these (facts from this repository, not from memory):
   says "not tried" in words and carries no status chip; the guide's steps are Learn's, not a test record.
 - Any other client with remote MCP (Streamable HTTP) and OAuth: the JSON config. Codex, ChatGPT and others have no
   instructions or test record in this repository, so they are not listed by name (LEFT_OUT).
+
+Round CG2 (22 December 2026): while client registration is on, the docs have one page per AI tool under /docs/connect
+(round AGT1). The guide links them from the one source the docs use, pages.connect_tool_pages(): a panel links the page
+for its own client (DOCS_PAGE below), the panel for other clients links the rest by their titles, and the foot links the
+overview. With registration off, connect_tool_pages() is empty and the page is what it was (and server.py does not
+serve it then). Text only here: the tools' logos stay on their docs pages.
 """
 from __future__ import annotations
 
@@ -62,6 +68,13 @@ LEFT_OUT = {
 }
 
 INDEPENDENT = "Krusgraph is an independent product, not made by Microsoft or Anthropic."
+# CG2: next to the links to the tools' pages, which name more companies' tools
+TRADEMARKS = ("Krusgraph is independent of the companies behind the tools named on this page and not affiliated with "
+              "them. Their names are trademarks of their owners.")
+
+# CG2: the docs page under /docs/connect for a client of this guide (and of /start), by the client's key. A page that the
+# docs do not serve (registration off) is not linked; a docs page no client has is linked from the "other" panel.
+DOCS_PAGE = {"cursor": "/docs/connect/cursor", "vscode": "/docs/connect/github-copilot", "lovable": "/docs/connect/lovable"}
 
 
 def commands(connect_url: str) -> dict[str, str]:
@@ -102,6 +115,25 @@ CLIENTS = (
 
 def _e(x: str) -> str:
     return html.escape(x, quote=True)
+
+
+def tool_pages() -> dict[str, str]:
+    """CG2: path -> title of every per-tool docs page the docs serve now (none while client registration is off)."""
+    from . import pages
+    return dict(pages.connect_tool_pages())
+
+
+def _a(path: str, title: str) -> str:
+    return f'<a href="{_e(path)}">{_e(title)}</a>'
+
+
+def docs_link(key: str, tools: dict[str, str] | None = None) -> str:
+    """CG2: the line that points a client's panel to its page in the docs, or "" when the docs have no such page."""
+    tools = tool_pages() if tools is None else tools
+    path = DOCS_PAGE.get(key)
+    if path not in tools:
+        return ""
+    return f'<p class="muted tiny cc-docs">Step by step in the docs: {_a(path, tools[path])}.</p>'
 
 
 def _status() -> dict[str, str]:
@@ -145,10 +177,11 @@ def _panel(c: Client, steps: list[str], intro: str = "") -> str:
             f'<ol class="cg-steps">{"".join(steps)}</ol></div>')
 
 
-def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
+def panels(connect_url: str, product: str = "Krusgraph", tools: dict[str, str] | None = None) -> list[str]:
     from . import pages
     cmd, p = commands(connect_url), _e(product)
     links = pages.connect_links()
+    tools = tool_pages() if tools is None else tools        # CG2: empty while client registration is off
     url_row = (f'<div class="copy-row"><pre><code>{_e(cmd["url"])}</code></pre>'
                f'<button type="button" class="btn ghost small" data-copy-text="{_e(cmd["url"])}">Copy URL</button></div>')
     out = []
@@ -198,7 +231,7 @@ def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
               '<a href="/docs/get-started/other-mcp-clients">Other MCP clients</a> in the docs.</p>',
               f"{p}’s tools listed in Cursor’s MCP settings."),
         _step(3, "Check it works", _check_body("In Cursor’s agent chat"), SEE_START),
-    ]))
+    ], docs_link("cursor", tools)))
 
     vscode = CLIENTS[3]
     out.append(_panel(vscode, [
@@ -212,7 +245,7 @@ def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
               _signin_body(f'Run <strong>MCP: List Servers</strong>, choose <code>{SERVER_NAME}</code>, then <strong>Start</strong>.', p),
               f"{p} running in the list of MCP servers."),
         _step(3, "Check it works", _check_body("In Copilot Chat, in agent mode"), SEE_START),
-    ]))
+    ], docs_link("vscode", tools)))
 
     lovable = CLIENTS[4]
     out.append(_panel(lovable, [
@@ -222,7 +255,8 @@ def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
               f"{p}’s approval page in your browser."),
         _step(2, "Sign in with Microsoft", _signin_body("", p), f"{p} among Lovable’s connectors."),
         _step(3, "Check it works", _check_body("In Lovable’s chat"), SEE_START),
-    ], '<p class="muted">To build an app on the GraphQL API that {{PRODUCT}} creates, see <a href="/lovable">Use with Lovable</a>.</p>'))
+    ], '<p class="muted">To build an app on the GraphQL API that {{PRODUCT}} creates, see <a href="/lovable">Use with Lovable</a>.</p>'
+       + docs_link("lovable", tools)))
 
     studio = CLIENTS[5]
     out.append(_panel(studio, [
@@ -255,12 +289,32 @@ def panels(connect_url: str, product: str = "Krusgraph") -> list[str]:
               f"{p} in your client’s list of MCP servers."),
         _step(2, "Sign in with Microsoft", _signin_body("Connect from your client.", p), f"{p}’s tools in your client."),
         _step(3, "Check it works", _check_body("In your client’s chat"), SEE_START),
-    ], '<p class="muted">Not tried with every client: if yours cannot register itself, it cannot sign in here. '
-       'Codex and ChatGPT are not tried yet.</p>'))
+    ], _other_intro(tools)))
     return out
 
 
+def _other_intro(tools: dict[str, str]) -> str:
+    """The note above the "other" panel's steps. CG2: with the tools' docs pages served, it links those no panel has."""
+    rest = [(path, title) for path, title in tools.items() if path not in DOCS_PAGE.values()]
+    if not rest:
+        return ('<p class="muted">Not tried with every client: if yours cannot register itself, it cannot sign in here. '
+                'Codex and ChatGPT are not tried yet.</p>')
+    return ('<p class="muted">If your client cannot register itself, it cannot sign in here.</p>'
+            '<p class="muted tiny cc-docs">Step by step in the docs: '
+            + ", ".join(_a(path, title) for path, title in rest) + '.</p>')
+
+
+def _foot(tools: dict[str, str]) -> str:
+    if not tools:
+        return _e(INDEPENDENT)
+    from .pages import DOCS_PATHS
+    overview = DOCS_PATHS["Connect an AI tool"]
+    return (f'Each tool, step by step: <a href="{overview}">Connect an AI tool</a> in the docs. '
+            f'{_e(INDEPENDENT)} {_e(TRADEMARKS)}')
+
+
 def page_body(connect_url: str, product: str = "Krusgraph") -> str:
+    tools = tool_pages()                                    # CG2: read once per render (the docs are parsed for it)
     tabs = "".join(f'<a class="cc-tab" role="tab" id="tab-{c.key}" href="#{c.key}" aria-controls="{c.key}" data-client="{c.key}" '
                    f'aria-selected="{"true" if i == 0 else "false"}"{"" if i == 0 else " tabindex=\"-1\""}>'
                    f'<span class="cc-tab-name">{_e(c.name)}</span><span class="cc-tab-how">{_e(c.how)}</span></a>'
@@ -275,9 +329,9 @@ def page_body(connect_url: str, product: str = "Krusgraph") -> str:
 <section class="wrap cg cc" id="guide" data-guide aria-label="Choose your client">
   <div class="cc-layout">
     <div class="cc-picker" role="tablist" aria-orientation="vertical" aria-label="Your app or agent">{tabs}</div>
-    <div class="cc-panels">{"".join(panels(connect_url, product))}</div>
+    <div class="cc-panels">{"".join(panels(connect_url, product, tools))}</div>
   </div>
-  <p class="muted tiny cc-foot">Your Entra admin approves {{{{PRODUCT}}}} once for the organisation (<a href="/start#it-admin">for your IT admin</a>). Agents: <a href="{_e(INSTALL_BLOB)}" rel="noopener">INSTALL.md</a>. {_e(INDEPENDENT)}</p>
+  <p class="muted tiny cc-foot">Your Entra admin approves {{{{PRODUCT}}}} once for the organisation (<a href="/start#it-admin">for your IT admin</a>). Agents: <a href="{_e(INSTALL_BLOB)}" rel="noopener">INSTALL.md</a>. {_foot(tools)}</p>
 </section>
 </div>"""
 
