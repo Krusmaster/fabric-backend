@@ -1560,6 +1560,10 @@ def static_file(path: str) -> Path | None:
         from .check_chips import on as chips_on
         if not chips_on():
             return None
+    if path.split("/")[0] == "handoff":                    # APLLM2: the card's files, only while KRUSGRAPH_APP_HANDOFF is on
+        from .guided_handoff import on as handoff_on
+        if not handoff_on():
+            return None
     if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
         from .guided_studio import on as studio_on
         from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on
