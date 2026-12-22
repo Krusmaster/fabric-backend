@@ -810,7 +810,7 @@ asking a person first. For such an agent {{PRODUCT}} has a second address, `{{RE
 - **What it serves.** The tools that read names and counts or write drafts: workspaces, sources and tables, the plan,
   the check against the rows, join paths, the drafts and `verify_build`. Which tools those are is read from each tool's
   own status in the code, so a new tool is left out until it is classified.
-- **What it leaves out.** Every tool that creates or changes something in Fabric (the `create_` tools and
+- **What it leaves out.** The tools that create or changes something in Fabric (the `create_` tools and
   `publish_catalog`), `sample_rows` and `query_graphql`, which return row values, and the `show_personal_data` option.
   Row values are taken out of the other answers as `KRUSGRAPH_NO_ROW_VALUES=1` does: a list of rows becomes its count.
 - **Asking it to create.** A creating tool called by name answers with `kind` `not_available_here` and, where this
@@ -818,8 +818,8 @@ asking a person first. For such an agent {{PRODUCT}} has a second address, `{{RE
   the names. `start`, the guided path, stops before its dry run and Create step and points to `/app` for them.
 - **Sign-in.** The same as `{{MCP_URL}}`: a Microsoft Entra work account, the same consent, audience and scopes, and the
   same rate limits. Every call runs with the signed-in person's own Fabric permissions. The address has no client
-  registration of its own: the agent signs in with Microsoft Entra directly. The self-registration that
-  `/mcp/connect` offers, which the Copilot Studio steps below use, is not offered at this address.
+  registration of its own: the agent signs in with Microsoft Entra directly.{{#IF CLIENT_REGISTRATION}} The self-registration that
+  `/mcp/connect` offers, which the Copilot Studio steps below use, is not offered at this address.{{/IF}}
 
 **Untested.** The address is meant for agents built in Azure AI Foundry and Copilot Studio, and it is untested with
 both: no such agent has connected to it yet. Where the agent has its own tool approval, keep it on as a second lock;
