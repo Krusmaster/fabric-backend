@@ -218,9 +218,20 @@ def _vars() -> dict[str, str]:
         # MR1: match_records' availability follows its switch (record_match.on, KRUSGRAPH_MATCH_RECORDS), so /docs never
         # says "not switched on" while it is on, nor the reverse
         **_match_records_vars(),
+        "APP_LINE": _app_line(), "APP_FILM_LINE": _app_film_line(),        # APP2: the app's availability (ways_in)
         "SOURCES_STATUS": _listed([f"a {n[0].lower() + n[1:] if n != 'SQL database' else n}" + ("" if t else " (experimental)")
                                     for n, t in ts.SOURCES]).replace(" and a ", " or a "),
     }
+
+
+def _app_line() -> str:
+    from . import ways_in
+    return ways_in.app_line()
+
+
+def _app_film_line() -> str:
+    from . import ways_in
+    return ways_in.film_line()
 
 
 def _match_records_vars() -> dict[str, str]:
@@ -1279,7 +1290,8 @@ def guide_film_figures() -> dict:
 # (HOME_OFFERING) and first on the docs page "Videos". One 16:9 file, a poster from the title card and English captions.
 # The DV1 pattern: native controls, playsinline, preload="none" (only the poster loads before play), the track offered
 # but not on by default because the captions are burned in. "Fabric 2.0" is Krusgraph's own name for the idea, said so
-# next to the film. The app is in a closed test: the page says so and links no /app (it stays unlinked, guided_app.py).
+# next to the film. APP2: under the film, the app's availability from ways_in.app_line_html (one switch, APMKT1's):
+# off, the closed test and no /app link; on, open to everyone who signs in, creating with a subscription or trial, and /app linked.
 APP_FILM_MP4 = "/static/media/krusgraph-app-film-en.mp4"
 APP_FILM_VERTICAL = "/static/media/krusgraph-app-film-en-vertical.mp4"   # 9:16, not embedded: for posts that link the site's copy
 APP_FILM_POSTER = "/static/media/krusgraph-app-film-en-poster.webp"
@@ -1298,9 +1310,9 @@ APP_FILM_NOTE = ("Fabric 2.0 is our name for intent-driven data engineering: you
 
 def app_film_html(home: bool = False) -> str:
     """APFILM1: the app film. home=True is the home page's section under the flow diagram (a heading, the line, the
-    player, the note and the closed test); otherwise the Videos page's block with its length, captions and transcript."""
+    player, the note and the app's availability); otherwise the Videos page's block with its length, captions and transcript."""
     esc = lambda s: html.escape(s, quote=False)
-    contact = html.escape(_vars()["CONTACT"], quote=True)
+    from . import ways_in
     fig = ('<figure class="so-film app-film-fig">\n'
            '    <div class="so-film-frame">\n'
            f'      <video controls preload="none" playsinline width="1920" height="1080" poster="{APP_FILM_POSTER}"\n'
@@ -1311,8 +1323,7 @@ def app_film_html(home: bool = False) -> str:
            '      </video>\n    </div>\n'
            f'    <figcaption class="muted tiny so-film-note">{esc(APP_FILM_NOTE)}</figcaption>\n'
            '  </figure>')
-    test = (f'<p class="muted tiny app-film-test">The Krusgraph app is in a closed test: '
-            f'<a href="mailto:{contact}?subject=The%20Krusgraph%20app">ask to try it</a>.</p>')
+    test = f'<p class="muted tiny app-film-test">{ways_in.app_line_html(film=True)}</p>'      # APP2: follows the switch
     if home:
         return (f'<section class="wrap app-film" id="app-film" aria-labelledby="app-film-h" style="padding-top:0">\n'
                 f'  <h2 id="app-film-h">{esc(APP_FILM_TITLE)}</h2>\n'

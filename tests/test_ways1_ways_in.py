@@ -101,6 +101,7 @@ def test_the_trial_and_independence_lines_are_the_sites_own(client):
 def _switch(monkeypatch, on) -> None:
     """APMKT1's guided_app.open_to_all, stood in for until that round is merged (raising=False: it may not exist yet)."""
     monkeypatch.setattr(guided_app, "open_to_all", lambda: bool(on), raising=False)
+    monkeypatch.setattr(guided_app, "SERVED", True, raising=False)   # APP2: as on a server with Entra, where /app is served
 
 
 def test_without_apmkt1s_switch_the_app_is_closed(monkeypatch):
