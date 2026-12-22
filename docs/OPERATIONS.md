@@ -392,6 +392,12 @@ workload"): unset, empty, `on`, `1`, `true` or `yes` opens it; `off`, `0`, `fals
 request. A new organisation needs no step of the operator's: its people sign in with a work account (an administrator
 consents once where the organisation requires it; `/app/callback` says how), and its subscription or trial decides
 Create. `KRUSGRAPH_BLOCKED_TENANTS` (round SEC3) still ends a blocked tenant's sessions and refuses its sign-ins.
+A tenant the operator already allows elsewhere gets in the same way, also while the switch is `off`, with no list of
+`/app`'s own: one on `KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS` (the Fabric workload, read through
+`tenant_access.listed_tenants`), on `ENTRA_ALLOWED_TENANTS` (the hosted MCP server, as the Entra configuration reads it)
+or with an active Marketplace subscription (`tenant_access.subscribed`). Its Create is decided as for everyone else (the
+MCP creating tools' decision), not ungated as for `KRUSGRAPH_APP_TENANTS`; `KRUSGRAPH_BLOCKED_TENANTS` wins over every
+list and the switch (`guided_app.admitted`, `known_tenants`).
 
 | Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |
 | --- | --- | --- | --- |

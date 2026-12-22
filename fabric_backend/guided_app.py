@@ -158,18 +158,34 @@ def open_to_all() -> bool:
     return v == "" or v in OPEN_ON
 
 
-def admitted(tid: str) -> str:
+def known_tenants(cfg=None) -> frozenset[str]:
+    """APOPEN1: the tenants the operator already allowed elsewhere, read where those lists are read, never copied: the
+    Fabric workload's (tenant_access.listed_tenants, KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS) and the hosted MCP server's
+    (the Entra configuration's allowed_tenants, ENTRA_ALLOWED_TENANTS, as entra.EntraConfig read it)."""
+    from .tenant_access import listed_tenants
+    return frozenset(listed_tenants()) | frozenset(t.lower() for t in (getattr(cfg, "allowed_tenants", None) or ()))
+
+
+def admitted(tid: str, cfg=None) -> str:
     """Why this tenant may use /app: "list" (KRUSGRAPH_APP_TENANTS: everything, as before), "read" (open_to_all(): every
-    read; a write needs billing.decide), or "" (the site's 404). A personal Microsoft account or a tenant id that is
-    not a GUID is never "read". Asks billing nothing, so opening /app starts no trial."""
+    read; a write needs billing.decide), "known" (APOPEN1: a tenant the workload or the MCP server already allows, or
+    one with an active Marketplace subscription, tenant_access.subscribed; admitted also while KRUSGRAPH_APP_OPEN is
+    off, and its writes decided as the MCP creating tools decide, as for "read"), or "" (the site's 404). A tenant on
+    KRUSGRAPH_BLOCKED_TENANTS is never admitted. A personal Microsoft account or a tenant id that is not a GUID is never
+    "read" or "known". Asks billing nothing, so opening /app starts no trial."""
     from .marketplace import GUID, MSA_TENANT
+    from .tenant_access import blocked, subscribed
     tid = (tid or "").lower()
-    if not tid:
+    if not tid or blocked(tid):
         return ""
     if tid in allowed_tenants():
         return "list"
-    if open_to_all() and GUID.match(tid) and tid != MSA_TENANT:
+    if not GUID.match(tid) or tid == MSA_TENANT:
+        return ""
+    if open_to_all():
         return "read"
+    if tid in known_tenants(cfg) or subscribed(tid):
+        return "known"
     return ""
 
 
@@ -994,7 +1010,12 @@ class App:
 
     # -- what every route checks first
     def on(self) -> bool:
-        return self.cfg is not None and (bool(allowed_tenants()) or open_to_all())
+        if self.cfg is None:
+            return False
+        if allowed_tenants() or open_to_all() or known_tenants(self.cfg):
+            return True
+        from .marketplace import enabled as marketplace_on       # APOPEN1: a subscriber gets in with the switch off
+        return marketplace_on()
 
     def session(self, request) -> dict | None:
         sid = request.cookies.get(SESSION_COOKIE) or ""
@@ -1008,7 +1029,7 @@ class App:
             SESSIONS.drop(_digest(sid))
             log("session_ended", reason="blocked")
             return None
-        if not admitted(s["tid"]):                     # the list or the switch changed after the sign-in: the session ends
+        if not admitted(s["tid"], self.cfg):                     # the list or the switch changed after the sign-in: the session ends
             SESSIONS.drop(_digest(sid))
             return None
         return s
@@ -1209,7 +1230,7 @@ class App:
             return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
                               delete=[FLOW_COOKIE])
         tid = str(claims.get("tid") or "").lower()
-        via = admitted(tid) if claims.get("oid") else ""
+        via = admitted(tid, self.cfg) if claims.get("oid") else ""
         if not via:                                     # APMKT1: the list, or any work account with KRUSGRAPH_APP_OPEN on
             log("refused", reason="tenant")
             resp = self.not_found(request)

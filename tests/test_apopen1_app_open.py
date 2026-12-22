@@ -343,3 +343,81 @@ def test_without_a_session_no_place_is_taken(monkeypatch, keys, made):
         for path in (guided_app.BUILD, guided_app.CARE):
             assert c.post(path, content="{}", headers={"Origin": A.ORIGIN, "Content-Type": "application/json"}).status_code == 401
     assert made[-1].inflight.running() == 0
+
+
+# ------------------------------------------------------------------ 4. tenants the workload or MCP server already allow ---
+
+@pytest.fixture
+def closed(monkeypatch):
+    """The switch off, no /app list, no other list, no subscriptions."""
+    from fabric_backend import tenant_access
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
+    for k in (guided_app.ENV, tenant_access.WORKLOAD_LIST_ENV, tenant_access.BLOCK_ENV):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(tenant_access, "subscribed", lambda tid, *a, **k: False)
+    return monkeypatch
+
+
+class Cfg:
+    allowed_tenants: set = set()
+
+
+def test_a_tenant_the_workload_allows_is_admitted_with_the_switch_off(closed):
+    from fabric_backend import tenant_access
+    assert guided_app.admitted(NEW) == ""
+    closed.setenv(tenant_access.WORKLOAD_LIST_ENV, f"{OTHER}, {NEW.upper()}")
+    assert guided_app.admitted(NEW) == "known" and guided_app.admitted(OTHER) == "known"
+    assert guided_app.admitted("0e0e0e0e-1111-2222-3333-000000000009") == ""
+
+
+def test_a_tenant_the_mcp_server_allows_is_admitted_with_the_switch_off(closed):
+    cfg = Cfg()
+    cfg.allowed_tenants = {NEW}
+    assert guided_app.admitted(NEW, cfg) == "known" and guided_app.admitted(OTHER, cfg) == ""
+    assert guided_app.known_tenants(cfg) == frozenset({NEW})
+
+
+def test_a_marketplace_subscriber_is_admitted_with_the_switch_off(closed):
+    from fabric_backend import tenant_access
+    closed.setattr(tenant_access, "subscribed", lambda tid, *a, **k: tid == NEW)
+    assert guided_app.admitted(NEW) == "known" and guided_app.admitted(OTHER) == ""
+
+
+def test_the_block_list_wins_over_every_list_and_the_switch(closed):
+    from fabric_backend import tenant_access
+    cfg = Cfg()
+    cfg.allowed_tenants = {NEW}
+    closed.setenv(tenant_access.WORKLOAD_LIST_ENV, NEW)
+    closed.setenv(guided_app.ENV, NEW)
+    closed.setattr(tenant_access, "subscribed", lambda tid, *a, **k: True)
+    closed.setenv(tenant_access.BLOCK_ENV, NEW)
+    assert guided_app.admitted(NEW, cfg) == ""
+    closed.delenv(guided_app.OPEN_ENV)
+    assert guided_app.admitted(NEW, cfg) == "" and guided_app.admitted(OTHER, cfg) == "read"
+
+
+def test_a_known_tenants_create_is_still_the_mcp_tools_decision(closed):
+    from fabric_backend import tenant_access
+    closed.setenv(tenant_access.WORKLOAD_LIST_ENV, NEW)
+    for k in ("KRUSGRAPH_TRIAL", "KRUSGRAPH_ENTITLEMENTS"):
+        closed.delenv(k, raising=False)
+    assert guided_app.admitted(NEW) == "known"
+    assert guided_app.write_refusal(NEW, "person-1", ("report",))["kind"] == "upgrade"   # not the /app list's free pass
+
+
+def test_the_page_is_up_and_a_workload_tenant_signs_in_with_the_switch_off(monkeypatch, keys, made):
+    from fabric_backend import tenant_access
+    c, fake = _app(monkeypatch, keys)
+    monkeypatch.setenv(guided_app.OPEN_ENV, "off")
+    monkeypatch.setattr(tenant_access, "subscribed", lambda tid, *a, **k: False)
+    monkeypatch.setattr("fabric_backend.marketplace.enabled", lambda: False)
+    with c:
+        assert c.get(guided_app.LOGIN).status_code == 404                  # nothing names anyone: the site's 404
+        monkeypatch.setenv(tenant_access.WORKLOAD_LIST_ENV, NEW)
+        sid = _session(c, fake, NEW)
+        assert A.step(_as(c, sid), {}).status_code == 200
+        c.cookies.clear()
+        r = A.sign_in(c, fake, A.tok(keys[0], tid=OTHER), "c2")
+        assert r.status_code == 404 and not c.cookies.get(guided_app.SESSION_COOKIE)
+        monkeypatch.setenv(tenant_access.BLOCK_ENV, NEW)                    # the block list still wins
+        assert A.step(_as(c, sid), {}).status_code == 401
