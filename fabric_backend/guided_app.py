@@ -907,6 +907,11 @@ def page_html(name: str = "") -> str:
     if handoff is not None:
         body = body.replace('\n  <noscript>', "\n" + handoff["body"] + '\n  <noscript>', 1) + handoff["script"]
         head += handoff["head"]
+    from .build_all import page_parts as build_parts
+    build = build_parts()                    # BLD1: None while KRUSGRAPH_BUILD_ALL is off, and the page is as before
+    if build is not None:
+        body = body.replace('\n  <noscript>', "\n" + build["body"] + '\n  <noscript>', 1) + build["script"]
+        head += build["head"]
     from .guided_studio import page_parts
     studio = page_parts()                    # VL4c: None while KRUSGRAPH_STUDIO_VIEW is off, and the page is as before
     if studio is not None:
@@ -1445,7 +1450,8 @@ class App:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
             data = None
-        if not isinstance(data, dict) or data.get("action") not in BUILD_ACTIONS:
+        from . import build_all as BA                         # BLD1: three more actions, only with KRUSGRAPH_BUILD_ALL on
+        if not isinstance(data, dict) or data.get("action") not in BUILD_ACTIONS + BA.actions():
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         if "sample" in data:                                  # APSAMPLE1: nothing is built from the synthetic shop
             return answer({"error": SAMPLE_LINE + " Its dry run is a step of the chat (/app/api/step).",
@@ -1458,6 +1464,8 @@ class App:
         act = data["action"]
         gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1
         try:
+            if act in BA.ACTIONS:                             # BLD1: the build screen (build_all.py); its Create is "confirm"
+                return answer(*BA.handle(tokens, sid, data, s, self._who_acts(s)))
             if act == "places":
                 return answer(B.places(tokens))
             if act == "lakehouses":

@@ -78,13 +78,14 @@ def _state(sid: str) -> dict:
         return st
 
 
-def outputs(source: str, schema: str, names: dict | None = None) -> list[dict]:
+def outputs(source: str, schema: str, names: dict | None = None, all_kinds: bool = False) -> list[dict]:
     """The items a dry run shows, named as the start path names them (start_flow.base_name): <stem>_silver, ...; AP3:
-    an update in place keeps the names the data product's items have (`names`, {kind: name})."""
+    an update in place keeps the names the data product's items have (`names`, {kind: name}). BLD1: `all_kinds` (the
+    build screen, build_all.py, only while KRUSGRAPH_BUILD_ALL is on) gives the API and the ontology too."""
     from .guided_studio import on as studio_on
     from .start_flow import base_name
     stem = base_name(source, schema)
-    kinds = OUTPUTS + (OUTPUTS_STUDIO if studio_on() else ())     # VL4e: two more kinds, only with the view's switch on
+    kinds = OUTPUTS + (OUTPUTS_STUDIO if studio_on() or all_kinds else ())     # VL4e: two more kinds, only with the view's switch on
     return [{"kind": k, "name": str((names or {}).get(k) or f"{stem}_{suffix}")[:123]} for k, suffix in kinds]
 
 
@@ -124,11 +125,11 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
              created: list[dict], only: list[str] | None = None, model: str | None = None, names: dict | None = None,
-             preview: bool = False) -> dict:
+             preview: bool = False, all_kinds: bool = False) -> dict:
     """The workload's build request (workload_api.build_request: its checks, its shape)."""
     from . import server, workload_api as W
     ws_id = server._workspace_id(c["workspace"], server._headers(None))
-    outs = outputs(c["source"], c["schema"], names)
+    outs = outputs(c["source"], c["schema"], names, all_kinds)
     if model:
         outs = [{**o, "model": model} if o["kind"] == "report" else o for o in outs]
     if preview and dry_run:                                 # VL4f: the studio view's preview answers (switch on only)
@@ -217,21 +218,24 @@ def card(x: dict, workspace_id: str | None = None) -> dict:
     return out
 
 
-def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], basis: dict | None = None) -> dict:
+def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], basis: dict | None = None,
+            all_kinds: bool = False) -> dict:
     """The dry run, kept for this session with its token. Writes nothing. AP3: `basis` (guided_care.basis) makes it the
-    update in place of a data product the person built."""
+    update in place of a data product the person built. BLD1: `all_kinds` is the build screen (build_all.py): every
+    item kind, open decisions left out of the plan (build_all.hold_open), and the ticked items as the ones Create
+    writes; the token and the confirm are this function's own."""
     from . import server, workload_api as W
     from .start_flow import _decided_line
     st = _state(sid)
     with server.workload_tokens(tokens):
         kept = flow(tokens, c)
-        rv = review(c, kept, (basis or {}).get("previous"))
+        rv = _review_for(c, kept, basis, all_kinds)
         from .guided_studio import on as studio_on
         texts: dict = {}
         keep = server.NOTEBOOK_TEXTS.set(texts if basis else None)    # LC1: the notebook texts the dry run builds
         try:
             out = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
-                                            names=(basis or {}).get("names"), preview=studio_on()))
+                                            names=(basis or {}).get("names"), preview=studio_on(), all_kinds=all_kinds))
         finally:
             server.NOTEBOOK_TEXTS.reset(keep)
         changed = notebook_changes(out, basis, texts) if basis and not out.get("error") else {}
@@ -252,6 +256,12 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     st["dry"] = {"token": token, "at": time.time(), "c": c, "target": target, "update": list(update), "rv": rv,
                  "confirm": confirm, "basis": basis, "sent": sent, "items": [{"kind": x["kind"], "name": x["name"], "label": x["label"]}
                                                for x in cards if x["action"] in WRITES]}
+    screen = None
+    if all_kinds:                                           # BLD1: the ticked items are the ones Create writes
+        from . import build_all
+        screen = build_all.screen(out, cards, rv)
+        st["dry"].update(all=True, writable=list(st["dry"]["items"]), build_all=screen)
+        st["dry"]["items"] = build_all.ticked_items(st["dry"]["items"], screen)
     st.pop("run", None)
     from .guided_studio import remember_dry
     remember_dry(sid, cards, next((((x.get("answer") or {}).get("preview_answers")) for x in out.get("outputs") or []
@@ -286,7 +296,19 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
                 if n else "The dry run: nothing would be written.")
     if waiting:
         v["say"] += f" {len(waiting)} wait{'s' if len(waiting) == 1 else ''} for your choice: update in place or a new name."
+    if screen is not None:
+        v["build_all"] = screen
     return v
+
+
+def _review_for(c: dict, kept: dict, basis: dict | None, all_kinds: bool) -> dict:
+    """The review file a dry run and its confirm build on; BLD1: on the build screen, with every open decision left out
+    (build_all.hold_open), never accepted."""
+    rv = review(c, kept, (basis or {}).get("previous"))
+    if all_kinds:
+        from .build_all import hold_open
+        rv = hold_open(rv)
+    return rv
 
 
 def notebook_changes(out: dict, basis: dict, texts: dict | None = None) -> dict:
@@ -409,11 +431,12 @@ def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", ac
                 "kind": "bad_request", "hint": "Confirm the list the dry run shows."}
     st.pop("dry", None)                                      # one Create per dry run: the token is used now
     c, target, update, basis = dry["c"], dry["target"], dry["update"], dry.get("basis")
+    every = bool(dry.get("all"))                             # BLD1: the build screen's dry run, made the same way again
     with server.workload_tokens(tokens):
         kept = flow(tokens, c)
-        rv = review(c, kept, (basis or {}).get("previous"))
+        rv = _review_for(c, kept, basis, every)
         again = W.run_build_many(_request(c, rv, target, update, {}, dry_run=True, created=_ours(st, basis),
-                                          names=(basis or {}).get("names")))
+                                          names=(basis or {}).get("names"), all_kinds=every))
     if again.get("error") or token_of(c, kept, target, update, rv, again, basis) != token:
         from .guided_app import log
         log("create_refused", reason="stale")
@@ -429,6 +452,8 @@ def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", ac
            "confirm": {x["output"]: x["confirm_update"] for x in again.get("outputs") or [] if x.get("confirm_update")},
            "todo": [x["kind"] for x in dry["items"]], "started": {}, "done": {}, "created": [], "basis": basis,
            "workspace_id": (again.get("build_in") or {}).get("workspace_id")}
+    if every:                                               # BLD1: what the receipt names (build_all.receipt)
+        run.update(all=True, token=token, build_all=dry.get("build_all"))
     st["run"] = run
     record = None
     if basis and basis.get("code_rules"):                   # LC1: the next report reads whether a run since then held
@@ -468,13 +493,15 @@ def create_item(tokens, sid: str, run_id: str, kind: str, owner: str, gate=None)
     basis = run.get("basis")
     names = (basis or {}).get("names")
     if kind == "report":                                    # the report binds to the model this Create made (its id), else
-        name = next(o["name"] for o in outputs(run["c"]["source"], run["c"]["schema"], names) if o["kind"] == "semantic_model")
+        name = next(o["name"] for o in outputs(run["c"]["source"], run["c"]["schema"], names, bool(run.get("all")))
+                    if o["kind"] == "semantic_model")
         model = next((i["id"] for i in list(run["created"]) + _ours(st, basis)           # the one built before, by name
                       if i.get("type") == "SemanticModel" and i.get("name") == name), None) or name
     with server.workload_tokens(tokens):
         req = _request(run["c"], run["rv"], run["target"], [k for k in run["update"] if k == kind],
                        {k: v for k, v in run["confirm"].items() if k == kind}, dry_run=False,
-                       created=_ours(st, basis, run["created"]), only=[kind], model=model, names=names)
+                       created=_ours(st, basis, run["created"]), only=[kind], model=model, names=names,
+                       all_kinds=bool(run.get("all")))
 
     def work():
         with server.workload_tokens(tokens):
@@ -552,6 +579,8 @@ def verify(tokens, sid: str) -> dict:
         out = W.run_verify(req)
     from .guided_studio import remember_verify
     remember_verify(sid, out)                               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
+    if run.get("all"):                                      # BLD1: the receipt reads verify_build's own answer
+        run["verified"] = out
     if out.get("error"):
         return {k: str(out[k])[:400] for k in ("error", "kind", "hint") if out.get(k)}
     lines = verify_lines(out)
