@@ -3201,10 +3201,10 @@ def lovable_html() -> str:
 # Graph and Twitter tags and JSON-LD (BlogPosting, plus FAQPage when the body has a "## FAQ") come from the file.
 # Images are our own files under /static/blog/ (or another /static/ file of the site): the page policy is unchanged.
 
-BLOG_AUTHOR = "Gustav Kruse"
+BLOG_AUTHOR = "Krusgraph"            # the founder's choice (22 Dec 2026): no person's name on the posts
 BLOG_PUBLISHER = "Kruse Consulting AB"
 BLOG_DIR = HERE / "page_templates" / "blog"
-BLOG_DESC = "Articles on keys, grain and relationships between Microsoft Fabric tables, by Gustav Kruse, Kruse Consulting AB."
+BLOG_DESC = "Articles on keys, grain and relationships between Microsoft Fabric tables."
 BLOG_OWN_HOSTS = ("krusgraph.com",)
 BLOG_FEED = "/blog/feed.xml"
 BLOG_FIELDS = ("title", "date", "description", "image", "image_alt", "tags")
@@ -3313,7 +3313,7 @@ def blog_json_ld(post: dict) -> str:
     art = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": post["title"],
            "description": post["description"], "datePublished": post["date"], "dateModified": post["date"],
            "inLanguage": "en", "url": url, "mainEntityOfPage": url,
-           "author": {"@type": "Person", "name": post["author"], "worksFor": {"@type": "Organization", "name": post["publisher"]}},
+           "author": {"@type": "Organization", "name": post["author"], "url": site_url() + "/"},
            "publisher": {"@type": "Organization", "name": post["publisher"], "url": site_url() + "/"}}
     if post["tags"]:
         art["keywords"] = ", ".join(post["tags"])
@@ -3340,8 +3340,7 @@ def _offsite_noopener(body: str) -> str:
 
 
 def _byline(post: dict) -> str:
-    return (f'<p class="blog-meta muted"><time datetime="{post["date"]}">{post["date_text"]}</time> · '
-            f'{html.escape(post["author"])}, {html.escape(post["publisher"])}</p>')
+    return f'<p class="blog-meta muted"><time datetime="{post["date"]}">{post["date_text"]}</time></p>'
 
 
 def _blog_img(src: str, alt: str, eager: bool = False) -> str:

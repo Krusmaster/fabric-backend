@@ -55,7 +55,7 @@ def test_the_article_body_is_the_file_rendered(client):
     body = page[page.index("<article"):page.index("</article>")]
     expected = _plain(pages._md_to_html(BODY))
     shown = _plain(body)
-    byline = "7 November 2026 · Gustav Kruse, Kruse Consulting AB"
+    byline = "7 November 2026"
     assert byline in shown
     assert expected in shown.replace(byline + " ", "")
     for line in BODY.splitlines():                                              # the SQL as written, line by line
@@ -69,7 +69,7 @@ def test_json_ld_is_the_article_and_its_faq(client):
     art = next(b for b in blocks if b["@type"] == "BlogPosting")                 # BLOG1: was Article
     faq = next(b for b in blocks if b["@type"] == "FAQPage")
     assert art["headline"] == BODY.splitlines()[0][2:] == "Why Your Fabric Totals Double When You Join Orders to Order Lines"
-    assert art["datePublished"] == "2026-11-07" and art["author"]["name"] == "Gustav Kruse"
+    assert art["datePublished"] == "2026-11-07" and art["author"]["name"] == "Krusgraph"
     assert art["publisher"] == {"@type": "Organization", "name": "Kruse Consulting AB", "url": "https://krusgraph.test/"}
     assert art["url"] == "https://krusgraph.test" + POST
     assert art["image"] == "https://krusgraph.test/static/blog/shop-sample-total-doubles.webp"                 # BLOG1
@@ -110,7 +110,7 @@ def test_index_lists_the_post_with_date_and_author(client):
     page = client.get("/blog").text
     main = page[page.index("<main"):page.index("</main>")]
     assert f'<a href="{POST}">Why Your Fabric Totals Double When You Join Orders to Order Lines</a>' in main
-    assert '<time datetime="2026-11-07">7 November 2026</time> · Gustav Kruse, Kruse Consulting AB' in main
+    assert '<time datetime="2026-11-07">7 November 2026</time></p>' in main and "Gustav Kruse" not in main
 
 
 def test_footer_sitemap_and_llms_list_the_blog(client):
