@@ -114,10 +114,12 @@ def flow(tokens, c: dict) -> dict:
 
 def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
     """review_plan's file with the person's decisions, the check counted: the start path's own (server._review_file).
-    AP3: with `previous` (a data product's review) its decisions, keys and confirmed links carry over to the new plan."""
+    AP3: with `previous` (a data product's review) its decisions, keys and confirmed links carry over to the new plan.
+    APDL2: on a plan over several schemas the document links are counted too (read-only; a link is accepted only in the
+    Krusgraph item's Decide step, and such a decision comes with `previous`)."""
     from . import server
     return server._review_file(c["workspace"], c["source"], c["schema"], None, kept.get("confirmed"),
-                               kept.get("decisions"), previous, True, None, 60, None)
+                               kept.get("decisions"), previous, True, None, 60, None, documents=True)
 
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
@@ -259,6 +261,11 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
     v = {"stage": "dry_run", "who": "builder", "token": token, "target": place, "items": cards,
          "creates": st["dry"]["items"], "note": W.NOTHING_CHANGED, "chosen": c,
          "decided": [_decided_line(d, False) for d in kept.get("decisions") or [] if isinstance(d, dict)]}
+    from . import document_links as DL                     # APDL2: the document links the plan holds, one line, read-only
+    built = [str(x) for x in (out.get("document_links") or {}).get("builds") or []]
+    docs = DL.dry_run_view(rv.get("document_links"), built[0].split(".", 1)[0] if built else "gold")
+    if docs:
+        v["document_links"] = docs
     if out.get("left_out_by_review"):
         v["left_out"] = [str(x.get("what") or x.get("id")) if isinstance(x, dict) else str(x) for x in out["left_out_by_review"]][:20]
     if out.get("access"):

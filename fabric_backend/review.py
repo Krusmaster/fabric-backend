@@ -542,6 +542,11 @@ def markdown(review: dict) -> str:
                   "| --- | --- | --- | --- | --- |"]
         lines += [f"| {x['sentence'].replace('|', '/')} | {x['number']} | {x['source']} | {x['review']} | "
                   f"{(x.get('reason') or '').replace('|', '/')} |" for x in review["findings"]]
+    if review.get("document_links"):                                  # APDL2: the links between documents, read-only
+        from . import document_links as _DL
+        lines += [""] + _DL.review_section(review["document_links"])
+        while lines and lines[-1] == "":
+            lines.pop()
     sp = review.get("since_previous")
     if sp:
         ch = sp["changes"]

@@ -28,10 +28,17 @@ What the general rules find on M3-shaped names, measured in this round on the th
 reported as keyless.** The names say nothing a rule can read: `CUNO` is not `customer_id`, `OOHEAD` is not `orders`,
 and every key is composite and starts with the company. This is the case a pack exists for, as with SAP.
 
-**With the rows counted (round CK1).** XSYS1 also tried the row profile (`profile=True`) and saw the same answer. The
-reason, found in CK1: that run used `multi_system_demo.sqlite` with the `m3` schema alone, where every counting
-statement failed (`no such table: m3.m3.OCUSMA`, the one-schema helper keeps the `m3.` in the table names), so nothing
-was counted. On the four-schema demo, as Check plans it, K6 already keyed `OOLINE` by its first three columns
+**With the rows counted (rounds CK1 and DEMO2).** XSYS1 also tried the row profile (`profile=True`) and saw the same
+answer, but that run counted nothing: it used `multi_system_demo.sqlite` with the `m3` schema alone, where every
+counting statement failed (`no such table: m3.m3.OCUSMA`, the one-schema helper kept the `m3.` in the table names;
+found in CK1). Measured again in round DEMO2 (21 December 2026), after the helper was fixed: `plan_backend` and
+`validate_plan` on the `m3` schema alone, row profile on, give 3 keys (all K6, counted unique: `OCUSMA` 49 rows,
+`OOHEAD` 68, `OOLINE` 146), 1 link (R6, `OOLINE` -> `OOHEAD`, 146 of 146 rows hold), 1 link proposed and not applied
+(`OOHEAD` -> `OCUSMA`, 65 of 68 orders match) and 0 keyless tables; the row profile ran 15 counting statements
+(`infer.plan` over the helper) and none failed. validate_plan: 3 of 3 keys and 1 of 1 link hold. Before the fix the
+same run gave 0 keys, 0 links and 3 keyless tables, with all 3 of its counting statements failed
+(`tests/test_demo2_one_schema.py`). The `m3` schema alone and the four-schema demo give the same M3 keys and links.
+On the four-schema demo, as Check plans it, K6 already keyed `OOLINE` by its first three columns
 (`CONO` + `ORNO` + `PONR`) and left `OCUSMA` and `OOHEAD` keyless: the demo's `CUNO` and `ORNO` are unique alone (one
 number series over both companies), K6 takes a unique column only when it is named like an identifier or is the
 table's first column, and a column unique alone stops the leading-column combination. Since CK1, K6 reads a leading

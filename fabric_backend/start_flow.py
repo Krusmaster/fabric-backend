@@ -439,13 +439,15 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
           create: list | None = None, confirm: bool = False, sample: bool = False, options: dict | None = None,
           review: dict | None = None, picked: list | None = None, suggested: dict | None = None,
           targets: dict | None = None, combine: dict | None = None, taken: list | None = None,
-          taken_error: str | None = None, flat: bool = False, since: dict | None = None) -> dict:
+          taken_error: str | None = None, flat: bool = False, since: dict | None = None,
+          document_links: list | None = None) -> dict:
     """The stepper's answer (see the module docstring). Pure: no Fabric, no SQL. `options` (WB12, #76) is what the
     start tool read for a choosing stage: {step, items: [{name, hint?, tables?}]} or {step, error}. `review` (WB13, #66)
     is review_plan's file with the checks counted, built by the start tool for Check and Decide, or {error}. `picked`
     (SM2) names the stages the start tool chose on its own because each had one usable option. `since` (CS1) is what
     changed since the saved plan (since_last.compare), read by the start tool on Check, with the workspace's item names
-    under `taken` when something changed."""
+    under `taken` when something changed. `document_links` (APDL2) are the links between documents the dry run's line
+    names (the review file's cards or plan_backend's candidates), read-only."""
     c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
          "schema": (schema or "").strip() or None, "keys": keys or None, "confirmed": confirmed or None,
          "decisions": decisions or None, "sample": bool(sample)}
@@ -588,6 +590,10 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
         elif isinstance(combine, dict) and combine.get("proposed"):
             out["combined"] = "No match accepted: each source is built apart. Accept the match on Decide to combine them."
         out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c)]
+        from . import document_links as _DL
+        docs = _DL.dry_run_view(document_links)            # APDL2: one line; Accept stays in the item's Decide step
+        if docs:
+            out["document_links"] = docs
         out["data_flow"] = list(FLOW_FLAT if c.get("flat") else FLOW)
         runs = []
         for t, _, w in builds(c):
