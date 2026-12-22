@@ -625,8 +625,10 @@ signed in). {memory}</p>
         if self.register_limiter.check(client_ip(request), None):
             return 429, {"error": "temporarily_unavailable", "error_description": "too many registrations from this network"}
         status, out = reg.register(body, self.keys)
+        sent = body.get("redirect_uris") if isinstance(body, dict) and isinstance(body.get("redirect_uris"), list) else []
         reg.log("registered" if status == 201 else "registration_refused",
-                reason=None if status == 201 else out.get("error_description", "")[:160])
+                reason=None if status == 201 else out.get("error_description", "")[:160],
+                dropped=(len(set(sent)) - len(out["redirect_uris"]) or None) if status == 201 else None)
         return status, out
 
     # ------------------------------------------------------------------ routes --------------------------------------

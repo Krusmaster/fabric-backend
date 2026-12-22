@@ -788,8 +788,8 @@ connectors added earlier with `{{MCP_URL}}` keep working.
   account, so every call runs with that user's own Fabric permissions. Then ask in Copilot Chat in agent mode, for example *"start Krusgraph"*. The answer
   goes to a program on your computer, so the approval page comes back at each new sign-in.
 - **Cursor:** in `~/.cursor/mcp.json`, add `{"mcpServers": {"{{PRODUCT_LOWER}}": {"url": "{{CONNECT_URL}}"}}}`, then sign in
-  from Cursor's MCP settings. {{PRODUCT}} does not accept the `cursor://` address that some Cursor builds register. It
-  accepts only https and local addresses. If the sign-in stops on the redirect address and the operator has turned on
+  from Cursor's MCP settings. {{PRODUCT}} does not accept the `cursor://` address Cursor registers next to its https and
+  local ones: it leaves that one out and keeps the others. If the sign-in stops on the redirect address and the operator has turned on
   dynamic registration (`KRUSGRAPH_CLIENT_REGISTRATION_DCR=1`, on at krusgraph.com; a self-hosted server has it off unless
   set), register Cursor once with its local address, `curl -s {{CONNECT_URL_OAUTH}}/register -H 'Content-Type: application/json' -d '{"client_name": "Cursor", "redirect_uris": ["http://localhost:8787/callback"]}'`,
   and give Cursor the `client_id` from the answer as `"auth": {"CLIENT_ID": "…"}` next to the `url`.
@@ -1679,10 +1679,11 @@ In the agent chat, type *start Krusgraph*. The first answer is the choice of a F
 
 #### If the sign-in stops on the redirect address
 
-{{PRODUCT}} accepts only https and local (`http://localhost`, `http://127.0.0.1`) redirect addresses. Some Cursor
-builds register a `cursor://` address as well, and then the registration is refused. Cursor's documentation lets you
-give a client ID instead, with `http://localhost:8787/callback` as the desktop app's redirect address. Register Cursor
-once with that address:
+{{PRODUCT}} accepts only https and local (`http://localhost`, `http://127.0.0.1`) redirect addresses. Cursor
+registers a `cursor://` address next to those; {{PRODUCT}} leaves that one out and keeps the others. An older Cursor
+build that registers only the `cursor://` address is refused. Cursor's documentation lets you give a client ID
+instead, with `http://localhost:8787/callback` as the desktop app's redirect address. Register Cursor once with that
+address:
 
 ```
 curl -s {{CONNECT_URL_OAUTH}}/register -H 'Content-Type: application/json' -d '{"client_name": "Cursor", "redirect_uris": ["http://localhost:8787/callback"]}'

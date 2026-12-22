@@ -76,9 +76,11 @@ the rest is marked.
 | Glama | CIMD, seen live on 27 October 2026 (users had reported DCR) | `https://glama.ai/api/app/mcp/oauth/client-metadata.json` | `https://glama.ai/api/app/mcp/oauth/callback`; inspector `https://glama.ai/mcp/inspector/oauth/callback` | the authorization request Glama sent to krusgraph.com, 27 October 2026; earlier reports: koala73/worldmonitor PR #9281, Usehourly #327 |
 | ChatGPT | CIMD preferred | `https://chatgpt.com/oauth/client.json` (or per callback) | `https://chatgpt.com/connector_platform_oauth_redirect` | developers.openai.com/plugins/build/auth through a search excerpt |
 
-So: CIMD covers VS Code, Claude Code, ChatGPT and Glama; Cursor needs DCR. Cursor's desktop DCR asks for a
-private-use `cursor://` address, which the rules for this layer do not allow (only https and loopback); see Cursor in
-`docs/OPERATIONS.md` section 6 for the static client id that works within the rules.
+So: CIMD covers VS Code, Claude Code, ChatGPT and Glama; Cursor needs DCR. Cursor's desktop DCR lists a
+private-use `cursor://` address next to an https and a loopback one. The rules for this layer do not allow it (only
+https and loopback), and since round OAUTH2 (22 December 2026) `/oauth/register` leaves it out of the registration
+and its answer instead of refusing the whole request; a registration with no https or loopback address left is still
+refused. See Cursor in `docs/OPERATIONS.md` section 6 for the static client id route.
 
 ## The design
 
@@ -230,8 +232,10 @@ character, and the approval buttons armed after a second.
 - **Double-click tricks.** The page cannot be framed, and its buttons take clicks only after a second, so a window
   swapped in under a double-click cannot land on Allow; a user who reads the page and clicks Allow is not protected
   from their own choice.
-- **Cursor's desktop DCR address** (`cursor://`) is refused by the rules; Cursor needs a static client id until it
-  supports CIMD or a loopback address. Allowing that one private-use address would be the maintainer's decision.
+- **Cursor's desktop DCR address** (`cursor://`) is left out of the registration (round OAUTH2); Cursor signs in on
+  its loopback address if it uses the addresses the answer returns, as reported, and otherwise needs a static client
+  id. Private-use schemes stay outside the rules: any program on the computer can claim one, the scheme is not in
+  RFC 8252's reverse-domain form, and the consent page and remembered approvals are built for https and loopback only.
 - **Fetching documents from Azure.** A client's host may refuse requests from cloud addresses (claude-code #84263
   reports Cloudflare 403s for claude.ai's documents from some cloud egress); then that client cannot sign in here.
 - **Table Storage outage**: these clients cannot sign in while it lasts; Claude is unaffected.
