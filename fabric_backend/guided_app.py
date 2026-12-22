@@ -38,6 +38,11 @@ organisation's trial (billing.py's first use) and is allowed; after the trial wi
 billing off or its store unreadable, the write is refused with kind upgrade, in plain words, with the offer link. A
 personal Microsoft account is never admitted.
 
+APSUB1: the write decision is the MCP creating tools' own (server.create_gate, for create_backend with dry_run=false),
+not a copy of it: with KRUSGRAPH_TRIAL=1 billing.decide as above; with the trial off and KRUSGRAPH_ENTITLEMENTS=1 (the
+go-live of docs/MARKETPLACE-GO-LIVE.md, phase B) the paid-feature check, which an active Marketplace subscription
+passes. Only with neither on (a dev or demo server) is every write of a tenant not on the list refused, as in APMKT1.
+
 Sign-in (the smallest secure design for a page on this site). The server is a confidential OAuth client of the existing
 Krusgraph MCP Entra app (ENTRA_CLIENT_ID, its secret through EntraConfig.secret, which also reads Key Vault): the
 authorization code flow with PKCE (S256), state taken once, and a cookie that binds Entra's answer to the browser that
@@ -157,32 +162,45 @@ def admitted(tid: str) -> str:
     return ""
 
 
+APP_TOOL = "create_backend"     # APSUB1: /app's Create is the Fabric editor's Create (workload /build), the same tool
+
+
 def write_refusal(tid: str, oid: str | None) -> dict | None:
-    """APMKT1: None when this tenant may write to Fabric from /app now, else the answer (kind upgrade). A tenant on the
-    list: None, as before. Any other: billing.py must be on (KRUSGRAPH_TRIAL=1) and billing.decide(write=True) allow it;
-    that call records the use, so an organisation's first write starts its trial. Every error refuses the write."""
-    from . import billing
+    """APMKT1 / APSUB1: None when this tenant may write to Fabric from /app now, else the answer (kind upgrade). A tenant
+    on KRUSGRAPH_APP_TENANTS: None, as before. Any other: the MCP creating tools' own decision (server.create_gate for
+    create_backend with dry_run=false), so an organisation that may create through the connector may create here and
+    the other way round: with KRUSGRAPH_TRIAL=1 billing.decide (its call records the use, so an organisation's first
+    write starts its trial); else with KRUSGRAPH_ENTITLEMENTS=1 the paid-feature check, which an active Marketplace
+    subscription passes (go-live, docs/MARKETPLACE-GO-LIVE.md phase B). With neither on (a dev or demo server) every
+    write is refused, as in APMKT1. Every error refuses the write."""
+    from . import billing, entitlements
     if (tid or "").lower() in allowed_tenants():
         return None
     url = billing.offer_url()
     hint = ("Finding the relationships in your data stays free: the workspace, the source, the map, the check, Decide "
             "and the dry run keep working here. ")
-    if not billing.enabled():
+    if not billing.enabled() and not entitlements.enabled():
         return {"error": "Creating in Fabric from this page needs your organisation's Krusgraph subscription or trial, "
                          "and neither can be checked on this server. Nothing was created or changed.",
                 "kind": "upgrade", "upgrade_url": url,
                 "hint": hint + (f"Subscribe through Microsoft Marketplace: {url}" if url else "")}
     try:
-        got = billing.decide(tid, oid, write=True, product="app")
+        from .server import create_gate
+        refusal, _ = create_gate(APP_TOOL, False, {"tid": tid, "oid": oid}, product="app")
     except Exception as e:  # noqa: BLE001 — closed for this write, never open
-        got = {"allowed": False, "refusal": {
+        refusal = {
             "error": f"Krusgraph could not check your organisation's trial or subscription just now ({type(e).__name__}), "
                      "so nothing was created or changed in Fabric.", "kind": "upgrade", "upgrade_url": url,
-            "hint": "Try again in a minute. " + hint}}
-    if got.get("allowed"):
+            "hint": "Try again in a minute. "}
+    if refusal is None:
         return None
-    r = dict(got.get("refusal") or {"error": "Creating in Fabric needs a subscription or a trial. Nothing was created.",
-                                    "kind": "upgrade", "upgrade_url": url})
+    r = dict(refusal)
+    r["kind"] = "upgrade"
+    if not r.get("upgrade_url") and url:
+        r["upgrade_url"] = url
+    if "Nothing was created" not in str(r.get("error") or "") and "nothing was created" not in str(r.get("error") or ""):
+        r["error"] = str(r.get("error") or "Creating in Fabric needs a subscription or a trial.").rstrip() + \
+            " Nothing was created or changed."
     r["hint"] = hint + str(r.get("hint") or "")
     return r
 
