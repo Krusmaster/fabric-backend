@@ -1136,17 +1136,17 @@ The editor changed (it is served by the container app, so a redeploy brings it);
 ### 19. Round n221: where the outputs are built, and the row check in silver
 
 The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph item in a new workspace
-(demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
+(demo_build) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
 built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Every output went to the source's workspace.
 
 - **Build in: this item's workspace (default) / the source's workspace.** A choice at the top of Choose what to build
   (`buildPlace.ts`, saved in source.json as `buildIn`). The editor sends `target.workspace` (the Model item's own
   workspace, or the source's) with every request; `workload_api.build_place` answers `build_in` {workspace_id, name,
-  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_Sandvik (this item's
+  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_build (this item's
   workspace; the source demo_lh is read from its own workspace)." An item that sits in its source's workspace builds
   there, as before.
 - **Already built from this plan, per workspace.** The items are looked up, adopted (n207's rules) and marked in the
-  build's workspace only, so items in demo do not make a Model in demo_Sandvik skip its own outputs.
+  build's workspace only, so items in demo do not make a Model in demo_build skip its own outputs.
 - **Reading across workspaces.** In another workspace than the source's, the silver notebook, the gold views and the
   pipeline's check are attached to a lakehouse of the build's workspace (their default lakehouse) and the silver notebook
   reads the source's Delta tables by their OneLake path, `abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<item>/Tables/...`
@@ -1178,7 +1178,7 @@ built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Ever
   keeps every row as n208 says. The plan's identity does not change (the key's rule is the same), so nothing built from
   it is "built from another plan".
 
-`tests/test_n221_build_in.py` (a build in demo_Sandvik next to demo with the test doubles, the lakehouse made once, the
+`tests/test_n221_build_in.py` (a build in demo_build next to demo with the test doubles, the lakehouse made once, the
 row check into silver) and `buildPlace.test.ts`. Nothing here was run against a live workspace. The editor changed (a
 redeploy brings it); the workload manifest did not, so no new package is needed.
 
