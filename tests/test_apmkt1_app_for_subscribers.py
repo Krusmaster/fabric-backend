@@ -84,7 +84,9 @@ def calls(monkeypatch):
     seen: list[str] = []
 
     def rec(name):
-        def f(*a, **k):
+        def f(*a, gate=None, **k):
+            if gate is not None:                 # SEC3: the real action calls its gate after its own checks pass
+                gate()
             seen.append(name)
             return {"done": name}
         return f
@@ -368,7 +370,8 @@ def test_the_rate_limits_are_unchanged():
         assert rule in src, rule
 
 
-def test_a_refused_create_is_logged_without_ids(world, monkeypatch, keys, capsys):
+def test_a_refused_create_is_logged_without_ids(world, monkeypatch, keys, capsys, calls):
+    # SEC3: the gate runs after create's own checks, so the double (whose checks pass) stands in for a valid run
     trial_over(world, ENDED)
     c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
     capsys.readouterr()
