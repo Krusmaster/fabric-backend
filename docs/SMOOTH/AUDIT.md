@@ -1,6 +1,6 @@
 # SM1 audit: the whole path as a first-time user (20 November 2026)
 
-Round SM1 'Smooth'. This is a design and audit round: it measures the path and changes almost nothing. Gustav's
+Round SM1 'Smooth'. This is a design and audit round: it measures the path and changes almost nothing. The founder's
 direction: "insanely smooth and fast. Simple. [...] Easy as pie." I walked the guided path the way a first-time user
 would, in both surfaces, after WB15 (PR #103), RQ1 (PR #100), MOD1 (PR #26) and AP3 (PR #101) were merged.
 
@@ -106,7 +106,7 @@ Phone: `media/editor-390-review.png`, `media/editor-390-choose.png`.
 | D3 | A host that runs no tool from the card | Every button becomes "Type this in the chat: ..." | Kept as the fallback; measure how often it happens in the usage digest (UM2) |
 | D4 | Other cards (check, review, build): the pipeline and data-agent dry runs | Sentences for the chat, not buttons (`mcp_apps_next.py`) | Every path card hands back to the living start card at the right step (SM4) |
 | D5 | Workspace with 2+ lakehouses (layouts (a) and (b) in MULTI-LAKEHOUSE.md) | Step 2 shows N buttons, Next is disabled ("Choose a source first."), and there is no suggestion | Suggest by name rules (bronze/raw = source; one per source); keep one tap (SM5) |
-| D6 | Editor: data agent | Never verified in Fabric; the double has no route (shows Try again) | Live round with Gustav's ok (SM8) |
+| D6 | Editor: data agent | Never verified in Fabric; the double has no route (shows Try again) | Live round with the founder's ok (SM8) |
 | D7 | Editor: drift monitor and app readiness cards | "Copy the request for Claude": a typed hand-off (`nextSteps.ts`) | A Dry run/Create pair, or hide them until they have one (SM3) |
 | D8 | Editor: schemas cannot be listed | A typed schema field | Keep, but prefill `dbo` (SM3) |
 
@@ -226,9 +226,9 @@ One test reads both surfaces: `tests/test_sm3_same_path.py` (the five words and 
 `start_flow.py` and in the editor's `stepWords.ts`). Screenshots: `media/editor-sm3-desktop-choose.png`,
 `media/editor-sm3-390-dry-run.png` (before: `media/editor-sm3-390-dry-run-before.png`).
 
-## 9. After ED1: Gustav's editor test (21 November 2026)
+## 9. After ED1: the founder's editor test (21 November 2026)
 
-Gustav opened the Model item in Fabric at about 12:30 UTC on the shop sample (`shop_lh` / `shop`, 7 tables). The goal:
+The founder opened the Model item in Fabric at about 12:30 UTC on the shop sample (`shop_lh` / `shop`, 7 tables). The goal:
 one sign-in and one approval; every other choice a visible default that can be changed and never has to be. The editor
 he saw was the one deployed before SM3: the Deploy runs for SM3 and the next commits were skipped because `main` moved
 on while CI ran (`deploy.yml` deploys only main's tip), so the six old step names were still live. ED1 fixes what he saw.
@@ -266,7 +266,7 @@ difference is the laptop's load while the editor's e2e ran beside it).
 
 ## 10. After ED2: Dry run and Create finish or explain once (21 November 2026)
 
-Gustav's second editor test (about 12:40 to 12:55 UTC, the shop sample, a Model item in a workspace with no lakehouse,
+The founder's second editor test (about 12:40 to 12:55 UTC, the shop sample, a Model item in a workspace with no lakehouse,
 `shop_lh` read from another workspace) went past the dry run to two Creates. What he saw, and what Krusgraph does now.
 Every rule is deterministic; nothing here uses AI.
 
@@ -328,7 +328,7 @@ unchanged. The chat path is unchanged (`tests/test_wb15_click_through.py`).
 
 ## 12. After ED3, part 2: the Data product step, the catalog and the handover files (21 November 2026)
 
-The rest of Gustav's third editor test (points 5 to 8). Deterministic rules; nothing here uses AI.
+The rest of the founder's third editor test (points 5 to 8). Deterministic rules; nothing here uses AI.
 
 | # | Before | After |
 |---|---|---|
@@ -410,7 +410,7 @@ What changed:
   the dry run and Create pass the targets; gold goes to the one named gold, else beside silver. The first card and the
   dry run say "silver → silver_lh, gold → gold_lh". Start's default data agent still reads the source tables.
 
-Decision for Gustav: PLAN.md said the model's expression points at `gold_lh`. It points at `silver_lh`, because gold is
+Decision for the founder: PLAN.md said the model's expression points at `gold_lh`. It points at `silver_lh`, because gold is
 one wide view per fact table and the model's star (dimensions, facts and their relationships) is the silver tables. A
 model over `gold_lh` needs the star in gold first (for example one materialized lake view per silver table, or a schema
 shortcut), which is a new gold shape.
@@ -449,7 +449,7 @@ What changed:
 - **DP2's coverage on a plan over several schemas** now reads each schema's own pack (`data_product_match._pack_entries`):
   before, the SAP tables of `crm+sap` were looked up in the Salesforce mapping, and Check said "customer missing".
 
-Decisions for Gustav: the master is the side the match points at (not "the most keys"), so no source row ever gets two
+Decisions for the founder: the master is the side the match points at (not "the most keys"), so no source row ever gets two
 customer keys; the SAP side is matched within its client with the most rows when the CRM field holds no client. Both
 are said on the card's evidence and in COMBINE-SOURCES.md.
 
@@ -458,7 +458,7 @@ Not verified: none of this has run in Fabric. The gold SQL was run on SQLite in 
 
 ## 16. After ED3, part 1: open it, run it, see it (21 November 2026)
 
-Gustav's third editor test (about 13:00 to 14:10 UTC, the same shop sample) after ED2's Create. What he saw, and what
+The founder's third editor test (about 13:00 to 14:10 UTC, the same shop sample) after ED2's Create. What he saw, and what
 the Model item does now. Deterministic rules; nothing here uses AI.
 
 | # | Before | After |

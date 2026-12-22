@@ -1,4 +1,5 @@
 """n38: /check, the engine in the visitor's browser (Pyodide) on files that are never uploaded."""
+import codecs as _codecs
 import io
 import re
 import json
@@ -11,6 +12,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import browser_check as bc, pages
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -283,7 +289,7 @@ def test_in_a_browser_no_request_carries_the_files(site):
     assert items["Download ontology"]["desc"] == ("For Microsoft's Ontology Playground (RDF/XML): 7 entity types with their columns and 6 relationships, "
                                                   "the rule in each description; no row values. Open it there with Import / Export.")
     assert items["Download evidence report"]["status"] == ["These files are drafts for you to review."] == items["Download ontology"]["status"]
-    assert "Gustav tried" not in r["sample_text"] and "Gustav tried" not in (ROOT / "fabric_backend/static/check.js").read_text()
+    assert _r("Thfgni gevrq") not in r["sample_text"] and _r("Thfgni gevrq") not in (ROOT / "fabric_backend/static/check.js").read_text()
     # n78: four example buttons at 375 and 1280 px, none outside the viewport, and Subscription billing runs to the end
     for w in ("375", "1280"):
         bl = r["billing"][w]

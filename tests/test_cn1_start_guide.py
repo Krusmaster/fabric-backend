@@ -6,6 +6,7 @@ workspace names blurred; copy buttons that hold exactly the address the docs giv
 permissions read from access.py, the consent link and an e-mail with placeholders; the first-time errors as what you see
 and what to do; the short film "Add Krusgraph to Claude" on the Claude tab, nothing loaded before play.
 """
+import codecs as _codecs
 import html as _html
 import json
 import re
@@ -17,6 +18,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import access, pages, server, start_guide as sg
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -208,7 +214,7 @@ def test_the_email_template_has_placeholders_and_no_real_names(client):
     assert "@" not in body + subject
     from fabric_backend import legal
     company = [x for x in legal.company_vars().values() if x and len(x) > 3]
-    for name in ["Gustav", "Kruse", "Krusmaster", "Erik", "Niels", "Josef", *company]:
+    for name in [_r("Thfgni"), _r("Xehfr"), "Krusmaster", "Erik", "Niels", "Josef", *company]:
         assert name not in body and name not in subject, name
 
 

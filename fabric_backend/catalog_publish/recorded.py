@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test, 18 Nov 2026): one source of truth for the counts and the time on the Data product page.
+"""WB10 (the founder's live test, 18 Nov 2026): one source of truth for the counts and the time on the Data product page.
 
 The editor's Thinker line counts review.json's recorded row check (each key's and link's check: passed or failed, with
 its counts and checked_at). The catalog step used to count the rows again and date it "today", so the same page showed
@@ -44,7 +44,7 @@ def with_recorded(validation: dict | None, review: dict | None, now_iso: str) ->
     got, at = recorded(review)
     if got is None:
         return validation, now_iso
-    # ED3 (Gustav: products' rules "not counted" while this step had just counted them): a key or link the recorded
+    # ED3 (the founder: products' rules "not counted" while this step had just counted them): a key or link the recorded
     # check did not reach takes this step's fresh count, and the time stated is then the newest of the two
     fresh = validation or {}
     have_k = {(k["table"].lower(), tuple(c.lower() for c in k["columns"])) for k in got["keys"]}

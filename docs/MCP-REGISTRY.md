@@ -1,6 +1,6 @@
 # The GitHub MCP Registry (github.com/mcp) and other directories
 
-Round R1, 12 November 2026; refreshed by round DISC, 4 December 2026 ("State on 4 December 2026" and "Gustav's
+Round R1, 12 November 2026; refreshed by round DISC, 4 December 2026 ("State on 4 December 2026" and "the founder's
 steps" at the end). Nothing in either round was published, submitted or emailed; every step below is the founder's,
 on his **private laptop** (never the work computer).
 
@@ -188,7 +188,7 @@ If there is none, the reported route is an email to partnerships@github.com. A t
 > What it does: reads the tables in a Microsoft Fabric workspace and shows how they connect, with the rule behind
 > every proposed link and the counts from the check.
 > Publisher: Kruse Consulting AB, hello@krusgraph.com.
-> Gustav Kruse
+> The founder
 
 Send it from the address that owns the GitHub account. No claim of a partnership, and no numbers that are not in the
 repository.
@@ -231,7 +231,7 @@ line rests on the DEV Community post named above (3 November 2026) and must be c
 Order of value, as a recommendation: GitHub (VS Code and Copilot are where Fabric developers are), then the Claude
 Connectors Directory (the pack is ready), then a look at PulseMCP and Smithery. The rest can wait.
 
-## Gustav's steps (round DISC, 4 December 2026)
+## The founder's steps (round DISC, 4 December 2026)
 
 The short list; the details are in the steps above, in [INDEXING.md](INDEXING.md) and in
 [DIRECTORY-SUBMISSION.md](DIRECTORY-SUBMISSION.md), section 11. On the private laptop, with the Krusmaster account.

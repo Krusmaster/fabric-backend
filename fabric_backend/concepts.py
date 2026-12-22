@@ -421,7 +421,7 @@ def _domains(inner: str) -> str:
 
 
 def _vision(inner: str) -> str:
-    """Gustav's vision text, verbatim (round n86b's brief): three cards, an arrow between them, the band under them."""
+    """The founder's vision text, verbatim (round n86b's brief): three cards, an arrow between them, the band under them."""
     p = E(_product())
     cards = [
         ("cx-v-now", "Available today", "Check and create",
@@ -458,7 +458,7 @@ def _fabric_diagram_md() -> str:
     return fabric_diagram.words_md()
 
 
-# ------------------------------------------------------------------ n86b (Gustav's addition): architecture diagrams ----
+# ------------------------------------------------------------------ n86b (the founder's addition): architecture diagrams ----
 # Three diagrams as inline SVG drawn in bands, one layer under the other, so the same picture reads at 1280 px and at
 # 375 px: on a phone the items of a band wrap to two per row and nothing scrolls sideways. Each has a short text version
 # for screen readers (aria-describedby a visually hidden paragraph), and /docs.md has the same facts as a list.

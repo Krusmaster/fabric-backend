@@ -1,4 +1,4 @@
-// MB2 (Gustav, 7 December 2026, "kör mobilrundan"): every public page on a phone, 390 x 844 (touch, mobile). For each
+// MB2 (the founder, 7 December 2026, "kör mobilrundan"): every public page on a phone, 390 x 844 (touch, mobile). For each
 // page: whether the page scrolls sideways, every element that runs past the screen's right edge (the site clips
 // sideways overflow on <html>, so a page that would scroll shows as a cut-off element instead), and every diagram box
 // (a sketch's .hs-scroll, a relationship map's .check-map) that scrolls sideways inside itself. On /demo, after the

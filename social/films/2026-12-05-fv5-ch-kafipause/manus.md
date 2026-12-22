@@ -1,4 +1,4 @@
-2026-12-05, round FV5-CH. DRAFT film script for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round FV5-CH. DRAFT film script for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # FV5-CH "Kafipause": manus
 
@@ -9,7 +9,7 @@ form, Swiss usage where there is one ("Innendienst", "Auftrag", "Termin"). Two S
 "Fika." and "Lagom." did in FV5: **"Kafipause."** in scene 6 and **"Gäbig."** as the very last word. Silent film with
 on-screen text and a synthesized sound, 9:16, 35.5 s (the same length as FV5).
 
-**Gustav kontrollerar dialektorden.**
+**Grundaren kontrollerar dialektorden.**
 
 ## Swiss German words (dialect) in the film
 
@@ -21,7 +21,7 @@ on-screen text and a synthesized sound, 9:16, 35.5 s (the same length as FV5).
 
 Everything else is Swiss standard German (Schweizer Hochdeutsch), not dialect.
 
-**The idea (Gustav's).** Someone in the sales office (Innendienst) of an invented company, Alpha AG, who is not
+**The idea (the founder's).** Someone in the sales office (Innendienst) of an invented company, Alpha AG, who is not
 technical, wants to see which customer (from the CRM) was promised which delivery date (from the ERP). He asks in a chat
 for a Power BI report. Krusgraph finds the tables, checks the link, shows a dry run with the names, he says "Ja,
 erstellen", goes for a Kafipause, and when he is back the pipeline, the semantic model (his data product) and the report
@@ -50,7 +50,7 @@ round FV5-VO, only in the voiced version.
 A second version, `krusgraph-fv5-ch-kafipause-9x16-vo.mp4`, carries a spoken voiceover; the silent version stays as
 it was. **Stimme KI-generiert.** The voice is **"Lea Voss"**, a synthetic voice from the ElevenLabs voice library,
 generated with the model **eleven_v4** in standard German (`source/vo-ch.mp3`, 29.8 s). It is not a recording of a
-person and no real person is imitated. Gustav checks the German and listens to it before anything is posted.
+person and no real person is imitated. The founder checks the German and listens to it before anything is posted.
 
 What is said, one sentence per scene (times on the film, from `source/mix_vo.py`):
 
@@ -93,7 +93,7 @@ Product words follow Microsoft's German UI: "Semantisches Modell", "Power BI-Ber
 No time, number, saving or comparison is claimed. No logos: every icon is drawn for the film (as in FV2), the Krusgraph
 mark and mascots are our own. No real person, customer or employer.
 
-## What Gustav approves
+## What the founder approves
 
 1. **The dialect words**: "Kafipause." and "Gäbig." (table above), and whether a Swiss reader takes "Gäbig." as the
    punchline it is meant to be. Ideally a native speaker from Bern or Zurich reads the film once.

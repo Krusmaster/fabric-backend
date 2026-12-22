@@ -419,7 +419,7 @@ def read_changes(definition) -> list[dict]:
 def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str], inside: set[str] | None, flagged: dict,
                      show_personal_data: bool, omitted: list[dict], comb: dict | None = None, any_role: bool = False,
                      skip: set[str] | frozenset = frozenset()) -> list[dict]:
-    """DPM1 (Gustav, 21 November 2026: "should we not use the data products for the semantic model?"): one view per
+    """DPM1 (the founder, 21 November 2026: "should we not use the data products for the semantic model?"): one view per
     dimension table (graphs' role) whose key is one column, over its silver table, with its own columns only (personal
     data left out as in the fact views, its key kept) and the key-present rule. The fact views already carry the
     dimensions' columns they join; these views are the dimension side of the star schema the model reads, so the model

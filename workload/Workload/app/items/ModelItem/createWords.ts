@@ -334,7 +334,7 @@ export function nextSteps(lc: LastCreate): string[] {
   const pipe = made("pipeline");
   const silver = made("silver_notebook");
   const gold = made("gold_views");
-  // W1 (Gustav's Create of 23 November 2026): a run Create started whose state was not read yet (Unknown) is followed,
+  // W1 (the founder's Create of 23 November 2026): a run Create started whose state was not read yet (Unknown) is followed,
   // not "nothing has run yet"; a run that did not start says so
   if (pipe && pipe.run_missing) out.push(`The run of ${pipe.name} did not start: see its card for why, then run it once in Fabric (Run).`);
   else if (pipe && (pipe.run === "Running" || pipe.run === "Unknown")) {

@@ -1,5 +1,5 @@
 /**
- * ED2 (Gustav's editor test of 21 November 2026, part 2: the Dry run step and two Creates). A Create either finishes or
+ * ED2 (the founder's editor test of 21 November 2026, part 2: the Dry run step and two Creates). A Create either finishes or
  * explains once. Pure functions, no React and no Fabric client (ed2Create.test.ts), deterministic, no AI:
  *
  * - build order: lakehouse -> silver -> gold -> pipeline -> model -> report and agent (BUILT_ON). An output is sent

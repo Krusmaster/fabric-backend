@@ -1,7 +1,7 @@
 # Directory submission pack: Claude's Connectors Directory and ChatGPT
 
 Round D2, 16 November 2026; refreshed by round DISC, 4 December 2026 (section 0, the description, the words people use,
-step 2, sections 7 to 9 and Gustav's steps in section 11). This file holds the text to paste into each directory's form,
+step 2, sections 7 to 9 and the founder's steps in section 11). This file holds the text to paste into each directory's form,
 one field at a time, with the founder's steps in order. It builds on round C1's [CATALOG-READINESS.md](CATALOG-READINESS.md), which lists each
 directory's requirements, the gaps and the description edits E1 to E4. Nothing here was submitted, published or sent.
 The founder submits from his own accounts (CONTRIBUTING.md, "What an agent must not do").
@@ -334,7 +334,7 @@ connector signs in with the client Anthropic holds.
 
 | Item | Owner | State |
 | --- | --- | --- |
-| E1 `start`: drop "help" and "what can you do" from the description | maintainer | open: still in the description on 4 December 2026. DISC left it, since it is the guided path's trigger and the server's instructions use the same words; a decision for Gustav before the Claude submission |
+| E1 `start`: drop "help" and "what can you do" from the description | maintainer | open: still in the description on 4 December 2026. DISC left it, since it is the guided path's trigger and the server's instructions use the same words; a decision for the founder before the Claude submission |
 | E2 `plan_backend`: drop "(n169)" | — | done before this round: the description already ends "and nothing is planned." |
 | E3 `domain_draft`: inputs and limits in the description | DISC | done 4 December 2026, with the golden file `tests/golden/hosted_listing.json`; since SM4 the tool is not in the default listing |
 | E4 `dbt_schema`: drop the sentence on dbt Labs' dbt-mcp (optional) | maintainer | open (optional); not in the default listing since SM4 |
@@ -362,7 +362,7 @@ connector signs in with the client Anthropic holds.
 8. Record each submission's date and status in `deploy/SUBMISSION.md`. A listing is not described as accepted anywhere
    until the directory says so.
 
-## 11. Gustav's steps (round DISC, 4 December 2026)
+## 11. The founder's steps (round DISC, 4 December 2026)
 
 Nothing below was done by the round. In this order, on the private laptop with the Krusmaster account:
 

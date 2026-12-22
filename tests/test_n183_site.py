@@ -154,7 +154,7 @@ def test_each_product_card_has_its_3d_mascot_and_our_own_symbol_with_alt_text(cl
 
 
 def test_no_third_party_logo_file_or_mark_next_to_the_mascots_or_our_logo(client):
-    # AGT1: Gustav's decision of 21 December 2026 puts the tools' logos beside the headings of their pages under /docs/connect;
+    # AGT1: the founder's decision of 21 December 2026 puts the tools' logos beside the headings of their pages under /docs/connect;
     # they live in static/tool-logos/ only (tests/test_agt1_connect_agents.py keeps them off every other page)
     names = [p.name.lower() for p in STATIC.rglob("*") if p.is_file() and "tool-logos" not in p.parts]
     assert not [n for n in names if re.search(r"microsoft|anthropic|claude|lovable|fabric-logo|copilot", n)], names

@@ -217,7 +217,7 @@ the `az` commands to add them are in [docs/SCOPES.md](docs/SCOPES.md):
   `empty_page=true` creates one blank page instead (`POST /reports` with `creationPayload.semanticModelReference`). A
   report of that name is left alone, never updated or deleted; needs `Report.ReadWrite.All` or `Item.ReadWrite.All`, and
   `SemanticModel.ReadWrite.All` to read the model. Tried live: the blank-page report was created live on 30 October
-  2026 (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by Gustav the same day; the page
+  2026 (`shop_report_live`, `shop_report`), opened and reviewed in the Fabric portal by the founder the same day; the page
   with visuals was created live on 7 November 2026 (`shop_report_visuals` on `shop_model`, every figure checked in Power
   BI) and is unit-tested against Microsoft's published PBIR schemas; the n151 look has not run live.
 - `app_starter` (read-only) — a Lovable prompt, connection details, five GraphQL queries, the portal checklist and the
@@ -720,7 +720,7 @@ October, after the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWri
 tenant setting for ontology items was on (reviewed in the Fabric portal on 29 October). On 29 October
 `create_semantic_model` created `shop_model_live` (refreshed and reviewed in the portal the same day). On 30 October
 `create_report` created `shop_report_live` (dry run first, then `dry_run=false`) and, from Lovable as an MCP client
-signed in at `/mcp/connect`, `shop_report`; Gustav opened `shop_report` in the portal, added a visualisation and saw
+signed in at `/mcp/connect`, `shop_report`; the founder opened `shop_report` in the portal, added a visualisation and saw
 data. Lovable also updated `shop_api` and `shop_model` in place that day, and a Lovable app reads `shop_api` live
 (orders, customers, ship-to addresses). A new API was made with `create_backend` once, on 26 November 2026
 (`shop_api_2`, from the `validate_plan` card); `verify_build` read it back as verified, and no query has used it yet.

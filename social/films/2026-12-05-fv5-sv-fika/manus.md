@@ -1,4 +1,4 @@
-2026-12-05, round FV5-SV. DRAFT film script for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round FV5-SV. DRAFT film script for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # FV5-SV "Fika": manus
 
@@ -80,7 +80,7 @@ No claim of time, speed, saving, cost or comparison is made, in Swedish or Engli
 leaves Fabric or that rows are never read; it names no partnership or certification and no price. No logos, no real
 company, person or employer.
 
-## What Gustav approves
+## What the founder approves
 
 1. **The Swedish**: every line on screen, the spoken lines and the captions.
 2. **The voice**: "Bertil" (eleven_v4); listen to the voiced version on a phone. Nobody has listened to it yet; it was

@@ -1,6 +1,6 @@
 # Smooth principles (for every UI round, chat and editor)
 
-Gustav, 19 November 2026: "Simple. Simple. Simple. Smooth!" A UI round checks its change against this list and says in
+The founder, 19 November 2026: "Simple. Simple. Simple. Smooth!" A UI round checks its change against this list and says in
 its PR which items it was measured on (`tools/smooth_measure.py`).
 
 1. **One living card.** A tap continues in the same card. A new card appears only after typed text, and it continues

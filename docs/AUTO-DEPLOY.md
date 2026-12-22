@@ -145,9 +145,9 @@ every variable set, the deploy job stopped in `azure/login` after 9 seconds, and
 deployed with every step green. Every later tip of `main` deployed too; `docs/DEPLOY-NEXT.md` lists the runs and the
 live build.
 
-**Proposed, needs Gustav (not made):** if token timeouts come back, the `azure/login` step in
+**Proposed, needs the founder (not made):** if token timeouts come back, the `azure/login` step in
 `.github/workflows/deploy.yml` could be tried twice before the job fails: give the step `id: login` and
 `continue-on-error: true`, then add after it a second `azure/login` step with the same three inputs and
 `if: steps.login.outcome == 'failure'`. A second failure stops the job as today, before any Azure call, and the rollback
-condition (`steps.before.outcome == 'success'`) is unchanged. This is a workflow change, so it waits for Gustav's yes
+condition (`steps.before.outcome == 'success'`) is unchanged. This is a workflow change, so it waits for the founder's yes
 and the `needs-gustav` label; one timeout in about 200 runs does not need it yet.

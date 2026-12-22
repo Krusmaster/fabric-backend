@@ -2,7 +2,7 @@ Round OS2, 1 December 2026.
 
 # Submitting the Fabric semantic view converter to apache/ossie-converters
 
-A checklist for Gustav. Every step that reaches outside this repository (an email, an issue, a fork, a pull request) is
+A checklist for the founder. Every step that reaches outside this repository (an email, an issue, a fork, a pull request) is
 yours to take, from your own GitHub account. No round has posted, opened or sent anything.
 
 What the repository asks for was read on 1 December 2026: apache/ossie-converters at commit `00bee03` (`README.md`,
@@ -55,7 +55,7 @@ pinned submodule commit `31400fe`.
    > PyYAML like the other spokes, with offline import and export, tests on synthetic fixtures and the TPC-DS example,
    > and registration in the interop matrix. It is separate from the `microsoft/` converter, which covers Power BI
    > semantic models (TMSL/TMDL/PBIP); if the maintainers would rather have it inside `microsoft/`, I can move it.
-   > A pull request will follow. — Gustav Kruse
+   > A pull request will follow. — the founder of Krusgraph
 
 ## 3. Fork and copy
 

@@ -6,6 +6,7 @@ Each cell is recomputed here from the code by another route than the page's own:
 each synthetic demo with sap_pack.match, the document links with document_links.count on multi_system_demo, and the
 bridge side with the semantic model the build drafts on that demo after Accept (DL2). /sources links to each table."""
 from __future__ import annotations
+import codecs as _codecs
 
 import html
 import json
@@ -22,6 +23,11 @@ from test_dl2_bridge_model import _model as dl2_model
 from test_dl2_bridge_model import api as dl2_api  # noqa: F401  (fixture)
 
 from fabric_backend import cross_match, document_links, multi_system_demo, sap_pack, server, sources_page as sp
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKS = ROOT / "fabric_backend" / "packs"
@@ -120,10 +126,10 @@ def test_the_pack_rows_are_the_manifest(pages):
 
 def test_no_person_is_named_as_a_publisher(pages):
     cited = {s["publisher"] for p in ("sap", "salesforce", "dynamics365") for s in _manifest(p)["sources"]}
-    assert cited - set(sp.PUBLISHERS) == {"Gustav Kruse"}                    # the one non-vendor source: counted as other
+    assert cited - set(sp.PUBLISHERS) == {"Krusmaster"}                    # the one non-vendor source: counted as other
     for page in SYSTEM_PAGES.values():
         low = _plain(_section(pages[page])).lower()
-        assert "gustav" not in low and "kruse" not in low and "krusmaster" not in low, page
+        assert _r("thfgni") not in low and _r("xehfr") not in low and "krusmaster" not in low, page
 
 
 def test_recognised_on_the_demo_is_the_pack_match_now(pages):

@@ -153,7 +153,7 @@ LOGOS = {"/docs/connect/cursor": "cursor.svg", "/docs/connect/github-copilot": "
 
 
 def test_a_tool_logo_sits_beside_its_page_heading_only(site):
-    """Gustav's decision of 21 December 2026: the logo small and nominative beside the heading, nowhere else."""
+    """The founder's decision of 21 December 2026: the logo small and nominative beside the heading, nowhere else."""
     assert pages.TOOL_LOGOS.keys() == LOGOS.keys()
     for path in (OVERVIEW, *TOOLS):
         page = site.get(path).text

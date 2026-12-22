@@ -1,5 +1,5 @@
 /**
- * ED3 (Gustav's editor test of 21 November 2026, part 3: "jag vill kunna öppna notebooken från Krusgraph eller ha en ny
+ * ED3 (the founder's editor test of 21 November 2026, part 3: "jag vill kunna öppna notebooken från Krusgraph eller ha en ny
  * flik"): every item Krusgraph created gets one primary "Open in Fabric", which opens the item in a new browser tab.
  *
  * - The address: the item's page in the Fabric portal, https://app.fabric.microsoft.com + the starter kit's own

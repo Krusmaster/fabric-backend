@@ -1,5 +1,5 @@
 /**
- * W2 (Gustav's Create of 23 November 2026 in another workspace than the source). Pure functions, no React and no Fabric
+ * W2 (the founder's Create of 23 November 2026 in another workspace than the source). Pure functions, no React and no Fabric
  * client (afterRun.test.ts):
  *
  * - the data agent's tables: at Create the pipeline has not written the silver tables yet, so none can be selected; after

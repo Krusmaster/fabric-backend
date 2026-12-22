@@ -807,7 +807,7 @@ the model refreshed by Create). Checked by `app/items/ModelItem/createWords.test
    `demo_lh_api`. Create counts "n of 9 created" while it runs, ends with the banner, marks, *Next* and *Keep it up to
    date*, and shows them again when the item is reopened.
 
-**Round WB11 (18 November 2026): the same icons beside every Fabric item type the editor names.** Gustav: "kan vi
+**Round WB11 (18 November 2026): the same icons beside every Fabric item type the editor names.** The founder: "kan vi
 lägga in fler Microsoft-loggor för de items man kan välja att skapa?" Checked by `app/items/ModelItem/wb11Icons.test.tsx`
 (`npm test`, with snapshots), `tests/test_wb11_item_icons.py` and flows 8 and 22 of `workload/scripts/e2e/run.js`
 (Chromium on the doubles); nothing ran in Fabric.
@@ -1256,7 +1256,7 @@ and `POST /workload/v1/lifecycle` (`workload_api.lifecycle_request`, `run_lifecy
 
 ## Save to lakehouse Files
 
-Round WB14 (issue #108; Gustav's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file
+Round WB14 (issue #108; the founder's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file
 (the draw.io map and data flow, the Data Science notebook, the catalog's handover files and `contracts/*.odcs.yaml`, the
 App package, `EDIT-WITH-AI.md`) the editor can offer **Save to lakehouse Files**: the file goes to
 `Files/krusgraph/<item name>/<file>` in the lakehouse the item already targets, written by the editor through OneLake's
@@ -1275,7 +1275,7 @@ DFS API (`https://onelake.dfs.fabric.microsoft.com`) as the signed-in person, wi
 
 Code: `workload/Workload/app/items/ModelItem/onelakeSave.ts` (the path, the requests, the outcomes) and
 `SaveToLakehouse` in `fileOffer.tsx`; tests `onelakeSave.test.tsx`, `tests/test_wb14_onelake_save.py`, e2e flow 24.
-The permission to add, Gustav's click-list in Entra, how to switch it on, test on demo / demo_lh and switch it off or
+The permission to add, the founder's click-list in Entra, how to switch it on, test on demo / demo_lh and switch it off or
 revoke it: [`docs/ONELAKE-SAVE-SETUP.md`](ONELAKE-SAVE-SETUP.md). Not yet run against Fabric.
 
 ## Recommended analyses

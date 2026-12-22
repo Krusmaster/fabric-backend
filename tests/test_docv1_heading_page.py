@@ -1,4 +1,4 @@
-"""DOCV1 (Gustav, 21 November 2026: "översätt och lägg in i docs på hemsidan"): the docs page "Where Krusgraph is
+"""DOCV1 (the founder, 21 November 2026: "översätt och lägg in i docs på hemsidan"): the docs page "Where Krusgraph is
 heading", with its hand-drawn sketch as a static inline SVG (fabric_backend/heading_sketch.py draws it once).
 
 The page renders, is in the docs menu and linked from the docs start page and the get-started page, says the honest

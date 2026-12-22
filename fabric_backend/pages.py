@@ -431,7 +431,7 @@ def connect_menu_html(where: str) -> str:
     """The Connect button and its chooser: `where` is "start" (n149: step 3 of /start, "Choose your client"; the home
     page's hero has a plain link to /start instead) or "pop" (the panel opens over the page; n91: the hub's
     inline chooser is gone, the hub's node links to /start instead). A <details>, so it works without JavaScript; the copy buttons
-    need it (site.js). n80, Gustav's brief of 2 November 2026: Claude first and open (its connectors page, the address
+    need it (site.js). n80, the founder's brief of 2 November 2026: Claude first and open (its connectors page, the address
     to copy, a first question to copy), Lovable under it, the other clients folded at the bottom (VS Code, then Cursor),
     and the admin line last, with a note to copy for the admin. No address is printed: each copy button holds the one
     its client needs."""
@@ -442,7 +442,7 @@ def connect_menu_html(where: str) -> str:
     from .tool_status import CLIENTS, clients_working
     reg = _registration_on()
     working = clients_working(reg)                 # VS Code and Cursor only once the hosted service has signed them in, as in the hub
-    # n82: "Experimental: " only before a client whose MCP row in tool_status.CLIENTS says so (Gustav's decision of
+    # n82: "Experimental: " only before a client whose MCP row in tool_status.CLIENTS says so (the founder's decision of
     # 2 November 2026: VS Code, Cursor and Lovable are Tested end to end)
     word = {c.name: c.status for c in CLIENTS if c.path}
     exp = lambda c: "" if word.get(c) == "Tested end to end" else "Experimental: "
@@ -506,13 +506,13 @@ def hub_status_note(clients: list[str]) -> str:
 
 
 def hub_html() -> str:
-    """The start page's hub under the hero (Gustav's brief of 27 October 2026): your data in Fabric and what {{PRODUCT}}
+    """The start page's hub under the hero (the founder's brief of 27 October 2026): your data in Fabric and what {{PRODUCT}}
     builds there on the left, {{PRODUCT}} in the middle, where you build on the right, joined by lines as in the graph.
     n95: the cards carry names only, no status tags; the statuses are said once, in a muted line under the hub built from
     tool_status (hub_status_note), with a link to /docs#test-status; an MCP client is named only once it has signed
     in to the hosted service (Cursor and VS Code through client registration). Text names only, no third-party logos;
     the visual is hidden from screen readers, which get the same as one paragraph. n68: the middle node is the logo (the
-    mark and the wordmark; the mark alone under 720 px) in the same faint coral frame. n91 (Gustav's decision of 2 November
+    mark and the wordmark; the mark alone under 720 px) in the same faint coral frame. n91 (the founder's decision of 2 November
     2026): no Connect chooser in the "Your data in Fabric" card (the hero's stays); the node in the middle is a link to
     /start, the set-up guide, and the one part of the visual screen readers and the keyboard get, named for where it leads."""
     from . import tool_status as ts
@@ -1909,7 +1909,7 @@ CHAT_OPTIONS = {"fixes": "fixes=true", "dbt": "project=true"}
 # n161: the results whose end text also says how far the drafting tool has been tried (data-draft-status-*)
 CHAT_DRAFT_STATUS = ("fixes",)
 # n93: the pages that never get the chat's button: /demo (a redirect to /check). n154: the button is on every other page,
-# the home page and /check included (Gustav's decision of 8 November 2026, undoing n149's PILL_OFF). /check's policy says
+# the home page and /check included (the founder's decision of 8 November 2026, undoing n149's PILL_OFF). /check's policy says
 # connect-src 'none', so the page carries the demo plan inline (chat_plan_html) and the chat fetches nothing there.
 CHAT_OFF = ("/demo",)
 
@@ -1967,7 +1967,7 @@ def chat_does(create):
 
 
 def chat_launch_html() -> str:
-    """The chat demo's button (n92, Gustav's decision of 4 November 2026; on every ordinary page since n93). Hidden
+    """The chat demo's button (n92, the founder's decision of 4 November 2026; on every ordinary page since n93). Hidden
     without JavaScript; site.js shows it, and the first click (or a chat to restore, n93) loads chat-demo.css and
     chat-demo.js, which fetch /demo/plan.json and nothing else. Each result's status sentence and whether the agent
     creates it in Fabric (tool_status.build_word) ride along as data attributes."""
@@ -3180,7 +3180,7 @@ def docs_page_html(path: str) -> str:
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
 
 
-# AGT1 (21 December 2026, Gustav's decision of that day): the tool's logo, small and nominative, beside the heading of its
+# AGT1 (21 December 2026, the founder's decision of that day): the tool's logo, small and nominative, beside the heading of its
 # page under /docs/connect and nowhere else (not in the menu, the header or a hero, never with Krusgraph's mark). The files
 # are Simple Icons 16.41.0 as published (static/tool-logos/LOGOS.md); a tool without one there has its name in text only.
 TOOL_LOGOS = {"/docs/connect/cursor": ("cursor.svg", "Cursor"), "/docs/connect/github-copilot": ("githubcopilot.svg", "GitHub Copilot"),

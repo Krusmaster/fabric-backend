@@ -1,4 +1,4 @@
-2026-12-05, round FV5-DE. DRAFT film script for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-05, round FV5-DE. DRAFT film script for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # FV5-DE "Kaffeepause": manus
 
@@ -8,7 +8,7 @@ German as written in Germany (Duden spelling, ß where it belongs; no Swiss ss).
 synthesized sound, 9:16, **36.5 s**: FV5's 35.5 s plus a 1.0 s title card at the start, so the first frame is a finished
 title card and not an empty dark frame. The title card is also the cover.
 
-**Gustav kontrollerar tyskan.** (Gustav checks the German before anything is posted; no native speaker has read it yet.)
+**Grundaren kontrollerar tyskan.** (The founder checks the German before anything is posted; no native speaker has read it yet.)
 
 The cities are named only in the captions and hashtags, never in the picture: no skyline, no landmark, no real company
 and no logo is shown.
@@ -29,7 +29,7 @@ and no logo is shown.
   turn; the literal "Gerade genug Klicks." sounds translated.
 - **"Probelauf" for dry run.** "Trockenlauf" exists but is rarer in software; "Testlauf" could be read as testing the data.
 - **"Power-BI-Bericht"** is the Duden hyphenation of a compound with a multi-word name. Microsoft's German UI writes
-  "Power BI-Bericht"; Gustav may prefer that.
+  "Power BI-Bericht"; the founder may prefer that.
 - **Table names stay English** (`sales_lh`, `customers`, `sales_orders`, `order_lines`, `customer_id`, `alpha_orders`):
   they are identifiers in the user's Fabric workspace, shown as such. The display names Krusgraph proposes ("Alpha
   Aufträge", "Zugesagte Termine") are German, as a German user would type them.
@@ -73,8 +73,8 @@ only in the voiced version.
 A second version, `krusgraph-fv5-de-kaffeepause-9x16-vo.mp4`, carries a spoken voiceover; the silent version stays as
 it was. **Stimme KI-generiert.** The voice is **"Bertil"**, a synthetic Swedish narrator voice from the ElevenLabs voice
 library, generated with the model **eleven_v4** (`source/vo-de.mp3`, 29.0 s). **A Swedish voice reading German, with a
-Swedish accent on purpose** (Krusgraph is Swedish; Gustav chose it). It is not a recording of a person and no real
-person is imitated. Gustav checks the German and listens to it before anything is posted.
+Swedish accent on purpose** (Krusgraph is Swedish; the founder chose it). It is not a recording of a person and no real
+person is imitated. The founder checks the German and listens to it before anything is posted.
 
 What is said, one sentence per scene (times on the film, title card included, from `source/mix_vo.py`):
 
@@ -109,9 +109,9 @@ claims nothing more. No time, number, saving or comparison is claimed; none of *
 *zusammen mit*, *sicherer*, *zertifiziert* or *Partner* is used. No other company is compared or named except Microsoft
 in the disclaimer and the product names Fabric and Power BI.
 
-## What Gustav approves
+## What the founder approves
 
-1. **The German**, line by line (Gustav kontrollerar tyskan), and Sie rather than du.
+1. **The German**, line by line (Grundaren kontrollerar tyskan), and Sie rather than du.
 2. **"Kaffeepause." or "Brotzeit."** (and with Brotzeit, a Brezn instead of the cup).
 3. **"Passt."** as the closing word, and "Nicht mehr Klicks als nötig." for "Just enough clicks.".
 4. **"Power-BI-Bericht" (Duden) or "Power BI-Bericht" (Microsoft's German UI).**

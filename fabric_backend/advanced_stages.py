@@ -1,6 +1,6 @@
 """From the feature table to a model and to predictions in gold: the three stages of Advanced analytics (round AA1).
 
-Gustav, 21 November 2026: the Data Science starter (WB10, nextSteps.ts featureCells) ran in Fabric for the first time,
+The founder, 21 November 2026: the Data Science starter (WB10, nextSteps.ts featureCells) ran in Fabric for the first time,
 wrote the feature table (one row per order) and an ML experiment with one run. The next step goes from that table to a
 model and to predictions that land in gold and in the semantic model. Three stages per recommended analysis:
 
@@ -155,7 +155,7 @@ def recommend(v: dict) -> list[dict]:
     few = v["orders"] < MIN_ORDERS
     too_few = TOO_FEW.format(n=v["orders"], min=MIN_ORDERS) if few else ""
     out = [{"analysis": "forecast", "title": TITLES["forecast"],
-            # W1 (Gustav, 23 November 2026): "One row per orders" read wrong; the table name as a noun is singular here
+            # W1 (the founder, 23 November 2026): "One row per orders" read wrong; the table name as a noun is singular here
             "why": f"One row per {one_row_of(v['parent'])} with its date: the number of {v['parent']} per week is a series to forecast.",
             "model": not few, "too_few": too_few, "gold_table": f"{v['gold_schema']}.{v['forecast_table']}",
             "model_name": v["forecast_model"]}]

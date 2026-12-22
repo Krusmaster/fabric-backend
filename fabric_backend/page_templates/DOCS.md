@@ -4810,7 +4810,7 @@ organisation's tenant on request ([Add it to your Fabric](/docs/krusgraph-for-fa
 
 ## Support
 
-[Get help](/support): email Gustav at {{CONTACT}} with the `error`, `kind` and `hint` from the tool's answer (there is no
+[Get help](/support): email the founder at {{CONTACT}} with the `error`, `kind` and `hint` from the tool's answer (there is no
 promised response time), or report a bug or a plan that came out wrong on
 [GitHub Issues](https://github.com/Krusmaster/fabric-backend/issues). Source (MIT): https://github.com/Krusmaster/fabric-backend
 

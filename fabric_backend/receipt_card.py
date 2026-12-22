@@ -12,7 +12,7 @@ counted it. This module hands those statements to the check card (mcp_apps_next.
 
 Not here: the receipt notebook (BL19). The card may not save a file or read the clipboard (tests/test_n119_mcp_apps.py
 bans `navigator.` and `url(`), and receipt_notebook builds only on the samples today; loosening the card's rules is
-Gustav's decision. Statements only: no row value. Deterministic for a given `generated_at`."""
+the founder's decision. Statements only: no row value. Deterministic for a given `generated_at`."""
 from __future__ import annotations
 
 BESIDE = ("Each number's own read-only query, as Fabric's SQL endpoint runs it. Select one to copy it. "

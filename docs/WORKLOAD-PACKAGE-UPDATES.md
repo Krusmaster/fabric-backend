@@ -10,9 +10,9 @@ This page covers four things:
 - how to run the new tool, `tools/workload_package.py`, which builds, checks and compares the package and uploads
   nothing;
 - the automatic build (round WP1, 18 November): when the manifest changes on `main`, CI builds the package and opens
-  an issue, so Gustav only downloads and uploads it.
+  an issue, so the founder only downloads and uploads it.
 
-**Where we are (17 November 2026):** Gustav uploaded and activated `Org.Krusgraph` **1.0.1395** by hand (the previous
+**Where we are (17 November 2026):** The founder uploaded and activated `Org.Krusgraph` **1.0.1395** by hand (the previous
 active version was 1.0.1074). Fabric shows it as **Krusgraph (preview)**. The Workloads page in his tenant is OneLake
 catalog > Govern > Configurations > Workloads, direct link
 <https://app.fabric.microsoft.com/onelake/govern/org-config/workloads/publish?experience=fabric-developer> (a page for a
@@ -180,7 +180,7 @@ workflow. The box "Open the issue even when only the version would change" is of
    second one. If the box is ticked, it closes that issue and opens a new one. If nothing changes but the version, it
    offers nothing: no tag and no issue, only a line in the run's summary.
 
-**What Gustav sees:** one issue with:
+**What the founder sees:** one issue with:
 - what changes for Fabric, with a warning if the workload name or an item type changes;
 - a link to the artifact (a zip with the `.nupkg` and the diff);
 - the portal link <https://app.fabric.microsoft.com/onelake/govern/org-config/workloads/publish?experience=fabric-developer>;
@@ -202,7 +202,7 @@ apply, because the clone has the tags. `tests/test_wp1_workload_package_ci.py` t
 **Permissions:** `contents: write` (only to push the tag) and `issues: write`. No secrets, no OIDC, no Azure sign-in.
 The actions are pinned by commit.
 
-**The one setting Gustav makes (once).** The workflow needs the workload app's Application (client) ID. That is a
+**The one setting the founder makes (once).** The workflow needs the workload app's Application (client) ID. That is a
 public id, so it is a variable, not a secret:
 1. Open <https://github.com/Krusmaster/fabric-backend/settings/variables/actions>. Or go to the repository >
    **Settings** > **Secrets and variables** > **Actions** > the **Variables** tab.
@@ -224,11 +224,11 @@ The automatic build above implements the build part of this plan. The upload par
   the run's artifact. This needs no secret and no Fabric access. The repository has a CI package artifact already
   (W12); this adds the diff and the tests.
 - **When the diff is not empty**, the job comments the diff on the pull request that changed `workload/Workload/Manifest/`.
-  That path is already protected, so the pull request carries `needs-gustav`, and Gustav reads what the upload would
+  That path is already protected, so the pull request carries `needs-gustav`, and the founder reads what the upload would
   change before merging.
-- **Upload only on Gustav's approval:**
-  - Today: Gustav downloads the artifact and follows the printed steps. This is the only way while no API exists.
-  - If Microsoft documents an API: a `workflow_dispatch` job behind a GitHub environment that requires Gustav's review.
+- **Upload only on the founder's approval:**
+  - Today: the founder downloads the artifact and follows the printed steps. This is the only way while no API exists.
+  - If Microsoft documents an API: a `workflow_dispatch` job behind a GitHub environment that requires the founder's review.
     It would sign in with GitHub's OIDC token (no stored secret), as `deploy.yml` does, and call that documented API
     with the version the artifact names.
   - Record the uploaded commit, so the next diff compares against it.

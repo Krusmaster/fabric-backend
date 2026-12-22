@@ -1,4 +1,4 @@
-"""n151: create_report's default page reads like a report (Gustav's review of shop_report_visuals, 7 November 2026).
+"""n151: create_report's default page reads like a report (the founder's review of shop_report_visuals, 7 November 2026).
 
 Plain titles from a small mapping that never invents a meaning; cards for business tables only; a grid that fills
 1280 x 720 between even margins, with or without the month chart; whole-number formats for counts and quantities in

@@ -164,8 +164,8 @@ Through client registration instead (`docs/OPERATIONS.md` section 6, after `bash
 | VS Code (GitHub Copilot agent mode) | `mcp.json` with only `"url": "https://krusgraph.com/mcp/connect"`; *MCP: List Servers* → Start | Krusgraph's page names Visual Studio Code, `vscode.dev`, a program on this computer; Allow; Microsoft sign-in; `demo` | works (the maintainer) | 27 October 2026 |
 | Cursor | register once with `http://localhost:8787/callback` (section 6), `"auth": {"CLIENT_ID": "<kgdcr.…>"}` | the page says the name is not verified and shows `http://localhost:8787/callback`; `demo` | works (the maintainer) | 27 October 2026 |
 | Glama | add `https://krusgraph.com/mcp/connect` in Glama's connector | the page shows `glama.ai` as where the answer goes; `demo` in Glama | works: Glama identified itself with its client ID metadata document; its connection test "Healthy" at 17:59 | 27 October 2026 |
-| VS Code: the *Add to VS Code* button | the button on the site's Connect menu (*Other clients*) | VS Code opens and offers to add the server | works in VS Code (Gustav) | 2 November 2026 |
-| Cursor: the *Add to Cursor* button | the button on the site's Connect menu (*Other clients*) | Cursor opens its install dialog for the server | works in Cursor (Gustav) | 2 November 2026 |
+| VS Code: the *Add to VS Code* button | the button on the site's Connect menu (*Other clients*) | VS Code opens and offers to add the server | works in VS Code (the founder) | 2 November 2026 |
+| Cursor: the *Add to Cursor* button | the button on the site's Connect menu (*Other clients*) | Cursor opens its install dialog for the server | works in Cursor (the founder) | 2 November 2026 |
 | Lovable (custom MCP) | add `https://krusgraph.com/mcp/connect` as a custom MCP connector in Lovable (OAuth), from a phone | Microsoft sign-in through Krusgraph's OAuth (dynamic client registration), then the tools in Lovable's chat | works: signed in with Entra and ran `plan_backend`, `validate_plan`, `create_backend`, `create_semantic_model` and `create_report` against `demo` (section 6) | 30 October 2026 |
 | GitHub Copilot in VS Code (agent mode) | `.vscode/mcp.json` or user settings with `"type": "http"` and `"url": "https://krusgraph.com/mcp/connect"`; sign in when asked; ask in Copilot Chat in agent mode | Krusgraph's approval page, Microsoft sign-in, the tools in agent mode | works (the founder); which tools were run is not recorded here | 8 December 2026 |
 | Claude (custom connector) | in claude.ai: "+" → Plugins → Add → Add custom connector, named Krusgraph, URL `https://krusgraph.com/mcp/connect` | Krusgraph's page, then Microsoft's consent | works: Krusgraph's approval page ("Allow Claude to use Krusgraph as you?"), then Microsoft's consent screen showing the app Krusgraph by Kruse Consulting AB with the verified-publisher badge; then the runs of section *26 Nov 2026 LV1* | 26 November 2026 |
@@ -173,12 +173,12 @@ Through client registration instead (`docs/OPERATIONS.md` section 6, after `bash
 28 October 2026: VS Code, Cursor and Glama work through `/mcp/connect` (the rows above); they stay *Experimental* for
 now in `fabric_backend/tool_status.CLIENTS`, which the hub, the docs' overview and the start page follow. 30 October 2026:
 Lovable too, as a custom MCP connector; it stays *Experimental* as well, with its own row in `CLIENTS` next to the row
-for the GraphQL API it reads. 2 November 2026: Gustav verified that the *Add to VS Code* and *Add to Cursor* buttons on the
+for the GraphQL API it reads. 2 November 2026: the founder verified that the *Add to VS Code* and *Add to Cursor* buttons on the
 site's Connect menu work in their clients (the two rows above); that is all the rows say, and `tool_status.CLIENTS`
-carries the same sentence in both clients' notes. Later on 2 November 2026 Gustav decided that VS Code and Cursor are
+carries the same sentence in both clients' notes. Later on 2 November 2026 the founder decided that VS Code and Cursor are
 no longer marked *Experimental* (he has verified them), and that Lovable is not either, since its flow ran live on
 30 October 2026 (`docs/LOVABLE-END-TO-END.md`): the three are **Tested end to end** in `tool_status.CLIENTS` (both of
-Lovable's rows), with "status set by Gustav on 2 November 2026" in their notes (`CLIENTS_DECIDED`), and the Connect
+Lovable's rows), with "status set by the founder on 2 November 2026" in their notes (`CLIENTS_DECIDED`), and the Connect
 menu no longer puts "Experimental:" before them. Glama and Claude Code are unchanged (*Experimental*); section 6 has
 the decision.
 | Claude Code (optional) | `claude mcp add --transport http krusgraph-connect https://krusgraph.com/mcp/connect` | the page names Claude Code from `claude.ai`; `demo` | | |
@@ -215,12 +215,12 @@ What the site and the docs now give only as a status word, with the run behind i
 - **`create_ontology`, 28 October 2026.** Run live against the demo workspace with `dry_run=false`, after the Entra app
   got `Item.ReadWrite.All`. The dry run ran without errors. The first create was stopped by HTTP 403: first read as
   `kind: consent`, then, once round n33 quoted Fabric's own answer, as `errorCode` `FeatureNotAvailable`: the ontology
-  (preview) was turned off in that tenant's settings. After n36, Gustav turned on "Users can create Ontology (preview)
+  (preview) was turned off in that tenant's settings. After n36, the founder turned on "Users can create Ontology (preview)
   items" in Kruse Consulting's tenant settings, and the hosted connector ran it again with `dry_run=false` (workspace
   `demo`, lakehouse `demo_lh`, schema `shop`, with the confirmed relationship `orders.ship_to_id → addresses.address_id`).
   Fabric answered status Succeeded, mode created: the item `shop_ontology` with 7 entity types (5 with a key), 7
   relationship types and 0 skipped relationships. Notes: `AuditLog` has no key; `OrderItems` has a composite key and was
-  left keyless. On 29 October 2026 Gustav reviewed the item in the Fabric portal; his verdict: "ontology ser väldigt bra
+  left keyless. On 29 October 2026 the founder reviewed the item in the Fabric portal; his verdict: "ontology ser väldigt bra
   ut". No single part (entity types, keys, relationships, data bindings) was recorded as checked on its own, and no
   ontology agent or question has used it. The site says "created live; reviewed in Fabric" next to the offer; the tool
   table in the docs gives the long form from `fabric_backend/tool_status.py`.
@@ -229,7 +229,7 @@ What the site and the docs now give only as a status word, with the run behind i
   `demo`, lakehouse `demo_lh`, schema `shop`, name `shop_model_live`, with the confirmed relationship
   `orders.ship_to_id → addresses.address_id`). Fabric answered status Succeeded, mode created: 7 tables, 6 active and 1
   inactive relationship (`addresses.customer_id → customers`, which would close a cycle), Direct Lake, 4 measures and
-  the date table `Calendar`. On 29 October 2026 Gustav refreshed (framed) both `shop_model_live` and `shop_model` in the Fabric portal, and the refresh succeeded. Afterwards he opened `shop_model_live` in the model view and confirmed that the relationships look right (7 tables plus `Calendar`, 6 active relationships, the inactive `addresses.customer_id → customers` dashed, 4 measures). No report or query has used the model. The site says "created live; reviewed in Fabric" next to the offer, as for `create_ontology`.
+  the date table `Calendar`. On 29 October 2026 the founder refreshed (framed) both `shop_model_live` and `shop_model` in the Fabric portal, and the refresh succeeded. Afterwards he opened `shop_model_live` in the model view and confirmed that the relationships look right (7 tables plus `Calendar`, 6 active relationships, the inactive `addresses.customer_id → customers` dashed, 4 measures). No report or query has used the model. The site says "created live; reviewed in Fabric" next to the offer, as for `create_ontology`.
 
 ### 30 October 2026: `create_report`, Lovable as an MCP client, two updates in place
 
@@ -239,9 +239,9 @@ connector or through Lovable as an MCP client.
 - **`create_report`.** The coordinator (Claude through the hosted connector) ran it with `dry_run=true` and then
   `dry_run=false` against `shop_model_live`. Fabric answered status Succeeded, mode created: the report
   `shop_report_live` (id `792145bf-8f5a-4ee2-86e7-20a1831d04f3`), one blank page bound to the model. Later the same day
-  Lovable, as an MCP client, created `shop_report` on `shop_model`. Gustav updated `shop_model`, opened `shop_report` in
+  Lovable, as an MCP client, created `shop_report` on `shop_model`. The founder updated `shop_model`, opened `shop_report` in
   the Fabric portal, added a visualisation (Calendar) and saw data. Status: *Experimental; created live on 30 October
-  2026 (shop_report_live, shop_report), opened and reviewed in the Fabric portal by Gustav the same day*; next to the
+  2026 (shop_report_live, shop_report), opened and reviewed in the Fabric portal by the founder the same day*; next to the
   offer, "created live; reviewed in Fabric", as for `create_ontology` and `create_semantic_model`.
 - **`create_backend`.** `shop_api` was updated in place from Lovable on 30 October 2026, and a Lovable app reads the
   API live: orders, customers and the ship-to address through `ship_to_id → addresses`. Creating a new API has still
@@ -254,26 +254,26 @@ connector or through Lovable as an MCP client.
   Krusgraph's OAuth (dynamic client registration), from a phone, and ran `plan_backend`, `validate_plan`,
   `create_backend`, `create_semantic_model` and `create_report`. It has a row of its own in
   `fabric_backend/tool_status.CLIENTS` ("via MCP (/mcp/connect)", *Experimental* at the time, works since 30 October
-  2026; **Tested end to end** since Gustav's decision of 2 November 2026, below) next to the row for the GraphQL API it
+  2026; **Tested end to end** since the founder's decision of 2 November 2026, below) next to the row for the GraphQL API it
   reads through its own Fabric connector. The Entra app is a verified publisher since
   the same day (`docs/SCOPES.md`).
 
 ### 2 November 2026: three clients without Experimental, and Ontology Playground
 
-- **VS Code, Cursor and Lovable.** Gustav decided on 2 November 2026 that VS Code and Cursor are not to be marked
+- **VS Code, Cursor and Lovable.** The founder decided on 2 November 2026 that VS Code and Cursor are not to be marked
   *Experimental*: he has verified them (their sign-in and tool runs at `/mcp/connect` on 27 October 2026, section 4,
   and the *Add to VS Code* and *Add to Cursor* buttons the same morning). Lovable loses the word too, because its flow
   ran live on 30 October 2026 (`docs/LOVABLE-END-TO-END.md`, and the section above): as an MCP client, and with a
   Lovable app reading the API for GraphQL that create_backend updated. In `fabric_backend/tool_status.CLIENTS` the three are **Tested end to end** with
-  "status set by Gustav on 2 November 2026" (`CLIENTS_DECIDED`); /docs, /start, /lovable, the home page, the Connect
+  "status set by the founder on 2 November 2026" (`CLIENTS_DECIDED`); /docs, /start, /lovable, the home page, the Connect
   menu and the llms files render from there. Claude Code (not tried) and Glama stay *Experimental*. On the same day
   Glama's connection test went from Healthy to "Missing credentials" around 07:16 UTC; that is investigated in
   `docs/REFRESH-ROTATION.md` and does not change Glama's word.
-- **Ontology Playground.** On 2 November 2026 Gustav opened the RDF/XML file from `/check` (the download "ontology for
+- **Ontology Playground.** On 2 November 2026 the founder opened the RDF/XML file from `/check` (the download "ontology for
   Microsoft's Ontology Playground", `ontology.ontology_rdfxml`) in Microsoft's Ontology Playground, with a good result
-  (source: Gustav). That is what was tried: a file import in the Playground, not a Fabric item. The file stays
+  (source: the founder). That is what was tried: a file import in the Playground, not a Fabric item. The file stays
   **Draft** (`tool_status.ONTOLOGY_RDFXML`). Since n95 the download on `/check` no longer says it; the record is here
-  and in `tool_status.ONTOLOGY_RDFXML_TRIED`: "Gustav tried a file from /check there on 2 November 2026, with a good
+  and in `tool_status.ONTOLOGY_RDFXML_TRIED`: "the founder tried a file from /check there on 2 November 2026, with a good
   result". Nothing more is claimed: no partnership with Microsoft and no relation to
   the Playground's project beyond the code taken from it under its licence (`docs/ECOSYSTEM-WATCHLIST.md`).
 
@@ -309,7 +309,7 @@ covered by unit tests only, not yet run live.
 Workspace `demo` (id `6c07e0a5-cea9-4749-846b-69dc30201a17`), synthetic data, after round n144 was deployed.
 
 - **`create_report` from Claude.** Through the hosted connector, `create_report` created `shop_report_visuals` on
-  `shop_model` with the page drawn from the model's measures (round n144): status Succeeded. Gustav opened it in Power BI
+  `shop_model` with the page drawn from the model's measures (round n144): status Succeeded. The founder opened it in Power BI
   and every figure was right: 60 orders, 134 order lines and 40 `audit_log` rows on the cards; units by category (Tea,
   Accessories, Bikes); a table of products by units (59 at the top down to 24, total 324). This is the first time a page
   with visuals was created in Fabric.

@@ -1,4 +1,4 @@
-"""Round WB12: what Gustav found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
+"""Round WB12: what the founder found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
 #66-#77, docs/CHAT-TEST-2026-11-18.md). One test (or a few) per finding: the card's model (start_flow.guide), its texts,
 the lead the client model reads, the prompt's argument, and the card rendered in Chromium at 390 px and at desktop width,
 light and dark, in a frame much taller than its content.

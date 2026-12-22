@@ -97,10 +97,10 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
 
 def test_home_introduces_the_developer_without_a_story(client):
     html = client.get("/").text
-    assert "One schema, with Gustav" in html and "I’m Gustav, the developer behind Krusgraph." in html      # HC1: shorter
+    assert "One schema, with the founder" in html and "I’m the developer behind Krusgraph." in html      # HC1: shorter
     note = html[html.index('id="developer"'):html.index("</section>", html.index('id="developer"'))]
     assert 'href="/partners">Try a pilot' in note and 'href="/support">Get help' in note
-    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email Gustav</a>' in note and "/issues" in note   # feedback: the other ways
+    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email the founder</a>' in note and "/issues" in note   # feedback: the other ways
     for word in ("price", "kr", "SEK", "response time", "within", "customers"):                       # no prices, terms or customers (n36)
         assert not re.search(rf"\b{word}\b", note, re.I), word
     html = _without_agreed_facts(html)                    # n53: the maintainer's facts line is the one place for it
@@ -640,7 +640,7 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
     usage records and logs exist). Cursor is named as working only where the hosted service signs it in: with client
     registration off, only as a client that cannot sign in; with it on (live test of 27 October 2026), in a sentence
     that sends it to /mcp/connect, gives the date it was tested, says what Krusgraph does not accept, or in the hub.
-    n82: Cursor is Tested end to end (Gustav's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
+    n82: Cursor is Tested end to end (the founder's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
     shown only once tool_status records Cursor as signed in, no longer needs "Experimental:" before it; nor does the home
     page's "connects Claude, VS Code and Cursor to Microsoft Fabric through MCP" (pages._clients_sentence, the same rule)."""
     from fabric_backend.discovery import PUBLIC_PAGES
@@ -902,7 +902,7 @@ def _note(row):
 
 
 def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses_from_tool_status(client):
-    """Gustav's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
+    """The founder's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
     Fabric" on the left, Krusgraph in the middle ("one plan, the rule behind every relationship"), "Where you build" on
     the right, joined by lines as in the graph; text names only, no third-party logos; the disclaimer word for word. A
     built part says "creates" only when tool_status records it created live on the hosted service (in the live run or after it),
@@ -943,7 +943,7 @@ def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses
 
 @pytest.mark.parametrize("registration", ["", "1"])
 def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, monkeypatch, registration):
-    """n91 (Gustav's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
+    """n91 (the founder's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
     chooser (#connect) stays, and so do the links to /#connect. The node in the middle (the mark and the word) is a link to
     /start, the whole node is the link, it is named for where it leads, and it is the hub's one stop on the keyboard: no
     aria-hidden around it, no tabindex taking it out. The inline mode's CSS is gone; the node looks the same at rest."""
@@ -980,7 +980,7 @@ def test_home_hub_names_vs_code_and_cursor_once_the_hosted_service_signs_them_in
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     row, visual, groups, said = _hub(client)
     assert [n for n, _ in groups["Where you build"]] == ["Claude", "VS Code", "Cursor", "Lovable"]
-    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: Gustav's decision of 2 November 2026
+    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: the founder's decision of 2 November 2026
     for name in ("Claude", "VS Code", "Cursor", "Lovable"):                             # no Experimental tag on any of them
         assert "experimental" not in dict(groups["Where you build"])[name], name
     assert "Independent product, not made by Microsoft, Anthropic, Anysphere or Lovable.</p>" in row
@@ -1251,8 +1251,8 @@ def test_the_facts_are_in_the_footer_on_the_home_page_and_on_it(client):
     home, it = client.get("/").text, client.get("/it").text
     footer = home[home.index('<footer'):]
     assert " · ".join(BEHIND) in footer and " · ".join(BUILT) in footer and 'href="/it"' in footer
-    gustav = home[home.index('id="developer"'):home.index('id="faq"')]
-    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in gustav
+    developer = home[home.index('id="developer"'):home.index('id="faq"')]
+    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in developer
     for fact in BEHIND + BUILT:
         assert f"<li>{fact}</li>" in it, fact
 
@@ -1441,7 +1441,7 @@ def test_it_says_where_the_data_goes_and_who_publishes_the_app(client):
     assert "deploy/krusgraph.sh" in html and "Krusgraph does not host your data or apps" in html
     assert "Verified publisher: Kruse Consulting AB (Microsoft Entra publisher verification)" in html
     assert "nothing about its security" in html and "admin consent" in html
-    assert "7183870" not in html and 'id="unavailable">If Gustav is unavailable' in html and 'href="/docs#test-status"' in html
+    assert "7183870" not in html and 'id="unavailable">If the founder is unavailable' in html and 'href="/docs#test-status"' in html
     assert 'href="/terms"' in html
 
 

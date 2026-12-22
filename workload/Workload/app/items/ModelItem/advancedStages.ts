@@ -1,7 +1,7 @@
 /**
  * AA1: Advanced analytics in three stages, from the feature table to a model and to predictions in gold.
  *
- * Gustav ran the Data Science starter (WB10) in Fabric on 21 November 2026: the feature table and an ML experiment with one
+ * The founder ran the Data Science starter (WB10) in Fabric on 21 November 2026: the feature table and an ML experiment with one
  * run. This file takes it one step further for each analysis the rules recommend on the proven grain:
  *   1. Feature table        the starter notebook of the card (featureCells, unchanged)
  *   2. Model                a notebook that trains one simple baseline, logs it to the ML experiment and registers it
@@ -15,7 +15,7 @@ import type { ReviewFile } from "./ModelItemDefinition";
 import type { Grain } from "./nextSteps";
 import { ADVANCED } from "./advancedStages.generated";
 
-/** W1 (Gustav, 23 November 2026: "One row per orders"): a table's name as one of its rows, for a sentence. The same
+/** W1 (the founder, 23 November 2026: "One row per orders"): a table's name as one of its rows, for a sentence. The same
  * rule as advanced_stages.one_row_of; the fixture holds both to the same words. */
 const ONE_IRREGULAR: Record<string, string> = { people: "person", children: "child", men: "man", women: "woman", indices: "index", data: "data", staff: "staff" };
 

@@ -43,7 +43,7 @@ def test_the_chat_and_the_editor_name_the_same_default_outputs():
     # the chat's pipeline is silver and gold notebooks and the pipeline that runs them; the editor ticks them together
     assert _ts_list(steps, "PIPELINE_PARTS") == ["silver_notebook", "gold_views"]
     # U1 (backlog U-01, docs/WORKLOAD-UX-DESIGN.md 4.4): a new item in the editor starts with the suggested set, one
-    # named list (Gustav's decision, changed there): every output but the App. It holds the chat's default build, so
+    # named list (the founder's decision, changed there): every output but the App. It holds the chat's default build, so
     # the chat's three are ticked in the editor too; the chat itself still suggests its three.
     suggested = _ts_list(steps, "SUGGESTED_SET")
     assert set(editor) | {"silver_notebook", "gold_views"} <= set(suggested)

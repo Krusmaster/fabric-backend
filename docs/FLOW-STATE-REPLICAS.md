@@ -10,7 +10,7 @@ with a link the person had rejected.
 
 ## The two options, and the choice
 1. **Stateless: carry the state in the card's own arguments.** No store. But that is how WB15 started, and it broke:
-   an older card's arguments, sent a second after a newer tap, carried an older decision back (issue E of Gustav's
+   an older card's arguments, sent a second after a newer tap, carried an older decision back (issue E of the founder's
    phone test, 19 November 2026). Making the arguments authoritative again would bring that back.
 2. **A store keyed by person and source, shared by the replicas.** The server already has one: the store the client
    registration and the workload's background operations use (`registration_store.py`, Azure Table Storage when

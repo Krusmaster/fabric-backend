@@ -1,5 +1,5 @@
 /**
- * CA1: "Publish to OneLake catalog", a step on the Data product page. Gustav, 16 November 2026: "Kan vi ha det
+ * CA1: "Publish to OneLake catalog", a step on the Data product page. The founder, 16 November 2026: "Kan vi ha det
  * alternativet i workloaden att vi spinner upp OneLake catalog via Krusgraph?" The OneLake catalog is in every Fabric
  * tenant; Krusgraph fills and organises it for the data products it has checked.
  *
@@ -188,7 +188,7 @@ export function CatalogView(props: {
     <section className="kg-catalog" aria-labelledby="kg-catalog-title">
       <Subtitle2 as="h3" id="kg-catalog-title"><BookDatabase20Regular aria-hidden /> {STEP_TITLE}</Subtitle2>
       <Body1>{STEP_INTRO}</Body1>
-      {/* ED3 (Gustav: the owner asked twice on one page): the data product's owner, changed in one place (Owner above) */}
+      {/* ED3 (the founder: the owner asked twice on one page): the data product's owner, changed in one place (Owner above) */}
       <Caption1 data-ed3="owner">{props.owner
         ? `Owner: ${props.owner}, the data product's owner (change it under Owner above). It is kept in this item; no e-mail address goes into a description.`
         : "No owner yet: set it under Owner above."}</Caption1>
@@ -198,7 +198,7 @@ export function CatalogView(props: {
         </Button>
       </div>
       {props.problem && <Body1 role="alert">{props.problem}</Body1>}
-      {/* W3 (Gustav, 23 Nov 2026): the box and Write sit right under Prepare again; after a write, the cheer and receipt */}
+      {/* W3 (the founder, 23 Nov 2026): the box and Write sit right under Prepare again; after a write, the cheer and receipt */}
       {a && (props.written && a.results ? <Written a={a} /> :
         <WriteGate a={a} checked={props.checked} busy={props.busy} onChecked={props.onChecked} onWrite={props.onWrite} />)}
       {a && (

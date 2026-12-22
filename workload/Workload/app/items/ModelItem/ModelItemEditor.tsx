@@ -1361,7 +1361,7 @@ export function ModelItemEditor(props: PageProps) {
     if (s) void adoptOwnLeftovers(s);
   }
 
-  /** ED3 (Gustav: "Built ... but this item has no id saved for it. Look for leftovers below finds it ..."): an output the
+  /** ED3 (the founder: "Built ... but this item has no id saved for it. Look for leftovers below finds it ..."): an output the
    * latest Create built whose id this item lost is looked up by Krusgraph's plan marker and added at once when the
    * marker is this data product's plan and the name is the one Create gave it; said once. Other leftovers stay below. */
   async function adoptOwnLeftovers(s: StatusAnswer) {
