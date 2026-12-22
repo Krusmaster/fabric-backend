@@ -760,7 +760,7 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
 
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026), and listed on Glama as a
-[connector](https://glama.ai/mcp/connectors/com.krusgraph/krusgraph) and a [server](https://glama.ai/mcp/servers/bvyhihljl6).
+[server](https://glama.ai/mcp/servers/bvyhihljl6){{#IF CLIENT_REGISTRATION}} and a [connector](https://glama.ai/mcp/connectors/com.krusgraph/krusgraph){{/IF}}.
 Prefer your own machine and a SQL Server? The same engine runs locally over ODBC. See [/local](/local).
 Adding Krusgraph to an agent in Microsoft Copilot Studio? [Krusgraph in Copilot Studio](/docs/get-started/krusgraph-in-copilot-studio)
 has the steps as Microsoft documents them, not yet tried end to end by us.
