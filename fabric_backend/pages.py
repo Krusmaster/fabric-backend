@@ -362,21 +362,24 @@ FIRST_QUESTION = ("List my Fabric workspaces, then map how the tables in the lak
 FIRST_QUESTION_TOOLS = ("list_workspaces", "list_sources", "plan_backend", "validate_plan")
 
 
-def consent_link() -> str:
-    """The admin consent link of /start's step 1, with /consent/done as where Microsoft brings the admin back."""
+def consent_link(client_id: str | None = None) -> str:
+    """The admin consent link of /start's step 1, with /consent/done as where Microsoft brings the admin back.
+    APCONS1: `client_id` names the app registration when the caller holds it (/app's EntraConfig), else ENTRA_CLIENT_ID."""
+    from urllib.parse import quote
     v = _vars()
-    return ("https://login.microsoftonline.com/organizations/adminconsent?client_id=" + v["CLIENT_ID"]
+    cid = v["CLIENT_ID"] if client_id is None else quote(client_id, safe="")
+    return ("https://login.microsoftonline.com/organizations/adminconsent?client_id=" + cid
             + "&redirect_uri=" + v["CONSENT_URL_ENC"])
 
 
-def admin_note() -> str:
+def admin_note(client_id: str | None = None) -> str:
     """n80: the note a person copies to their admin (the Connect menu, and the page after a sign-in that stopped for want
-    of admin consent): the consent link, what is approved, and /it. Copying sends nothing."""
+    of admin consent, MCP and, since APCONS1, /app): the consent link, what is approved, and /it. Copying sends nothing."""
     v = _vars()
     p = v["PRODUCT"]
     return (f"Hi, could you approve {p} for our Microsoft Entra tenant? It connects Claude and other AI clients to Microsoft "
             f"Fabric, so we can map and check our lakehouse tables.\n\n"
-            f"Admin consent link (sign in with an administrator account): {consent_link()}\n\n"
+            f"Admin consent link (sign in with an administrator account): {consent_link(client_id)}\n\n"
             f"What you approve: delegated Fabric permissions only. Every call runs as the signed-in person, with that "
             f"person's own Fabric rights; the app asks for no application permissions.\n\n"
             f"Each permission and why, what is stored, and how to revoke it: {site_url()}/it")
