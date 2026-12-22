@@ -3922,7 +3922,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         create = (lambda url, body: write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/appBackends", body, headers, mode="created",
                                                    item_type="AppBackend", find=lambda: find_item(ws, o["name"], headers, "AppBackend")))
         return rayfin_app.answer(p, info, headers, o["name"], o.get("app"), dry_run, token_scopes(), S._out_ws(req["workspace"]),
-                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"))
+                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"),
+                                 review=req.get("review"), created=req.get("created"))   # RAYF2: the studio pages' snapshot
     elif kind == "report":
         model = o.get("model")
         if not model:
