@@ -6129,6 +6129,18 @@ def _powerbi_dax(workspace_id: str, model_id: str, query: str, ctx) -> list[dict
     return list(((first.get("tables") or [{}])[0]).get("rows") or [])
 
 
+def _direct_lake_notes(workspace_id: str, model_id: str, name: str, ctx) -> list[str]:
+    """OPS1: whether the model's tables are read in Direct Lake or fall back to DirectQuery, and why, as one note on its
+    verify line (keep_fresh.direct_lake_rows: EVALUATE TABLETRAITS(), documented on Learn's "How Direct Lake works").
+    A read; when it cannot be read nothing is added here (the keep-fresh status says not checked, with the steps)."""
+    from . import keep_fresh as _kf
+    try:
+        got = _kf.direct_lake_rows(_powerbi_dax(workspace_id, model_id, _kf.TABLETRAITS, ctx), name)
+    except Exception:                                                     # noqa: BLE001 - a note, never the line's verdict
+        return []
+    return [got["words"]] if got["state"] in ("direct_lake", "falls_back") else []
+
+
 def _verify_fix_steps(fixes: list[dict], args: dict, items: dict, build_workspace: str = "") -> list[dict]:
     """The one action per state finding, as a next step a person can click: a sentence for the chat, nothing written.
     W5: in a build in another workspace than the source (`build_workspace`), the step names the build's workspace,
@@ -6491,7 +6503,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     figs = doubles = None
                     if "report" not in items:                              # without a report the model's own measures are the figures
                         figs, doubles = figures_for(cmp["model"], None, item["id"])
-                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis],
+                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis] + _direct_lake_notes(ws, item["id"], shown, ctx),
                                               state_check=_verify.model_state(state_of(
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
                 elif kind == "report":

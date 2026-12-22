@@ -122,7 +122,8 @@ BUILD_LINE = "Bronze to silver to gold: a dry run first."
 DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
-                 "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "keep_fresh")                         # OPS1: schedule, pause, remove, refresh after a run (keep_fresh.py)
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
@@ -1306,7 +1307,8 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act) if act in BUILD_WRITES else None             # APMKT1, SEC3
+        gate = self._gate(s, act) if act in BUILD_WRITES or (               # APMKT1, SEC3; OPS1: a keep-fresh write
+            act == "keep_fresh" and data.get("dry_run") is False and data.get("op") != "status") else None
         try:
             if act == "places":
                 return answer(B.places(tokens))
@@ -1359,6 +1361,8 @@ class App:
                 return answer(B.review_file(tokens, c))
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
+            if act == "keep_fresh":                          # OPS1: the workload's run_keep_fresh, on this session's items
+                return answer(B.keep_fresh(tokens, sid, data, gate=gate))
             return answer(B.verify(tokens, sid))
         except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
             return answer(no.answer, 402)

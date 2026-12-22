@@ -985,6 +985,8 @@
       parts.push(el('section', { cls: 'app-care-fix', 'aria-label': v.care.title }, [el('p', { cls: 'app-line', text: v.care.title }),
         el('ul', null, v.care.lines.map(function (t) { return el('li', { text: t }); })), el('p', { cls: 'muted tiny', text: v.care.after })]));
     }
+    var kf = keepFresh(v.keep_fresh);              // OPS1: keep it running and fresh, the server's own sentences
+    if (kf) parts.push(kf);
     if (v.access) parts.push(el('p', { cls: 'muted tiny', text: v.access }));
     parts.push(el('p', { cls: 'muted', text: LINES.dry_run || v.note }));
     parts.push(ask);
@@ -1215,6 +1217,8 @@
           return el('li', null, [el('strong', { text: s.label || '' }), s.why ? el('span', { text: s.why }) : null]);
         })));
       }
+      var kf = keepFresh(v.keep_fresh);            // OPS1: the same block as the dry run's, after Create
+      if (kf) parts.push(kf);
       parts.push(el('p', { cls: 'muted', text: v.note }));
       parts.push(asks([{ q: 'What was compared?', target: byItem }]));     // APPAR2
       say('thinker', parts, 'verify');
@@ -1223,7 +1227,28 @@
       if (v.refresh && v.refresh.product) next.unshift({ label: v.refresh.label, hint: 'A preview first', primary: true,
         act: function () { careDo({ product: { id: v.refresh.product } }, { act: 'refresh_model', label: v.refresh.label }); } });
       if (v.foundry) { var back = next.slice(); next.push(foundryChip(v.foundry, function () { return back; })); }   // FD1
+      if (v.keep_fresh) { var again = next.slice(); next.push({ label: 'Is it running?', hint: 'Reads only',
+        act: function () { keepFreshStatus(again); } }); }       // OPS1
       offer('What now?', next);
+    });
+  }
+
+  // OPS1: keep it running and fresh. The server writes every sentence (keep_fresh.py); the page only draws them.
+  function keepFresh(k) {
+    if (!k || !(k.lines || []).length) return null;
+    return el('section', { cls: 'app-care-fix', 'aria-label': k.title }, [el('p', { cls: 'app-line', text: k.title }),
+      el('ul', null, k.lines.map(function (t) { return el('li', { text: t }); }))]);
+  }
+  function keepFreshStatus(back) {
+    var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Reading the schedule, the last run and the refresh' })]);
+    setBusy(true);
+    api({ action: 'keep_fresh', op: 'status' }).then(function (v) {
+      settle(reading, v.error ? 'Reading did not finish.' : '');
+      setBusy(false);
+      if (v.error) { failed(v, function () { keepFreshStatus(back); }); return; }
+      say('thinker', [el('ul', null, (v.said || []).map(function (t) { return el('li', { text: t }); })),
+        el('p', { cls: 'muted', text: v.note || '' })], 'keep_fresh');
+      offer('What now?', back);
     });
   }
 
