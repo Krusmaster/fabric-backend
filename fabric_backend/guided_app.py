@@ -161,8 +161,8 @@ def write_refusal(tid: str, oid: str | None) -> dict | None:
     """APMKT1: None when this tenant may write to Fabric from /app now, else the answer (kind upgrade). A tenant on the
     list: None, as before. Any other: billing.py must be on (KRUSGRAPH_TRIAL=1) and billing.decide(write=True) allow it;
     that call records the use, so an organisation's first write starts its trial. Every error refuses the write."""
-    from . import billing
-    if (tid or "").lower() in allowed_tenants():
+    from . import billing, invoice_entitlements
+    if (tid or "").lower() in allowed_tenants() or invoice_entitlements.allows(tid):   # INV1: an invoiced organisation
         return None
     url = billing.offer_url()
     hint = ("Finding the relationships in your data stays free: the workspace, the source, the map, the check, Decide "
@@ -1448,7 +1448,7 @@ class App:
 
     @staticmethod
     def _actor(s: dict) -> dict:
-        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or ""}
+        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or "", "oid": s.get("oid") or ""}
 
     def admin_page(self, request):
         from . import tenant_admin
@@ -1474,7 +1474,7 @@ class App:
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
         if self._limited(self.admin_limit, _digest(s["token"])[:24]):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
-        done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
+        done, status = tenant_admin.handle({k: form.get(k) for k in tenant_admin.FORM_FIELDS}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
         listed, _ = tenant_admin.handle({"action": "list"}, self._actor(s))
         message = (f"Done: {done['done']} for {done['tenant']}." if status == 200 else "")

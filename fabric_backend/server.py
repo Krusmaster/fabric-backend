@@ -53,6 +53,7 @@ from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
 from . import billing as _billing
+from . import invoice_entitlements as _invoices          # INV1: an invoiced organisation answers as subscribed
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
@@ -573,7 +574,7 @@ def _instrumented(fn, name: str):
             refusal = _limits.answer(hit) if hit else None
         notice = None
         if refusal is None and _billing.enabled():         # n213: the trial and the subscription (billing.decide)
-            got = _billing.decide((who or {}).get("tid"), (who or {}).get("oid"), write=_billing.tool_writes(name, dry_run),
+            got = _invoices.decide((who or {}).get("tid"), (who or {}).get("oid"), write=_billing.tool_writes(name, dry_run),
                                   product="mcp")
             refusal, notice = got.get("refusal"), got.get("notice")
         elif refusal is None and _entitlements.enabled():

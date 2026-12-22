@@ -4890,9 +4890,9 @@ def routes(cfg, validator=None, obo=None) -> list:
                 return reply({"error": str(e) if isinstance(e, BadRequest) else "the body is not valid JSON",
                               "kind": "bad_request"}, 400, origin)
 
-            from . import billing
-            if billing.enabled():                      # n213: one decision for every route (billing.decide)
-                got = await run_in_threadpool(lambda: billing.decide(
+            from . import billing, invoice_entitlements
+            if billing.enabled():                      # n213: one decision for every route (billing.decide; INV1: invoices)
+                got = await run_in_threadpool(lambda: invoice_entitlements.decide(
                     str(claims.get("tid") or ""), claims.get("oid") or claims.get("sub"),
                     write=billing.route_writes(where, req), product="workload"))
                 if where == "access":
