@@ -13,6 +13,7 @@ const path = require('path');
 
 const [base, exe] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '';
+const JOBS = Math.max(1, Number(process.env.CHAT_JOBS) || 4);   // WEBT1: how many parts run at a time (1: one after another)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // waitForFunction evaluates a string in newer Playwright, which the start page's CSP (no 'unsafe-eval') refuses: poll
 async function until(page, fn, arg, what) {
@@ -257,9 +258,12 @@ async function flowByKeyboard(page, f, v) {
 (async () => {
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
   const out = {};
+  // WEBT1: the parts below are independent (each has its own browser context, so its own storage, focus and requests)
+  // and mostly wait for the chat's own pacing; they run as jobs, JOBS at a time, in one browser (as tests/a11y1_site_axe.js)
+  const jobs = [];
   for (const [w, h] of [[375, 812], [1280, 800]]) {
     for (const scheme of ['light', 'dark']) {
-      for (const mode of ['mouse', 'keyboard']) {
+      for (const mode of ['mouse', 'keyboard']) jobs.push(async () => {
         const v = `${w}-${scheme}-${mode}`;
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme });
         const page = await ctx.newPage();
@@ -311,12 +315,12 @@ async function flowByKeyboard(page, f, v) {
           out[`phone@${scheme}`].afterClose = await page.evaluate(() => ({ inert: document.querySelectorAll('[inert]').length, lock: document.documentElement.classList.contains('kgc-lock') }));
         }
         await ctx.close();
-      }
+      });
     }
   }
 
   // Mascots: off (the footer's switch): no figures, the button and every word stay
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
@@ -339,8 +343,8 @@ async function flowByKeyboard(page, f, v) {
     await shot(page, 'chat-mascots-off@1280-light');
     out.mascotsOff = f;
     await ctx.close();
-  }
-  {
+  });
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, colorScheme: 'dark' });
     const page = await ctx.newPage();
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
@@ -353,10 +357,10 @@ async function flowByKeyboard(page, f, v) {
     await shot(page, 'chat-mascots-off@375-dark');
     out.mascotsOffPhone = await page.evaluate(() => [...document.querySelectorAll('#kgcBox svg.mascot')].filter((x) => x.getBoundingClientRect().width).length);
     await ctx.close();
-  }
+  });
 
   // Reduce motion: no animation or transition runs, in the button or the chat, and the steps finish at once
-  for (const w of [375, 1280]) {
+  for (const w of [375, 1280]) jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: w, height: w === 375 ? 812 : 800 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
@@ -378,10 +382,10 @@ async function flowByKeyboard(page, f, v) {
     await shot(page, `chat-reduced@${w}`);
     out[`reduced@${w}`] = f;
     await ctx.close();
-  }
+  });
 
   // the plan cannot be fetched: a short text and a link to the check page's example
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.route('**/demo/plan.json', (r) => r.abort());
@@ -391,10 +395,10 @@ async function flowByKeyboard(page, f, v) {
     out.planFails = await page.evaluate(() => ({ text: document.querySelector('.kgc-log').innerText.replace(/\s+/g, ' ').trim(),
       links: [...document.querySelectorAll('.kgc-picks a')].map((a) => a.getAttribute('href')), buttons: document.querySelectorAll('.kgc-picks button').length }));
     await ctx.close();
-  }
+  });
 
   // without JavaScript: no button, and the page is as before
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, javaScriptEnabled: false });
     const page = await ctx.newPage();
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
@@ -402,7 +406,7 @@ async function flowByKeyboard(page, f, v) {
     await page.goto(base + '/docs', { waitUntil: 'load' });
     out.noJsDocs = await page.evaluate(() => { const b = document.getElementById('kgcLaunch'); return { exists: !!b, shown: !!(b && b.getBoundingClientRect().width) }; });
     await ctx.close();
-  }
+  });
 
   // ------------------------------------------------------------------ n93: the memory within the tab
   // the steps up to the link, by mouse
@@ -419,7 +423,7 @@ async function flowByKeyboard(page, f, v) {
   // a page change with the chat open, then closed: at 1280 it comes back as it was, where it was, without animation, without
   // the focus; at 375 it stays closed until the button is pressed
   for (const [w, h] of [[1280, 800], [375, 812]]) {
-    for (const scheme of ['light', 'dark']) {
+    for (const scheme of ['light', 'dark']) jobs.push(async () => {
       const v = `${w}-${scheme}`;
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme });
       const page = await ctx.newPage();
@@ -466,11 +470,11 @@ async function flowByKeyboard(page, f, v) {
       f.reopened = await chatState(page);
       out[`pagechange@${v}`] = f;
       await ctx.close();
-    }
+    });
   }
 
   // a link inside the chat closes it, and its steps are there at the next open: Connect to my Fabric goes to /start
-  for (const [w, h] of [[1280, 800], [375, 812]]) {
+  for (const [w, h] of [[1280, 800], [375, 812]]) jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     const page = await ctx.newPage();
     const f = {};
@@ -496,10 +500,10 @@ async function flowByKeyboard(page, f, v) {
     f.endPicks = await picks(page);
     out[`link@${w}`] = f;
     await ctx.close();
-  }
+  });
 
   // Start over: the steps go, the chat begins again, the focus on its first choice
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.goto(base + '/pricing', { waitUntil: 'load' });
@@ -518,10 +522,10 @@ async function flowByKeyboard(page, f, v) {
     f.next = await chatState(page);
     out.startOver = f;
     await ctx.close();
-  }
+  });
 
   // a corrupt or foreign value under the key: ignored, nothing of it shown or run; the chat starts as on a first visit
-  {
+  jobs.push(async () => {
     const values = ['not json', 'x'.repeat(5000), '[1,2,3]', 'null', '{"open":"yes","steps":[]}', '{"open":true,"steps":"scan"}',
       '{"open":true,"steps":["<img src=x onerror=window.__kgcx=1>"]}', '{"open":true,"steps":["scan","scan"]}',
       '{"open":true,"steps":["scan","<b>x</b>"]}', '{"open":true,"steps":["toString"]}', '{"open":true,"steps":["__proto__"]}'];
@@ -553,10 +557,10 @@ async function flowByKeyboard(page, f, v) {
     await wait(300);
     out.corrupt = { results: res, extra: await chatState(page), extraInjected: await page.evaluate(() => [...document.querySelectorAll('#kgcBox b')].filter((x) => x.textContent === 'x').length), errors };
     await ctx.close();
-  }
+  });
 
   // storage refused (sessionStorage throws): the chat works as in n92 and forgets on the next page
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await ctx.addInitScript(() => {
       Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new DOMException('refused', 'SecurityError'); } });
@@ -586,10 +590,10 @@ async function flowByKeyboard(page, f, v) {
     f.reopened = await chatState(page);
     out.blocked = f;
     await ctx.close();
-  }
+  });
 
   // reduced motion and Mascots: off on a restored chat: no animation, the pictures stay
-  {
+  jobs.push(async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     await page.goto(base + '/use-cases', { waitUntil: 'load' });
@@ -604,13 +608,13 @@ async function flowByKeyboard(page, f, v) {
       svgShown: await page.evaluate(() => [...document.querySelectorAll('#kgcBox .kgc-svg')].filter((x) => x.getBoundingClientRect().width > 100).length) };
     await shot(page, 'chat-restored-mascots-off@1280-light');
     await ctx.close();
-  }
+  });
 
   // every page: the button where it belongs, and at the bottom of each page it covers no text or control; no fixed or
   // sticky part of a page sits under it
   {
-    const res = {};
-    for (const [w, h] of [[375, 812], [1280, 800]]) {
+    const res = out.pages = {};
+    for (const [w, h] of [[375, 812], [1280, 800]]) jobs.push(async () => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h } });
       const page = await ctx.newPage();
       const errors = [];
@@ -648,9 +652,12 @@ async function flowByKeyboard(page, f, v) {
       }
       res[`errors@${w}`] = errors;
       await ctx.close();
-    }
-    out.pages = res;
+    });
   }
+  // in the order above, JOBS at a time; a job that throws fails the run, as one part did before
+  let next = 0;
+  const worker = async () => { while (next < jobs.length) await jobs[next++](); };
+  await Promise.all(Array.from({ length: JOBS }, worker));
   await browser.close();
   console.log(JSON.stringify(out));
 })();

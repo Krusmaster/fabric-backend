@@ -58,6 +58,9 @@ PAGES = {
                       "Krusgraph for Fabric is in public preview. What an organisation's administrator does to use the Krusgraph item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
     "/choose": ("choose.html", "Which Krusgraph should I use? — {{PRODUCT}}",
                 "Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source: who each is for, what it needs, where your data passes, its status and what it lacks today.", "product"),
+    # WAYS1: the three ways in a subscription is about (ways_in.py)
+    "/ways": ("ways.html", "Three ways in, the same rules — {{PRODUCT}}",
+              "{{PRODUCT}} in Microsoft Fabric, in Claude and other MCP clients, or as a guided chat in the browser: who each suits, what each needs, and the same plan, counted check, decisions and dry run in all three.", "product"),
     "/sap": ("sap.html", "SAP tables: keys and order-to-cash links — {{PRODUCT}}",
              "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page, from {{PRODUCT}}'s SAP pack.", "product"),
     # SRC1: the source systems the packs describe, their raw tables and the data products the engine proposes (sources_page.py)
@@ -1723,7 +1726,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
       <p class="muted tiny">Microsoft Fabric and Fabric IQ are trademarks of Microsoft Corporation. {html.escape(v['PRODUCT'])} is an independent product, not made by Microsoft.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
+      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/ways">Three ways in</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
       <a href="{GITHUB}" rel="noopener">GitHub</a><a href="mailto:{html.escape(v['CONTACT'])}">{html.escape(v['CONTACT'])}</a>
     </nav>
     <div class="footer-controls">
@@ -2116,6 +2119,10 @@ def render(path: str) -> str:
     if "{{CHOOSE_" in body:                                               # n177: the four ways (offering.py)
         ov = _offering().choose_vars()
         body = re.sub(r"\{\{(CHOOSE_\w+)\}\}", lambda m: ov[m.group(1)], body)
+    if "{{WAYS_" in body:                                                 # WAYS1: /ways and its entries (ways_in.py)
+        from . import ways_in
+        wv = {**ways_in.page_vars(), "WAYS_ENTRY_HOME": ways_in.entry_html("home"), "WAYS_ENTRY_PRICING": ways_in.entry_html("pricing")}
+        body = re.sub(r"\{\{(WAYS_\w+)\}\}", lambda m: wv[m.group(1)], body)
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
@@ -2534,12 +2541,12 @@ def _with_toc(rendered: str) -> str:
 # rendered, so every line of it is on exactly one page and /docs.md is the same text as before. The intro and "Why" are
 # /docs itself (the overview); each other "##" section is a group page (its heading and the lines before its first "###")
 # and each "###" a page under it. The menu labels of the groups are below; the rest of the menu is the headings.
-DOCS_GROUPS = ["Overview", "Why", "Get started", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
+DOCS_GROUPS = ["Overview", "Why", "Get started", "Connect an AI tool", "Tutorials", "How it works", "Check", "Build", "Krusgraph for Fabric",
                "Hosting and permissions", "Tool reference", "Support", "Troubleshooting", "Answers"]
 # MF1: "Why Krusgraph", the founder's short manifesto, is the first part after the overview, at /docs/why. A group without
 # an entry here is at /docs/<slug of its label>. DS1: the six menu groups (Why, Get started, How it works, Check, Build, Run
 # and reference) keep the addresses their pages had, so links already sent keep working (/docs/build-from-a-plan/...).
-DOCS_PATHS = {"Why": "/docs/why", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
+DOCS_PATHS = {"Why": "/docs/why", "Connect an AI tool": "/docs/connect", "How it works": "/docs/concepts", "Check": "/docs/explore-and-check",
               "Build": "/docs/build-from-a-plan", "Tool reference": "/docs/reference"}
 # DS1: a page with an address of its own instead of <group>/<slug> (W8's eight points keep /docs/why-krusgraph)
 DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
@@ -2553,12 +2560,16 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
                    "your-first-krusgraph-item-from-a-lakehouse-to-a-checked-map": "/docs/tutorials/first-item",
                    "dry-run-then-create-a-semantic-model-and-a-report": "/docs/tutorials/dry-run-then-create",
                    # SR1: a short address that stays when the title is reworded
-                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules"}
+                   "sap-business-rules-where-they-live-and-what-krusgraph-checks": "/docs/concepts/sap-business-rules",
+                   # AGT1: one page per AI tool under /docs/connect, short addresses that stay when a title is reworded
+                   **{"connect-krusgraph-to-" + slug: "/docs/connect/" + short for slug, short in (
+                       ("chatgpt-and-codex", "chatgpt"), ("cursor", "cursor"), ("github-copilot", "github-copilot"),
+                       ("grok", "grok"), ("le-chat", "le-chat"), ("qwen-code", "qwen-code"), ("lovable", "lovable"))}}
 # DS1: a menu group made of several "##" sections; the others are one section each, under their own label
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
 DOCS_FIRST = ("/choose", "Which Krusgraph should I use?")
-DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST]}
+DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST, ("/ways", "Three ways in, one subscription")]}   # WAYS1
 # DS1: old /docs#anchors whose heading was renamed or became a part of another page (the rest follow the headings)
 DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs/explore-and-check",
                        "build-from-a-plan": "/docs/build-from-a-plan", "where-krusgraph-is-heading": "/docs/why/vision",
@@ -3080,6 +3091,7 @@ def docs_page_html(path: str) -> str:
         body = re.sub(r'^<h([23]) id="([^"]+)">(.*?)</h\1>', r'<h1 id="\2">\3</h1>', body, count=1)
     if pg["depth"] == 2:                                                    # DOCV2: a #### under that h1 is its h2
         body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    body = _tool_logo(path, body)                                           # AGT1: a tool's logo beside its page's heading
     own = [(i, t) for _n, i, t in re.findall(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body)]
     otp = ("" if not own else '<aside class="docs-otp"><nav aria-label="On this page"><p class="docs-otp-h">On this page</p><ul>'
            + "".join(f'<li><a href="#{i}">{re.sub(r"<[^>]+>", "", t)}</a></li>' for i, t in own) + "</ul></nav></aside>")
@@ -3129,6 +3141,22 @@ def docs_page_html(path: str) -> str:
         head += f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
     head += answer_pages.json_ld(pg, site_url(), _vars()["PRODUCT"])             # AI1: FAQPage and TechArticle on the Answers pages
     return _shell(title, desc, main, page="docs", nav="docs", path=path, chat=True, head=head)
+
+
+# AGT1 (21 December 2026, Gustav's decision of that day): the tool's logo, small and nominative, beside the heading of its
+# page under /docs/connect and nowhere else (not in the menu, the header or a hero, never with Krusgraph's mark). The files
+# are Simple Icons 16.41.0 as published (static/tool-logos/LOGOS.md); a tool without one there has its name in text only.
+TOOL_LOGOS = {"/docs/connect/cursor": ("cursor.svg", "Cursor"), "/docs/connect/github-copilot": ("githubcopilot.svg", "GitHub Copilot"),
+              "/docs/connect/le-chat": ("mistralai.svg", "Mistral"), "/docs/connect/qwen-code": ("qwen.svg", "Qwen")}
+
+
+def _tool_logo(path: str, body: str) -> str:
+    if path not in TOOL_LOGOS:
+        return body
+    file, name = TOOL_LOGOS[path]
+    img = (f'<img class="tool-logo" src="/static/tool-logos/{file}" alt="{html.escape(name, quote=True)} logo" width="32" '
+           f'height="32" style="vertical-align:-4px;margin-right:12px;padding:5px;background:#fff;border-radius:8px">')
+    return re.sub(r"(<h1 id=\"[^\"]+\">)", lambda m: m.group(1) + img, body, count=1)
 
 
 def docs_page_md(path: str) -> str | None:
