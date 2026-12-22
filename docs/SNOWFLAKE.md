@@ -96,38 +96,53 @@ decision file (`record_decision`, `list_decisions`) keeps Snowflake decisions un
 
 ## The drafts and what they rest on
 
-docs.snowflake.com could not be opened from the environment this was written in. The syntax below follows Snowflake's
-documentation as known before this round, confirmed only through search summaries; nothing has run on Snowflake.
+Nothing has run on Snowflake. The syntax rests on these pages of Snowflake's documentation, read on 22 December 2026
+(the pages were opened, not read through summaries):
 
-- **Views** (`sql/create-view`): `CREATE OR REPLACE VIEW "DB"."krusgraph"."vw_orders" COMMENT = '...' AS SELECT ...`,
-  the same wide views as on Fabric with the reason as the comment. Rights: USAGE on the database, CREATE SCHEMA when the
-  views' schema is new, CREATE VIEW on it.
+| Page | URL | What it settles |
+| --- | --- | --- |
+| COLUMNS view | https://docs.snowflake.com/en/sql-reference/info-schema/columns | the columns read: `TABLE_SCHEMA`, `TABLE_NAME`, `COLUMN_NAME`, `ORDINAL_POSITION`, `IS_NULLABLE`, `DATA_TYPE`, `NUMERIC_PRECISION`, `NUMERIC_SCALE` |
+| Snowflake Information Schema | https://docs.snowflake.com/en/sql-reference/info-schema | `TABLE_CONSTRAINTS` and `REFERENTIAL_CONSTRAINTS` exist; there is no `KEY_COLUMN_USAGE` |
+| SHOW PRIMARY KEYS | https://docs.snowflake.com/en/sql-reference/sql/show-primary-keys | `IN SCHEMA`; output `created_on`, `database_name`, `schema_name`, `table_name`, `column_name`, `key_sequence`, `comment`, `constraint_name`, one row per key column, lower-case names; not enforced on standard tables |
+| Identifier requirements | https://docs.snowflake.com/en/sql-reference/identifiers-syntax | unquoted names are stored and resolved in upper case; a double quote inside a quoted name is doubled |
+| CREATE VIEW | https://docs.snowflake.com/en/sql-reference/sql/create-view | `CREATE OR REPLACE VIEW <name> ... COMMENT = '<string_literal>' AS <select>` |
+| Submitting a request to execute SQL statements | https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests | the body: `statement`, `timeout`, `database`, `schema`, `warehouse`, `role` |
+| Authenticating to the server | https://docs.snowflake.com/en/developer-guide/sql-api/authenticating | `iss` = `ACCOUNT.USER.SHA256:<fingerprint>`, `sub` = `ACCOUNT.USER`, both upper case; a locator without its region; periods in the account identifier become hyphens; valid for at most one hour; `X-Snowflake-Authorization-Token-Type` is `KEYPAIR_JWT` or `OAUTH` (optional) |
+| Key-pair authentication and key-pair rotation | https://docs.snowflake.com/en/user-guide/key-pair-auth | the PKCS#8 key file; the fingerprint is the SHA-256 of the public key in DER form, base64 |
+| Handling responses | https://docs.snowflake.com/en/developer-guide/sql-api/handling-responses | 202 or 429 with a statement handle means still running, 422 an error; every value is a string; `DATE` is days since the epoch; `TIME`, `TIMESTAMP_LTZ` and `TIMESTAMP_NTZ` are seconds since the epoch with 9 decimals; `TIMESTAMP_TZ` adds a space and the offset in minutes plus 1440; further partitions with `?partition=n`, gzip-compressed, without metadata |
+| Snowflake SQL API reference | https://docs.snowflake.com/en/developer-guide/sql-api/reference | the `ResultSet` (`resultSetMetaData.rowType`, `partitionInfo`, `data`, `statementHandle`, `statementStatusUrl`) and `POST /api/v2/statements/{handle}/cancel` |
+| YAML specification for semantic views | https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec | the keys below; no `join_type` or `relationship_type` (inferred from the keys) |
+| SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML | https://docs.snowflake.com/en/sql-reference/stored-procedures/system_create_semantic_view_from_yaml | `CALL` with `'<database>.<schema>'`, the YAML as a dollar-quoted string, `verify_only` (TRUE checks and creates nothing); CREATE SEMANTIC VIEW on the schema and SELECT on the tables; OWNERSHIP to replace one |
+
+- **Views:** `CREATE OR REPLACE VIEW "DB"."krusgraph"."vw_orders" COMMENT = '...' AS SELECT ...`, the same wide views as
+  on Fabric with the reason as the comment. Rights: USAGE on the database, CREATE SCHEMA when the views' schema is new,
+  CREATE VIEW on it.
 - **dbt** (`dbt_schema`): the sources file with `database:` set to the Snowflake database; the tests are dbt's own
   (`unique`, `not_null`, `relationships`) and the same as on Fabric.
-- **Semantic view** (`user-guide/views-semantic/semantic-view-yaml-spec`,
-  `sql-reference/stored-procedures/system_create_semantic_view_from_yaml`): one YAML with `name`, `description`,
-  `tables` (each with `base_table` {database, schema, table}, `primary_key` {columns}, `dimensions`,
-  `time_dimensions`, `facts` and `metrics`, each with `name` and `expr`) and `relationships` (`left_table`,
-  `right_table`, `relationship_columns` with `left_column` and `right_column`). Facts and metrics are the sums
-  `semantic_model_draft` would suggest and a row count per fact table. A relationship is written only where the right
-  table has a key in the plan and the relationship points at exactly that key; the others are listed in
+- **Semantic view:** one YAML with `name`, `description`, `tables` (each with `base_table` {database, schema, table},
+  `primary_key` {columns}, `dimensions`, `time_dimensions`, `facts` with `data_type` and `metrics` with an aggregate
+  over the table's facts, such as `SUM(order_items.quantity)`) and `relationships` (`left_table` holds the foreign key,
+  `right_table` is referenced, `relationship_columns` with `left_column` and `right_column`). Facts and metrics are the
+  sums `semantic_model_draft` would suggest and a row count per fact table. A relationship is written only where the
+  right table has a key in the plan and the relationship points at exactly that key; the others are listed in
   `relationships_left_out`. Personal columns are left out unless `show_personal_data=true`. `verify_sql` is
   `CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('<database>.<schema>', $$<yaml>$$, TRUE)`, which checks the YAML and
   creates nothing; `create_sql` ends with `FALSE` and creates the view. Krusgraph runs neither.
 
 ## Uncertainties
 
-- Not run against an account: every request and answer shape is mocked in `tests/snowflake_support.py`.
-- The output column names of `SHOW PRIMARY KEYS` (`schema_name`, `table_name`, `column_name`, `key_sequence`,
-  `constraint_name`) and `SHOW IMPORTED KEYS` (`pk_*` and `fk_*` names, `key_sequence`, `fk_name`) are from memory, not
-  confirmed against the reference pages this round.
-- The JWT claims (account part upper case; a locator given with its region is the locator alone) and the token-type
-  header values `KEYPAIR_JWT` and `OAUTH` are from the SQL API's authentication page as known before; Snowflake's own
-  Java sample sends `KEYPAIR_JWT`.
-- The encoding of `date` and `timestamp_*` values in the SQL API's JSON (days and seconds since 1970) is from the
-  handling-responses page as known before, not confirmed.
-- The semantic view YAML keys are not confirmed in detail, and whether a fact needs `data_type`; run `verify_sql` first.
-- Large results: partitions are read one by one; a result in Snowflake's compressed (gzip) partitions is not handled.
+- Not run against an account: every request and answer shape is mocked in `tests/snowflake_support.py`, following the
+  pages above.
+- `SHOW IMPORTED KEYS` has no page in Snowflake's SQL reference (the address answers 404). It is the command Snowflake's
+  JDBC driver runs for `getImportedKeys`; its output names (`pk_database_name`, `pk_schema_name`, `pk_table_name`,
+  `pk_column_name`, `fk_schema_name`, `fk_table_name`, `fk_column_name`, `key_sequence`, `fk_name`) are not confirmed
+  by a reference page. When it fails, the declared primary keys are still read and the links come from names.
+- The account identifier: the authentication page's table says periods become hyphens, while its Python sample cuts the
+  identifier at the first period (and, without one, at a hyphen). Krusgraph keeps a locator without its region
+  (`xy12345.us-east-2.aws` → `XY12345`) and otherwise turns periods into hyphens; it never cuts at a hyphen, which would
+  break an organisation-account name.
+- The semantic view YAML: how it resolves a lower-case, quoted column name (`"customer_id"`) is not stated on the page.
+  Run `verify_sql` first.
 
 ## A hosted Snowflake sign-in (not built)
 

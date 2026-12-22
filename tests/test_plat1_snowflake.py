@@ -123,6 +123,13 @@ def test_upper_case_aliases_partitions_and_a_slow_statement(account):
     assert adapter.result_names('SELECT "CUSTOMER_ID" FROM t', ["CUSTOMER_ID"]) == ["CUSTOMER_ID"]
 
 
+def test_a_429_with_a_status_is_still_running_and_gzipped_partitions_are_read(account):
+    """Handling responses: "202 or 429 with a QueryStatus" while running; further partitions come gzip-compressed."""
+    account.pending, account.still_running, account.partition, account.gzipped = 1, 429, 2, True
+    rows = call("sample_rows", table="customers", schema="shop", n=5)
+    assert len(rows["rows"]) == 5 and "error" not in rows
+
+
 def test_a_statement_that_never_finishes_is_cancelled(account, monkeypatch):
     account.pending = 10 ** 6
     ticks = iter(range(0, 10 ** 6, 100))
@@ -135,7 +142,10 @@ def test_typed_values_follow_the_row_type():
     assert adapter._typed("42", {"type": "fixed", "scale": 0}) == 42
     assert adapter._typed("4.20", {"type": "fixed", "scale": 2}) == 4.2
     assert adapter._typed("1", {"type": "date"}) == "1970-01-02"
-    assert adapter._typed("86400.5 1440", {"type": "timestamp_tz"}) == "1970-01-02T00:00:00.500000"
+    assert adapter._typed("86400.500000000", {"type": "timestamp_ntz"}) == "1970-01-02T00:00:00.500000"
+    # TIMESTAMP_TZ: seconds, a space, the offset in minutes plus 1440 (1500 is +01:00)
+    assert adapter._typed("1616173619.000000000 1500", {"type": "timestamp_tz"}) == "2021-03-19T18:06:59+01:00"
+    assert adapter._typed("3661.000000000", {"type": "TIME"}) == "01:01:01"
     assert adapter._typed("false", {"type": "boolean"}) is False and adapter._typed(None, {"type": "text"}) is None
 
 
@@ -231,7 +241,11 @@ def test_the_key_pair_jwt_has_snowflakes_claims_and_verifies(tmp_path):
     pem = tmp_path / "rsa_key.p8"
     pem.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
     assert adapter.public_key_fingerprint(adapter.load_private_key(str(pem))) == adapter.public_key_fingerprint(key)
+    # "Authenticating to the server": upper case; a locator without its region; other periods become hyphens
     assert adapter.account_for_jwt("myorg-myaccount") == "MYORG-MYACCOUNT"
+    assert adapter.account_for_jwt("myorg.myaccount") == "MYORG-MYACCOUNT"
+    assert adapter.account_for_jwt("xy12345.us-east-2.aws") == "XY12345"
+    assert adapter.account_for_jwt("https://myorg-myaccount.snowflakecomputing.com") == "MYORG-MYACCOUNT"
 
 
 def test_key_pair_headers_from_the_environment(tmp_path, monkeypatch):
@@ -297,3 +311,11 @@ def test_snowflakes_upper_case_names_plan_as_the_lower_case_seed(account):
     assert out["summary"].lower() == fabric.summary().lower()
     assert 'SHOW PRIMARY KEYS IN SCHEMA "ANALYTICS"."SHOP"' in account.statements
     assert {t.lower(): v["rule"] for t, v in out["keys"].items()} == {t: r for t, (_, r) in fabric.keys.items()}
+
+
+def test_a_refused_show_imported_keys_keeps_the_declared_primary_keys(account):
+    """SHOW IMPORTED KEYS has no reference page; when it fails, SHOW PRIMARY KEYS still gives K0."""
+    account.primary = sx.pk("customers", ["customer_id"])
+    account.fail['SHOW IMPORTED KEYS IN SCHEMA "ANALYTICS"."shop"'] = (422, {"code": "001003", "message": "SQL compilation error: syntax error"})
+    out = call("plan_backend", schema="shop")
+    assert out["keys"]["customers"]["rule"] == "K0"

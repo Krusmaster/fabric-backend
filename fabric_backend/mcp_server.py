@@ -1110,8 +1110,8 @@ def snowflake_semantic_view_draft(schema: str = "PUBLIC", target_schema: str = "
     p = _plan(schema, keys=keys, confirmed=confirmed)
     out = _sd.semantic_view(p, _platform().database or "", target_schema, name, bool(show_personal_data))
     out["summary"] = p.summary()
-    out["note"] = ("Draft only: unit-tested with Snowflake mocked; never created in Snowflake. Run verify_sql first: the YAML "
-                   "keys follow Snowflake's semantic view specification and are not confirmed in detail (docs/SNOWFLAKE.md).")
+    out["note"] = ("Draft only: unit-tested with Snowflake mocked; never created in Snowflake. Run verify_sql first: it checks the "
+                   "YAML against Snowflake's semantic view specification and creates nothing (docs/SNOWFLAKE.md).")
     return _compact.bounded(out, MAX_RESULT_CHARS)
 
 

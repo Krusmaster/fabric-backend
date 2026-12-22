@@ -1,7 +1,7 @@
 """A Snowflake account answered from memory, for tests/test_plat1_snowflake.py: the SQL API v2 backed by SQLite with
 the shop seed, INFORMATION_SCHEMA.COLUMNS and the SHOW PRIMARY KEYS / SHOW IMPORTED KEYS output as rows.
 
-What it imitates of Snowflake (docs/SNOWFLAKE.md lists what is not confirmed): every value is a JSON string typed by
+What it imitates of Snowflake (docs/SNOWFLAKE.md cites the pages): every value is a JSON string typed by
 resultSetMetaData.rowType (FIXED with a scale, REAL, TEXT, BOOLEAN, DATE as days since 1970); an unquoted alias comes
 back in upper case; a slow statement answers 202 with a statementHandle and statementStatusUrl and is polled; a large
 result comes in partitions read with ?partition=n; an error answers 422 with code and message.
@@ -41,9 +41,11 @@ def columns_rows(schema: str = "shop") -> list[dict]:
     return out
 
 
+# SHOW PRIMARY KEYS output columns, as the SHOW PRIMARY KEYS reference page lists them. SHOW IMPORTED KEYS has no
+# reference page; its columns are those Snowflake's drivers read for getImportedKeys (docs/SNOWFLAKE.md, Uncertainties).
 def pk(table: str, cols: list[str], schema: str = "shop") -> list[dict]:
     return [{"database_name": DATABASE, "schema_name": schema, "table_name": table, "column_name": c, "key_sequence": i,
-             "constraint_name": f"PK_{table}", "rely": "false"} for i, c in enumerate(cols, 1)]
+             "constraint_name": f"PK_{table}", "comment": None} for i, c in enumerate(cols, 1)]
 
 
 def fk(table: str, cols: list[str], ref: str, ref_cols: list[str], schema: str = "shop", ref_schema: str = "shop",
@@ -55,11 +57,14 @@ def fk(table: str, cols: list[str], ref: str, ref_cols: list[str], schema: str =
 
 
 class Response:
-    def __init__(self, status: int = 200, body=None):
+    def __init__(self, status: int = 200, body=None, content: bytes | None = None):
         self.status_code, self._body = status, body
         self.text = json.dumps(body) if body is not None else ""
+        self.content = content if content is not None else self.text.encode()
 
     def json(self):
+        if self._body is None:
+            raise ValueError("not JSON")
         return self._body
 
 
@@ -97,10 +102,12 @@ class FakeSnowflake:
     runs on the SQLite shop. `pending` makes every statement answer 202 that many polls first; `partition` splits a
     result into partitions of that many rows; `fail` maps a statement to (status, body)."""
 
-    def __init__(self, columns=None, primary=None, imported=None, pending: int = 0, partition: int | None = None):
+    def __init__(self, columns=None, primary=None, imported=None, pending: int = 0, partition: int | None = None,
+                 still_running: int = 202, gzipped: bool = False):
         self.columns = columns if columns is not None else columns_rows()
         self.primary, self.imported = primary or [], imported or []
         self.pending, self.partition = pending, partition
+        self.still_running, self.gzipped = still_running, gzipped
         self.statements: list[str] = []
         self.bodies: list[dict] = []
         self.headers: list[dict] = []
@@ -156,7 +163,7 @@ class FakeSnowflake:
         st = self._handles[handle]
         if st["polls"] > 0:
             st["polls"] -= 1
-            return Response(202, {"code": "333334", "message": "Asynchronous execution in progress.", "statementHandle": handle,
+            return Response(self.still_running, {"code": "333334", "message": "Asynchronous execution in progress.", "statementHandle": handle,
                                   "statementStatusUrl": f"/api/v2/statements/{handle}"})
         if st["sql"] in self.fail:
             status, body = self.fail[st["sql"]]
@@ -183,7 +190,11 @@ class FakeSnowflake:
             q = dict(params or {})
             q.update({k: v[0] for k, v in parse_qs(parts.query).items()})
             if "partition" in q:
-                return Response(200, {"data": self._handles[handle]["parts"][int(q["partition"])]})
+                rows = self._handles[handle]["parts"][int(q["partition"])]
+                if self.gzipped:                     # "Handling responses": a further partition is gzip-compressed JSON
+                    import gzip
+                    return Response(200, None, gzip.compress(json.dumps(rows).encode()))
+                return Response(200, {"data": rows})
             return self._answer(handle)
         return Response(404, {"code": "390404", "message": f"no route {method} {path}"})
 

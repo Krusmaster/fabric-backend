@@ -48,8 +48,8 @@ rule on every result, count keys and links in the rows, then draft from the chec
   through `SHOW PRIMARY KEYS` and `SHOW IMPORTED KEYS`; the SQL API v2 with key-pair JWT or OAuth; every read and
   counting tool; views, the dbt sources file and a semantic view YAML.
 - **Missing for parity:** one run against a real account; personal-data flags from Snowflake object tags (the adapter
-  reads names only); confirmation of the semantic view YAML keys and the `SHOW` output columns (SNOWFLAKE.md,
-  Uncertainties); `answer_query_draft` in Snowflake SQL (Planned); a pipeline draft (Dynamic Tables or tasks) carrying
+  reads names only); `SHOW IMPORTED KEYS`, which has no reference page, and how the semantic view YAML reads a
+  lower-case quoted column (SNOWFLAKE.md, Uncertainties); `answer_query_draft` in Snowflake SQL (Planned); a pipeline draft (Dynamic Tables or tasks) carrying
   the silver rules; lineage (`ACCESS_HISTORY`); a hosted sign-in.
 
 ### SQL Server over ODBC: Experimental

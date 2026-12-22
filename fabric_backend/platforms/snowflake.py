@@ -26,8 +26,8 @@ from a file in a repository:
 SNOWFLAKE_DATABASE names the database, SNOWFLAKE_WAREHOUSE the warehouse that runs the queries, SNOWFLAKE_ROLE the role
 (optional), SNOWFLAKE_HOST the account URL when it is not https://<account>.snowflakecomputing.com.
 
-Snowflake's documentation could not be opened from the environment this was written in; what each piece rests on and
-what is not confirmed is in docs/SNOWFLAKE.md. Krusgraph is independent and not affiliated with Snowflake.
+Each piece cites the Snowflake documentation page it rests on (read 22 December 2026); docs/SNOWFLAKE.md lists the
+pages and what is still not confirmed (SHOW IMPORTED KEYS has no reference page). Krusgraph is independent and not affiliated with Snowflake.
 """
 from __future__ import annotations
 
@@ -58,7 +58,12 @@ FROM {database}.INFORMATION_SCHEMA.COLUMNS
 WHERE UPPER(TABLE_SCHEMA) = UPPER('{schema}')
 ORDER BY TABLE_NAME, ORDINAL_POSITION
 """
+# "SHOW PRIMARY KEYS" (sql-reference/sql/show-primary-keys): IN SCHEMA <name>; output columns created_on, database_name,
+# schema_name, table_name, column_name, key_sequence, comment, constraint_name; one row per key column; lower-case names.
 PRIMARY_KEYS_SQL = "SHOW PRIMARY KEYS IN SCHEMA {schema}"
+# SHOW IMPORTED KEYS has no page in Snowflake's SQL reference; it is the command Snowflake's JDBC driver runs for
+# DatabaseMetaData.getImportedKeys, and its columns (pk_/fk_ database, schema, table and column names, key_sequence,
+# fk_name, pk_name) are not confirmed by a reference page. When it fails, the primary keys still count.
 IMPORTED_KEYS_SQL = "SHOW IMPORTED KEYS IN SCHEMA {schema}"
 
 # Snowflake's DATA_TYPE in INFORMATION_SCHEMA.COLUMNS is the type's name (NUMBER, TEXT, FLOAT, DATE, TIMESTAMP_NTZ,
@@ -92,10 +97,23 @@ def secret(name: str) -> str:
         return ""
 
 
+_LOCATOR = re.compile(r"^[A-Za-z]{2,3}[0-9]{3,}$")
+
+
 def account_for_jwt(account: str) -> str:
-    """The account part of the JWT's claims: upper case; an account locator given with its region (xy12345.us-east-2.aws)
-    is the locator alone; an organisation-account name (myorg-myaccount) stays as it is."""
-    return str(account).strip().upper().split(".")[0]
+    """The account part of the JWT's claims (Snowflake, "Authenticating to the server", the `iss` row): the account
+    identifier in upper case; an account locator given with its region or cloud (xy12345.us-east-2.aws) is the locator
+    alone ("exclude any region information"); any other period becomes a hyphen ("periods in an account identifier cause
+    the JWT to be invalid"), so myorg.myaccount and myorg-myaccount both give MYORG-MYACCOUNT. A URL is cut to its host's
+    first part. The page's Python sample also cuts at a hyphen for replication; that would cut an organisation-account
+    name, so it is not done here."""
+    a = str(account).strip()
+    a = re.sub(r"^https?://", "", a, flags=re.I).split("/")[0]
+    a = re.sub(r"\.snowflakecomputing\.com$", "", a, flags=re.I)
+    if "." in a and ".global" not in a.lower():
+        first = a.split(".", 1)[0]
+        a = first if _LOCATOR.match(first) else a.replace(".", "-")
+    return a.upper()
 
 
 def public_key_fingerprint(private_key) -> str:
@@ -207,10 +225,34 @@ def _http_error(r, where: str) -> PlatformError:
     return PlatformError("sql_error", f"Snowflake answered HTTP {status} for {where}.", "Check the message above.")
 
 
+def _body(r) -> dict:
+    try:
+        body = r.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _partition_data(r) -> list:
+    """The rows of a further partition. "Handling responses" says that body is gzip-compressed JSON without metadata;
+    the reference's example shows a whole ResultSet. requests unpacks gzip sent with Content-Encoding; a body still
+    gzipped is unpacked here; a bare array or an object with `data` are both read."""
+    import gzip
+    try:
+        body = r.json()
+    except ValueError:
+        raw = getattr(r, "content", b"") or b""
+        body = json.loads(gzip.decompress(raw).decode("utf-8")) if raw[:2] == b"\x1f\x8b" else {}
+    if isinstance(body, list):
+        return body
+    return (body or {}).get("data") or []
+
+
 def _typed(value, col: dict):
-    """A JSON string from the SQL API as a Python value, by its rowType entry. FIXED with scale 0 is an int, with a
-    scale a float; DATE is days since 1970-01-01; TIMESTAMP_* is seconds since 1970-01-01 with a fraction (and, for
-    TIMESTAMP_TZ, an offset after a space), shown as ISO text."""
+    """A JSON string from the SQL API as a Python value, by its rowType entry (Snowflake, "Handling responses", Getting
+    the data from the results): FIXED with scale 0 is an int, with a scale a float; DATE is days since the epoch; TIME,
+    TIMESTAMP_LTZ and TIMESTAMP_NTZ are seconds since the epoch with 9 decimals; TIMESTAMP_TZ adds a space and the
+    offset in minutes plus 1440. Dates and times are shown as ISO text (TIMESTAMP_TZ with its offset)."""
     if value is None:
         return None
     t = str(col.get("type") or "").lower()
@@ -224,8 +266,14 @@ def _typed(value, col: dict):
         if t == "date":
             return (_dt.date(1970, 1, 1) + _dt.timedelta(days=int(value))).isoformat()
         if t.startswith("timestamp"):
-            secs = float(str(value).split()[0])
-            return (_dt.datetime(1970, 1, 1) + _dt.timedelta(seconds=secs)).isoformat()
+            parts = str(value).split()
+            at = _dt.datetime(1970, 1, 1) + _dt.timedelta(seconds=float(parts[0]))
+            if t == "timestamp_tz" and len(parts) > 1:              # the offset in minutes plus 1440
+                tz = _dt.timezone(_dt.timedelta(minutes=int(parts[1]) - 1440))
+                return at.replace(tzinfo=_dt.timezone.utc).astimezone(tz).isoformat()
+            return at.isoformat()
+        if t == "time":
+            return (_dt.datetime(1970, 1, 1) + _dt.timedelta(seconds=float(value))).time().isoformat()
     except (TypeError, ValueError, OverflowError):
         return value
     return value
@@ -269,8 +317,9 @@ class StatementClient:
                 body[key] = value
         r = requests.post(f"{self.host}/api/v2/statements", headers=self._headers(), json=body, timeout=60)
         started = time.monotonic()
-        while getattr(r, "status_code", 200) == 202:
-            resp = r.json() or {}
+        # "Handling responses": a statement not finished yet answers 202, or 429, with a QueryStatus (its statementHandle)
+        while getattr(r, "status_code", 200) == 202 or (getattr(r, "status_code", 200) == 429 and _body(r).get("statementHandle")):
+            resp = _body(r)
             handle = resp.get("statementHandle") or ""
             if time.monotonic() - started > self.timeout:
                 try:
@@ -293,7 +342,7 @@ class StatementClient:
             part = self._get(f"{self.host}/api/v2/statements/{handle}", where, params={"partition": i})
             if getattr(part, "status_code", 200) >= 400:
                 raise _http_error(part, where)
-            rows += [{n: _typed(v, c) for n, c, v in zip(names, cols, values)} for values in (part.json() or {}).get("data") or []]
+            rows += [{n: _typed(v, c) for n, c, v in zip(names, cols, values)} for values in _partition_data(part)]
         return rows
 
 
@@ -366,13 +415,15 @@ def read_schema(execute, schema: str, database: str) -> Schema:
         rows.append({**row, "data_type": type_spelling(row.get("data_type"), row.get("numeric_precision"), row.get("numeric_scale"))})
     exact = next((str(r["table_schema"]) for r in rows if str(r["table_schema"]) == schema), str(rows[0]["table_schema"]))
     target = SNOWFLAKE.with_catalog(database).schema(exact)
-    try:
-        keys = key_rows(list(execute(PRIMARY_KEYS_SQL.format(schema=target))), list(execute(IMPORTED_KEYS_SQL.format(schema=target))),
-                        exact, database)
-    except PlatformError as e:
-        if e.kind in ("sign_in", "timeout"):
-            raise
-        keys = []
+    found: dict[str, list] = {}
+    for name, sql in (("primary", PRIMARY_KEYS_SQL), ("imported", IMPORTED_KEYS_SQL)):
+        try:                                   # each on its own: a refused SHOW IMPORTED KEYS keeps the primary keys
+            found[name] = list(execute(sql.format(schema=target)))
+        except PlatformError as e:
+            if e.kind in ("sign_in", "timeout"):
+                raise
+            found[name] = []
+    keys = key_rows(found["primary"], found["imported"], exact, database)
     s = Schema.from_information_schema(rows, keys, schema=schema)
     nullable = {(str(r.get("table_name")).lower(), str(r.get("column_name")).lower()): str(r.get("is_nullable") or "").upper() for r in rows}
     for t in s:

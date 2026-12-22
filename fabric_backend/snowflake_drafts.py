@@ -2,15 +2,18 @@
 semantic view as YAML. Nothing here calls Snowflake. The views and the dbt sources file need no module of their own:
 views.py with dialects.SNOWFLAKE and dbt.py with the database as `database` write them.
 
-What the semantic view rests on. docs.snowflake.com could not be opened from the environment this was written in, so
-this follows Snowflake's YAML specification for semantic views (user-guide/views-semantic/semantic-view-yaml-spec) and
-SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML (sql-reference/stored-procedures/system_create_semantic_view_from_yaml) as known
-before this round, confirmed only through search summaries: the procedure takes the schema qualified with its database,
-the YAML, and an optional last argument that, when TRUE, only checks that the view can be created; the view's name is
-the YAML's `name`. The keys used (name, description, tables with base_table {database, schema, table}, primary_key
-{columns}, dimensions, time_dimensions, facts and metrics with name and expr, relationships with left_table,
-right_table and relationship_columns {left_column, right_column}) are not confirmed in detail: run the draft's `verify_sql`
-(it creates nothing) before `create_sql`. docs/SNOWFLAKE.md lists this under Uncertainties.
+What the semantic view rests on, read 22 December 2026:
+- "YAML specification for semantic views" (docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec):
+  name, description; tables with name, description, base_table {database, schema, table}, primary_key {columns} (0 or
+  1), dimensions, time_dimensions, facts (name, description, expr, data_type) and metrics (name, description, expr, an
+  aggregate such as SUM(orders.f_order_total) over a table's facts); relationships with name, left_table (the table with
+  the foreign key), right_table (the table referenced) and relationship_columns {left_column, right_column}. Semantic
+  views infer the relationship type from the keys and need no join_type or relationship_type, so none is written.
+- "SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML" (docs.snowflake.com/en/sql-reference/stored-procedures/
+  system_create_semantic_view_from_yaml): CALL with the schema qualified by its database, the YAML (a dollar-quoted
+  string), and verify_only (TRUE checks, creates nothing; default FALSE). Creating needs CREATE SEMANTIC VIEW on the
+  schema and SELECT on the tables; replacing one needs OWNERSHIP.
+Not confirmed: how the YAML resolves a lower-case quoted column name; run the draft's `verify_sql` before `create_sql`.
 
 A relationship is written only where the right table has a key in the plan and the relationship points at exactly that
 key, because a semantic view joins to a table's primary or unique key. Personal columns (privacy.py) are left out.
