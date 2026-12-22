@@ -139,7 +139,7 @@ closes the triangle orders → customers ← addresses), checked on the rows: 60
 
 Based on what Myriade claims and what Krusgraph was observed to do; Myriade's side is not verified.
 
-1. **Where a relationship comes from.** Krusgraph: declared keys first, then fixed naming rules (K0–K5, R0–R5), each
+1. **Where a relationship comes from.** Krusgraph: declared keys first, then fixed naming rules (K0–K5, R0–R4; R5, K6 and R6 also count the rows), each
    relationship carrying its rule; columns no rule links are reported or suggested, not added. Myriade (claimed): LLM
    agents that combine samples, statistics, existing metadata (dbt, catalogs) and JOIN patterns from query history.
    Query history is an input Krusgraph does not use; Krusgraph's result is reproducible from names alone and does not

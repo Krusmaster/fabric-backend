@@ -1,7 +1,7 @@
 """AP1: shared doubles for the /app tests (tests/test_ap1_*.py). Invented names and ids only: the tenant ids below are
 made up for the tests, and the data is the synthetic SAP demo of tests/wb15_fake.py (fabric_backend/sap_demo.py).
 
-- `entra_app(monkeypatch, keys)`: the hosted app (server.build_app) in Entra mode with a test Entra app, its validator on
+- `entra_app(monkeypatch, keys)`: with KRUSGRAPH_APP_OPEN=off unless `open_all` (APMKT1), the hosted app (server.build_app) in Entra mode with a test Entra app, its validator on
   a test key, a recording on-behalf-of exchange and a fake token endpoint; nothing reaches Microsoft.
 - `sign_in(client, entra, token)`: the browser's way through /app/login, "Entra" and /app/callback.
 - `data(monkeypatch)`: the synthetic SAP demo behind the tools (wb15_fake.install), with the tool's token readers left as
@@ -73,7 +73,7 @@ class RecordingOBO:
         return self.expected(user_token, scope)
 
 
-def entra_app(monkeypatch, keys, tenants: str | None = TID):
+def entra_app(monkeypatch, keys, tenants: str | None = TID, open_all: bool = False):
     a = server.Auth()
     a.entra = CFG
     a._validator = Validator(CFG, FakeJWKS(keys[1]))
@@ -85,6 +85,12 @@ def entra_app(monkeypatch, keys, tenants: str | None = TID):
               "KRUSGRAPH_WORKLOAD_APP_ID_URI", "KRUSGRAPH_WORKLOAD_HOST",
               "KRUSGRAPH_BUILD_PATH"):                   # DBTC1: off unless a test switches it on
         monkeypatch.delenv(k, raising=False)
+    # APMKT1: /app's reading for every signed-in work account (off by default); these tests are about the list, so
+    # they keep it off unless a test asks for it (tests/test_apmkt1_app_for_subscribers.py)
+    if open_all:
+        monkeypatch.setenv(guided_app.OPEN_ENV, "on")
+    else:
+        monkeypatch.setenv(guided_app.OPEN_ENV, "off")
     if tenants is None:
         monkeypatch.delenv(guided_app.ENV, raising=False)
     else:
