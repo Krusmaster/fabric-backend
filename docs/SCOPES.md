@@ -30,10 +30,12 @@ Delegated permissions of the hosted app, read from the code on 24 November 2026.
 `Dataset.Read.All` was added on 24 November 2026. An organisation whose administrator gave admin consent before that date has to grant admin consent again so that the new permission is included; until then `verify_build` says not checked for the refresh history and the DAX figures, and everything else works as before.
 
 Opt-in: `DataPipeline.Execute.All` (Fabric), opt-in since 11 November 2026; off for this server until the operator turns on `pipeline_execute`. Used by `create_pipeline` with `run_once` or `schedule`: starts one run of the pipeline it made and reads the run's status, or adds (or updates its own) schedule, only after a dry run that shows it and your confirmation. Runs or schedules: yes: one run when you confirm Run once; a schedule when you confirm Schedule; nothing otherwise. Why: Fabric's Job Scheduler runs and schedules a pipeline only with `DataPipeline.Execute.All` or `Item.Execute.All`; Krusgraph asks for the narrower one, which runs pipelines and no other item type.
+Opt-in: `Lakehouse.Read.All` (Fabric), opt-in since 22 December 2026; off for this server until the operator turns on `table_compare`. Used by `list_tables`, `plan_backend` and `start` (Check): read Fabric's own list of a lakehouse's tables (Tables - List Tables, preview) and name the Delta tables its SQL analytics endpoint does not show yet. Runs or schedules: no: it only reads. Why: Tables - List Tables accepts `Lakehouse.Read.All` or `Lakehouse.ReadWrite.All`; Krusgraph asks for the read-only one. Without it the comparison lists the lakehouse's Tables/ folder in OneLake instead, where a OneLake sign-in exists, and otherwise says it could not compare.
+Opt-in: `OneLake.Read.All` (Fabric), opt-in since 22 December 2026; off for this server until the operator turns on `table_compare`. Used by the same table comparison: lists the shortcuts under a lakehouse's Tables/ (OneLake Shortcuts - List Shortcuts) and names a shortcut whose target cannot be read as a Delta table. Runs or schedules: no: it only reads. Why: List Shortcuts accepts `OneLake.Read.All` or `OneLake.ReadWrite.All`; Krusgraph asks for the read-only one. Without it no shortcut is named as one, and the comparison goes on with the table list or the folder listing.
 
-Not requested: `Item.Execute.All` (running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, opt-in); `Workspace.ReadWrite.All` (changing workspaces; the hosted app does not ask for it, only the workload's own app does, to create a folder (below)); `SensitivityLabel.Read` (reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)). The app has no application permissions: every call runs as the signed-in person.
+Not requested: `Item.Execute.All` (running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, opt-in); `Workspace.ReadWrite.All` (changing workspaces; the hosted app does not ask for it, only the workload's own app does, to create folders and, when Archive is switched on, to move Krusgraph's own items into `_Archive` and back (below)); `SensitivityLabel.Read` (reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)). The app has no application permissions: every call runs as the signed-in person.
 
-The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since 18 December 2026 that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it creates the workspace folder the Krusgraph item's outputs go in; Krusgraph never renames, changes settings of or deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the signed-in person's own workspace role allows; Krusgraph uses it only to create that folder. An organisation that gave admin consent to the workload app before that date grants it again; until then Create puts the items at the top of the workspace and says so. Since 21 December 2026 that app also asks for `user_impersonation` (Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, creating files only, never overwriting or deleting one, and Save to lakehouse Files writes the files you save; the person's own workspace role decides what can be written. Without it the tab keeps the record in Krusgraph's server memory for two hours at most and says so, and Download stays. The hosted app in the table above does not ask for it.
+The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since 18 December 2026 that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it creates workspace folders, the one the Krusgraph item's outputs go in and, when the operator switches Archive on, the folder `_Archive`; when Archive is switched on, it also moves Krusgraph's own items into `_Archive` and back. Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace. Microsoft's permission is broader than that: it allows changing workspaces, as far as the signed-in person's own workspace role allows; Krusgraph uses it only to create folders and, with Archive on, to move its own items. An organisation that gave admin consent to the workload app before that date grants it again; until then Create puts the items at the top of the workspace and says so. Since 21 December 2026 that app also asks for `user_impersonation` (Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, creating files only, never overwriting or deleting one, and Save to lakehouse Files writes the files you save; the person's own workspace role decides what can be written. Without it the tab keeps the record in Krusgraph's server memory for two hours at most and says so, and Download stays. The hosted app in the table above does not ask for it.
 
 Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permission of the app; Entra's consent screen shows it as keeping access), so that a sign-in can be renewed without a new login. Claude keeps its own refresh token; what is kept for other MCP clients, where they are switched on, is in the token table.
 <!-- /access:table -->
@@ -55,6 +57,9 @@ Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permissi
 | `app_starter` | `items/{id}/getDefinition` on the GraphQL API | `GraphQLApi.ReadWrite.All` (getDefinition has no read-only scope) | yes |
 | `lineage` | `semanticModels/{id}/getDefinition` for the semantic models it reads | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All`; without it those models are listed under "could not be read" | yes (`Item.ReadWrite.All`, since 28 October 2026) |
 | `compare_semantic_model` | `semanticModels/{id}/getDefinition` (`Items_GetSemanticModelDefinition`, format TMDL); with `tmdl` given, none | `SemanticModel.ReadWrite.All` **or** `Item.ReadWrite.All`, and read and write permission on the model; answers `kind: consent` with that scope without it | yes (`Item.ReadWrite.All`, since 28 October 2026) |
+| `list_tables`, `plan_backend`, `start` (Check): the table comparison of round TBL1 (`fabric_backend/table_gap.py`; a lakehouse only) | *Tables - List Tables* (`GET /v1/workspaces/{ws}/lakehouses/{id}/tables`, preview; not for a lakehouse with schemas) | `Lakehouse.Read.All` **or** `Lakehouse.ReadWrite.All` | **opt-in, off by default** (PERM1, `table_compare`; below). Without it Fabric refuses the list and the comparison lists the lakehouse's `Tables/` folder in OneLake instead (*Path - List*, where a OneLake sign-in exists); with neither, the answer says it could not compare |
+| the same comparison: shortcuts under `Tables/` | *OneLake Shortcuts - List Shortcuts* (`GET /v1/workspaces/{ws}/items/{id}/shortcuts?parentPath=Tables`) | `OneLake.Read.All` **or** `OneLake.ReadWrite.All` | **opt-in, off by default** (PERM1, `table_compare`; below). Without it no shortcut is named as one; the comparison goes on with the table list or the folder listing |
+| `list_tables`, `start` with `sync_sql_endpoint=true` (round TBL1; only when asked) | *Items - Refresh Sql Endpoint Metadata* (`POST .../sqlEndpoints/{id}/refreshMetadata`) | `Item.ReadWrite.All`, and Contributor on the workspace | yes (since 28 October 2026) |
 | `gold_views_draft` | metadata reads only | what the app has | yes |
 | `create_gold_views` (dry run by default) | `notebooks` create / `updateDefinition` | `Notebook.ReadWrite.All` **or** `Item.ReadWrite.All` | yes (since 28 October 2026) |
 | `export_item_definitions` | metadata reads only (and the SQL endpoint id, as `create_backend`) | what the app has | yes |
@@ -115,6 +120,33 @@ token is accepted too, never asked for. Steps for an Entra admin, in the portal:
 
 Until then a token without it gets no bare 403: the dry run already says the permission is missing, Create makes the
 items and does not ask Fabric to run them, and the answer gives the steps above and "Run it in the Fabric portal".
+
+## Comparing a lakehouse's tables: `Lakehouse.Read.All` and `OneLake.Read.All`, opt-in (round PERM1)
+
+Round TBL1 (22 December 2026, `fabric_backend/table_gap.py`) compares the tables a lakehouse's SQL analytics endpoint
+shows with Fabric's own lists, so that a Delta table the endpoint has not synced yet, a shortcut that cannot be read and a
+folder or file that is not a table are each named. Two of those reads need a permission the hosted MCP app does not
+hold. Both are **opt-in and off by default**, behind one switch, `table_compare` (`KRUSGRAPH_TABLE_COMPARE=1` on the
+server, which says so on /it); no default sign-in asks for more than before, because the server asks Entra for
+`https://api.fabric.microsoft.com/.default` and names no opt-in permission in a sign-in or consent request.
+
+| Permission | Microsoft Learn | What it is for | Without it |
+| --- | --- | --- | --- |
+| `Lakehouse.Read.All` (Power BI Service, delegated) | [Tables - List Tables](https://learn.microsoft.com/en-us/rest/api/fabric/lakehouse/tables/list-tables) (preview; "Lakehouse.Read.All or Lakehouse.ReadWrite.All"; read 22 December 2026) | Fabric's own list of the lakehouse's tables, each with its format, to name the Delta tables the endpoint does not show yet | the comparison lists `Tables/` in OneLake instead ([Path - List](https://learn.microsoft.com/en-us/rest/api/storageservices/datalakestoragegen2/path/list)) where a OneLake sign-in exists, and reads each folder's `_delta_log`; with neither, the answer says Krusgraph could not compare and offers Sync SQL endpoint |
+| `OneLake.Read.All` (Power BI Service, delegated) | [OneLake Shortcuts - List Shortcuts](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/list-shortcuts) ("OneLake.Read.All or OneLake.ReadWrite.All"; read 22 December 2026) | the shortcuts under `Tables/`, to name one whose target cannot be read as a Delta table | no shortcut is named as one; the comparison goes on with the table list or the folder listing, and without either says it could not compare |
+
+Both only read; nothing is run, written or deleted with them. Krusgraph asks for the read-only permission each time,
+never the `ReadWrite` one. The Fabric workload's own app is not changed by this. The explicit Sync SQL endpoint
+(`sync_sql_endpoint=true`) needs `Item.ReadWrite.All`, which the hosted app already has.
+
+Steps for an Entra admin, in the portal, only if the operator wants the comparison on the hosted app:
+
+1. Entra admin center > App registrations > the Krusgraph MCP app > API permissions.
+2. Add a permission > APIs my organization uses > Power BI Service > Delegated permissions > `Lakehouse.Read.All` and
+   `OneLake.Read.All` > Add permissions.
+3. Grant admin consent for the organisation.
+4. Reconnect Krusgraph in Claude, so the new permissions are in the token, and set `KRUSGRAPH_TABLE_COMPARE=1` on the
+   server so that /it says they are on.
 
 ## Verifying what was built: two Power BI reads, and one refresh (round n229)
 
@@ -245,7 +277,9 @@ carries the scope. `deploy/krusgraph.sh --check` compares the registration again
 - `create_views` needs no new Entra scope. Whether the signed-in user may create a schema and views on a given
   endpoint is a Fabric workspace/SQL permission; Contributor on the workspace is enough on a warehouse and on a
   lakehouse's SQL analytics endpoint.
-- `Workspace.ReadWrite.All` is not needed by anything here.
+- `Workspace.ReadWrite.All` is not needed by any tool of the hosted app. Only the workload's own app asks for it: to
+  create workspace folders and, when Archive is switched on, to move Krusgraph's own items into `_Archive` and back;
+  nothing is deleted (the workload paragraph in the generated table above).
 
 ## Verified publisher (30 October 2026)
 

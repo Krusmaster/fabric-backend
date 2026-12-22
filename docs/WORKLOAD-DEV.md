@@ -98,7 +98,8 @@ behalf, add these in the Entra admin centre (**App registrations → Krusgraph w
    `accessTokenAcceptedVersion`). Our server accepts version 2 tokens only, as it does for the MCP app.
 3. **API permissions → Add a permission**, delegated: Power BI Service (Fabric) `Workspace.Read.All`,
    `Item.ReadWrite.All` (or `GraphQLApi.ReadWrite.All`, the scope the dry run names), `Lakehouse.Read.All` and, since
-   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in; section 20);
+   18 December 2026 (FOLDER1), `Workspace.ReadWrite.All` (it creates the folder the item's outputs go in, section 20, and, when Archive is
+   switched on, moves Krusgraph's own items into `_Archive` and back; nothing is deleted);
    Azure SQL Database `user_impersonation`. Then **Grant admin consent**.
    These are what the on-behalf-of exchange asks for when it reads the lakehouse and creates the API for GraphQL.
    Since n174 the item builds more outputs; the permissions each needs are in Hosted, step 7. `Item.ReadWrite.All`
@@ -450,7 +451,7 @@ editor's unit tests (`buildWords.test.ts`, `dataFlow.test.ts`). In this order:
    | Data agent | `DataAgent.ReadWrite.All` | `Item.ReadWrite.All` |
    | App (Rayfin, preview), n181 | `Item.ReadWrite.All` (Create App Backend; the package path needs none) | |
    | App preflight, optional (n181) | `Tenant.Read.All` (reads "Enable Fabric App Items (preview)"; only a Fabric administrator's sign-in can) | |
-   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph only creates the folder with it, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
+   | The item's folder, FOLDER1 (18 December 2026; section 20) | `Workspace.ReadWrite.All` (Folders - Create Folder; Krusgraph creates folders with it and, when Archive is switched on, moves its own items into `_Archive` and back with Items - Move Item, deleting nothing, though the permission allows changing workspaces; without it the items go to the top of the workspace and Create says so) | |
    | Schema shortcuts of several lakehouses, MLB2 (Create the shortcuts) | `OneLake.ReadWrite.All` (OneLake Shortcuts - Create Shortcut; without it Create the shortcuts answers `kind: consent` and its dry run still works) | |
 
    If step 3.3 already granted `Item.ReadWrite.All` and `Workspace.ReadWrite.All`, nothing is missing. Do not add `Notebook.Execute.All`,
@@ -1207,7 +1208,8 @@ this item's workspace by default); the Krusgraph item itself stays where it is.
   puts the items in it." or "Create puts the items in the folder Krusgraph1 (exists)." It reads only.
 - **The permission.** Create Folder needs `Workspace.ReadWrite.All`. The owner approved it in chat on 18 December 2026:
   the workload app asks for it (`access.WORKLOAD_ONLY`; step 3.3 and the table in step 7), and Krusgraph uses it only to
-  create this folder; it never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
+  create folders (this one, and `_Archive` when Archive is switched on) and, with Archive on, to move its own items into
+  `_Archive` and back; it deletes nothing and never renames, changes settings of or deletes a workspace. Microsoft's permission is broader
   (it allows changing workspaces, within the signed-in person's own workspace role), which is why /it and
   `docs/SCOPES.md` say so. The hosted MCP app does not ask for it (`access.NOT_REQUESTED`). An organisation that
   consented before 18 December 2026 grants admin consent for the workload app again (the admin consent link in
