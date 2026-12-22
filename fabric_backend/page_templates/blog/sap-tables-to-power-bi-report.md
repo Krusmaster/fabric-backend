@@ -1,3 +1,9 @@
+---
+title: From SAP Tables to a Power BI Report in Fabric: Keys, Relationships and the Doubled-Total Trap
+date: 2026-11-16
+description: Three things go wrong between SAP tables and a Power BI report in Fabric: keys with several columns, too many paths and an order value counted per item.
+tags: SAP, Power BI, Microsoft Fabric, Semantic model
+---
 # From SAP Tables to a Power BI Report in Fabric: Keys, Relationships and the Doubled-Total Trap
 
 The SAP sales tables are in a Fabric lakehouse and someone wants a Power BI report on them. Three things go wrong on the way: the keys have more columns than a relationship can use, there are more links than a model can keep active, and the order value gets counted once per item.

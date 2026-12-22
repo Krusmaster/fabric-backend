@@ -1,7 +1,7 @@
 """APP2 (22 December 2026): every public place that speaks of the Krusgraph app follows one switch.
 
 The founder's decision of 21 December 2026: "/app works for everyone who can sign in; it finds relationships but creates
-nothing without a subscription or trial." Round APMKT1's switch is KRUSGRAPH_APP_OPEN (guided_app.open_to_all: unset or
+nothing without a subscription or trial." Round APMKT1's switch is KRUSGRAPH_APP_OPEN (guided_app.open_to_all: since APOPEN1 unset or
 on is open). Round WAYS1 made /ways follow it; this round does the same for the app film (home page and the docs'
 Videos page), /choose and /choose.md, the docs' "Two ways in, one plan", the docs diagram "What the app reads and
 builds" and llms.txt, with the wording from ways_in (APP_ON, OPEN_LINE, CLOSED_LINE, SHORT_ON, SHORT_OFF).
@@ -95,7 +95,7 @@ def test_the_wording_comes_from_ways_in():
     assert "closed test" in ways_in.SHORT_OFF
 
 
-def test_unset_is_open_as_apmkt1_says(monkeypatch):
+def test_unset_is_open_since_apopen1(monkeypatch):
     monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
     assert ways_in.app_open() is True and ways_in.app_line() == f"{ways_in.OPEN_LINE} {ways_in.APP_ON}"
 

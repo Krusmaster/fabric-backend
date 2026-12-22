@@ -7562,6 +7562,14 @@ def build_app(host: str = "0.0.0.0"):
     for _post in BLOG_POSTS:
         page_route("/blog/" + _post["slug"], (lambda slug: lambda: blog_post_html(slug))(_post["slug"]))
 
+    # BLOG1: the blog's Atom feed, every post newest first
+    from .pages import BLOG_FEED, blog_feed_xml
+
+    async def blog_feed(request):
+        return compressed(request, blog_feed_xml().encode("utf-8"), "application/atom+xml; charset=utf-8",
+                          {"Cache-Control": PAGE_CACHE, "X-Content-Type-Options": "nosniff"})
+    app.router.routes.append(Route(BLOG_FEED, blog_feed))
+
     # n68: the return page of the admin consent link on /start; it depends on the query string, so it is not cached
     from .pages import CONSENT_PATH, consent_done_html
 

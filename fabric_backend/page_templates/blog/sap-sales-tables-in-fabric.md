@@ -1,3 +1,11 @@
+---
+title: How SAP Sales Tables Connect in Fabric: VBAK, VBAP, KNA1, LIKP and VBRK
+date: 2026-11-16
+description: How SAP sales tables connect in a Fabric lakehouse: order header and items keyed with MANDT, the customer in KNA1, deliveries and invoices.
+image: /static/blog/sap-shaped-sample-map.webp
+image_alt: The map of the synthetic SAP-shaped sample: VBAK, VBAP, LIKP, LIPS, KNA1, MAKT and MARA linked by the SAP pack and by rule R3, two Z tables without a key.
+tags: SAP, Microsoft Fabric, Data modelling
+---
 # How SAP Sales Tables Connect in Fabric: VBAK, VBAP, KNA1, LIKP and VBRK
 
 You have copied SAP sales tables into a Fabric lakehouse, and now you need to join them. The names are short, every table has a `VBELN`, and the obvious join on it can return the wrong rows or none at all.

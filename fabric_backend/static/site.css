@@ -1590,6 +1590,14 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .blog .blog-foot{margin-top:40px}
 .blog table{min-width:0}
 .blog table:has(th:nth-child(4)){min-width:520px}
+/* BLOG1: a post's images, its tags and the list's thumbnails; our own screenshots, framed so they sit on light and dark */
+.blog .blog-figure{margin:8px 0 28px}
+.blog .blog-figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.blog .blog-tags{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.blog .blog-tags li{margin:0;padding:3px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+.blog-list .blog-item.has-thumb{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+.blog-list .blog-thumb img{display:block;width:100%;height:auto;aspect-ratio:40/21;object-fit:cover;object-position:top left;border:1px solid var(--line);border-radius:10px;background:#fff}
+@media (max-width:640px){.blog-list .blog-item.has-thumb{grid-template-columns:1fr;gap:12px}.blog-list .blog-thumb{max-width:420px}}
 @media (max-width:520px){.blog th,.blog td{padding:8px 10px;font-size:15px}.blog td code,.blog th code{font-size:13px}.blog pre{font-size:13px;padding:12px}}
 
 /* n149: the hero's small before and after (n154: under the replay), the status line by the tools list */
