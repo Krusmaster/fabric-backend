@@ -411,12 +411,17 @@ def updatable(kinds) -> list[str]:
     return [k for k, _ in OUTPUTS if k in set(kinds) and W.KINDS[k]["updates"]]
 
 
+def _built_on(p: dict) -> dict:
+    from .guided_build import built_on
+    return built_on(p)
+
+
 def verify_section(p: dict) -> tuple[dict, dict]:
     """verify_build's rules on what this product built (workload_api.run_verify). Reads only."""
     from . import workload_api as W
-    from .guided_build import verify_lines
+    from .guided_build import built_on, verify_lines
     req = W.verify_request({"workspace": p["c"]["workspace"], "source": p["c"]["source"], "source_name": p["c"]["source"],
-                            "schema": p["c"]["schema"], "review": p["review"], "created": p["created"]})
+                            "schema": p["c"]["schema"], "review": built_on(p), "created": p["created"]})
     out = W.run_verify(req)
     from .guided_studio import remember_product
     remember_product(p, "studio_verify", out)               # VL4b: only while KRUSGRAPH_STUDIO_VIEW is on
@@ -1009,7 +1014,7 @@ def confirm(tokens, sid: str, token, names, owner: str, gate=None) -> dict:
     c = p["c"]
     with server.workload_tokens(tokens):
         req = W.build_request({"workspace": c["workspace"], "source": c["source"], "source_name": c["source"], "schema": c["schema"],
-                               "review": p["review"], "outputs": [{"kind": "semantic_model", "name": item["name"]}],
+                               "review": _built_on(p), "outputs": [{"kind": "semantic_model", "name": item["name"]}],
                                "dry_run": False, "only": ["semantic_model"], "refresh_only": True, "created": p["created"]})
 
     def work():
