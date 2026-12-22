@@ -61,10 +61,10 @@ function inPage() {
 
 (async () => {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
-  const problems = [];
+  const problems = [], jobs = [];
   for (const path of pages) {
     for (const width of [375, 1280]) {
-      for (const scheme of ['light', 'dark']) {
+      for (const scheme of ['light', 'dark']) jobs.push(async () => {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
         const page = await ctx.newPage();
         const where = `${path} @${width} ${scheme}`;
@@ -86,9 +86,13 @@ function inPage() {
           }
         }
         await ctx.close();
-      }
+      });
     }
   }
+  // WEBT1: each page, width and scheme has a fresh context of its own (nothing stored before consent is per context), so
+  // they run four at a time in one browser, as tests/a11y1_site_axe.js does
+  let next = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (next < jobs.length) await jobs[next++](); }));
   await browser.close();
   console.log(JSON.stringify({ problems, pages: pages.length }));
 })().catch(e => { console.error(e); process.exit(1); });

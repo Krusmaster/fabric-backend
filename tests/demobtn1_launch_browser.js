@@ -24,12 +24,20 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
 
   // what the button's box meets, measured independently of site.js: headings, controls and pictures by their box, text
   // by its own line boxes (every text node on the page)
-  const probe = () => page.evaluate(() => {
+  // WEBT1: one round trip per scroll step: with a `top`, the probe scrolls there (instantly, as reduced motion makes
+  // site.css do anyway) and waits two frames first, what scrollTo, frames() and probe() did in three round trips; `at`
+  // is where the page is when it looks
+  const probe = (top) => page.evaluate(async (top) => {
+    if (top !== undefined) {
+      window.scrollTo({ top, behavior: "instant" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    const at = Math.round(window.scrollY);
     const b = document.getElementById("kgcLaunch");
-    if (!b || b.hidden) return { pill: false };
+    if (!b || b.hidden) return { at, pill: false };
     const s = getComputedStyle(b), p = b.getBoundingClientRect();
     const shown = s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05;
-    if (!shown) return { pill: true, shown: false };
+    if (!shown) return { at, pill: true, shown: false };
     const meets = (r) => r.width > 1 && r.height > 1 && r.left < p.right && p.left < r.right && r.top < p.bottom && p.top < r.bottom;
     const skip = (el) => b.contains(el) || el.closest(".kgc, .site-header, [aria-hidden='true']") || el.closest("details:not([open]) > :not(summary)");
     const seen = (el) => { const c = getComputedStyle(el); return c.visibility !== "hidden" && c.display !== "none" && Number(c.opacity) > 0.05; };
@@ -44,8 +52,8 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
       const range = document.createRange(); range.selectNodeContents(t);
       if ([...range.getClientRects()].some(meets)) hits.push("text:" + t.nodeValue.trim().slice(0, 40));
     }
-    return { pill: true, shown: true, hits: [...new Set(hits)].slice(0, 4) };
-  });
+    return { at, pill: true, shown: true, hits: [...new Set(hits)].slice(0, 4) };
+  }, top);
 
   for (const p of PAGES) {
     await page.goto(base + p, { waitUntil: "load" });
@@ -53,7 +61,7 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
       await until(() => !!document.documentElement.dataset.checkMs && document.getElementById("check-guide") && document.getElementById("check-guide").dataset.step === "1");
     }
     await page.waitForTimeout(300);
-    const run = { steps: 0, shown: 0, hits: [] };
+    const run = { steps: 0, shown: 0, hits: [], off: [] };
     run.button = await page.evaluate(() => {
       const b = document.getElementById("kgcLaunch"), r = b.getBoundingClientRect();
       return { name: b.innerText.trim() || b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height),
@@ -61,10 +69,9 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
     });
     const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     for (let y = 0; ; y = Math.min(y + 90, total)) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await frames();
-      const r = await probe();
+      const r = await probe(y);
       run.steps++;
+      if (Math.abs(r.at - y) > 1) run.off.push({ y, at: r.at });
       if (r.shown) { run.shown++; if (r.hits.length) run.hits.push({ y, hits: r.hits }); }
       if (y >= total) break;
     }
@@ -92,12 +99,12 @@ const PAGES = ["/check?example=sample&guide=1", "/", "/sources", "/docs"];
       const h = [...document.querySelectorAll("h2,h3,h4,p,strong,span")].find((e) => /^Enough to start/.test(e.textContent.trim()) && e.offsetParent);
       if (!h) return false;
       const r = h.getBoundingClientRect();
-      window.scrollTo(0, window.scrollY + r.bottom - innerHeight + 40);
+      window.scrollTo({ top: window.scrollY + r.bottom - innerHeight + 40, behavior: "instant" });
       return true;
     });
     await frames(); await page.waitForTimeout(250);
     if (where) await page.screenshot({ path: path.join(shots, `demobtn1-${tag || "after"}-${W}-${scheme}-check.png`) });
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await frames(); await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(shots, `demobtn1-${tag || "after"}-${W}-${scheme}-end.png`) });
   }
