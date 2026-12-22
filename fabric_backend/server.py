@@ -507,6 +507,18 @@ def _plan(workspace: str, source: str, schema: str, keys, confirmed, ctx, rows: 
 # TBL1: the table names the last metadata read of this call saw through the SQL analytics endpoint (_plan_read), so
 # plan_backend can compare them with Fabric's own list without reading again. None until a read has happened.
 _SEEN_TABLES: contextvars.ContextVar = contextvars.ContextVar("krusgraph_seen_tables", default=None)
+# SEE2 (endpoint_cases.py, KRUSGRAPH_SEE2): a Fabric SQL database's mirroring list, read on that same connection. None
+# when the switch is off, the source is not a SQL database, or no read has happened.
+_SEE2_FEED: contextvars.ContextVar = contextvars.ContextVar("krusgraph_see2_feed", default=None)
+
+
+def _see2_feed(item: dict, execute) -> None:
+    """SEE2 case 3: with KRUSGRAPH_SEE2 on and a SQL database as the source, sp_help_change_feed on the read's own
+    connection (read-only, never raises). Otherwise nothing is read and nothing is set."""
+    _SEE2_FEED.set(None)
+    from . import endpoint_cases as _see2
+    if _see2.on() and (item or {}).get("type") == "SQLDatabase":
+        _SEE2_FEED.set(_see2.read_feed(execute))
 
 
 def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, csn_path: str | None = None):
@@ -520,6 +532,7 @@ def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, c
     try:
         s = _multi_schema.read(_fabric.PLATFORM.read_schema, execute, schema)   # SM5: "sap+crm" reads both
         _SEEN_TABLES.set([t.name for t in s])                                # TBL1: what the SQL endpoint showed
+        _see2_feed(item, execute)                                            # SEE2: nothing with the switch off
         if len(s) == 0:
             raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
         _note_schema(schema, s.schema)                                     # n175: "Shop" typed, "shop" read and queried
@@ -1742,7 +1755,11 @@ def _sql_sync(workspace: str, source: str, ctx) -> dict:
         return {"state": "failed", "kind": "not_found", "error": f"The source could not be found to sync ({type(e).__name__}).",
                 "hint": "Check the workspace and source names."}
     from .workload_api import token_scopes                   # the workload's token says its permissions; else None
-    return _table_gap.sync(requests, headers, ws, item, token_scopes())
+    from . import endpoint_cases as _see2
+    scopes = token_scopes()
+    if _see2.on():                                           # SEE2: one more try after a temporary failure
+        return _see2.sync(lambda: _table_gap.sync(requests, headers, ws, item, scopes))
+    return _table_gap.sync(requests, headers, ws, item, scopes)
 
 
 def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False, quiet=("no_gap", "skipped", "not_read"),
@@ -1754,6 +1771,9 @@ def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False
         headers = _headers(ctx)
         ws = _workspace_id(workspace, headers)
         item = _resolve_source(ws, source, headers)
+        from . import endpoint_cases as _see2
+        if item.get("type") == "SQLDatabase" and _see2.on():  # SEE2 case 3: the mirroring list this call's read saw
+            return _see2.sqldb_gap(_SEE2_FEED.get(), schema or "dbo", list(visible or []), asked)
         if item.get("type") != "Lakehouse":
             return None
         lake = None
@@ -1770,6 +1790,8 @@ def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False
                       if str(x.get("schema", "")).lower() not in {p.lower() for p in _multi_schema.parts(schema)}
                       and str(x.get("schema", "")).lower() not in ("sys", "information_schema", "queryinsights", "_rsc")]
         gap = _table_gap.compare(item, visible, requests, headers, ws, lake, others)
+        if _see2.on():                                          # SEE2 case 2: the OneLake security line after a sync
+            gap = _see2.extend(gap, None, asked)
     except Exception:  # noqa: BLE001 — the comparison never fails the read
         return None
     if gap and gap.get("causes"):                               # SEE1: a named cause is always said
@@ -2132,6 +2154,7 @@ def _connected(workspace: str, source: str, schema: str, ctx, csn_path: str | No
         getattr(execute, "close", lambda: None)()
         raise
     _SEEN_TABLES.set([t.name for t in s])                                  # TBL1: what the SQL endpoint showed
+    _see2_feed(item, execute)                                              # SEE2: nothing with the switch off
     if len(s) == 0:
         getattr(execute, "close", lambda: None)()
         raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
