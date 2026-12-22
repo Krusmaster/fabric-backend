@@ -57,7 +57,25 @@ _LEADING = ("sap", "raw", "stg", "src", "bronze", "landing", "mirror", "mirrored
 
 
 def available() -> list[str]:
-    return sorted(p.name for p in PACKS.iterdir() if p.is_dir())
+    """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
+    (private_ext.py; without one, exactly the ones in packs/)."""
+    from . import private_ext
+    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs()))
+
+
+def pack_dir(pack: str) -> Path:
+    """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
+    installed (it wins over the public one, private_ext.py), else packs/<pack>."""
+    from . import private_ext
+    return private_ext.plugin_packs().get(pack) or PACKS / pack
+
+
+def module_path(file: str) -> Path:
+    """The file a merged pack's `modules[].file` ("packs/<pack>/<name>") names, wherever that pack is read from."""
+    parts = Path(file).parts
+    if len(parts) == 3 and parts[0] == "packs":
+        return pack_dir(parts[1]) / parts[2]
+    return PACKS.parent / file
 
 
 INCLUDE = ".include"      # PK1: packs/<pack>/<module>.include names a module of another pack to read, not copy
@@ -69,7 +87,7 @@ def _included(spec_file: Path) -> tuple[dict, str]:
     sources; relationships are taken where both tables are named, traps by id, sources where a kept claim cites them.
     The including pack's own modules set the rule, so the engine's label of the including pack does not change."""
     spec = json.loads(spec_file.read_text(encoding="utf-8"))
-    src = PACKS / spec["pack"] / f"{spec['module']}.json"
+    src = pack_dir(spec["pack"]) / f"{spec['module']}.json"
     m = json.loads(src.read_text(encoding="utf-8"))
     keep = set(spec["tables"])
     unknown = keep - {t["name"] for t in m["tables"]}
@@ -85,7 +103,8 @@ def _included(spec_file: Path) -> tuple[dict, str]:
 
 @lru_cache(maxsize=None)
 def _load(pack: str) -> str:
-    files = sorted(list((PACKS / pack).glob("*.json")) + list((PACKS / pack).glob("*" + INCLUDE)), key=lambda f: f.stem)
+    d = pack_dir(pack)
+    files = sorted(list(d.glob("*.json")) + list(d.glob("*" + INCLUDE)), key=lambda f: f.stem)
     if not files:
         raise KeyError(f"no pack named {pack!r}; available: {', '.join(available())}")
     merged: dict = {"pack": pack, "modules": [], "variants": {}, "sources": {}, "tables": {}, "relationships": [], "traps": []}
@@ -915,7 +934,7 @@ def write_verified(report: dict, pack: str = "sap") -> list[str]:
         if x["proposal"] == "verified":
             by_module.setdefault(x["module"], []).append(x)
     for module, items in by_module.items():
-        path = PACKS.parent / next(x["file"] for x in p["modules"] if x["module"] == module)   # PK1: an included module's own file
+        path = module_path(next(x["file"] for x in p["modules"] if x["module"] == module))   # PK1: an included module's own file
         lines = path.read_text(encoding="utf-8").split("\n")
         for x in items:
             r = {k: v for k, v in p["relationships"][x["index"]].items() if k != "module"}
