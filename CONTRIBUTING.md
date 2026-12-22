@@ -12,6 +12,14 @@ commit and again after every `git pull`.
 3. Commit as the maintainer: `git -c user.name="Krusmaster" -c user.email="44801570+Krusmaster@users.noreply.github.com" commit ...`.
    No co-author, session or "generated with" lines in commit messages or PR texts.
 
+## The changelog
+
+Never edit `CHANGELOG.md` in a pull request. Add one file `changelog.d/<YYYY-MM-DD>-<round>.md` (for example
+`changelog.d/2026-12-22-cl1.md`) holding exactly the one line you would have added, starting `- Round <NAME>: `, and
+check it with `python tools/changelog.py --check`. Parallel pull requests then never conflict over the changelog. The
+maintainer (or a later round) runs `python tools/changelog.py --build`, which puts the pending lines at the top of the
+newest section, newest first, and deletes the fragments; tests read the changelog with the pending lines in place.
+
 ## What never goes into the repository
 
 - Customer or employer data of any kind: names, table names, workspace/tenant/subscription ids, figures. Examples

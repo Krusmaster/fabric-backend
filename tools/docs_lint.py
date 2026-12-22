@@ -80,7 +80,7 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "SAP's own name for the business-partner table BUT000."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Together with Krusgraph Connect below",
      "Plain English for 'along with'; it names no other party."),
-    ("banned", "fabric_backend/page_templates/BLOG-sap-sales-tables-in-fabric.md", r"both together with MANDT",
+    ("banned", "fabric_backend/page_templates/blog/sap-sales-tables-in-fabric.md", r"both together with MANDT",
      "Plain English: two key columns together with MANDT; no party named."),
     ("banned", "fabric_backend/page_templates/support.html", r"together with the tool",
      "Plain English for 'along with'; no party named."),
@@ -169,7 +169,8 @@ def rel(p: Path) -> str:
 
 
 def site_files() -> list[Path]:
-    return sorted(p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"})
+    return sorted([p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"}]
+                  + list((TEMPLATES / "blog").glob("*.md")))                    # BLOG1: the blog's posts
 
 
 def doc_files() -> list[Path]:
@@ -551,6 +552,9 @@ def check_site(client) -> list[Finding]:
             if not href.startswith("/") or href.startswith("//"):
                 continue
             if href.startswith(("/mcp", "/oauth", "/.well-known/oauth", "/consent", "/check/event", "/admin", "/metrics")):
+                continue
+            # /app (APMKT1) needs the app's Entra sign-in, which the lint's server has not: it answers the site's 404 here
+            if re.match(r"/app(?:[/?#]|$)", href):
                 continue
             links.setdefault(href, set()).add(page)
             target = href.split("#")[0].split("?")[0]

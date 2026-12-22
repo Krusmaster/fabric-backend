@@ -232,7 +232,7 @@ def llms_full_txt(parts: list[tuple[str, str]]) -> str:
 
 def llms_txt() -> str:
     from . import access, tool_status as ts
-    from . import switches
+    from . import switches, ways_in
     from .pages import access_vars
     v, o, acc = _vars(), site_url(), access_vars(markdown=True)
     p = v["PRODUCT"]
@@ -278,7 +278,7 @@ It reads table and column names, infers keys and relationships from names (decla
 {brief_line}- [Docs]({o}/docs.md): connecting, what it reads and passes through, reviewing and checking a plan, the concepts (how it works, ontologies, data products, how they connect, where it runs, and where it is going), the forty-nine tools with what each changes and its test status, {p} beside Microsoft's Fabric MCP servers, how relationships are inferred, Fabric IQ ontology drafts, sources, cold start, the two manual steps
 {docs_pages}
 - [Which Krusgraph should I use?]({o}/choose.md): the four ways (in Claude, in other AI agents over MCP, run it yourself, the Krusgraph item in Microsoft Fabric, which uses no AI model): who each is for, what it needs, where data passes, its status and what it lacks today
-- [Three ways in]({o}/ways): the Krusgraph item in Microsoft Fabric, the hosted MCP server in Claude and other MCP clients that register, and the Krusgraph app, a guided chat in the browser: who each suits, what each needs, and the same plan, counted check, decisions, dry run and create only after a confirm in all three
+- [Three ways in]({o}/ways): the Krusgraph item in Microsoft Fabric, the hosted MCP server in Claude and other MCP clients that register, and the Krusgraph app, a guided chat in the browser ({ways_in.app_short()}): who each suits, what each needs, and the same plan, counted check, decisions, dry run and create only after a confirm in all three
 - [Get started]({o}/start.md): admin consent, choosing a workspace, adding the connector in Claude
 - [Use with Lovable]({o}/lovable.md): plan and create the API for GraphQL item from Lovable's chat with {p} as a custom MCP connector, finish the three portal steps, then connect Lovable's Fabric connector to it
 - [Run it locally]({o}/local.md): the same engine on your own machine over ODBC (SQL Server with Windows sign-in, or a Fabric SQL endpoint), and exactly what leaves the machine
@@ -286,7 +286,7 @@ It reads table and column names, infers keys and relationships from names (decla
 - [For your IT department]({o}/it): the Entra app's delegated permissions in plain words, what is stored, where and for how long, that /check runs in the browser, how to revoke access, the MIT source, and who stands behind it
 - [Pricing]({o}/pricing): Check (free, in the browser, no account); reading, checks, drafts and dry runs free in {p} in Claude (MCP) and in Microsoft Fabric; the code open source (MIT); the Team and Business plans add creating items and are bought through Microsoft Marketplace, each with a one-month free trial; the one-year term, paid monthly, is the usual choice (a 12-month commitment after the first 72 hours) and the one-month term the flexible one. Prices and plans are shown in Microsoft Marketplace. A pilot with named deliveries is on request and invoiced; where your data goes on {o}/it#data-goes
 - [Terms]({o}/terms): the draft terms of the preview
-- [Blog]({o}/blog): articles by Gustav Kruse, Kruse Consulting AB: {blog_line}
+- [Blog]({o}/blog): articles: {blog_line}
 - [Privacy policy]({o}/privacy.md): sign-in, metadata, sample rows and query results, access tokens, usage records and technical logs
 - [Security and data]({o}/trust.md): what passes through and what is stored (no table contents), region, sub-processors, delegated permissions, how to revoke access, what is and is not in place (no certification held), and answers to a security questionnaire
 
