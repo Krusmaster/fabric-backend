@@ -151,9 +151,11 @@ def _tables(body) -> dict:
     return {"tables": counts, **({"not_synced": failed} if failed else {})}
 
 
-def refresh(requests, headers: dict, workspace_id: str, lakehouse_id: str, wait=None) -> dict:
+def refresh(requests, headers: dict, workspace_id: str, lakehouse_id: str, wait=None, keep_body: bool = False) -> dict:
     """Ask Fabric once to refresh the metadata of the lakehouse's SQL analytics endpoint, and wait a bounded time. Best
-    effort: the answer says how it went, nothing is raised, and the caller reads either way."""
+    effort: the answer says how it went, nothing is raised, and the caller reads either way. TBL1 (table_gap.py):
+    `keep_body` adds Fabric's refusal text (`body`, at most 2000 characters) to a refused answer, so the explicit
+    "Sync SQL endpoint" can tell a missing scope from a workspace role; IGF1's answers are as before without it."""
     from .deploy import wait_operation
     wait = wait or wait_operation
     base = {"source": REFRESH_DOC}
@@ -167,13 +169,14 @@ def refresh(requests, headers: dict, workspace_id: str, lakehouse_id: str, wait=
         call = _call(workspace_id, ep)
         r = requests.post(f"{FABRIC}/v1/workspaces/{workspace_id}/sqlEndpoints/{ep}/refreshMetadata", headers=headers,
                           json={}, timeout=60)
+        said = {"body": str(getattr(r, "text", "") or "")[:2000]} if keep_body and r.status_code >= 400 else {}
         if r.status_code in (401, 403):
             return {"state": "refused", "http": r.status_code, "call": call,
                     "words": (f"Fabric refused the refresh (HTTP {r.status_code}). It needs the {REFRESH_SCOPE} permission "
-                              f"and the {REFRESH_ROLE} role; the read below went ahead without it."), **base}
+                              f"and the {REFRESH_ROLE} role; the read below went ahead without it."), **said, **base}
         if r.status_code >= 400:
             return {"state": "refused", "http": r.status_code, "call": call,
-                    "words": f"Fabric did not refresh the metadata (HTTP {r.status_code}); the read below went ahead.", **base}
+                    "words": f"Fabric did not refresh the metadata (HTTP {r.status_code}); the read below went ahead.", **said, **base}
         if r.status_code == 202:
             op = (getattr(r, "headers", None) or {}).get("x-ms-operation-id")
             if not op:

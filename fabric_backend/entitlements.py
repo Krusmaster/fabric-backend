@@ -25,6 +25,14 @@ Where the entitlements come from (KRUSGRAPH_ENTITLEMENTS_SOURCE):
 A source that cannot be read answers as "not entitled" for that call and says so in the error, so a storage outage
 never hands out paid features and never takes the free ones away.
 
+APBUY1: forget(tid) drops what this process has cached for one organisation (the table's five minutes, and the
+Marketplace row's minute in marketplace.Subscriptions), so a subscription that was just activated is read at once: /app
+calls it before each Create and on "Check again". A Marketplace row recorded by this process (the landing page's
+activation, the webhook) already drops its own cache; and marketplace.features() reads a row again, uncached, when the
+cached one is not active, so a paid MCP call right after a purchase recorded on another replica is not refused from the
+cache either. With KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE on (app_trial.py, off by default), a running trial row of the
+organisation (PartitionKey "trial", the row billing.py and tenant_access.py share) counts as every paid feature too.
+
 Microsoft Marketplace (n171, marketplace.py, also off unless KRUSGRAPH_MARKETPLACE=1): with both flags on, a tenant with
 an active Marketplace subscription has every paid feature, the upgrade answer links to the offer
 (KRUSGRAPH_MARKETPLACE_OFFER_URL) and carries it as `upgrade_url`, and `create_backend` with dry_run=false is paid as
@@ -155,6 +163,20 @@ _source = None
 _source_lock = threading.Lock()
 
 
+def forget(tid: str | None) -> None:
+    """APBUY1: drop this process's cached entitlement of one organisation (never builds a source or a store)."""
+    tid = (tid or "").strip().lower()
+    if not tid:
+        return
+    src = _source
+    if isinstance(src, TableSource):
+        with src._lock:
+            src._cache.pop(tid, None)
+    from . import app_trial, marketplace
+    marketplace.forget(tid)
+    app_trial.forget(tid)
+
+
 def source():
     global _source
     with _source_lock:
@@ -191,6 +213,9 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
                     return None
             except Exception as e:  # noqa: BLE001 — the same rule for the Marketplace rows
                 note = f" (the subscription could not be read: {_error_text(e)})"
+        from . import app_trial                  # APBUY1: an organisation's trial started in /app (switch off by default)
+        if app_trial.allows(tid):
+            return None
     what = {"create": "Creating items in Fabric", "lineage": "Lineage across the workspace",
             "drift_monitor": "The nightly drift monitor"}[feature]
     if _marketplace():
