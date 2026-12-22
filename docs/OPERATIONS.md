@@ -385,8 +385,9 @@ The founder's decision of 21 December 2026: "/app works for everyone who can sig
 data, but not create anything." In the site's words: find the relationships in your data for free; create with a
 subscription or trial. The code is `fabric_backend/guided_app.py` (`open_to_all`, `admitted`, `write_refusal`).
 
-The switch is `KRUSGRAPH_APP_OPEN`, **on by default** (unset, `on`, `1`, `true` or `yes`); `off` (or `0`, `false`, `no`,
-or any other value) closes `/app` to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. It is read on every
+The switch is `KRUSGRAPH_APP_OPEN`, **off by default**: `on` (or `1`, `true`, `yes`) opens it; unset, `off` or any other
+value keeps `/app` closed to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. The founder sets it on when the
+subscriber path, the consent help and the legal pages are live (22 December 2026). It is read on every
 request.
 
 | Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |
@@ -571,9 +572,13 @@ The steps it prints, for the app in `deploy/krusgraph.json`:
    account; back in VS Code, agent mode: *"Which Fabric workspaces can I see?"* → `demo`. Because the answer goes to a
    program on this computer, the page comes back at every new sign-in (not at each refresh); with vscode.dev in the
    browser (`https://vscode.dev/redirect`) the approval is remembered.
-2. **Cursor.** Cursor's automatic registration asks for `cursor://anysphere.cursor-mcp/oauth/callback`, which this
-   layer refuses (only https and loopback addresses). Register Cursor once with its desktop loopback address and give
-   Cursor the client id:
+2. **Cursor.** Cursor's automatic registration lists `cursor://anysphere.cursor-mcp/oauth/callback`, an https
+   callback on cursor.com and `http://localhost:8787/callback`. Since round OAUTH2 the layer leaves the `cursor://`
+   address out and registers the other two; Cursor is reported to use the addresses the answer returns. Try that
+   first: add only the `url` and sign in; expected: the page shows `http://localhost:8787/callback` (note in
+   `docs/LIVE-TEST.md` which address Cursor sent). If the page says `cursor://...` is not registered, or an older
+   build registers only that address, register Cursor once with its desktop loopback address and give Cursor the
+   client id:
 
    ```bash
    curl -s https://krusgraph.com/oauth/register -H 'Content-Type: application/json' \

@@ -2640,6 +2640,14 @@ def docs_pages() -> list[dict]:
     return pages
 
 
+def connect_tool_pages() -> list[tuple[str, str]]:
+    """CG2: the per-tool pages under /docs/connect as (path, title), in the docs' order, read from docs_pages() so the
+    connect guide (connect_guide.py) and /start link exactly the pages the docs serve. Empty while client registration
+    is off: DOCS.md shows only the group's overview then."""
+    return [(x["path"], x["title"]) for x in docs_pages()
+            if x["group"] == "Connect an AI tool" and x["depth"] == 2 and x["path"].startswith(DOCS_PATHS["Connect an AI tool"] + "/")]
+
+
 def docs_anchors(pages: list[dict] | None = None) -> dict[str, str]:
     """Old /docs#anchor → the page that has that heading now (built from the headings, never by hand). MF1: an id the
     overview itself has stays there (/docs#why-krusgraph is the overview's own "Why", not the page /docs/why)."""

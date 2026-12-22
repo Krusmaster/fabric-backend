@@ -9,6 +9,7 @@ tenants outside the list and never touches those on it; with the flag off nothin
 The page (/admin/customers): "Needs Fabric publishing" and the operator's "marked published" mark, posted with a key
 derived from the metrics token. In-memory store, invented tenant ids, signed with a local key; nothing calls Entra,
 Azure or Fabric."""
+from tests.changelog_text import changelog_text
 import json
 import re
 import time
@@ -383,5 +384,5 @@ def test_the_docs_say_how_access_is_decided():
     publish = " ".join((root / "docs" / "WORKLOAD-PUBLISH.md").read_text(encoding="utf-8").split())
     assert "KRUSGRAPH_MARKETPLACE=1" in publish and "active Marketplace subscription" in publish
     assert "Needs Fabric publishing" in publish
-    assert "AU1" in (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "AU1" in changelog_text()
     assert entra.__doc__ and "AU1" in entra.__doc__
