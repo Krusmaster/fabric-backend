@@ -159,6 +159,9 @@ def workload_tokens(tokens):
 
 
 _PLAN_SCOPE = contextvars.ContextVar("krusgraph_plan_scope", default=None)
+# SCAN2: the checked repo_hints of a plan_backend or validate_plan call (repo_hints.parse_hints), set only while that call
+# runs and only with KRUSGRAPH_REPO_HINTS on. None for every other call: the plan is made exactly as before.
+REPO_HINTS = contextvars.ContextVar("krusgraph_repo_hints", default=None)
 # n185: the Model editor's create_pipeline call: no wait for the run (the editor reads it on its own, so no other card
 # waits) and the schedule ids outputs.json records as Krusgraph's. None for an MCP call: wait up to two minutes.
 PIPELINE_JOBS = contextvars.ContextVar("krusgraph_pipeline_jobs", default=None)
@@ -446,8 +449,17 @@ def _hosted_plan(s, keys, confirmed, execute):
     n = propose.max_queries()
     from . import csn_onelake, unused_objects as _uo
     confirmed, leave = _uo.split_confirmed(confirmed)          # MK2: {"leave_out": ...} confirms leaving listed objects out
-    p = csn_onelake.plan_with(s, getattr(execute, "csn_found", None), make_plan, keys, confirmed, execute=execute,   # CSN2 first
-                              sample=R5_SAMPLE, max_queries=R5_MAX_QUERIES, profile=n > 0, profile_queries=n)
+    found = getattr(execute, "csn_found", None)
+
+    def make(sch, k, c, **kw):                                 # CSN2 first
+        return csn_onelake.plan_with(sch, found, make_plan, k, c, **kw)
+    kw = dict(execute=execute, sample=R5_SAMPLE, max_queries=R5_MAX_QUERIES, profile=n > 0, profile_queries=n)
+    hints = REPO_HINTS.get()
+    if hints:                                                  # SCAN2: the repo's declarations, below CSN, above the pack
+        from . import repo_hints as _repo
+        p = _repo.plan_with(s, hints, make, keys, confirmed, **kw)
+    else:
+        p = make(s, keys, confirmed, **kw)
     scope = _PLAN_SCOPE.get()                                  # n174: the workload's review applied (plan_scope)
     p = scope["adjust"](p) if scope else p
     return _uo.apply(p, getattr(execute, "unused_found", None), leave)   # MK2: proposed, refused, or left out when confirmed
@@ -478,7 +490,8 @@ def _plan(workspace: str, source: str, schema: str, keys, confirmed, ctx, rows: 
     kept for callers that still pass it; every plan counts R5."""
     scope = _PLAN_SCOPE.get()
     if scope is not None:                                      # n174: one read per distinct question within a workload build
-        memo_key = json.dumps([workspace, source, schema, keys, confirmed] + ([csn_path] if csn_path else []), sort_keys=True, default=str)
+        memo_key = json.dumps([workspace, source, schema, keys, confirmed] + ([csn_path] if csn_path else [])
+                              + ([REPO_HINTS.get()] if REPO_HINTS.get() else []), sort_keys=True, default=str)
         if memo_key not in scope["memo"]:
             scope["memo"][memo_key] = _plan_read(workspace, source, schema, keys, confirmed, ctx, **({"csn_path": csn_path} if csn_path else {}))
             exact = scope["memo"][memo_key][0].schema.schema                # n175: the build's later calls use the exact name
@@ -821,7 +834,8 @@ _list_every_tool = mcp.list_tools
 
 
 async def _list_tools_sm4():
-    return _ignite.listing(_tool_listing.filter_tools(await _list_every_tool()))   # IGF1: off, its parameters are not listed
+    from . import repo_hints as _repo                          # SCAN2: off, repo_hints is not listed
+    return _repo.listing(_ignite.listing(_tool_listing.filter_tools(await _list_every_tool())))   # IGF1: off, its parameters are not listed
 
 
 mcp.list_tools = _list_tools_sm4
@@ -1704,18 +1718,32 @@ def _with_schemas(text: str, schemas: list[dict] | None) -> str:
 def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSchema = None, keys: _p.Keys = None,
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None,
-                 refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
+                 refresh_metadata: _p.RefreshMetadata = False, repo_hints: _p.RepoHints = None, ctx: Context = None) -> str:
     """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
     tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: keys and relationships each with its
     rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER
     diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries); unconfirmed
     candidates stay proposed. Changes nothing. Without schema, a source with several schemas gets {choose_schema,
     schemas} and nothing is planned. Errors: {error, kind, hint}."""
-    meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
-    if meta is not None:
-        return _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
-                                              csn_path, ctx), "sql_endpoint_metadata", meta)
-    return _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+    mark = _repo_hints_set(repo_hints)                                 # SCAN2: None with KRUSGRAPH_REPO_HINTS off
+    try:
+        meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
+        if meta is not None:
+            return _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
+                                                  csn_path, ctx), "sql_endpoint_metadata", meta)
+        return _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+    finally:
+        if mark is not None:
+            REPO_HINTS.reset(mark)
+
+
+def _repo_hints_set(given):
+    """SCAN2: with KRUSGRAPH_REPO_HINTS on and repo_hints given, the checked hints for the plans this call makes (a token
+    to reset); None otherwise, and the call is what it was before (off, the parameter is not listed and is ignored)."""
+    from . import repo_hints as _repo
+    if not _repo.on() or not given:
+        return None
+    return REPO_HINTS.set(_repo.parse_hints(given))
 
 
 def _ignite_sync(workspace, source, ctx, asked) -> dict | None:
@@ -1762,6 +1790,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
                                 p, first=_coverage.EVIDENCE_FIRST, keep=keep)          # n226: evidence state and coverage
         if csn_digest:
             body["csn"] = csn_digest
+        if (repo := _repo_digest(p)):                               # SCAN2: only with repo_hints
+            body["repo"] = repo
         if landed:
             body["landing"] = landed
         _with_products(body, _products_short(products))                  # JPATH1: names and counts; detail="full" has the rest
@@ -1775,6 +1805,8 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
                                 p, per_item=False)
         if csn_digest:
             body["csn"] = csn_digest
+        if (repo := _repo_digest(p)):                               # SCAN2: only with repo_hints
+            body["repo"] = repo
         if landed:
             body["landing"] = landed
         _with_products(body, products)
@@ -1784,6 +1816,14 @@ def _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, me
             body["document_links"] = docs
         text = _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT, drop=("mermaid",))
     return _with_schema_chosen(text, chosen)
+
+
+def _repo_digest(p) -> dict | None:
+    """SCAN2: what the repo's declarations put in the plan, with file and line; None for a plan without repo_hints."""
+    if not getattr(p, "repo_hints", None):
+        return None
+    from . import repo_hints as _repo
+    return _repo.digest(p)
 
 
 def _cross_schema(p, execute=None, limit: int | None = None) -> dict | None:
@@ -2001,12 +2041,23 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
                   profile: _p.Profile = False, sql_sums: _p.SqlSums = False, fixes: _p.Fixes = False, review: _p.Review = None,
                   tables: _p.CheckTables = None, resume_from: _p.ResumeFrom = 0, csn_path: _p.CsnPath = None,
                   query: _p.CheckQuery = None, refresh_metadata: _p.RefreshMetadata = False, receipt: _p.Receipt = False,
-                  ctx: Context = None) -> str:
+                  repo_hints: _p.RepoHints = None, ctx: Context = None) -> str:
     """Checks the plan against the rows: whether each key is unique and non-null, references with no target (orphans),
     and header amounts a join would repeat on lines (doubled totals).
     For "check shop", "run a check". Requires workspace and source; keys, confirmed as in plan_backend. Returns
     counts and each item's evidence state, never row values; past the time budget, "not checked (time)" and a
     resume_from. Read-only. Errors: {error, kind, hint}."""
+    mark = _repo_hints_set(repo_hints)                                 # SCAN2: None with KRUSGRAPH_REPO_HINTS off
+    try:
+        return _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail, profile, sql_sums, fixes, review,
+                              tables, resume_from, csn_path, query, refresh_metadata, receipt, ctx)
+    finally:
+        if mark is not None:
+            REPO_HINTS.reset(mark)
+
+
+def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail, profile, sql_sums, fixes, review, tables,
+                   resume_from, csn_path, query, refresh_metadata, receipt, ctx) -> str:
     from . import privacy as _privacy, profile as _profile
     detail = _evidence.pick_detail(detail)
     _profile.options(profile)
@@ -2072,6 +2123,9 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
     from . import csn_onelake as _csn_onelake
     if (csn_digest := _csn_onelake.digest(p)):                         # CSN2: the CSN's keys and links, and their files
         out["csn"] = csn_digest
+    if getattr(p, "repo_hints", None):                                  # SCAN2: code says, data says (only with repo_hints)
+        from . import repo_hints as _repo
+        out["repo"] = _repo.compare(p, full_checks)
     if flow:                                                            # SR3: only on a plan with VBAP and VBFA
         out["sap_flow"] = flow if detail != "summary" else _sap_flow.digest(flow)
     if getattr(p, "sap_terms", None):                                   # SR4: counted when the plan was made
@@ -2331,6 +2385,37 @@ def match_records(sides: _p.MatchSides = None, workspace: _p.MatchWorkspace = ""
 from . import record_match as _record_match  # noqa: E402  (GR1)
 if _record_match.on():
     match_records = mcp.tool(title="Match records across systems (counted, nothing merged)", annotations=RO)(match_records)
+
+
+# SCAN2: read a team's dbt and TMDL files for the keys and links they declare. Registered only with KRUSGRAPH_REPO_HINTS=1
+# (repo_hints.on; off by default, so every listing, count and golden stays as it is). The function exists either way, for
+# the tests. Files only: the hosted server reads no folder, no Git host and no upload (docs/REPO-HINTS.md).
+@safe
+def analyze_repo(files: _p.RepoFiles = None, workspace: _p.RepoWorkspace = None, source: _p.RepoSource = None,
+                 schema: _p.RepoSchema = None, ctx: Context = None) -> str:
+    """Reads a repository's dbt schema files (unique, not_null, relationships, accepted_values, sources, exposures) and
+    TMDL relationships for the keys and links they declare, each with file and line; with workspace and source, matches
+    the names to the source's tables. Returns hints for plan_backend's repo_hints. Runs nothing, renders no Jinja, keeps
+    nothing; answers hold names and line numbers, never file text. Errors: {error, kind, hint}."""
+    from . import repo_hints as _repo
+    if not files:
+        raise _p_error("files: give the repository's files as {path: text} (dbt YAML, dbt_project.yml, TMDL)")
+    reading = _repo.read(files)
+    s = None
+    if (workspace or "").strip() and (source or "").strip():
+        s, execute = _connected(workspace, source, (schema or "dbo"), ctx)
+        getattr(execute, "close", lambda: None)()                        # names only: no row is read
+    elif (workspace or "").strip() or (source or "").strip():
+        raise _p_error("workspace and source: give both to match the names to a source's tables, or neither")
+    import logging
+    logging.getLogger("krusgraph.repo").info("analyze_repo files_read=%d refused=%d skipped=%d", len(reading.files_read),
+                                             len(reading.refused), len(reading.skipped))
+    return _bounded(_repo.analyze(reading, s), MAX_RESULT_CHARS, "Pass fewer files.")
+
+
+from . import repo_hints as _repo_hints  # noqa: E402  (SCAN2)
+if _repo_hints.on():
+    analyze_repo = mcp.tool(title="Read a repository's declared keys and links (nothing run)", annotations=RO)(analyze_repo)
 
 
 # ------------------------------------------------------------------ n229: after a Create ------------------------------
