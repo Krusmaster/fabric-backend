@@ -120,3 +120,22 @@ for the MCP tool that builds the item, taken from the workload's own map (`workl
   `publish_catalog` (it writes only to the workspaces the operator names in `KRUSGRAPH_CATALOG_WRITE_WORKSPACES`, so
   it cannot be offered to every organisation). The App item (`rayfin_connector`) is the workload's, not `/app`'s. Each
   stays reachable through the MCP server with the same licence.
+
+## The data audit (AUD1, experimental, off by default)
+
+Round AUD1 (22 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
+`KRUSGRAPH_AUDIT` on (one switch for every organisation, off by default; off, `/app` is byte for byte as before), `/app`
+opens on "Data audit" and the guided chat is one tap away ("Step by step"). What it does, and where the same job is
+done elsewhere:
+
+| Job | Data audit in /app | Elsewhere |
+| --- | --- | --- |
+| Choose the data | "Where is your data?": the start tool's own choosing steps; a level with one name is chosen by the start tool and shown as one row with Change | the chat's first steps, the same answers |
+| Count the keys, links and totals | the start tool's Check, the same count as the chat's | the chat's Check, `validate_plan`, `review_plan` |
+| See the result | the result card: the status in words, three counted numbers, three sentences by fixed rules, "What you can build from this" | the chat's Check card; the studio view's stages |
+| The report | every section in one page, a print stylesheet, `.md` and `.json` files ([DATA-AUDIT.md](DATA-AUDIT.md)) | the review file (`review_plan`, "Download the review file"), `data_dictionary`, the evidence report on /check |
+| Build from it | "Build from this audit" opens today's dry run (no Create on the audit page; Create stays in the chat) | the chat's dry run, confirm and Create |
+| The sample shop | the same audit on the synthetic shop, one press from the first screen | "Try the sample" in the chat |
+
+Not in AUD1: a workspace-wide audit, the Sweep section, the management level, a standalone HTML file, a public
+address, an MCP tool, any write and any change to Create.
