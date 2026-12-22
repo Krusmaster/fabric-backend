@@ -13,7 +13,7 @@ notebooks, and a Direct Lake semantic model), three things keep it current witho
 3. **A Direct Lake check**: after a build or a refresh, whether every table of the model is read in Direct Lake or
    falls back to the slower DirectQuery, and why.
 
-Nothing is written without a dry run first and the confirm code that dry run gave. A schedule Krusgraph did not make
+Every write comes after a dry run and needs the confirm code that dry run gave. A schedule Krusgraph did not make
 is never changed or removed. No item is deleted.
 
 ## Where the person sees it

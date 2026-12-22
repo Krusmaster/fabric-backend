@@ -1327,9 +1327,10 @@
       // AP3b: the proposed refresh only refreshes: the caretaker's preview, confirm dialog naming the model, one token
       if (v.refresh && v.refresh.product) next.unshift({ label: v.refresh.label, hint: 'A preview first', primary: true,
         act: function () { careDo({ product: { id: v.refresh.product } }, { act: 'refresh_model', label: v.refresh.label }); } });
-      if (v.foundry) { var back = next.slice(); next.push(foundryChip(v.foundry, function () { return back; })); }   // FD1
-      if (v.keep_fresh) { var again = next.slice(); next.push({ label: 'Is it running?', hint: 'Reads only',
-        act: function () { keepFreshStatus(again); } }); }       // OPS1
+      // FD1: after the Foundry step, the same buttons without the step itself; OPS1: after the read, all of them again
+      var fchip = v.foundry ? foundryChip(v.foundry, function () { return next.filter(function (x) { return x !== fchip; }); }) : null;
+      if (fchip) next.push(fchip);
+      if (v.keep_fresh) next.push({ label: 'Is it running?', hint: 'Reads only', act: function () { keepFreshStatus(next); } });   // OPS1
       offer('What now?', next);
     });
   }
