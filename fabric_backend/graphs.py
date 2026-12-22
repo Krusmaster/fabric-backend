@@ -18,9 +18,10 @@ A verified link (holds, no orphans) is worth 0.9 whatever its rule, but a declar
 from __future__ import annotations
 
 import math
+import re
 from collections import deque
 
-from .infer import Plan, Relationship, _abbreviates, _stem, _singulars, _words
+from .infer import Plan, Relationship, _abbreviates, _bases, _norm, _stem, _singulars, _tn_forms, _words
 
 WEIGHTS = {"R0": 1.0, "confirmed": 1.0, "verified": 0.9, "R1": 0.8, "R2": 0.6, "R3": 0.5, "R4": 0.5}
 CROSS_WEIGHTS = {"X3": 0.9,            # MLD: an accepted link between schemas (MULTI-SOURCE.md); apart, so `weights` reads as before
@@ -908,6 +909,42 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
                                       + "".join(f"; but {a}" for a in against))})
     found.sort(key=lambda f: (-f["score"], f["source"], f["source_cols"], f["target"]))
     return found[:limit]
+
+
+REFERENCE_LIKE = 0.5       # LINK1: the name score from which an unlinked column with a reference suffix reads as a reference
+
+
+def unlinked_references(plan: Plan) -> list[dict]:
+    """LINK1: the columns that look like references and are in no relationship, by names only (no rows read):
+    {"table", "column", "targets": [table, ...], "why"}. A column looks like a reference when it carries a reference
+    suffix (`ship_to_id`, `CustomerNo`; a Salesforce `__c` aside) and its name resembles a table with a single key
+    (candidates(): the column's words, an abbreviation or a role word, score REFERENCE_LIKE or more), when its whole name
+    is a table's name, alone or with `number` (`Customer` next to customers), or when plan.proposed holds it (a link the
+    rows proposed, not applied). Ambiguous columns are left out: plan.ambiguous lists them already. Nothing here is a
+    link; it says what is open."""
+    amb = {(a["table"], a["column"].lower()) for a in plan.ambiguous}
+    linked = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
+    out: dict[tuple[str, str], dict] = {}
+
+    def add(table: str, column: str, target: str, why: str) -> None:
+        k = (table, column.lower())
+        if k in amb or k in linked:
+            return
+        e = out.setdefault(k, {"table": table, "column": column, "targets": [], "why": why})
+        if target not in e["targets"]:
+            e["targets"].append(target)
+    for c in candidates(plan, 500):
+        name = re.sub(r"__c$", "", c["source_cols"][0], flags=re.I)       # a Salesforce custom field: ERP_Customer_No__c
+        _, suffix = _stem(name)
+        ns = max(c["name_similarity"], _name_similarity(name, c["target"]))
+        whole = bool(_tn_forms(_norm(name)) & _bases(c["target"]))       # `customer` next to customers
+        if whole or (ns >= REFERENCE_LIKE and suffix):
+            add(c["source"], c["source_cols"][0], c["target"], f"its name is {c['target']}'s name" if whole else
+                f"its name resembles {c['target']} ({c['name_basis']})")
+    for x in plan.proposed or []:
+        if len(x.get("source_cols") or []) == 1:
+            add(x["source"], x["source_cols"][0], x["target"], x.get("reason") or "proposed, not applied")
+    return sorted(out.values(), key=lambda e: (e["table"], e["column"]))
 
 
 def evidence_strength(ev: dict | None) -> float:

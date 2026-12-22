@@ -954,8 +954,8 @@
   "sha256": "df019a719a48f7b25b6088ba1b23bdfaf98aa8fb127941fd264ca7dc63bd60b7"
  },
  "dictionary": {
-  "bytes": 35301,
-  "sha256": "e656f0ede1a5f4ebddbf62dd27bb6505248ac04410d120116c29d049b41b0b7f"
+  "bytes": 36143,
+  "sha256": "c55800fb2217c3b3a86e4021e314e01b60b2ea379ba9d31d3e95e0d287ea835f"
  },
  "gold": {
   "raises": "PlanInputError: materialized lake views need a lakehouse created with schemas (Lakehouse schemas); this one has none. Create a lakehouse with schemas and add the tables as shortcuts, or T-SQL views with create_views."
