@@ -1,0 +1,45 @@
+{
+  "card": "fortnox",
+  "system": "Fortnox",
+  "aliases": ["fortnox"],
+  "category": "ERP",
+  "written": "2026-12-22, round SRC2",
+  "pack": null,
+  "objects": [
+    {"id": "customers", "what": "customers", "covers": ["customer"], "key": ["CustomerNumber"], "fact": "fx_objects"},
+    {"id": "articles", "what": "articles (products)", "covers": ["product"], "key": ["ArticleNumber"], "fact": "fx_objects"},
+    {"id": "orders", "what": "sales orders", "covers": ["order", "order_line"], "key": ["DocumentNumber"], "fact": "fx_objects"},
+    {"id": "invoices", "what": "customer invoices", "covers": ["invoice", "receivable"], "key": ["DocumentNumber"], "fact": "fx_objects"},
+    {"id": "invoice_rows", "what": "the rows of an invoice", "covers": ["invoice_line"], "key": ["DocumentNumber", "RowId"], "fact": "fx_rows"},
+    {"id": "vouchers", "what": "vouchers (the ledger)", "covers": ["ledger"], "key": ["VoucherSeries", "VoucherNumber", "Year"], "fact": "fx_objects"},
+    {"id": "accounts", "what": "the chart of accounts", "covers": ["ledger"], "key": ["Number", "Year"], "fact": "fx_objects"}
+  ],
+  "routes": [
+    {"route": "notebook_draft", "rule": "I7", "status": "listed", "what": "Fortnox's REST API (OpenAPI), read by a notebook in your Fabric or by a data-movement tool you have", "fact": "no_connector"}
+  ],
+  "credentials": [
+    {"what": "an integration registered with Fortnox (a client id and a secret), on the customer's own registration or their tool's", "who": "the customer, with Fortnox", "where": "in the customer's own Azure Key Vault", "fact": "fx_auth"},
+    {"what": "the customer's activation of that integration in Fortnox (OAuth 2 authorisation code)", "who": "Fortnox administrator", "where": "in Fortnox", "fact": "fx_auth"},
+    {"what": "a place to keep the refresh token, which is replaced at every use", "who": "Azure administrator", "where": "in the customer's own Azure Key Vault", "fact": "fx_auth"}
+  ],
+  "limits": [
+    {"what": "25 calls per 5 seconds per token", "fact": "fx_limits"},
+    {"what": "an access token lasts one hour; a refresh token 45 days, and can be used once", "fact": "fx_auth"},
+    {"what": "one company per token", "fact": "fx_objects"}
+  ],
+  "traps": [
+    {"what": "a voucher's key is its series, number and financial year together", "fact": "fx_objects"},
+    {"what": "each document type is its own object (invoices, orders, offers); none holds the others", "fact": "fx_objects"}
+  ],
+  "questions": [
+    {"ask": "Do the invoice rows come with the invoice list, or one call per invoice? Not read on Fortnox's page.", "when_role": "invoice_line"}
+  ],
+  "match": {"table": "customers", "key": ["CustomerNumber"], "number": "CustomerNumber", "name_column": "Name", "identifier_columns": ["OrganisationNumber", "VATNumber"], "domain_columns": ["Email"], "fact": "fx_objects"},
+  "facts": {
+    "no_connector": {"says": "Fortnox is in neither Fabric's connector overview nor Power Query's connector list", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "fx_objects": {"says": "the object names and keys are from the repository's notes on Fortnox's API description (October 2026); the field names were not read again", "url": "https://api.fortnox.se/apidocs", "read": "general", "unverified": true},
+    "fx_rows": {"says": "whether invoice rows come with the list call is not read", "url": "https://api.fortnox.se/apidocs", "read": "general", "unverified": true},
+    "fx_auth": {"says": "OAuth 2 authorisation code; access token one hour; refresh token 45 days and single use; a registered integration with client id and secret", "url": "https://www.fortnox.se/developer/authorization", "read": "search_summary", "unverified": true},
+    "fx_limits": {"says": "25 calls per 5 seconds per token", "url": "https://www.fortnox.se/developer/authorization", "read": "search_summary", "unverified": true}
+  }
+}

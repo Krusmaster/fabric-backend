@@ -358,7 +358,9 @@ def health_section(p: dict) -> tuple[dict, dict]:
                      + ", ".join(sorted({str(f.get('object') or f.get('check')) for f in links})[:4]) + ".")
     return (_section("health", {"green": "ok", "amber": "warn", "red": "bad"}[head], lines,
                      facts={"word": head, "failed": len(fails), "link_checks_failed": len(links)}),
-            {"health": head, "links_failing": len(links), "health_drift": len(drift)})
+            {"health": head, "links_failing": len(links), "health_drift": len(drift),
+             # FIX1 (care_fix.py): the findings by name and count, for the guided fixes of three issue classes
+             "health_findings": [{k: f.get(k) for k in ("check", "object", "rule", "status", "count", "baseline")} for f in findings]})
 
 
 # output kind a verify line's item belongs to (guided_build.OUTPUTS / workload_api.KINDS)
@@ -721,6 +723,10 @@ def report(tokens, sid: str, pid) -> dict:
            "title": CHECKED_BY, "budget": CARE_SECONDS}
     if code:
         out["code"] = code
+    from .care_fix import cards                                 # FIX1: guided fixes for three issue classes (reads nothing)
+    fixes = cards(p, sig)
+    if fixes:
+        out["fixes"] = fixes
     return out
 
 
@@ -1065,7 +1071,8 @@ def op_state(tokens, op_id, owner: str) -> dict:
 
 UNDO_TTL = CARE_TTL
 SEVERITY = {"red": "Breaks the run", "amber": "Worth a look", "info": "Noted"}
-KIND_WORDS = {"approve": "Approved the update in place", "reject": "Rejected", "undo": "Undid the update in place"}
+KIND_WORDS = {"approve": "Approved the update in place", "reject": "Rejected", "undo": "Undid the update in place",
+              "fix": "Applied a guided fix", "fix_undo": "Undid a guided fix"}         # FIX1 (care_fix.py)
 NOTHING_UNDONE = "This is the dry run of Undo: nothing is written until you confirm."
 
 
@@ -1169,6 +1176,9 @@ def _log_rows(p: dict, events: list[dict]) -> list[dict]:
         if e.get("kind") == "approve":
             row["held"] = L.held(e, p.get("runs_raw") or [])
             row["held_word"] = L.held_word(row["held"])
+        if e.get("fix"):                                        # FIX1: which guided fix, by class, object and option
+            fx = e["fix"]
+            row["objects"] = [f"{fx.get('class')} {fx.get('object')}: {fx.get('label') or fx.get('option')}"]
         if e.get("kind") == "undo" and e.get("failed"):
             row["failed"] = list(e["failed"])
         if e.get("kept_here"):

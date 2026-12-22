@@ -1,0 +1,42 @@
+{
+  "card": "dataverse",
+  "system": "Dataverse (Dynamics 365 Sales, Customer Service)",
+  "aliases": ["dataverse", "dynamics 365 sales", "dynamics 365 customer service", "d365 sales", "d365 ce", "dynamics 365 ce", "power apps"],
+  "category": "CRM",
+  "written": "2026-12-22, round SRC2",
+  "pack": "dynamics365",
+  "objects": [
+    {"id": "account", "pack_table": "ACCOUNT", "covers": ["customer"]},
+    {"id": "opportunity", "pack_table": "OPPORTUNITY", "covers": ["opportunity"]},
+    {"id": "opportunityproduct", "pack_table": "OPPORTUNITYPRODUCT", "covers": ["opportunity_line"]},
+    {"id": "salesorder", "pack_table": "SALESORDER", "covers": ["order"]},
+    {"id": "salesorderdetail", "pack_table": "SALESORDERDETAIL", "covers": ["order_line"]},
+    {"id": "invoice", "pack_table": "INVOICE", "covers": ["invoice"]},
+    {"id": "invoicedetail", "pack_table": "INVOICEDETAIL", "covers": ["invoice_line"]},
+    {"id": "product", "pack_table": "PRODUCT", "covers": ["product"]},
+    {"id": "contact", "pack_table": "CONTACT", "covers": [], "personal_object": true}
+  ],
+  "routes": [
+    {"route": "vendor_link", "rule": "I3", "status": "listed", "what": "Link to Microsoft Fabric from Power Apps (the tables land as shortcuts; the data stays in Dataverse)",
+     "first": [{"what": "a Power Platform administrator who sets the link up in Power Apps; no Fabric REST call creates it", "who": "Power Platform administrator", "fact": "link"},
+               {"what": "a Fabric workspace on a capacity for the link to land in", "who": "Fabric administrator", "fact": "link"}],
+     "cost_notes": ["Learn: the linked tables use Dataverse storage."],
+     "fact": "link"},
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job with Dataverse as the source", "fact": "copy_dv"}
+  ],
+  "credentials": [
+    {"what": "none for the link: the administrator signs in to Power Apps", "who": "Power Platform administrator", "where": "nowhere: no secret is made", "fact": "link"}
+  ],
+  "limits": [
+    {"what": "one environment links to one workspace", "fact": "link"}
+  ],
+  "traps": [
+    {"what": "deleted rows stay as IsDelete = true in the linked tables; leave them out before you count", "fact": "pack"}
+  ],
+  "match_master": "Dynamics 365 (Dataverse)",
+  "facts": {
+    "link": {"says": "Link to Microsoft Fabric is set up in Power Apps by an administrator; tables land as shortcuts and use Dataverse storage", "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric", "read": "learn", "unverified": false},
+    "copy_dv": {"says": "Copy job has Dataverse as a source", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "pack": {"says": "the Dynamics 365 pack (dataverse module): 20 tables and the link's landing form", "read": "repo", "unverified": false}
+  }
+}

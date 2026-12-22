@@ -45,6 +45,9 @@ def subscribed(tid: str | None, clock=time.monotonic) -> bool:
     """True when the Marketplace feature is on and the tenant has an active (Subscribed) Marketplace subscription.
     False when the feature is off, for anything that is not a tenant id, and whenever the store cannot be read."""
     from . import marketplace
+    from .invoice_entitlements import allows as _invoiced
+    if _invoiced(tid):                       # INV1: an active invoiced row admits the tenant as a subscription does
+        return True
     if not marketplace.enabled():
         return False
     tid = str(tid or "").strip().lower()
@@ -227,7 +230,10 @@ def _status(store, tid: str, now: float) -> dict:
     trial = _clean(store.get(TRIAL_PARTITION, tid)[0])
     ends = (trial or {}).get("trial_ends", "")
     end_t = _parse(ends) if ends else None
-    return {"revoked": bool((acc or {}).get("revoked")), "subscription": (sub or {}).get("status", ""),
+    from .invoice_entitlements import active_row
+    inv = active_row(tid, store, now)        # INV1: None unless KRUSGRAPH_INVOICES=1 and the row is active
+    return {"invoiced": inv is not None, "invoice_ends": (inv or {}).get("end", ""),
+            "revoked": bool((acc or {}).get("revoked")), "subscription": (sub or {}).get("status", ""),
             "subscribed": bool(sub and sub.get("status") in ACTIVE), "trial_ends": ends,
             "trial_running": end_t is not None and now < end_t, "has_trial": trial is not None}
 
@@ -238,6 +244,8 @@ def _decide(store, tid: str, now: float) -> dict:
         return {"allowed": False, "reason": "revoked"}
     if st["subscribed"]:
         return {"allowed": True, "via": "subscription"}
+    if st["invoiced"]:
+        return {"allowed": True, "via": "invoice"}
     if st["trial_running"]:
         return {"allowed": True, "via": "trial", "trial_ends": st["trial_ends"]}
     if not st["has_trial"] and auto_trial_on():
@@ -373,6 +381,8 @@ def tenants(store, now: float | None = None) -> list[dict]:
             now_ok, why = False, "revoked"
         elif st["subscribed"]:
             now_ok, why = True, "subscription"
+        elif st["invoiced"]:
+            now_ok, why = True, "invoice"
         elif st["trial_running"]:
             now_ok, why = True, "trial"
         elif st["trial_ends"]:
