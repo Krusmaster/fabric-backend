@@ -195,7 +195,8 @@ def capacity(cards: list[dict]) -> dict:
 
 def access(tid: str | None, kinds=()) -> dict:
     """The organisation's trial or subscription as Create would find it, read only: no trial is started and no use is
-    recorded (billing.decide is not called; Trials.row reads the row). The same order as guided_app.write_refusal."""
+    recorded (billing.decide is not called; Trials.row reads the row). The same order as /app's gate (App._gate): the
+    allow-list, billing.py, then the /app trial (app_trial.view, reads only), then the entitlement check."""
     from . import billing, entitlements
     from .guided_app import allowed_tenants, app_tools
     tid = (tid or "").lower()
@@ -223,6 +224,11 @@ def access(tid: str | None, kinds=()) -> dict:
                         "offer_url": url}
             return {"state": "ended", "trial_ends": ends, "offer_url": url,
                     "words": f"Trial ended on {billing.date_words(ends)}. Create needs a subscription."}
+        from . import app_trial                             # APBUY1: the gate asks the /app trial first when billing is off
+        trial = app_trial.view(tid) if tid else None        # reads only (app_trial.status); starts nothing
+        if trial and trial.get("running"):
+            return {"state": "trial", "days_left": trial.get("days_left"), "trial_ends": trial.get("trial_ends"),
+                    "words": str(trial.get("words") or "")}
         if entitlements.enabled():
             if not tid:
                 return out

@@ -140,6 +140,15 @@ def test_access_reads_and_starts_no_trial(monkeypatch):
     assert BA.access("t-1")["state"] == "subscribed"
     monkeypatch.setattr(billing, "_subscription", lambda tid: 1 / 0)
     assert BA.access("t-1")["state"] == BA.NOT_CHECKED                  # not read is "not checked", never an answer
+    from fabric_backend import app_trial
+    monkeypatch.setattr(billing, "enabled", lambda environ=None: False)
+    monkeypatch.setattr(app_trial, "view", lambda tid: {"running": True, "days_left": 9, "trial_ends": ends,
+                                                        "words": "Your organisation's trial: 9 days left."})
+    assert BA.access("t-1") == {"state": "trial", "days_left": 9, "trial_ends": ends,
+                                "words": "Your organisation's trial: 9 days left."}
+    monkeypatch.setattr(app_trial, "start", lambda *a, **k: (_ for _ in ()).throw(AssertionError("started a trial")))
+    monkeypatch.setattr(app_trial, "view", lambda tid: None)
+    assert BA.access("t-1")["state"] == BA.NOT_CHECKED
 
 
 def test_capacity_is_not_checked_unless_the_dry_run_said_busy():
