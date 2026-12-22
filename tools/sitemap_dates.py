@@ -39,9 +39,9 @@ def page_sources(path: str) -> list[Path]:
     if path in SPECIAL:
         names = SPECIAL[path]
     elif path == "/blog":
-        names = [p.name for p in TEMPLATES.glob("BLOG-*.md")]
+        names = [f"blog/{p.name}" for p in (TEMPLATES / "blog").glob("*.md")]       # BLOG1: the posts' folder
     elif path.startswith("/blog/"):
-        names = [f"BLOG-{path[len('/blog/'):]}.md"]
+        names = [f"blog/{path[len('/blog/'):]}.md"]
     else:
         stem = path.strip("/")
         names = [f"{stem.replace('/', '_').replace('-', '_')}.html", f"{stem.replace('/', '_')}.html",
