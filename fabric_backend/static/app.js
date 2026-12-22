@@ -494,6 +494,19 @@
     return sec;
   }
 
+  // TBL1: the engine's sentences on a lakehouse's tables that its SQL analytics endpoint does not show yet (or folders
+  // and files under Tables/ that are not Delta tables), and how the Sync SQL endpoint the person pressed went. Text only;
+  // the button itself is one of v.buttons, Check again with sync_sql_endpoint, sent only when pressed.
+  function tableGap(v) {
+    var g = v.table_gap, y = v.sql_endpoint_sync;
+    if (!(g && (g.words || []).length) && !y) return null;
+    var sec = el('section', { cls: 'app-table-gap', 'data-gap': g ? g.state : 'none', 'aria-label': 'Tables not visible yet' });
+    if (y) sec.appendChild(el('p', { cls: y.error ? 'app-line error' : 'app-line', 'data-sync': y.state || '',
+      text: y.error ? y.error + (y.hint ? ' ' + y.hint : '') : y.words }));
+    ((g && g.words) || []).forEach(function (x) { sec.appendChild(el('p', { cls: 'app-line', text: x })); });
+    return sec;
+  }
+
   function show(v, sent) {
     if (!greeted) {
       greeted = true;
@@ -514,6 +527,8 @@
     } else if (v.stage === 'check') {
       var parts = [LINES.check, el('p', { cls: 'app-line', text: v.say })];
       if (v.counts) parts.push(kpis(v.counts));
+      var gap = tableGap(v);                       // TBL1: tables the SQL analytics endpoint does not show yet
+      if (gap) parts.push(gap);
       if (v.lines && v.lines.length) parts.push(el('ul', null, v.lines.map(function (x) { return el('li', { text: x }); })));
       if (v.review_error) parts.push(v.review_error);
       var docs = docLinks(v.document_links);       // APDL1: read-only; null on one schema and on the sample shop
