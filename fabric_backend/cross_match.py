@@ -654,10 +654,15 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
         kb = _keytext("", _key_cols("b", len(b["key"])), d)
         ctes.append(_ctes(m, sd, d, tag=f"_{i}"))
         edges.append(f"SELECT {_node(a['schema'], ka)} AS x, {_node(b['schema'], kb)} AS y FROM p_{i} WHERE {joins(m)}")
-    lab = ["l0 AS (SELECT id, id AS lbl FROM n)"]
+    # FLAKE1: each step reads the step before exactly once. Engines that inline CTEs (Spark's InlineCTE for every
+    # deterministic CTE, SQL Server always, SQLite unless materialized) copy a CTE body once per reference, so a step
+    # that read l{i} twice made the plan 2^iterations copies deep. `s` is e plus a self-loop on every node, so
+    # "keep my own label or take a neighbour's" is one join; the labels are the same as before.
+    lab = ["s AS (SELECT x, y FROM e UNION SELECT id AS x, id AS y FROM n UNION SELECT x, x AS y FROM e)",
+           "l0 AS (SELECT id, id AS lbl FROM n)"]
     for i in range(iterations + 1):
-        lab.append(f"l{i + 1} AS (SELECT id, MIN(lbl) AS lbl FROM (SELECT id, lbl FROM l{i} UNION ALL "
-                   f"SELECT e.x AS id, m.lbl FROM e JOIN l{i} AS m ON m.id = e.y) AS z GROUP BY id)")
+        lab.append(f"l{i + 1} AS (SELECT s.x AS id, MIN(m.lbl) AS lbl FROM s JOIN l{i} AS m ON m.id = s.y "
+                   f"GROUP BY s.x)")
     k = iterations
     xref = (f"CREATE OR REPLACE TABLE {g('xref_customer')} AS\n"
             f"WITH n AS ({' UNION ALL '.join(nodes)}),\n" + ",\n".join(ctes) + ",\n"
