@@ -5681,7 +5681,8 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
     product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
     Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
-    deleted and no secret is written. Errors: {error, kind, hint}."""
+    deleted and no secret is written. New items carry Krusgraph's plan marker in their description. Errors: {error,
+    kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
@@ -5706,19 +5707,22 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     if dry_run:
         return _bounded(out, MAX_RESULT_CHARS)
     label = f"{src['item_name']}.{schema}"
+    # LIVE-A: the plan marker in both items' descriptions, as every other built item carries it, so leftovers and retire
+    # know Krusgraph built them. Only a new item gets it: an update in place replaces the definition, not the description.
+    described = _marked(f"Krusgraph drift monitor for {label}", p, schema)
     token = lambda: auth.fabric(ctx)  # noqa: E731
     out["notebook"].pop("content", None)
     out["result"] = {}
     nb = create_item_with_definition("notebooks", "Notebook", _notebook.envelope(name, _notebook.fabric_source(
         _monitor.notebook_cells(src, library_ref), _notebook.notebook_metadata(ws, src["item_id"], src["item_name"])),
-        f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+        described), ws, token_provider=token)
     out["result"]["notebook"] = {k: v for k, v in nb.items() if k != "body"}
     if nb.get("status") != "Succeeded":
         return _step_failed(out, "notebook", nb, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
     content = _monitor.pipeline_content(nb["id"], ws, label)
     out["pipeline"]["content"] = content
     pl = create_item_with_definition("dataPipelines", "DataPipeline", _notebook.pipeline_envelope(f"{name}_nightly", content,
-                                     f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+                                     described), ws, token_provider=token)
     out["result"]["pipeline"] = {k: v for k, v in pl.items() if k != "body"}
     if pl.get("status") != "Succeeded":
         return _step_failed(out, "pipeline", pl, PIPELINE_SCOPE, f"creating the pipeline {name + '_nightly'!r}")
@@ -5733,7 +5737,17 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
             # review L2: without the listing a schedule at that time may exist; adding one would make a duplicate
             return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
                                 SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
-        existing = r.json().get("value", [])
+        body = r.json() or {}
+        existing = list(body.get("value") or [])
+        nxt, pages = body.get("continuationUri"), 1          # LIVE-A: List Execute Schedules is paged; read every page
+        while nxt and pages < 5:
+            r = _requests.get(nxt, headers=headers, timeout=30)
+            if getattr(r, "status_code", 0) != 200:
+                return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
+                                    SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
+            body = r.json() or {}
+            existing += list(body.get("value") or [])
+            nxt, pages = body.get("continuationUri"), pages + 1
         same = [x for x in existing if (x.get("configuration") or {}).get("type") == "Daily" and at in ((x.get("configuration") or {}).get("times") or [])]
         if same:
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "kept", "id": same[0].get("id"),
