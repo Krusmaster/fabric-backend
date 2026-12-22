@@ -114,8 +114,16 @@ def test_ci_runs_four_shards_with_the_old_options_and_a_gate_named_test():
     assert "pytest -q -n auto --dist loadscope --durations=30" in runs
     assert "tools/ci_shard.py files --shard ${{ matrix.shard }} --of 4" in runs
     assert 'test -s "$RUNNER_TEMP/shard.txt"' in runs   # an empty list never runs pytest on everything or nothing
-    assert "--deselect" not in runs and " -k " not in runs and "--ignore" not in runs
+    pytest_line = next(line for line in runs.splitlines() if line.strip().startswith("pytest "))
+    assert "--deselect" not in pytest_line and " -k " not in pytest_line and "--ignore" not in pytest_line
+    assert " -m " not in pytest_line and "--lf" not in pytest_line
     assert shard["env"]["PLAYWRIGHT_VERSION"]
+    # every shard installs the pinned axe-core before pytest: no shard depends on test_a11y1_axe.py having run first
+    names = [s.get("run", "") for s in shard["steps"]]
+    axe = next(s for s in shard["steps"] if s.get("working-directory") == "tests/fixtures/a11y1_axe")
+    assert axe["run"] == "npm ci --ignore-scripts --no-audit --no-fund"
+    assert shard["steps"].index(axe) < next(i for i, r in enumerate(names) if r.lstrip().startswith("python tools/ci_shard.py files")
+                                            or "pytest -q" in r)
     cover = jobs["test-shards-cover"]
     assert "python tools/ci_shard.py check --of 4" in [s.get("run") for s in cover["steps"]]
     gate = jobs["test"]

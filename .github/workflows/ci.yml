@@ -44,6 +44,11 @@ jobs:
       # (a local server, a Chromium script of up to 4.5 minutes in tests/test_browser.py) run once, not once per worker.
       # --durations=30 lists the slowest tests in the log. CI1: each shard runs only its own test files, with the same
       # options; the junit report gives the seconds per file printed in the next step, for refreshing the durations file.
+      # CI1: the pinned axe-core (tests/fixtures/a11y1_axe, from its lock file) that the browser tests inject. Only
+      # tests/test_a11y1_axe.py (and the VL4c and CHK1 fixtures) install it when missing; in one job that file always
+      # ran first, but a shard without it found no axe-core and failed 123 browser tests (run 50998285770).
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tests/fixtures/a11y1_axe
       - run: python tools/ci_shard.py show --of 4
       - run: |
           python tools/ci_shard.py files --shard ${{ matrix.shard }} --of 4 > "$RUNNER_TEMP/shard.txt"
