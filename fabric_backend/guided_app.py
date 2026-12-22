@@ -133,7 +133,8 @@ DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
 SYNC_ARG = "sync_sql_endpoint"          # TBL1 (table_gap.py): only on Check, only when the person presses the button
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
-                 "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "resume", "check_again", "start_trial")   # APBUY1: app_subscribe.py, app_trial.py
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
@@ -1070,12 +1071,16 @@ class App:
         confirm that fails its own checks starts nothing; a refusal raises WriteRefused, answered with 402 as the
         workload answers kind upgrade, and nothing behind it runs."""
         def gate() -> None:
+            from . import app_subscribe as S, app_trial, billing
+            S.forget(s["tid"])                                           # APBUY1: the cached entitlement is dropped first
+            if not billing.enabled() and app_trial.allows(s["tid"]):     # APBUY1: the organisation's trial from /app
+                return
             refusal = write_refusal(s["tid"], s.get("oid"), kinds)
             if refusal is None:
                 return
             log("create_refused", reason="billing", action=act)
-            raise WriteRefused({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
-                                if refusal.get(k) not in (None, "")})
+            raise WriteRefused(S.with_step({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                                            if refusal.get(k) not in (None, "")}, s["tid"]))
         return gate
 
     @staticmethod
@@ -1196,7 +1201,8 @@ class App:
         s = self.session(request)
         if s is None:
             return self._redirect(LOGIN)
-        return self._html(page_html(s.get("name") or ""))
+        from .app_subscribe import with_plan                     # APBUY1: the trial's line, in the page, no request
+        return self._html(with_plan(page_html(s.get("name") or ""), s.get("tid")))
 
     def login(self, request):
         if not self.on():
@@ -1281,7 +1287,9 @@ class App:
                                     "oid": str(claims["oid"]).lower(),          # TENANT1: KRUSGRAPH_APP_ADMINS
                                     "actor": who_named(claims)}, until)         # TENANT1: the audit row's "who"
         log("signed_in", via=via)
-        return self._redirect(PATH, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
+        from .app_subscribe import after_sign_in                 # APBUY1: back to a dry run that waits for this person
+        back = after_sign_in((SESSIONS.get(_digest(sid)) or {}).get("who", ""))
+        return self._redirect(back, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
 
     def logout(self, request):
         if not self.on():
@@ -1480,8 +1488,11 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1
+        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1, APBUY1
         try:
+            from . import app_subscribe as S
+            if act in S.ACTIONS:                              # APBUY1: back from Marketplace; the organisation's trial
+                return answer(*S.answer(act, tokens, sid, s))
             if act == "places":
                 return answer(B.places(tokens))
             if act == "lakehouses":
@@ -1535,6 +1546,9 @@ class App:
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
             return answer(B.verify(tokens, sid))
         except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            if act == "confirm" and sid:                            # APBUY1: a refused Create keeps the dry run's inputs
+                from . import app_subscribe as S                    # (the dry run is back in BUILDS once refused)
+                S.remember(s.get("who") or "", sid)
             return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app {act}")
