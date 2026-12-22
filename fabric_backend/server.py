@@ -56,6 +56,7 @@ from . import billing as _billing
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
+from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -490,6 +491,11 @@ def _plan(workspace: str, source: str, schema: str, keys, confirmed, ctx, rows: 
     return _plan_read(workspace, source, schema, keys, confirmed, ctx, **({"csn_path": csn_path} if csn_path else {}))
 
 
+# TBL1: the table names the last metadata read of this call saw through the SQL analytics endpoint (_plan_read), so
+# plan_backend can compare them with Fabric's own list without reading again. None until a read has happened.
+_SEEN_TABLES: contextvars.ContextVar = contextvars.ContextVar("krusgraph_seen_tables", default=None)
+
+
 def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, csn_path: str | None = None):
     headers = _headers(ctx)
     workspace = _workspace_id(workspace, headers)
@@ -500,6 +506,7 @@ def _plan_read(workspace: str, source: str, schema: str, keys, confirmed, ctx, c
     _attach_csn(execute, found, unused)
     try:
         s = _multi_schema.read(_fabric.PLATFORM.read_schema, execute, schema)   # SM5: "sap+crm" reads both
+        _SEEN_TABLES.set([t.name for t in s])                                # TBL1: what the SQL endpoint showed
         if len(s) == 0:
             raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
         _note_schema(schema, s.schema)                                     # n175: "Shop" typed, "shop" read and queried
@@ -1003,11 +1010,11 @@ def _workspace_hints(ids: list[str], headers: dict) -> dict[str, str]:
 @safe
 def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.StartPick = "", step: _p.StartStep = "",
           plan: _p.StartPlan = None, create: _p.StartCreate = None, confirm: _p.StartConfirm = False,
-          sample: _p.StartSample = False, ctx: Context = None) -> str:
+          sample: _p.StartSample = False, sync_sql_endpoint: _p.SyncSqlEndpoint = False, ctx: Context = None) -> str:
     """A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my
-    data', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,
-    rows and doubled totals, counted), decide, a dry run, then create after a second confirmation of the names.
-    Returns JSON {step, path, actions: [{tool, arguments, say}], after}: each action is an existing tool; after is
+    data', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (map, rows, doubled totals),
+    decide, dry run, create once names are confirmed.
+    Returns JSON {step, path, actions, after}: each action is an existing tool; after is
     the next start call. Changes nothing. Errors: {error, kind, hint}."""
     if (step or "").strip().lower() == _start_flow.LATEST:  # BL47 (#104): the card asks whether it is still the latest
         return json.dumps(_start_latest(workspace, source, schema, bool(sample), ctx))
@@ -1040,6 +1047,11 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
     saved = _start_saved(workspace, source, schema, step, plan, bool(sample), ctx)     # CS1: the saved plan, on Check
     if saved and saved.get("carried") and not plan.get("keys") and not plan.get("confirmed"):
         plan["keys"], plan["confirmed"] = saved["carried"].get("keys") or None, saved["carried"].get("confirmed") or None
+    at_check = (not sample and all((workspace, source, schema))
+                and _start_flow.current((step or "").strip().lower() or None,
+                                        {"workspace": workspace, "source": source, "schema": schema}) == "check")
+    synced = _sql_sync(workspace, source, ctx) if sync_sql_endpoint and at_check else None   # TBL1: only when asked
+    _SEEN_TABLES.set(None)
     review = _start_review(workspace, source, schema, step, plan, bool(sample), ctx)
     dry_links = _start_dry_links(workspace, source, schema, step, plan, bool(sample), ctx)     # APDL2
     since = _start_since(saved, review, workspace, ctx)
@@ -1059,7 +1071,27 @@ def start(workspace: _p.StartPick = "", source: _p.StartPick = "", schema: _p.St
         if missing["blocking"] and missing["blocking"] != (["source"] if out.get("stage") == "source" else None):
             _start_stop(out, missing)
     out["seq"] = kept.get("seq") or 0
+    if at_check and out.get("stage") == "check":                # TBL1: what the endpoint did not show, and the sync
+        _start_gap(out, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
     return json.dumps(out, indent=2)
+
+
+def _start_gap(out: dict, workspace: str, source: str, schema: str, ctx, asked: bool, synced: dict | None) -> None:
+    """TBL1: on Check of a lakehouse, table_gap (table_gap.compare against the names this Check's read saw) and the
+    action Sync SQL endpoint, which is this same step again with sync_sql_endpoint=true; with the sync asked, its
+    outcome as sql_endpoint_sync. A short list is said on the card, never left silent."""
+    seen = _SEEN_TABLES.get()
+    gap = _table_gap_of(workspace, source, seen if seen is not None else [], ctx, asked,
+                        schema=schema) if seen is not None or synced else None   # quiet: no_gap, skipped, not_read
+    if synced:
+        out["sql_endpoint_sync"] = synced
+    if not gap:
+        return
+    out["table_gap"] = gap
+    if gap.get("offer"):                                        # SEE1: whenever something is missing
+        args = {"workspace": workspace, "source": source, "schema": schema, "step": "check", "sync_sql_endpoint": True}
+        out.setdefault("actions", []).append({**_start_flow._call(_table_gap.LABEL, _start_flow.TOOL, args),
+                                              "hint": gap["offer"]["does"]})
 
 
 STOP_LINE = "I stop here: the next step would read the tables and stop on the same thing."
@@ -1655,13 +1687,18 @@ def list_sources(workspace: _p.Workspace, ctx: Context = None) -> str:
 @mcp.tool(title="List tables and columns", annotations=RO)
 @safe
 def list_tables(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", tables: _p.TablesShown = None, detail: _p.Detail = "auto",
-                ctx: Context = None) -> str:
+                sync_sql_endpoint: _p.SyncSqlEndpoint = False, ctx: Context = None) -> str:
     """Lists the tables and columns with types in one schema of a source, and every schema of the source (schemas).
     Requires workspace and source. Returns JSON (a column count per table in summary form). Read-only. Errors:
     {error, kind, hint}."""
+    synced = _sql_sync(workspace, source, ctx) if sync_sql_endpoint else None   # TBL1: only when asked
     try:
         p, _, _ = _plan(workspace, source, schema, None, None, ctx)
     except SchemaEmpty:                                        # n218: dbo empty in a schema-enabled lakehouse: list them
+        gap = _table_gap_of(workspace, source, [], ctx, bool(sync_sql_endpoint), schema=schema)
+        if gap and gap["state"] == "gap":                      # TBL1: none visible yet, but Fabric lists Delta tables
+            return json.dumps({"schema": schema, "tables": [], "summary": " ".join(gap["words"]), "table_gap": gap,
+                               **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
         schemas = _candidate_schemas(_schemas_or_none(workspace, source, ctx) or [])
         if schemas:
             return json.dumps({**_schema_choice(source, schemas),
@@ -1675,7 +1712,62 @@ def list_tables(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = 
         text = _bounded(_compact.tables_summary(p.schema, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
     else:
         text = _bounded(_compact.tables_full(p.schema, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _with_schemas(text, _schemas_or_none(workspace, source, ctx))
+    return _with_gap(_with_schemas(text, _schemas_or_none(workspace, source, ctx)), workspace, source,
+                     [t.name for t in p.schema], ctx, bool(sync_sql_endpoint), synced, schema)
+
+
+def _sql_sync(workspace: str, source: str, ctx) -> dict:
+    """TBL1 (table_gap.sync): the explicit sync of the source's SQL analytics endpoint, with the signed-in person's
+    token, before the read. Never raises: a failure is the answer's sql_endpoint_sync, and the read goes ahead."""
+    import requests
+    try:
+        headers = _headers(ctx)
+        ws = _workspace_id(workspace, headers)
+        item = _resolve_source(ws, source, headers)
+    except Exception as e:  # noqa: BLE001 — the read that follows answers any error about the source itself
+        return {"state": "failed", "kind": "not_found", "error": f"The source could not be found to sync ({type(e).__name__}).",
+                "hint": "Check the workspace and source names."}
+    from .workload_api import token_scopes                   # the workload's token says its permissions; else None
+    return _table_gap.sync(requests, headers, ws, item, token_scopes())
+
+
+def _table_gap_of(workspace: str, source: str, visible, ctx, asked: bool = False, quiet=("no_gap", "skipped", "not_read"),
+                  schema: str | None = None) -> dict | None:
+    """TBL1 (table_gap.compare): Fabric's own table list of a lakehouse against the names its SQL analytics endpoint
+    showed, or None when there is nothing to say (not a lakehouse, no gap and nothing asked). Never raises."""
+    import requests
+    try:
+        headers = _headers(ctx)
+        ws = _workspace_id(workspace, headers)
+        item = _resolve_source(ws, source, headers)
+        if item.get("type") != "Lakehouse":
+            return None
+        lake = None
+        if item.get("schemas_enabled") is not True:
+            try:
+                from .csn_onelake import OneLake
+                tok = auth.onelake(ctx)
+                lake = OneLake(ws, item["id"], tok) if tok else None
+            except Exception:  # noqa: BLE001 — no OneLake sign-in: Fabric's own list only
+                lake = None
+        others = None
+        if item.get("schemas_enabled") is True and schema:     # SEE1: the tables in the lakehouse's other schemas
+            others = [x for x in _schemas_or_none(workspace, source, ctx) or []
+                      if str(x.get("schema", "")).lower() not in {p.lower() for p in _multi_schema.parts(schema)}
+                      and str(x.get("schema", "")).lower() not in ("sys", "information_schema", "queryinsights", "_rsc")]
+        gap = _table_gap.compare(item, visible, requests, headers, ws, lake, others)
+    except Exception:  # noqa: BLE001 — the comparison never fails the read
+        return None
+    if gap and gap.get("causes"):                               # SEE1: a named cause is always said
+        return gap
+    return gap if _table_gap.worth_saying(gap, asked, quiet) else None
+
+
+def _with_gap(text: str, workspace: str, source: str, visible, ctx, asked: bool, synced: dict | None,
+              schema: str | None = None) -> str:
+    """An answer (JSON text) with TBL1's table_gap and, when asked, sql_endpoint_sync."""
+    text = _ignite.with_key(text, "sql_endpoint_sync", synced)
+    return _ignite.with_key(text, "table_gap", _table_gap_of(workspace, source, visible, ctx, asked, schema=schema))
 
 
 def _schemas_or_none(workspace: str, source: str, ctx) -> list[dict] | None:
@@ -1705,17 +1797,45 @@ def plan_backend(workspace: _p.Workspace, source: _p.Source, schema: _p.PlanSche
                  confirmed: _p.Confirmed = None, tables: _p.TablesShown = None, detail: _p.Detail = "auto",
                  mermaid: _p.Mermaid = True, drawio: _p.Drawio = "", csn_path: _p.CsnPath = None,
                  refresh_metadata: _p.RefreshMetadata = False, ctx: Context = None) -> str:
-    """Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP
-    tables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: keys and relationships each with its
+    """Infers primary and foreign keys for a lakehouse, warehouse or SQL database schema, SAP
+    tables included. Requires workspace and source. Returns JSON: keys and relationships each with its
     rule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER
-    diagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries); unconfirmed
-    candidates stay proposed. Changes nothing. Without schema, a source with several schemas gets {choose_schema,
-    schemas} and nothing is planned. Errors: {error, kind, hint}."""
+    diagram. R5 counts code and role columns on the rows (at most 20 read-only queries); candidates stay proposed.
+    Changes nothing. Without schema, several schemas get {choose_schema, schemas}. Errors: {error, kind, hint}."""
+    # TBL1: plan_backend says table_gap; the sync itself is list_tables' and start's sync_sql_endpoint (the read-only
+    # listing's size cap, tests/test_tool_descriptions.py, leaves no room for a third parameter)
+    synced, sync_sql_endpoint = None, False
+    _SEEN_TABLES.set(None)
     meta = _ignite_sync(workspace, source, ctx, refresh_metadata)   # IGF1: None with KRUSGRAPH_IGNITE off
     if meta is not None:
-        return _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
+        text = _ignite.with_key(_plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio,
                                               csn_path, ctx), "sql_endpoint_metadata", meta)
-    return _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+    else:
+        try:
+            text = _plan_backend(workspace, source, schema, keys, confirmed, tables, detail, mermaid, drawio, csn_path, ctx)
+        except SchemaEmpty:                                   # TBL1: none visible yet; Fabric may list Delta tables
+            gap = _table_gap_of(workspace, source, [], ctx, bool(sync_sql_endpoint), schema=schema)
+            if not gap or gap["state"] != "gap":
+                raise
+            return json.dumps({"error": f"No table of {source!r} is visible through its SQL analytics endpoint yet. "
+                                        + " ".join(gap["words"]), "kind": "source_not_ready",
+                               "hint": "Call list_tables with sync_sql_endpoint=true, then plan again; or sync the endpoint in Fabric.",
+                               "table_gap": gap, **({"sql_endpoint_sync": synced} if synced else {})}, indent=2)
+    return _plan_gap(text, workspace, source, schema, ctx, bool(sync_sql_endpoint), synced)
+
+
+def _plan_gap(text: str, workspace: str, source: str, schema, ctx, asked: bool, synced: dict | None) -> str:
+    """TBL1: plan_backend's answer with table_gap (a lakehouse's tables its SQL analytics endpoint does not show yet)
+    and sql_endpoint_sync. The names the endpoint showed are those of this call's own read (_SEEN_TABLES); an answer
+    without a read (a schema choice) or an error gets only the sync's outcome."""
+    seen = _SEEN_TABLES.get()
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        data = None
+    if seen is None or not isinstance(data, dict) or "error" in data or "choose_schema" in data:
+        return _ignite.with_key(text, "sql_endpoint_sync", synced)
+    return _with_gap(text, workspace, source, seen, ctx, asked, synced, schema)
 
 
 def _ignite_sync(workspace, source, ctx, asked) -> dict | None:
@@ -1965,6 +2085,7 @@ def _connected(workspace: str, source: str, schema: str, ctx, csn_path: str | No
     except Exception:
         getattr(execute, "close", lambda: None)()
         raise
+    _SEEN_TABLES.set([t.name for t in s])                                  # TBL1: what the SQL endpoint showed
     if len(s) == 0:
         getattr(execute, "close", lambda: None)()
         raise SchemaEmpty(f"Schema {schema!r} has no tables in {source!r} (workspace {workspace}); it may not exist in this source.")
@@ -6942,8 +7063,7 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
     endpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per
     table, unused tables, items that could not be read, and with table, what a change to it reaches;
     format="openlineage" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,
-    per-activity status and Fabric's error text with a heuristic category and next step. Read-only: starts, cancels
-    and fixes nothing. Errors: {error, kind, hint}."""
+    per-activity status and Fabric's error text with a heuristic category and next step. Read-only. Errors: {error, kind, hint}."""
     if runs:                                                                # n143: run results, no SQL connection
         return _run_results(workspace, runs, ctx)
     s, execute = _connected(workspace, source, schema, ctx)
@@ -7028,9 +7148,9 @@ def describe_definition(body: dict) -> dict:
 @safe
 def describe_backend(workspace: _p.Workspace, api: _p.StarterApi, ctx: Context = None) -> str:
     """Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.
-    Requires workspace and an API create_backend created (list_sources lists them). Returns JSON {types: [{type,
-    query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's definition,
-    so introspection can be off; changes nothing. Errors: {error, kind, hint}."""
+    Requires workspace and api (list_sources lists them). Returns JSON {types: [{type,
+    query_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the definition
+    (introspection may be off); changes nothing. Errors: {error, kind, hint}."""
     headers = _headers(ctx)
     workspace = _workspace_id(workspace, headers)
     api_id = _api_id(workspace, api, headers)
@@ -7089,10 +7209,10 @@ def _check_query(query: str) -> str | None:
 @safe
 def query_graphql(workspace: _p.Workspace, api: _p.Api, query: _p.Query = "", variables: _p.Variables = None, question: _p.GraphqlQuestion = None,
                   tables: _p.GraphqlTables = None, source: _p.GraphqlSource = None, schema: _p.Schema = "dbo", ctx: Context = None) -> str:
-    """Runs a read-only GraphQL query against an API for GraphQL item; given question instead, it builds the query as
-    answer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and source.
-    Returns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions are
-    refused; changes nothing. Errors: {error, kind, hint}."""
+    """Runs a read-only GraphQL query against an API for GraphQL item, or one built from question as
+    answer_query_draft does. Requires workspace and api, plus query, or question with tables and source. Returns JSON
+    with the data, size-bounded, and for a question the query used. Mutations and subscriptions: refused.
+    Errors: {error, kind, hint}."""
     import requests
     if not query and not question:
         return json.dumps({"error": "Give a GraphQL query, or a question with the tables it is about.", "kind": "bad_input",

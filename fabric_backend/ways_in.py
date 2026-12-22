@@ -12,11 +12,11 @@ five steps are the ones the docs give ("Two ways in, one plan", the tutorials); 
 (TRIAL, kept equal by a test); the independence line is the app film's (pages.APP_FILM_NOTE). No prices: the site has
 none (PT1), and Microsoft Marketplace shows them.
 
-The app's availability follows one switch, round APMKT1's: KRUSGRAPH_APP_OPEN (on means open, unset or off closed; read through guided_app.open_to_all) and, as before, KRUSGRAPH_TRIAL
-is on (guided_app.open_to_all once APMKT1 is merged; until then /app has no such switch and the page says it is closed).
-Off, as today: /app is open only to organisations on KRUSGRAPH_APP_TENANTS, the site says "closed test: ask to try
-it", and this page links no /app. On, the founder's decision of 21 December 2026: the app is for everyone who can sign
-in with a work account, and reading is free there (the plan, the check, the decisions, the dry run, drafts): it finds
+The app's availability follows one switch, round APMKT1's: KRUSGRAPH_APP_OPEN, read through guided_app.open_to_all
+(since APOPEN1, 22 December 2026, unset or on means open; without guided_app.open_to_all /app has no such switch and
+the page says it is closed). Off (the operator closed it again): /app is open only to organisations on
+KRUSGRAPH_APP_TENANTS, the site says "closed test: ask to try it", and this page links no /app. On (the default), the
+founder's decisions of 21 and 22 December 2026: the app is for everyone who can sign in with a work account, and reading is free there (the plan, the check, the decisions, the dry run, drafts): it finds
 the relationships in your data and creates nothing. Creating the Fabric items needs a subscription or a trial.
 
 Round APP2 (22 December 2026): every other public place that speaks of the app follows the same switch through
@@ -34,7 +34,7 @@ import os
 PATH = "/ways"
 TITLE = "Three ways in. The same rules."
 LINK = "Three ways in"                              # the words of every link to the page
-# Round APMKT1's switch (guided_app.OPEN_ENV, OPEN_VALUE there): /app beyond the allow-list, off by default
+# Round APMKT1's switch (guided_app.OPEN_ENV): /app beyond the allow-list, on by default since APOPEN1
 
 FABRIC_TUTORIAL = "/docs/tutorials/first-item"
 FABRIC_ADMIN = "/docs/tutorials/turn-on-krusgraph"
@@ -85,7 +85,7 @@ CONTINUE = ("Start in one, continue in another. The same tables give the same pl
 
 
 def app_open() -> bool:
-    """APMKT1's switch, read on every request: guided_app.open_to_all (KRUSGRAPH_APP_OPEN on), so this page
+    """APMKT1's switch, read on every request: guided_app.open_to_all (KRUSGRAPH_APP_OPEN unset or on), so this page
     and /app cannot disagree. Before APMKT1 is merged /app has no switch and is closed, and so is this answer."""
     from . import guided_app
     theirs = getattr(guided_app, "open_to_all", None)

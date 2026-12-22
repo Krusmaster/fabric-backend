@@ -502,6 +502,11 @@ class Subscriptions:
         row = self.tenant(tid)
         return bool(row and row.get("status") in ACTIVE)
 
+    def forget(self, tid: str) -> None:
+        """APBUY1: the next read of this tenant's row goes to the store."""
+        with self._lock:
+            self._cache.pop(tid.lower(), None)
+
     def record(self, tid: str, subscription_id: str, fields: dict, at: str = "") -> dict:
         """Merge one subscription's fields into its tenant's row. `at` (the operation's timeStamp) keeps an older
         operation that arrives late from overwriting a newer one."""
@@ -627,7 +632,17 @@ def features(tid: str | None) -> set[str]:
     be read raises, and the check then refuses the paid feature for that call (never the free ones)."""
     if not tid:
         return set()
-    return {"*"} if store().active(tid) else set()
+    subs = store()
+    if subs.active(tid):
+        return {"*"}
+    row = subs.tenant(tid, cached=False)          # APBUY1: a "no" is read again, so a fresh purchase counts at once
+    return {"*"} if row and row.get("status") in ACTIVE else set()
+
+
+def forget(tid: str | None) -> None:
+    """APBUY1: drop the process's cached row of one tenant, if a store has been built (never builds one)."""
+    if tid and _subs is not None:
+        _subs.forget(tid)
 
 
 def term_fields(sub: dict) -> dict:
@@ -901,8 +916,8 @@ def _ways() -> dict:
 
 
 def app_way_on() -> bool:
-    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, off unless set on;
-    "off"), the same switch that opens /app's reading to every signed-in work account."""
+    """APMKT1: whether the guide offers /app as a way in: guided_app.open_to_all() (KRUSGRAPH_APP_OPEN, on unless set
+    "off": APOPEN1), the same switch that opens /app's reading to every signed-in work account."""
     from .guided_app import open_to_all
     return open_to_all()
 
@@ -1051,9 +1066,11 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
         ("Quantity", e(str(quantity))), ("Status", e(status) + (" (free trial)" if f["free_trial"] else "")),
         ("For the organisation (tenant id)", f"<code>{e(beneficiary or 'not named')}</code>"),
         ("Subscription", e(str(sub.get("name") or "")) or "<span class=\"muted\">no name</span>")))
+    from .app_subscribe import back_link_html                      # APBUY1: back to the dry run in /app
+    back = back_link_html() if _may_activate(signed_in_tid, sub) and signed_in_tid != MSA_TENANT else ""
     if activated:
         lede = "Activated. Your organisation can now create items in Fabric with Krusgraph."
-        action = guide
+        action = back + guide
     elif status == "PendingFulfillmentStart":
         lede = "Check the details, then activate. Microsoft starts billing when the subscription is activated."
         action = f"""<form method="post" action="{ACTIVATE_PATH}" class="ctas">
@@ -1062,7 +1079,7 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
 <p class="muted">Activating is the only thing this button does; nothing is created in Fabric.</p>"""
     elif status == "Subscribed":
         lede = "This subscription is active; there is nothing to activate."
-        action = guide
+        action = back + guide
     else:
         lede = f"This subscription is {e(status)}; it cannot be activated from here."
         action = """<p>Manage it in the Azure portal or Microsoft 365 Admin Center. <a href="/support">Get help</a>.</p>"""
@@ -1081,7 +1098,7 @@ def _subscription_page(sub: dict, signed_in_tid: str, csrf: str, activated: bool
 {other}{action}
 <p class="muted tiny">Billing, invoices and payment are handled by Microsoft; this page never asks for
 payment details. Krusgraph keeps the tenant id, the subscription's state and which steps of the list are done, nothing
-about who did them.</p>""", cookies=cookies, script=bool(guide) and action == guide)
+about who did them.</p>""", cookies=cookies, script=bool(guide) and action == back + guide)
 
 
 class _HideQuery(logging.Filter):
