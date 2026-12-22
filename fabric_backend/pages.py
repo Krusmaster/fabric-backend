@@ -1560,6 +1560,10 @@ def static_file(path: str) -> Path | None:
         from .check_chips import on as chips_on
         if not chips_on():
             return None
+    if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
+        from .guided_cleanup import on as cleanup_on
+        if not cleanup_on():
+            return None
     if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
         from .guided_studio import on as studio_on
         from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on

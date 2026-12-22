@@ -26,7 +26,7 @@ export const PARTS = {
   item: "item.json",
 } as const;
 
-export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle";
+export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle" | "cleanup";
 export type ReviewStatus = "proposed" | "accepted" | "rejected" | "open";
 
 /** One key or relationship of the review file, as review.py writes it. */

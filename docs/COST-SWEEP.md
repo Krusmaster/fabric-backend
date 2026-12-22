@@ -232,6 +232,39 @@ The receipt after the yes (abridged), and its Markdown row:
 - Change a schedule before a dry run and that item's own yes, or change anything but `enabled`.
 - Change who owns a model, a capacity's state or size, or anything in Entra or Azure.
 
+## The Clean up view in /app and the Krusgraph item
+
+Round SWV1, 22 December 2026. The same findings, and the same switch, without calling a tool by name: a "Clean up"
+section at the end of /app (below the chat), and a "Clean up" tab in the Krusgraph item in Fabric (the ribbon's Clean
+up, on the item's own workspace). Code: `fabric_backend/guided_cleanup.py` (it calls `sweep_readers` and `sweep_apply`;
+none of their rules is repeated), `fabric_backend/static/cleanup/`, and in the item `CleanupView.tsx`.
+
+- **Off by default, and unchanged when off.** The view exists only with `KRUSGRAPH_SWEEP=1`: without it /app's page
+  is the same bytes as before, `/app/api/cleanup` and `/static/cleanup/` answer the site's 404, the workload has no
+  `/workload/v1/cleanup` route and its `/access` answer is as before. With `KRUSGRAPH_SWEEP=1` alone the view reads
+  and shows; the yes or no per schedule, the dry run and the confirm need `KRUSGRAPH_SWEEP_APPLY=1` too.
+- **What it shows.** Per finding: the rule and its title, the item, what the rule found and why, the evidence the
+  sweep counted (load in minutes per 30 days, not capacity units or money), and what Krusgraph cannot see.
+- **Yes or no per schedule, then a dry run.** Only the schedules the read offered can be chosen, at most 10. The dry
+  run reads each one as it is now and shows the exact request; nothing is written.
+- **A typed confirm.** "switch off" (case and spaces aside) sends only the PATCHes the dry run showed: a request the
+  dry run did not announce is refused before it leaves the server. A dry run's confirm is used once. In /app the
+  confirm passes /app's own write gate, as Create does; in the item the workload's licence gate, as Lifecycle's
+  Approve does.
+- **A receipt with Undo.** Each switched schedule gets a receipt (when, by whom, the schedule before and after, read
+  back). Undo is its own dry run and a typed "switch on"; it puts back the schedule the receipt kept. The view holds
+  receipts for an hour; the receipt as a Markdown row is there to keep.
+- **A missing permission is said in plain words.** Without Item.Execute.All (a notebook's schedule) or
+  Dataset.ReadWrite.All (a model's refresh), the dry run still shows the change, says which permission is missing, the
+  steps an administrator takes in Entra for the app the person signed in to (/app: the Krusgraph MCP app; the item: the
+  workload's app), how to do it in Fabric by hand, and the documented call to copy. Nothing is sent for that row.
+- **Never.** The view only switches a schedule off, and back on from its receipt. It deletes nothing: no schedule, no
+  item, no data. The MCP tools never delete; the Krusgraph item's retire soft-deletes only items Krusgraph built, and
+  only those that carry its plan marker.
+
+Tests: `tests/test_swv1_cleanup_view.py`, `tests/test_swv1_cleanup_browser.py` (Chromium at 1280 and 390 px, axe-core),
+`workload/Workload/app/items/ModelItem/swv1Cleanup.test.tsx`.
+
 ## What it cannot see
 
 - Capacity units per item: they are only in the Capacity Metrics app. Run, refresh and CPU time are time, not CU.

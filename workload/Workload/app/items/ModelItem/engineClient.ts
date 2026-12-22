@@ -703,7 +703,7 @@ export function engineScope(
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle";
+type Route = "review" | "check" | "build" | "schemas" | "shortcuts/plan" | "shortcuts/create" | "pipeline-run" | "operation" | "product" | "health" | "access" | "drawio" | "verify" | "catalog" | "file" | "starter" | "analysis" | "run" | "sap-demo" | "multi-demo" | "selfcheck" | "agent-publish" | "lifecycle" | "cleanup";
 
 /** n197: send the request in the background (202 and an operation id) and read the operation until it ends; an engine
  * that answers at once (200, an older server, or no store for operations) is taken as it answers. */
@@ -1243,6 +1243,13 @@ export function lifecycle<T>(workloadClient: WorkloadClientAPI, body: Record<str
   return call<T>(workloadClient, "lifecycle", body, REQUEST_WAIT_MS, fetchImpl, opts);
 }
 
+/** SWV1: the Clean up tab (POST /workload/v1/cleanup, fabric_backend/guided_cleanup.py), on the item's own workspace.
+ * Reading runs the cost sweep's rules, so it goes through the background path; writes only on confirm and undo_confirm,
+ * each after its own dry run and typed words. The route exists only while KRUSGRAPH_SWEEP is on. */
+export function cleanup<T>(workloadClient: WorkloadClientAPI, body: Record<string, unknown>, fetchImpl?: Fetch, opts: CallOptions = {}): Promise<T> {
+  return call<T>(workloadClient, "cleanup", body, REQUEST_WAIT_MS, fetchImpl, opts);
+}
+
 /** n213: the organisation's trial or subscription (POST /workload/v1/access, fabric_backend/billing.py). Opening the item
  * calls it, which is also what starts the 30-day trial. `words` is the one quiet line ("" when there is nothing to say). */
 export interface AccessAnswer {
@@ -1252,6 +1259,8 @@ export interface AccessAnswer {
   trial_ends?: string;
   offer_url?: string;
   notice?: string;
+  /** SWV1: present only while the engine's Clean up view is on; `apply` says whether it may switch schedules */
+  cleanup?: { apply: boolean };
 }
 
 export async function access(workloadClient: WorkloadClientAPI, fetchImpl?: Fetch): Promise<AccessAnswer | null> {
