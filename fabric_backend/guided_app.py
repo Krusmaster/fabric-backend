@@ -1,4 +1,4 @@
-"""AP1: the guided chat at /app, hidden and closed by default (the founder's decision of 24 November 2026, "5a").
+"""AP1: the guided chat at /app, hidden and closed at first (24 November 2026, "5a"); open to everyone since APOPEN1.
 
 A person signs in with Microsoft Entra and is walked through the read-only half of the Start Krusgraph path as a chat:
 the workspace, the source, the schema, then Krusgraph reads the tables, proposes keys and links by its fixed rules and
@@ -22,14 +22,15 @@ DBTC1 (build_path.py) adds, behind KRUSGRAPH_BUILD_PATH (off by default), one op
 you build today?" with four answers that each name the Krusgraph draft that fits and the guide's section. It calls no
 tool and creates nothing; switched off, every answer of this page is as before.
 
-With KRUSGRAPH_APP_OPEN=off (APMKT1, below) every route answers the site's ordinary 404 unless KRUSGRAPH_APP_TENANTS
-names at least one tenant id (comma separated, read on every request) and the server runs with Entra sign-in. A sign-in
-from a tenant that is not on the list then gets the same 404 and no session. The page is not linked from the navigation, the sitemap, robots.txt or
-llms.txt, and it says noindex (meta and X-Robots-Tag).
+With KRUSGRAPH_APP_OPEN=off (APMKT1 and APOPEN1, below) every route answers the site's ordinary 404 unless
+KRUSGRAPH_APP_TENANTS names at least one tenant id (comma separated, read on every request) and the server runs with
+Entra sign-in. A sign-in from a tenant that is not on the list then gets the same 404 and no session. The page is never
+linked from the navigation, the sitemap, robots.txt or llms.txt (open, /ways, /choose and the app film link it: APP2),
+and it says noindex (meta and X-Robots-Tag).
 
 APMKT1 (the founder's decision of 21 December 2026: "/app works for everyone who can sign in: we can find
-relationships in the data, but not create anything"): with KRUSGRAPH_APP_OPEN on (the default; "off" closes it, read
-on every request) /app admits every signed-in work account the server's sign-in accepts, for the steps that only read:
+relationships in the data, but not create anything"): with KRUSGRAPH_APP_OPEN on (the default since APOPEN1; "off"
+closes it, read on every request) /app admits every signed-in work account the server's sign-in accepts, for the steps that only read:
 the workspace, the source, the map, the check, Decide, the dry run and the drafts. Opening /app starts no trial and
 asks billing nothing. A tenant on KRUSGRAPH_APP_TENANTS keeps the full access it had, Create included, ungated as before.
 For any other tenant every write to Fabric of /app (BUILD_WRITES and CARE_WRITES) needs billing.py: KRUSGRAPH_TRIAL=1
@@ -42,6 +43,14 @@ APSUB1: the write decision is the MCP creating tools' own (server.create_gate, f
 not a copy of it: with KRUSGRAPH_TRIAL=1 billing.decide as above; with the trial off and KRUSGRAPH_ENTITLEMENTS=1 (the
 go-live of docs/MARKETPLACE-GO-LIVE.md, phase B) the paid-feature check, which an active Marketplace subscription
 passes. Only with neither on (a dev or demo server) is every write of a tenant not on the list refused, as in APMKT1.
+
+APOPEN1 (the founder's decision of 22 December 2026: "/app can be used by everyone, and everything after the dry run
+can be done the same way as in the MCP server and the workload"): KRUSGRAPH_APP_OPEN unset now means open, so a new
+organisation needs no step of the operator's: its people sign in (an administrator consents once where the
+organisation requires it; the consent help at /app/callback says how), read for free, and Create follows the MCP
+creating tools' decision per item (write_refusal with the items' tools, app_tools). An organisation's own rate bucket
+(ORG_RATE) and caps on the calls in flight per tenant and in all (INFLIGHT_TENANT, INFLIGHT_TOTAL) come on top of the
+per-person buckets; each answers rate_limited with retry_after, as the MCP tools do.
 
 Sign-in (the smallest secure design for a page on this site). The server is a confidential OAuth client of the existing
 Krusgraph MCP Entra app (ENTRA_CLIENT_ID, its secret through EntraConfig.secret, which also reads Key Vault): the
@@ -134,46 +143,77 @@ def allowed_tenants() -> frozenset[str]:
     return frozenset(t.strip().lower() for t in os.environ.get(ENV, "").split(",") if t.strip())
 
 
-OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1: /app read-only for every signed-in work account; off by default
+OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1 / APOPEN1: /app for every signed-in work account; on unless switched off
+OPEN_ON = ("on", "1", "true", "yes")
 OPEN_OFF = ("off", "0", "false", "no")
 BUILD_WRITES = ("confirm", "create", "shortcuts_create")          # APMKT1: /app/api/build's actions that write to Fabric
 CARE_WRITES = ("confirm", "reject", "undo_confirm")                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
 
 
 def open_to_all() -> bool:
-    """APMKT1: KRUSGRAPH_APP_OPEN is on/1/true/yes. Unset, "off" (or 0, false, no) or any other value keeps /app closed
-    to everyone but KRUSGRAPH_APP_TENANTS, as before: the founder opens it on purpose (22 December 2026), once the
-    subscriber path, the consent help and the legal pages are live. Read on every request."""
+    """APOPEN1 (the founder's decision of 22 December 2026: "/app can be used by everyone"): KRUSGRAPH_APP_OPEN unset,
+    empty or on/1/true/yes opens /app to every signed-in work account. "off" (or 0, false, no) closes it to everyone but
+    KRUSGRAPH_APP_TENANTS, the operator's way to close it again; any other value (a typo) closes it too, so a mistake
+    never opens more than meant. Read on every request. Before APOPEN1 unset meant closed (APMKT1)."""
     v = os.environ.get(OPEN_ENV, "").strip().lower()
-    return v in ("on", "1", "true", "yes")
+    return v == "" or v in OPEN_ON
 
 
-def admitted(tid: str) -> str:
+def known_tenants(cfg=None) -> frozenset[str]:
+    """APOPEN1: the tenants the operator already allowed elsewhere, read where those lists are read, never copied: the
+    Fabric workload's (tenant_access.listed_tenants, KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS) and the hosted MCP server's
+    (the Entra configuration's allowed_tenants, ENTRA_ALLOWED_TENANTS, as entra.EntraConfig read it)."""
+    from .tenant_access import listed_tenants
+    return frozenset(listed_tenants()) | frozenset(t.lower() for t in (getattr(cfg, "allowed_tenants", None) or ()))
+
+
+def admitted(tid: str, cfg=None) -> str:
     """Why this tenant may use /app: "list" (KRUSGRAPH_APP_TENANTS: everything, as before), "read" (open_to_all(): every
-    read; a write needs billing.decide), or "" (the site's 404). A personal Microsoft account or a tenant id that is
-    not a GUID is never "read". Asks billing nothing, so opening /app starts no trial."""
+    read; a write needs billing.decide), "known" (APOPEN1: a tenant the workload or the MCP server already allows, or
+    one with an active Marketplace subscription, tenant_access.subscribed; admitted also while KRUSGRAPH_APP_OPEN is
+    off, and its writes decided as the MCP creating tools decide, as for "read"), or "" (the site's 404). A tenant on
+    KRUSGRAPH_BLOCKED_TENANTS is never admitted. A personal Microsoft account or a tenant id that is not a GUID is never
+    "read" or "known". Asks billing nothing, so opening /app starts no trial."""
     from .marketplace import GUID, MSA_TENANT
+    from .tenant_access import blocked, subscribed
     tid = (tid or "").lower()
-    if not tid:
+    if not tid or blocked(tid):
         return ""
     if tid in allowed_tenants():
         return "list"
-    if open_to_all() and GUID.match(tid) and tid != MSA_TENANT:
+    if not GUID.match(tid) or tid == MSA_TENANT:
+        return ""
+    if open_to_all():
         return "read"
+    if tid in known_tenants(cfg) or subscribed(tid):
+        return "known"
     return ""
 
 
 APP_TOOL = "create_backend"     # APSUB1: /app's Create is the Fabric editor's Create (workload /build), the same tool
 
 
-def write_refusal(tid: str, oid: str | None) -> dict | None:
+def app_tools(kinds=()) -> tuple[str, ...]:
+    """APOPEN1: the MCP creating tools behind /app's items, each once: the Fabric workload's own map (workload_api.KINDS,
+    the tool that builds each item kind), never a copy of it. No kind, or none the map knows (a care write, the
+    shortcuts), is create_backend, the workload's /build licence (APP_TOOL)."""
+    from .workload_api import KINDS
+    tools = tuple(dict.fromkeys(KINDS[k]["tool"] for k in kinds if k in KINDS))
+    return tools or (APP_TOOL,)
+
+
+def write_refusal(tid: str, oid: str | None, kinds=()) -> dict | None:
     """APMKT1 / APSUB1: None when this tenant may write to Fabric from /app now, else the answer (kind upgrade). A tenant
     on KRUSGRAPH_APP_TENANTS: None, as before. Any other: the MCP creating tools' own decision (server.create_gate for
     create_backend with dry_run=false), so an organisation that may create through the connector may create here and
     the other way round: with KRUSGRAPH_TRIAL=1 billing.decide (its call records the use, so an organisation's first
     write starts its trial); else with KRUSGRAPH_ENTITLEMENTS=1 the paid-feature check, which an active Marketplace
     subscription passes (go-live, docs/MARKETPLACE-GO-LIVE.md phase B). With neither on (a dev or demo server) every
-    write is refused, as in APMKT1. Every error refuses the write."""
+    write is refused, as in APMKT1. Every error refuses the write. APOPEN1: `kinds` are the items the write builds
+    (Create's confirm: every item of the dry run; one item's Create: that item); with the entitlements the decision is
+    asked for the MCP tool of each (app_tools), so an item an MCP creating tool would refuse is refused here before
+    anything is written. With the trial the decision does not depend on the tool, and it is asked once (billing.decide
+    records the use)."""
     from . import billing, entitlements
     if (tid or "").lower() in allowed_tenants():
         return None
@@ -187,7 +227,11 @@ def write_refusal(tid: str, oid: str | None) -> dict | None:
                 "hint": hint + (f"Subscribe through Microsoft Marketplace: {url}" if url else "")}
     try:
         from .server import create_gate
-        refusal, _ = create_gate(APP_TOOL, False, {"tid": tid, "oid": oid}, product="app")
+        refusal = None
+        for tool in ((APP_TOOL,) if billing.enabled() else app_tools(kinds)):
+            refusal, _ = create_gate(tool, False, {"tid": tid, "oid": oid}, product="app")
+            if refusal is not None:
+                break
     except Exception as e:  # noqa: BLE001 — closed for this write, never open
         refusal = {
             "error": f"Krusgraph could not check your organisation's trial or subscription just now ({type(e).__name__}), "
@@ -276,6 +320,66 @@ SESSIONS = Store(MAX_SESSIONS)
 TXNS = Store(MAX_TXNS)
 APP_THREADS = 16                        # SEC2: threads for /app's blocking work, apart from the server's shared pool
 PERSON_SESSIONS = 5                     # SEC2: sessions one person holds at a time; a further sign-in ends the oldest
+# APOPEN1 (SEC2's open decision D4, before /app opens to everyone): an organisation's bucket and caps on the calls in
+# flight, on top of the per-person buckets, so one organisation (many people, or one script with many sign-ins) cannot
+# take /app from the others. Defaults here; each has an environment override read when the app is built (a bad value
+# stops the server at startup, as limits.Limiter.from_env does for the MCP server's limits).
+ORG_RATE = "600/minute,12000/hour"      # every /app API call of one tenant (the polls of a running Create included)
+ORG_RATE_ENV = "KRUSGRAPH_APP_RATE_ORG"
+INFLIGHT_TENANT = 8                     # /app API calls of one tenant running at once
+INFLIGHT_TENANT_ENV = "KRUSGRAPH_APP_INFLIGHT_TENANT"
+INFLIGHT_TOTAL = 3 * APP_THREADS        # /app API calls running or waiting for one of APP_THREADS, for all tenants
+INFLIGHT_TOTAL_ENV = "KRUSGRAPH_APP_INFLIGHT_TOTAL"
+INFLIGHT_RETRY = 5                      # seconds: the retry_after of a call refused for the calls in flight
+
+
+def _cap(env: str, default: int) -> int:
+    raw = os.environ.get(env, "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or int(raw) < 1:
+        raise ValueError(f"{env} must be a whole number of calls, 1 or more")
+    return int(raw)
+
+
+class InFlight:
+    """APOPEN1: the /app API calls running now, per tenant and in all, in this process. `enter` takes a place or answers
+    rate_limited (MCP's shape: error, kind, retry_after, hint); `leave` gives it back. A refused call runs nothing."""
+
+    def __init__(self, per_tenant: int, total: int) -> None:
+        self.per_tenant, self.total = per_tenant, total
+        self._by: dict[str, int] = {}
+        self._all = 0
+        self._lock = threading.Lock()
+
+    def enter(self, tid: str) -> dict | None:
+        with self._lock:
+            if self._all >= self.total:
+                who, cap = "everyone on this page", self.total
+            elif self._by.get(tid, 0) >= self.per_tenant:
+                who, cap = "your organisation", self.per_tenant
+            else:
+                self._all += 1
+                self._by[tid] = self._by.get(tid, 0) + 1
+                return None
+        return {"error": f"Too many requests from {who} are running at once: the limit is {cap} at a time.",
+                "kind": "rate_limited", "retry_after": INFLIGHT_RETRY,
+                "hint": f"Try again in {INFLIGHT_RETRY} seconds. Nothing was run for this call."}
+
+    def leave(self, tid: str) -> None:
+        with self._lock:
+            self._all = max(0, self._all - 1)
+            n = self._by.get(tid, 0) - 1
+            if n > 0:
+                self._by[tid] = n
+            else:
+                self._by.pop(tid, None)
+
+    def running(self, tid: str | None = None) -> int:
+        with self._lock:
+            return self._all if tid is None else self._by.get(tid, 0)
+
+
 
 
 def one_person(who: str, keep: int = PERSON_SESSIONS - 1) -> int:
@@ -907,10 +1011,17 @@ class App:
         self.studio_limit = Limiter(parse("60/minute,1200/hour"), [])        # per session; VL4b: reads memory only
         self.agent_limit = Limiter(parse("20/minute,200/hour"), [])          # per session; VL6: each question reaches Fabric
         self.admin_limit = Limiter(parse("60/minute,600/hour"), [])          # per session; TENANT1: the admin page
+        self.org_limit = Limiter([], parse(os.environ.get(ORG_RATE_ENV, "").strip() or ORG_RATE))    # APOPEN1: per tenant
+        self.inflight = InFlight(_cap(INFLIGHT_TENANT_ENV, INFLIGHT_TENANT), _cap(INFLIGHT_TOTAL_ENV, INFLIGHT_TOTAL))
 
     # -- what every route checks first
     def on(self) -> bool:
-        return self.cfg is not None and (bool(allowed_tenants()) or open_to_all())
+        if self.cfg is None:
+            return False
+        if allowed_tenants() or open_to_all() or known_tenants(self.cfg):
+            return True
+        from .marketplace import enabled as marketplace_on       # APOPEN1: a subscriber gets in with the switch off
+        return marketplace_on()
 
     def session(self, request) -> dict | None:
         sid = request.cookies.get(SESSION_COOKIE) or ""
@@ -924,26 +1035,39 @@ class App:
             SESSIONS.drop(_digest(sid))
             log("session_ended", reason="blocked")
             return None
-        if not admitted(s["tid"]):                     # the list or the switch changed after the sign-in: the session ends
+        if not admitted(s["tid"], self.cfg):                     # the list or the switch changed after the sign-in: the session ends
             SESSIONS.drop(_digest(sid))
             return None
         return s
 
     @staticmethod
-    def _gate(s: dict, act: str):
+    def _gate(s: dict, act: str, kinds=()):
         """APMKT1, SEC3: the billing gate of one write action, handed to the action (guided_build, guided_care,
         guided_lakehouses), which calls it after its own checks and just before its first write to Fabric. A tenant not
         on the list goes through write_refusal then (the first allowed write starts the organisation's trial), so a
         confirm that fails its own checks starts nothing; a refusal raises WriteRefused, answered with 402 as the
         workload answers kind upgrade, and nothing behind it runs."""
         def gate() -> None:
-            refusal = write_refusal(s["tid"], s.get("oid"))
+            refusal = write_refusal(s["tid"], s.get("oid"), kinds)
             if refusal is None:
                 return
             log("create_refused", reason="billing", action=act)
             raise WriteRefused({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
                                 if refusal.get(k) not in (None, "")})
         return gate
+
+    @staticmethod
+    def _kinds(sid: str, act: str, data: dict) -> tuple:
+        """APOPEN1: the item kinds a build write would build, for its gate: one item's Create names its kind; Create's
+        confirm builds every item of this session's last dry run (the one the confirm must match, or nothing is
+        written and the gate is never asked). The shortcuts have no item kind (create_backend's licence, as /build)."""
+        if act == "create":
+            return (data["kind"],) if isinstance(data.get("kind"), str) else ()
+        if act == "confirm":
+            from .guided_build import BUILDS
+            dry = (BUILDS.get(sid) or {}).get("dry") or {}
+            return tuple(str(x.get("kind")) for x in dry.get("items") or [] if isinstance(x, dict))
+        return ()
 
     @staticmethod
     def not_found(request):
@@ -1018,6 +1142,24 @@ class App:
 
     def _limited(self, limiter, key: str) -> bool:
         return limiter.check(key, None) is not None
+
+    def _over(self, limiter, s: dict) -> dict | None:
+        """SEC2 and APOPEN1: None when this call may go on, else the rate_limited answer in the MCP tools' shape
+        (limits.answer: error, kind, retry_after, hint). The person's bucket of this endpoint first, then the
+        organisation's bucket that every /app API call of the tenant shares."""
+        from .limits import answer
+        hit = limiter.check(self._person(s), None)
+        if hit is None:
+            hit = self.org_limit.check(None, s.get("tid"))
+        return None if hit is None else answer(hit)
+
+    @staticmethod
+    def _tenant_of(request) -> str | None:
+        """APOPEN1: the tenant of the request's session, without ending or changing it (the endpoint's own session()
+        does that), for the calls-in-flight cap; None without a session, which the endpoint answers 401 at once."""
+        sid = request.cookies.get(SESSION_COOKIE) or ""
+        s = SESSIONS.get(_digest(sid)) if TOKEN_RE.fullmatch(sid) else None
+        return str(s.get("tid") or "") or None if s else None
 
     @staticmethod
     def _person(s: dict) -> str:
@@ -1094,7 +1236,7 @@ class App:
             return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
                               delete=[FLOW_COOKIE])
         tid = str(claims.get("tid") or "").lower()
-        via = admitted(tid) if claims.get("oid") else ""
+        via = admitted(tid, self.cfg) if claims.get("oid") else ""
         if not via:                                     # APMKT1: the list, or any work account with KRUSGRAPH_APP_OPEN on
             log("refused", reason="tenant")
             resp = self.not_found(request)
@@ -1145,8 +1287,8 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.step_limit, self._person(s)):
-            return answer({"error": "Too many steps at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        if (hit := self._over(self.step_limit, s)) is not None:
+            return answer(hit, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
@@ -1297,8 +1439,8 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.build_limit, self._person(s)):
-            return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        if (hit := self._over(self.build_limit, s)) is not None:
+            return answer(hit, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
@@ -1314,7 +1456,7 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act) if act in BUILD_WRITES else None             # APMKT1, SEC3
+        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1
         try:
             if act == "places":
                 return answer(B.places(tokens))
@@ -1409,8 +1551,8 @@ class App:
         if not isinstance(data, dict) or data.get("action") not in CARE_ACTIONS:
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         # AP3b: "progress" reads this session's memory only (which parts of a report are read), so the page may ask often
-        if data["action"] != "progress" and self._limited(self.care_limit, self._person(s)):
-            return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        if data["action"] != "progress" and (hit := self._over(self.care_limit, s)) is not None:
+            return answer(hit, 429)
         from . import guided_care as C
         from .errors import explain
         sid = _digest(request.cookies.get(SESSION_COOKIE) or "")
@@ -1481,8 +1623,8 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.studio_limit, self._person(s)):
-            return answer({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        if (hit := self._over(self.studio_limit, s)) is not None:
+            return answer(hit, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
@@ -1543,8 +1685,8 @@ class App:
         s = self.session(request)
         if s is None:
             return answer({"error": "Sign in first.", "kind": "sign_in", "login": LOGIN}, 401)
-        if self._limited(self.agent_limit, self._person(s)):
-            return answer({"error": "Too many questions at once. Wait a minute.", "kind": "rate_limited"}, 429)
+        if (hit := self._over(self.agent_limit, s)) is not None:
+            return answer(hit, 429)
         try:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
@@ -1687,21 +1829,33 @@ class App:
         async def run_in_threadpool(fn, *args):
             return await anyio.to_thread.run_sync(functools.partial(fn, *args), limiter=threads)
 
-        def route(path: str, method: str, fn, threaded: bool = False, body: bool = False):
+        def route(path: str, method: str, fn, threaded: bool = False, body: bool = False, api: bool = False):
             async def handler(request):
                 if request.method not in ((method, "HEAD") if method == "GET" else (method,)):
                     return self.not_found(request)
                 args = (request, await request.body()) if body else (request,)
-                return await run_in_threadpool(fn, *args) if threaded else fn(*args)
+                tid = self._tenant_of(request) if api and self.on() else None
+                if tid is not None:                    # APOPEN1: a place among the calls in flight, or 429 now
+                    refused = self.inflight.enter(tid)
+                    if refused is not None:
+                        from starlette.responses import JSONResponse
+                        return JSONResponse(refused, status_code=429, headers={
+                            "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
+                            "Retry-After": str(refused["retry_after"])})
+                try:
+                    return await run_in_threadpool(fn, *args) if threaded else fn(*args)
+                finally:
+                    if tid is not None:
+                        self.inflight.leave(tid)
             return Route(path, handler, methods=every)
         return [route(PATH, "GET", self.page), route(LOGIN, "GET", self.login),
                 route(CALLBACK, "GET", self.callback, threaded=True), route(LOGOUT, "POST", self.logout),
-                route(STEP, "POST", self.step, threaded=True, body=True),
-                route(BUILD, "POST", self.build, threaded=True, body=True),
-                route(CARE, "POST", self.care, threaded=True, body=True),
-                route(STUDIO, "POST", self.studio, threaded=True, body=True),
-                route(AGENT, "POST", self.agent, threaded=True, body=True),
-                route(HANDOFF, "POST", self.handoff, threaded=True, body=True),                # APLLM2
+                route(STEP, "POST", self.step, threaded=True, body=True, api=True),
+                route(BUILD, "POST", self.build, threaded=True, body=True, api=True),
+                route(CARE, "POST", self.care, threaded=True, body=True, api=True),
+                route(STUDIO, "POST", self.studio, threaded=True, body=True, api=True),
+                route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
+                route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
                 route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]
@@ -1709,7 +1863,7 @@ class App:
 
 def routes(cfg, validator, obo, entra_post=None, run=None) -> list:
     """The /app routes (server.build_app adds them in Entra mode). Each answers 404 while KRUSGRAPH_APP_TENANTS is empty
-    and KRUSGRAPH_APP_OPEN is off (APMKT1). APP2: records whether this server can sign anyone in to /app (SERVED)."""
+    and KRUSGRAPH_APP_OPEN is off (APMKT1; on unless switched off since APOPEN1). APP2: records whether this server can sign anyone in to /app (SERVED)."""
     global SERVED
     SERVED = cfg is not None
     return App(cfg, validator, obo, entra_post, run).routes()

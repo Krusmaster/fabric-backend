@@ -4,9 +4,9 @@ Round APPAR1, 18 December 2026; brought up to date with main by round APPAR2 the
 and APPOL2, each row checked against CHANGELOG.md and the code). The founder built a clickable prototype of the guided studio in an app builder (here
 "the reference app"). This page lists what the reference app does, screen by screen, and whether `/app` has it, has it
 in part, or not, with the plan. `/app`'s principles stay: no AI model, guided choices, rules decide, rows prove, the
-person approves. Since round APMKT1 (21 December 2026), with `KRUSGRAPH_APP_OPEN` on (off by default), every signed-in
-work account may use `/app` to find the relationships in its data, and creating in Fabric needs a subscription or a
-trial; tenants on the allow-list (`KRUSGRAPH_APP_TENANTS`) keep full access ([OPERATIONS.md](OPERATIONS.md), section 4.2).
+person approves. Since round APMKT1 (21 December 2026), with `KRUSGRAPH_APP_OPEN` on (the default since round APOPEN1, 22 December
+2026; `off` closes it), every signed-in work account may use `/app` to find the relationships in its data, and
+creating in Fabric needs a subscription or a trial, decided per item as the MCP creating tools decide; tenants on the allow-list (`KRUSGRAPH_APP_TENANTS`) keep full access ([OPERATIONS.md](OPERATIONS.md), section 4.2).
 
 The reference app is a front end only: it plays a fixed script over invented data and fakes the sign-in, Create and the
 data agent's answers. `/app` does each of these for real, with the person's own Microsoft sign-in, so a row below that
@@ -101,3 +101,22 @@ accessibility audit) and APPOL2 (wording, the map's counts, rough spots in the c
 APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out of scope to has). The live view's tabs
 stay partly until a person asks for a Dry run tab. MLAPP1 adds several schemas and several lakehouses to the path's first
 row, which was already has, so no count changes.
+
+## Create: /app and the MCP creating tools
+
+Round APOPEN1 (22 December 2026). Not a screen of the reference app, so not counted above. What `/app` builds after the
+dry run, compared with the MCP server's creating tools, and the licence of each: the same decision (`server.create_gate`)
+for the MCP tool that builds the item, taken from the workload's own map (`workload_api.KINDS`).
+
+- In `/app`, always: the silver notebook (`create_silver_notebook`), the gold views (`create_gold_views`), the pipeline
+  (`create_pipeline`), the semantic model (`create_semantic_model`), the report (`create_report`) and the data agent
+  (`create_data_agent`), then `verify_build`'s read-back and the data product's next steps, as in the workload.
+- In `/app` with the operator's studio view on (`KRUSGRAPH_STUDIO_VIEW`, one switch for every organisation, no tenant
+  list): the API for GraphQL (`create_backend`) and the ontology (`create_ontology`), through the same dry run, confirm
+  and Create.
+- Not in `/app` yet: `create_views` (T-SQL views on the SQL endpoint; the workload's build has no such item, and the
+  gold views are the guided path's views), `create_drift_monitor` (the pipeline's first step already compares the
+  source with the plan on every run, as the workload's editor says; the monitor is a paid feature of its own) and
+  `publish_catalog` (it writes only to the workspaces the operator names in `KRUSGRAPH_CATALOG_WRITE_WORKSPACES`, so
+  it cannot be offered to every organisation). The App item (`rayfin_connector`) is the workload's, not `/app`'s. Each
+  stays reachable through the MCP server with the same licence.

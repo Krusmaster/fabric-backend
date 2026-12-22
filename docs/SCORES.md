@@ -24,7 +24,7 @@ in Fabric: the corpus runs on SQLite with the SQL the engine writes.
 
 | Corpus | Tables | True keys | Names: right / wrong / missed / extra | Before: right / wrong / missed / extra | After: right / wrong / missed / extra |
 | --- | --- | --- | --- | --- | --- |
-| AdventureWorks (OLTP) (`adventureworks`) | 71 | 71 | 47 / 4 / 20 / 0 | 47 / 4 / 20 / 0 | 62 / 6 / 3 / 0 |
+| AdventureWorks (OLTP) (`adventureworks`) | 71 | 71 | 48 / 4 / 19 / 0 | 48 / 4 / 19 / 0 | 62 / 6 / 3 / 0 |
 | Shop sample (`shop`) | 7 | 6 | 6 / 0 / 0 / 0 | 6 / 0 / 0 / 0 | 6 / 0 / 0 / 0 |
 | SAP-shaped sample, order to invoice (`sap_sd`) | 12 | 12 | 10 / 0 / 2 / 0 | 10 / 0 / 2 / 0 | 12 / 0 / 0 / 0 |
 | SAP-shaped sample, purchase to pay (`sap_mm`) | 8 | 8 | 7 / 0 / 1 / 0 | 7 / 0 / 1 / 0 | 8 / 0 / 0 / 0 |
@@ -38,7 +38,7 @@ in Fabric: the corpus runs on SQLite with the SQL the engine writes.
 
 | Corpus | True links | Names: found / wrong | Before: found / wrong | After: found / wrong |
 | --- | --- | --- | --- | --- |
-| AdventureWorks (OLTP) (`adventureworks`) | 90 | 62 / 17 | 62 / 17 | 87 / 6 |
+| AdventureWorks (OLTP) (`adventureworks`) | 90 | 67 / 17 | 67 / 17 | 87 / 6 |
 | Shop sample (`shop`) | 7 | 6 / 0 | 7 / 0 | 7 / 0 |
 | SAP-shaped sample, order to invoice (`sap_sd`) | 18 | 17 / 2 | 17 / 2 | 17 / 2 |
 | SAP-shaped sample, purchase to pay (`sap_mm`) | 7 | 7 / 1 | 7 / 1 | 7 / 1 |

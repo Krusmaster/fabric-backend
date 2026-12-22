@@ -281,8 +281,8 @@ def endpoint(app, request, body: bytes):
     s = app.session(request)
     if s is None:
         return reply({"error": "Sign in first.", "kind": "sign_in", "login": G.LOGIN}, 401)
-    if app._limited(_limiter(app), app._person(s)):
-        return reply({"error": "Too many requests at once. Wait a minute.", "kind": "rate_limited"}, 429)
+    if (hit := app._over(_limiter(app), s)) is not None:       # the person's bucket, then the organisation's (APOPEN1)
+        return reply(hit, 429)
     try:
         data = json.loads(body[:G.MAX_BODY]) if len(body) <= G.MAX_BODY else None
     except ValueError:
