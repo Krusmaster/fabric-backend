@@ -1,6 +1,6 @@
 /**
  * n221: where a Krusgraph item builds. The founder's live test of 11 November 2026: a new Model item in a new workspace
- * (demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run linked to demo_lh_silver ...
+ * (demo_build) read the lakehouse demo_lh of the workspace demo, and the dry run linked to demo_lh_silver ...
  * demo_lh_api in demo, "already built from this plan": the outputs went to the source's workspace. Now the Model builds in
  * its own workspace by default, so a new workspace gets its own data product, and the person can choose the source's
  * workspace instead ("Build in"). The engine reads the source across workspaces through OneLake and writes silver and
