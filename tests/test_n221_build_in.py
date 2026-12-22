@@ -220,13 +220,27 @@ def test_delete_stays_in_the_data_products_workspace(make):
     """n210: Retire's delete goes only to the items in the data product's workspace; the editor sends the build's."""
     items = [{"id": str(uuid.uuid4()), "type": "Notebook", "name": "s", "workspace": SANDVIK, "output": "silver_notebook"},
              {"id": str(uuid.uuid4()), "type": "Notebook", "name": "s", "workspace": gs.WS, "output": "silver_notebook"}]
-    listings = {SANDVIK: {items[0]["id"]: {"id": items[0]["id"], "type": "Notebook", "displayName": "s"}},
-                gs.WS: {items[1]["id"]: {"id": items[1]["id"], "type": "Notebook", "displayName": "s"}}}
+    built = workload_api.mark_text({"plan_id": "plan-0a1b2c", "schema": "shop", "schema_fingerprint": "sha256:0f0f", "links": 3})
+    listings = {SANDVIK: {items[0]["id"]: {"id": items[0]["id"], "type": "Notebook", "displayName": "s", "description": built}},
+                gs.WS: {items[1]["id"]: {"id": items[1]["id"], "type": "Notebook", "displayName": "s", "description": built}}}
     got = product_life.retire(lambda *a, **k: None, {"workspace": SANDVIK, "scope": "delete", "dry_run": True, "items": None,
                                                     "product": "p", "outputs": {"created": items, "removed": [], "pending": []}},
                               listings, None)
     ids = json.dumps(got)
     assert items[0]["id"] in ids and "another workspace" in ids
+    assert [x["id"] for x in got["items"]] == [items[0]["id"]]
+    assert [x["id"] for x in got["refused"] if "another workspace" in x["why"]] == [items[1]["id"]]
+
+
+def test_delete_refuses_a_built_item_without_the_plan_marker(make):
+    """LIVE-A: in outputs.json is not enough; the item's Fabric description must carry Krusgraph's plan marker."""
+    item = {"id": str(uuid.uuid4()), "type": "Notebook", "name": "s", "workspace": SANDVIK, "output": "silver_notebook"}
+    listings = {SANDVIK: {item["id"]: {"id": item["id"], "type": "Notebook", "displayName": "s", "description": "no marker"}}}
+    got = product_life.retire(lambda *a, **k: None, {"workspace": SANDVIK, "scope": "delete", "dry_run": True, "items": None,
+                                                    "product": "p", "outputs": {"created": [item], "removed": [], "pending": []}},
+                              listings, None)
+    assert got["items"] == [] and got["confirm"] is None
+    assert [(x["id"], x["why"]) for x in got["refused"]] == [(item["id"], product_life.NO_MARK)]
 
 
 # ------------------------------------------------------------------ 2. the row check reaches silver -------------------
