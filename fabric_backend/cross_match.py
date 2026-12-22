@@ -415,7 +415,7 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> di
             row = next(iter(execute(count_sql(c, sd, d))))
             queries += 1
         except Exception as e:
-            out.append({**c, "not_counted": (str(e) or type(e).__name__).splitlines()[0][:160]})
+            out.append({**c, "not_counted": _why(e, s)})
             continue
         k = {f: _int(row.get(f)) for f in FIELDS}
         out.append({**c, "counts": judge(c, k)})
@@ -622,7 +622,18 @@ def _keytext(alias: str, cols: list[str], d: Dialect) -> str:
 
 
 def _node(schema: str, keyexpr: str) -> str:
-    return f"CONCAT('{schema}:', {keyexpr})"
+    return f"CONCAT({_lit(str(schema) + ':')}, {keyexpr})"
+
+
+def _why(e: BaseException, s: Schema | None = None) -> str:
+    """SEC2: a failed statement's error in propose.error_text's few words (no value, host name or token of the driver's)."""
+    from .propose import error_text
+    return error_text(e, s)
+
+
+def _lit(text) -> str:
+    """SEC2: a schema or table name as a string literal (Dialect.literal: a quote mark in the name never ends it)."""
+    return DATABRICKS.literal(text)
 
 
 def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABRICKS,
@@ -644,8 +655,8 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
             p = side["parent"]
             frm += f" LEFT JOIN {d.table('+', p['table'])} AS u ON " + " AND ".join(f"u.{q(b)} = t.{q(a)}" for a, b in p["on"])
         name = f"{nm[0]}.{q(nm[1])}" if nm else "NULL"
-        nodes.append(f"SELECT {_node(x, _keytext('t', side['key'], d))} AS id, '{x}' AS source_system, "
-                     f"'{side['table']}' AS source_table, {_keytext('t', side['key'], d)} AS source_key, "
+        nodes.append(f"SELECT {_node(x, _keytext('t', side['key'], d))} AS id, {_lit(x)} AS source_system, "
+                     f"{_lit(side['table'])} AS source_table, {_keytext('t', side['key'], d)} AS source_key, "
                      f"{_text(name, d)} AS customer_name FROM {frm}")
     edges, ctes = [], []
     for i, m in enumerate(acc):
@@ -654,10 +665,15 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
         kb = _keytext("", _key_cols("b", len(b["key"])), d)
         ctes.append(_ctes(m, sd, d, tag=f"_{i}"))
         edges.append(f"SELECT {_node(a['schema'], ka)} AS x, {_node(b['schema'], kb)} AS y FROM p_{i} WHERE {joins(m)}")
-    lab = ["l0 AS (SELECT id, id AS lbl FROM n)"]
+    # FLAKE1: each step reads the step before exactly once. Engines that inline CTEs (Spark's InlineCTE for every
+    # deterministic CTE, SQL Server always, SQLite unless materialized) copy a CTE body once per reference, so a step
+    # that read l{i} twice made the plan 2^iterations copies deep. `s` is e plus a self-loop on every node, so
+    # "keep my own label or take a neighbour's" is one join; the labels are the same as before.
+    lab = ["s AS (SELECT x, y FROM e UNION SELECT id AS x, id AS y FROM n UNION SELECT x, x AS y FROM e)",
+           "l0 AS (SELECT id, id AS lbl FROM n)"]
     for i in range(iterations + 1):
-        lab.append(f"l{i + 1} AS (SELECT id, MIN(lbl) AS lbl FROM (SELECT id, lbl FROM l{i} UNION ALL "
-                   f"SELECT e.x AS id, m.lbl FROM e JOIN l{i} AS m ON m.id = e.y) AS z GROUP BY id)")
+        lab.append(f"l{i + 1} AS (SELECT s.x AS id, MIN(m.lbl) AS lbl FROM s JOIN l{i} AS m ON m.id = s.y "
+                   f"GROUP BY s.x)")
     k = iterations
     xref = (f"CREATE OR REPLACE TABLE {g('xref_customer')} AS\n"
             f"WITH n AS ({' UNION ALL '.join(nodes)}),\n" + ",\n".join(ctes) + ",\n"
@@ -668,10 +684,10 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
             f"CASE WHEN l.lbl = l2.lbl THEN TRUE ELSE FALSE END AS settled\n"
             f"FROM n JOIN l{k} AS l ON l.id = n.id JOIN l{k + 1} AS l2 ON l2.id = n.id "
             f"LEFT JOIN (SELECT DISTINCT x FROM e) AS ex ON ex.x = n.id")
-    pick = " ".join(f"WHEN MAX(CASE WHEN source_system = '{x}' THEN 1 ELSE 0 END) = 1 THEN '{x}'" for x in order)
-    name = " ".join(f"WHEN MAX(CASE WHEN source_system = '{x}' THEN 1 ELSE 0 END) = 1 THEN "
-                    f"MIN(CASE WHEN source_system = '{x}' THEN customer_name END)" for x in order)
-    per = ", ".join(f"SUM(CASE WHEN source_system = '{x}' THEN 1 ELSE 0 END) AS {q(x + '_rows')}" for x in order)
+    pick = " ".join(f"WHEN MAX(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) = 1 THEN {_lit(x)}" for x in order)
+    name = " ".join(f"WHEN MAX(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) = 1 THEN "
+                    f"MIN(CASE WHEN source_system = {_lit(x)} THEN customer_name END)" for x in order)
+    per = ", ".join(f"SUM(CASE WHEN source_system = {_lit(x)} THEN 1 ELSE 0 END) AS {q(x + '_rows')}" for x in order)
     dim = (f"CREATE OR REPLACE TABLE {g('dim_customer')} AS\n"
            f"SELECT customer_key, CASE {pick} END AS source_system, CASE {name} END AS customer_name, "
            f"{d.count}(DISTINCT source_system) AS systems, {per}\n"
@@ -681,7 +697,7 @@ def gold_sql(acc: list[dict], s: Schema, gold: str = "gold", d: Dialect = DATABR
         if f["kind"] == "header":
             fk = _keytext("f", f["cols"], d)
             one = (f"SELECT source_key, CASE WHEN {d.count}(DISTINCT customer_key) = 1 THEN MIN(customer_key) END AS customer_key "
-                   f"FROM {g('xref_customer')} WHERE source_system = '{f['schema']}' GROUP BY source_key")
+                   f"FROM {g('xref_customer')} WHERE source_system = {_lit(f['schema'])} GROUP BY source_key")
             out[name] = (f"CREATE OR REPLACE TABLE {g(name)} AS\n"
                          f"SELECT x.customer_key, f.* FROM {d.table('+', f['table'])} AS f\n"
                          f"LEFT JOIN ({one}) AS x ON x.source_key = {fk}")
@@ -873,11 +889,11 @@ def readback(acc: list[dict], s: Schema, execute, gold: str = "gold", d: Dialect
             counts[name] = int(row.get("n") or 0)
     except Exception as e:                                              # noqa: BLE001 - said, nothing else compared
         return {"state": "not_checked", "differences": [], "counts": counts,
-                "why": f"the shared customer's gold tables could not be read ({(str(e) or type(e).__name__).splitlines()[0][:160]}); run the pipeline once"}
+                "why": f"the shared customer's gold tables could not be read ({_why(e)}); run the pipeline once"}
     order = [x for x in sd if any(x in (m["from"]["schema"], m["to"]["schema"]) for m in acc)]
     for x in order:
         want = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {d.table('+', sd[x]['table'])}")), {}).get("n") or 0)
-        got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g('xref_customer')} WHERE source_system = '{x}'")), {}).get("n") or 0)
+        got = int(next(iter(execute(f"SELECT {d.count}(*) AS n FROM {g('xref_customer')} WHERE source_system = {_lit(x)}")), {}).get("n") or 0)
         counts[f"xref_customer.{x}"] = got
         if got != want:
             diffs.append(f"xref_customer has {got} {sd[x]['system_name']} rows; {sd[x]['table']} has {want}")

@@ -104,7 +104,7 @@
     "id": "rel:bill_of_materials.component_item_id>items",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    },
    {
     "check": "passed",
@@ -114,7 +114,7 @@
     "id": "rel:bill_of_materials.parent_item_id>items",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    },
    {
     "check": "passed",
@@ -124,7 +124,7 @@
     "id": "rel:sales_orders.ship_to_customer_id>customers",
     "review": "proposed",
     "rule": "R4",
-    "why": "Only a synonym of the name links it, so a person confirms it."
+    "why": "Only a weaker match of the name links it (a synonym, a role, an abbreviation or the table's name alone), so a person confirms it."
    }
   ],
   "questions": [
@@ -187,7 +187,7 @@
     "open": true,
     "review": "proposed",
     "rule": "R4",
-    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key)",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
     "target_columns": [
      "item_id"
     ],
@@ -209,7 +209,7 @@
     "open": true,
     "review": "proposed",
     "rule": "R4",
-    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key)",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
     "target_columns": [
      "item_id"
     ],
@@ -613,7 +613,7 @@
     "id": "rel:sales_orders.bill_to_customer_id>customers",
     "review": "accepted",
     "rule": "R4",
-    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key)",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
     "target_columns": [
      "customer_id"
     ],
@@ -635,7 +635,7 @@
     "open": true,
     "review": "proposed",
     "rule": "R4",
-    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key)",
+    "rule_words": "weaker name match when R1 and R2 find nothing: the R1/R2 shapes through the synonym table (Kunde_ID → Kunden, cust_id → customers, noted on the relationship), a role before B's name (manager_staff_id → staff), or an abbreviation of B of four letters or more (o_custkey → customer); never across suffixes (wwi_order_id does not point at a table keyed by order_key); or B's name alone or with number (invoices.Customer, CustomerNumber → customers) where B's key is named after B (CustomerNo, CustomerID, CustomerCode) and the two types are of the same kind (whole numbers, text, guid; a list without types is not compared), noted on the relationship",
     "target_columns": [
      "customer_id"
     ],
@@ -732,7 +732,7 @@
      "id": "key:customers",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "customers",
     "personal": [
@@ -764,7 +764,7 @@
      "id": "key:deliveries",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "deliveries",
     "role": "fact",
@@ -786,7 +786,7 @@
      "id": "key:inventory_transactions",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "inventory_transactions",
     "role": "fact",
@@ -808,7 +808,7 @@
      "id": "key:item_prices",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "item_prices",
     "role": "fact",
@@ -830,7 +830,7 @@
      "id": "key:items",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "items",
     "role": "dimension",
@@ -861,7 +861,7 @@
      "id": "key:production_operations",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "production_operations",
     "role": "fact",
@@ -883,7 +883,7 @@
      "id": "key:production_orders",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "production_orders",
     "role": "fact",
@@ -928,7 +928,7 @@
      "id": "key:purchase_orders",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "purchase_orders",
     "role": "fact",
@@ -973,7 +973,7 @@
      "id": "key:sales_orders",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "sales_orders",
     "role": "fact",
@@ -995,7 +995,7 @@
      "id": "key:stg_supplier_prices",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "stg_supplier_prices",
     "role": "fact",
@@ -1017,7 +1017,7 @@
      "id": "key:suppliers",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "suppliers",
     "role": "dimension",
@@ -1039,7 +1039,7 @@
      "id": "key:work_centers",
      "review": "proposed",
      "rule": "K2",
-     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms"
+     "rule_words": "a column named id, no, nr, <table>_id, <table>id, <singular>_id, <singular>id, <table>_key, <table>_code, <table>_nr, <table>_no, <table>_sk, <table>_bk, or an abbreviation of the table name (four letters or more) with one of those suffixes (<table>snr too: the Swedish genitive, Leverantorsnr in Leverantor); a leading dim_/dimension_/fact_/tbl_ is not part of the table's name, nor a leading word every table name of the schema shares (bronze_, src_, saleslt_; all but one from four tables up; reported on name_prefix); a date table (date, dates, calendar) is keyed by its column Date of a date type; when nothing matches literally, the same through the synonym table (KundNr in kunder, cust_id in dim_customer), reported under synonyms; when no other name fits, <table>_number (CustomerNumber in customers), then a column named after the last word of a name of two or more words (TerritoryID in SalesTerritory) when no other table is named after that word or the words before it and one column fits"
     },
     "name": "work_centers",
     "role": "dimension",
@@ -1309,7 +1309,7 @@
    "word": "Not started"
   }
  ],
- "state_id": "state-252e5f48c4875a43",
+ "state_id": "state-31252d2de1027fde",
  "verify": {
   "checked_by": "rules",
   "items": [],

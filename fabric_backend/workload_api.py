@@ -2746,8 +2746,9 @@ def _schemas_listed(ws: str, item_id: str, names: list[str]) -> bool:
     return all(n.lower() in got for n in names)
 
 
-def run_shortcuts_create(req: dict) -> dict:
-    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed."""
+def run_shortcuts_create(req: dict, before_write=None) -> dict:
+    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed.
+    SEC3: `before_write` (/app's billing gate) is called once every check has passed, before the first write."""
     from . import server as S, shortcut_plan as SP
     from .deploy import send, write_and_wait
     from .errors import classify_http, explain
@@ -2766,6 +2767,8 @@ def run_shortcuts_create(req: dict) -> dict:
     if not dry["create"]["ready"]:
         return {"error": "Create is off: " + " ".join(dry["create"]["why"]), "kind": "not_allowed", "dry": dry,
                 "hint": "Nothing was created. Change what the dry run names, then dry run again."}
+    if before_write is not None:
+        before_write()
     headers = S._headers(None)
     product = dry["product"]
     made = False

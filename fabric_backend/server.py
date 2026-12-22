@@ -1119,6 +1119,13 @@ def _start_stop(out: dict, missing: dict) -> None:
         out.pop(k, None)
 
 
+def _propose_error_text(e: BaseException) -> str:
+    """SEC3: a driver's or the service's error in a few words for an answer (propose.error_text: no values, hosts,
+    addresses or logins)."""
+    from .propose import error_text
+    return error_text(e)
+
+
 def _start_saved(workspace: str, source: str, schema: str, step: str, plan: dict, sample: bool, ctx) -> dict | None:
     """CS1: on Check, the plan this source was saved with: review_plan's file when the user passes it as plan.previous
     (the file they keep in their repository), else the drift monitor's latest snapshot in krusgraph.plans on the
@@ -1152,7 +1159,7 @@ def _start_saved(workspace: str, source: str, schema: str, step: str, plan: dict
             getattr(execute, "close", lambda: None)()
     except Exception as e:                                       # noqa: BLE001 - said in the block, never guessed
         return {"error": "the drift monitor's saved plan (krusgraph.plans) could not be read ("
-                         + (str(e) or type(e).__name__).splitlines()[0][:160] + ")", "origin": "plans_table"}
+                         + _propose_error_text(e) + ")", "origin": "plans_table"}
     if not got:
         return {"none": _since.NO_SAVED}
     return {"previous": _since.from_snapshot(got, {"source": c["source"]}), "origin": "plans_table", "saved_at": got.get("saved_at")}
@@ -4451,7 +4458,7 @@ def _fresh_model_definition(workspace_id: str, model_id: str, headers: dict, giv
             code, msg = _fabric_body(getattr(e.response, "text", "") or "")
             reason = f"HTTP {status}" + (f" {code}" if code else "") + (f": {msg}" if msg else "")
         except RuntimeError as e:                     # a long-running getDefinition that ended Failed
-            reason = str(e)[:300]
+            reason = _propose_error_text(e)            # SEC3: without values, hosts or logins
     raise _ModelNotReadable(len(pauses) + 1, reason)
 @mcp.tool(title="Create a Power BI report on a semantic model (dry run by default)", annotations=WRITE)
 @safe
