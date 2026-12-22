@@ -20,16 +20,14 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 
 from fabric_backend.discovery import sitemap_paths
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 AXE_DIR = ROOT / "tests" / "fixtures" / "a11y1_axe"
@@ -109,24 +107,10 @@ def test_axe_core_is_a_pinned_devdependency_with_a_lock():
 # ------------------------------------------------------------------ every site page ------------------------------------
 
 def test_every_site_page_has_no_axe_violation_at_two_widths_light_and_dark(axe):
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    pages = sitemap_paths() + EXTRA_STATES
-    try:
-        for _ in range(120):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
+        pages = sitemap_paths() + EXTRA_STATES
         report = _run("a11y1_site_axe.js", base, json.dumps(pages), str(axe), timeout=1500)
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
     assert report["axe"] == AXE_VERSION
     assert report["errors"] == [], report["errors"][:10]
     assert report["pages"] == len(pages) >= 80 and report["runs"] == 4 * len(pages)

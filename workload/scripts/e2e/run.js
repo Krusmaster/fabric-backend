@@ -273,7 +273,7 @@ async function main() {
         said.includes("Krusgraph runs it only when you choose Run now") && (await card.getByRole("button", { name: /^Dry run/ }).count()) === 0,
         `notebooks ${before} -> ${after}; Run now: ${name} x${runNow}; Open in Fabric x${open}; card: ${said.slice(0, 300)}`);
       // never run: Create starts no job (Run now would call Fabric's jobs/instances)
-      const jobs = (await (await fetch(`${BASE}/e2e/log`)).json()).fabric_calls.filter((c) => c.includes("/jobs/instances"));
+      const jobs = (await (await fetch(`${BASE}/e2e/log`)).json()).fabric_calls.filter((c) => /\/jobs\/(\w+\/)?instances/.test(c));
       expectTrue(jobs.length === 0, `a job was started: ${jobs.join(", ")}`);
       return `${await shot(p, "21-starter-created")}; dry run: ${dry.slice(0, 90)}…; then the card shows ${name} with Open in Fabric and Run now; the doubles received one notebook and no job`;
     });

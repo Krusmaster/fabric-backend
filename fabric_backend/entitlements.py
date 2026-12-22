@@ -206,6 +206,9 @@ def check(tool: str, dry_run: bool | None, tid: str | None) -> dict | None:
             have, note = set(), f" (the entitlement could not be read: {_error_text(e)})"
         if "*" in have or feature in have:
             return None
+        from . import invoice_entitlements          # INV1: an active invoiced row counts as a subscription
+        if invoice_entitlements.allows(tid):
+            return None
         if _marketplace():
             from . import marketplace
             try:

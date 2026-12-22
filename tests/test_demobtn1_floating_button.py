@@ -15,16 +15,13 @@ from __future__ import annotations
 import json
 import os
 import re
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 
 from fabric_backend import pages
+from live_server import live_server
 
 TESTS = Path(__file__).parent
 ROOT = TESTS.parent
@@ -62,28 +59,9 @@ def site():
         if os.environ.get("CI"):
             pytest.fail("DEMOBTN1: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only",
-                        "COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", "KRUSGRAPH_CHECK_CHIPS": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(120):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1)
-                break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", "KRUSGRAPH_CHECK_CHIPS": "1"}) as base:
         yield base
-    finally:
-        proc.terminate()
-        proc.wait(timeout=10)
 
 
 RUNS = [(390, 844, "light"), (390, 844, "dark"), (360, 780, "light"), (1280, 900, "light")]
