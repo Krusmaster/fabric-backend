@@ -402,6 +402,8 @@
       el("p", { class: "check-state check-" + r.verdict.headline.state }, el("strong", null, r.verdict.headline.title),
         " · " + (n ? n + (n === 1 ? " thing" : " things") + " to check" : "nothing to check")),
       headline(r) || "",
+      // LINK1: when not everything is linked, the headline says what is not, on the first screen too
+      top && r.verdict.headline.state === "knowledge" ? el("p", { class: "muted check-open", id: "check-open" }, r.verdict.headline.text) : "",
       top ? el("p", { class: "check-top" }, el("span", { class: "muted" }, "Most important: "), findingButton(top, "check-finding-link")) : el("p", { class: "muted" }, r.verdict.headline.text),
       // n75: how much the run counted in the rows, from the result itself (never a fixed sentence)
       r.coverage && r.coverage.text ? el("p", { class: "muted tiny check-coverage", id: "check-coverage" }, r.coverage.text) : null);

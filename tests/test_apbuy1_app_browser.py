@@ -28,7 +28,7 @@ def run(request, served):  # noqa: F811
     mp = pytest.MonkeyPatch()
     seen = []
 
-    def refusal(tid, oid):
+    def refusal(tid, oid, kinds=()):
         seen.append(tid)
         if len(seen) <= 2:
             return {"error": "Creating in Fabric needs your organisation's Krusgraph subscription. Nothing was created "

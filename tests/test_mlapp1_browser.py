@@ -53,10 +53,12 @@ def _fakes(mp, made: list) -> None:
         sources = [{**read_lakehouse(x, {}, {}), "workspace_name": "build_ws", "chosen": x["schemas"]} for x in req["sources"]]
         return SP.plan(sources, None, req.get("item_name"), set(GRANTED))
 
-    def create(req):
+    def create(req, before_write=None):                 # SEC3: the real one takes /app's billing gate
         dry = plan(req)
         if req.get("confirm") != dry["confirm"]:
             return {"error": "confirm", "kind": "not_allowed", "dry": dry}
+        if before_write is not None:
+            before_write()
         names = [e["name"] for e in dry["shortcuts"] if e["state"] == "create"]
         made.append(names)
         mp.setitem(b.SOURCES, "build_ws", ["build_lh", "out_lh", "krusgraph_product"])

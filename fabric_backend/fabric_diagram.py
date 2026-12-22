@@ -148,7 +148,7 @@ def figure(inner: str) -> str:
         f'<p class="fa-sub">Or several lakehouses, through schema shortcuts. Nothing is copied.</p>\n<ul class="fa-items">{many}</ul></div>\n'
         '<p class="fa-go"><span>read only, as you</span></p>\n'
         f'<div class="fa-lane fa-kg"><p class="fa-h"><img class="fa-mark" src="{MARK}" width="44" height="44" alt=""> '
-        '<span>Krusgraph</span> <span class="fa-role">the app, in a closed test</span></p>\n'
+        f'<span>Krusgraph</span> <span class="fa-role">{E(_role())}</span></p>\n'
         f'<ol class="fa-steps">{steps}</ol></div>\n'
         '<p class="fa-go"><span>created through Fabric\'s REST APIs, after your yes</span></p>\n'
         '<div class="fa-lane fa-built"><p class="fa-h">Built in your Fabric workspace</p>\n'
@@ -159,6 +159,17 @@ def figure(inner: str) -> str:
         '<figcaption id="fabric-diagram-cap" class="muted tiny">What the app reads and what it builds, each Fabric item '
         f'with its name. {E(CREDIT)} (<a href="{TERMS}">Microsoft Learn</a>). {E(NOT_MIT)} {E(INDEPENDENT)}</figcaption>\n'
         '</figure>' + inner)
+
+
+def _role() -> str:
+    """APP2: the label next to Krusgraph follows APMKT1's switch (ways_in.app_open), as /ways does."""
+    from . import ways_in
+    return "the app, open to everyone who signs in" if ways_in.app_open() else "the app, in a closed test"
+
+
+def _app_words() -> str:
+    from . import ways_in
+    return ways_in.app_line()
 
 
 def words_md() -> str:
@@ -181,7 +192,7 @@ def words_md() -> str:
         f"row value. The {' and the '.join(_low(n) for n in extra)} are {EXPERIMENTAL} and off by default. Each one is an "
         "ordinary Fabric item, and nothing is ever deleted.",
         "4. **Ways to use it.** " + ". ".join(USES) + ".",
-        "", "The app is in a closed test. The item icons in the picture are Microsoft's and are not under this "
+        "", f"{_app_words()} The item icons in the picture are Microsoft's and are not under this "
         f"repository's MIT licence; [Microsoft's terms]({TERMS}) allow them in architecture diagrams and documentation.",
     ]
     return "\n".join(lines)

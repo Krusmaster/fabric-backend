@@ -50,7 +50,7 @@ asserts the same findings.
 The expected answer, in short:
 
 ```
-5 of 6 keys unique, 5 of 7 relationships hold without orphans
+6 of 7 keys unique, 5 of 7 relationships hold without orphans
 F1 found  F2 found  F3 found  F4 found  F5 not detected
 ```
 

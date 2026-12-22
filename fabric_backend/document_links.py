@@ -483,6 +483,13 @@ def _rivals(out: list[dict]) -> list[dict]:
     return out
 
 
+def _why(e: BaseException, s: Schema | None = None) -> str:
+    """SEC2: a failed statement's error for a card, an answer or the review file: propose.error_text's few words (the
+    plan's own names stay; a value, a host name, an address or a long token from the driver's message does not)."""
+    from .propose import error_text
+    return error_text(e, s)
+
+
 def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> dict:
     """{documents, candidates (each with counts and its offer, or not_counted with the reason), queries}. At most
     `limit` statements. Never raises: a statement that fails leaves its candidate not counted, said."""
@@ -496,7 +503,7 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> di
             row = next(iter(execute(count_sql(c, d))))
             queries += 1
         except Exception as e:                                           # noqa: BLE001 - said on the card
-            out.append({**c, "not_counted": (str(e) or type(e).__name__).splitlines()[0][:160]})
+            out.append({**c, "not_counted": _why(e, s)})
             continue
         k = judge({f: _int(row.get(f)) for f in FIELDS})
         if c["to"].get("company") and k["values_found"]:                 # XL2: the counts per company of the target
@@ -504,8 +511,7 @@ def count(s: Schema, execute, d: Dialect = TSQL, limit: int = MAX_COUNTED) -> di
                 per = companies(list(execute(company_sql(c, d))), c["to"]["company"])
                 queries += 1
             except Exception as e:                                       # noqa: BLE001 - said; Accept is not offered
-                per = {"column": c["to"]["company"], "rule": COMPANY_RULE, "not_counted":
-                       (str(e) or type(e).__name__).splitlines()[0][:160]}
+                per = {"column": c["to"]["company"], "rule": COMPANY_RULE, "not_counted": _why(e, s)}
             k = apply_companies(k, per)
         out.append({**c, "counts": k})
     return {"documents": {k: [x["table"] for x in v] for k, v in dm.items()}, "candidates": _rivals(out),
@@ -676,12 +682,13 @@ def bridge_select(c: dict, d: Dialect = DATABRICKS) -> str:
     q = d.quote
     ka = [f"a{i}" for i in range(len(c["from"]["key"]))]
     kb = [f"b{i}" for i in range(len(c["to"]["key"]))]
-    sel = ([f"'{c['from']['schema']}' AS from_system", f"'{c['from']['table']}' AS from_table"]
+    lit = d.literal                     # SEC2: a name is text here, so a quote mark or a backslash in it never ends the literal
+    sel = ([f"{lit(c['from']['schema'])} AS from_system", f"{lit(c['from']['table'])} AS from_table"]
            + [f"p.{x} AS {q('from_' + k)}" for x, k in zip(ka, c["from"]["key"])]
-           + [f"{_keytext('p', ka, d)} AS from_key", f"'{c['to']['schema']}' AS to_system", f"'{c['to']['table']}' AS to_table"]
+           + [f"{_keytext('p', ka, d)} AS from_key", f"{lit(c['to']['schema'])} AS to_system", f"{lit(c['to']['table'])} AS to_table"]
            + [f"p.{x} AS {q('to_' + k)}" for x, k in zip(kb, c["to"]["key"])]
-           + [f"{_keytext('p', kb, d)} AS to_key", f"'{c['rule']}' AS link_rule",
-              f"'{c['from']['table']}.{c['from']['column']} = {c['to']['table']}.{c['to']['column']}' AS matched_on"])
+           + [f"{_keytext('p', kb, d)} AS to_key", f"{lit(c['rule'])} AS link_rule",
+              lit(f"{c['from']['table']}.{c['from']['column']} = {c['to']['table']}.{c['to']['column']}") + " AS matched_on"])
     return f"WITH {_ctes(c, d)}\nSELECT DISTINCT {', '.join(sel)}\nFROM p WHERE p.na = 1"
 
 
@@ -723,7 +730,7 @@ def readback(acc: list[dict], execute, gold: str = "gold", d: Dialect = TSQL) ->
             counts[name] = int(row.get("n") or 0)
     except Exception as e:                                              # noqa: BLE001 - said, nothing else compared
         return {"state": "not_checked", "differences": [], "counts": counts,
-                "why": f"the bridge tables could not be read ({(str(e) or type(e).__name__).splitlines()[0][:160]}); run the pipeline once"}
+                "why": f"the bridge tables could not be read ({_why(e)}); run the pipeline once"}
     for label, sql in checks(acc, gold, d):
         n = int(next(iter(execute(sql)), {}).get("broken") or 0)
         if n:
