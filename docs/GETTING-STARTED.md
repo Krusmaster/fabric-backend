@@ -106,16 +106,3 @@ Example: "Plan the 20 tables `sales_*` and `customer` in the schema `dbo`, then 
 ## In the dry run
 
 The guided path's dry run names, in one line, the tenant settings its outputs need, and says their value was not checked. `fabric_backend.tenant_settings.markdown(outputs)` writes the request to your administrator, in order.
-
-## Is it still Direct Lake?
-
-With the operator switch `KRUSGRAPH_DLK1=1` (off by default; off, both answers are as before), the `create_semantic_model` dry run and the semantic model's line in `verify_build` carry a `direct_lake` section (`fabric_backend/direct_lake.py`). It says "Direct Lake, no blocker" when nothing Krusgraph can see keeps the model out of Direct Lake (the synthetic shop sample), and otherwise names each cause as a warning:
-
-- `view`: a table reads a view in the SQL analytics endpoint (one read of `INFORMATION_SCHEMA.TABLES`). Direct Lake on SQL answers it through DirectQuery.
-- `calculated_column` or `calculated_table`: a calculated column on a Direct Lake table, or a calculated table that references one. Direct Lake on SQL does not support them. The calendar Krusgraph drafts references no Direct Lake table and is allowed.
-- `rows_guardrail`: a table's rows, as the plan counted them, are over the rows limit of some capacity SKUs. The SKU is not read (it needs `Capacity.Read.All`), so every SKU's limit is shown.
-- `not_framed` (in `verify_build` only): the model was never refreshed.
-
-After the build, `verify_build` reads the model's Direct Lake behavior from `definition/model.tmdl` (`directLakeBehavior`; absent means Automatic, which falls back to DirectQuery without an error) and shows it. The section also gives a line to copy that sets `directLakeBehavior: directLakeOnly` while you test, so a fallback fails instead of passing unseen. Krusgraph never changes the model.
-
-Not checked, and said so in the answer: row-level security, dynamic data masking and object-level security set in the SQL analytics endpoint (Krusgraph reads no security policy), and Parquet files and row groups per table. Sources: [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview), [How Direct Lake works](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-how-it-works), [DirectLakeBehavior](https://learn.microsoft.com/en-us/dotnet/api/microsoft.analysisservices.tabular.directlakebehavior). The two Learn pages disagree on two points: object-level security in the endpoint (an error in the overview, a fallback in How Direct Lake works) and the scope of a guardrail (per query in the overview, the whole model in How Direct Lake works). Krusgraph follows the stricter reading: one table over the limit keeps the whole model out of Direct Lake.

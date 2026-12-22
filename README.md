@@ -152,7 +152,7 @@ same plan into the week's deliverables, all unit-tested and run against the demo
   (`fabric_backend/semantic_model.py` cites the Microsoft sample definitions it follows). The measures and the calendar
   were added after 26 October and came back from the live run of 27 October (`summarizeBy: none` on `ship_to_id`).
   With the operator switch `KRUSGRAPH_DLK1=1` (off by default), the `create_semantic_model` dry run and `verify_build`
-  also say whether the model runs in Direct Lake, and if not, why ([docs/GETTING-STARTED.md](docs/GETTING-STARTED.md#is-it-still-direct-lake)).
+  also say whether the model runs in Direct Lake, and if not, why ([docs/DIRECT-LAKE.md](docs/DIRECT-LAKE.md)).
 - `join_path` — the shortest chain of relationships between two tables, rule per hop, ready T-SQL; or which
   relationship is missing.
 - `data_dictionary` — hand-over documentation in Markdown with an empty Description column; `validate=true` adds counts.
