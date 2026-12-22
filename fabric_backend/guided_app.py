@@ -128,17 +128,18 @@ def allowed_tenants() -> frozenset[str]:
     return frozenset(t.strip().lower() for t in os.environ.get(ENV, "").split(",") if t.strip())
 
 
-OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1: /app read-only for every signed-in work account; on by default
+OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1: /app read-only for every signed-in work account; off by default
 OPEN_OFF = ("off", "0", "false", "no")
 BUILD_WRITES = ("confirm", "create", "shortcuts_create")          # APMKT1: /app/api/build's actions that write to Fabric
 CARE_WRITES = ("confirm", "reject", "undo_confirm")                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
 
 
 def open_to_all() -> bool:
-    """APMKT1: KRUSGRAPH_APP_OPEN is unset or on/1/true/yes. "off" (or 0, false, no) closes /app to everyone but
-    KRUSGRAPH_APP_TENANTS, as before; any other value is off too. Read on every request."""
+    """APMKT1: KRUSGRAPH_APP_OPEN is on/1/true/yes. Unset, "off" (or 0, false, no) or any other value keeps /app closed
+    to everyone but KRUSGRAPH_APP_TENANTS, as before: the founder opens it on purpose (22 December 2026), once the
+    subscriber path, the consent help and the legal pages are live. Read on every request."""
     v = os.environ.get(OPEN_ENV, "").strip().lower()
-    return v in ("", "on", "1", "true", "yes")
+    return v in ("on", "1", "true", "yes")
 
 
 def admitted(tid: str) -> str:

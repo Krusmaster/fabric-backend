@@ -6,6 +6,7 @@ and what it says about the Krusgraph app follows one switch (round APMKT1's KRUS
 organisation on request and /app is not linked; on, reading is free there for everyone who can sign in, creating needs a
 subscription or a trial, and /app is linked.
 The browser half runs tests/ways1_browser.js at 390 and 1280 px. No test here reaches the network."""
+from tests.changelog_text import changelog_text
 import html as _html
 import json
 import os
@@ -184,7 +185,7 @@ def test_every_link_on_the_page_goes_to_a_route_that_exists(client, monkeypatch,
 
 
 def test_the_changelog_names_the_round():
-    newest = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    newest = changelog_text().split("\n## ")[1]
     assert "- Round WAYS1: **" in newest
 
 

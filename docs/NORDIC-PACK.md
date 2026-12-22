@@ -25,8 +25,8 @@ A pack is knowledge, not a connector ([PACKS.md](PACKS.md), "What a pack is, and
 landed tables mean; it never moves rows, holds no credentials and connects to nothing. Getting the rows into Fabric is
 Fabric's job (mirroring, Copy job, a pipeline, a notebook), in your tenant, on your capacity.
 
-What runs on any ERP's tables, with or without a pack: the general rules (keys K0-K5, relationships R0-R5, and K6/R6 from
-the row profile), the synonym table, and `validate_plan`'s counts on your rows. On the synthetic `nordic_erp` corpus the
+What runs on any ERP's tables, with or without a pack: the general rules (keys K0–K5 and relationships R0–R4 from the names;
+R5, K6 and R6 from the rows), the synonym table, and `validate_plan`'s counts on your rows. On the synthetic `nordic_erp` corpus the
 name rules alone find none of its 8 keys and none of its 9 links; with the row profile they find 8 of 8 keys and 5 of 9
 links, with no wrong ones, and propose 4 more without applying them (a customer number that matches only after leading
 zeros are stripped, two salesperson links the names do not support, an order link with 3 orphan rows planted on
@@ -97,7 +97,7 @@ anything yet, `start` with `sample=true` shows the path on the synthetic shop sa
 3. **Schema.** `plan_backend` without a schema lists every schema with tables (reads).
 4. **The map.** `plan_backend` proposes keys and relationships, each with the rule that produced it. On Business
    Central tables the rule reads `Dynamics 365 pack`, with the public source on each relationship; on other ERPs it is
-   K0-K5 and R0-R5, and a link found through the synonym table says so in its note. Ambiguous columns are listed, never
+   one of K0–K6, R0–R6, and a link found through the synonym table says so in its note. Ambiguous columns are listed, never
    guessed. If you know keys the names do not show (from a schema export, for example), pass them as `keys` and the
    links you are sure of as `confirmed`. Nothing is deployed.
 5. **Check against the rows.** `validate_plan` counts duplicate and empty keys and references without a row, over

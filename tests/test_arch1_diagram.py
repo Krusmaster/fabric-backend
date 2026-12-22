@@ -5,6 +5,7 @@ Microsoft's terms allow the icons in architecture diagrams and documentation, ea
 never for another product. So: the docs page renders the diagram; every Microsoft icon has its item's name beside it;
 the credit line and the independence line are there; Krusgraph is drawn with its own mark; the files are byte for byte
 the package's (the manifest's SHA-256); and no other page of the site shows them."""
+from tests.changelog_text import changelog_text
 import hashlib
 import html as _html
 import json
@@ -184,4 +185,4 @@ def test_no_claim_the_site_does_not_make_and_no_names(client):
 
 
 def test_changelog_has_the_round():
-    assert "- Round ARCH1 (2): **" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    assert "- Round ARCH1 (2): **" in changelog_text().split("\n## ")[1]

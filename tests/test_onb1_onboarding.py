@@ -12,6 +12,7 @@
 Invented tenant and object ids, an in-memory store; nothing calls Entra, Fabric or Azure."""
 from __future__ import annotations
 
+from tests.changelog_text import changelog_text
 import html as _html
 import json
 import re
@@ -333,7 +334,7 @@ def test_on_the_app_only_an_admin_sees_the_funnel_and_the_app_sign_in_is_counted
 
 
 def test_the_changelog_names_the_round():
-    log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    log = changelog_text()
     head = log.split("## ", 2)[1]
     rounds = [ln for ln in head.splitlines() if ln.startswith("- Round ")]
     assert any(ln.startswith("- Round ONB1: ") for ln in rounds)        # later rounds go above it

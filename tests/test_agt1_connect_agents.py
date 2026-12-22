@@ -6,8 +6,8 @@ The steps on each page follow that tool's own documentation, read on 21 December
 repository can check is checked here: the pages are served, in the menu and the sitemap, with a Markdown twin; every
 link inside them resolves; the address they give is the deployment's connect address; they carry no vendor images, no
 prices and none of the claims CONTRIBUTING.md rules out; and the OAuth layer accepts the redirect addresses these
-tools document (and refuses the custom-scheme one some Cursor builds register, which is why the Cursor page has its
-second route). Nothing here touches the network."""
+tools document (round OAUTH2: it leaves out the custom-scheme one Cursor registers beside them, and refuses a
+registration with only that one, which is why the Cursor page keeps its second route). Nothing here touches the network."""
 from __future__ import annotations
 
 import re
@@ -127,9 +127,14 @@ def test_the_registration_accepts_the_redirect_addresses_these_tools_document(ur
     assert status == 201 and out["redirect_uris"] == [uri], out
 
 
-def test_a_custom_scheme_redirect_is_refused_which_is_why_the_cursor_page_has_a_second_route(site):
+def test_a_custom_scheme_redirect_is_left_out_and_the_cursor_page_keeps_its_second_route(site):
+    """Round OAUTH2 (22 December 2026): the cursor:// address is left out of the registration and the loopback one is
+    kept; a registration with only cursor:// is still refused, which is why the Cursor page keeps the client-id route."""
     status, out = reg.register({"client_name": "Cursor", "redirect_uris": ["cursor://anysphere.cursor-mcp/oauth/callback",
                                                                            "http://localhost:8787/callback"]},
+                               reg.Keys(lambda: KEY))
+    assert status == 201 and out["redirect_uris"] == ["http://localhost:8787/callback"]
+    status, out = reg.register({"client_name": "Cursor", "redirect_uris": ["cursor://anysphere.cursor-mcp/oauth/callback"]},
                                reg.Keys(lambda: KEY))
     assert status == 400 and out["error"] == "invalid_redirect_uri"
     text = _plain(_article(site.get("/docs/connect/cursor").text))
