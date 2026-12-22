@@ -33,7 +33,7 @@ GONE = ("Finding the keys", "Recorded your decision", "The dry run of each item 
 
 
 def test_a_button_that_opens_a_dialog_is_marked_quiet():
-    assert JS.count("quiet: true") == 4                    # Create ..., the caretaker's fix, LC2's Undo ... and (MLAPP1) Create the shortcuts: each opens a confirm dialog
+    assert JS.count("quiet: true") == 5                    # Create ..., the caretaker's fix, LC2's Undo ..., (MLAPP1) Create the shortcuts and (APBUY1) Start the trial: each opens a confirm dialog
     assert "you('Not now')" not in JS                      # a dialog's Cancel says nothing for the person
     assert "if (!b.quiet) you(b.label);" in JS
 
