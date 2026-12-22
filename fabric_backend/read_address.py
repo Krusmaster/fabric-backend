@@ -185,7 +185,7 @@ def _leads_to_building(action) -> bool:
     if not isinstance(action, dict):
         return False
     tool = action.get("tool")
-    if isinstance(tool, str) and not served(tool, switches.KNOWN.get(tool)):
+    if isinstance(tool, str) and not served(tool, _annotations(tool)):
         return True
     return tool == START and start_refused(action.get("arguments"))
 
@@ -213,8 +213,16 @@ def start_answer(text, arguments: dict):
     return json.dumps(body, indent=2, ensure_ascii=False, default=str)
 
 
+_HOSTED: dict = {}                            # name -> annotations of the /mcp server's tools, filled by make()
+
+
+def _annotations(name: str):
+    """The tool's annotations as the /mcp server registered them (switches.KNOWN also holds the local server's)."""
+    return _HOSTED[name] if name in _HOSTED else switches.KNOWN.get(name)
+
+
 def _keep_step(name) -> bool:
-    return not isinstance(name, str) or served(name, switches.KNOWN.get(name))
+    return not isinstance(name, str) or served(name, _annotations(name))
 
 
 def answer_text(text):
@@ -232,6 +240,7 @@ def make(main):
     read = MCPServer(NAME, title=TITLE, version=low.version, instructions=INSTRUCTIONS,
                      extensions=getattr(low, "extensions", None) or None)
     read._tool_manager = main._tool_manager
+    _HOSTED.update({t.name: t.annotations for t in main._tool_manager.list_tools()})
     read._prompt_manager = main._prompt_manager
     read._resource_manager = main._resource_manager
 

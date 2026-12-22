@@ -55,7 +55,9 @@ def local(monkeypatch):
         yield c
 
 
-CREATING = sorted(n for n, a in switches.KNOWN.items() if switches.creates(n, a))
+# the hosted server's tools (switches.KNOWN also holds the local stdio server's, once mcp_server.py is imported)
+HOSTED = {t.name: t.annotations for t in server.mcp._tool_manager.list_tools()}
+CREATING = sorted(n for n, a in HOSTED.items() if switches.creates(n, a))
 
 
 # ------------------------------------------------------------------ classification ---------------------------------
@@ -63,8 +65,8 @@ CREATING = sorted(n for n, a in switches.KNOWN.items() if switches.creates(n, a)
 def test_every_registered_tool_is_classified_and_its_status_and_annotations_agree():
     """A new tool must have a status in tool_status.py with kind reads, draft or creates, and annotations whose
     read_only_hint says the same; else this fails (and the read address leaves the tool out: why_not says unclassified)."""
-    assert len(switches.KNOWN) >= 40
-    for name, annotations in switches.KNOWN.items():
+    assert len(HOSTED) >= 40
+    for name, annotations in HOSTED.items():
         status = tool_status.STATUS.get(name)
         assert status is not None, f"{name} has no status in tool_status.py: classify it (reads, draft or creates)"
         assert annotations is not None and annotations.read_only_hint in (True, False), f"{name}: no read_only_hint"
@@ -78,9 +80,9 @@ def test_the_selection_comes_from_the_metadata():
             "create_data_agent", "create_silver_notebook", "create_gold_views", "create_pipeline", "create_drift_monitor",
             "publish_catalog"} <= set(CREATING)
     for name in CREATING:
-        assert ra.why_not(name, switches.KNOWN[name]) == ra.CREATES
-    assert ra.why_not("sample_rows", switches.KNOWN["sample_rows"]) == ra.ROW_VALUES
-    assert ra.why_not("query_graphql", switches.KNOWN["query_graphql"]) == ra.ROW_VALUES
+        assert ra.why_not(name, HOSTED[name]) == ra.CREATES
+    assert ra.why_not("sample_rows", HOSTED["sample_rows"]) == ra.ROW_VALUES
+    assert ra.why_not("query_graphql", HOSTED["query_graphql"]) == ra.ROW_VALUES
     # fail closed: no status, a status that creates, or annotations that do not say read-only
     from mcp.types import ToolAnnotations
     ro = ToolAnnotations(read_only_hint=True)
@@ -96,7 +98,7 @@ def test_the_selection_comes_from_the_metadata():
 def test_tools_list_shows_only_the_allowed_tools(local):
     main = {t["name"]: t for t in _tools(local, "/mcp")}
     read = {t["name"]: t for t in _tools(local, ra.PATH)}
-    expected = [n for n in main if ra.served(n, switches.KNOWN.get(n))]
+    expected = [n for n in main if ra.served(n, HOSTED.get(n))]
     assert list(read) == expected and len(read) >= 30
     for name in CREATING + ["sample_rows", "query_graphql"]:
         assert name in main and name not in read, name
@@ -117,7 +119,7 @@ def test_the_default_listing_is_filtered_the_same_way(monkeypatch):
     with TestClient(server.build_app()) as c:
         main = [t["name"] for t in _tools(c, "/mcp")]
         read = [t["name"] for t in _tools(c, ra.PATH)]
-    assert read == [n for n in main if ra.served(n, switches.KNOWN.get(n))] and set(read) < set(main)
+    assert read == [n for n in main if ra.served(n, HOSTED.get(n))] and set(read) < set(main)
 
 
 def test_initialize_says_the_address_is_read_only(local):
@@ -240,7 +242,7 @@ def test_start_steps_point_to_the_app_instead_of_a_dry_run(fabric, monkeypatch, 
         _, main = _call(c, "start", {**SRC, "step": step}, path="/mcp")
     assert not result.get("isError") and "error" not in body
     for tool, args in _walk_tools({"actions": body.get("actions"), "after": body.get("after")}):
-        assert ra.served(tool, switches.KNOWN.get(tool)), tool
+        assert ra.served(tool, HOSTED.get(tool)), tool
         assert not (tool == "start" and ra.start_refused(args)), args
     leads = [a for a in main.get("actions", []) + [main.get("after")] if ra._leads_to_building(a)]
     if leads:                                                      # /mcp offered the dry run: here, the app instead
