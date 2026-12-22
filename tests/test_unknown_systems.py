@@ -77,7 +77,9 @@ def test_a_folder_with_an_old_excel_file_an_empty_export_and_a_keyless_log(tmp_p
     p = plan(src.schema)
     v = verdict(src, p)
     states = {i["state"] for i in v["items"]}
-    assert v["headline"]["state"] == "enough" and {"unsupported", "material", "knowledge"} <= states
+    # LINK1: logg and leverantor are linked to no table, so the headline says so instead of "Enough to start"
+    assert v["headline"]["state"] == "knowledge" and {"unsupported", "material", "knowledge"} <= states
+    assert "2 table(s) linked to no other table (leverantor, logg)" in v["headline"]["text"]
     assert any("logg" in i["text"] for i in v["items"] if i["state"] == "knowledge")
 
 

@@ -1561,6 +1561,10 @@ def static_file(path: str) -> Path | None:
         from .check_chips import on as chips_on
         if not chips_on():
             return None
+    if path.split("/")[0] == "handoff":                    # APLLM2: the card's files, only while KRUSGRAPH_APP_HANDOFF is on
+        from .guided_handoff import on as handoff_on
+        if not handoff_on():
+            return None
     if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
         from .guided_studio import on as studio_on
         from .guided_agent import on as agent_on         # VL6: the agent pane's files (and the tokens) while its switch is on
@@ -2247,11 +2251,14 @@ def scores_html() -> str:
     e = html.escape
     data = scores_data()
     history = f'<a href="{e(SCORES_HISTORY, quote=True)}" rel="noopener">the file\'s history on GitHub</a>'
-    if data is None:
-        return (f'<p class="note">This build does not carry <code>docs/scores.json</code>. Read the numbers in '
-                f'<a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">the repository</a> and '
-                f'their commit in {history}.</p>')
-    rows = scores_rows(data)
+    rows = scores_rows(data) if data else []
+    if not rows:
+        # TXT1: the hosted image carries the package only (.dockerignore), so docs/scores.json is not there and the page
+        # showed no number; it says so in plain words and links the numbers in the repository
+        return (f'<p class="note">There are no scores on this site yet: this server was installed without the file the '
+                f'numbers are read from, <code>docs/scores.json</code>. The numbers are in '
+                f'<a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">the repository</a>, and '
+                f'every change to them in {history}.</p>')
     when = scores_commit()
     as_of = (f"These numbers were last changed in commit <code>{e(when[0])}</code> on {e(when[1])}; every change is in {history}."
              if when else f"The commit and date of every change to these numbers are in {history}.")
@@ -2264,7 +2271,11 @@ def scores_html() -> str:
     sources = "".join(f'<li><strong>{e(r["title"])}</strong> (<code>{e(r["name"])}</code>): {e(r["source"])}. '
                       f'{r["row_count"]} rows in {r["tables"]} tables.</li>' for r in rows)
     columns = data.get("columns", {})
-    return f"""<p>{as_of}</p>
+    read = (f'The numbers below are read from <a href="{e(GITHUB, quote=True)}/blob/main/docs/scores.json" rel="noopener">'
+            '<code>docs/scores.json</code></a> when this page is opened; the tests fail when the engine gives other '
+            'numbers. Misses and wrong answers are listed with the hits.')
+    return f"""<p>{read}</p>
+  <p>{as_of}</p>
   <p>The corpora are synthetic rows or public schemas, never a customer's data, and nothing here was run in Fabric. How
   the corpus is built and how to run it again: <a href="{e(GITHUB, quote=True)}/blob/main/docs/SCORES.md" rel="noopener"><code>docs/SCORES.md</code></a>.</p>
   <p>The tables show the engine as it plans on main ({e(columns.get("after", "with the row profile"))}). How a key or a

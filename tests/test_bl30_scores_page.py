@@ -118,7 +118,7 @@ def test_without_the_file_the_page_says_so_and_shows_no_number(client, monkeypat
     monkeypatch.setattr(pages, "SCORES_JSON", tmp_path / "missing.json")
     page = client.get("/scores").text
     main = re.search(r"<main.*?</main>", page, re.S).group(0)
-    assert "This build does not carry" in main and "/blob/main/docs/scores.json" in main
+    assert "There are no scores on this site yet" in main and "/blob/main/docs/scores.json" in main  # TXT1
     assert "<table" not in main
 
 

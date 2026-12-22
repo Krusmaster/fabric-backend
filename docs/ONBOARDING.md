@@ -37,7 +37,8 @@ tables without an error. This step changes nothing.
 **What it does.** It names who may open the admin page `/app/admin/tenants` and its API: pairs of
 `<tenant id>:<object id>`, separated by commas. The object id is the person's own in Entra (Users → the person →
 Object ID); a name or an e-mail address is never used. With it empty, the page answers the site's 404 to everyone. The
-person also needs to be able to sign in to `/app` (their tenant on `KRUSGRAPH_APP_TENANTS`).
+person also needs to be able to sign in to `/app` (any work account while `KRUSGRAPH_APP_OPEN` is on, the default since
+round APOPEN1; with it `off`, their tenant on `KRUSGRAPH_APP_TENANTS`).
 
 **How.** App setting workflow, name `KRUSGRAPH_APP_ADMINS`, mode `set` (or `add` for one more pair). Then sign in to
 `/app` and open `/app/admin/tenants`: the switches show "off" and the tenants already known are listed.
