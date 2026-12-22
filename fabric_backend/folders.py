@@ -18,7 +18,8 @@ Fabric REST, read on learn.microsoft.com on 18 December 2026:
     Create Data Pipeline, Create Data Agent, Create Lakehouse and Create App Backend all take "folderId (uuid): If not
     specified or null, the item is created with the workspace as its folder". Create Ontology does NOT list folderId,
     so the ontology stays at the workspace root (Items - Move Item would move it, but it needs Workspace.ReadWrite.All
-    and moves an item after the fact; Krusgraph moves nothing).
+    and moves an item after the fact; Create moves nothing. Only Archive, archive.py, behind KRUSGRAPH_ARCHIVE, moves an
+    item: into the folder _Archive and back).
 
 The permission: since 18 December 2026 (owner's approval in chat) the workload's own Entra app asks for
 Workspace.ReadWrite.All (access.WORKLOAD_ONLY), used here only to create the folder; the hosted MCP app does not ask for it

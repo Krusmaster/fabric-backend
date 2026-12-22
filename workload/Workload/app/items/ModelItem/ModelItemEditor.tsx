@@ -109,7 +109,7 @@ import type { CatalogAnswer } from "./catalogWords";
 import { LifecycleContext, LifecyclePanel, LifecycleSource } from "./LifecycleView";   // LC3: the Lifecycle tab
 import {
   LeftoversAnswer, OutOfDate, ProductRow, RetireAnswer, StatusAnswer, createdAtOf, healthFor, outOfDate, planOf, rowsOf, withAdopted, withOwner,
-  withPlan, withRemoved,
+  withArchived, withPlan, withRemoved, withRestored,
 } from "./productWords";
 import { SAVE_WAITS_MS, SaveStatus, saveWithRetry } from "./saveState";
 // W14: autosave (autosave.ts, SaveIndicator.tsx)
@@ -119,7 +119,7 @@ import {
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
 import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
-import { CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
+import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
@@ -1442,6 +1442,25 @@ export function ModelItemEditor(props: PageProps) {
     }
   }
 
+  /** ARCH1: Archive and Restore (archive.py): the dry run first; the real call with its confirm and the typed name. The
+   * receipts go into outputs.json's archived[]; a restored item's receipt leaves it. */
+  async function archiveFromPage(scope: "archive" | "restore", what: { ids?: string[] | null; receipts?: ArchiveReceipt[] }, opts: { confirm?: string; typed?: string }) {
+    const real = !!opts.confirm;
+    const label = real ? (scope === "archive" ? "Archiving…" : "Restoring…") : "Making the dry run…";
+    const a = await productStep(label, () => engine.product<RetireAnswer>(workloadClient, productBody(scope, {
+      ...(scope === "archive" && what.ids ? { items: what.ids } : {}), ...(scope === "restore" ? { receipts: what.receipts ?? [] } : {}),
+      dry_run: !real, ...(real ? { confirm: opts.confirm, typed_name: opts.typed ?? "" } : {}),
+    })));
+    if (!a) return;
+    setDp((x) => ({ ...x, retire: a }));
+    if (real && a.receipts?.length) await update((d) => ({ ...d, outputs: withArchived(d.outputs, a.receipts!) }));
+    if (real && a.restored?.length) await update((d) => ({ ...d, outputs: withRestored(d.outputs, a.restored!) }));
+    if (real) {
+      callNotificationOpen(workloadClient, scope === "archive" ? "Archived" : "Restored", a.words);
+      void loadProduct();
+    }
+  }
+
   async function findLeftovers() {
     const a = await productStep("Looking for leftovers in the workspace…", (o) => engine.product<LeftoversAnswer>(workloadClient, productBody("leftovers"), undefined, o),
       { cancellable: true });
@@ -1737,6 +1756,7 @@ export function ModelItemEditor(props: PageProps) {
         onUpdate={(c) => void updateFromPage(c)}
         onNewName={newNameForCard}
         onRetire={(s, ids, o) => void retireFromPage(s, ids, o)}
+        onArchive={(s, w, o) => void archiveFromPage(s, w, o)}
         onFindLeftovers={() => void findLeftovers()}
         onAdopt={(id) => void adoptLeftover(id)}
         adopted={dp.adopted}
