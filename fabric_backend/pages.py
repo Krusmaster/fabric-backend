@@ -1634,7 +1634,7 @@ def _tips_json() -> str:
 
 
 def _shell(title: str, description: str, body: str, page: str, nav: str, noindex: bool = False, head: str = "",
-           path: str = "", chat: bool = False, og_type: str = "website") -> str:
+           path: str = "", chat: bool = False, og_type: str = "website", og_image: tuple[str, str] | None = None) -> str:
     v = _vars()
     # LANG1: a language page says its own language; the English menu and footer around it are marked as English
     lang, skip = (LANG_PAGES[path][0], LANG_PAGES[path][4]) if path in LANG_PAGES else ("en", "Skip to content")
@@ -1646,7 +1646,10 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
     robots = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
     t, d = _fill(title), _fill(description)                       # _fill escapes
     canonical = html.escape(site_url() + (path or "/"), quote=True)
-    og_image = html.escape(f"https://{v['DOMAIN']}/static/og.png", quote=True)
+    # BLOG1: a blog post with a raster image of its own shares that image (og_image = (absolute url, alt text))
+    og_alt = html.escape(og_image[1] if og_image else f"{v['PRODUCT']}: For Microsoft Fabric.", quote=True)
+    og_size = "" if og_image else '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+    og_image = html.escape(og_image[0] if og_image else f"https://{v['DOMAIN']}/static/og.png", quote=True)
     md_alternate = (f'<link rel="alternate" type="text/markdown" href="{path}.md" title="Markdown version">'
                     if path in MARKDOWN_TWINS else "")                       # agents and crawlers get the text form in one hop
     # the mascot toggle only on a page that has mascots: a placeholder in the HTML, or the ones /demo's graph draws (n36:
@@ -1673,12 +1676,13 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:image" content="{og_image}">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{html.escape(v['PRODUCT'])}: For Microsoft Fabric.">
+{og_size}
+<meta property="og:image:alt" content="{og_alt}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{t}">
 <meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{og_image}">
+<meta name="twitter:image:alt" content="{og_alt}">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 {md_alternate}
 {"" if noindex else '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">'}
@@ -3190,16 +3194,71 @@ def lovable_html() -> str:
 
 
 # ------------------------------------------------------------------ n145: the blog -----------------------------------
-# Each post is a Markdown file in page_templates (BLOG-<slug>.md), served unchanged at <path>.md and rendered the way the
-# docs are. Its title, meta description and JSON-LD (Article, FAQPage) are read from the file, never written twice.
+# BLOG1: each post is a Markdown file in page_templates/blog/<slug>.md that starts with front matter between two "---"
+# lines (title, date, description, image, image_alt, tags; one "key: value" per line, tags separated by commas). The
+# body after it is served unchanged at <path>.md and rendered the way the docs are. A post is listed, routed, put in the
+# sitemap, llms.txt and the feed by being in the folder; nothing names it twice. Its title, meta description, Open
+# Graph and Twitter tags and JSON-LD (BlogPosting, plus FAQPage when the body has a "## FAQ") come from the file.
+# Images are our own files under /static/blog/ (or another /static/ file of the site): the page policy is unchanged.
 
 BLOG_AUTHOR = "Gustav Kruse"
 BLOG_PUBLISHER = "Kruse Consulting AB"
-BLOG_POSTS = [{"slug": "fabric-totals-double-after-join", "date": "2026-11-07"},
-              {"slug": "sap-sales-tables-in-fabric", "date": "2026-11-16"},           # D2: explainers on the SAP-shaped sample,
-              {"slug": "sap-tables-to-power-bi-report", "date": "2026-11-16"}]        # numbers asserted in tests/test_d2_explainers.py
+BLOG_DIR = HERE / "page_templates" / "blog"
 BLOG_DESC = "Articles on keys, grain and relationships between Microsoft Fabric tables, by Gustav Kruse, Kruse Consulting AB."
 BLOG_OWN_HOSTS = ("krusgraph.com",)
+BLOG_FEED = "/blog/feed.xml"
+BLOG_FIELDS = ("title", "date", "description", "image", "image_alt", "tags")
+BLOG_REQUIRED = ("title", "date", "description")
+_BLOG_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+_BLOG_IMAGE = re.compile(r"^!\[([^\]]+)\]\((/static/[A-Za-z0-9/_.-]+\.(?:webp|png|svg))\)$")
+
+
+def _blog_files() -> dict[str, str]:
+    """slug -> the file's text, from the package folder (or the installed package's resources)."""
+    if BLOG_DIR.is_dir():
+        return {p.stem: p.read_text(encoding="utf-8") for p in sorted(BLOG_DIR.glob("*.md"))}
+    folder = resources.files("fabric_backend").joinpath("page_templates", "blog")
+    return {p.name[:-3]: p.read_text(encoding="utf-8") for p in folder.iterdir() if p.name.endswith(".md")}
+
+
+def blog_split(text: str) -> tuple[dict, str]:
+    """(front matter, body). The front matter is the lines between a first line "---" and the next "---"; the body is
+    everything after that second line, byte for byte."""
+    if not text.startswith("---\n"):
+        raise ValueError("a blog post starts with front matter between two '---' lines")
+    end = text.index("\n---\n", 3)
+    meta: dict = {}
+    for ln in text[4:end].splitlines():
+        if not ln.strip():
+            continue
+        key, sep, value = ln.partition(":")
+        key, value = key.strip(), value.strip()
+        if not sep or key not in BLOG_FIELDS:
+            raise ValueError(f"unknown front matter line: {ln!r}")
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":     # a quoted value (a title with a colon)
+            value = value[1:-1]
+        meta[key] = value
+    meta["tags"] = [t.strip() for t in meta.get("tags", "").split(",") if t.strip()]
+    return meta, text[end + 5:]
+
+
+def _blog_meta(slug: str, text: str) -> dict:
+    meta, _ = blog_split(text)
+    missing = [k for k in BLOG_REQUIRED if not meta.get(k)]
+    if missing or not _BLOG_SLUG.fullmatch(slug) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["date"]):
+        raise ValueError(f"blog post {slug}: missing {missing} or a bad slug or date")
+    if bool(meta.get("image")) != bool(meta.get("image_alt")):
+        raise ValueError(f"blog post {slug}: an image needs its image_alt, and image_alt its image")
+    return dict(meta, slug=slug, image=meta.get("image", ""), image_alt=meta.get("image_alt", ""))
+
+
+def _load_blog_posts() -> list[dict]:
+    """Every post, newest first (then by slug)."""
+    posts = [_blog_meta(slug, text) for slug, text in _blog_files().items()]
+    return sorted(posts, key=lambda x: (x["date"], x["slug"]), reverse=True)
+
+
+BLOG_POSTS = _load_blog_posts()
 
 
 def _long_date(iso: str) -> str:
@@ -3214,20 +3273,15 @@ def _md_inline_plain(s: str) -> str:
 
 
 def blog_md(slug: str) -> str:
-    return _read(f"BLOG-{slug}.md")
+    """The post's body as written, without the front matter (what <path>.md serves and llms-full.txt holds)."""
+    return blog_split(_blog_files()[slug])[1]
 
 
 def blog_post(slug: str) -> dict:
     meta = next(x for x in BLOG_POSTS if x["slug"] == slug)
     md = blog_md(slug)
-    lines = md.splitlines()
-    title = _md_inline_plain(next(ln[2:] for ln in lines if ln.startswith("# ")))
-    quick = _md_inline_plain(next(ln for ln in lines if ln.startswith("**Quick answer:**"))[len("**Quick answer:**"):])
-    quick = quick[:1].upper() + quick[1:]
-    if len(quick) >= 160:                                       # cut at a word, under 160 characters with the ellipsis
-        quick = quick[:158].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     faq, q, fence, in_faq = [], None, False, False
-    for ln in lines:
+    for ln in md.splitlines():
         if ln.startswith("```"):
             fence = not fence
         if fence:
@@ -3239,20 +3293,37 @@ def blog_post(slug: str) -> dict:
         if q is not None and ln.strip():
             q["a"].append(ln.strip())
     faq = [{"q": x["q"], "a": _md_inline_plain(" ".join(x["a"]))} for x in faq]
-    return dict(meta, path="/blog/" + slug, md=md, title=title, description=quick, faq=faq,
-                author=BLOG_AUTHOR, publisher=BLOG_PUBLISHER, date_text=_long_date(meta["date"]))
+    return dict(meta, path="/blog/" + slug, md=md, faq=faq, author=BLOG_AUTHOR, publisher=BLOG_PUBLISHER,
+                date_text=_long_date(meta["date"]))
+
+
+def _blog_image_url(src: str) -> str:
+    return site_url() + src
+
+
+def _og_image(post: dict) -> tuple[str, str] | None:
+    """A raster header image is the post's Open Graph image; an SVG one is not (social sites do not show SVG)."""
+    if post["image"] and post["image"].endswith((".webp", ".png")):
+        return _blog_image_url(post["image"]), post["image_alt"]
+    return None
 
 
 def blog_json_ld(post: dict) -> str:
     url = site_url() + post["path"]
-    data = [
-        {"@context": "https://schema.org", "@type": "Article", "headline": post["title"], "description": post["description"],
-         "datePublished": post["date"], "inLanguage": "en", "url": url, "mainEntityOfPage": url,
-         "author": {"@type": "Person", "name": post["author"], "worksFor": {"@type": "Organization", "name": post["publisher"]}},
-         "publisher": {"@type": "Organization", "name": post["publisher"], "url": site_url() + "/"}},
-        {"@context": "https://schema.org", "@type": "FAQPage", "url": url,
-         "mainEntity": [{"@type": "Question", "name": x["q"], "acceptedAnswer": {"@type": "Answer", "text": x["a"]}} for x in post["faq"]]},
-    ]
+    art = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": post["title"],
+           "description": post["description"], "datePublished": post["date"], "dateModified": post["date"],
+           "inLanguage": "en", "url": url, "mainEntityOfPage": url,
+           "author": {"@type": "Person", "name": post["author"], "worksFor": {"@type": "Organization", "name": post["publisher"]}},
+           "publisher": {"@type": "Organization", "name": post["publisher"], "url": site_url() + "/"}}
+    if post["tags"]:
+        art["keywords"] = ", ".join(post["tags"])
+    if post["image"]:
+        art["image"] = _blog_image_url(post["image"])
+    data = [art]
+    if post["faq"]:
+        data.append({"@context": "https://schema.org", "@type": "FAQPage", "url": url,
+                     "mainEntity": [{"@type": "Question", "name": x["q"], "acceptedAnswer": {"@type": "Answer", "text": x["a"]}}
+                                    for x in post["faq"]]})
     safe = lambda d: json.dumps(d, ensure_ascii=False).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     return "".join('<script type="application/ld+json">' + safe(d) + "</script>" for d in data)
 
@@ -3273,32 +3344,120 @@ def _byline(post: dict) -> str:
             f'{html.escape(post["author"])}, {html.escape(post["publisher"])}</p>')
 
 
+def _blog_img(src: str, alt: str, eager: bool = False) -> str:
+    size = _image_size(src)
+    dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    lazy = "" if eager else ' loading="lazy"'
+    return f'<img src="{html.escape(src)}" alt="{html.escape(alt)}"{dims}{lazy} decoding="async">'
+
+
+def _image_size(src: str) -> tuple[int, int] | None:
+    """The pixel size of a /static/ image, read from the file's header (WebP VP8/VP8L/VP8X, PNG, an SVG's viewBox)."""
+    p = static_file(src[len("/static/"):]) if src.startswith("/static/") else None
+    if p is None:
+        return None
+    b = p.read_bytes()[:4096]
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        kind = b[12:16]
+        if kind == b"VP8X":
+            return 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+        if kind == b"VP8 ":
+            return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+        if kind == b"VP8L":
+            v = int.from_bytes(b[21:25], "little")
+            return (v & 0x3FFF) + 1, ((v >> 14) & 0x3FFF) + 1
+    m = re.search(rb'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', b)
+    return (round(float(m.group(1))), round(float(m.group(2)))) if m else None
+
+
+def _blog_body_html(md: str) -> str:
+    """The body rendered as the docs are; a line that is only ![alt](/static/...) becomes a figure with that alt text."""
+    figures, lines = {}, []
+    for ln in md.splitlines():
+        m = _BLOG_IMAGE.match(ln.strip())
+        if m:
+            name = f"blog-image-{len(figures) + 1}"
+            figures[name] = (lambda src, alt: lambda _r: f'<figure class="blog-figure">{_blog_img(src, alt)}</figure>')(m.group(2), m.group(1))
+            lines += [f"<!-- figure:{name} -->", "<!-- /figure -->"]
+        else:
+            lines.append(ln)
+    return _md_to_html("\n".join(lines), figures)
+
+
 def blog_post_html(slug: str) -> str:
     post = blog_post(slug)
-    body = _offsite_noopener(_md_to_html(post["md"]))
-    body = re.sub(r"^(<h1>.*?</h1>)", lambda m: m.group(1) + "\n" + _byline(post), body, count=1)
+    body = _offsite_noopener(_blog_body_html(post["md"]))
+    hero = (f'\n<figure class="blog-figure blog-hero">{_blog_img(post["image"], post["image_alt"], eager=True)}</figure>'
+            if post["image"] else "")
+    tags = ("".join(f'<li>{html.escape(t)}</li>' for t in post["tags"]))
+    tags = f'\n<ul class="blog-tags" aria-label="Tags">{tags}</ul>' if tags else ""
+    body = re.sub(r"^(<h1>.*?</h1>)", lambda m: m.group(1) + "\n" + _byline(post) + hero, body, count=1)
     main = f"""<article class="wrap prose docs blog">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/blog">Blog</a></li><li aria-current="page">{html.escape(post["title"])}</li></ol></nav>
-{body}
-<p class="blog-foot muted tiny"><a href="/blog">All articles</a> · <a href="{post["path"]}.md">This article as Markdown</a></p>
+{body}{tags}
+<p class="blog-foot muted tiny"><a href="/blog">All articles</a> · <a href="{post["path"]}.md">This article as Markdown</a> · <a href="{BLOG_FEED}">Feed</a></p>
 </article>"""
     md_link = f'<link rel="alternate" type="text/markdown" href="{post["path"]}.md" title="Markdown version">'
+    tags_meta = "".join(f'<meta property="article:tag" content="{html.escape(t, quote=True)}">' for t in post["tags"])
+    head = (md_link + _feed_link() + f'<meta property="article:published_time" content="{post["date"]}">' + tags_meta
+            + blog_json_ld(post))
     return _shell(post["title"] + " — {{PRODUCT}} blog", post["description"], main, page="blog", nav="blog",
-                  path=post["path"], head=md_link + blog_json_ld(post), og_type="article", chat=True)
+                  path=post["path"], head=head, og_type="article", chat=True, og_image=_og_image(post))
+
+
+def _feed_link() -> str:
+    return f'<link rel="alternate" type="application/atom+xml" href="{BLOG_FEED}" title="{html.escape(_vars()['PRODUCT'])} blog">'
 
 
 def blog_index_html() -> str:
     items = []
-    for meta in sorted(BLOG_POSTS, key=lambda x: x["date"], reverse=True):
+    for meta in BLOG_POSTS:                                   # newest first
         post = blog_post(meta["slug"])
-        items.append(f'<li class="blog-item"><h2><a href="{post["path"]}">{html.escape(post["title"])}</a></h2>{_byline(post)}'
-                     f'<p>{html.escape(post["description"])}</p></li>')
+        thumb = f'<div class="blog-thumb">{_blog_img(post["image"], "")}</div>' if post["image"] else ""   # decorative
+        items.append(f'<li class="blog-item{" has-thumb" if thumb else ""}">{thumb}<div><h2><a href="{post["path"]}">{html.escape(post["title"])}</a></h2>'
+                     f'{_byline(post)}<p>{html.escape(post["description"])}</p></div></li>')
     main = f"""<article class="wrap prose docs blog">
 <h1>Blog</h1>
 <p class="lead">{html.escape(BLOG_DESC)}</p>
 <ul class="blog-list">{"".join(items)}</ul>
+<p class="blog-foot muted tiny"><a href="{BLOG_FEED}">Subscribe to the feed (Atom)</a></p>
 </article>"""
-    return _shell("Blog — {{PRODUCT}}", BLOG_DESC, main, page="blog", nav="blog", path="/blog", chat=True)
+    return _shell("Blog — {{PRODUCT}}", BLOG_DESC, main, page="blog", nav="blog", path="/blog", chat=True, head=_feed_link())
+
+
+def blog_feed_xml() -> str:
+    """An Atom feed of every post, newest first: title, address, date, summary and tags (RFC 4287)."""
+    from xml.sax.saxutils import escape
+    origin, product = site_url(), _vars()["PRODUCT"]
+    updated = (BLOG_POSTS[0]["date"] if BLOG_POSTS else "2026-11-07") + "T00:00:00Z"
+    entries = []
+    for meta in BLOG_POSTS:
+        post = blog_post(meta["slug"])
+        url = origin + post["path"]
+        cats = "".join(f'<category term="{escape(t, {chr(34): "&quot;"})}"/>' for t in post["tags"])
+        entries.append(f"""  <entry>
+    <title>{escape(post["title"])}</title>
+    <link rel="alternate" type="text/html" href="{escape(url)}"/>
+    <id>{escape(url)}</id>
+    <published>{post["date"]}T00:00:00Z</published>
+    <updated>{post["date"]}T00:00:00Z</updated>
+    <author><name>{escape(post["author"])}</name></author>
+    <summary>{escape(post["description"])}</summary>
+    {cats}
+  </entry>
+""")
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{escape(product)} blog</title>
+  <subtitle>{escape(BLOG_DESC)}</subtitle>
+  <link rel="self" type="application/atom+xml" href="{escape(origin + BLOG_FEED)}"/>
+  <link rel="alternate" type="text/html" href="{escape(origin)}/blog"/>
+  <id>{escape(origin)}/blog</id>
+  <updated>{updated}</updated>
+{"".join(entries)}</feed>
+"""
 
 
 def start_md() -> str:

@@ -1,3 +1,11 @@
+---
+title: Why Your Fabric Totals Double When You Join Orders to Order Lines
+date: 2026-11-07
+description: A join from orders to order lines repeats each order once per line, so the order total is counted several times. How to see it and fix it.
+image: /static/blog/shop-sample-total-doubles.webp
+image_alt: The check on the synthetic shop sample: 6 of 6 keys unique, and an order amount of 1 000 that comes out as 2 000 when summed over its two order lines.
+tags: Power BI, Microsoft Fabric, Data modelling, SQL
+---
 # Why Your Fabric Totals Double When You Join Orders to Order Lines
 
 Your revenue did not grow overnight.
