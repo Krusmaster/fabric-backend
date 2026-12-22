@@ -15,7 +15,7 @@ the home page's replay shows the answers.
 | 1 | Choose the workspace | `list_workspaces` | reads |
 | 2 | Choose the lakehouse, warehouse or mirrored database | `list_sources` | reads |
 | 3 | Choose the schema: every schema with tables is listed | `plan_backend` without a schema | reads |
-| 4 | The map: keys and links, each with its rule (K0-K5, R0-R5) | `plan_backend` | reads |
+| 4 | The map: keys and links, each with its rule (K0–K6, R0–R6) | `plan_backend` | reads |
 | 5 | Check the map against the rows: unique keys, references without a row | `validate_plan` | reads (counts) |
 | 6 | Decide: accept or reject what needs a person | `review_plan` with decisions | reads |
 | 7 | Doubled totals: an amount summed over joined rows and once per row | `validate_plan` with fixes=true | reads (counts) |

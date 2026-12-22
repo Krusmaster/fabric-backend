@@ -132,7 +132,7 @@ Code read on 9 November 2026 at `a6b4c2a`.
 | Entity types | One per keyed table, named from the table | Done | `fabric_backend/ontology.py` (`ontology_parts`, `entity_name`) |
 | Properties and types | Column types mapped to ontology types; `decimal(p,s)` binds as string | Done | `ontology.py` `_TYPES`, `prop_type` |
 | Keys | Inferred (rules K0-K5), checked against rows for uniqueness and empty values | Done | `infer.py`; `evidence.py` `validate` |
-| Relationships | Inferred (rules R0-R5), each checked against the rows for orphans | Done | `infer.py`; `evidence.py` `validate`; `ontology.py` `entityRelationships.tmdl` |
+| Relationships | Inferred (rules R0–R6), each checked against the rows for orphans | Done | `infer.py`; `evidence.py` `validate`; `ontology.py` `entityRelationships.tmdl` |
 | Data bindings | Direct Lake binding to the source lakehouse; a binding checklist for the portal route | Done | `ontology.py` `ontology_parts`, `bindings` |
 | Create and update the item | `ontology_draft` (read only), `create_ontology` (dry run by default, updates in place). Created live on 28 October 2026. | Done | `server.py:876`, `server.py:916`; `deploy.py:359`; `tool_status.py` |
 | Namespaces | One namespace, `default`, per ontology | Partial | `ontology.py:157`, `:178` |

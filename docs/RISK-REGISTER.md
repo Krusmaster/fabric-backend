@@ -19,7 +19,7 @@ saknas.
 | Fält | Innehåll |
 | --- | --- |
 | Typ | Produktrisk |
-| Orsak | Motorn föreslår nycklar och relationer från namn (K0–K5, R0–R5) och en person godtar förslaget utan att läsa regeln eller räkna mot raderna; eller en header-summa (orders.order_amount) summeras över radnivån. |
+| Orsak | Motorn föreslår nycklar och relationer från namn (K0–K5, R0–R4) och en person godtar förslaget utan att läsa regeln eller räkna mot raderna; eller en header-summa (orders.order_amount) summeras över radnivån. |
 | Händelse | En API för GraphQL, en semantisk modell eller en ontologi skapas med en relation som inte stämmer, eller en rapport räknar en total två gånger. |
 | Konsekvens | Fel siffror i det kunden bygger; förtroendet för "beviset bakom varje länk" skadas. |
 | Område | Engine (`infer.py`, `evidence.py`, `graphs.py`, `amounts.py`), MCP tools (`validate_plan`, `suggest_relationships`, `create_*`). |
