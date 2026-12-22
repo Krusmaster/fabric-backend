@@ -44,7 +44,8 @@ of the Fabric notebook, so what the tests count is what the notebook writes.
     tables(seed=30)         -> {schema: {table: (columns, types, rows)}}
     world(seed=30)          -> {schema: {table: [entity number or None per row]}} (the truth's source; never written)
     sqlite(seed=30)         -> (Schema, execute): the four schemas ATTACHed on one SQLite connection, tables keyed
-                               schema.table, as multi_schema.read gives them on the SQL endpoint
+                               schema.table, as multi_schema.read gives them on the SQL endpoint (one schema alone:
+                               keyed by the table's own name, as a one-schema read gives it; round DEMO2)
     notebook_cells(...)     -> the Fabric notebook: DRY_RUN = True by default; writes only the four schemas
     notebook_source(...)    -> notebook-content.py (fabricGitSource);   notebook_ipynb(...) -> .ipynb
 
@@ -393,8 +394,17 @@ def _kind(k: str) -> str:
 
 def sqlite(seed: int = SEED, data: dict | None = None):
     """(Schema, execute): the four schemas ATTACHed on one in-memory SQLite connection, so `[m3].[OCUSMA]` is a two-part
-    name as on the SQL analytics endpoint; the Schema is multi_schema.combine of the four (tables keyed `schema.table`).
-    T-SQL's PATINDEX ('%[^0]%' only) and CHARINDEX are added, so the engine's T-SQL runs as written."""
+    name as on the SQL analytics endpoint; the Schema is what multi_schema.read gives for the same schemas: two or more
+    are combined (tables keyed `schema.table`, the Schema named `d365+sfdc+m3+ebs`), one is read as one schema (tables
+    keyed by their own name, the Schema named after it). T-SQL's PATINDEX ('%[^0]%' only) and CHARINDEX are added, so
+    the engine's T-SQL runs as written.
+
+    DEMO2: with one schema (`data={"m3": ...}`) this used to combine it alone: the Schema was named `m3` and its tables
+    `m3.OCUSMA`, a pair Dialect.table quotes as `[m3].[m3.OCUSMA]`, so every counting statement failed with `no such
+    table` and nothing was counted. Two guards keep that from coming back unseen: every table of the Schema is read once
+    through the same quoting before the pair is returned (a name that does not resolve raises DemoTableMissing), and a
+    statement that names a table the demo does not have raises DemoTableMissing, and is listed on `execute.missing`,
+    instead of passing for an empty answer (the engine still answers such an item "not counted")."""
     import sqlite3
 
     from .dialects import sqlite_sql
@@ -414,13 +424,37 @@ def sqlite(seed: int = SEED, data: dict | None = None):
                              for r in rows])
             info += [(schema, name, c, _kind(k), i) for i, (c, k) in enumerate(zip(cols, kinds), 1)]
         schemas.append(Schema.from_information_schema(info, schema=schema))
+    missing: list[str] = []
 
     def execute(sql: str):
-        cur = con.execute(sqlite_sql(sql))
+        try:
+            cur = con.execute(sqlite_sql(sql))
+        except sqlite3.OperationalError as e:
+            if "no such table" not in str(e):
+                raise
+            missing.append(str(e).split("no such table:", 1)[1].strip())
+            raise DemoTableMissing(f"the demo has no table {missing[-1]} ({e})") from e
         names = [d[0] for d in cur.description or []]
         return [dict(zip(names, r)) for r in cur.fetchall()]
     execute.connection = con
-    return combine(schemas), execute
+    execute.missing = missing
+    out = combine(schemas) if len(schemas) > 1 else schemas[0] if schemas else Schema(schema="")
+    _resolves(out, execute)
+    return out, execute
+
+
+class DemoTableMissing(LookupError):
+    """DEMO2: a statement over the demo named a table it does not have (the one-schema helper once named them
+    `[m3].[m3.OCUSMA]`). Raised by the demo's execute; never an empty answer."""
+
+
+def _resolves(s, execute) -> None:
+    """Every table of the Schema, quoted as the engine quotes it (Dialect.table), is a table of the connection: read once
+    with no rows. A name that does not resolve raises DemoTableMissing before any plan is made over it."""
+    from .dialects import TSQL
+    for t in s:
+        execute(TSQL.select("1", f" FROM {TSQL.table(s.schema, t.name)} WHERE 1 = 0"))
+    execute.missing.clear()
 
 
 def _patindex(pattern, text):

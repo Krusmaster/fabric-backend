@@ -16,6 +16,11 @@ The short answer:
   The general rules find nothing on M3-shaped names (measured: 0 keys, 0 relationships), so M3 needs a pack as SAP
   did. With the rows counted, K6 and R6 do give the demo's three M3 tables their keys and one link (round CK1, see the
   M3 page), as candidates a person accepts; a pack is still what declares them. The design is its own page: [M3-PACK-DESIGN.md](M3-PACK-DESIGN.md). Section 2 is the summary.
+  This round's own row-profile run on the `m3` schema alone counted nothing (its SQLite helper could not run a
+  statement). Measured again on 21 December 2026 (round DEMO2, helper fixed): `plan_backend` and `validate_plan` on
+  the `m3` schema alone, row profile on, give 3 keys (K6), 1 link (R6), 1 link proposed and 0 keyless tables, and
+  3 of 3 keys and 1 of 1 link hold; before the fix, 0 keys, 0 links, 3 keyless tables and 3 of 3 counting
+  statements failed.
 - **Across systems**, the same *customer* is already matched by rules and counted on the rows (rules M0 to M2, six
   systems) and the same *product* for three of them. What is missing is the product, supplier and organisation match
   for all systems, links between *documents* (a won opportunity and the ERP order it became), and code-list

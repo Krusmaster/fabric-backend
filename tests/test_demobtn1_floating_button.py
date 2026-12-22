@@ -107,6 +107,7 @@ def test_the_button_covers_nothing_to_read_or_press_at_a_phones_width(run):
         pytest.skip("wider than 720 px the page has room beside its column; n154's rule applies (test_n154_replay_and_widget)")
     for path, r in run["pages"].items():
         assert r["steps"] > 5, (path, r)
+        assert r["off"] == [], (path, "the page was not where the step scrolled it", r["off"][:5])   # WEBT1
         assert r["hits"] == [], (path, r["hits"][:5])
         assert r["shownAtEnd"], (path, "the button is there at the end of the page")
 

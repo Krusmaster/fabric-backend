@@ -74,9 +74,9 @@ async function state(c) {
 }
 
 async function scrollAwayAndBack(c) {
-  await c.page.evaluate(() => window.scrollTo(0, 3500));
+  await c.page.evaluate(() => window.scrollTo({ top: 3500, behavior: 'instant' }));
   await c.page.waitForTimeout(400);
-  await c.page.evaluate(() => window.scrollTo(0, 0));
+  await c.page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await c.page.waitForTimeout(1200);
 }
 
