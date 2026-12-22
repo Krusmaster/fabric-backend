@@ -781,11 +781,68 @@ def page_html(name: str = "") -> str:
                   nav="", noindex=True, head=head)
 
 
-def message_html(title: str, text: str, again: bool = True) -> str:
+def message_html(title: str, text: str, again: bool = True, detail: str = "") -> str:
+    """A short page; `detail` (APCONS1: Entra's answer, plain text) goes under the text, escaped."""
     from .pages import _shell
     link = f'<div class="ctas"><a class="btn primary" href="{LOGIN}">Sign in again</a></div>' if again else ""
+    extra = f'<p class="muted"><code>{html.escape(detail[:300])}</code></p>' if detail else ""
     body = (f'<section class="wrap app-wrap"><div class="app-chat app-note"><h1>{html.escape(title)}</h1>'
-            f'<p class="lede">{html.escape(text)}</p>{link}</div></section>')
+            f'<p class="lede">{html.escape(text)}</p>{extra}{link}</div></section>')
+    return _shell(f"{title} — {{{{PRODUCT}}}}", title, body, page="app", nav="", noindex=True,
+                  head='<link rel="stylesheet" href="/static/app.css">')
+
+
+# APCONS1: why Entra stopped a sign-in to /app, read from its error and error_description (the AADSTS codes), and the
+# page that says so. "admin_consent": the n80 codes (registration_flow.needs_admin_consent: consent_required,
+# AADSTS65001, AADSTS90094, AADSTS90095, AADSTS65004); "declined": access_denied without them (the person chose Cancel,
+# or the approval was declined); "interaction": interaction_required without them (a step Entra could not ask for
+# here). Anything else keeps the plain "Sign-in stopped", now with Entra's answer under it. The words and the note for
+# the admin are the MCP sign-in's (registration_flow.admin_consent_html), with the consent link for /app's own app
+# registration (its EntraConfig's client id, never a tenant id: the link goes to /organizations).
+class EntraAnswer(TokenError):
+    """APCONS1: Entra refused the token request; str() is the error code alone, as the TokenError before it was."""
+
+    def __init__(self, error: str, description: str = "") -> None:
+        super().__init__(error)
+        self.error, self.description = error, description
+
+
+def entra_answer_of(e: "EntraAnswer") -> str:
+    from .registration_flow import entra_answer
+    return entra_answer(e.error, e.description)
+
+
+def consent_help_kind(error: str, description: str = "") -> str | None:
+    from .registration_flow import needs_admin_consent
+    if needs_admin_consent(error, description):
+        return "admin_consent"
+    return {"access_denied": "declined", "interaction_required": "interaction"}.get(error)
+
+
+def consent_help_html(kind: str, answer: str, client_id: str | None = None) -> str:
+    from .pages import _shell, admin_note, _vars
+    from .registration_flow import admin_consent_html
+    product = _vars()["PRODUCT"]
+    p = html.escape(product)
+    heading = lede = None
+    if kind == "declined":
+        heading = "The sign-in was cancelled or declined"
+        lede = (f"Microsoft Entra answered that the sign-in was cancelled, or that the approval was declined. If you chose "
+                f"Cancel or closed Microsoft’s page, sign in again. If your organisation does not let people approve apps "
+                f"themselves, an administrator of your organisation’s Microsoft Entra tenant approves {p} once for "
+                f"everyone (admin consent). Nothing was shared.")
+    elif kind == "interaction":
+        heading = "Microsoft Entra needs one more step"
+        lede = (f"Microsoft Entra could not finish the sign-in without a step it could not ask for here, for example a "
+                f"further sign-in step your organisation requires, or an approval. Sign in again and follow Microsoft’s "
+                f"steps; if it stops again, an administrator of your organisation’s Microsoft Entra tenant can approve "
+                f"{p} once for everyone (admin consent). Nothing was shared.")
+    ctas = (f'<a class="btn primary" href="{LOGIN}">Sign in again</a>'
+            '<a class="btn secondary" href="/">Back to the home page</a>')
+    inner = admin_consent_html(product, answer, "sign in again here.", ctas, note=admin_note(client_id),
+                               heading=heading, lede=lede)
+    body = f'<section class="wrap app-wrap"><div class="app-chat app-note app-consent">{inner}</div></section>'
+    title = "Approval needed" if kind == "admin_consent" else "Sign-in stopped"
     return _shell(f"{title} — {{{{PRODUCT}}}}", title, body, page="app", nav="", noindex=True,
                   head='<link rel="stylesheet" href="/static/app.css">')
 
@@ -903,7 +960,8 @@ class App:
             raise TokenError(f"Microsoft Entra could not be reached ({type(e).__name__})") from e
         body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code != 200 or not isinstance(body, dict) or not body.get("access_token"):
-            raise TokenError(str((body or {}).get("error") or f"http_{r.status_code}"))
+            body = body if isinstance(body, dict) else {}
+            raise EntraAnswer(str(body.get("error") or f"http_{r.status_code}"), str(body.get("error_description") or ""))
         return body
 
     def _redeem(self, code: str, verifier: str) -> dict:
@@ -962,15 +1020,28 @@ class App:
             return self._html(message_html("This sign-in was started in another browser", "Start it again here."), 403,
                               delete=[FLOW_COOKIE])
         if q.get("error"):
-            log("refused", reason="entra_error")
-            return self._html(message_html("Sign-in stopped", "Microsoft Entra did not complete the sign-in."), 400,
-                              delete=[FLOW_COOKIE])
+            from .registration_flow import entra_answer
+            error, description = str(q.get("error"))[:200], str(q.get("error_description") or "")
+            answer = entra_answer(error, description)
+            kind = consent_help_kind(error, description)          # APCONS1: why Entra stopped, in plain words
+            log("refused", reason="entra_error", kind=kind)
+            if kind:
+                return self._html(consent_help_html(kind, answer, self.cfg.client_id), 400, delete=[FLOW_COOKIE])
+            return self._html(message_html("Sign-in stopped", "Microsoft Entra did not complete the sign-in.", detail=answer),
+                              400, delete=[FLOW_COOKIE])
         try:
             tokens = self._redeem(q.get("code", ""), txn["verifier"])
             claims = self.validator.validate(tokens["access_token"])
         except TenantNotAllowed:
             log("refused", reason="tenant")
             return self.not_found(request)
+        except EntraAnswer as e:                               # APCONS1: the code redemption refused for want of consent
+            kind = consent_help_kind(e.error, e.description)
+            log("refused", reason="token", kind=kind)
+            if kind == "admin_consent":
+                return self._html(consent_help_html(kind, entra_answer_of(e), self.cfg.client_id), 403, delete=[FLOW_COOKIE])
+            return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
+                              delete=[FLOW_COOKIE])
         except (TokenError, KeyError, TypeError):
             log("refused", reason="token")
             return self._html(message_html("Sign-in stopped", "The sign-in could not be completed."), 403,
