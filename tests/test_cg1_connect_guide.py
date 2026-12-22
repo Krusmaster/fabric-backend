@@ -139,6 +139,9 @@ def test_the_client_statuses_follow_tool_status(env):  # noqa: F811
         panel = re.search(rf'<div class="cg-panel cc-panel" role="tabpanel" id="{c.key}".*?</ol></div>', text, re.S).group(0)
         assert ("chip-exp" in panel) == (c.name in exp), c.name
     assert "Claude Code" in exp                                                     # the reason its panel says "not tried yet"
+    # CG2: with registration on, the guide also links the docs page for ChatGPT and Codex by its title; that link is
+    # the docs' steps, not a panel here (tests/test_cg2_connect_guide_tools.py)
+    text = re.sub(r'<a href="/docs/connect/[^"]+">[^<]*</a>', "", text)
     for name in g.LEFT_OUT:                                                          # named only as not tried
         assert f'data-client="{name.lower()}"' not in text
         assert all("not tried" in s for s in re.split(r"(?<=\.)\s", html.unescape(re.sub(r"<[^>]+>", "", text))) if name in s)

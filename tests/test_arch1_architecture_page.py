@@ -1,6 +1,7 @@
 """ARCH1 (18 December 2026): the docs page "Architecture" under Hosting and permissions: one picture of the flow (three
 ways in, one engine, what is built in the reader's Fabric workspace, the tables), the same in words, and a link to
 docs/ARCHITECTURE.md for the code-level view. The browser half runs tests/arch1_browser.js at 360 and 1280 px."""
+from tests.changelog_text import changelog_text
 import html as _html
 import json
 import os
@@ -117,7 +118,7 @@ def test_no_claim_the_site_does_not_make_and_no_names(client):
 
 
 def test_changelog_has_the_round():
-    newest = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    newest = changelog_text().split("\n## ")[1]
     assert "- Round ARCH1: **" in newest and "- Round ONB1: **" in newest
 
 
