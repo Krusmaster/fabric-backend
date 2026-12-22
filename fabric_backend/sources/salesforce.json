@@ -1,0 +1,42 @@
+{
+  "card": "salesforce",
+  "system": "Salesforce",
+  "aliases": ["salesforce", "sfdc", "sales cloud"],
+  "category": "CRM",
+  "written": "2026-12-22, round SRC2",
+  "pack": "salesforce",
+  "objects": [
+    {"id": "Account", "pack_table": "ACCOUNT", "covers": ["customer"]},
+    {"id": "Opportunity", "pack_table": "OPPORTUNITY", "covers": ["opportunity"]},
+    {"id": "OpportunityLineItem", "pack_table": "OPPORTUNITYLINEITEM", "covers": ["opportunity_line"]},
+    {"id": "Order", "pack_table": "ORDER", "covers": ["order"]},
+    {"id": "OrderItem", "pack_table": "ORDERITEM", "covers": ["order_line"]},
+    {"id": "Product2", "pack_table": "PRODUCT2", "covers": ["product"]},
+    {"id": "Contact", "pack_table": "CONTACT", "covers": [], "personal_object": true}
+  ],
+  "routes": [
+    {"route": "copy_job", "rule": "I5", "status": "listed", "what": "Copy job or a pipeline with \"Salesforce objects\" as the source",
+     "first": [{"what": "a Salesforce user with API access and read rights on the objects", "who": "Salesforce administrator", "fact": "sf_api"}],
+     "fact": "copy_sf"},
+    {"route": "dataflow", "rule": "I6", "status": "listed", "what": "Dataflow Gen2 with the Salesforce connector", "fact": "dataflow_sf"}
+  ],
+  "credentials": [
+    {"what": "a Salesforce sign-in for the connection (OAuth with a user that may read the objects)", "who": "Salesforce administrator", "where": "in a Fabric connection created by the customer", "fact": "sf_api"}
+  ],
+  "limits": [
+    {"what": "Bulk API 2.0: a daily number of query jobs and a daily result size per org", "fact": "sf_limits"},
+    {"what": "Fabric has no mirroring for Salesforce", "fact": "no_mirror_sf"}
+  ],
+  "traps": [
+    {"what": "an opportunity is a forecast, not an invoice: the pipeline and the invoiced amount are two measures, never summed", "fact": "pack"}
+  ],
+  "match_master": "Salesforce",
+  "facts": {
+    "copy_sf": {"says": "Copy job and pipelines have \"Salesforce objects\" as source and target", "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview", "read": "learn", "unverified": false},
+    "dataflow_sf": {"says": "Power Query has a Salesforce objects connector for Dataflow Gen2", "url": "https://learn.microsoft.com/en-us/power-query/connectors/", "read": "learn", "unverified": false},
+    "no_mirror_sf": {"says": "Salesforce is not on the mirroring list", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/overview", "read": "learn", "unverified": false},
+    "sf_api": {"says": "reading objects through the API needs a user with API access", "url": "https://developer.salesforce.com/docs/platform/salesforce-app-limits-cheatsheet/", "read": "search_summary", "unverified": true},
+    "sf_limits": {"says": "Bulk API 2.0 allows 10,000 query jobs and 1 TB of results per 24 hours, as CSV", "url": "https://developer.salesforce.com/docs/platform/salesforce-app-limits-cheatsheet/", "read": "search_summary", "unverified": true},
+    "pack": {"says": "the Salesforce pack: 21 standard objects with their keys and links", "read": "repo", "unverified": false}
+  }
+}

@@ -2454,6 +2454,30 @@ if _record_match.on():
     match_records = mcp.tool(title="Match records across systems (counted, nothing merged)", annotations=RO)(match_records)
 
 
+# SRC2: the ingest plan (ingest_plan.py, docs/INGEST-PLAN.md): a draft by fixed rules from a need and the systems it names;
+# reads nothing, creates nothing, needs no scope. Registered only with KRUSGRAPH_INGEST_PLAN=1 (ingest_plan.on; off by
+# default, like cost_sweep, so every listing, count and golden stays as it is until the maintainer switches it on).
+@safe
+def ingest_plan_draft(need: _p.IngestNeed, systems: _p.IngestSystems = None, has: _p.IngestHas = None,
+                      landed: _p.IngestLanded = None, ctx: Context = None) -> str:
+    """A plan to get the data a need reads into Fabric: per system the objects and keys, the route by rules I1-I8 with
+    its reason, who does what first, credentials the customer creates (never Krusgraph), API limits, cost notes; the
+    same customer across systems. Draft: reads and creates nothing. Errors: {error, kind, hint}."""
+    from . import ingest_plan as _ip
+    if not str(need or "").strip():
+        return json.dumps({"error": "No need was given.", "kind": "bad_input",
+                           "hint": "Write the need in a sentence, for example: revenue per customer from Fortnox and HubSpot."},
+                          indent=2)
+    out = _ip.build(need, systems, has, landed)
+    text = json.dumps(out, indent=2, ensure_ascii=False)
+    return text if len(text) <= MAX_RESULT_CHARS else _bounded(out, MAX_RESULT_CHARS, "Name fewer systems per call.")
+
+
+from . import ingest_plan as _ingest_plan  # noqa: E402  (SRC2)
+if _ingest_plan.on():
+    ingest_plan_draft = mcp.tool(title="Ingest plan (draft)", annotations=RO)(ingest_plan_draft)
+
+
 # ------------------------------------------------------------------ n229: after a Create ------------------------------
 # The founder, 12 November 2026: "no more suggestions after we built what was proposed". A Create that succeeded now ends
 # with the next steps of the data product (after_create.next_steps): verify what was built first, then what it still

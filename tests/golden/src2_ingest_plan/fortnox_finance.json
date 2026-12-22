@@ -1,0 +1,378 @@
+{
+  "approval": "A person decides: the systems, the objects to land, the route, and every key. The plan is a proposal; the facts marked unverified are to be read on the vendor's page before anything is built on them.",
+  "cross_system": null,
+  "dry_run": {
+    "after_landing": [
+      "plan_backend on the landed tables, one schema per system (fortnox)",
+      "validate_plan: each key and link counted on the rows"
+    ],
+    "said": "Krusgraph would create nothing: this is a draft. No connection, shortcut, mirrored database, Copy job, dataflow or notebook is created, and no new permission is asked for.",
+    "would_create": []
+  },
+  "ingest_plan_version": "SRC2-1 (22 December 2026)",
+  "kind": "draft",
+  "need": {
+    "dims": [
+      "customer"
+    ],
+    "grain": null,
+    "measures": [
+      "revenue"
+    ],
+    "phrases": [
+      "ledger"
+    ],
+    "questions": [],
+    "roles": [
+      "customer",
+      "invoice",
+      "invoice_line",
+      "ledger"
+    ],
+    "text": "Finance in Fortnox: the general ledger and revenue per customer",
+    "traps": []
+  },
+  "never": "Krusgraph creates nothing here and never takes a password, token or secret: every credential below is created by the customer and kept in the customer's own Fabric connection or Azure Key Vault.",
+  "questions": [],
+  "said": [],
+  "systems": [
+    {
+      "card": "sources/fortnox.json",
+      "category": "ERP",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "an integration registered with Fortnox (a client id and a secret), on the customer's own registration or their tool's",
+          "where": "in the customer's own Azure Key Vault",
+          "who": "the customer, with Fortnox"
+        },
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "the customer's activation of that integration in Fortnox (OAuth 2 authorisation code)",
+          "where": "in Fortnox",
+          "who": "Fortnox administrator"
+        },
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "a place to keep the refresh token, which is replaced at every use",
+          "where": "in the customer's own Azure Key Vault",
+          "who": "Azure administrator"
+        }
+      ],
+      "facts": {
+        "fx_auth": {
+          "read": "search_summary",
+          "says": "OAuth 2 authorisation code; access token one hour; refresh token 45 days and single use; a registered integration with client id and secret",
+          "unverified": true,
+          "url": "https://www.fortnox.se/developer/authorization"
+        },
+        "fx_limits": {
+          "read": "search_summary",
+          "says": "25 calls per 5 seconds per token",
+          "unverified": true,
+          "url": "https://www.fortnox.se/developer/authorization"
+        },
+        "fx_objects": {
+          "read": "general",
+          "says": "the object names and keys are from the repository's notes on Fortnox's API description (October 2026); the field names were not read again",
+          "unverified": true,
+          "url": "https://api.fortnox.se/apidocs"
+        },
+        "fx_rows": {
+          "read": "general",
+          "says": "whether invoice rows come with the list call is not read",
+          "unverified": true,
+          "url": "https://api.fortnox.se/apidocs"
+        },
+        "no_connector": {
+          "read": "learn",
+          "says": "Fortnox is in neither Fabric's connector overview nor Power Query's connector list",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview"
+        }
+      },
+      "id": "fortnox",
+      "left_out": [],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "25 calls per 5 seconds per token"
+        },
+        {
+          "unverified": true,
+          "what": "an access token lasts one hour; a refresh token 45 days, and can be used once"
+        },
+        {
+          "unverified": true,
+          "what": "one company per token"
+        }
+      ],
+      "links": [],
+      "objects": [
+        {
+          "change_columns": [],
+          "covers": [
+            "customer"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "CustomerNumber"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "customers",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "customers"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "invoice",
+            "receivable"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "DocumentNumber"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "invoices",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "customer invoices"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "invoice_line"
+          ],
+          "fact": "fx_rows",
+          "key": [
+            "DocumentNumber",
+            "RowId"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "invoice_rows",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "the rows of an invoice"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "ledger"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "VoucherSeries",
+            "VoucherNumber",
+            "Year"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "vouchers",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "vouchers (the ledger)"
+        },
+        {
+          "change_columns": [],
+          "covers": [
+            "ledger"
+          ],
+          "fact": "fx_objects",
+          "key": [
+            "Number",
+            "Year"
+          ],
+          "key_from": "source card (unverified)",
+          "object": "accounts",
+          "personal_columns": [],
+          "unverified": true,
+          "what": "the chart of accounts"
+        }
+      ],
+      "pack": null,
+      "questions": [
+        "Do the invoice rows come with the invoice list, or one call per invoice? Not read on Fortnox's page."
+      ],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I7)"
+          }
+        ],
+        "cost_notes": [
+          "The notebook draws on the customer's Fabric capacity while it runs.",
+          "The system's API limits set how many calls a run can make; see limits.",
+          "No mirroring here: every load is a run of the notebook or the tool."
+        ],
+        "fact": "no_connector",
+        "first": [],
+        "label": "Notebook in your Fabric, or a data-movement tool you have",
+        "options": [
+          "a notebook in your own Fabric that calls the system's API: you read it, change it and run it (a notebook draft is not written by this version)",
+          "a data-movement tool you already have, configured from the table list below",
+          "a file export for a first try (rule I8)"
+        ],
+        "route": "notebook_draft",
+        "rule": "I7",
+        "status": "listed",
+        "what": "Fortnox's REST API (OpenAPI), read by a notebook in your Fabric or by a data-movement tool you have",
+        "who_does_what": [
+          {
+            "does": "creates the API sign-in the system asks for (see credentials)",
+            "who": "system administrator"
+          },
+          {
+            "does": "keeps the secret in the customer's own Azure Key Vault",
+            "who": "Azure administrator"
+          },
+          {
+            "does": "writes or adapts the notebook (or configures the tool) from the table list, and runs it",
+            "who": "workspace member"
+          },
+          {
+            "does": "the plan and the table list now; the keys, links and checks after landing",
+            "who": "Krusgraph"
+          }
+        ],
+        "why": "I7: the system has only an API"
+      },
+      "system": "Fortnox",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "CustomerNumber"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "CustomerNumber"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "customers",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          },
+          {
+            "columns": [
+              "DocumentNumber"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "DocumentNumber"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "invoices",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by invoice, receivable"
+          },
+          {
+            "columns": [
+              "DocumentNumber",
+              "RowId"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "DocumentNumber",
+              "RowId"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "invoice_rows",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by invoice_line"
+          },
+          {
+            "columns": [
+              "VoucherSeries",
+              "VoucherNumber",
+              "Year"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "VoucherSeries",
+              "VoucherNumber",
+              "Year"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "vouchers",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by ledger"
+          },
+          {
+            "columns": [
+              "Number",
+              "Year"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "Number",
+              "Year"
+            ],
+            "key_note": "unverified: read the key on the vendor's page first",
+            "load": "initial",
+            "object": "accounts",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by ledger"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": true,
+          "what": "a voucher's key is its series, number and financial year together"
+        },
+        {
+          "unverified": true,
+          "what": "each document type is its own object (invoices, orders, offers); none holds the others"
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    "Fortnox: 25 calls per 5 seconds per token",
+    "Fortnox: OAuth 2 authorisation code; access token one hour; refresh token 45 days and single use; a registered integration with client id and secret",
+    "Fortnox: the object names and keys are from the repository's notes on Fortnox's API description (October 2026); the field names were not read again",
+    "Fortnox: whether invoice rows come with the list call is not read"
+  ]
+}
