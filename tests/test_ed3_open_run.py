@@ -108,9 +108,9 @@ def test_run_now_starts_one_run_with_the_documented_job_type(monkeypatch):
     monkeypatch.setattr(W, "_fabric", lambda: "https://api.fabric.microsoft.com")
     started = W.start_item_run(jobs, WS, NB_ID, "Notebook")
     assert started == {"state": "queued", "run_id": "44444444-4444-4444-4444-444444444444"}
-    assert jobs.calls == [("post", f"https://api.fabric.microsoft.com/v1/workspaces/{WS}/items/{NB_ID}/jobs/instances?jobType=RunNotebook")]
+    assert jobs.calls == [("post", f"https://api.fabric.microsoft.com/v1/workspaces/{WS}/items/{NB_ID}/jobs/RunNotebook/instances")]
     W.start_item_run(jobs, WS, NB_ID, "DataPipeline")
-    assert jobs.calls[-1][1].endswith("jobType=Pipeline")
+    assert jobs.calls[-1][1].endswith("/jobs/Pipeline/instances")              # LIVE-A: the job type in the path
 
 
 def test_run_now_states_queued_running_succeeded_and_failed_said_once(monkeypatch):

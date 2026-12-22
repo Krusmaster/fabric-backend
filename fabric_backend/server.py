@@ -5471,7 +5471,17 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
             # review L2: without the listing a schedule at that time may exist; adding one would make a duplicate
             return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
                                 SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
-        existing = r.json().get("value", [])
+        body = r.json() or {}
+        existing = list(body.get("value") or [])
+        nxt, pages = body.get("continuationUri"), 1          # LIVE-A: List Execute Schedules is paged; read every page
+        while nxt and pages < 5:
+            r = _requests.get(nxt, headers=headers, timeout=30)
+            if getattr(r, "status_code", 0) != 200:
+                return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
+                                    SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
+            body = r.json() or {}
+            existing += list(body.get("value") or [])
+            nxt, pages = body.get("continuationUri"), pages + 1
         same = [x for x in existing if (x.get("configuration") or {}).get("type") == "Daily" and at in ((x.get("configuration") or {}).get("times") or [])]
         if same:
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "kept", "id": same[0].get("id"),

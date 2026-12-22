@@ -2050,8 +2050,11 @@ def run_multi_demo(req: dict) -> dict:
 # ------------------------------------------------------------------ ED3: Run now --------------------------------------
 # POST /workload/v1/run: Gustav, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
 # a notebook or pipeline Krusgraph created starts one run of it, as the signed-in user, with Fabric's Job Scheduler:
-#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/instances?jobType={RunNotebook|Pipeline}, 202 with
+#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/{RunNotebook|Pipeline}/instances, 202 with
 #                           Location (learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job;
+#                           LIVE-A, 22 December 2026: the page and fabric-rest-api-specs platform/swagger.json
+#                           JobScheduler_RunOnDemandItemJob now put the job type in the path, "replacing the previous use
+#                           of a query parameter", which is still accepted for backward compatibility; the path is sent;
 #                           the job types: learn.microsoft.com/fabric/data-engineering/notebook-public-api, "Run a notebook
 #                           on demand", and data-factory/pipeline-rest-api-capabilities, "Run on demand pipeline job")
 #   Get Item Job Instance   GET /v1/workspaces/{ws}/items/{id}/jobs/instances/{jobInstanceId}: status NotStarted,
@@ -2113,7 +2116,7 @@ def run_permission(scopes: set[str] | None, item_type: str) -> dict | None:
 
 def start_item_run(http, workspace: str, item_id: str, item_type: str) -> dict:
     """Run On Demand Item Job: one run, its job instance id from the Location header."""
-    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/instances?jobType={RUN_JOB_TYPE[item_type]}")
+    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/{RUN_JOB_TYPE[item_type]}/instances")
     status = getattr(r, "status_code", 0)
     if status != 202:
         msg = ""

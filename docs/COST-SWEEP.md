@@ -8,7 +8,7 @@ list, not a dashboard, and it changes nothing.
 
 Round SW5 adds one action, in a tool of its own: `sweep_apply` switches off a schedule that `cost_sweep` found, after a
 dry run and a yes per item, writes a receipt, and switches it back on from that receipt. See "Switching a schedule off,
-and back on". It never deletes anything.
+and back on". `sweep_apply` never deletes a schedule or an item.
 
 **Status: unit-tested on synthetic reads and faked calls; not yet run against a live workspace.** Both tools are off by
 default (see "Switching it on").
@@ -33,7 +33,11 @@ writes.
 ## What it never does
 
 - **No change, no delete.** It reads. Every next step is a manual step for a person, or, for a schedule (R3) or a
-  model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes. Krusgraph never deletes an item.
+  model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes.
+- **What is deleted, precisely.** The MCP tools never delete. The workload's retire (the Krusgraph item's data product
+  page in Fabric) can soft-delete only items Krusgraph built, after a dry run and the data product's name typed; Fabric
+  keeps a soft-deleted item for the workspace's retention period, and Recoverable Items - Recover Item puts it back.
+  Data is never deleted: no lakehouse, warehouse, SQL database, mirrored database, table or view's data.
 - **No money it has not measured.** It counts load: run and refresh minutes, statements and CPU seconds. CPU time is not
   capacity units (CU), and on a provisioned capacity less load lowers consumption, not the bill, until someone pauses
   the capacity or picks a smaller size. Hours without activity come with the arithmetic to apply to your own bill,
