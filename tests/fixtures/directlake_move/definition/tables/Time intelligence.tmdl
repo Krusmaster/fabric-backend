@@ -1,0 +1,12 @@
+table 'Time intelligence'
+
+	calculationGroup
+
+		calculationItem Current = SELECTEDMEASURE()
+
+		calculationItem YTD = CALCULATE(SELECTEDMEASURE(), DATESYTD('LocalDateTable_5d3c1f0e'[Date]))
+
+	column Period
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name

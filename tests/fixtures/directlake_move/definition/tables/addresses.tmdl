@@ -1,0 +1,25 @@
+table addresses
+
+	column address_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: address_id
+
+	column customer_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: city
+
+	partition addresses = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("example.datawarehouse.fabric.microsoft.com", "shop_lh"),
+				    nav = Source{[Schema="shop",Item="addresses"]}[Data]
+				in
+				    nav
