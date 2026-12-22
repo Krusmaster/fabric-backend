@@ -58,6 +58,9 @@ PAGES = {
                       "Krusgraph for Fabric is in public preview. What an organisation's administrator does to use the Krusgraph item in Microsoft Fabric: send the tenant id, turn on the tenant setting for workloads not validated by Microsoft, grant admin consent, allow two addresses, then New item.", "partners"),
     "/choose": ("choose.html", "Which Krusgraph should I use? — {{PRODUCT}}",
                 "Krusgraph for Fabric, Krusgraph for Claude, Krusgraph for Lovable or Krusgraph Open Source: who each is for, what it needs, where your data passes, its status and what it lacks today.", "product"),
+    # WAYS1: the three ways in a subscription is about (ways_in.py)
+    "/ways": ("ways.html", "Three ways in, the same rules — {{PRODUCT}}",
+              "{{PRODUCT}} in Microsoft Fabric, in Claude and other MCP clients, or as a guided chat in the browser: who each suits, what each needs, and the same plan, counted check, decisions and dry run in all three.", "product"),
     "/sap": ("sap.html", "SAP tables: keys and order-to-cash links — {{PRODUCT}}",
              "Keys with MANDT and the order-to-cash links for VBAK, VBAP and their neighbours, each citing a public SAP page, from {{PRODUCT}}'s SAP pack.", "product"),
     # SRC1: the source systems the packs describe, their raw tables and the data products the engine proposes (sources_page.py)
@@ -1723,7 +1726,7 @@ def _shell(title: str, description: str, body: str, page: str, nav: str, noindex
       <p class="muted tiny">Microsoft Fabric and Fabric IQ are trademarks of Microsoft Corporation. {html.escape(v['PRODUCT'])} is an independent product, not made by Microsoft.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
+      <a href="/check?example=sample&amp;guide=1">Try the guided demo</a><a href="/check">{CHECK_LABEL}</a><a href="/use-cases">Use cases</a><a href="/ways">Three ways in</a><a href="/start">{CONNECT_LABEL}</a><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="/lovable">Use with Lovable</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/trust">Security and data</a><a href="/support">Get help</a><a href="/partners">Try a pilot</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a>
       <a href="{GITHUB}" rel="noopener">GitHub</a><a href="mailto:{html.escape(v['CONTACT'])}">{html.escape(v['CONTACT'])}</a>
     </nav>
     <div class="footer-controls">
@@ -2116,6 +2119,10 @@ def render(path: str) -> str:
     if "{{CHOOSE_" in body:                                               # n177: the four ways (offering.py)
         ov = _offering().choose_vars()
         body = re.sub(r"\{\{(CHOOSE_\w+)\}\}", lambda m: ov[m.group(1)], body)
+    if "{{WAYS_" in body:                                                 # WAYS1: /ways and its entries (ways_in.py)
+        from . import ways_in
+        wv = {**ways_in.page_vars(), "WAYS_ENTRY_HOME": ways_in.entry_html("home"), "WAYS_ENTRY_PRICING": ways_in.entry_html("pricing")}
+        body = re.sub(r"\{\{(WAYS_\w+)\}\}", lambda m: wv[m.group(1)], body)
     if "{{SAP_" in body:                                                  # n188: /sap, from the SAP pack itself
         sv = sap_vars()
         body = re.sub(r"\{\{(SAP_\w+)\}\}", lambda m: sv[m.group(1)], body)
@@ -2562,7 +2569,7 @@ DOCS_PAGE_PATHS = {"why-choose-krusgraph": "/docs/why-krusgraph",
 DOCS_PARTS = {"Run and reference": ["Krusgraph for Fabric", "Hosting and permissions", "Tool reference", "Support", "Troubleshooting"]}
 # n188: "Which Krusgraph should I use?" opens the docs menu; DS1: as the first entry of "Get started"
 DOCS_FIRST = ("/choose", "Which Krusgraph should I use?")
-DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST]}
+DOCS_GROUP_LINKS = {"Get started": [DOCS_FIRST, ("/ways", "Three ways in, one subscription")]}   # WAYS1
 # DS1: old /docs#anchors whose heading was renamed or became a part of another page (the rest follow the headings)
 DOCS_ANCHOR_ALIASES = {"concepts": "/docs/concepts", "explore-and-check": "/docs/explore-and-check",
                        "build-from-a-plan": "/docs/build-from-a-plan", "where-krusgraph-is-heading": "/docs/why/vision",

@@ -306,7 +306,7 @@ def test_home_hero_and_trust_row(client):
 
 # ------------------------------------------------------------------ SEO and agent discovery ---------------------
 
-PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap", "/sources/m3", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
+PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/ways", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap", "/sources/m3", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
           "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
           "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report",                          # D2
           "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
