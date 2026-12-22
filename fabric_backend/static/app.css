@@ -364,6 +364,15 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-change-w { margin: 4px 0 0 }
 .app-care-fix ul { margin: 0 0 4px; padding-left: 20px }
 @media print { .care-code { break-inside: auto } }
+/* FIX1: guided fixes (care_fix.py): the cards in the report and the column choices */
+.care-fixes { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; background: var(--card); min-width: 0 }
+.care-fixes > * { margin: 0 0 4px; min-width: 0 }
+.fix-card { overflow-wrap: anywhere }
+.fix-joins, .fix-opts { margin: 2px 0; padding-left: 18px }
+.fix-cols { border: 0; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 14em; overflow: auto }
+.fix-cols legend { padding: 0; margin-bottom: 4px; font-weight: 600 }
+.fix-col { display: flex; align-items: center; gap: 4px; min-height: 24px }
+.fix-col input { margin: 0; width: 18px; height: 18px }
 .care-acts li { overflow-wrap: anywhere }
 /* LC2: the Lifecycle view (guided_care.lifecycle_view): proposals over time, versions, the audit log; its dialogs */
 .life-card { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere }

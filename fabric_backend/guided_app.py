@@ -134,7 +134,8 @@ BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state"
                  "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
-                "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
+                "lifecycle", "reject", "undo_preview", "undo_confirm", "versions",          # LC2: the Lifecycle view
+                "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
 
 
 def allowed_tenants() -> frozenset[str]:
@@ -146,7 +147,8 @@ OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1 / APOPEN1: /app for every si
 OPEN_ON = ("on", "1", "true", "yes")
 OPEN_OFF = ("off", "0", "false", "no")
 BUILD_WRITES = ("confirm", "create", "shortcuts_create")          # APMKT1: /app/api/build's actions that write to Fabric
-CARE_WRITES = ("confirm", "reject", "undo_confirm")                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
+CARE_WRITES = ("confirm", "reject", "undo_confirm",                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
+               "fix_confirm", "fix_undo_confirm")                  # FIX1: a guided fix and its Undo
 
 
 def open_to_all() -> bool:
@@ -1523,7 +1525,12 @@ class App:
           reject {product, proposal, reason}       the Reject dialog's yes: the reason goes to the Lifecycle record
           undo_preview {product, change}           Undo's dry run of one approval, and its token (writes nothing)
           undo_confirm {token, names, reason?}     the Undo dialog's yes: the version before is written back
-          versions {product, a, b}                 the notebooks' code from one version to another (reads only)"""
+          versions {product, a, b}                 the notebooks' code from one version to another (reads only)
+        FIX1, the guided fixes (care_fix.py; a dry run and a confirm before any write):
+          fix_preview {product, fix, option, winner?}  a fix's dry run: the definition's diff and its token
+          fix_confirm {token, names, reason?}      the dialog's yes: exactly that definition is written and recorded
+          fix_recount {product, fix, columns}      another key counted against the rows (reads only)
+          fix_undo_preview {product, change} / fix_undo_confirm {token, names, reason?}   Undo of a fix"""
         from starlette.responses import JSONResponse
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 
@@ -1553,6 +1560,9 @@ class App:
         act = data["action"]
         gate = self._gate(s, "care_" + act) if act in CARE_WRITES else None        # APMKT1, SEC3
         try:
+            if act.startswith("fix_"):                              # FIX1: one entry point (care_fix.handle)
+                from .care_fix import handle
+                return answer(handle(act, tokens, sid, data, self._who_acts(s), gate=gate))
             if act == "products":
                 return answer({"products": C.find_products(tokens, sid)})
             if act == "report":
