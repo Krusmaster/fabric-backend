@@ -294,6 +294,9 @@ class Plan:
         if self.decisions and self.decisions.get("rules"):
             from .decisions import summary_line
             lines.append(summary_line(self.decisions))
+        if getattr(self, "repo_hints", None):                          # SCAN2: set only when a repo's hints were given
+            from .repo_hints import summary_line as _repo_line
+            lines.append(_repo_line(self))
         if self.pack and len(self.pack.get("by_schema") or {}) > 1:     # SM5: one pack per schema of a combined plan
             per = ", ".join(f"{k}: {v}" for k, v in self.pack["by_schema"].items())
             lines.append(f"{len(self.pack['tables'])} table(s) recognised by a pack per schema ({per}): keys and relationships "
