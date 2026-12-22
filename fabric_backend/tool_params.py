@@ -307,3 +307,10 @@ SweepDays = Annotated[int, _d('Days back, 1-30.')]
 SweepSwitchOff = Annotated[list[str] | None, _d('Ids from cost_sweep: "<item id>/<schedule id>" or "<model id>/refresh".')]
 SweepSwitchOn = Annotated[list[dict] | None, _d('Receipts of earlier switch-offs, as given, to switch back on.')]
 SweepConfirmed = Annotated[list[str] | None, _d('With dry_run=false: the confirm code of each item the person said yes to.')]
+# SRC2: ingest_plan_draft, with KRUSGRAPH_INGEST_PLAN=1 only (docs/INGEST-PLAN.md)
+IngestNeed = Annotated[str, _d('The need in a sentence or a list. Example: "revenue per customer from Fortnox and HubSpot".')]
+IngestSystems = Annotated[list[str] | None, _d('Systems, by name or card id. Default: the ones the need names.')]
+IngestHas = Annotated[list[str] | None, _d(
+    'What the customer has, from a fixed list (docs/INGEST-PLAN.md), e.g. ["sap_datasphere", "bc_on_premises"]; '
+    '"<card>:<word>" for one system. Default none.')]
+IngestLanded = Annotated[list[str] | None, _d('Systems already in the workspace (rule I1). Default none.')]
