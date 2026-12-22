@@ -1430,6 +1430,7 @@
     ]);
     (v.sections || []).forEach(function (x) { card.appendChild(careSection(x, again)); });
     if (v.code) card.appendChild(careCode(v.code));
+    if ((v.fixes || []).length) card.appendChild(fixSection(v.fixes));   // FIX1: guided fixes of three issue classes
     if ((v.actions || []).length) {
       card.appendChild(el('p', { cls: 'app-line', text: 'What I propose, by rules' }));
       card.appendChild(el('ol', { cls: 'care-acts' }, v.actions.map(function (a) {
@@ -1541,6 +1542,14 @@
         if (care.done[v.product.id + '|' + a.act]) return;   // APPOL1: a run just started is not proposed again
         buttons.push({ label: a.label + (many ? ' (' + v.product.name + ')' : ''), hint: a.writes ? 'A preview first' : 'Reads only',
           primary: !buttons.length, act: function () { careDo(v, a); } });
+      });
+    });
+    care.reports.forEach(function (v) {                   // FIX1: each guided fix's options, a dry run first
+      (v.fixes || []).forEach(function (fx) {
+        (fx.options || []).forEach(function (o) {
+          buttons.push({ label: o.label + ' (' + fx.title + (many ? ', ' + v.product.name : '') + ')', hint: o.writes ? 'A dry run first' : 'Reads only',
+            act: function () { fixDo(v, fx, o); } });
+        });
       });
     });
     if (care.reports.length) buttons.push({ label: 'Read the report again', act: function () { careStart(); } });
@@ -1863,6 +1872,169 @@
           careOffer();
         });
       });
+  }
+
+  // ---------------------------------------------------------------- FIX1: guided fixes (care_fix.py) ------------
+  // duplicate_keys, sums_mismatch and orphan_spike from the health check's latest run: counts only, never a row or key
+  // value. A writing fix is a dry run (the definition's diff), then a dialog naming the item, then exactly that write.
+  function fixSection(fixes) {
+    var sec = el('section', { cls: 'care-fixes', 'aria-label': 'Guided fixes' }, [
+      el('div', { cls: 'care-sec-h' }, [el('h4', { text: 'Guided fixes' }), badge('Dry run first', 'care-warn')]),
+      el('p', { cls: 'care-src muted tiny', text: 'Proposed by rules from the health check\u2019s latest run; counts decide; every write comes after a dry run and your confirm.' })
+    ]);
+    sec.appendChild(el('ol', { cls: 'care-issues fix-list' }, fixes.map(function (fx) {
+      var li = el('li', { cls: 'fix-card', 'data-class': fx['class'] }, [el('p', null, [el('strong', { text: fx.title + ': ' }), fx.object])]);
+      (fx.lines || []).forEach(function (t) { li.appendChild(el('p', { text: t })); });
+      if ((fx.joins || []).length) {
+        li.appendChild(el('ul', { cls: 'fix-joins', 'aria-label': 'The joins of ' + (fx.view || '') }, fx.joins.map(function (j) {
+          return el('li', { cls: j.repeats ? 'warn' : '' }, [j.from + ' \u2192 ' + j.to + ' on ' + j.on + ' (rule ' + j.rule + ')' + (j.repeats ? ': rows repeat here' : '')]);
+        })));
+      }
+      if ((fx.options || []).length) {
+        li.appendChild(el('ul', { cls: 'fix-opts', 'aria-label': 'What you can do' }, fx.options.map(function (o) {
+          return el('li', null, [el('strong', { text: o.label }), ' ', el('span', { cls: 'muted', text: o.why })]);
+        })));
+      }
+      return li;
+    })));
+    return sec;
+  }
+
+  function fixFail(got) { say('thinker', [LINES.error || 'That did not work.', got.error, got.hint || ''], 'error'); careOffer(); }
+
+  function fixDo(v, fx, o) {
+    if (o.option === 'other_key') { fixPickKey(v, fx, o); return; }
+    if (o.option === 'dedup_step') { fixPickWinner(v, fx, o); return; }
+    fixPreview(v, fx, o, {});
+  }
+
+  // A choice of columns: one checkbox each, in a fieldset with a legend, then the buttons
+  function fixColumns(legend, cols, multi, id) {
+    var set = el('fieldset', { cls: 'fix-cols', id: id }, [el('legend', { text: legend })]);
+    cols.forEach(function (c, i) {
+      var bid = id + '-' + i;
+      var box = el('input', { type: multi ? 'checkbox' : 'radio', id: bid, name: id, value: c });
+      set.appendChild(el('div', { cls: 'fix-col' }, [box, el('label', { for: bid, text: c })]));
+    });
+    return set;
+  }
+  function checked(set) { return Array.prototype.slice.call(set.querySelectorAll('input:checked')).map(function (b) { return b.value; }); }
+
+  function fixPickKey(v, fx, o) {
+    var id = 'fix-key-' + Date.now();
+    var set = fixColumns('Which columns of ' + fx.table + ' should identify one row? Pick 1 to 6.', o.columns || [], true, id);
+    var said = el('p', { cls: 'warn tiny', role: 'status' });
+    var go = el('button', { type: 'button', cls: 'app-chip primary', text: 'Count this key' });
+    go.addEventListener('click', function () {
+      var cols = checked(set);
+      if (!cols.length || cols.length > 6) { said.textContent = 'Pick 1 to 6 columns.'; return; }
+      you('Count ' + cols.join(' + ') + ' as the key of ' + fx.table);
+      var reading = say('thinker', [el('p', { cls: 'app-busy', text: 'Counting ' + cols.join(' + ') + ' against the rows' })]);
+      setBusy(true);
+      careApi({ action: 'fix_recount', product: v.product.id, fix: fx.id, columns: cols }).then(function (got) {
+        settle(reading, got.error ? 'The count did not come back.' : '');
+        setBusy(false);
+        if (got.error) { fixFail(got); return; }
+        say('thinker', (got.lines || []).concat([el('p', { cls: 'muted', text: got.note || '' })]), 'fix-counts');
+        careOffer();
+      });
+    });
+    say('thinker', [el('p', { text: o.why }), set, said, go], 'fix-pick');
+    clearInput();
+  }
+
+  function fixPickWinner(v, fx, o) {
+    var id = 'fix-win-' + Date.now();
+    var set = fixColumns('Of rows that share ' + (fx.key || []).join(' + ') + ', which stays? The latest by:', ['(a content hash: the same row on every run)'].concat(o.columns || []), false, id);
+    var first = set.querySelector('input');
+    var pre = o.winner ? set.querySelector('input[value="' + String(o.winner).replace(/"/g, '') + '"]') : null;
+    (pre || first).checked = true;
+    var go = el('button', { type: 'button', cls: 'app-chip primary', text: 'Show the dry run' });
+    go.addEventListener('click', function () {
+      var w = checked(set)[0];
+      fixPreview(v, fx, o, { winner: w && w.charAt(0) !== '(' ? w : null });
+    });
+    say('thinker', [el('p', { text: o.why }), el('p', { cls: 'muted tiny', text: 'Proposed: ' + (o.winner || 'a content hash') + ' (' + o.winner_why + ').' }), set, go], 'fix-pick');
+    clearInput();
+  }
+
+  function fixPreview(v, fx, o, extra) {
+    you(o.label + ': show the dry run');
+    var reading = say('builder', [el('p', { cls: 'app-busy', text: 'Preparing the dry run of ' + o.label.toLowerCase() })]);
+    setBusy(true);
+    careApi(Object.assign({ action: 'fix_preview', product: v.product.id, fix: fx.id, option: o.option }, extra)).then(function (pv) {
+      settle(reading, pv.error ? 'The dry run did not come back.' : '');
+      setBusy(false);
+      if (pv.error) { fixFail(pv); return; }
+      var parts = [el('p', { cls: 'app-line', text: pv.say || '' })];
+      if ((pv.lines || []).length) parts.push(el('ul', { cls: 'fix-counts' }, pv.lines.map(function (t) { return el('li', { text: t }); })));
+      if (pv.change) {
+        parts.push(el('p', { text: pv.change.words || '' }));
+        if (pv.change.diff) parts.push(el('details', { cls: 'app-change', open: '' }, [el('summary', { text: 'The change against the definition in Fabric now' }),
+          el('pre', { cls: 'app-def app-diff', tabindex: '0', 'aria-label': 'The change to ' + (pv.item || ''), text: pv.change.diff + (pv.change.cut ? '\n\u2026 (' + pv.change.cut + ')' : '') })]));
+      }
+      if (pv.scope) parts.push(el('p', { cls: 'warn', text: pv.scope }));
+      if (pv.after_words) parts.push(el('p', { cls: 'muted', text: pv.after_words }));
+      parts.push(el('p', { cls: 'muted', text: pv.note || '' }));
+      say('builder', parts, 'fix-dry');
+      if (!pv.token) { careOffer(); return; }
+      offer('What now?', [{ label: 'Apply this change\u2026', primary: true, quiet: true, act: function () { fixConfirm(v, pv); } },
+        { label: 'Not now', act: careOffer }]);
+    });
+  }
+
+  function fixConfirm(v, pv) {
+    var why = reasonField('fix-r', 'Why you apply it (optional, kept in the Lifecycle record)', false);
+    lifeDialog(pv.label + '?', 'Writes the definition of ' + pv.item + ' once, as you, with your own Microsoft sign-in: exactly the change in the dry run, nothing else. No item is created or deleted, and no row is deleted. Undo in the Lifecycle record writes the version before back.',
+      [pv.item], why, 'Yes, apply it', function (reason) {
+        you('Yes, apply it: ' + pv.item);
+        var status = el('p', { cls: 'app-status', role: 'status', text: 'Writing the definition of ' + pv.item + '.' });
+        say('builder', [status]);
+        setBusy(true);
+        careApi({ action: 'fix_confirm', token: pv.token, names: [pv.item], reason: reason }).then(function (got) {
+          setBusy(false);
+          if (got.error) { status.textContent = got.error + (got.hint ? ' ' + got.hint : ''); careOffer(); return; }
+          status.textContent = got.done || '';
+          if (got.after_words) say('builder', [got.after_words]);
+          var buttons = [];
+          if (got.undo) buttons.push({ label: got.undo.label, act: function () { fixUndo(v, got); } });
+          buttons.push({ label: 'Back to the report', primary: true, act: careOffer });
+          offer('What now?', buttons);
+        });
+      });
+  }
+
+  function fixUndo(v, got) {
+    var reading = say('builder', [el('p', { cls: 'app-busy', text: 'Preparing the dry run of Undo' })]);
+    setBusy(true);
+    careApi({ action: 'fix_undo_preview', product: v.product.id, change: got.change }).then(function (pv) {
+      settle(reading, pv.error ? 'The dry run of Undo did not come back.' : '');
+      setBusy(false);
+      if (pv.error) { fixFail(pv); return; }
+      var d = pv.diff || {};
+      var parts = [el('p', { cls: 'app-line', text: pv.say || '' }), el('p', { text: d.words || '' })];
+      if (d.changed_since) parts.push(el('p', { cls: 'warn', text: d.changed_since }));
+      if (d.diff) parts.push(el('details', { cls: 'app-change' }, [el('summary', { text: 'Show the change against Fabric now' }),
+        el('pre', { cls: 'app-def app-diff', tabindex: '0', 'aria-label': 'What Undo changes in ' + pv.item, text: d.diff })]));
+      parts.push(el('p', { cls: 'muted', text: pv.note || '' }));
+      say('builder', parts, 'fix-undo-dry');
+      if (!pv.token) { careOffer(); return; }
+      offer('What now?', [{ label: 'Undo\u2026', primary: true, quiet: true, act: function () {
+        var why = reasonField('fix-undo-r', 'Why you undo it (optional, kept in the Lifecycle record)', false);
+        lifeDialog('Undo the fix in ' + pv.item + '?', 'Writes the version from before the fix back to ' + pv.item + ', as you, and records it. Only its definition; nothing is deleted or created.',
+          [pv.item], why, 'Yes, undo it', function (reason) {
+            you('Yes, undo it: ' + pv.item);
+            var status = el('p', { cls: 'app-status', role: 'status', text: 'Writing back.' });
+            say('builder', [status]);
+            setBusy(true);
+            careApi({ action: 'fix_undo_confirm', token: pv.token, names: [pv.item], reason: reason }).then(function (r) {
+              setBusy(false);
+              status.textContent = r.error ? r.error + (r.hint ? ' ' + r.hint : '') : (r.done || '');
+              careOffer();
+            });
+          });
+      } }, { label: 'Not now', act: careOffer }]);
+    });
   }
 
   function run(args) {

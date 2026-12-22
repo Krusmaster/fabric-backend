@@ -660,3 +660,156 @@ catalog and ownership of the `shop` tables (you created them) for rows D9–D12.
 
 A row that passes moves that tool's status in [DATABRICKS.md](DATABRICKS.md) from Draft only to Experimental (the
 local server against a real workspace); nothing on the site changes before that.
+
+## LIVE-A: the parts that are built but have never run live (prepared 22 December 2026)
+
+Five parts are unit-tested with Fabric faked and have never run against a workspace: `cost_sweep` (rules R1 to R7) and
+`sweep_apply` (a schedule off, its receipt, back on), behind `KRUSGRAPH_SWEEP` and `KRUSGRAPH_SWEEP_APPLY`; the
+caretaker (the "Since last time" report in /app); the drift monitor (`create_drift_monitor`'s notebook and pipeline);
+and retire on the data product page in Fabric (`product_life.py`: soft, and the soft delete of what Krusgraph built). `tools/live_a.py`
+runs each of them once, as the engine's own functions, against one demo workspace, with the maintainer's own sign-in
+on his own machine. No agent runs it. **Status: prepared; not run yet.**
+
+What the harness does and refuses:
+
+- Read-only and dry runs by default. A write runs only when `--write` names its step, and only after you type the
+  words it shows. Each write has its undo, which the harness runs right after and checks by reading Fabric back:
+  `apply` switches the schedule off and back on from its receipt; `retire-soft` reads each schedule Krusgraph made,
+  removes it, then creates it again from what it read; `retire-delete` soft-deletes one item (never `hardDelete`) and
+  recovers it with Recoverable Items - Recover Item.
+- Every request goes through one guard: only the workspace named with `--workspace` (the workspace list is read once to
+  find it by name), only Fabric, Power BI, OneLake and the Microsoft sign-in, and no change but the one request a
+  confirmed step announced.
+- It deletes only an item that is in the Krusgraph Model item's `outputs.json`, is a type Krusgraph makes, is not where data
+  lives (lakehouse, warehouse, SQL database, mirrored database and the others in `product_life.NEVER`) and whose
+  description in Fabric carries Krusgraph's plan marker (`[Krusgraph plan …]`). `product_life.retire` applies the
+  same rule since this round: an item without the marker is skipped and named "not built by Krusgraph (no plan
+  marker), left as it is" in the dry run and the answer. It never deletes data.
+- Writes `report.md` (paste it back), one JSON receipt per write and `calls.json` (method, address and status of every
+  request; never a token or a body) to the `--out` folder. Nothing is sent anywhere else.
+
+### Prerequisites
+
+1. The demo capacity is running (`docs/DEMO-CAPACITY-ON-DEMAND.md`); pause it afterwards.
+2. In the demo workspace, with the synthetic data of `fabric_backend/seed.py`:
+   - a test data product built from a Krusgraph Model item, with its pipeline and the schedule Create made (Schedule ticked);
+   - the planted findings for `cost_sweep`: a notebook on an hourly schedule that writes to a lakehouse nothing else
+     reads (R3), a semantic model with a scheduled refresh and no report bound to it (R2), an item named like a copy,
+     for example `shop_silver_copy` (R7);
+   - the drift monitor: `create_drift_monitor` with `dry_run=false` from Claude (a new one; it carries the plan marker,
+     one made before 22 December 2026 does not and retire leaves it alone), its pipeline run once by hand (the
+     first run saves the baseline), and, for one night, its schedule (Fabric's Schedule pane, or `schedule=true` with
+     the opt-in permission);
+   - for the caretaker, one deliberately broken run: rename a column the silver notebook reads, then run the pipeline.
+3. A checkout of this repository with `pip install -e .`, the Azure CLI signed in to the demo tenant
+   (`az login --tenant <tenant>`), and for the caretaker's SQL sections the ODBC Driver 18 for SQL Server.
+4. Scopes. The harness signs in with **your** token (`--token-source az`, the default; `env` reads
+   `KRUSGRAPH_LIVE_TOKEN_FABRIC`, `KRUSGRAPH_LIVE_TOKEN_POWERBI`, `KRUSGRAPH_LIVE_TOKEN_SQL` and
+   `KRUSGRAPH_LIVE_TOKEN_ONELAKE`; `msal` signs in with a public client of your own,
+   untested). The report's first table decodes what that token carries next to what each part needs. A call that works
+   there can still be refused in the product: the last column of the table below says what the product's own Entra app
+   has today. For the live run, the scopes the parts need beyond today's apps are:
+   - `Dataset.ReadWrite.All` (Power BI Service, delegated): `sweep_apply` on a model's scheduled refresh (and being its
+     owner), the caretaker's "Refresh the model once";
+   - `Item.Execute.All` (Fabric, delegated): `sweep_apply` on a notebook's schedule (the generic route takes no narrower
+     scope);
+   - `DataPipeline.Execute.All` (opt-in, `pipeline_execute`): `sweep_apply` on a pipeline's schedule, the caretaker's
+     "Run the pipeline once", `create_drift_monitor` with `schedule=true`, and re-creating a schedule (retire-soft's undo);
+   - Azure Storage `user_impersonation` on the hosted app (R2's unused-objects lists in OneLake): the Fabric item's app
+     has it, the hosted app does not.
+
+### Commands
+
+```text
+python3 tools/live_a.py --workspace demo --out live-a-read                       # 1. every read step, nothing written
+python3 tools/live_a.py --workspace demo --steps sweep --write apply \
+    --target <item id>/<schedule id> --pause --out live-a-apply                  # 2. one schedule off and back on
+python3 tools/live_a.py --workspace demo --steps retire --write retire-soft \
+    --model "<Model item>" --out live-a-soft                                 # 3. retire soft, then the schedules back
+python3 tools/live_a.py --workspace demo --steps retire --write retire-delete \
+    --model "<Model item>" --item <item id> --pause --out live-a-delete       # 4. one item deleted, then recovered
+python3 tools/live_a.py --workspace demo --steps care,monitor --out live-a-night # 5. after the broken run and one night
+```
+
+The `--target` ids come from the `switch_off` column of step 1's cost_sweep table (`<model id>/refresh` for a model's
+scheduled refresh). For step 4 pick a report or a notebook of the test data product, not the pipeline its schedule hangs
+on. `--pause` waits for Enter between a write and its undo, to look at it in Fabric.
+
+### Expected results
+
+| Step | Expected | Result | Date |
+| --- | --- | --- | --- |
+| Token and scopes | The table shows every call; "Your token lacks" lists nothing, or only what the founder chose not to consent | | |
+| cost_sweep (read-only) | PASS: the three planted findings ranked, no "Not read" line, "the same ids" on both schedule routes of every pipeline | | |
+| sweep_apply: off, receipt, back on | PASS: switched off and read back as expected, then switched back on equal to the receipt; two receipts | | |
+| Caretaker report (read-only) | The test data product found; Pipeline runs says failed with Fabric's message; Update the build in place proposed first | | |
+| Drift monitor (read-only) | PASS: the manual run Completed, then one Scheduled run Completed the next night | | |
+| Retire (read-only) | Status rows read; the delete dry run lists the product's items, each with the marker; an item without it and the lakehouse refused | | |
+| Retire soft | PASS: the schedule Krusgraph made removed, created again with the same configuration (a new id) | | |
+| Retire delete | PASS: deleted (not listed), recovered, listed again with the same id | | |
+
+### Reading the report
+
+The top table has one line per step: PASS (what Expected says), FAIL (a write or its undo did not end as expected, or the
+two schedule routes name different schedules), CHECK (something was not read; the lines say what), SKIPPED (not
+confirmed, or nothing to do), ERROR (the step stopped; the line has the exception) and INFO. Each step's section has the
+engine's own words. "Requests the harness refused" lists every request the guard stopped: any line there that is not
+one you expected is a finding. "Changes sent" lists every write with its HTTP status: after a full run, each change has
+its undo next to it. A switched-on schedule whose start time is in the past may start a run at once (Fabric documents
+that for a new schedule); a re-created schedule (retire-soft's undo) gets a new id, so the Model item's
+`outputs.json` still names the old one until the next Create.
+
+### The calls and scopes per part
+
+Read from the code on 22 December 2026; the Learn page names are Microsoft's own. "hosted" is the Entra app of the MCP
+server and /app (`fabric_backend/access.py`), "fabric item" the app the Model item in Fabric signs in through
+(`fabric_backend/admin_steps.py`). `tools/live_a.py` holds the same table (`CALLS`) and prints it with your token's
+column.
+
+| Part | Call | Learn page | Needs (delegated) | Writes | Signs in through | That app has it today |
+| --- | --- | --- | --- | --- | --- | --- |
+| cost_sweep | `GET /v1/workspaces` | Workspaces - List Workspaces (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items` | Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items/{id}/jobs/{Pipeline|RunNotebook}/schedules` | Job Scheduler - List Item Schedules (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items/{id}/jobs/instances` | Job Scheduler - List Item Job Instances (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `POST /v1/workspaces/{ws}/{notebooks|dataPipelines|semanticModels|reports|dataAgents|items}/{id}/getDefinition` | Items - Get Item Definition (Core), and the item type's own | Item.ReadWrite.All | no | hosted | yes |
+| cost_sweep | `GET /v1/operations/{op}, /v1/operations/{op}/result` | Long Running Operations - Get Operation State / Result (Core) | none named | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/kqlDatabases` | Items - List KQL Databases (KQLDatabase) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Get Refresh Schedule In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET Power BI /groups/{ws}/datasets/{id}/refreshes?$top=100` | Datasets - Get Refresh History In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `SQL queryinsights.exec_requests_history (with source=, and R1/C1 in the workspace pass)` | Query insights in Fabric Data Warehousing | user_impersonation (Azure SQL Database) | no | hosted | yes |
+| cost_sweep | `GET OneLake DFS Files/krusgraph/unused/ (R2 class B)` | OneLake access with ADLS Gen2 APIs | user_impersonation (Azure Storage) | no | hosted | no (only the Fabric item's app has Azure Storage) |
+| sweep_apply | `GET /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid}` | Background Jobs - Get Execute Schedule (DataPipeline) | (DataPipeline.Read.All or DataPipeline.ReadWrite.All or Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid}` | Background Jobs - Update Execute Schedule (DataPipeline) | (DataPipeline.Execute.All or Item.Execute.All) and (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | optional, off unless consented |
+| sweep_apply | `GET /v1/workspaces/{ws}/items/{id}/jobs/RunNotebook/schedules/{sid}` | Job Scheduler - Get Item Schedule (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH /v1/workspaces/{ws}/items/{id}/jobs/RunNotebook/schedules/{sid}` | Job Scheduler - Update Item Schedule (Core) | Item.Execute.All and Item.ReadWrite.All | yes | hosted | no |
+| sweep_apply | `GET Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Get Refresh Schedule In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Update Refresh Schedule In Group (Power BI); the model's owner | Dataset.ReadWrite.All | yes | hosted | no |
+| caretaker | `GET /v1/workspaces, /v1/workspaces/{ws}/items` | Workspaces - List Workspaces; Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/items/{model}/getDefinition (outputs.json, source.json, review.json)` | Items - Get Item Definition (Core) | Item.ReadWrite.All | no | hosted | yes |
+| caretaker | `GET /v1/workspaces/{ws}/items/{id}/jobs/instances` | Job Scheduler - List Item Job Instances (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/datapipelines/pipelineruns/{run}/queryactivityruns` | REST API capabilities for pipelines, Query activity runs (Data Factory) | none named | no | hosted | yes |
+| caretaker | `SQL health table, INFORMATION_SCHEMA, the plan's counts (health, drift, re-check, verify)` | SQL analytics endpoint | user_impersonation (Azure SQL Database) | no | hosted | yes |
+| caretaker | `GET/POST Power BI /groups/{ws}/datasets/{id}/refreshes?$top=1, /executeQueries (verify)` | Datasets - Get Refresh History In Group; Execute Queries In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/items/{pipeline}/jobs/Pipeline/instances (Run the pipeline once)` | Job Scheduler - Run On Demand Item Job (Core) | (DataPipeline.Execute.All or Item.Execute.All) | yes | hosted | optional, off unless consented |
+| caretaker | `POST Power BI /groups/{ws}/datasets/{id}/refreshes (Refresh the model once)` | Datasets - Refresh Dataset In Group (Power BI) | Dataset.ReadWrite.All | yes | hosted | no |
+| drift_monitor | `POST /v1/workspaces/{ws}/notebooks, .../notebooks/{id}/updateDefinition` | Items - Create Notebook; Update Notebook Definition (Notebook) | (Notebook.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | yes |
+| drift_monitor | `POST /v1/workspaces/{ws}/dataPipelines, .../dataPipelines/{id}/updateDefinition` | Items - Create Data Pipeline; Update Data Pipeline Definition (DataPipeline) | (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | yes |
+| drift_monitor | `GET /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules (schedule=true)` | Background Jobs - List Execute Schedules (DataPipeline) | (DataPipeline.Read.All or DataPipeline.ReadWrite.All or Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| drift_monitor | `POST /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules (schedule=true)` | Background Jobs - Schedule Execute (DataPipeline) | (DataPipeline.Execute.All or Item.Execute.All) and (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | optional, off unless consented |
+| drift_monitor | `GET in the notebook, each night: /v1/workspaces/{ws}/items, getDefinition of APIs for GraphQL` | Items - List Items; Get Item Definition (Core); notebookutils getToken('pbi') | none named | no | the identity that runs the notebook | n/a |
+| retire | `GET /v1/workspaces/{ws}/items` | Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | fabric item | yes |
+| retire | `GET /v1/workspaces/{ws}/roleAssignments` | Workspaces - List Workspace Role Assignments (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | fabric item | yes |
+| retire | `POST /v1/workspaces/{ws}/items/{model}/getDefinition (other Models, for leftovers)` | Items - Get Item Definition (Core) | Item.ReadWrite.All | no | fabric item | yes |
+| retire | `DELETE /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid} (soft)` | Background Jobs - Delete Execute Schedule (DataPipeline) | (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | fabric item | yes |
+| retire | `DELETE /v1/workspaces/{ws}/items/{id} (delete; never hardDelete)` | Items - Delete Item (Core); write permission on the item | Item.ReadWrite.All | yes | fabric item | yes |
+| retire | `POST /v1/workspaces/{ws}/recoverableItems/{id}/recover (the undo; not sent by the product)` | Recoverable Items - Recover Item (Core); Admin, Member or Contributor | Item.ReadWrite.All | yes | fabric item | yes |
+
+Mismatches with the documented API found in the same reading, and fixed (tests in `tests/test_livea_live_kit.py`):
+Run On Demand Item Job now takes the job type in the path (`/jobs/{jobType}/instances`; the query parameter is kept by
+Fabric for backward compatibility), which the caretaker's "Run the pipeline once" now sends; a notebook schedule's
+`executionData` (new in the schedule's documented shape) is sent back unchanged when `sweep_apply` switches it; a
+deleted item's result names Recoverable Items - Recover Item as its undo; `create_drift_monitor` reads every page of a
+pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
+`create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
+an older monitor stays without it).

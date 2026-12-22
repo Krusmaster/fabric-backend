@@ -2121,8 +2121,11 @@ def run_multi_demo(req: dict) -> dict:
 # ------------------------------------------------------------------ ED3: Run now --------------------------------------
 # POST /workload/v1/run: Gustav, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
 # a notebook or pipeline Krusgraph created starts one run of it, as the signed-in user, with Fabric's Job Scheduler:
-#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/instances?jobType={RunNotebook|Pipeline}, 202 with
+#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/{RunNotebook|Pipeline}/instances, 202 with
 #                           Location (learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job;
+#                           LIVE-A, 22 December 2026: the page and fabric-rest-api-specs platform/swagger.json
+#                           JobScheduler_RunOnDemandItemJob now put the job type in the path, "replacing the previous use
+#                           of a query parameter", which is still accepted for backward compatibility; the path is sent;
 #                           the job types: learn.microsoft.com/fabric/data-engineering/notebook-public-api, "Run a notebook
 #                           on demand", and data-factory/pipeline-rest-api-capabilities, "Run on demand pipeline job")
 #   Get Item Job Instance   GET /v1/workspaces/{ws}/items/{id}/jobs/instances/{jobInstanceId}: status NotStarted,
@@ -2184,7 +2187,7 @@ def run_permission(scopes: set[str] | None, item_type: str) -> dict | None:
 
 def start_item_run(http, workspace: str, item_id: str, item_type: str) -> dict:
     """Run On Demand Item Job: one run, its job instance id from the Location header."""
-    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/instances?jobType={RUN_JOB_TYPE[item_type]}")
+    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/{RUN_JOB_TYPE[item_type]}/instances")
     status = getattr(r, "status_code", 0)
     if status != 202:
         msg = ""
@@ -3924,7 +3927,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         create = (lambda url, body: write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/appBackends", body, headers, mode="created",
                                                    item_type="AppBackend", find=lambda: find_item(ws, o["name"], headers, "AppBackend")))
         return rayfin_app.answer(p, info, headers, o["name"], o.get("app"), dry_run, token_scopes(), S._out_ws(req["workspace"]),
-                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"))
+                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"),
+                                 review=req.get("review"), created=req.get("created"))   # RAYF2: the studio pages' snapshot
     elif kind == "report":
         model = o.get("model")
         if not model:
@@ -4969,9 +4973,9 @@ def routes(cfg, validator=None, obo=None) -> list:
                 return reply({"error": str(e) if isinstance(e, BadRequest) else "the body is not valid JSON",
                               "kind": "bad_request"}, 400, origin)
 
-            from . import billing
-            if billing.enabled():                      # n213: one decision for every route (billing.decide)
-                got = await run_in_threadpool(lambda: billing.decide(
+            from . import billing, invoice_entitlements
+            if billing.enabled():                      # n213: one decision for every route (billing.decide; INV1: invoices)
+                got = await run_in_threadpool(lambda: invoice_entitlements.decide(
                     str(claims.get("tid") or ""), claims.get("oid") or claims.get("sub"),
                     write=billing.route_writes(where, req), product="workload"))
                 if where == "access":
@@ -5310,6 +5314,13 @@ def read_shortcuts_back(records: list[dict]) -> list[dict]:
     return lines
 
 
+def verify_mark(rv: dict) -> dict | None:
+    """FIX2: the plan id and schema fingerprint Create wrote into the notebooks (plan_mark: the review's own), for the
+    verifier's dry run; None for a review without a plan id, where the dry run uses the plan's own id as before."""
+    mark = {k: rv.get(k) for k in ("plan_id", "schema_fingerprint") if rv.get(k)}
+    return mark if mark.get("plan_id") else None
+
+
 def run_verify(req: dict) -> dict:
     """The verifier on what this Krusgraph item built, as the signed-in user, on the plan the review left. Only reads."""
     from . import after_create as AC, review as R, server as S
@@ -5349,6 +5360,11 @@ def run_verify(req: dict) -> dict:
     made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
     docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL2: the bridges, in the model and read back
+    # FIX2: the plan id Create wrote into the silver and check notebooks is the review's (plan_mark), not the id of the
+    # plan the review left; with a link rejected the two differ, and the notebooks read "differs" for that line alone.
+    # The dry run here is rebuilt with the same mark, so the comparison is against the id actually used.
+    mark = verify_mark(rv)
+    jobs_on = S.PIPELINE_JOBS.set({"plan": mark} if mark else None)
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -5358,6 +5374,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.PIPELINE_JOBS.reset(jobs_on)
         S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
@@ -5647,8 +5664,10 @@ def _with_word(out: dict) -> dict:
 # happen only on approve_confirm (then approve_item, one item at a time, in the dry run's order), reject and
 # undo_confirm, each after its own dry run or dialog; Fabric checks the person's rights on each write.
 LIFECYCLE_ACTIONS = ("view", "approve_preview", "approve_confirm", "approve_item", "approve_state", "reject",
-                     "undo_preview", "undo_confirm", "versions")
-LIFECYCLE_WRITES = ("approve_confirm", "approve_item")      # Create's licence (billing.CREATE_ROUTES), as /build
+                     "undo_preview", "undo_confirm", "versions",
+                     "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
+LIFECYCLE_WRITES = ("approve_confirm", "approve_item",      # Create's licence (billing.CREATE_ROUTES), as /build
+                    "fix_confirm", "fix_undo_confirm")      # FIX1: a guided fix and its Undo write one definition
 LIFECYCLE_NAMES_MAX = 20
 LIFECYCLE_NOTE = "Nothing is written to Fabric until you confirm."
 ITEM_SESSION = ("Krusgraph keeps this record in its server's memory for you and this item only; it is gone after two "
@@ -5670,7 +5689,7 @@ def lifecycle_request(body) -> dict:
         raise BadRequest(f"'action' is one of {', '.join(LIFECYCLE_ACTIONS)}")
     out = {"workspace": ws.lower(), "item_id": item.lower(), "action": act, "source": "", "source_name": "",
            "dry_run": act not in LIFECYCLE_WRITES}
-    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id"):
+    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id", "fix"):
         v = body.get(k)
         if v is not None:
             if not isinstance(v, str) or not _LC_ID.match(v):
@@ -5680,6 +5699,7 @@ def lifecycle_request(body) -> dict:
         if not isinstance(body["reason"], str) or len(body["reason"]) > 600:
             raise BadRequest("'reason' is one line of text, at most 600 characters")
         out["reason"] = body["reason"]
+    _fix_arguments(body, out)                                   # FIX1: option, winner, columns
     names = body.get("names")
     if names is not None:
         if (not isinstance(names, list) or len(names) > LIFECYCLE_NAMES_MAX
@@ -5687,6 +5707,26 @@ def lifecycle_request(body) -> dict:
             raise BadRequest(f"'names' is the list of item names the dry run showed, at most {LIFECYCLE_NAMES_MAX}")
         out["names"] = list(names)
     return out
+
+
+def _fix_arguments(body: dict, out: dict) -> None:
+    """FIX1: a guided fix's option (care_fix.WRITING or other_key), the winner column of a de-duplication step and the
+    columns of another key, checked for shape only; care_fix checks them against the table."""
+    from .care_fix import MAX_KEY_COLUMNS, OPTIONS
+    if body.get("option") is not None:
+        if body["option"] not in {o for opts in OPTIONS.values() for o in opts}:
+            raise BadRequest("'option' is one the fix's card offers")
+        out["option"] = body["option"]
+    if body.get("winner") is not None:
+        if not isinstance(body["winner"], str) or not 0 < len(body["winner"]) <= 128:
+            raise BadRequest("'winner' is the name of one column of the table")
+        out["winner"] = body["winner"]
+    cols = body.get("columns")
+    if cols is not None:
+        if (not isinstance(cols, list) or not 0 < len(cols) <= MAX_KEY_COLUMNS
+                or not all(isinstance(c, str) and 0 < len(c) <= 128 for c in cols)):
+            raise BadRequest(f"'columns' is 1 to {MAX_KEY_COLUMNS} column names of the table")
+        out["columns"] = list(cols)
 
 
 def lifecycle_identity(claims: dict, item_id: str) -> dict:
@@ -5785,7 +5825,8 @@ def run_lifecycle(req: dict) -> dict:
             return _for_item(rep, app_id)
         out = C.lifecycle_view(tokens, sid, pid)
         if not out.get("error"):
-            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget")}
+            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget"),
+                             "fixes": rep.get("fixes") or []}             # FIX1: the guided fixes (care_fix.py)
             out["header"] = LIFECYCLE_NOTE
             out.pop("approve", None)                            # the item asks for Approve's dry run by action, not by args
             out["can_approve"] = "approve_words" in out
@@ -5805,6 +5846,9 @@ def run_lifecycle(req: dict) -> dict:
     p = C.product(sid, pid)
     if p is None or "code" not in p:
         return stale
+    if act.startswith("fix_"):                                  # FIX1: care_fix's own dry runs and confirms
+        from .care_fix import handle
+        return _for_item(handle(act, tokens, sid, {**req, "product": pid}, req["actor"]), app_id)
     if act == "approve_preview":
         view = C.lifecycle_view(tokens, sid, pid)
         if view.get("error"):
