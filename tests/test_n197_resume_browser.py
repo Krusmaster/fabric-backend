@@ -10,9 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
-import socket
 import subprocess
-import threading
 import time
 from pathlib import Path
 
@@ -26,6 +24,7 @@ from test_workload_create import Workspace, _review  # noqa: E402
 import golden_support as gs  # noqa: E402
 from fabric_backend import operations, registration_store, server, workload_api, workload_host  # noqa: E402
 from fabric_backend.entra import Validator  # noqa: E402
+from live_server import ThreadServer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ITEM = "11111111-2222-3333-4444-555555555555"
@@ -73,7 +72,6 @@ async function follow(op) {
 @pytest.fixture
 def served(keys, monkeypatch):
     import requests
-    import uvicorn
     from starlette.applications import Starlette
     from starlette.responses import HTMLResponse
     from starlette.routing import Route
@@ -104,21 +102,13 @@ def served(keys, monkeypatch):
     token = tok(priv, exp=int(time.time()) + 3600)
     html = PAGE % {"token": json.dumps(token), "body": json.dumps(body), "item": json.dumps(ITEM)}
     app = Starlette(routes=engine + [Route("/page", lambda r: HTMLResponse(html))])
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    t = threading.Thread(target=srv.run, daemon=True)
-    t.start()
-    for _ in range(100):
-        if srv.started:
-            break
-        time.sleep(0.05)
+    # FLAKE2: a port held from bind to stop, a start that is waited for or fails with why (tests/live_server.py)
+    srv = ThreadServer(app, log_level="warning")
+    port = srv.start()
     try:
         yield f"http://127.0.0.1:{port}", builds
     finally:
-        srv.should_exit = True
-        t.join(timeout=10)
+        srv.stop()
         operations.use_store(None)
 
 

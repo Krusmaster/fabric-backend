@@ -20,10 +20,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import socket
 import subprocess
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -35,6 +32,7 @@ from starlette.testclient import TestClient  # noqa: E402
 import ap1_support as s  # noqa: E402
 from fabric_backend import demo, evidence, guided_app, guided_studio, pages, review, seed, studio_state as ss  # noqa: E402
 from fabric_backend.infer import plan  # noqa: E402
+from live_server import ThreadServer  # noqa: E402
 
 TESTS = Path(__file__).parent
 ROOT = TESTS.parent
@@ -203,7 +201,6 @@ def served(tmp_path_factory):
             if os.environ.get("CI"):
                 pytest.fail(f"VL4c: the pinned axe-core is not installed ({r.stderr[-500:] if r else 'no npm'})")
             pytest.skip("the pinned axe-core is not installed")
-    import uvicorn
     mp = pytest.MonkeyPatch()
     mp.setenv(guided_studio.ENV, "1")
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -215,23 +212,19 @@ def served(tmp_path_factory):
         fake.codes[data.get("code")] = token
         return s.FakeEntra.post(fake, url, data)
     mp.setattr(guided_app.App, "_entra_post", lambda self, data: redeem(None, data))
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
-    t = threading.Thread(target=srv.run, daemon=True)
-    t.start()
-    for _ in range(200):
-        if srv.started:
-            break
-        time.sleep(0.05)
+    # FLAKE2: a port held from bind to stop, a start that is waited for or fails with why (tests/live_server.py)
+    srv = ThreadServer(app, log_level="warning", lifespan="on")
+    try:
+        port = srv.start()
+    except BaseException:
+        mp.undo()                 # a server that did not start leaves no double behind
+        raise
     fixtures = tmp_path_factory.mktemp("vl4c") / "fixtures.json"
     fixtures.write_text(json.dumps(_fixtures()), encoding="utf-8")
     try:
         yield {"origin": f"http://localhost:{port}", "token": token, "fixtures": str(fixtures)}
     finally:
-        srv.should_exit = True
-        t.join(timeout=10)
+        srv.stop()
         mp.undo()
         guided_app.SESSIONS.clear()
 
