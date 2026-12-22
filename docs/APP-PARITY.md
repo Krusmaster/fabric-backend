@@ -123,6 +123,18 @@ for the MCP tool that builds the item, taken from the workload's own map (`workl
   it cannot be offered to every organisation). The App item (`rayfin_connector`) is the workload's, not `/app`'s. Each
   stays reachable through the MCP server with the same licence.
 
+## The caretaker's guided fixes
+
+Round FIX1 (22 December 2026). Not a screen of the reference app, so not counted above. The caretaker's report in
+`/app` ("Since last time") now acts on three issue classes it could only name before: `duplicate_keys`,
+`sums_mismatch` (doubled totals) and `orphan_spike`. Each gets a Guided fixes card with its counts (no row or key
+value) and its options: count another key (reads only), a de-duplication step in the silver notebook, a change of a
+relationship's cardinality or direction in the semantic model, or a quarantine step in the silver notebook. Each
+writing option is a dry run with the definition's diff, then a confirm that names the item, then exactly that write
+and its own Undo ([PIPELINE-CARE.md](PIPELINE-CARE.md), "Guided fixes"). The Krusgraph item's Lifecycle action takes
+the same actions on `/workload/v1/lifecycle`, and the view returns the cards in `report.fixes`; the tab's own panel
+for them is not drawn yet.
+
 ## The data audit (AUD1, experimental, off by default)
 
 Round AUD1 (22 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
