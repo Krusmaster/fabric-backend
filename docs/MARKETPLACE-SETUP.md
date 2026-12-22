@@ -307,6 +307,32 @@ Not changed by this round (the flag is off and nothing is stored yet). Before sw
 - **/support**: how to reach us about a subscription (Microsoft handles billing and refunds).
 - `docs/DPA-DRAFT.md`: the subscription row as a processing activity.
 
+## 7. From /app to the offer and back (APBUY1, 22 December 2026)
+
+Code: `fabric_backend/app_subscribe.py` and `fabric_backend/app_trial.py`; tests: `tests/test_apbuy1_*.py`.
+
+- **A refused Create in /app** (no subscription, trial over) answers one step, "Start the free month to build this": a
+  link to the offer (`KRUSGRAPH_MARKETPLACE_OFFER_URL`, an `https://` address; without it the site's `/pricing`), who
+  can buy (someone allowed to buy in Microsoft Marketplace, often not every user), and a note to copy for that person.
+  The purchase, and the Microsoft sign-in that comes with it, happen in Microsoft Marketplace or the Azure portal, never
+  on Krusgraph's page (the module's docstring cites Learn).
+- **The way back.** The refused dry run's inputs (workspace, source, schema, target, update list; no token) are kept in
+  the server's memory for up to a day. Once the subscription is activated, or already `Subscribed`, the landing page
+  offers **Back to Krusgraph and build** (`/app?back=build`), which makes the same dry run again and shows its Create
+  step; Create still asks for the confirm. If nothing is kept (a restart, another replica, more than a day), /app says
+  so, says that nothing was lost in Fabric, and offers to run the check again. **Check again** re-reads the
+  subscription while Microsoft's webhook is still on its way.
+- **Caches.** /app drops the organisation's cached entitlement before each Create and on Check again
+  (`entitlements.forget`); `marketplace.features` reads a row again when the cached one is not active, so a paid MCP
+  call right after a purchase recorded on another replica is not refused from the cache.
+- **The organisation's trial from /app** (`KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE`, off unless set to `on`): a signed-in
+  work account can start one trial for its whole organisation from the refused Create step, after a confirm dialog. The
+  row is the trial row billing.py and tenant_access.py already share (PartitionKey `trial`, `first_product` `app`), so
+  `entitlements.check` (MCP and the workload, while the switch is on) and `billing.decide` read the same trial. The
+  length is the setting `KRUSGRAPH_APP_TRIAL_DAYS` (default 30, the default of the existing trial code). Refused:
+  personal accounts, `KRUSGRAPH_BLOCKED_TENANTS`, a revoked tenant, a tenant with an active subscription, and a tenant
+  that has had a trial row before. /app shows the days left, and near the end and after it the step to buy.
+
 ## Sources
 
 All read on learn.microsoft.com on **8 November 2026**. "Learn commit" is the `git_commit_id` the page reports.

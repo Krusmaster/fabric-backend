@@ -150,6 +150,15 @@ def _no_missing_reads(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_table_gap(monkeypatch):
+    """TBL1: a lakehouse's read compares its tables with Fabric's own list (List Tables) and OneLake's Tables/ folder.
+    Tests that do not fake that comparison get none (nothing said), so they never call Fabric; tests of it
+    (tests/test_tbl1_table_gap.py) put the real one back with their own doubles."""
+    from fabric_backend import server
+    monkeypatch.setattr(server, "_table_gap_of", lambda *a, **k: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_create_remembered():
     """n227: the hosted server remembers a create whose outcome it does not know and does not send the same definition
     again (server._RECENT). Tests share one process, so each starts and ends with nothing remembered."""

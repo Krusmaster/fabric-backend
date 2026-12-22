@@ -68,6 +68,8 @@ import { PREPARING, Ticked, chosenProducts, emptySuggestions, ticked } from "./p
 import { SuggestedProductsPanel } from "./SuggestedProductsView";
 import type { SelfCheckAnswer } from "./SelfCheck";
 import { LandingHint } from "./AfterMirroringViews";
+import { TableGapNotice } from "./TableGapNotice";
+import { SYNCING_LABEL } from "./tableGap";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { MapData } from "./cardMap";
@@ -200,6 +202,8 @@ export function ModelItemEditor(props: PageProps) {
   /** n197: a Create (or its follow-up) is going on: Create is not offered twice */
   const [creating, setCreating] = useState(false);
   const [suggested, setSuggested] = useState<engine.SuggestedProducts | null | undefined>(undefined);   // n222
+  // TBL1: the lakehouse's tables its SQL analytics endpoint does not show yet, and how a Sync SQL endpoint went
+  const [gap, setGap] = useState<{ table_gap?: engine.TableGap; sql_endpoint_sync?: engine.SqlEndpointSync } | undefined>(undefined);
   /** n197: one line on the result when the saved state or the engine could not be read */
   const [notice, setNotice] = useState<string>();
   /** n201: what the last review said about the source: read-only (where the build writes) and the SAP pack's items */
@@ -296,12 +300,14 @@ export function ModelItemEditor(props: PageProps) {
       setError({ error: NO_SCHEMA_LINE, kind: "schema_missing" });
       return;
     }
-    const a = await runEngine(reviewLabel(d.source?.schema), (o) =>
+    setGap(undefined);                                         // TBL1: the new answer says it again
+    const a = await runEngine(corrections.sync_sql_endpoint ? SYNCING_LABEL : reviewLabel(d.source?.schema), (o) =>
       engine.review(workloadClient, sourceRequest(d), d.review, corrections, o), { doing: "reading", cancellable: true }
     );
     if (!a) return;
     setMap(a.map);
     setSuggested(a.suggested_products);                       // n222
+    setGap({ table_gap: a.table_gap, sql_endpoint_sync: a.sql_endpoint_sync });   // TBL1
     d = withKind(exactSchema(d, a.schema_used), a);
     announceSchema(a.schema_used);
     const next = { ...d, review: a.review, item: withCache({ ...d.item, view: "review" }, { map: a.map }) };
@@ -331,6 +337,7 @@ export function ModelItemEditor(props: PageProps) {
       setSince({ opened: a.since_last });                     // CS1: against the review.json the item was saved with
       setMap(a.map);
       setSuggested(a.suggested_products);                     // n222
+      setGap({ table_gap: a.table_gap });                      // TBL1
       // ED2: a re-read of the saved review never replaces a check the person ran meanwhile (the fresher one stays)
       setDef((x) => ({ ...withKind(exactSchema(x, a.schema_used), a), review: freshestReview(x.review, a.review).review, item: withCache(x.item, { map: a.map }) }));
     } catch (e) {
@@ -352,6 +359,7 @@ export function ModelItemEditor(props: PageProps) {
       setSince({ opened: a.since_last });                     // CS1: against the review.json the item was saved with
       setMap(a.map);
       setSuggested(a.suggested_products);                     // n222
+      setGap({ table_gap: a.table_gap });                      // TBL1
       announceSchema(a.schema_used);
       setDef((x) => {
         let review = a.review;
@@ -1566,6 +1574,11 @@ export function ModelItemEditor(props: PageProps) {
         tries={saveStatus.state === "failed" ? saveStatus.tries : undefined} note={note}
         onSaveAgain={() => void persist({ ...defRef.current })} onDismissNote={() => setNote(undefined)} />
       <ErrorBar error={shownError} />
+      {def.source ? (
+        <TableGapNotice gap={gap?.table_gap ?? (shownError as { table_gap?: engine.TableGap } | undefined)?.table_gap}
+          sync={gap?.sql_endpoint_sync ?? (shownError as { sql_endpoint_sync?: engine.SqlEndpointSync } | undefined)?.sql_endpoint_sync}
+          busy={!!busy || !!wait} onSync={() => void plan(defRef.current, { sync_sql_endpoint: true })} />
+      ) : null}
       {trialLine ? <div style={{ fontSize: 12, opacity: 0.75, margin: "4px 0" }} role="status">{trialLine}</div> : null}
       {quiet && !wait ? <Busy wait={quiet} mascotsOn={mascotsOn} skeleton={false} /> : null}
       {wait ? <Busy wait={wait} mascotsOn={mascotsOn} onCancel={cancelWait} /> : node}
