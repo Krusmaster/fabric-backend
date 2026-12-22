@@ -1,7 +1,7 @@
 {
  "analyze": {
-  "bytes": 46183,
-  "sha256": "2265641bd6ebbe8960cfeeb7702130deabaa104762e2a600d79c24be9d85d2a2"
+  "bytes": 45644,
+  "sha256": "6a597988e03419c7f4ae93bbf5a66acd5c9df31eef5cfd382e9c43596799a111"
  },
  "candidates": {
   "bytes": 29165,
@@ -66,19 +66,19 @@
   }
  ],
  "dbt": {
-  "bytes": 64771,
-  "sha256": "9344097e79b3a54dc04acfbadc8b45f1dac75e42f780ddb19dfe5edd6a5827f8"
+  "bytes": 64371,
+  "sha256": "a10b233175d186995016afaa1c855d84261dd11f3794aad0aced208538655768"
  },
  "dictionary": {
-  "bytes": 93528,
-  "sha256": "708618e5a98e6042e2acf8c4576235209e68318ea8aba4d7da5575a91adbbf4e"
+  "bytes": 92888,
+  "sha256": "0cb9680d1d355dd35fdb3a626feb63fe3309c6bd84d43a899f88f175ed0807d5"
  },
  "gold": {
   "raises": "PlanInputError: materialized lake views need a lakehouse created with schemas (Lakehouse schemas); this one has none. Create a lakehouse with schemas and add the tables as shortcuts, or T-SQL views with create_views."
  },
  "graphql": {
-  "bytes": 62151,
-  "sha256": "b728013cb454c84d9a88487e8ad903ed85c09c1a6be88db8b8535ffc3c98daaa"
+  "bytes": 61742,
+  "sha256": "17bcc737f726145d090e02b4bd5514545423da8e8ed8ecb2bb8e1266569c5603"
  },
  "join_paths": {
   "bytes": 625023,
@@ -124,7 +124,6 @@
   "SalesOrderDetail": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [SalesOrderDetailID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [SalesOrderDetailID] FROM [dbo].[SalesOrderDetail] WHERE [SalesOrderDetailID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesOrderDetail]",
   "SalesOrderHeader": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [SalesOrderID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [SalesOrderID] FROM [dbo].[SalesOrderHeader] WHERE [SalesOrderID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesOrderHeader]",
   "SalesOrderHeaderSalesReason": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [SalesOrderID] IS NULL OR [SalesReasonID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [SalesOrderID], [SalesReasonID] FROM [dbo].[SalesOrderHeaderSalesReason] WHERE [SalesOrderID] IS NOT NULL AND [SalesReasonID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesOrderHeaderSalesReason]",
-  "SalesPerson": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [BusinessEntityID] IS NULL OR [TerritoryID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [BusinessEntityID], [TerritoryID] FROM [dbo].[SalesPerson] WHERE [BusinessEntityID] IS NOT NULL AND [TerritoryID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesPerson]",
   "SalesReason": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [SalesReasonID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [SalesReasonID] FROM [dbo].[SalesReason] WHERE [SalesReasonID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesReason]",
   "SalesTaxRate": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [SalesTaxRateID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [SalesTaxRateID] FROM [dbo].[SalesTaxRate] WHERE [SalesTaxRateID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesTaxRate]",
   "SalesTerritory": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [TerritoryID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [TerritoryID] FROM [dbo].[SalesTerritory] WHERE [TerritoryID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[SalesTerritory]",
@@ -140,20 +139,20 @@
   "WorkOrderRouting": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [WorkOrderID] IS NULL OR [OperationSequence] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [WorkOrderID], [OperationSequence] FROM [dbo].[WorkOrderRouting] WHERE [WorkOrderID] IS NOT NULL AND [OperationSequence] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[WorkOrderRouting]"
  },
  "ontology_ttl": {
-  "bytes": 143908,
-  "sha256": "ee98682650a982afd80ffea4f172205d44bfbc590ea5d824739b63f57ee70d82"
+  "bytes": 142990,
+  "sha256": "bc556767b4e88cbcfa57ab83830534efbcfe598d6088f2fa279833db4b0ad059"
  },
  "plan": {
-  "bytes": 41569,
-  "sha256": "62a969220ba60d3ed466c0d4011a87162cfe533fc14885b5709bd3bdb11172ad"
+  "bytes": 41187,
+  "sha256": "9fe0b5d931f42728185f92d9bfc3bcb55fd903a085c645bf0cb96a9af7e92fa0"
  },
  "rayfin": {
-  "bytes": 143673,
-  "sha256": "54d020ff6416df41db01fd60585a5a281cf35fd523b8e612b748ea4c427c4c20"
+  "bytes": 143044,
+  "sha256": "f43143d1366e773789a290faf146ed9c61a19ab5037ebb5cf0ea646db4ad7b3b"
  },
  "relationship_sql": {
-  "bytes": 25343,
-  "sha256": "6eb3c62a21177851caca76970c0514e51df7a6c7eb1569c3d081ea90918899d8"
+  "bytes": 24944,
+  "sha256": "8ead5b6ff1366e51f8b10c023507ee0bff4abfd4aec829a5ce7a136336a8d450"
  },
  "sample_sql": {
   "AWBuildVersion": "SELECT TOP (10) [SystemInformationID], [Database Version], [VersionDate], [ModifiedDate] FROM [dbo].[AWBuildVersion]",
@@ -229,15 +228,15 @@
   "WorkOrderRouting": "SELECT TOP (10) [WorkOrderID], [ProductID], [OperationSequence], [LocationID], [ScheduledStartDate], [ScheduledEndDate], [ActualStartDate], [ActualEndDate], [ActualResourceHrs], [PlannedCost], [ActualCost], [ModifiedDate] FROM [dbo].[WorkOrderRouting]"
  },
  "semantic_model": {
-  "bytes": 335466,
-  "sha256": "0f424b62795cb15e6b1c3e8d5cb0e13696b3db7176279fbfda8e899cc84d325e"
+  "bytes": 340456,
+  "sha256": "e9d5e7964dc4bef83c51ecf5a57fb8cef8957b81f36c1cc1dea05aa29a603154"
  },
  "silver": {
-  "bytes": 136699,
-  "sha256": "428d92aa7e9a391e49ec60418be472256e42147a269d917216bb69493611ba26"
+  "bytes": 134555,
+  "sha256": "1ad8387aa1b89555d8cdd4e51e441287516fd22e2e59058c1d8ac5a8fef9163e"
  },
  "views": {
-  "bytes": 72321,
-  "sha256": "046fc9cd7b9782500a9cf05b3e4956473416c692a11552115dc610e706e1bb15"
+  "bytes": 72337,
+  "sha256": "d070c19d81f87b4143fd34c9bffde2187f98abecdded2761643d4def2b4b770f"
  }
 }

@@ -158,3 +158,21 @@ def test_enough_when_everything_is_linked():
     src = pasted_source("customers.customer_id\ncustomers.name\norders.order_id\norders.customer_id")
     v = verdict(src, plan(src.schema))
     assert v["headline"]["title"] == "Enough to start"
+
+
+def test_a_line_number_is_not_a_last_word_key():
+    p = plan(schema({"order_lines": [("order_id", "int"), ("line_no", "int"), ("amount", "decimal")]}))
+    assert p.keys.get("order_lines", ([], ""))[0] != ["line_no"]
+
+
+def test_a_table_another_table_names_by_one_column_is_not_a_junction():
+    # SalesPerson starts with two reference columns, but Store.SalesPersonID names it: not keyed by both (K4)
+    p = plan(schema({"BusinessEntity": [("BusinessEntityID", "int")],
+                     "SalesTerritory": [("TerritoryID", "int"), ("Name", "nvarchar")],
+                     "SalesPerson": [("BusinessEntityID", "int"), ("TerritoryID", "int"), ("Bonus", "money")],
+                     "Store": [("StoreID", "int"), ("SalesPersonID", "int")]}))
+    assert "SalesPerson" not in p.keys
+    # a real junction that nothing names keeps its K4 key
+    p = plan(schema({"film": [("film_id", "int")], "actor": [("actor_id", "int")],
+                     "film_actor": [("actor_id", "int"), ("film_id", "int"), ("last_update", "datetime")]}))
+    assert p.keys["film_actor"] == (["actor_id", "film_id"], "K4")

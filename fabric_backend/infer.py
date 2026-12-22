@@ -726,7 +726,8 @@ def _last_word_key(t: Table, schema: Schema, bare: dict[str, str]) -> list[str]:
     """K2, last word (round LINK1): a table whose name has two or more words and no column named after the whole name,
     keyed by a column named after its last word with a key suffix (`SalesTerritory.TerritoryID`). Only when no table of
     the schema is named after that last word (a `territories` table would own `TerritoryID`), when the words before it
-    name no table (`order_items.item_id` is the item, not the line), and when exactly one column fits."""
+    name no table (`order_items.item_id` is the item, not the line), when that column is not a line number
+    (`order_lines.line_no`), and when exactly one column fits."""
     words = _content_words(_without_shared(_own_name(t.name)))
     if len(words) < 2:
         return []
@@ -739,6 +740,8 @@ def _last_word_key(t: Table, schema: Schema, bare: dict[str, str]) -> list[str]:
         if ob & last or ob & head:
             return []
     hits = [c for c in t.column_names if any(bare[c] == b + suf for b in last for suf in ("id", "key", "code", "no", "nr"))]
+    if any(_line_like(c) for c in hits):                  # order_lines.line_no numbers the lines of an order: K5's, not a key
+        return []
     return hits if len(hits) == 1 else []
 
 
@@ -1176,9 +1179,16 @@ def composite_keys(schema: Schema, keys: dict[str, tuple[list[str], str]],
                 leading.append(c)
             else:
                 break
-        if len(leading) >= 2:
+        if len(leading) >= 2 and not _referenced_by_name(t, schema):
             out[t.name] = (leading, "K4")
     return out
+
+
+def _referenced_by_name(t: Table, schema: Schema) -> bool:
+    """LINK1: another table has a column named after this one with a reference suffix (`Store.SalesPersonID` for
+    SalesPerson): the table is a thing others point at by one column, not a junction, so K4 does not key it by two."""
+    refs = _ref_candidates(t.name)
+    return any(o.name != t.name and any(v in refs for v in _bare(o, _table_prefix(o)).values()) for o in schema)
 
 
 _REF_SUFFIX = re.compile(r"(_?(id|key|code|nr|no))$", re.I)

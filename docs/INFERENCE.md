@@ -22,7 +22,7 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | northwind | 13 | 13 | 11 | 0 | 2 | 13 | 10 | 3 | 0 | 0 |
 | chinook | 11 | 11 | 11 | 0 | 0 | 11 | 9 | 2 | 0 | 0 |
 | tpch | 8 | 8 | 8 | 0 | 0 | 8 | 8 | 0 | 2 | 0 |
-| adventureworks | 71 | 71 | 48 | 5 | 18 | 90 | 67 | 23 | 18 | 0 |
+| adventureworks | 71 | 71 | 48 | 4 | 19 | 90 | 67 | 23 | 17 | 0 |
 | sakila | 16 | 16 | 15 | 0 | 1 | 22 | 22 | 0 | 1 | 0 |
 | wideworldimporters | 33 | 31 | 30 | 0 | 1 | 98 | 65 | 33 | 0 | 0 |
 | wideworldimportersdw | 14 | 13 | 8 | 5 | 0 | 29 | 26 | 3 | 0 | 0 |
@@ -49,21 +49,21 @@ relationship it makes says so in its note. Pinned in `tests/test_link1_unnamed_l
 | --- | --- | --- | --- |
 | **Table name**: the column is B's name alone or B plus `number`, singular or plural, any case (`Customer`, `customers`, `CustomerNumber`) | R4 | B when B's single key is named after B (`CustomerNo`, `CustomerID`, `CustomerCode`, `CustomerNumber`) and the two types are of the same kind (whole numbers, text, guid). The note: "named after customers without a key suffix, and customers is keyed by CustomerNo, the same kind of type: by name only until the rows are counted (validate_plan)" | Another kind of type: Northwind's `Customers.Region` (text, the region's name) does not point at `Region` keyed by `RegionID` (int); AdventureWorks' `SalesOrderHeader.PurchaseOrderNumber` (the alias type `OrderNumber`) does not point at `PurchaseOrderHeader`. A date or an alias type is never compared as equal. A key not named after B (`id`). Two tables that both answer (`customers` and `dim_customer`): ambiguous, nothing picked. A columns list without types is not compared, and the note says so |
 | `<table>_number` as a key | K2 | `customers.CustomerNumber` when no other K2 name fits | A table with `id` or `CustomerID` keeps that key |
-| **Last word**: a table name of two or more words keyed by a column named after its last word with a key suffix | K2 | `SalesTerritory.TerritoryID`; the `TerritoryID` columns elsewhere then point at it by R2 | When a table is named after that word (`territories`) or after the words before it (`order_items.item_id`: `orders` is a table), or when more than one column fits |
+| **Last word**: a table name of two or more words keyed by a column named after its last word with a key suffix | K2 | `SalesTerritory.TerritoryID`; the `TerritoryID` columns elsewhere then point at it by R2 | When a table is named after that word (`territories`) or after the words before it (`order_items.item_id`: `orders` is a table), when the column is a line number (`order_lines.line_no`), or when more than one column fits |
+| A table that another table names by one column (`Store.SalesPersonID` for `SalesPerson`) is not a junction | K4 | nothing new: it keeps `SalesPerson` from being keyed by its two leading references once `TerritoryID` became one | |
 
 Measured with the rules before and after on the same fixtures (`tests/test_inference_quality.py`, names only):
 
 | Schema | Keys hit / wrong / missed before → after | Rels hit / missed / wrong before → after |
 | --- | --- | --- |
-| adventureworks | 47 / 4 / 20 → 48 / 5 / 18 | 62 / 28 / 17 → 67 / 23 / 18 |
+| adventureworks | 47 / 4 / 20 → 48 / 4 / 19 | 62 / 28 / 17 → 67 / 23 / 17 |
 | northwind, chinook, tpch, sakila, wideworldimporters, wideworldimportersdw, nordic_sv, nordic_de, dw_names, app_names | unchanged | unchanged |
 
 What moved on AdventureWorks, each one: `SalesTerritory` is keyed by `TerritoryID` (right), and the five declared links
 `Customer`, `SalesOrderHeader`, `SalesPerson`, `SalesTerritoryHistory` and `StateProvince`.`TerritoryID` →
-`SalesTerritory` are found (R2). Two new "wrong" ones follow from that: `SalesPerson` (`BusinessEntityID`,
-`TerritoryID`) now starts with two reference columns and gets that junction key (K4; the declared key is
-`BusinessEntityID` alone), and `SalesTerritoryHistory.BusinessEntityID+TerritoryID → SalesPerson` (R3) is counted
-wrong, though the declared link goes from `BusinessEntityID` to the same table. The history-key suggestion of
+`SalesTerritory` are found (R2). Nothing new is wrong: `SalesPerson` (`BusinessEntityID`, `TerritoryID`) now starts
+with two reference columns, but `Store.SalesPersonID` and `SalesOrderHeader.SalesPersonID` name it, so it is not read as
+a junction (K4) and stays without a key, as before. The history-key suggestion of
 `SalesTerritoryHistory` names `TerritoryID + StartDate` instead of `BusinessEntityID + StartDate` (both are part of the
 declared key; validate_plan counts either). The table-name shape adds nothing on these fixtures: every column there
 that is named after a table is of another type than the table's key.
@@ -188,7 +188,7 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 - **Subtype chains** (AdventureWorks `Person`, `Employee`, `SalesPerson`, `Vendor`, `Store` are all keyed by
   `BusinessEntityID`): no column is named after the table, so these tables get no key, and every `BusinessEntityID`
   column points at `BusinessEntity` rather than the nearest subtype the DDL declares. That accounts for 12 of the
-  18 "wrong" AdventureWorks relationships (17 before round LINK1); the join is still valid, the target is the root of the chain. Give
+  17 "wrong" AdventureWorks relationships; the join is still valid, the target is the root of the chain. Give
   `keys={"Person": ["BusinessEntityID"], ...}` to get the declared picture.
 - **Composite keys with a partition column** (WideWorldImportersDW `Fact.Sale`: `Sale Key + Invoice Date Key`, and
   the four other fact tables): the surrogate alone is inferred and is unique on its own; counted as "wrong" here.
