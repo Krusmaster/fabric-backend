@@ -388,11 +388,13 @@ def target_of(tokens, c: dict, data) -> dict | None:
     return {"workspace_id": str(listed[want]["id"]), **({"lakehouse": lh} if lh else {})}
 
 
-def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", actor: dict | None = None) -> dict:
+def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", actor: dict | None = None,
+            gate=None) -> dict:
     """Create's gate: the dry run's token, fresh and unused, and exactly the names it showed; then the dry run once more
     with the same inputs, whose token must be the same. On any difference nothing is written. LC2: an update in place for
     code proposals is their approval: with the person's reason it goes to the Lifecycle record (guided_care.note_approved)
-    before the first item is written."""
+    before the first item is written. SEC3: `gate` (/app's billing gate) is called once all of that has passed, before
+    the run is recorded; when it raises, the dry run's token stays good, so the person can confirm again later."""
     from . import server, workload_api as W
     st = _state(sid)
     dry = st.get("dry")
@@ -417,6 +419,12 @@ def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", ac
         log("create_refused", reason="stale")
         return {"error": STALE, "kind": "stale",
                 "hint": "A decision, the plan or the items in the workspace changed. Run the dry run again and read it."}
+    if gate is not None:
+        try:
+            gate()
+        except BaseException:
+            st["dry"] = dry                                  # refused before anything was written: the token stays
+            raise
     run = {"id": secrets.token_urlsafe(16), "c": c, "target": target, "update": update, "rv": rv,
            "confirm": {x["output"]: x["confirm_update"] for x in again.get("outputs") or [] if x.get("confirm_update")},
            "todo": [x["kind"] for x in dry["items"]], "started": {}, "done": {}, "created": [], "basis": basis,
@@ -432,9 +440,10 @@ def confirm(tokens, sid: str, token: str, names: list[str], reason: str = "", ac
     return {"run": run["id"], "items": dry["items"], **({"lifecycle": record} if record else {})}
 
 
-def create_item(tokens, sid: str, run_id: str, kind: str, owner: str) -> dict:
+def create_item(tokens, sid: str, run_id: str, kind: str, owner: str, gate=None) -> dict:
     """One confirmed item, in the order the dry run showed, as a background operation (operations.start). Never an item
-    the dry run did not show, never one twice."""
+    the dry run did not show, never one twice. SEC3: `gate` (/app's billing gate) is called once the run and the item
+    are the confirmed ones, before the item is started; when it raises, the item can be started again later."""
     from . import operations, server, workload_api as W
     st = _state(sid)
     run = st.get("run")
@@ -448,6 +457,13 @@ def create_item(tokens, sid: str, run_id: str, kind: str, owner: str) -> dict:
     if kind != nxt:
         return {"error": "Not the next item of the confirmed list; nothing was written.", "kind": "bad_request",
                 "hint": "Create writes the items in the order the dry run showed, each once."}
+    if gate is not None:
+        try:
+            gate()
+        except BaseException:
+            with _LOCK:
+                run["started"].pop(kind, None)
+            raise
     model = None
     basis = run.get("basis")
     names = (basis or {}).get("names")
