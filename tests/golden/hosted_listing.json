@@ -2402,7 +2402,7 @@
     "read_only_hint": true,
     "title": "Describe a GraphQL API"
    },
-   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and an API create_backend created (list_sources lists them). Returns JSON {types: [{type,\nquery_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the item's definition,\nso introspection can be off; changes nothing. Errors: {error, kind, hint}.",
+   "description": "Describes an API for GraphQL item in the names a query uses: types, list query fields, fields and relationships.\nRequires workspace and api (list_sources lists them). Returns JSON {types: [{type,\nquery_field, source, fields, relationships, by_key, writable}], how_to_query}. Read from the definition\n(introspection may be off); changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -3001,7 +3001,7 @@
     "read_only_hint": true,
     "title": "Lineage: what builds on a source's tables"
    },
-   "description": "Shows which Fabric items in the workspace build on a source's tables: GraphQL APIs, semantic models, SQL\nendpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per\ntable, unused tables, items that could not be read, and with table, what a change to it reaches;\nformat=\"openlineage\" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,\nper-activity status and Fabric's error text with a heuristic category and next step. Read-only: starts, cancels\nand fixes nothing. Errors: {error, kind, hint}.",
+   "description": "Shows which Fabric items in the workspace build on a source's tables: GraphQL APIs, semantic models, SQL\nendpoint views and data agents. Requires workspace and source. Returns JSON: a graph (nodes, edges), items per\ntable, unused tables, items that could not be read, and with table, what a change to it reaches;\nformat=\"openlineage\" returns OpenLineage events; runs=<pipeline or notebook> returns its latest runs,\nper-activity status and Fabric's error text with a heuristic category and next step. Read-only. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "format": {
@@ -3144,6 +3144,12 @@
       "description": "Lakehouse, warehouse or SQL database, name or id.",
       "title": "Source",
       "type": "string"
+     },
+     "sync_sql_endpoint": {
+      "default": false,
+      "description": "true: sync the SQL endpoint first, when asked.",
+      "title": "Sync Sql Endpoint",
+      "type": "boolean"
      },
      "tables": {
       "anyOf": [
@@ -3340,7 +3346,7 @@
     "read_only_hint": true,
     "title": "Plan keys and relationships (nothing deployed)"
    },
-   "description": "Infers primary keys and relationships (foreign keys) for a lakehouse, warehouse or SQL database schema, SAP\ntables (VBAK, VBAP…) included. Requires workspace and source. Returns JSON: keys and relationships each with its\nrule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER\ndiagram. R5 counts unlinked code and role columns against the rows (at most 20 read-only queries); unconfirmed\ncandidates stay proposed. Changes nothing. Without schema, a source with several schemas gets {choose_schema,\nschemas} and nothing is planned. Errors: {error, kind, hint}.",
+   "description": "Infers primary and foreign keys for a lakehouse, warehouse or SQL database schema, SAP\ntables included. Requires workspace and source. Returns JSON: keys and relationships each with its\nrule (K0–K5, R0–R5, SAP pack), ambiguous columns, keyless tables, suggested composite keys and a Mermaid ER\ndiagram. R5 counts code and role columns on the rows (at most 20 read-only queries); candidates stay proposed.\nChanges nothing. Without schema, several schemas get {choose_schema, schemas}. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirmed": {
@@ -3988,7 +3994,7 @@
     "read_only_hint": true,
     "title": "Run a GraphQL query"
    },
-   "description": "Runs a read-only GraphQL query against an API for GraphQL item; given question instead, it builds the query as\nanswer_query_draft does and runs it. Requires workspace and api, plus query, or question with tables and source.\nReturns JSON with the data, size-bounded, and for a question the query used. Mutations and subscriptions are\nrefused; changes nothing. Errors: {error, kind, hint}.",
+   "description": "Runs a read-only GraphQL query against an API for GraphQL item, or one built from question as\nanswer_query_draft does. Requires workspace and api, plus query, or question with tables and source. Returns JSON\nwith the data, size-bounded, and for a question the query used. Mutations and subscriptions: refused.\nErrors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "api": {
@@ -4970,7 +4976,7 @@
     "read_only_hint": true,
     "title": "Start Krusgraph: a guided path (experimental)"
    },
-   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (the map,\nrows and doubled totals, counted), decide, a dry run, then create after a second confirmation of the names.\nReturns JSON {step, path, actions: [{tool, arguments, say}], after}: each action is an existing tool; after is\nthe next start call. Changes nothing. Errors: {error, kind, hint}.",
+   "description": "A guided path for a first or vague message ('start', 'start Krusgraph', 'help', 'what can you do', 'check my\ndata', 'help me with my SAP data in Fabric'): five steps: your data (workspace, source, schema), check (map, rows, doubled totals),\ndecide, dry run, create once names are confirmed.\nReturns JSON {step, path, actions, after}: each action is an existing tool; after is\nthe next start call. Changes nothing. Errors: {error, kind, hint}.",
    "input_schema": {
     "properties": {
      "confirm": {
@@ -5032,6 +5038,12 @@
       "description": "Step to show: data, check, decide, dry_run, create or done (the answer's after names it). \"latest\" is the card's own read-only check.",
       "title": "Step",
       "type": "string"
+     },
+     "sync_sql_endpoint": {
+      "default": false,
+      "description": "true: sync the SQL endpoint first, when asked.",
+      "title": "Sync Sql Endpoint",
+      "type": "boolean"
      },
      "workspace": {
       "default": "",
