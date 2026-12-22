@@ -476,22 +476,11 @@ def test_in_a_browser_the_mascot_hops_while_loading_and_the_drafts_download_with
 def test_the_start_page_fetches_the_engine_ahead_only_when_asked_and_check_then_uses_the_cache(tmp_path):
     """n49: a pointer on a link to /check fetches Pyodide and the engine ahead; /check afterwards asks the server for
     none of them again (counted in the server's own access log)."""
-    import socket, sys as _sys, time, urllib.request
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    log = (tmp_path / "access.log").open("w")
-    proc = subprocess.Popen([_sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)],
-                            env=os.environ | {"PRODUCT_NAME": "Krusgraph"}, cwd=ROOT, stdout=log, stderr=log)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
+    from live_server import live_server
+    # FLAKE2: the port is this test's from bind to stop (tests/live_server.py); the access log is the server's own
+    with live_server({"PRODUCT_NAME": "Krusgraph"}, site=False, access_log=tmp_path / "access.log") as base:
         out = subprocess.run(["node", str(ROOT / "tests/check_prefetch_browser.js"), base] + ([CHROMIUM] if CHROMIUM else []),
                              capture_output=True, text=True, timeout=300)
-    finally:
-        proc.terminate(); proc.wait(timeout=10); log.close()
     assert out.returncode == 0, out.stderr[-2000:]
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert not r["errors"], r["errors"]

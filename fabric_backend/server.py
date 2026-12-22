@@ -53,6 +53,7 @@ from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
 from . import billing as _billing
+from . import invoice_entitlements as _invoices          # INV1: an invoiced organisation answers as subscribed
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
@@ -582,10 +583,19 @@ def create_gate(name: str, dry_run: bool | None, who: dict | None, product: str 
     gated. APSUB1: the /app page asks this same function for its writes (guided_app.write_refusal), so the page and
     the MCP creating tools decide alike. Inside the workload's or /app's own call there is no MCP sign-in on the
     request, so the paid-feature check reads the tenant of that call's tokens (before APSUB1 it read none and refused
-    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before."""
+    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before. INV1: with
+    KRUSGRAPH_INVOICES=1 a write by a tenant revoked on the admin page is refused first, whatever else it holds."""
     tid, oid = (who or {}).get("tid"), (who or {}).get("oid")
+    if _billing.tool_writes(name, dry_run) and _invoices.revoked(tid or _workload_tenant()):
+        # INV1: a revoked tenant is refused before any licence decision (tenant_access's order: revoked, then a
+        # subscription, an invoice or a trial), so an active invoiced row never reopens what the operator turned off.
+        from . import tenant_access as _ta
+        from .workload_api import PILOT_PAGE
+        r = _ta.refusal(str(tid or _workload_tenant() or ""), "revoked", "", PILOT_PAGE)
+        r["hint"] = r["hint"].replace(" Nothing was read or changed.", " Nothing was created or changed.")
+        return r, None
     if _billing.enabled():
-        got = _billing.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)
+        got = _invoices.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)   # INV1: invoices
         return got.get("refusal"), got.get("notice")
     if _entitlements.enabled():
         return _entitlements.check(name, dry_run, tid or _workload_tenant()), None
@@ -3484,7 +3494,7 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
 @safe
 def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                     confirmed: _p.Confirmed = None, validate: _p.Validate = False, max_items: _p.MaxItems = 60,
-                    tables: _p.TablesShown = None, ctx: Context = None) -> str:
+                    tables: _p.TablesShown = None, comments: _p.Comments = False, ctx: Context = None) -> str:
     """Writes hand-over documentation: tables, columns and types, keys and relationships with their rules, keyless tables,
     ambiguous columns, the ER diagram and an empty Description column. Requires workspace and source. Returns
     Markdown text, cut on a line above 60 000 characters. Changes nothing. Errors: {error, kind, hint}."""
@@ -3501,6 +3511,15 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
         schema = p.schema.schema                                   # n175: the name the metadata returns
         checked = None
     keep = _compact.match_tables(p.schema, tables)
+    if comments:                                                    # DESC1: the same texts as a notebook draft the user runs
+        from . import descriptions as _descriptions
+        d = _descriptions.notebook(p, source, schema, keep, max_chars=MAX_RESULT_CHARS // 2 - 4_000)   # the entries repeat the texts
+        return json.dumps({"path": f"notebooks/{source}-{schema}-descriptions/notebook-content.py", **d,
+                           "summary": p.summary().splitlines()[0] + f"; {d['counts']['tables']} table and {d['counts']['columns']} "
+                           "column description(s); the notebook never overwrites a comment and changes nothing while WRITE = False",
+                           "next": "Read the notebook, run it once as it is, then with WRITE = True. Docs: docs/DESCRIPTIONS.md."
+                                   + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
+                                      if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
     return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
 
@@ -5662,7 +5681,8 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
     product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
     Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
-    deleted and no secret is written. Errors: {error, kind, hint}."""
+    deleted and no secret is written. New items carry Krusgraph's plan marker in their description. Errors: {error,
+    kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
@@ -5687,19 +5707,22 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     if dry_run:
         return _bounded(out, MAX_RESULT_CHARS)
     label = f"{src['item_name']}.{schema}"
+    # LIVE-A: the plan marker in both items' descriptions, as every other built item carries it, so leftovers and retire
+    # know Krusgraph built them. Only a new item gets it: an update in place replaces the definition, not the description.
+    described = _marked(f"Krusgraph drift monitor for {label}", p, schema)
     token = lambda: auth.fabric(ctx)  # noqa: E731
     out["notebook"].pop("content", None)
     out["result"] = {}
     nb = create_item_with_definition("notebooks", "Notebook", _notebook.envelope(name, _notebook.fabric_source(
         _monitor.notebook_cells(src, library_ref), _notebook.notebook_metadata(ws, src["item_id"], src["item_name"])),
-        f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+        described), ws, token_provider=token)
     out["result"]["notebook"] = {k: v for k, v in nb.items() if k != "body"}
     if nb.get("status") != "Succeeded":
         return _step_failed(out, "notebook", nb, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
     content = _monitor.pipeline_content(nb["id"], ws, label)
     out["pipeline"]["content"] = content
     pl = create_item_with_definition("dataPipelines", "DataPipeline", _notebook.pipeline_envelope(f"{name}_nightly", content,
-                                     f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+                                     described), ws, token_provider=token)
     out["result"]["pipeline"] = {k: v for k, v in pl.items() if k != "body"}
     if pl.get("status") != "Succeeded":
         return _step_failed(out, "pipeline", pl, PIPELINE_SCOPE, f"creating the pipeline {name + '_nightly'!r}")
@@ -5714,7 +5737,17 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
             # review L2: without the listing a schedule at that time may exist; adding one would make a duplicate
             return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
                                 SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
-        existing = r.json().get("value", [])
+        body = r.json() or {}
+        existing = list(body.get("value") or [])
+        nxt, pages = body.get("continuationUri"), 1          # LIVE-A: List Execute Schedules is paged; read every page
+        while nxt and pages < 5:
+            r = _requests.get(nxt, headers=headers, timeout=30)
+            if getattr(r, "status_code", 0) != 200:
+                return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
+                                    SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
+            body = r.json() or {}
+            existing += list(body.get("value") or [])
+            nxt, pages = body.get("continuationUri"), pages + 1
         same = [x for x in existing if (x.get("configuration") or {}).get("type") == "Daily" and at in ((x.get("configuration") or {}).get("times") or [])]
         if same:
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "kept", "id": same[0].get("id"),
@@ -6365,6 +6398,18 @@ def _powerbi_dax(workspace_id: str, model_id: str, query: str, ctx) -> list[dict
     return list(((first.get("tables") or [{}])[0]).get("rows") or [])
 
 
+def _direct_lake_notes(workspace_id: str, model_id: str, name: str, ctx) -> list[str]:
+    """OPS1: whether the model's tables are read in Direct Lake or fall back to DirectQuery, and why, as one note on its
+    verify line (keep_fresh.direct_lake_rows: EVALUATE TABLETRAITS(), documented on Learn's "How Direct Lake works").
+    A read; when it cannot be read nothing is added here (the keep-fresh status says not checked, with the steps)."""
+    from . import keep_fresh as _kf
+    try:
+        got = _kf.direct_lake_rows(_powerbi_dax(workspace_id, model_id, _kf.TABLETRAITS, ctx), name)
+    except Exception:                                                     # noqa: BLE001 - a note, never the line's verdict
+        return []
+    return [got["words"]] if got["state"] in ("direct_lake", "falls_back") else []
+
+
 def _verify_fix_steps(fixes: list[dict], args: dict, items: dict, build_workspace: str = "") -> list[dict]:
     """The one action per state finding, as a next step a person can click: a sentence for the chat, nothing written.
     W5: in a build in another workspace than the source (`build_workspace`), the step names the build's workspace,
@@ -6727,7 +6772,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     figs = doubles = None
                     if "report" not in items:                              # without a report the model's own measures are the figures
                         figs, doubles = figures_for(cmp["model"], None, item["id"])
-                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis],
+                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis] + _direct_lake_notes(ws, item["id"], shown, ctx),
                                               state_check=_verify.model_state(state_of(
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
                 elif kind == "report":

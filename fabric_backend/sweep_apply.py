@@ -41,6 +41,11 @@ What it rests on (read 1 December 2026):
 - microsoft/PowerBI-CSharp feb3439, sdk/swaggers/swagger.json: Datasets_GetRefreshScheduleInGroup (Dataset.ReadWrite.All or
   Dataset.Read.All) and Datasets_UpdateRefreshScheduleInGroup (Dataset.ReadWrite.All; "The user must be the dataset owner";
   "A request that disables the refresh schedule should contain no other changes").
+- microsoft/fabric-rest-api-specs main, read 22 December 2026 (round LIVE-A): platform/definitions/platform.json
+  ItemSchedule, CreateScheduleRequest and UpdateScheduleRequest now carry an optional `executionData` ("fixed static
+  data, defined by the specific item job type") beside `enabled` and `configuration`. A notebook's schedule read with
+  it is sent back with it unchanged, so switching it off or on keeps it; the receipt keeps it too. The data pipeline's
+  own route (UpdateDataPipelineExecuteScheduleRequest) has no such field and is sent as before.
 Not verified against Fabric: unit-tested with faked calls only.
 """
 from __future__ import annotations
@@ -74,8 +79,8 @@ NEEDS = {
                       "operation": "Datasets_UpdateRefreshScheduleInGroup (Power BI REST)"},
 }
 API_NAME = "Power BI Service"            # how Entra's API picker names both the Fabric and the Power BI API
-NEVER = ("Krusgraph never deletes a schedule or an item, never runs or refreshes anything here and never adds a "
-         "schedule: it changes `enabled` on a schedule that exists, and switch_on puts the previous schedule back.")
+NEVER = ("sweep_apply deletes no schedule and no item, runs or refreshes nothing and adds no schedule: it changes "
+         "`enabled` on a schedule that exists, and switch_on puts the previous schedule back.")
 NOTE = "Unit-tested with Fabric and Power BI faked; not yet run against a live workspace."
 OWNER = ("Fabric records whoever changed a schedule last as its owner, so after the change (and after switch_on) the "
          "owner is you, not the person before; Krusgraph cannot set it back.")
@@ -120,7 +125,10 @@ def schedule_state(typ: str, body: dict) -> dict:
     body = body or {}
     if typ == "SemanticModel":
         return {"enabled": bool(body.get("enabled")), **{k: body[k] for k in REFRESH_KEYS if k in body}}
-    return {"enabled": bool(body.get("enabled")), "configuration": body.get("configuration")}
+    out = {"enabled": bool(body.get("enabled")), "configuration": body.get("configuration")}
+    if typ == "Notebook" and body.get("executionData") is not None:     # LIVE-A: kept as read (UpdateScheduleRequest)
+        out["executionData"] = body["executionData"]
+    return out
 
 
 def request_body(typ: str, action: str, previous: dict) -> dict:
@@ -130,7 +138,10 @@ def request_body(typ: str, action: str, previous: dict) -> dict:
         if action == OFF:
             return {"value": {"enabled": False}}
         return {"value": {**{k: previous[k] for k in REFRESH_KEYS if k in previous}, "enabled": True}}
-    return {"enabled": action == ON, "configuration": previous.get("configuration")}
+    out = {"enabled": action == ON, "configuration": previous.get("configuration")}
+    if typ == "Notebook" and previous.get("executionData") is not None:  # LIVE-A: sent back unchanged
+        out["executionData"] = previous["executionData"]
+    return out
 
 
 def _same_schedule(typ: str, a: dict, b: dict) -> bool:
@@ -138,7 +149,7 @@ def _same_schedule(typ: str, a: dict, b: dict) -> bool:
     the same (switch_on then sends the receipt's)."""
     if typ == "SemanticModel":
         return all(a.get(k) == b.get(k) for k in REFRESH_KEYS if k in a and k in b)
-    return a.get("configuration") == b.get("configuration")
+    return a.get("configuration") == b.get("configuration") and a.get("executionData") == b.get("executionData")
 
 
 def code(action: str, workspace: str, target: str, state: dict, previous: dict | None = None) -> str:
