@@ -792,7 +792,12 @@ def _tn_targets(t: Table, c: str, n: str, by_table_name: dict[str, list[str]], t
     """R4, table name (round LINK1): the tables a column is named after without a reference suffix (`invoices.Customer`
     -> customers keyed by CustomerNo), when the column's type and the key's type are of the same kind (number, text,
     guid). Another kind, a date or an alias type is not linked: `Customers.Region` (text, the region's name) does not
-    point at Region keyed by RegionID (int). A type that is not known (a columns list without types) is not compared."""
+    point at Region keyed by RegionID (int). A type that is not known (a columns list without types) is not compared.
+    A column named after a word of its own table's name describes that table (`Account.AccountNumber`,
+    `Z_CUST_ACCOUNTS.ACCOUNT_NUMBER`) and points at nothing."""
+    own = {_norm(x) for w in _words(_own_name(t.name)) for x in _singulars(w)} | _bases(t.name)
+    if _tn_forms(n) & own:                       # Account.AccountNumber, Z_CUST_ACCOUNTS.ACCOUNT_NUMBER: the table's own number
+        return []
     named = []
     for f in _tn_forms(n):
         named += [b for b in by_table_name.get(f, []) if b != t.name and b not in named]

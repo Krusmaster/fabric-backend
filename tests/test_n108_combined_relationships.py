@@ -253,7 +253,8 @@ def test_each_join_follows_n104_and_the_combined_statement_reads_the_source_once
 
 def test_query_counts_shop_and_adventureworks():
     """Statements validate runs with every check in budget: shop 13 -> 12 (order_items' two relationships in one),
-    AdventureWorks 150 -> 116 (79 relationships from 45 statements: 20 source tables with two to six)."""
+    AdventureWorks 150 -> 116 (79 relationships from 45 statements: 20 source tables with two to six; since LINK1 84
+    relationships from 46)."""
     def count(p, execute, combine):
         log = []
         real = ev.combinable
@@ -271,9 +272,11 @@ def test_query_counts_shop_and_adventureworks():
     assert count(shop, _execute(db), True) == (12, 5)
     aw = _benchmark_plan("adventureworks")
     con = _fill(aw.schema, 1)
-    assert len(aw.relationships) == 79 and not aw.extended
-    assert count(aw, _execute(con), False) == (201, 79)     # F2: 150 and the re-count of each of the 51 relationships with orphans in these rows
-    assert count(aw, _execute(con), True) == (167, 45)      # F2: 116 and the same 51 re-counts
+    assert len(aw.relationships) == 84 and not aw.extended            # LINK1: 79 + the five TerritoryID links (R2)
+    # LINK1: the five TerritoryID links and the SalesTerritory key add statements (201 -> 211, 167 -> 173); the
+    # numbers before them were F2's: 150 and the re-count of each relationship with orphans in these rows
+    assert count(aw, _execute(con), False) == (211, 84)
+    assert count(aw, _execute(con), True) == (173, 46)
 
 
 def test_a_failing_combined_statement_falls_back_and_says_so():

@@ -176,3 +176,11 @@ def test_a_table_another_table_names_by_one_column_is_not_a_junction():
     p = plan(schema({"film": [("film_id", "int")], "actor": [("actor_id", "int")],
                      "film_actor": [("actor_id", "int"), ("film_id", "int"), ("last_update", "datetime")]}))
     assert p.keys["film_actor"] == (["actor_id", "film_id"], "K4")
+
+
+def test_a_column_named_after_its_own_table_points_at_nothing():
+    # Account.AccountNumber is the account's own number, not a reference to another system's account table
+    p = plan(schema({"account": [("accountid", "varchar"), ("name", "varchar")],
+                     "Account": [("Id", "varchar"), ("AccountNumber", "varchar")],
+                     "Z_CUST_ACCOUNTS": [("CUST_ACCOUNT_ID", "varchar"), ("ACCOUNT_NUMBER", "varchar")]}))
+    assert not any(r.source_cols[0] in ("AccountNumber", "ACCOUNT_NUMBER") for r in p.relationships)

@@ -44,8 +44,8 @@ def test_the_summary_numbers_are_the_one_count(name, plan, validation):
 def test_the_planted_faults_now_say_five_links_fail():
     r = shop_faults.check()
     said = server._one_count_summary(make_plan(shop_faults.schema()), r["validate"], None)
-    assert said.startswith("Keys: 5 of 6 hold, 1 fails. Links: 2 of 7 hold, 5 fail.")
-    assert r["validate"]["summary"].startswith("5 of 6 keys unique, 5 of 7 relationships")      # what it said before
+    assert said.startswith("Keys: 6 of 7 hold, 1 fails. Links: 2 of 7 hold, 5 fail.")   # LINK1: signup_id keys newsletter_signups
+    assert r["validate"]["summary"].startswith("6 of 7 keys unique, 5 of 7 relationships")      # what it said before (5 of 6 before LINK1)
 
 
 def test_what_followed_the_counts_is_kept():
