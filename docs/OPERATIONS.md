@@ -385,10 +385,13 @@ The founder's decision of 21 December 2026: "/app works for everyone who can sig
 data, but not create anything." In the site's words: find the relationships in your data for free; create with a
 subscription or trial. The code is `fabric_backend/guided_app.py` (`open_to_all`, `admitted`, `write_refusal`).
 
-The switch is `KRUSGRAPH_APP_OPEN`, **off by default**: `on` (or `1`, `true`, `yes`) opens it; unset, `off` or any other
-value keeps `/app` closed to everyone but `KRUSGRAPH_APP_TENANTS`, as before this round. The founder sets it on when the
-subscriber path, the consent help and the legal pages are live (22 December 2026). It is read on every
-request.
+The switch is `KRUSGRAPH_APP_OPEN`, **on by default** since round APOPEN1 (22 December 2026, the founder's decision
+"/app can be used by everyone, and everything after the dry run can be done the same way as in the MCP server and the
+workload"): unset, empty, `on`, `1`, `true` or `yes` opens it; `off`, `0`, `false` or `no` closes it to everyone but
+`KRUSGRAPH_APP_TENANTS`, and so does any other value (a typo never opens more than meant). It is read on every
+request. A new organisation needs no step of the operator's: its people sign in with a work account (an administrator
+consents once where the organisation requires it; `/app/callback` says how), and its subscription or trial decides
+Create. `KRUSGRAPH_BLOCKED_TENANTS` (round SEC3) still ends a blocked tenant's sessions and refuses its sign-ins.
 
 | Who | `/app` opens? | Reading: workspace, source, map, check, Decide, dry run, drafts | Writing to Fabric (Create, shortcuts, a run or refresh, Reject, Undo) |
 | --- | --- | --- | --- |
@@ -409,8 +412,10 @@ For a tenant not on the list, a write to Fabric from `/app` (`/app/api/build`'s 
 | billing off (`KRUSGRAPH_TRIAL` not `1`) | refused: nothing can say whether there is a subscription or a trial |
 
 With `KRUSGRAPH_TRIAL` not `1` and `KRUSGRAPH_ENTITLEMENTS=1` (the go-live, `docs/MARKETPLACE-GO-LIVE.md` phase B), the
-write is answered instead by the paid-feature check the MCP creating tools use (`entitlements.check` for `create_backend`
-with `dry_run=false`, round APSUB1): allowed for a tenant with an active Marketplace subscription (with
+write is answered instead by the paid-feature check the MCP creating tools use (`entitlements.check` with
+`dry_run=false`, round APSUB1; since round APOPEN1 for the MCP tool of each item the write builds, from the workload's
+own map `workload_api.KINDS`: Create's confirm asks for every item of the dry run, one item's Create for that item, and
+the other writes for `create_backend`, as the workload's `/build`): allowed for a tenant with an active Marketplace subscription (with
 `KRUSGRAPH_MARKETPLACE=1`) or an entitlement row, refused otherwise and when the subscription cannot be read. Only with
 both `KRUSGRAPH_TRIAL` and `KRUSGRAPH_ENTITLEMENTS` off (a dev or demo server) is every write refused as in the last row.
 `/app` and the MCP creating tools come to the same answer for the same tenant in every combination of these switches
@@ -423,7 +428,17 @@ endpoint's run and refresh are gated here too, although the workload leaves them
 tenant without a subscription or trial changes nothing in Fabric.
 
 Every other `/app` lock stays: the server's own sign-in (the tenant rules of the MCP server apply), PKCE, the `__Host-`
-session cookie, this site's Origin and JSON only, the rate limits per session (unchanged), `no-store` and `noindex`.
+session cookie, this site's Origin and JSON only, the rate limits per person (round SEC2), at most five sessions per
+person, `no-store` and `noindex`. Round APOPEN1 adds, before `/app` opens to everyone (SEC2's open decision D4):
+
+| Limit | Default (`guided_app.py`) | Override | Refused call |
+| --- | --- | --- | --- |
+| per organisation (tenant), every `/app` API call | `ORG_RATE` = 600/minute, 12000/hour | `KRUSGRAPH_APP_RATE_ORG` (e.g. `300/minute,6000/hour`) | 429, `kind: rate_limited`, `retry_after` (as the MCP tools' `limits.answer`) |
+| `/app` API calls in flight per tenant | `INFLIGHT_TENANT` = 8 | `KRUSGRAPH_APP_INFLIGHT_TENANT` | 429, `kind: rate_limited`, `retry_after` 5, `Retry-After` header |
+| `/app` API calls in flight in all | `INFLIGHT_TOTAL` = 48 (three times the page's 16 threads) | `KRUSGRAPH_APP_INFLIGHT_TOTAL` | the same |
+
+The per-person limits answer in the same shape now (`retry_after`). The overrides are read when the server starts; a
+value that cannot be read stops it, as `KRUSGRAPH_RATE_USER` does. Per replica, like the MCP limits.
 The getting-started list after a purchase and `/welcome` show a third way in, **In the browser**, while the switch is on.
 
 **Turn it off (the founder):** GitHub → Actions → **App setting** → Run workflow, name `KRUSGRAPH_APP_OPEN`, mode `set`,
@@ -831,7 +846,9 @@ each line says where one lives.
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
 | `KRUSGRAPH_APP_TENANTS` | unset (404) | AP1: the tenant ids that may sign in to the guided chat at `/app` |
-| `KRUSGRAPH_APP_OPEN` | on | APMKT1: `/app`'s reading for every signed-in work account; creating there needs a subscription or trial; `off` closes it (section 4.2) |
+| `KRUSGRAPH_APP_OPEN` | on | APMKT1, APOPEN1: `/app` for every signed-in work account; creating there needs a subscription or trial, as in the MCP tools; `off` closes it (section 4.2) |
+| `KRUSGRAPH_APP_RATE_ORG` | `600/minute,12000/hour` | APOPEN1: `/app`'s calls per organisation (section 4.2) |
+| `KRUSGRAPH_APP_INFLIGHT_TENANT`, `KRUSGRAPH_APP_INFLIGHT_TOTAL` | `8`, `48` | APOPEN1: `/app`'s calls running at once, per organisation and in all (section 4.2) |
 | `KRUSGRAPH_PUBLISHER_TENANT_ID`, `KRUSGRAPH_TRIAL_EXEMPT_TENANTS` | `KRUSGRAPH_MARKETPLACE_TENANT_ID`, unset | the tenants the trial never gates |
 | `KRUSGRAPH_PLAN_USER_CAPS` | unset | `{"<plan id>": <users>}`: the warning over a plan's users |
 | `KRUSGRAPH_USER_HASH_SALT`, `KRUSGRAPH_FOUNDER_WEBHOOK_URL` | unset | container-app secrets: the user count's salt; the founder's Teams/Power Automate address |

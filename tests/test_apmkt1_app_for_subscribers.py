@@ -58,7 +58,7 @@ class Clock:
 @pytest.fixture
 def world(monkeypatch):
     """Billing on (KRUSGRAPH_TRIAL=1, Marketplace on) with an in-memory store and a fake clock; the switch at its
-    on (KRUSGRAPH_APP_OPEN=on; off by default since 22 December 2026)."""
+    on (KRUSGRAPH_APP_OPEN=on; on by default since round APOPEN1, 22 December 2026)."""
     monkeypatch.setenv(guided_app.OPEN_ENV, "on")
     for k, v in (("KRUSGRAPH_TRIAL", "1"), ("KRUSGRAPH_MARKETPLACE", "1"), ("KRUSGRAPH_MARKETPLACE_OFFER_URL", OFFER),
                  ("KRUSGRAPH_MARKETPLACE_TENANT_ID", PUB), ("KRUSGRAPH_TRIAL_EXEMPT_TENANTS", PILOT)):
@@ -193,13 +193,14 @@ def no_trial(world, tid) -> bool:
 
 # ------------------------------------------------------------------ the switch -----------------------------------------
 
-def test_the_switch_is_off_by_default_and_on_opens_it(monkeypatch):
+def test_the_switch_is_on_by_default_and_off_closes_it(monkeypatch):
+    """APOPEN1 (22 December 2026): unset means open; off closes it again (APMKT1 had it the other way round)."""
     monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
-    assert guided_app.open_to_all() is False                              # the founder opens /app on purpose
-    for value in ("on", "1", "true", "YES", " on "):
+    assert guided_app.open_to_all() is True                               # open to everyone, no step of the operator's
+    for value in ("", "on", "1", "true", "YES", " on "):
         monkeypatch.setenv(guided_app.OPEN_ENV, value)
         assert guided_app.open_to_all() is True, value
-    for value in ("", "off", "0", "false", "no", "billing", "anything"):         # an unknown value closes it
+    for value in ("off", "0", "false", "no", " OFF ", "billing", "anything"):     # an unknown value closes it
         monkeypatch.setenv(guided_app.OPEN_ENV, value)
         assert guided_app.open_to_all() is False, value
 
