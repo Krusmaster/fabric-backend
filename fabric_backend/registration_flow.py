@@ -452,7 +452,11 @@ signed in). {memory}</p>
         if basic:
             return err("invalid_client", "this server has public clients only; send client_id without a secret", 401,
                        {"WWW-Authenticate": 'Basic realm="krusgraph"'})
-        if form.get("client_secret") or form.get("client_assertion"):
+        if form.get("client_assertion") or form.get("client_assertion_type"):
+            return err("invalid_client", "this server has public clients only and never checks a client's key: send "
+                       "client_id and the PKCE code_verifier without client_assertion (token_endpoint_auth_method none, "
+                       "as the registration and the server metadata say)")
+        if form.get("client_secret"):
             return err("invalid_client", "this server has public clients only; send client_id without a secret")
         client_id = form.get("client_id") or ""
         if not client_id or len(client_id) > 4096:

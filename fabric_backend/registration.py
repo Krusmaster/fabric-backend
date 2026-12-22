@@ -518,6 +518,15 @@ def _same_site(redirect_host: str, client_host: str) -> bool:
     return redirect_host == client_host or redirect_host.endswith("." + client_host)
 
 
+def offers_none(meta: dict) -> bool:
+    """Round OAUTH2 (22 December 2026): the client prefers another token endpoint method (ChatGPT's document names
+    private_key_jwt) but lists "none" in token_endpoint_auth_methods_supported. Such a client is taken as a public
+    client: this server answers and keeps token_endpoint_auth_method "none", PKCE S256 stays required, no secret or key
+    is accepted or issued, and a client assertion at /oauth/token is refused (this server never checks a client's key)."""
+    methods = meta.get("token_endpoint_auth_methods_supported")
+    return isinstance(methods, list) and "none" in methods
+
+
 def client_from_document(url: str, doc) -> Client:
     """A Client from a fetched metadata document, or ClientError. Public clients only: no secret, no private_key_jwt."""
     if not isinstance(doc, dict):
@@ -527,7 +536,7 @@ def client_from_document(url: str, doc) -> Client:
     if "client_secret" in doc or "client_secret_expires_at" in doc:
         raise ClientError("the client's metadata contains a secret, which a metadata document may not")
     method = doc.get("token_endpoint_auth_method", "none")
-    if method != "none":
+    if method != "none" and not offers_none(doc):
         raise ClientError(f"this server accepts public clients only (token_endpoint_auth_method none), not {str(method)[:40]}")
     grants = doc.get("grant_types", ["authorization_code"])
     if not isinstance(grants, list) or "authorization_code" not in grants:
@@ -634,7 +643,7 @@ def register(body, keys: Keys) -> tuple[int, dict]:
     if not kept:
         return bad("invalid_redirect_uri", f"{OTHER_SCHEME}: {dropped[0][:200]}")
     uris = list(dict.fromkeys(kept))
-    if "client_secret" in body or body.get("token_endpoint_auth_method", "none") != "none":
+    if "client_secret" in body or (body.get("token_endpoint_auth_method", "none") != "none" and not offers_none(body)):
         return bad("invalid_client_metadata", "only public clients (token_endpoint_auth_method none) can register; no secret is issued")
     grants = body.get("grant_types", ["authorization_code"])
     if not isinstance(grants, list) or "authorization_code" not in grants or not set(grants) <= {"authorization_code", "refresh_token"}:

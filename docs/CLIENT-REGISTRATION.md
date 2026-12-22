@@ -232,6 +232,14 @@ character, and the approval buttons armed after a second.
 - **Double-click tricks.** The page cannot be framed, and its buttons take clicks only after a second, so a window
   swapped in under a double-click cannot land on Allow; a user who reads the page and clicks Allow is not protected
   from their own choice.
+- **A client that prefers a signed key but also offers `none`.** ChatGPT's metadata document, as copies posted on a
+  forum show it, names `private_key_jwt` as its token endpoint method and lists `none` among
+  `token_endpoint_auth_methods_supported`. By Gustav's decision of 22 December 2026 such a client (a metadata
+  document, or a registration body that carries that list) is taken as a public client: this server says and keeps
+  `none`, PKCE S256 is still required, no secret or key is accepted or issued, and redirect addresses must still
+  match exactly. If the client then sends a `client_assertion` to `/oauth/token`, the request is refused with
+  `invalid_client` and a hint to send the PKCE verifier instead: this server never checks a client's key, so it does
+  not take one. A document or body without `none` in that list is refused as before.
 - **Cursor's desktop DCR address** (`cursor://`) is left out of the registration (round OAUTH2); Cursor signs in on
   its loopback address if it uses the addresses the answer returns, as reported, and otherwise needs a static client
   id. Private-use schemes stay outside the rules: any program on the computer can claim one, the scheme is not in

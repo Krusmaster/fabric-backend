@@ -145,7 +145,8 @@ def test_vs_code_falls_back_to_registration_with_its_four_addresses(env):
 # stable CIMD client id https://chatgpt.com/oauth/client.json. Copies of the document posted on the Auth0 community
 # forum show token_endpoint_auth_method "private_key_jwt", token_endpoint_auth_methods_supported ["none",
 # "private_key_jwt"], a jwks_uri, and redirect addresses of the form https://chatgpt.com/connector/oauth/<id>. The
-# exact document is assumed from those posts.
+# exact document is assumed from those posts. Since Gustav's decision of 22 December 2026 such a document is taken as a
+# public client because "none" is among its supported methods.
 CHATGPT = "https://chatgpt.com/oauth/client.json"
 CHATGPT_CB = "https://chatgpt.com/connector_platform_oauth_redirect"
 CHATGPT_DOC = {"client_id": CHATGPT, "client_name": "ChatGPT", "redirect_uris": [CHATGPT_CB,
@@ -159,10 +160,57 @@ def with_docs(env, extra):
     env["monkeypatch"].setattr(reg, "fetch_https", fake_fetch({**DOCS, **extra}, env["fetches"]))
 
 
-def test_chatgpt_s_document_as_reported_is_refused_because_it_prefers_a_signed_client_assertion(env):
+def test_chatgpt_s_document_as_reported_signs_in_as_a_public_client(env):
+    """Gustav's decision of 22 December 2026: a document that prefers private_key_jwt but lists "none" among its
+    supported methods is taken as a public client (PKCE, no key, no secret). Refused before that decision."""
     with_docs(env, {CHATGPT: CHATGPT_DOC})
     with client(env=env) as c:
-        refused_on_this_server(c, CHATGPT, CHATGPT_CB, "public clients only")
+        out = full_flow(c, env["entra"], CHATGPT, CHATGPT_CB)
+        assert "refresh_token" in out
+        r = c.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": out["refresh_token"], "client_id": CHATGPT})
+        assert r.status_code == 200
+
+
+@pytest.mark.parametrize("doc", [
+    {k: v for k, v in CHATGPT_DOC.items() if k != "token_endpoint_auth_methods_supported"},
+    {**CHATGPT_DOC, "token_endpoint_auth_methods_supported": ["private_key_jwt"]},
+    {**CHATGPT_DOC, "token_endpoint_auth_methods_supported": "none"},
+    {**CHATGPT_DOC, "client_secret": "s"},
+])
+def test_a_document_without_none_among_its_methods_is_still_refused(env, doc):
+    with_docs(env, {CHATGPT: doc})
+    with client(env=env) as c:
+        r = c.get("/oauth/authorize", params=authorize_params(CHATGPT, CHATGPT_CB, pkce()[1]))
+        assert r.status_code == 400 and "location" not in r.headers
+        assert "public clients only" in r.text or "secret" in r.text
+
+
+def test_a_client_assertion_at_the_token_endpoint_is_refused_with_a_hint(env):
+    """This server never checks a client's key: a private_key_jwt client that authenticates anyway is refused, even
+    with a valid code and verifier, before the code is looked at."""
+    with_docs(env, {CHATGPT: CHATGPT_DOC})
+    with client(env=env) as c:
+        code, verifier, _ = sign_in(c, env["entra"], CHATGPT, CHATGPT_CB)
+        r = redeem(c, CHATGPT, CHATGPT_CB, code, verifier, client_assertion="eyJhbGciOiJSUzI1NiJ9.e30.sig",
+                   client_assertion_type="urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+        assert r.status_code == 400 and r.json()["error"] == "invalid_client"
+        assert "never checks a client's key" in r.json()["error_description"]
+        assert "access_token" not in r.json()
+
+
+def test_registration_with_another_preferred_method_needs_none_among_the_supported_ones(env):
+    with client(env=env) as c:
+        body = {"client_name": "ChatGPT", "redirect_uris": [CHATGPT_CB], "token_endpoint_auth_method": "private_key_jwt"}
+        status, out = register(c, body)
+        assert status == 400 and out["error"] == "invalid_client_metadata"
+        status, out = register(c, {**body, "token_endpoint_auth_methods_supported": ["private_key_jwt"]})
+        assert status == 400
+        status, out = register(c, {**body, "token_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+                                   "jwks_uri": "https://chatgpt.com/oauth/jwks.json"})
+        assert status == 201 and out["token_endpoint_auth_method"] == "none" and "jwks_uri" not in out
+        full_flow(c, env["entra"], out["client_id"], CHATGPT_CB)
+        status, out = register(c, {**body, "token_endpoint_auth_methods_supported": ["none"], "client_secret": "s"})
+        assert status == 400
 
 
 def test_chatgpt_s_document_with_none_signs_in(env):
