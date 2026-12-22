@@ -420,6 +420,12 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .app-refused { margin: 0; padding-left: 20px }
 /* FD1: "Use it in Foundry" after the read-back, the server's text in one card; links are 44 px targets as the items' */
 .app-fdy { display: grid; gap: 6px; min-width: 0 }
+/* APBUY1: the step to the free month when Create is refused for want of a plan */
+.app-subscribe { display: grid; gap: 6px; min-width: 0 }
+.app-subscribe > * { margin: 0; min-width: 0 }
+.app-subscribe h4 { margin: 8px 0 0; font-size: 15px }
+.app-subscribe .app-buy { min-height: 44px; display: inline-flex; align-items: center }
+.app-subscribe .app-note { white-space: pre-wrap }
 .app-fdy > * { margin: 0; min-width: 0 }
 .app-fdy h4 { margin: 8px 0 0; font-size: 15px }
 .app-fdy .app-item-h h3 { margin: 0 }
