@@ -37,7 +37,7 @@ Words: **has**, **partly** (some of it, said what is missing), **missing**, and 
 | Chips with an icon each | has (APFEAT1; before: missing): a 16 px icon, by fixed rules on the label, on the buttons that start a kind of step (Start over and Try again, Back to ..., Create, a dry run or an update in place, Check); a button that names a workspace, a source or a choice has none, so its label alone says what it is | done |
 | A message box for any step: a typed choice is matched to the chips, anything else gets "pick one of the choices" | has (APPAR1 PR 2; before: partly): "Or type a choice" matches the typed text to the buttons shown by fixed rules and presses that button; several or none: a line names the buttons and nothing is pressed | done |
 | Explanation chips ("Why is this link unsure?", "Explain this link", "Explain the semantic model", "What can you read?"), answered with fixed text | has (APPAR2 PR 2; before: partly): question chips under the answers open the disclosure on the page that answers them and move the focus there: under the check "What was counted?", "The rules behind the links" and "What can you read?" (a fixed line with the place chosen); under Decide "Why is this link unsure?" (the open card's counts and rule); under the dry run "Where will it build, and why?", "What is in the semantic model?" and "What can the data agent read?" (each item's own definition); under the read-back "What was compared?". No chip adds text of its own | done |
-| Free-form questions answered in words | handed over to the person's own assistant (APLLM2, behind `KRUSGRAPH_APP_HANDOFF`, off by default): `/app` itself still uses no AI model; after the check and after the dry run a card offers a prompt built by fixed rules (names only), Copy, Open Claude and the VS Code install link, and the decisions made in `/app` are the ones the `start` tool reads for the same sign-in (docs/STUDIO-VIEW.md) | experimental |
+| Free-form questions answered in words | partly (APLLM2, behind `KRUSGRAPH_APP_HANDOFF`, off by default): `/app` itself still uses no AI model and answers no free-form question; after the check and after the dry run a card hands the path over to the person's own assistant: a prompt built by fixed rules (names only), Copy, Open Claude and the VS Code install link, and the decisions made in `/app` are the ones the `start` tool reads for the same sign-in (docs/STUDIO-VIEW.md) | experimental: not yet tried live with a person's own assistant |
 
 ## The path
 
@@ -93,6 +93,7 @@ Foundry and has not tested the steps. It changes no row and no count below.
 | After APPAR2 PR 3 (the data agent's tables) | 31 | 2 | 0 | 3 |
 | After APSAMPLE1 (the sample) | 33 | 1 | 0 | 2 |
 | After MLAPP1 (several schemas and lakehouses) | 33 | 1 | 0 | 2 |
+| After APLLM2 (the hand-over to your own assistant) | 33 | 2 | 0 | 1 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
@@ -100,7 +101,8 @@ head on a phone is part of the phone row, which already had the three controls. 
 accessibility audit) and APPOL2 (wording, the map's counts, rough spots in the chat) change no row. The rows changed by
 APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out of scope to has). The live view's tabs
 stay partly until a person asks for a Dry run tab. MLAPP1 adds several schemas and several lakehouses to the path's first
-row, which was already has, so no count changes.
+row, which was already has, so no count changes. APLLM2 moves "Free-form questions answered in words" from out of scope to partly: `/app`
+hands the path over to the person's own assistant and still answers no free-form question itself.
 
 ## Create: /app and the MCP creating tools
 
