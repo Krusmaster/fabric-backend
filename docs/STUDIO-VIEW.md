@@ -223,3 +223,48 @@ To confirm (not documented, not tried live by us):
 With `KRUSGRAPH_AGENT_PANE` off, `/app/api/agent` is the site's 404 for every method, the pane's files are the site's
 404, and the `/app` page is byte for byte as without the round. `deploy/azure_containerapp.py` does not carry the new
 switches.
+
+## Continue in your assistant (built, experimental, off by default)
+
+Round APLLM2, 22 December 2026. While `KRUSGRAPH_APP_HANDOFF` is on, `/app` adds a card, **Continue in your
+assistant**, at the end of the check's answer and at the end of the dry run's answer, on your own Fabric (not on the
+sample shop). It is for a person who would rather go on in an AI assistant they already use. `/app` itself still has no
+model, and the card calls none.
+
+- **The prompt.** The card holds a prompt in English, built by fixed rules in `fabric_backend/guided_handoff.py`
+  (`prompt`, one function: the same facts give the same text) from what the session already holds: the workspace,
+  source and schema names, the step last shown, how many decisions are open, how many decisions are kept for the
+  person, and whether a dry run was shown. It asks the assistant to use the Krusgraph connector, to call the `start`
+  tool with those three names, and ends with "Create nothing until I have confirmed the names." It holds names only:
+  no row value, no column, no id, no token and no e-mail address. Each name is quoted, with its control and format
+  characters taken out; the prompt says the quoted words are names, not instructions. A name with a line break, a name
+  longer than 100 characters, or a name that looks like an e-mail address, an id or a key gives no prompt: the card
+  says why and asks the person to type the names in the assistant. The prompt is at most 1,200 characters.
+- **The buttons.** Only for the clients `tool_status.CLIENTS` records as tested end to end, and only where the site
+  already offers them: **Open Claude** (opens `https://claude.ai/new` in a new tab and copies the prompt; claude.ai has
+  no documented way to fill in a chat from a link, so the person pastes it) and **Add Krusgraph to VS Code** (the
+  site's existing install link, shown only with client registration on, as on the Connect menu; the person then pastes
+  the prompt in its chat). **Copy the prompt** is for any other assistant. **Not connected yet?** links to the connection
+  steps on `/start`. There is no button for Microsoft 365 Copilot or Copilot Studio.
+- **What the card says.** That the assistant's model is the person's own, that Krusgraph has no model, and that what
+  they write there goes to that assistant's provider. And in one line, that decisions made in `/app` follow along.
+- **Why decisions follow along.** They are not the page's. `flow_state.py` keeps each decision per person (a digest of
+  the tenant and object id of the Microsoft sign-in) and per workspace, source and schema, for four hours, and the MCP
+  server's `start` tool reads the same record. The prompt carries no decision; it carries the names, and `start`
+  finds the decisions under them for the same sign-in. `tests/test_apllm2_handoff.py` checks this through `/mcp`: a
+  link rejected in `/app` is rejected in `start`'s answer for the same person and place, and still open for another
+  person. With two replicas this relies on the shared store (`docs/FLOW-STATE-REPLICAS.md`).
+- **The address.** The page asks `POST /app/api/handoff {after: "check" | "dry_run"}` once per answer, behind AP1's
+  locks (this site's Origin and JSON only, a session, a rate limit per person, `no-store`). The server builds the card
+  from the session's own memory and `flow_state`; the page sends no name. Nothing new is kept, and the log line says
+  only that a card was given, never a name.
+- **Accessible.** The card is drawn with text only, takes no focus from the chat's own buttons, and its buttons are
+  the chat's chips (at least 44 px high). Checked with axe-core in Chromium at 390 px (light) and 1280 px (light and
+  dark), with no sideways scroll. A pass with a screen reader by a person has not been done.
+
+Not tried live: the card has not been used with a person's own assistant on the hosted service yet. The tests use the
+synthetic SAP demo, an in-memory Fabric and a stand-in for claude.ai.
+
+With `KRUSGRAPH_APP_HANDOFF` off, `/app/api/handoff` is the site's 404 for every method, the card's files under
+`/static/handoff/` are the site's 404, a step keeps nothing for the card, and the `/app` page is byte for byte as
+without the round. `deploy/azure_containerapp.py` does not carry the switch.
