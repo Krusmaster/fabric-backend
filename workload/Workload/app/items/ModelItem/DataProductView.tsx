@@ -12,7 +12,7 @@ import { itemTypeLabel } from "./createWords";
 import { KIND_TYPE } from "./fabricIcons";
 import { ModelDiffList } from "./ModelDiffList";
 import { TypeName } from "./itemIcons";
-import { OutputsDefinition } from "./ModelItemDefinition";
+import { ArchiveReceipt, OutputsDefinition } from "./ModelItemDefinition";
 import {
   KEEPS_DATA, LeftoversAnswer, OWNER_WHY, OutOfDate, Person, ProductRow, RetireAnswer, STATE, StatusAnswer, healthWords, lastRunWords,
   leftoverWords, otherPlanRows, outOfDateSummary, ownerWords, planOf, planWords, removedLabel, resultWords, rowsOf, splitRemoved, summary,
@@ -101,6 +101,8 @@ export interface DataProductProps {
   onNewName?: (card: BuildCard) => void;
   /** a dry run (no confirm) or the real call (confirm from that dry run, typed for Delete from Fabric) */
   onRetire?: (scope: "soft" | "delete", ids: string[] | null, opts: { leftovers?: boolean; confirm?: string; typed?: string }) => void;
+  /** ARCH1: Archive (ids, or null for the whole data product) or Restore (receipts); a dry run without confirm */
+  onArchive?: (scope: "archive" | "restore", what: { ids?: string[] | null; receipts?: ArchiveReceipt[] }, opts: { confirm?: string; typed?: string }) => void;
   onFindLeftovers?: () => void;
   onAdopt?: (id: string) => void;
   /** ED3: what was found by the plan marker and added without asking, said once */
@@ -137,6 +139,8 @@ export function DataProductView(props: DataProductProps) {
   const ids = chosen.length ? chosen : others.length ? rows.filter((x) => x.id && x.state !== "removed").map((x) => x.id!) : null;
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const r = props.retire;
+  const archiveOn = !!props.status?.archive;
+  const archived: ArchiveReceipt[] = props.outputs.archived ?? [];
   const deletable = chosen.length ? chosen : rows.filter((x) => x.id && x.state !== "removed");
   return (
     <div className="kg-dp" aria-busy={busy}>
@@ -261,9 +265,17 @@ export function DataProductView(props: DataProductProps) {
         <p>{chosen.length ? `${chosen.length} item(s) chosen above.` : "No item chosen above: Retire applies to the whole data product."} {KEEPS_DATA}</p>
         <div className="kg-dp-actions">
           <button type="button" onClick={() => props.onRetire?.("soft", ids, {})} disabled={busy || !deletable.length}>1. Turn off: see what stops</button>
-          <button type="button" className="kg-dp-danger" onClick={() => props.onRetire?.("delete", ids, {})} disabled={busy || !deletable.length}>2. Delete from Fabric: see the dry run</button>
+          {archiveOn && <button type="button" onClick={() => props.onArchive?.("archive", { ids }, {})} disabled={busy || !deletable.length}>2. Archive: see the dry run</button>}
+          <button type="button" className="kg-dp-danger" onClick={() => props.onRetire?.("delete", ids, {})} disabled={busy || !deletable.length}>{archiveOn ? "3." : "2."} Delete from Fabric: see the dry run</button>
         </div>
-        {r && <RetirePanel r={r} typed={typed} setTyped={setTyped} busy={busy} productName={props.productName} onRetire={props.onRetire} />}
+        {archiveOn && <p className="kg-dp-muted">Archive saves each item's definition, moves it into the folder _Archive in this workspace and switches its schedules off. Nothing is deleted, and Restore puts it back.</p>}
+        {archiveOn && archived.length > 0 && (
+          <ul aria-label="Archived items">{archived.map((a) => <li key={a.receipt_id} className="kg-dp-row">
+            <TypeName type={a.item.type} text={itemTypeLabel(a.item.type)} /><span className="kg-dp-name">{a.item.name}</span>
+            <span className="kg-dp-why">Archived {a.at.slice(0, 10)}{a.by ? ` by ${a.by}` : ""}</span>
+            <button type="button" disabled={busy} onClick={() => props.onArchive?.("restore", { receipts: [a] }, {})}>Restore {a.item.name}: see the dry run</button></li>)}</ul>
+        )}
+        {r && <RetirePanel r={r} typed={typed} setTyped={setTyped} busy={busy} productName={props.productName} onRetire={props.onRetire} onArchive={props.onArchive} archived={archived} />}
       </section>
 
       <section aria-labelledby="kg-dp-left">
@@ -351,8 +363,9 @@ function ItemRows(props: { rows: ProductRow[]; chosen: string[]; toggle: (id: st
 }
 
 function RetirePanel(props: { r: RetireAnswer; typed: string; setTyped: (s: string) => void; busy: boolean; productName: string;
-  onRetire?: DataProductProps["onRetire"] }) {
+  onRetire?: DataProductProps["onRetire"]; onArchive?: DataProductProps["onArchive"]; archived?: ArchiveReceipt[] }) {
   const { r } = props;
+  if (r.scope === "archive" || r.scope === "restore") return <ArchivePanel {...props} />;
   const ok = typedNameOk(props.typed, props.productName);
   const ids = r.items?.map((x) => x.id) ?? null;
   return (
@@ -389,6 +402,45 @@ function RetirePanel(props: { r: RetireAnswer; typed: string; setTyped: (s: stri
           </button>
         </div>
       )}
+      <p className="kg-dp-muted">{r.keeps}</p>
+    </div>
+  );
+}
+
+/** ARCH1: the dry run and the result of Archive or Restore (archive.py): each item's steps, a typed confirm, the result. */
+function ArchivePanel(props: { r: RetireAnswer; typed: string; setTyped: (s: string) => void; busy: boolean; productName: string;
+  onArchive?: DataProductProps["onArchive"]; archived?: ArchiveReceipt[] }) {
+  const { r } = props;
+  const ok = typedNameOk(props.typed, props.productName);
+  const verb = r.scope === "archive" ? "Archive" : "Restore";
+  const stepIds = (r.steps ?? []).map((s) => s.id);
+  const what = r.scope === "archive" ? { ids: stepIds } : { receipts: (props.archived ?? []).filter((a) => stepIds.includes(a.item.id)) };
+  return (
+    <div role="region" aria-label={r.dry_run ? "Dry run" : "Result"} className="kg-dp-panel">
+      <p><strong>{r.dry_run ? "Dry run: nothing has been changed yet." : "Done."}</strong> {r.words}</p>
+      {r.dry_run && r.steps && r.steps.length > 0 && (
+        <ul aria-label={`These items would be ${r.scope === "archive" ? "archived" : "restored"}`}>{r.steps.map((s) => <li key={s.id} className="kg-dp-row">
+          <TypeName type={s.type} text={itemTypeLabel(s.type)} /><span className="kg-dp-name">{s.name}</span><span className="kg-dp-why">{s.words}</span></li>)}</ul>
+      )}
+      {r.results && (
+        <ul aria-label="Result per item">{r.results.map((x) => <li key={x.id} className="kg-dp-row" data-result={x.result}>
+          <span className={`kg-dp-state tone-${x.result === "archived" || x.result === "restored" ? "ok" : "bad"}`}><span className="kg-dp-mark" aria-hidden="true">{x.result === "archived" || x.result === "restored" ? "✓" : "✕"}</span>{resultWords(x)}</span>
+          <TypeName type={x.type} text={itemTypeLabel(x.type)} /><span className="kg-dp-name">{x.name}</span></li>)}</ul>
+      )}
+      {r.refused.length > 0 && (
+        <ul aria-label="Left alone">{r.refused.map((x, i) => <li key={`${x.id}-${i}`} className="kg-dp-row"><span className="kg-dp-state tone-off"><span className="kg-dp-mark" aria-hidden="true">–</span>Left alone</span><span className="kg-dp-name">{x.name ?? x.id}</span><span className="kg-dp-why">{x.why}</span></li>)}</ul>
+      )}
+      {r.dry_run && r.confirm && (
+        <div className="kg-dp-field">
+          <label htmlFor="kg-dp-typed-arc">Type the data product's name, {props.productName}, to {verb.toLowerCase()} {r.steps?.length ?? 0} item(s)</label>
+          <input id="kg-dp-typed-arc" type="text" value={props.typed} autoComplete="off" onChange={(e) => props.setTyped(e.target.value)} />
+          <button type="button" className="kg-dp-primary" disabled={props.busy || !ok}
+            onClick={() => props.onArchive?.(r.scope as "archive" | "restore", what, { confirm: r.confirm!, typed: props.typed })}>
+            {verb} {r.steps?.length ?? 0} item(s) now
+          </button>
+        </div>
+      )}
+      {r.preview && <p className="kg-dp-muted">{r.preview}</p>}
       <p className="kg-dp-muted">{r.keeps}</p>
     </div>
   );

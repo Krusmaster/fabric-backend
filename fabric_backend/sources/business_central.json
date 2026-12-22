@@ -1,0 +1,55 @@
+{
+  "card": "business_central",
+  "system": "Dynamics 365 Business Central",
+  "aliases": ["business central", "d365 bc", "dynamics 365 business central", "bc"],
+  "category": "ERP",
+  "written": "2026-12-22, round SRC2",
+  "pack": "dynamics365",
+  "objects": [
+    {"id": "Customer", "pack_table": "CUSTOMER", "covers": ["customer"]},
+    {"id": "Item", "pack_table": "ITEM", "covers": ["product"]},
+    {"id": "Sales Header", "pack_table": "SALES_HEADER", "covers": ["order"]},
+    {"id": "Sales Line", "pack_table": "SALES_LINE", "covers": ["order_line"]},
+    {"id": "Sales Invoice Header", "pack_table": "SALES_INVOICE_HEADER", "covers": ["invoice"]},
+    {"id": "Sales Invoice Line", "pack_table": "SALES_INVOICE_LINE", "covers": ["invoice_line"]},
+    {"id": "Cust. Ledger Entry", "pack_table": "CUST_LEDGER_ENTRY", "covers": ["receivable"]},
+    {"id": "G/L Entry", "pack_table": "G_L_ENTRY", "covers": ["ledger"]}
+  ],
+  "routes": [
+    {"route": "vendor_link", "rule": "I3", "status": "preview", "requires_not": ["bc_on_premises"],
+     "what": "Business Central's own mirroring to an open mirrored database (Learn calls it a production-ready preview)",
+     "first": [{"what": "Business Central online, version 29.1 or later", "who": "Business Central administrator", "fact": "bc_mirror"},
+               {"what": "the mirroring extension from Microsoft Marketplace, installed in Business Central", "who": "Business Central administrator", "fact": "bc_mirror"},
+               {"what": "the permission set \"MS Fabric Mirroring - Admin\" for the person who sets it up", "who": "Business Central administrator", "fact": "bc_mirror"}],
+     "cost_notes": ["It lands in an open mirrored database: see mirroring's notes on storage."],
+     "fact": "bc_mirror"},
+    {"route": "mirroring", "rule": "I4", "status": "listed", "requires_said": ["bc_on_premises"],
+     "what": "Business Central on premises: its SQL Server database, mirrored through a gateway",
+     "first": [{"what": "change data capture turned on in the database", "who": "database administrator", "fact": "sql_mirror"},
+               {"what": "an on-premises data gateway", "who": "Fabric administrator", "fact": "sql_mirror"}],
+     "fact": "sql_mirror"},
+    {"route": "dataflow", "rule": "I6", "status": "listed", "what": "Dataflow Gen2 with the Business Central connector", "fact": "bc_dataflow"}
+  ],
+  "credentials": [
+    {"what": "none for the mirroring: the administrator signs in to Business Central and to Fabric", "who": "Business Central administrator", "where": "nowhere: no secret is made", "fact": "bc_mirror"}
+  ],
+  "limits": [
+    {"what": "up to 1,000 tables, several companies", "fact": "bc_mirror"},
+    {"what": "how tables and columns are named in the mirror is not documented on the pages read; the pack knows the SQL copy's names", "fact": "bc_names"}
+  ],
+  "traps": [
+    {"what": "every per-company table carries the company in its key; a key without it doubles rows across companies", "fact": "pack"}
+  ],
+  "questions": [
+    {"ask": "Business Central online or on premises? The plan takes online unless you say.", "unless": ["bc_online", "bc_on_premises"]}
+  ],
+  "match_master": "Business Central",
+  "match_columns": ["VAT_Registration_No"],
+  "facts": {
+    "bc_mirror": {"says": "Business Central online (29.1 or later) mirrors selected tables to an open mirrored database through an extension; production-ready preview; up to 1,000 tables; several companies", "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/admin-fabric", "read": "learn", "unverified": false},
+    "sql_mirror": {"says": "SQL Server 2016-2022 mirrors with change data capture through a gateway", "url": "https://learn.microsoft.com/en-us/fabric/mirroring/sql-server", "read": "learn", "unverified": false},
+    "bc_dataflow": {"says": "Power Query has a Business Central connector", "url": "https://learn.microsoft.com/en-us/power-query/connectors/", "read": "learn", "unverified": false},
+    "bc_names": {"says": "the mirroring pages do not say how entities and columns are named in the mirror", "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/admin-fabric", "read": "learn", "unverified": false},
+    "pack": {"says": "the Dynamics 365 pack (business_central module): 17 tables under their SQL names", "read": "repo", "unverified": false}
+  }
+}

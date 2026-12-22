@@ -192,7 +192,7 @@ def test_update_in_place_opens_ap2s_dry_run_on_the_product(run):
     assert sum(i.endswith("Update in place") for i in run["items"]) == 5 and run["items"][4].endswith("Unchanged")
     assert run["createButton"].startswith("Create these 5 items")
     assert len(run["fabric"].created()) == run["made"]                              # nothing new was created
-    assert run["fabric"].writes == [("POST", f"/v1/workspaces/{s2.BUILD_WS}/items/{run['pipeline']}/jobs/instances")]
+    assert run["fabric"].writes == [("POST", f"/v1/workspaces/{s2.BUILD_WS}/items/{run['pipeline']}/jobs/Pipeline/instances")]
     assert not any(m == "DELETE" for m, _ in run["fabric"].calls)
 
 

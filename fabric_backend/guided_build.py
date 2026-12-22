@@ -119,7 +119,18 @@ def review(c: dict, kept: dict, previous: dict | None = None) -> dict:
     Krusgraph item's Decide step, and such a decision comes with `previous`)."""
     from . import server
     return server._review_file(c["workspace"], c["source"], c["schema"], None, kept.get("confirmed"),
-                               kept.get("decisions"), previous, True, None, 60, None, documents=True)
+                               recorded_decisions(kept), previous, True, None, 60, None, documents=True)
+
+
+def recorded_decisions(kept: dict) -> list[dict] | None:
+    """FIX2: the path's decisions as the review file takes them. "Skip for now" is recorded as review "skipped" (the
+    start card's word); the review file has no such review (review.REVIEW), and a skipped decision is still open, so it
+    goes in as "open": the link is then left out or flagged by the review file's own rules (review.needs_person). The
+    flow state itself keeps "skipped"."""
+    ds = kept.get("decisions")
+    if not ds:
+        return ds
+    return [{**d, "review": "open"} if isinstance(d, dict) and d.get("review") == "skipped" else d for d in ds]
 
 
 def _request(c: dict, rv: dict, target: dict | None, update: list[str], confirm: dict, *, dry_run: bool,
@@ -278,6 +289,8 @@ def dry_run(tokens, sid: str, c: dict, target: dict | None, update: list[str], b
         if basis.get("rejected"):                           # LC2: the update rebuilds from the source now
             v["care"]["also"] = ("It rebuilds the notebooks from the source now, so it also brings in what you rejected: "
                                  + "; ".join(basis["rejected"]) + ".")
+    if (out.get("keep_fresh") or {}).get("applies"):              # OPS1: the same block as the workload's /build
+        v["keep_fresh"] = keep_fresh_view(out["keep_fresh"])
     waiting = [x["name"] for x in cards if x["action"] == "choose"]
     n = len(st["dry"]["items"])
     # APFIX2: where it builds is said once, on the line under this one ("Builds in: workspace › lakehouse");
@@ -566,11 +579,53 @@ def verify(tokens, sid: str) -> dict:
         got = refresh_offer(sid)
         if got:
             v["refresh"] = got
+    if (out.get("keep_fresh") or {}).get("applies"):              # OPS1: the same block as the workload's /verify
+        v["keep_fresh"] = keep_fresh_view(out["keep_fresh"])
     from .foundry_step import from_run
     foundry = from_run(run, made)                           # FD1: only when a data agent, model or ontology was built
     if foundry:
         v["foundry"] = foundry
     return v
+
+
+def keep_fresh_view(block: dict) -> dict:
+    """OPS1: keep_fresh.propose's block as /app's card draws it: the title, the sentences, the permissions missing."""
+    from . import keep_fresh as KF
+    return {"title": block.get("title") or "Keep it running and fresh", "lines": KF.lines(block, 8),
+            "schedule": (block.get("schedule") or {}).get("argument"),
+            "consent": [{"scope": n["scope"], "step": n["step"]} for n in block.get("consent") or []]}
+
+
+KEEP_FRESH_FIELDS = ("op", "schedule_id", "schedule", "dry_run", "confirm")
+
+
+def keep_fresh(tokens, sid: str, data: dict, gate=None) -> dict:
+    """OPS1: /app's keep_fresh action {op, schedule_id?, schedule?, dry_run?, confirm?} on the items this session created:
+    the workload's own function (workload_api.run_keep_fresh), so /app and the editor answer alike. Nothing is written
+    without dry_run=false and the confirm code its dry run gave; a schedule Krusgraph did not make is never changed.
+    `gate` (/app's billing gate, as for Create) is called only once the code matches the dry run made again here, just
+    before the write, so a confirm that fails its own checks starts no trial."""
+    from . import server, workload_api as W
+    st = _state(sid)
+    run = st.get("run") or {}
+    made = _ours(st, run.get("basis"))
+    if not made:
+        return {"error": "Nothing was created here yet, so there is nothing to keep running.", "kind": "not_found"}
+    with server.workload_tokens(tokens):
+        ws_id = next((c.get("workspace") for c in made if c.get("workspace")), None) or \
+            server._workspace_id((run.get("c") or {}).get("workspace") or "", server._headers(None))
+        try:
+            req = W.keep_fresh_request({**{k: data[k] for k in KEEP_FRESH_FIELDS if k in data}, "workspace": ws_id,
+                                        "created": [c for c in made if c.get("id") and c.get("type")]})
+        except W.BadRequest as e:
+            return {"error": str(e), "kind": "bad_request"}
+        if gate is not None and not req["dry_run"]:
+            again = W.run_keep_fresh({**req, "dry_run": True})
+            if again.get("confirm") != req["confirm"]:
+                return again if again.get("error") else {**again, "kind": "confirm", "error": "The confirm code does not match "
+                                                         "this dry run, so nothing was written.", "dry_run": True}
+            gate()
+        return W.run_keep_fresh(req)
 
 
 REVIEW_FILE_MAX = 2_000_000       # APFEAT2: characters of one review file the page offers to save (else review_plan's split)

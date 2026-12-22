@@ -27,7 +27,7 @@ import json
 import re
 import zipfile
 
-from . import privacy
+from . import privacy, rayfin_studio
 from .infer import Plan
 from .rayfin_app_ui import ACCENTS, DEFAULT_ACCENT, UI_TSX, css as ui_css
 from .rayfin import (CONNECTOR_TYPES, RAYFIN_TSCONFIG_PATH, READ_ONLY, auth_flag, auth_section, class_name,
@@ -759,10 +759,13 @@ def config_ts(title: str, chosen: dict, pages: list[dict]) -> str:
                       f"export const PAGE_SIZE = {PAGE_SIZE};", ""])
 
 
-def app_tsx(pages: list[dict], connector: str) -> str:
+def app_tsx(pages: list[dict], connector: str, studio: bool = False) -> str:
+    """src/App.tsx. RAYF2: with `studio`, every page carries its menu group and the menu is the side menu of
+    src/components/kg-studio.tsx (the data pages, then the data product's pages); without it, the bytes of before."""
     imports = [f"import {{ {p['component']} }} from './pages/{p['component']}';" for p in pages]
-    entries = [f"  {{ id: {_ts(p['id'])}, title: {_ts(p['title'])}, render: () => <{p['component']} /> }}," for p in pages]
-    return "\n".join([HEADER.format(path="src/App.tsx").rstrip("\n"), EDIT_NOTE.rstrip("\n"),
+    group = (lambda p: f", group: {_ts(p.get('group') or rayfin_studio.DATA_GROUP)}") if studio else (lambda p: "")
+    entries = [f"  {{ id: {_ts(p['id'])}, title: {_ts(p['title'])}{group(p)}, render: () => <{p['component']} /> }}," for p in pages]
+    lines = "\n".join([HEADER.format(path="src/App.tsx").rstrip("\n"), EDIT_NOTE.rstrip("\n"),
                       "// It replaces the template's src/App.tsx; main.tsx renders it inside the template's sign-in and theme.",
                       "import { useEffect, useState } from 'react';", "",
                       "import { Header, Nav } from './components/kg-ui';",
@@ -816,6 +819,17 @@ def app_tsx(pages: list[dict], connector: str) -> str:
                       "    </div>",
                       "  );",
                       "}", "", "export default App;"]) + "\n"
+    if not studio:
+        return lines
+    nav = "      <Nav pages={PAGES} current={current.id} onSelect={setPage} />\n"
+    main_start = "      <main id=\"kg-main\""
+    assert nav in lines and main_start in lines
+    lines = lines.replace("import { Header, Nav } from './components/kg-ui';",
+                          "import { Header } from './components/kg-ui';\nimport { StudioNav } from './components/kg-studio';", 1)
+    lines = lines.replace("import './krusgraph-app.css';", "import './krusgraph-app.css';\nimport './krusgraph-studio.css';", 1)
+    lines = lines.replace(nav, "      <div className=\"kg-shell\">\n        <StudioNav pages={PAGES} current={current.id} onSelect={setPage} />\n", 1)
+    lines = lines.replace("        {current.render()}\n      </main>\n", "        {current.render()}\n      </main>\n      </div>\n", 1)
+    return lines
 
 
 def api_summary(plan: Plan, connector: str, source_type: str) -> dict:
@@ -838,10 +852,11 @@ def api_summary(plan: Plan, connector: str, source_type: str) -> dict:
 
 
 def package(plan: Plan, chosen: dict, source_type: str = "SqlAnalyticsEndpoint", connector: str | None = None,
-            title: str | None = None, auth: str | None = None) -> dict:
+            title: str | None = None, auth: str | None = None, studio: dict | None = None) -> dict:
     """{files, pages, connector, design}: the package for the `dataapp` template. The connector covers every table and
     every link (read-only); the pages show only what was ticked, in the chosen order, with the chosen filters, chart
-    types and accent."""
+    types and accent. RAYF2: `studio`, a rayfin_studio.snapshot, adds the data product's pages (read-only, after the
+    data pages, in their own menu group) and the snapshot; None leaves the package as before."""
     connector = connector or _connector_name(getattr(plan.schema, "schema", "data"))
     title = title or getattr(plan.schema, "schema", None) or "Data app"
     base = rayfin_files(plan, connector, source_type, operations=READ_ONLY, auth=auth)
@@ -868,8 +883,11 @@ def package(plan: Plan, chosen: dict, source_type: str = "SqlAnalyticsEndpoint",
         by_id[o["id"]] = {"id": o["id"], "title": t.name, "component": f"{cls}ListPage",
                           "shows": [f"the rows of {t.name}: sort, search, {PAGE_SIZE} a page"]}
     pages = [by_id[i] for i in chosen["page_order"] if i in by_id]
+    if studio is not None:
+        pages = [{**p, "group": rayfin_studio.DATA_GROUP} for p in pages] + rayfin_studio.pages()
+        files.update(rayfin_studio.files(studio))
     files["src/lib/app-config.ts"] = config_ts(title, chosen, pages)
-    files["src/App.tsx"] = app_tsx(pages, connector)
+    files["src/App.tsx"] = app_tsx(pages, connector, studio is not None)
     assert RAYFIN_TSCONFIG_PATH in files
     design = {"accent": chosen["accent"], "accent_colours": dict(zip(("light", "dark"), ACCENTS[chosen["accent"]])),
               "page_order": [p["title"] for p in pages],
@@ -1064,7 +1082,7 @@ npx rayfin up --workspace "{workspace}"
 
 
 def readme(name: str, pages: list[dict], api: dict, cmds: list[dict], why: str, design: dict | None = None,
-           auth: str | None = None) -> str:
+           auth: str | None = None, studio: dict | None = None) -> str:
     auth = connector_auth(auth)                                # WS2: who reads the data, when a mode is named
     rows = "\n".join(f"- {p['title']}: {', '.join(p['shows'])}" for p in pages)
     steps = "\n".join(f"{i}. {c['step']}: `{c['command']}`" for i, c in enumerate(cmds, 1))
@@ -1083,7 +1101,7 @@ tenant. To change it yourself, with Claude, VS Code or Lovable, see EDIT-WITH-AI
 
 {rows}
 {look}
-## The connector `{api['connector']}` (`{api['connector_type']}`)
+{rayfin_studio.readme_section(studio) if studio is not None else ""}## The connector `{api['connector']}` (`{api['connector_type']}`)
 
 Read-only: `operations: ['read']`; the GraphQL API it gets has queries only, no mutations. Links:
 
@@ -1187,7 +1205,8 @@ def first_check(headers: dict, scopes: set[str] | None, dry_run: bool) -> tuple[
 
 
 def answer(p: Plan, info: dict, headers: dict, name: str, choices: dict | None, dry_run: bool, scopes: set[str] | None,
-           workspace_label: str, create=None, pre: dict | None = None, title: str | None = None) -> dict:
+           workspace_label: str, create=None, pre: dict | None = None, title: str | None = None,
+           review: dict | None = None, created: list[dict] | None = None, taken_at: str | None = None) -> dict:
     """The App output: the preflight before anything else (off: the card, and nothing more), the choices, the pages, the
     read-only connector and its API, the package and the commands; with dry_run false, the App item made by the
     documented call (`create`: a function of (url, body) -> write_and_wait's answer; None in the MCP tool)."""
@@ -1211,14 +1230,19 @@ def answer(p: Plan, info: dict, headers: dict, name: str, choices: dict | None, 
         except Exception:  # noqa: BLE001 — the command shows the placeholder instead
             source_item = "<the lakehouse's SQL analytics endpoint id>"
     auth = connector_auth(None)                                # WS2: delegated with KRUSGRAPH_RAYFIN_AUTH_EXPLICIT on, else None
-    pkg = package(p, chosen, st, title=title or name, auth=auth)
+    studio = None
+    if review is not None and rayfin_studio.on():               # RAYF2: the data product's pages, from the review
+        import datetime
+        at = taken_at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        studio = rayfin_studio.snapshot(p, review, taken_at=at, created=created, product=title or name)
+    pkg = package(p, chosen, st, title=title or name, auth=auth, studio=studio)
     api = api_summary(p, pkg["connector"], st)
     if auth:
         api["auth"] = auth
     cmds = commands(pkg["connector"], CONNECTOR_TYPES[st], workspace_label, info.get("workspace_id", ""), source_item, name,
                     auth)
     edit = edit_with_ai(name, workspace_label, pkg["pages"], pkg["connector"])
-    files = {**pkg["files"], "KRUSGRAPH-APP.md": readme(name, pkg["pages"], api, cmds, NOT_PUBLISHED_WHY, pkg["design"], auth),
+    files = {**pkg["files"], "KRUSGRAPH-APP.md": readme(name, pkg["pages"], api, cmds, NOT_PUBLISHED_WHY, pkg["design"], auth, studio),
              EDIT_WITH_AI: edit,
              PUBLISH_SCRIPT: publish_script(pkg["connector"], CONNECTOR_TYPES[st], workspace_label, info.get("workspace_id", ""),
                                             source_item, name, auth)}
@@ -1241,6 +1265,10 @@ def answer(p: Plan, info: dict, headers: dict, name: str, choices: dict | None, 
            "item": {"type": ITEM_TYPE, "name": name, "rest": {"method": "POST", "path": "/v1/workspaces/{workspaceId}/appBackends",
                                                               "delegated_scope": APP_SCOPE, "spec": "learn.microsoft.com/rest/api/fabric/appbackend/items/create-app-backend"}},
            "portal_steps": [f"{c['step']}: {c['command']}" for c in cmds]}
+    if studio is not None:
+        out["studio"] = {"switch": rayfin_studio.SWITCH, "snapshot": rayfin_studio.SNAPSHOT_JSON, "taken_at": studio["taken_at"],
+                         "state_id": studio["state_id"], "pages": [p["title"] for p in rayfin_studio.pages()],
+                         "writes": f"none: Check, Decide and Create stay {rayfin_studio.WHERE_WRITES}"}
     if dry_run or create is None:
         out["note"] = ("Nothing was created or changed in Fabric. Create makes the App item (empty, preview) with Microsoft's documented "
                        "call; the package and the commands publish the pages into it.")

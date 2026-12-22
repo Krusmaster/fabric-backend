@@ -134,10 +134,12 @@ REVIEWS = ("accepted", "rejected", "skipped")
 SYNC_ARG = "sync_sql_endpoint"          # TBL1 (table_gap.py): only on Check, only when the person presses the button
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
                  "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
-                 "resume", "check_again", "start_trial")   # APBUY1: app_subscribe.py, app_trial.py
+                 "resume", "check_again", "start_trial",   # APBUY1: app_subscribe.py, app_trial.py
+                 "keep_fresh")                         # OPS1: schedule, pause, remove, refresh after a run (keep_fresh.py)
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
-                "lifecycle", "reject", "undo_preview", "undo_confirm", "versions")          # LC2: the Lifecycle view
+                "lifecycle", "reject", "undo_preview", "undo_confirm", "versions",          # LC2: the Lifecycle view
+                "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
 
 
 def allowed_tenants() -> frozenset[str]:
@@ -149,7 +151,8 @@ OPEN_ENV = "KRUSGRAPH_APP_OPEN"            # APMKT1 / APOPEN1: /app for every si
 OPEN_ON = ("on", "1", "true", "yes")
 OPEN_OFF = ("off", "0", "false", "no")
 BUILD_WRITES = ("confirm", "create", "shortcuts_create")          # APMKT1: /app/api/build's actions that write to Fabric
-CARE_WRITES = ("confirm", "reject", "undo_confirm")                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
+CARE_WRITES = ("confirm", "reject", "undo_confirm",                # APMKT1: /app/api/care's (a run, a refresh, Reject, Undo)
+               "fix_confirm", "fix_undo_confirm")                  # FIX1: a guided fix and its Undo
 
 
 def open_to_all() -> bool:
@@ -215,9 +218,9 @@ def write_refusal(tid: str, oid: str | None, kinds=()) -> dict | None:
     (Create's confirm: every item of the dry run; one item's Create: that item); with the entitlements the decision is
     asked for the MCP tool of each (app_tools), so an item an MCP creating tool would refuse is refused here before
     anything is written. With the trial the decision does not depend on the tool, and it is asked once (billing.decide
-    records the use)."""
-    from . import billing, entitlements
-    if (tid or "").lower() in allowed_tenants():
+    records the use). INV1: an organisation with an active invoiced row (KRUSGRAPH_INVOICES=1) writes as a listed one."""
+    from . import billing, entitlements, invoice_entitlements
+    if (tid or "").lower() in allowed_tenants() or invoice_entitlements.allows(tid):   # INV1: an invoiced organisation
         return None
     url = billing.offer_url()
     hint = ("Finding the relationships in your data stays free: the workspace, the source, the map, the check, Decide "
@@ -1488,7 +1491,8 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1, APBUY1
+        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES or (   # APMKT1, SEC3, APOPEN1, APBUY1
+            act == "keep_fresh" and data.get("dry_run") is False and data.get("op") != "status") else None   # OPS1
         try:
             from . import app_subscribe as S
             if act in S.ACTIONS:                              # APBUY1: back from Marketplace; the organisation's trial
@@ -1544,6 +1548,8 @@ class App:
                 return answer(B.review_file(tokens, c))
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
+            if act == "keep_fresh":                          # OPS1: the workload's run_keep_fresh, on this session's items
+                return answer(B.keep_fresh(tokens, sid, data, gate=gate))
             return answer(B.verify(tokens, sid))
         except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
             if act == "confirm" and sid:                            # APBUY1: a refused Create keeps the dry run's inputs
@@ -1569,7 +1575,12 @@ class App:
           reject {product, proposal, reason}       the Reject dialog's yes: the reason goes to the Lifecycle record
           undo_preview {product, change}           Undo's dry run of one approval, and its token (writes nothing)
           undo_confirm {token, names, reason?}     the Undo dialog's yes: the version before is written back
-          versions {product, a, b}                 the notebooks' code from one version to another (reads only)"""
+          versions {product, a, b}                 the notebooks' code from one version to another (reads only)
+        FIX1, the guided fixes (care_fix.py; a dry run and a confirm before any write):
+          fix_preview {product, fix, option, winner?}  a fix's dry run: the definition's diff and its token
+          fix_confirm {token, names, reason?}      the dialog's yes: exactly that definition is written and recorded
+          fix_recount {product, fix, columns}      another key counted against the rows (reads only)
+          fix_undo_preview {product, change} / fix_undo_confirm {token, names, reason?}   Undo of a fix"""
         from starlette.responses import JSONResponse
         nostore = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"}
 
@@ -1599,6 +1610,9 @@ class App:
         act = data["action"]
         gate = self._gate(s, "care_" + act) if act in CARE_WRITES else None        # APMKT1, SEC3
         try:
+            if act.startswith("fix_"):                              # FIX1: one entry point (care_fix.handle)
+                from .care_fix import handle
+                return answer(handle(act, tokens, sid, data, self._who_acts(s), gate=gate))
             if act == "products":
                 return answer({"products": C.find_products(tokens, sid)})
             if act == "report":
@@ -1776,7 +1790,7 @@ class App:
 
     @staticmethod
     def _actor(s: dict) -> dict:
-        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or ""}
+        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or "", "oid": s.get("oid") or ""}
 
     def admin_page(self, request):
         from . import tenant_admin
@@ -1802,7 +1816,7 @@ class App:
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
         if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
-        done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
+        done, status = tenant_admin.handle({k: form.get(k) for k in tenant_admin.FORM_FIELDS}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
         listed, _ = tenant_admin.handle({"action": "list"}, self._actor(s))
         message = (f"Done: {done['done']} for {done['tenant']}." if status == 200 else "")
