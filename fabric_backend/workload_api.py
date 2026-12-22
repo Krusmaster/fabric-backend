@@ -150,7 +150,8 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402,
           # REV: refusals the editor's person fixes (a confirm that does not match, a permission, an owner), not a 502
-          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400}
+          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400,
+          "folders_unavailable": 409}                              # ARCH1: Fabric's folders API (preview) does not answer
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
 # AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
 # editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
@@ -785,8 +786,8 @@ def product_request(body) -> dict:
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
     action = body.get("action")
-    if action not in ("status", "retire", "leftovers", "adopt"):
-        raise BadRequest("'action' is status, retire, leftovers or adopt")
+    if action not in ("status", "retire", "leftovers", "adopt", "archive", "restore"):
+        raise BadRequest("'action' is status, retire, leftovers, adopt, archive or restore")
     ws = body.get("workspace")
     if not isinstance(ws, str) or not _GUID.match(ws):
         raise BadRequest("'workspace' is the Krusgraph item's workspace id (a GUID)")
@@ -816,7 +817,9 @@ def product_request(body) -> dict:
     out["product"] = out["source_name"] = name.strip()
     plan = body.get("plan_id")
     out["plan_id"] = plan if isinstance(plan, str) and len(plan) <= 80 else None
-    if action in ("retire", "adopt"):
+    if action in ("archive", "restore"):                         # ARCH1 (archive.py), behind KRUSGRAPH_ARCHIVE
+        out.update(_archive_request(body, action))
+    if action in ("retire", "adopt", "archive"):
         items = body.get("items")
         if action == "adopt" or items is not None:
             if not isinstance(items, list) or not items or len(items) > 200 or not all(isinstance(i, str) and _GUID.match(i) for i in items):
@@ -842,9 +845,31 @@ def product_request(body) -> dict:
     return out
 
 
+def _archive_request(body: dict, action: str) -> dict:
+    """ARCH1: the fields Archive and Restore read besides the ones Retire reads: dry_run, confirm, typed_name and, for
+    restore, the receipts Archive gave (at most archive.MAX_ITEMS)."""
+    from . import archive as A
+    out = {}
+    v = body.get("dry_run", True)
+    if not isinstance(v, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    out["dry_run"] = v
+    for k, limit in (("confirm", 40), ("typed_name", 120)):
+        x = body.get(k)
+        if x is not None and (not isinstance(x, str) or len(x) > limit):
+            raise BadRequest(f"'{k}' is text of at most {limit} characters")
+        out[k] = x
+    if action == "restore":
+        recs = body.get("receipts")
+        if not isinstance(recs, list) or not recs or len(recs) > A.MAX_ITEMS or not all(isinstance(r, dict) for r in recs):
+            raise BadRequest(f"'receipts' is a list of 1 to {A.MAX_ITEMS} receipts that Archive gave")
+        out["receipts"] = recs
+    return out
+
+
 def run_product(req: dict) -> dict:
     """n198: the data product page's actions as the signed-in user (product_life.py). Lists and deletes only."""
-    from . import product_life as life, server as S
+    from . import archive as A, product_life as life, server as S
     from .deploy import send
     from .lineage import _definition_response
     headers = S._headers(None)
@@ -873,13 +898,25 @@ def run_product(req: dict) -> dict:
         if req["action"] == "status":
             rows = life.status(o, listings)
             log("product", action="status", **{s: sum(1 for r in rows if r["state"] == s) for s in life.STATES})
-            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED}
+            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED,
+                    "archive": A.on()}
+        if req["action"] in ("archive", "restore"):                # ARCH1: between Turn off and Delete from Fabric
+            if not A.on():
+                return {"error": "Archive is not switched on for this server.", "kind": "feature_disabled",
+                        "hint": f"The operator sets {A.FLAG}=1. Turn off and Delete from Fabric work without it."}
+            areq = {**req, "scopes": token_scopes()}
+            got = (A.archive(http, areq, listings, read_definition) if req["action"] == "archive"
+                   else A.restore(http, areq, listings))
+            log("product", action=req["action"], dry_run=got["dry_run"], items=len(got.get("results") or got.get("steps") or []),
+                refused=len(got["refused"]))
+            return got
         got = life.retire(http, {**req, "items": req.get("items")}, listings, lefts)
         log("product", action="retire", scope=req["scope"], dry_run=req["dry_run"], leftovers=bool(lefts),
             items=len(got.get("items") or got.get("results") or got.get("steps") or []), refused=len(got["refused"]))
         return got
     except life.Refused as e:
-        return {"error": str(e), "kind": "bad_input", "hint": "Nothing was deleted or changed in Fabric."}
+        return {"error": str(e), "kind": getattr(e, "kind", "bad_input"),
+                "hint": getattr(e, "hint", "") or "Nothing was deleted or changed in Fabric."}
 
 
 def run_pipeline_status(req: dict) -> dict:
