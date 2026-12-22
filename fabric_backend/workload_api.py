@@ -5520,8 +5520,10 @@ def _with_word(out: dict) -> dict:
 # happen only on approve_confirm (then approve_item, one item at a time, in the dry run's order), reject and
 # undo_confirm, each after its own dry run or dialog; Fabric checks the person's rights on each write.
 LIFECYCLE_ACTIONS = ("view", "approve_preview", "approve_confirm", "approve_item", "approve_state", "reject",
-                     "undo_preview", "undo_confirm", "versions")
-LIFECYCLE_WRITES = ("approve_confirm", "approve_item")      # Create's licence (billing.CREATE_ROUTES), as /build
+                     "undo_preview", "undo_confirm", "versions",
+                     "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
+LIFECYCLE_WRITES = ("approve_confirm", "approve_item",      # Create's licence (billing.CREATE_ROUTES), as /build
+                    "fix_confirm", "fix_undo_confirm")      # FIX1: a guided fix and its Undo write one definition
 LIFECYCLE_NAMES_MAX = 20
 LIFECYCLE_NOTE = "Nothing is written to Fabric until you confirm."
 ITEM_SESSION = ("Krusgraph keeps this record in its server's memory for you and this item only; it is gone after two "
@@ -5543,7 +5545,7 @@ def lifecycle_request(body) -> dict:
         raise BadRequest(f"'action' is one of {', '.join(LIFECYCLE_ACTIONS)}")
     out = {"workspace": ws.lower(), "item_id": item.lower(), "action": act, "source": "", "source_name": "",
            "dry_run": act not in LIFECYCLE_WRITES}
-    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id"):
+    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id", "fix"):
         v = body.get(k)
         if v is not None:
             if not isinstance(v, str) or not _LC_ID.match(v):
@@ -5553,6 +5555,7 @@ def lifecycle_request(body) -> dict:
         if not isinstance(body["reason"], str) or len(body["reason"]) > 600:
             raise BadRequest("'reason' is one line of text, at most 600 characters")
         out["reason"] = body["reason"]
+    _fix_arguments(body, out)                                   # FIX1: option, winner, columns
     names = body.get("names")
     if names is not None:
         if (not isinstance(names, list) or len(names) > LIFECYCLE_NAMES_MAX
@@ -5560,6 +5563,26 @@ def lifecycle_request(body) -> dict:
             raise BadRequest(f"'names' is the list of item names the dry run showed, at most {LIFECYCLE_NAMES_MAX}")
         out["names"] = list(names)
     return out
+
+
+def _fix_arguments(body: dict, out: dict) -> None:
+    """FIX1: a guided fix's option (care_fix.WRITING or other_key), the winner column of a de-duplication step and the
+    columns of another key, checked for shape only; care_fix checks them against the table."""
+    from .care_fix import MAX_KEY_COLUMNS, OPTIONS
+    if body.get("option") is not None:
+        if body["option"] not in {o for opts in OPTIONS.values() for o in opts}:
+            raise BadRequest("'option' is one the fix's card offers")
+        out["option"] = body["option"]
+    if body.get("winner") is not None:
+        if not isinstance(body["winner"], str) or not 0 < len(body["winner"]) <= 128:
+            raise BadRequest("'winner' is the name of one column of the table")
+        out["winner"] = body["winner"]
+    cols = body.get("columns")
+    if cols is not None:
+        if (not isinstance(cols, list) or not 0 < len(cols) <= MAX_KEY_COLUMNS
+                or not all(isinstance(c, str) and 0 < len(c) <= 128 for c in cols)):
+            raise BadRequest(f"'columns' is 1 to {MAX_KEY_COLUMNS} column names of the table")
+        out["columns"] = list(cols)
 
 
 def lifecycle_identity(claims: dict, item_id: str) -> dict:
@@ -5658,7 +5681,8 @@ def run_lifecycle(req: dict) -> dict:
             return _for_item(rep, app_id)
         out = C.lifecycle_view(tokens, sid, pid)
         if not out.get("error"):
-            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget")}
+            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget"),
+                             "fixes": rep.get("fixes") or []}             # FIX1: the guided fixes (care_fix.py)
             out["header"] = LIFECYCLE_NOTE
             out.pop("approve", None)                            # the item asks for Approve's dry run by action, not by args
             out["can_approve"] = "approve_words" in out
@@ -5678,6 +5702,9 @@ def run_lifecycle(req: dict) -> dict:
     p = C.product(sid, pid)
     if p is None or "code" not in p:
         return stale
+    if act.startswith("fix_"):                                  # FIX1: care_fix's own dry runs and confirms
+        from .care_fix import handle
+        return _for_item(handle(act, tokens, sid, {**req, "product": pid}, req["actor"]), app_id)
     if act == "approve_preview":
         view = C.lifecycle_view(tokens, sid, pid)
         if view.get("error"):
