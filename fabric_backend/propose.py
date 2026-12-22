@@ -300,17 +300,62 @@ def affinity(column: str, prefix: str, target: str, key: str, target_prefix: str
 ERROR_CHARS = 160                   # MS1: the most of a failed statement's message a plan carries
 _VENDOR = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")                 # [42S02] [Microsoft][ODBC Driver 18 ...][SQL Server]
 _CALL = re.compile(r"(?:\s*\((?:\d+|SQL\w+)\))+\s*$")             # (208) (SQLExecDirectW)
-_QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
 _DOTTED = re.compile(r"[\w\[\]-]+(?:\.[\w\[\]-]+)+")
 _LONG = re.compile(r"[A-Za-z0-9+/=_-]{32,}")
+
+
+_CONTRACTION = re.compile(r"(?<=[a-z])'(?:t|s|re|ve|ll|d)\b")     # doesn't, table's: an apostrophe, not a quote
+_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
+_MAIL = re.compile(r"\S+@\S+")
+_ASSIGNED = re.compile(r"=\s*[^\s,;)]+")                         # password=…, uid = …: what follows the sign goes
+
+
+def _quotes(msg: str, known) -> str:
+    """SEC2: the quoted texts of a driver's message, read closed. A quoted text stays only when it is one of the plan's
+    own names and stands on its own (no letter or digit touching either quote). The first quoted text that is anything
+    else is a value: it becomes '…', and what follows it stays only when it holds no further quote mark, since a value
+    with a quote mark of its own (O'Brien, a text with "inches") cannot be told from the message around it. A quote
+    that never closes (a value that runs on to a line this text does not keep) ends the message at its first quote."""
+    out, i, n, first = [], 0, len(msg), None
+    while i < n:
+        c = msg[i]
+        if c not in "'\"":
+            out.append(c)
+            i += 1
+            continue
+        if c == "'" and _CONTRACTION.match(msg, i):
+            out.append(c)
+            i += 1
+            continue
+        first = len(out) if first is None else first
+        j = msg.find(c, i + 1)
+        if j < 0:                                          # nothing before it was surely a name either: from the first quote
+            del out[first:]
+            out.append(f"{c}…{c}")
+            break
+        before = msg[i - 1] if i else " "
+        after = msg[j + 1] if j + 1 < n else " "
+        if known(msg[i + 1:j]) and not before.isalnum() and not after.isalnum():
+            out.append(msg[i:j + 1])
+            i = j + 1
+            continue
+        out.append(f"{c}…{c}")
+        rest = msg[j + 1:]
+        if not after.isalnum() and "'" not in _CONTRACTION.sub("", rest) and '"' not in rest:
+            out.append(rest)
+        break
+    return "".join(out)
 
 
 def error_text(e: BaseException, schema=None) -> str:
     """MS1: a failed counting statement's error in a few words, for the plan: the driver's own message (the last text
     argument of a pyodbc error, else str(e)), its first line, without the driver's [vendor] prefix and (code) suffix.
     Nothing from the rows or the connection is kept: quoted text stays only when it is the plan's own schema, table or
-    column names (a value in quotes becomes '…'), a dotted name that is not made of them (a server's host name) becomes
-    …, and so does any long token; then at most ERROR_CHARS characters. The exception's class when nothing is left."""
+    column names (a value in quotes becomes '…'; SEC2: and a value that holds a quote mark of its own, or runs past
+    the first line, ends the message there, see _quotes), a dotted name that is not made of them (a server's host
+    name) becomes …, and so does any long token; SEC2: an address (scheme://…), a name@host and whatever follows an
+    equals sign become … too; then at most ERROR_CHARS characters. The exception's class when nothing is left.
+    A value a driver prints without quotes cannot be told from the message's own words and is not removed."""
     texts = [a for a in getattr(e, "args", ()) if isinstance(a, str) and a.strip()]
     raw = (texts[-1] if texts else str(e)).strip().splitlines()
     msg = _CALL.sub("", _VENDOR.sub("", raw[0] if raw else "")).strip()
@@ -325,12 +370,10 @@ def error_text(e: BaseException, schema=None) -> str:
         bits = [b.strip("[]") for b in text.split(".")]
         return bool(text) and all(b.lower() in names for b in bits if b)
 
-    def quoted(m):
-        inner = m.group(1) if m.group(1) is not None else m.group(2)
-        q = "'" if m.group(1) is not None else '"'
-        return m.group(0) if known(inner) else f"{q}…{q}"
-
-    msg = _QUOTED.sub(quoted, msg)
+    msg = _quotes(msg, known)
+    msg = _URL.sub("…", msg)
+    msg = _MAIL.sub("…", msg)
+    msg = _ASSIGNED.sub("=…", msg)
     msg = _DOTTED.sub(lambda m: m.group(0) if known(m.group(0)) else "…", msg)
     msg = _LONG.sub("…", msg)
     if len(msg) > ERROR_CHARS:
