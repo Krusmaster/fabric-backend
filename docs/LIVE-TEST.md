@@ -599,6 +599,25 @@ loaded with the synthetic customers of `seed.RECORDS`, the switch `KRUSGRAPH_MAT
 `deploy/krusgraph.json`, the calls with three-part names, the expected count per bucket, the cross-workspace refusal
 and the OneLake shortcut. Its result is recorded here, in a section of its own, once it has run.
 
+## Keep it running and fresh (OPS1, 22 December 2026)
+
+After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (from `/app`, or the editor inside Fabric;
+[OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md)). None of these calls has been sent to a workspace yet.
+
+| # | Step | Expected | Result | Date |
+| --- | --- | --- | --- | --- |
+| K1 | The dry run after the build | the block *Keep it running and fresh*: "Run pipeline_shop every day at 06:00 (Europe/Stockholm time), starting …"; a missing permission named as consent | | |
+| K2 | `keep-fresh` op `schedule`, dry run, then with its `confirm` | one schedule in the pipeline's Schedule pane, Daily 06:00 W. Europe; the pipeline's description carries `[Krusgraph schedule <id>]` | | |
+| K3 | op `status` | "Krusgraph's schedule runs it every day at 06:00 …"; a schedule added by hand in Fabric listed as someone else's | | |
+| K4 | op `pause` on Krusgraph's schedule, then on the hand-made one | Krusgraph's shows Off in Fabric with the same times; the hand-made one answers `not_ours` and is unchanged | | |
+| K5 | op `remove` on Krusgraph's schedule | gone from the Schedule pane; the marker gone from the description; the pipeline unchanged | | |
+| K6 | Run the pipeline once; op `refresh` while it runs, then after it succeeded | waiting; then a dry run that would refresh; with `confirm` a refresh in the model's refresh history | | |
+| K7 | Break the check (a key that fails), run, op `refresh` | skipped: "… So shop_model was not refreshed" | | |
+| K8 | op `status` after the refresh | "All N table(s) of shop_model are read in Direct Lake …"; does `EVALUATE TABLETRAITS()` answer through Execute Queries, and what are the exact `[DirectLakeFallbackInfo]` values (record them for `keep_fresh.FALLBACK`)? | | |
+| K9 | A model on a SQL view (`create_views`), op `status` | the view's table falls back, "because the table is a SQL view" | | |
+| K10 | The editor's Semantic model refresh step added by hand; `getDefinition` of the pipeline | record the activity's JSON shape (type `PBISemanticModelRefresh`) for a later round; Krusgraph writes none today | | |
+| K11 | `verify_build` from Claude on `shop_model` | the model's line has the Direct Lake note | | |
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with

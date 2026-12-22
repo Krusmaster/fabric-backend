@@ -360,9 +360,9 @@ a.app-chip.app-save:focus-visible { border-radius: 14px }
 .care-issues, .care-held { margin: 0 0 4px; padding-left: 22px; display: grid; gap: 6px }
 .care-issues p { margin: 0 }
 .care-quote { font-family: var(--mono, ui-monospace, monospace); font-size: 13px }
-.app-change summary, .app-care-fix { overflow-wrap: anywhere }
+.app-change summary, .app-care-fix, .app-keep-fresh { overflow-wrap: anywhere }
 .app-change-w { margin: 4px 0 0 }
-.app-care-fix ul { margin: 0 0 4px; padding-left: 20px }
+.app-care-fix ul, .app-keep-fresh ul { margin: 0 0 4px; padding-left: 20px }
 @media print { .care-code { break-inside: auto } }
 /* FIX1: guided fixes (care_fix.py): the cards in the report and the column choices */
 .care-fixes { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; background: var(--card); min-width: 0 }
