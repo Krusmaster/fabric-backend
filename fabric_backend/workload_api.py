@@ -3302,11 +3302,17 @@ MARK = re.compile(r"\[Krusgraph plan (plan-[0-9a-f]+), schema (.+?) \((sha256:[0
 DESCRIPTION_LIMIT = 256
 
 
+def review_mark(rv: dict) -> dict:
+    """The plan id and schema fingerprint every output of this item's build names: the review's own (its rejections are
+    taken out of the plan the outputs are built from, not out of its id). Create hands it to create_pipeline through
+    PIPELINE_JOBS, and verify hands the same, so the notebooks' "plan_id" line is the dry run's (BLDV1)."""
+    return {"plan_id": rv.get("plan_id"), "schema_fingerprint": rv.get("schema_fingerprint")}
+
+
 def plan_mark(rv: dict, p, schema: str) -> dict:
     """What an output is built from: the review's plan id and schema fingerprint, the exact schema name and the number
     of links left after the review (its rejections taken out)."""
-    return {"plan_id": rv.get("plan_id"), "schema_fingerprint": rv.get("schema_fingerprint"), "schema": schema,
-            "links": len(p.relationships)}
+    return {**review_mark(rv), "schema": schema, "links": len(p.relationships)}
 
 
 def mark_text(mark: dict) -> str:
@@ -5223,6 +5229,9 @@ def run_verify(req: dict) -> dict:
     made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
     docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL2: the bridges, in the model and read back
+    # BLDV1: the pipeline's dry run names the review's plan, as Create's did (_call_tool). Without it, create_pipeline fell
+    # back to the id of the plan with the rejections taken out, so a rejection made the silver and check notebooks differ
+    jobs_on = S.PIPELINE_JOBS.set({"plan": review_mark(rv)})
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -5232,6 +5241,7 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.PIPELINE_JOBS.reset(jobs_on)
         S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
