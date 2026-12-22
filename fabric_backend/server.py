@@ -3494,7 +3494,7 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
 @safe
 def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                     confirmed: _p.Confirmed = None, validate: _p.Validate = False, max_items: _p.MaxItems = 60,
-                    tables: _p.TablesShown = None, ctx: Context = None) -> str:
+                    tables: _p.TablesShown = None, comments: _p.Comments = False, ctx: Context = None) -> str:
     """Writes hand-over documentation: tables, columns and types, keys and relationships with their rules, keyless tables,
     ambiguous columns, the ER diagram and an empty Description column. Requires workspace and source. Returns
     Markdown text, cut on a line above 60 000 characters. Changes nothing. Errors: {error, kind, hint}."""
@@ -3511,6 +3511,15 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
         schema = p.schema.schema                                   # n175: the name the metadata returns
         checked = None
     keep = _compact.match_tables(p.schema, tables)
+    if comments:                                                    # DESC1: the same texts as a notebook draft the user runs
+        from . import descriptions as _descriptions
+        d = _descriptions.notebook(p, source, schema, keep, max_chars=MAX_RESULT_CHARS // 2 - 4_000)   # the entries repeat the texts
+        return json.dumps({"path": f"notebooks/{source}-{schema}-descriptions/notebook-content.py", **d,
+                           "summary": p.summary().splitlines()[0] + f"; {d['counts']['tables']} table and {d['counts']['columns']} "
+                           "column description(s); the notebook never overwrites a comment and changes nothing while WRITE = False",
+                           "next": "Read the notebook, run it once as it is, then with WRITE = True. Docs: docs/DESCRIPTIONS.md."
+                                   + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
+                                      if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
     return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
 

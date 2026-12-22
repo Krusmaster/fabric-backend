@@ -1,6 +1,7 @@
 """A data dictionary in Markdown for hand-over: tables, columns and types, keys and relationships with their rules,
 keyless tables, ambiguous columns, the ER diagram, and — when given — the counts from `evidence.validate`.
-No business meaning is written; a blank Description column is left for the owner."""
+No business meaning is written; a blank Description column is left for the owner. descriptions.py (DESC1) puts the
+rule-based texts on the lakehouse tables as comments, through a notebook draft."""
 from __future__ import annotations
 
 from . import sap_names as _sap_names
