@@ -131,8 +131,10 @@ NOTHING_WRITTEN = ("Nothing has been written to Fabric in this session: the chec
 BUILD_LINE = "Bronze to silver to gold: a dry run first."
 DRY_RUN_LINE = "Create lists these names once more and asks."
 REVIEWS = ("accepted", "rejected", "skipped")
+SYNC_ARG = "sync_sql_endpoint"          # TBL1 (table_gap.py): only on Check, only when the person presses the button
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
-                 "shortcuts", "shortcuts_create")      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
+                 "resume", "check_again", "start_trial")   # APBUY1: app_subscribe.py, app_trial.py
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions",          # LC2: the Lifecycle view
@@ -598,6 +600,8 @@ def _args(a: dict | None) -> dict | None:
         return None
     if step:
         out["step"] = step
+    if a.get(SYNC_ARG) is True and step == "check":   # TBL1: the Sync SQL endpoint button, Check again after the sync
+        out[SYNC_ARG] = True
     return out
 
 
@@ -668,6 +672,7 @@ def view(out: dict) -> dict:
         _table_count(v)
         v["lines"] = _not_on_a_tile(v["lines"], v.get("counts") or {})
         v["next"] = NEXT_LINE
+        _gap_view(out, v)                             # TBL1: tables the SQL analytics endpoint does not show yet
         docs = document_links_view(out.get("document_links"))
         if docs:                                      # APDL1: links between documents, read-only; none on one schema
             v["document_links"] = docs
@@ -695,6 +700,24 @@ def view(out: dict) -> dict:
     elif stage == "workspace":
         v["sample"] = dict(SAMPLE_CHOICE)
     return v
+
+
+def _gap_view(out: dict, v: dict) -> None:
+    """TBL1: the start answer's table_gap and sql_endpoint_sync as the page draws them (the engine's sentences, at most
+    a few), and its Sync SQL endpoint action as one more button, which sends Check again with sync_sql_endpoint."""
+    gap = out.get("table_gap") if isinstance(out.get("table_gap"), dict) else None
+    if gap:
+        v["table_gap"] = {"state": str(gap.get("state") or ""), "words": [str(x)[:1200] for x in gap.get("words") or []][:4]}
+    synced = out.get("sql_endpoint_sync") if isinstance(out.get("sql_endpoint_sync"), dict) else None
+    if synced:
+        v["sql_endpoint_sync"] = {k: str(synced[k])[:600] for k in ("state", "words", "error", "kind", "hint") if synced.get(k)}
+    for a in out.get("actions") or []:
+        if isinstance(a, dict) and isinstance(a.get("arguments"), dict) and a["arguments"].get(SYNC_ARG) is True:
+            args = _args(a["arguments"])
+            if args and args.get(SYNC_ARG):
+                v.setdefault("buttons", []).append({"label": str(a.get("label") or "Sync SQL endpoint"),
+                                                    "hint": str(a.get("hint") or "")[:300], "arguments": args})
+            break
 
 
 DOC_ITEMS = 20                                        # document_links.MAX_COUNTED: a Check counts no more
@@ -1050,12 +1073,16 @@ class App:
         confirm that fails its own checks starts nothing; a refusal raises WriteRefused, answered with 402 as the
         workload answers kind upgrade, and nothing behind it runs."""
         def gate() -> None:
+            from . import app_subscribe as S, app_trial, billing
+            S.forget(s["tid"])                                           # APBUY1: the cached entitlement is dropped first
+            if not billing.enabled() and app_trial.allows(s["tid"]):     # APBUY1: the organisation's trial from /app
+                return
             refusal = write_refusal(s["tid"], s.get("oid"), kinds)
             if refusal is None:
                 return
             log("create_refused", reason="billing", action=act)
-            raise WriteRefused({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
-                                if refusal.get(k) not in (None, "")})
+            raise WriteRefused(S.with_step({k: refusal[k] for k in ("error", "kind", "hint", "upgrade_url", "trial_ends", "days_left")
+                                            if refusal.get(k) not in (None, "")}, s["tid"]))
         return gate
 
     @staticmethod
@@ -1176,7 +1203,8 @@ class App:
         s = self.session(request)
         if s is None:
             return self._redirect(LOGIN)
-        return self._html(page_html(s.get("name") or ""))
+        from .app_subscribe import with_plan                     # APBUY1: the trial's line, in the page, no request
+        return self._html(with_plan(page_html(s.get("name") or ""), s.get("tid")))
 
     def login(self, request):
         if not self.on():
@@ -1261,7 +1289,9 @@ class App:
                                     "oid": str(claims["oid"]).lower(),          # TENANT1: KRUSGRAPH_APP_ADMINS
                                     "actor": who_named(claims)}, until)         # TENANT1: the audit row's "who"
         log("signed_in", via=via)
-        return self._redirect(PATH, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
+        from .app_subscribe import after_sign_in                 # APBUY1: back to a dry run that waits for this person
+        back = after_sign_in((SESSIONS.get(_digest(sid)) or {}).get("who", ""))
+        return self._redirect(back, cookies=[(SESSION_COOKIE, sid, int(until - now))], delete=[FLOW_COOKIE])
 
     def logout(self, request):
         if not self.on():
@@ -1317,6 +1347,8 @@ class App:
             return answer({"error": too, "kind": "bad_request"}, 400)
         if step:
             args["step"] = step
+        if data.get(SYNC_ARG) is True and step == "check":   # TBL1: the person pressed Sync SQL endpoint
+            args[SYNC_ARG] = True
         text = str(data.get("text") or "").strip()[:NAME_MAX]
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         from .guided_studio import capture
@@ -1458,8 +1490,11 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1
+        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1, APBUY1
         try:
+            from . import app_subscribe as S
+            if act in S.ACTIONS:                              # APBUY1: back from Marketplace; the organisation's trial
+                return answer(*S.answer(act, tokens, sid, s))
             if act == "places":
                 return answer(B.places(tokens))
             if act == "lakehouses":
@@ -1513,6 +1548,9 @@ class App:
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
             return answer(B.verify(tokens, sid))
         except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
+            if act == "confirm" and sid:                            # APBUY1: a refused Create keeps the dry run's inputs
+                from . import app_subscribe as S                    # (the dry run is back in BUILDS once refused)
+                S.remember(s.get("who") or "", sid)
             return answer(no.answer, 402)
         except Exception as exc:                                    # noqa: BLE001 — explained, never leaked
             got = explain(exc, f"/app {act}")
