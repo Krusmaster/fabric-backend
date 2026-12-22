@@ -193,6 +193,8 @@ AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id
                                   'Example: "shop_ontology".')]
 # IGF1 (ignite.py): listed only with KRUSGRAPH_IGNITE on; off, they are left out of tools/list and ignored.
 RefreshMetadata = Annotated[bool, _d('true: refresh the lakehouse\'s SQL endpoint metadata, then read. Default false.')]
+# TBL1 (table_gap.py): always listed; the explicit sync, only when the call sets it
+SyncSqlEndpoint = Annotated[bool, _d('true: sync the SQL endpoint first, when asked.')]
 AgentSemanticModel = Annotated[str, _d('A semantic model of the workspace, name or id, or "built" for the one Krusgraph '
                                        'built from this source and schema, to add as another data source of the agent '
                                        '(the agent answers over it with DAX). Default "": none.')]

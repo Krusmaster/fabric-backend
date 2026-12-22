@@ -79,6 +79,12 @@ No tenant setting: Semantic model, Report, OneLake catalog write.
 
 Called without a schema on a source with more than one, `plan_backend` lists every schema with its tables and plans nothing until you choose.
 
+## A table is missing from the list
+
+Krusgraph reads a lakehouse's tables through its SQL analytics endpoint, whose metadata sync finds a new Delta table some time after it is written (Microsoft Learn, "SQL analytics endpoint metadata sync"). For a lakehouse without schemas, Krusgraph compares what the endpoint shows with Fabric's own table list (Learn, "Tables - List Tables") and names each cause: a Delta table not synced yet, a shortcut under `Tables/` whose target cannot be read, a folder or a Parquet or CSV file under `Tables/` without a Delta log (not a table in Fabric; a sync does not change that). In a lakehouse with schemas Fabric's list does not apply, so the comparison is skipped and the answer names the tables in its other schemas.
+
+**Sync SQL endpoint** (a button in the Krusgraph item and in /app; `sync_sql_endpoint=true` on `list_tables` and `start`) asks Fabric once to sync the endpoint (Learn, "Items - Refresh Sql Endpoint Metadata"; it needs `Item.ReadWrite.All` and Contributor on the workspace), waits a bounded time, then reads again. It runs only when you ask, with your own sign-in, and says plainly when it was refused or did not finish in time.
+
 ## Limits
 
 `validate_plan` counts up to 60 keys and links per call by default (200 at most), keys first, and lists what it did not count; `resume_from` continues.
