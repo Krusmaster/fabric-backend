@@ -286,7 +286,7 @@ It reads table and column names, infers keys and relationships from names (decla
 - [For your IT department]({o}/it): the Entra app's delegated permissions in plain words, what is stored, where and for how long, that /check runs in the browser, how to revoke access, the MIT source, and who stands behind it
 - [Pricing]({o}/pricing): Check (free, in the browser, no account); reading, checks, drafts and dry runs free in {p} in Claude (MCP) and in Microsoft Fabric; the code open source (MIT); the Team and Business plans add creating items and are bought through Microsoft Marketplace, each with a one-month free trial; the one-year term, paid monthly, is the usual choice (a 12-month commitment after the first 72 hours) and the one-month term the flexible one. Prices and plans are shown in Microsoft Marketplace. A pilot with named deliveries is on request and invoiced; where your data goes on {o}/it#data-goes
 - [Terms]({o}/terms): the draft terms of the preview
-- [Blog]({o}/blog): articles by Gustav Kruse, Kruse Consulting AB: {blog_line}
+- [Blog]({o}/blog): articles: {blog_line}
 - [Privacy policy]({o}/privacy.md): sign-in, metadata, sample rows and query results, access tokens, usage records and technical logs
 - [Security and data]({o}/trust.md): what passes through and what is stored (no table contents), region, sub-processors, delegated permissions, how to revoke access, what is and is not in place (no certification held), and answers to a security questionnaire
 

@@ -634,7 +634,7 @@
 
   function lakesFailed(v, again) {
     phase('stopped');
-    say('thinker', [LINES.error || 'That did not work.', v.error, v.consent ? el('p', { cls: 'app-consent', text: v.consent }) : null, v.hint || ''], 'error');
+    say('thinker', [LINES.error || 'That did not work.', v.error, v.consent ? el('p', { cls: 'app-consent', text: v.consent }) : null, v.hint || '', upgradeLink(v)], 'error');
     offer('What now?', [{ label: 'Try again', act: again }, backToSources()]);
   }
 
@@ -801,9 +801,15 @@
     }).catch(function () { return { error: 'Krusgraph could not be reached.' }; });
   }
 
+  // APMKT1: a write refused by the trial or subscription (kind upgrade) also links to the Marketplace offer
+  function upgradeLink(v) {
+    return v.kind === 'upgrade' && /^https:\/\//.test(v.upgrade_url || '') ?
+      el('p', {}, [el('a', { href: v.upgrade_url, rel: 'noopener' }, ['Subscribe through Microsoft Marketplace'])]) : null;
+  }
+
   function failed(v, again) {
     phase('stopped');
-    say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || ''], 'error');
+    say('thinker', [LINES.error || 'That did not work.', v.error, v.hint || '', upgradeLink(v)], 'error');
     offer('What now?', [{ label: 'Try again', act: again }, { label: 'Back to Decide', arguments: { workspace: state.workspace, source: state.source, schema: state.schema, step: 'decide' } }]);
   }
 
