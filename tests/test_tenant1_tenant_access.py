@@ -8,6 +8,7 @@ KRUSGRAPH_APP_ADMINS reaches the admin page or its API; everyone else gets the s
 row. Invented tenant and object ids, an in-memory store, tokens signed with a local key; nothing calls Entra or Azure."""
 from __future__ import annotations
 
+from tests.changelog_text import changelog_text
 import json
 import re
 import time
@@ -395,6 +396,6 @@ def test_nothing_changes_without_an_audit_row_and_an_unreachable_store_is_a_503(
 
 def test_the_changelog_names_the_round():
     from pathlib import Path
-    log = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
+    log = changelog_text()
     head = log.split("## ", 2)[1]
     assert "Round TENANT1:" in head

@@ -6,6 +6,7 @@ and what it says about the Krusgraph app follows one switch (round APMKT1's KRUS
 organisation on request and /app is not linked; on, reading is free there for everyone who can sign in, creating needs a
 subscription or a trial, and /app is linked.
 The browser half runs tests/ways1_browser.js at 390 and 1280 px. No test here reaches the network."""
+from tests.changelog_text import changelog_text
 import html as _html
 import json
 import os
@@ -101,6 +102,7 @@ def test_the_trial_and_independence_lines_are_the_sites_own(client):
 def _switch(monkeypatch, on) -> None:
     """APMKT1's guided_app.open_to_all, stood in for until that round is merged (raising=False: it may not exist yet)."""
     monkeypatch.setattr(guided_app, "open_to_all", lambda: bool(on), raising=False)
+    monkeypatch.setattr(guided_app, "SERVED", True, raising=False)   # APP2: as on a server with Entra, where /app is served
 
 
 def test_without_apmkt1s_switch_the_app_is_closed(monkeypatch):
@@ -183,7 +185,7 @@ def test_every_link_on_the_page_goes_to_a_route_that_exists(client, monkeypatch,
 
 
 def test_the_changelog_names_the_round():
-    newest = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    newest = changelog_text().split("\n## ")[1]
     assert "- Round WAYS1: **" in newest
 
 

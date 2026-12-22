@@ -25,7 +25,7 @@ The table is made on the first run and only ever appended to. Nothing is deleted
 | `schema_fingerprint` | string | `sha256:00112233445566ff` | The same plan's fingerprint |
 | `check` | string | `orphans` | One of `key`, `orphans`, `join_rows`, `join_sums`, `row_count`, `freshness`, `quarantine`, `drift` |
 | `object` | string | `silver.order_items.order_id` | A table, a view, a column, a relationship's source columns |
-| `rule` | string | `R1` | The engine's rule (K0–K5, R0–R5), or the kind of finding (below) |
+| `rule` | string | `R1` | The engine's rule (K0–K6, R0–R6), or the kind of finding (below) |
 | `status` | string | `fail` | `pass`, `warn` or `fail` |
 | `count` | bigint | 1 | Rows, NULL or duplicate keys, orphans, quarantined rows, minutes, or differing amounts (below) |
 | `baseline` | bigint | 0 | The same count in the previous run of the same plan; empty on the first run |

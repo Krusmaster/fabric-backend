@@ -737,7 +737,7 @@ def _arch_facts() -> dict:
     who = "Claude and other MCP clients ([Connect](/docs/get-started/connect))" if pages._registration_on() else "Claude"
     hosted = it_facts()["where"][_hosted_key(it_facts())].split(".")[0]          # "Azure, Sweden Central"
     from . import ways_in
-    app = ways_in.APP_ON if ways_in.app_open() else ways_in.APP_OFF
+    app = ways_in.app_short()                       # APP2's clause: follows KRUSGRAPH_APP_OPEN, never hard-coded
     return {"fabric": names["fabric"], "self": names["self"], "clients": who, "hosted": hosted, "app": app,
             "sources": [(n, ts.source_word(t)) for n, t in ts.SOURCES]}
 
@@ -749,7 +749,7 @@ def architecture_md() -> str:
         "**The picture in words**", "",
         f"1. **Three ways in.** **{a['fabric']}** (public preview): the Krusgraph item in your Fabric workspace, with its "
         f"editor inside Fabric. **The hosted MCP server**: for {a['clients']}, where you ask in a chat and the assistant calls "
-        f"the tools. **The Krusgraph app**: the guided chat in your browser, with buttons ({(a['app'][0].lower() + a['app'][1:]).rstrip('.')}). "
+        f"the tools. **The Krusgraph app**: the guided chat in your browser, with buttons ({a['app']}). "
         f"All three are described on [Three ways in](/ways). **{a['self']}** is the same code under the MIT licence, run by "
         "you in your own Azure or on your own machine.",
         "2. **Your own Microsoft sign-in.** You sign in with your Microsoft work account. The Entra apps ask for delegated "

@@ -39,6 +39,39 @@ def needs_admin_consent(error: str, description: str = "") -> bool:
     return error == "consent_required" or any(c in f"{error} {description}" for c in ADMIN_CONSENT_CODES)
 
 
+def entra_answer(error: str, description: str = "") -> str:
+    """APCONS1: Entra's error and the first line of its description, cut to fit, as plain text (the caller escapes it)."""
+    if description:
+        return f"Microsoft Entra answered {error[:60]}: " + description.splitlines()[0][:200]
+    return f"Microsoft Entra answered {error[:60]}"
+
+
+def admin_consent_html(product: str, answer: str, again: str, ctas: str, note: str | None = None,
+                       heading: str | None = None, lede: str | None = None) -> str:
+    """n80, shared since APCONS1: the body of the page after Entra stopped a sign-in for want of admin consent, for the
+    MCP sign-in (Layer._admin_consent_page) and /app (guided_app.consent_help_html), so both say the same. `answer` is
+    Entra's answer as plain text (escaped here), `again` the end of "When your admin has approved X, ..." as HTML, and
+    `ctas` the links back as HTML; `note` the note for the admin (pages.admin_note() when left out). `heading` and
+    `lede` (HTML) replace the n80 heading and first paragraph for /app's other stops (declined, interaction_required)."""
+    from .pages import admin_note
+    p = html.escape(product)
+    note = admin_note() if note is None else note
+    heading = f"Your organisation has not approved {p} yet" if heading is None else heading
+    lede = (f"""Microsoft Entra stopped the sign-in at the approval step. An administrator of your organisation’s
+Microsoft Entra tenant approves {p} once for everyone (admin consent); until then nobody in the organisation can sign in,
+or the approval was declined. Nothing was shared.""") if lede is None else lede
+    return f"""<span class="kicker">Sign-in stopped</span>
+<h1>{heading}</h1>
+<p class="lede">{lede}</p>
+<p class="muted">Microsoft Entra answered: <code>{html.escape(answer[:300])}</code></p>
+<h2>Send this note to your admin</h2>
+<p>Select the note and paste it into an email or a chat; this page sends nothing. It has the consent link, what the
+admin approves, and the page for your IT department.</p>
+<textarea class="oauth-note" readonly rows="12" aria-label="A note to your admin">{html.escape(note)}</textarea>
+<p>When your admin has approved {p}, {again}</p>
+<div class="ctas">{ctas}</div>"""
+
+
 # n83: how long, after a rotation, the refresh token just used still gets the answer that rotation gave (a client's
 # retry after a lost answer, or two requests at once); docs/REFRESH-ROTATION.md
 REFRESH_OVERLAP = 60
@@ -162,25 +195,13 @@ up for this server.</p>""", status)
         """n80: the sign-in stopped because the organisation has not approved the app: what happened, the note for the
         admin (the Connect menu's, as text to select: this page runs no script and sends nothing) and a link that hands
         the error to the client, so it stops waiting."""
-        from .pages import admin_note
         reg.log("admin_consent_missing", client=self._client_label(req.get("client_id", "")))
         back = _with_query(req["redirect_uri"], {"error": error, "error_description": text[:300], "state": req.get("state"),
                                                  "iss": reg.issuer(self.cfg)})
         who = html.escape((req.get("client_name") or "").strip()[:80] or "your client")
-        p = html.escape(self.product)
-        note = admin_note()
-        return self._page("Approval needed", f"""<span class="kicker">Sign-in stopped</span>
-<h1>Your organisation has not approved {p} yet</h1>
-<p class="lede">Microsoft Entra stopped the sign-in at the approval step. An administrator of your organisation’s
-Microsoft Entra tenant approves {p} once for everyone (admin consent); until then nobody in the organisation can sign in,
-or the approval was declined. Nothing was shared.</p>
-<p class="muted">Microsoft Entra answered: <code>{html.escape(text[:300])}</code></p>
-<h2>Send this note to your admin</h2>
-<p>Select the note and paste it into an email or a chat; this page sends nothing. It has the consent link, what the
-admin approves, and the page for your IT department.</p>
-<textarea class="oauth-note" readonly rows="12" aria-label="A note to your admin">{html.escape(note)}</textarea>
-<p>When your admin has approved {p}, start the sign-in again from {who}.</p>
-<div class="ctas"><a class="btn secondary" href="{html.escape(back, quote=True)}">Back to {who}</a></div>""", delete=delete)
+        return self._page("Approval needed", admin_consent_html(
+            self.product, text, f"start the sign-in again from {who}.",
+            f'<a class="btn secondary" href="{html.escape(back, quote=True)}">Back to {who}</a>'), delete=delete)
 
     def _consent_page(self, client: reg.Client, req: dict, csrf: str, warn_other_user: bool = False):
         redirect = req["redirect_uri"]
@@ -390,7 +411,7 @@ signed in). {memory}</p>
         req = txn["req"]
         if q.get("error"):
             code = "access_denied" if q["error"] in ENTRA_ERRORS_DENIED else "server_error"
-            text = f"Microsoft Entra answered {q['error'][:60]}: " + (q.get("error_description") or "").splitlines()[0][:200] if q.get("error_description") else f"Microsoft Entra answered {q['error'][:60]}"
+            text = entra_answer(q["error"], q.get("error_description") or "")
             if needs_admin_consent(q["error"], q.get("error_description") or ""):
                 return self._admin_consent_page(req, code, text, delete=[cookie_name])
             return self._back_to_client(req, code, text, delete=[cookie_name])
@@ -452,7 +473,11 @@ signed in). {memory}</p>
         if basic:
             return err("invalid_client", "this server has public clients only; send client_id without a secret", 401,
                        {"WWW-Authenticate": 'Basic realm="krusgraph"'})
-        if form.get("client_secret") or form.get("client_assertion"):
+        if form.get("client_assertion") or form.get("client_assertion_type"):
+            return err("invalid_client", "this server has public clients only and never checks a client's key: send "
+                       "client_id and the PKCE code_verifier without client_assertion (token_endpoint_auth_method none, "
+                       "as the registration and the server metadata say)")
+        if form.get("client_secret"):
             return err("invalid_client", "this server has public clients only; send client_id without a secret")
         client_id = form.get("client_id") or ""
         if not client_id or len(client_id) > 4096:
@@ -625,8 +650,10 @@ signed in). {memory}</p>
         if self.register_limiter.check(client_ip(request), None):
             return 429, {"error": "temporarily_unavailable", "error_description": "too many registrations from this network"}
         status, out = reg.register(body, self.keys)
+        sent = body.get("redirect_uris") if isinstance(body, dict) and isinstance(body.get("redirect_uris"), list) else []
         reg.log("registered" if status == 201 else "registration_refused",
-                reason=None if status == 201 else out.get("error_description", "")[:160])
+                reason=None if status == 201 else out.get("error_description", "")[:160],
+                dropped=(len(set(sent)) - len(out["redirect_uris"]) or None) if status == 201 else None)
         return status, out
 
     # ------------------------------------------------------------------ routes --------------------------------------
