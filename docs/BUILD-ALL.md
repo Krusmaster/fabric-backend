@@ -60,7 +60,7 @@ After Create the items are made one after the other with their progress, then `v
 
 ## Open decisions: what today's dry run does, recorded
 
-`workload_api.apply_review` leaves out only what a person rejected (and an unproven link between two schemas). A link a
+`workload_api.apply_review` leaves out only what a person rejected (and a link between two schemas whose check has not passed). A link a
 rule proposed whose check failed, and that nobody decided, is therefore built by today's dry run as the rule proposed
 it. The build screen does not do that: `build_all.hold_open` leaves every such link out before the dry run, and the
 screen lists it. `tests/test_bld1_build_all.py` records both: the model of today's dry run on the synthetic SAP demo
@@ -97,6 +97,13 @@ is not readable."), the files under `/static/buildall/` are the site's 404, and 
 page without this round (its files live under `static/buildall/`, outside the site's asset hash). For another place to
 open the screen (the data audit's report), `build-all.js` gives `window.KrusgraphBuildAll.open({workspace, source,
 schema, target?})`.
+
+## A refused Create
+
+When the billing gate refuses the screen's confirm (402 kind upgrade), the screen says why and links to Microsoft
+Marketplace; nothing is written and the token stays good. APBUY1's way back (`app_subscribe.remember`, `?back=build`)
+keeps the place of the dry run, and on the way back `/app` makes today's ordinary dry run again, not the build screen;
+the person presses "Build from this audit" once more. The screen does not draw APBUY1's subscribe step itself.
 
 ## Not checked in this round
 

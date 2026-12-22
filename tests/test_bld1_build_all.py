@@ -197,6 +197,8 @@ def _page(monkeypatch, keys, on=False):
 def _app(monkeypatch, keys, on=True):
     flow_state.clear()
     guided_build.BUILDS.clear()
+    from fabric_backend import app_subscribe
+    app_subscribe.PENDING.clear()
     monkeypatch.delenv(guided_studio.ENV, raising=False)
     monkeypatch.delenv("MCP_PUBLIC_URL", raising=False)
     _switch(monkeypatch, on)
@@ -510,7 +512,7 @@ BANNED = ("one-click", "one click", "hyper", "fast", "quick", "in minutes", "sea
 
 
 def _words_of(text: str) -> str:
-    return text.lower().replace("match the dry run", "").replace("not verified", "")
+    return text.lower().replace("c.verified", "").replace("not verified", "").replace("app-saves", "")   # names in code, not words
 
 
 def test_no_banned_word_in_the_screen_the_script_or_the_docs():
@@ -584,6 +586,8 @@ def served():
             mp.setattr(requests, verb, getattr(box["fabric"], verb))
         flow_state.clear()
         guided_build.BUILDS.clear()
+        from fabric_backend import app_subscribe
+        app_subscribe.PENDING.clear()                                    # APBUY1: no way back from an earlier run
     try:
         yield {"origin": f"http://localhost:{port}", "fresh": fresh, "box": box}
     finally:
