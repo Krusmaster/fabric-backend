@@ -210,9 +210,11 @@ def dry_run(tokens, workspace: str, data: dict) -> dict:
     return card(out, lakes, pick)
 
 
-def create(tokens, workspace: str, data: dict) -> dict:
+def create(tokens, workspace: str, data: dict, gate=None) -> dict:
     """Create after the confirm dialog: the dry run again, and the shortcuts only with its confirm code
-    (workload_api.run_shortcuts_create: conflict policy Abort, nothing deleted; kind consent without the permission)."""
+    (workload_api.run_shortcuts_create: conflict policy Abort, nothing deleted; kind consent without the permission).
+    SEC3: `gate` (/app's billing gate) runs there after the confirm code and the dry run's checks, before the first
+    write."""
     from . import server as S
     from . import workload_api as W
     lakes, chosen = picked(data)
@@ -224,7 +226,7 @@ def create(tokens, workspace: str, data: dict) -> dict:
         if sum(len(s["schemas"]) for s in sources) > SP.MAX_SHORTCUTS:
             return _too_many(lakes, pick)
         req = {**_request(ws, sources), "dry_run": False, "confirm": code}
-        out = W.run_shortcuts_create(req)
+        out = W.run_shortcuts_create(req, before_write=gate)
     return made(out, lakes, pick)
 
 

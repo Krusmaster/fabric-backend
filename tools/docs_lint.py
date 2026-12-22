@@ -64,8 +64,6 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "A graph term: the edge weight in Dijkstra's algorithm, not a cost claim."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"cost running away",
      "Names a signal the monitor watches, not a saving claim. Audit DOCS4-14 suggests 'capacity use running away'."),
-    ("banned", "fabric_backend/page_templates/DOCS.md", r"\*\*Cost:\*\* not on \[Pricing\]",
-     "Says the price is not published; states no price. Audit DOCS4-14."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"proven (grain|keys)|are proven",
      "'proven' here means counted against the rows; reword to 'checked' needs Gustav's eye on DOCS.md. Audit DOCS4-08."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Partner API key|partner API key",
@@ -80,7 +78,7 @@ ALLOW: list[tuple[str, str, str, str]] = [
      "SAP's own name for the business-partner table BUT000."),
     ("banned", "fabric_backend/page_templates/DOCS.md", r"Together with Krusgraph Connect below",
      "Plain English for 'along with'; it names no other party."),
-    ("banned", "fabric_backend/page_templates/BLOG-sap-sales-tables-in-fabric.md", r"both together with MANDT",
+    ("banned", "fabric_backend/page_templates/blog/sap-sales-tables-in-fabric.md", r"both together with MANDT",
      "Plain English: two key columns together with MANDT; no party named."),
     ("banned", "fabric_backend/page_templates/support.html", r"together with the tool",
      "Plain English for 'along with'; no party named."),
@@ -169,7 +167,8 @@ def rel(p: Path) -> str:
 
 
 def site_files() -> list[Path]:
-    return sorted(p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"})
+    return sorted([p for p in TEMPLATES.iterdir() if p.suffix in {".md", ".html"}]
+                  + list((TEMPLATES / "blog").glob("*.md")))                    # BLOG1: the blog's posts
 
 
 def doc_files() -> list[Path]:

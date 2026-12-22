@@ -58,7 +58,7 @@ class Clock:
 @pytest.fixture
 def world(monkeypatch):
     """Billing on (KRUSGRAPH_TRIAL=1, Marketplace on) with an in-memory store and a fake clock; the switch at its
-    on (KRUSGRAPH_APP_OPEN=on; off by default since 22 December 2026)."""
+    on (KRUSGRAPH_APP_OPEN=on; on by default since round APOPEN1, 22 December 2026)."""
     monkeypatch.setenv(guided_app.OPEN_ENV, "on")
     for k, v in (("KRUSGRAPH_TRIAL", "1"), ("KRUSGRAPH_MARKETPLACE", "1"), ("KRUSGRAPH_MARKETPLACE_OFFER_URL", OFFER),
                  ("KRUSGRAPH_MARKETPLACE_TENANT_ID", PUB), ("KRUSGRAPH_TRIAL_EXEMPT_TENANTS", PILOT)):
@@ -84,7 +84,9 @@ def calls(monkeypatch):
     seen: list[str] = []
 
     def rec(name):
-        def f(*a, **k):
+        def f(*a, gate=None, **k):
+            if gate is not None:                 # SEC3: the real action calls its gate after its own checks pass
+                gate()
             seen.append(name)
             return {"done": name}
         return f
@@ -191,24 +193,35 @@ def no_trial(world, tid) -> bool:
 
 # ------------------------------------------------------------------ the switch -----------------------------------------
 
-def test_the_switch_is_off_by_default_and_on_opens_it(monkeypatch):
+def test_the_switch_is_on_by_default_and_off_closes_it(monkeypatch):
+    """APOPEN1 (22 December 2026): unset means open; off closes it again (APMKT1 had it the other way round)."""
     monkeypatch.delenv(guided_app.OPEN_ENV, raising=False)
-    assert guided_app.open_to_all() is False                              # the founder opens /app on purpose
-    for value in ("on", "1", "true", "YES", " on "):
+    assert guided_app.open_to_all() is True                               # open to everyone, no step of the operator's
+    for value in ("", "on", "1", "true", "YES", " on "):
         monkeypatch.setenv(guided_app.OPEN_ENV, value)
         assert guided_app.open_to_all() is True, value
-    for value in ("", "off", "0", "false", "no", "billing", "anything"):         # an unknown value closes it
+    for value in ("off", "0", "false", "no", " OFF ", "billing", "anything"):     # an unknown value closes it
         monkeypatch.setenv(guided_app.OPEN_ENV, value)
         assert guided_app.open_to_all() is False, value
 
 
 def test_switch_off_a_work_account_not_on_the_list_is_refused_as_before(world, monkeypatch, keys):
+    c, r = signed_in(monkeypatch, keys, ENDED, open_all=False)  # the list names another tenant, so /app is up
+    assert r.status_code == 404 and not session_cookie(r)
+
+
+def test_switch_off_a_marketplace_subscriber_still_gets_in(world, monkeypatch, keys):
+    """APOPEN1: an organisation with an active Marketplace subscription (tenant_access.subscribed) is admitted with the
+    switch off, with no list of /app's own; one whose subscription is suspended is not."""
     subscribe(world, SUBD)
-    c, r = signed_in(monkeypatch, keys, SUBD, open_all=False)   # the list names another tenant, so /app is up
-    assert r.status_code == 404 and not session_cookie(r) and no_trial(world, SUBD)
+    c, r = signed_in(monkeypatch, keys, SUBD, tenants=None, open_all=False)
+    assert r.status_code == 302 and r.headers["location"] == guided_app.PATH and session_cookie(r)
+    subscribe(world, SUSP, "Suspended")
+    assert guided_app.admitted(SUBD) == "known" and guided_app.admitted(SUSP) == ""
 
 
-def test_switch_off_and_no_list_every_app_address_is_the_404(world, monkeypatch, keys):
+def test_switch_off_no_list_and_no_marketplace_every_app_address_is_the_404(world, monkeypatch, keys):
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE", "0")                 # APOPEN1: with it on, a subscriber may sign in
     c, _ = app_for(monkeypatch, keys, tenants=None, open_all=False)
     with c:
         for method, path in [("GET", guided_app.PATH), ("GET", guided_app.LOGIN), ("POST", guided_app.BUILD)]:
@@ -368,7 +381,8 @@ def test_the_rate_limits_are_unchanged():
         assert rule in src, rule
 
 
-def test_a_refused_create_is_logged_without_ids(world, monkeypatch, keys, capsys):
+def test_a_refused_create_is_logged_without_ids(world, monkeypatch, keys, capsys, calls):
+    # SEC3: the gate runs after create's own checks, so the double (whose checks pass) stands in for a valid run
     trial_over(world, ENDED)
     c, _ = signed_in(monkeypatch, keys, ENDED, tenants=None)
     capsys.readouterr()

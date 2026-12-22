@@ -89,7 +89,7 @@ def test_with_the_switch_off_nothing_is_read_and_every_gate_answers_as_before(mo
     monkeypatch.setenv("KRUSGRAPH_ENTITLEMENTS", "1")
     assert entitlements.check("create_views", False, ORG)["kind"] == "upgrade"
     assert not ta.subscribed(ORG)
-    assert guided_app.write_refusal(ORG, "person-1")["kind"] == "upgrade"
+    assert guided_app.write_refusal(ORG, "person-1", ("semantic_model",))["kind"] == "upgrade"
     assert inv.PARTITION not in store.reads
     monkeypatch.setenv("KRUSGRAPH_TRIAL", "1")
     assert inv.decide(ORG, "person-1", write=True, product="mcp")["state"] == "trial"   # billing.decide, unchanged

@@ -1,14 +1,14 @@
 """APFILM1 (20 December 2026): the Krusgraph app film on the home page, directly under the flow diagram (HOME_OFFERING),
 and first on the docs page "Videos". The DV1 player pattern: native controls, playsinline, preload="none", a poster,
 the English track offered (not default: the captions are burned in), a download fallback. "Fabric 2.0" is said to be
-Krusgraph's own name, Krusgraph is said to be independent and not a Microsoft product, the app is a closed test, and
-/app stays unlinked."""
+Krusgraph's own name, Krusgraph is said to be independent and not a Microsoft product. APP2: the line under the film
+follows APMKT1's switch (closed test and no /app link when off; open, with /app linked, when on: tests/test_app2_*)."""
 import re
 
 import pytest
 from starlette.testclient import TestClient
 
-from fabric_backend import pages, server
+from fabric_backend import pages, server, ways_in
 
 MEDIA = pages.HERE / "static" / "media"
 MB = 1024 * 1024
@@ -37,8 +37,12 @@ def _player(block: str) -> None:
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", block))
     assert "Fabric 2.0 is our name for intent-driven data engineering" in text
     assert "Krusgraph is independent and not a Microsoft product." in text
-    assert "The Krusgraph app is in a closed test: ask to try it ." in text or "closed test: ask to try it" in text
-    assert 'href="/app"' not in block
+    if ways_in.app_open():          # APP2: with APMKT1's switch on (the default) the line under the film links /app
+        assert ways_in.APP_ON in text and ways_in.FILM_THEN in text
+        assert ('href="/app"' in block) is ways_in.app_linked()        # linked where /app has its Entra sign-in
+    else:
+        assert "The Krusgraph app is in a closed test: ask to try it ." in text or "closed test: ask to try it" in text
+        assert 'href="/app"' not in block
 
 
 def test_the_files_exist_and_are_small():

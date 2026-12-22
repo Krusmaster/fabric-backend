@@ -98,7 +98,7 @@ from datetime import datetime, timezone
 import sys
 import time
 
-from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH
+from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH, SchemaEmpty
 from .multi_schema import slug as _slug
 from .deploy import SOURCE_ITEM_TYPES, list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
 from .folders import use as _folders_use
@@ -332,7 +332,28 @@ def review_request(body) -> dict:
         raise BadRequest("'previous' must be the saved review.json object or null")
     if not isinstance(decisions, list) or not all(isinstance(d, dict) and isinstance(d.get("item"), str) for d in decisions):
         raise BadRequest("'decisions' must be a list of {item, review, reason}")
-    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body)}
+    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body), **_sync_flag(body)}
+
+
+def _sync_flag(body: dict) -> dict:
+    """TBL1 (table_gap.py): the editor's Sync SQL endpoint button sends sync_sql_endpoint: true with the review; any
+    other value, or none, is no sync. Never set by the editor on its own."""
+    if body.get("sync_sql_endpoint") not in (None, False, True):
+        raise BadRequest("'sync_sql_endpoint' is true or false")
+    return {"sync_sql_endpoint": True} if body.get("sync_sql_endpoint") is True else {}
+
+
+def _review_gap(out: dict, req: dict, visible, synced: dict | None) -> dict:
+    """TBL1: the review's answer with table_gap (Fabric's own list of the lakehouse against what its SQL analytics
+    endpoint showed; the editor also shows the quiet states, so its button is always next to the reason) and, after
+    the button, sql_endpoint_sync."""
+    from . import server as S
+    gap = S._table_gap_of(req["workspace"], req["source"], visible, None, bool(synced), quiet=("no_gap",), schema=req.get("schema"))
+    if gap:
+        out["table_gap"] = gap
+    if synced:
+        out["sql_endpoint_sync"] = synced
+    return out
 
 
 def _since_flag(body: dict) -> dict:
@@ -1109,7 +1130,17 @@ def run_review(req: dict) -> dict:
     req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps and d not in doc_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
-    s, execute = _connect(req)
+    synced = S._sql_sync(req["workspace"], req["source"], None) if req.get("sync_sql_endpoint") else None   # TBL1
+    try:
+        s, execute = _connect(req)
+    except SchemaEmpty:                                             # TBL1: none visible yet; Fabric may list Delta tables
+        gap = S._table_gap_of(req["workspace"], req["source"], [], None, bool(synced), quiet=("no_gap",), schema=req.get("schema"))
+        if not gap or gap["state"] != "gap":
+            raise
+        return _review_gap({"error": "No table of this lakehouse is visible through its SQL analytics endpoint yet. "
+                                     + " ".join(gap["words"]), "kind": "source_not_ready",
+                            "hint": "Choose Sync SQL endpoint, or refresh the endpoint in Fabric, then read again."},
+                           req, [], synced)
     req = _exact(req, s.schema)
     try:
         counted = S._within_call(execute)
@@ -1129,6 +1160,7 @@ def run_review(req: dict) -> dict:
     out["suggested_products"] = _suggested(p, rv)                  # n222
     if req.get("since_last"):                                       # CS1: what changed since the saved review.json
         out["since_last"] = _since_last(prev, rv, counted=False)
+    _review_gap(out, req, [t.name for t in s], synced)              # TBL1
     return _with_schema(_with_csn(out, p), req)
 
 
@@ -2714,8 +2746,9 @@ def _schemas_listed(ws: str, item_id: str, names: list[str]) -> bool:
     return all(n.lower() in got for n in names)
 
 
-def run_shortcuts_create(req: dict) -> dict:
-    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed."""
+def run_shortcuts_create(req: dict, before_write=None) -> dict:
+    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed.
+    SEC3: `before_write` (/app's billing gate) is called once every check has passed, before the first write."""
     from . import server as S, shortcut_plan as SP
     from .deploy import send, write_and_wait
     from .errors import classify_http, explain
@@ -2734,6 +2767,8 @@ def run_shortcuts_create(req: dict) -> dict:
     if not dry["create"]["ready"]:
         return {"error": "Create is off: " + " ".join(dry["create"]["why"]), "kind": "not_allowed", "dry": dry,
                 "hint": "Nothing was created. Change what the dry run names, then dry run again."}
+    if before_write is not None:
+        before_write()
     headers = S._headers(None)
     product = dry["product"]
     made = False
