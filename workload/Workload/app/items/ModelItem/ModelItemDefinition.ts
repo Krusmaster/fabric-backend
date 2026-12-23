@@ -257,7 +257,7 @@ export interface OutputsDefinition {
   products?: { id: string; name: string }[];
   /** n225: the plan of the latest Create and when it ran (productWords.withPlan); optional */
   plan?: { plan_id: string; at: string };
-  /** W2: how often the data agent's tables were selected again after the run (afterRun.MAX_SELECT_TRIES bounds it) */
+  /** W2: how often Select tables now was clicked after the run (afterRun.MAX_SELECT_TRIES bounds it; UX1b: clicks only) */
   agent_tables?: { tries: number; at: string };
   /** W3: the milestones Onto has cheered in the latest Create (cheer.ts), so none cheers twice */
   cheered?: { create: string; said: string[] };
@@ -598,6 +598,9 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(def.outputs?.folder && typeof def.outputs.folder.id === "string" && typeof def.outputs.folder.name === "string"
         ? { folder: { id: def.outputs.folder.id, name: def.outputs.folder.name,
           ...(typeof def.outputs.folder.workspace === "string" ? { workspace: def.outputs.folder.workspace } : {}) } } : {}),   // FOLDER1
+      // UX1b: the count of Select tables now is kept across openings (it was dropped here, so the bound reset on every open)
+      ...(typeof def.outputs?.agent_tables?.tries === "number" && Number.isFinite(def.outputs.agent_tables.tries) && def.outputs.agent_tables.tries >= 0
+        ? { agent_tables: { tries: Math.floor(def.outputs.agent_tables.tries), at: String(def.outputs.agent_tables.at ?? "") } } : {}),
     },
     review: def.review,
   };
