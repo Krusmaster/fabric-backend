@@ -236,6 +236,12 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
   sent (read from the engine's operations: answered, still running, or waiting), under *"Continue the interrupted
   Create?"* with **Continue** (the resume path as before: an answered step is reused, a running one is read again by
   its operation, only the rest is sent) and **Not now** (nothing is sent).
+- **Reopened after the pipeline's run succeeded, the data agent's tables not all selected (UX1b, 23 December 2026):**
+  opening the item sends nothing (before, it sent the agent's step again with `select_tables` by itself). The Data
+  product page it opens on, and the agent's card on the result, show **Select tables now** as the primary button with
+  the line *"The pipeline has finished; the data agent's tables can be selected now."* Only that click sends the
+  `select_tables` step, the same request as before, at most three clicks (outputs.json `agent_tables.tries`, now kept
+  across openings); after three the card says how to select the tables in Fabric (`afterRun.ts`, `AfterRunActions.tsx`).
 
 - **While it runs:**
   - **Builder:** *"I build them in order, the semantic model before its report; each card keeps its own result."*

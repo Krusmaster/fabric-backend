@@ -123,7 +123,8 @@ import {
   readDraft, recover, recoveryNote, resolve, revisionOf, stamp, writeDraft,
 } from "./autosave";
 import { SaveIndicator } from "./SaveIndicator";
-import { selectOnReopen, selectTablesExtra, selectTriesOf } from "./afterRun";
+import { selectTablesExtra, selectTriesOf } from "./afterRun";
+import { SelectTablesNotice } from "./AfterRunActions";
 import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
@@ -1201,7 +1202,7 @@ export function ModelItemEditor(props: PageProps) {
   }
 
   /** W2: the data agent's step again with its tables waited for and selected (the engine's bounded wait), once per click,
-   * at most MAX_SELECT_TRIES clicks. Nothing else is written. */
+   * at most MAX_SELECT_TRIES clicks. Nothing else is written. UX1b: only a click calls it, never reopening the item. */
   async function selectTables(card: engine.BuildCard) {
     const d = defRef.current;
     const outputs = readRun(d.outputs.create_run)?.outputs ?? toRequests(choices, d.outputs.created);
@@ -1300,10 +1301,8 @@ export function ModelItemEditor(props: PageProps) {
       cardsRef.current = cards;
       const thisRun = run ? cards.flatMap((c) => c.created ?? []) : loaded.outputs.created;
       setResult({ ...f, outputs: cards, product: f.product ? { ...f.product, items: markEarlier(f.product.items as engine.CreatedRef[], thisRun) } as engine.DataProduct : undefined });
-      // W2: the run succeeded while the item was closed (or the endpoint had not listed the tables yet): the agent's
-      // tables are selected again now, counted with the clicks so that reopening never loops
-      const agent = cards.find((c) => c.output === "data_agent");
-      if (selectOnReopen(agent, selectTriesOf(loaded.outputs.agent_tables), currentRun())) void selectTables(agent!);
+      // UX1b: when the run succeeded while the item was closed, the agent's card offers Select tables now (afterRun.
+      // selectTablesOffer); opening the item sends nothing, only that click does
     } catch (e) {
       setNotice(isBusy(e) ? BUSY_LINE : `The last Create's cards could not be read again (${e instanceof engine.EngineCallError ? e.answer.error : String(e)}); what was built is listed below.`);
     }
@@ -1826,7 +1825,12 @@ export function ModelItemEditor(props: PageProps) {
         onFixAndFinish={() => { go("result"); }}
       />
   );
-  views.push({ name: "product", component: wrap(<>{productPage}
+  views.push({ name: "product", component: wrap(<>
+    {/* UX1b: after a run that succeeded, Select tables now waits for this click (reopening sends nothing) */}
+    <SelectTablesNotice card={result?.outputs.find((c) => c.output === "data_agent")} run={currentRun()}
+      selectTries={selectTriesOf(def.outputs.agent_tables)} busy={updating || creating}
+      onSelectTables={(c) => { go("result"); void selectTables(c); }} />
+    {productPage}
     <AdvancedAnalytics review={def.review} source={def.source} created={def.outputs.created} />
     <CatalogPanel />{nextPanel}
     <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.product!, label: "Back to the result" }} /></div></>) });   // CA1; ED3: Advanced analytics
