@@ -110,6 +110,8 @@ DLK1 (22 December 2026, unit-tested only; `KRUSGRAPH_DLK1=1`): not run in Fabric
 
 SEE2 (22 December 2026, unit-tested only, behind `KRUSGRAPH_SEE2`): not run in Fabric. To confirm in a live tenant: that Tables - List Tables returns a table written by path (`CREATE TABLE ... LOCATION` over `Files/`) as type External or with a location outside `Tables/`, and that `list_tables` names it as written by path, not as not synced; that a shortcut under `Tables/` is never named so; that after Sync SQL endpoint on a lakehouse whose OneLake security role names a dropped table, the answer adds the line with the click path and the click path matches the portal; that `sp_help_change_feed` runs with the person's own sign-in on a Fabric SQL database (db_owner, and refused without it), has the documented columns as one result set, and that a table beyond the 1,000-table limit or a Not supported table (json or vector column) is named; and that a 429 or 5xx from Refresh Sql Endpoint Metadata is sent once more and two failures give one message.
 
+BIN1 (23 December 2026, unit-tested only; always on, a fix): not run in Fabric. A live create on gold views was refused with HTTP 400 "Column '...' with binary data type is not allowed in Direct Lake table '...'"; every semantic model Krusgraph writes now leaves binary, varbinary and image columns out and names them in `summary.binary_columns_left_out`. To confirm in a live tenant: a `create_semantic_model` on a lakehouse with a binary column (a photo carried onto a fact view) is created, and its dry run names the column.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
