@@ -102,6 +102,49 @@ opens the same record as /app's Lifecycle view, with the same rules. The server 
 - Who did something is taken from your sign-in, never from what the page sends. A dry run or an undo prepared by one
   person cannot be confirmed by another, nor in another item.
 
+## Guided fixes: duplicate keys, doubled totals, orphan rows
+
+Round FIX1, 22 December 2026. The issue catalogue (`fabric_backend/issue_catalogue.py`) recognises three classes in
+the health check's latest run that the report could name but not act on: `duplicate_keys` (the key of a silver table
+does not hold), `sums_mismatch` (a gold view's joins change the sums of its fact table: the doubled-totals check) and
+`orphan_spike` (many more rows than in the previous run point at nothing). The report now shows a **Guided fixes**
+card for each, at most three, and offers its options as buttons. The code is `fabric_backend/care_fix.py`; the actions
+are `fix_preview`, `fix_confirm`, `fix_recount`, `fix_undo_preview` and `fix_undo_confirm` of `/app/api/care`, and the
+same actions of `/workload/v1/lifecycle` for the Krusgraph item. The rules propose, counts decide, and every write
+comes after a dry run and a confirm.
+
+| Class | The card says | Options |
+| --- | --- | --- |
+| `duplicate_keys` | The table, its key and the health row's count. In the dry run: validate_plan's key check on the source now (rows, distinct key values, rows with no key) and how many key values repeat how often | **Count another key**: pick 1 to 6 columns; they are counted with validate_plan's key check. Reads only; to use the key, set it in the review. **Add a de-duplication step to silver**: one marked step in the table's cell (the notebook's own `drop_null_keys` and `keep_latest`). Of rows that share the key one stays, the latest by a column you pick or else by a content hash; the others go to the quarantine table |
+| `sums_mismatch` | The gold view, its fact table and each join by name, rule and columns, as `gold_views_draft` built it. Joins whose target key failed in the same run are marked "rows repeat here" | **Change the relationship in the semantic model**: the model's relationships between the view's tables, read from its TMDL, each changed by a fixed rule decided by a count of the target's key now (below) |
+| `orphan_spike` | The reference by name and rule, and the count against the previous run | **Quarantine the orphan rows in silver**: one marked `check_reference` step in the table's cell. Rows whose reference finds no parent row leave silver (and so the gold views and the model) and are kept in the quarantine table with the reason |
+
+The model's rules, per relationship between a join's two tables: both directions become one direction; a relationship
+that lists the join's target first gets its two columns swapped (the many side first); a "one" side whose key is not
+unique in the rows now becomes many-to-many, filtering one way from the target to the fact; a "many" side whose key
+holds becomes "one". A model that already relates the tables many-to-one and one way gets no change. The doubling is
+then in the gold view, and the dry run says so.
+
+- **Counts only.** No key value, no row and no sum is shown, logged or written into the Lifecycle record. The key
+  check selects counts per group, never a key column. This holds even where the personal-data masking would show a
+  value.
+- **The dry run** reads the item as Fabric has it now and shows the definition's diff: the notebook's code cells, or
+  the TMDL file of the relationships. It writes nothing. When the counts show nothing to change (no duplicate or
+  missing key in the source now, a reference silver already quarantines, a model already one way), it says so and
+  offers no confirm.
+- **The confirm** opens a dialog that names the item and takes an optional reason. The dry run is made again; when the
+  item changed in Fabric since, nothing is written. Then the definition is written once, as you, with exactly the dry
+  run's change (Update Item Definition; nothing is created or deleted, and no row is deleted). The write is recorded in
+  the Lifecycle record (kind `fix`) with the version before and after.
+- **Undo this fix** has its own dry run (the version before against Fabric now, with a note when the item changed
+  since) and its own confirm, and writes the version before back.
+- **Permissions.** The notebook fixes need Notebook.ReadWrite.All (or Item.ReadWrite.All); the model fix needs
+  SemanticModel.ReadWrite.All. Without the permission, the dry run is still shown, with the permission it lacks and
+  no confirm. Krusgraph asks for no new permission for this.
+- **Keeping it.** A later "Update the build in place" rebuilds the notebooks from the plan, without a marked step. The
+  card says how to keep the change: set the key in the review, or let the plan's own check of the link quarantine the
+  rows. After a model change, refresh the model once.
+
 ## What it never does
 
 - Write anything without your confirm, run a pipeline without its own preview and confirm, or delete anything. The
@@ -116,9 +159,14 @@ opens the same record as /app's Lifecycle view, with the same rules. The server 
 - CC2's rename is a guess by a fixed rule (one gone, one new, same type, one table), said as one.
 - The change shown is the code the dry run would write against the notebook in Fabric now. The pipeline's own
   definition (its activities) is not shown as a diff; verify_build compares it after Create.
-- Undo writes back notebooks only: not the pipeline's activities, the semantic model or the plan.
+- Undo in the Lifecycle view writes back notebooks only: not the pipeline's activities, the semantic model or the
+  plan. A guided fix's own Undo writes back the one definition that fix changed (a notebook or the model's
+  relationships file).
+- The guided fixes act on the health check's latest run only. Their dry runs count the source, not silver. The model
+  fix changes cardinality and direction only: it adds or removes no relationship and changes no measure.
 - The Lifecycle record needs the delegated permission Azure Storage: user_impersonation and write access to the
   lakehouse's Files; without them it lasts for the session only, and the view says so.
 - Tested with test doubles only (`tests/test_lc1_pipeline_care.py`, `tests/test_lc1_care_browser.py`,
-  `tests/test_lc2_lifecycle.py`, `tests/test_lc2_lifecycle_browser.py`, with an in-memory OneLake); not run against a
+  `tests/test_lc2_lifecycle.py`, `tests/test_lc2_lifecycle_browser.py`, `tests/test_fix1_care_fixes.py`,
+  `tests/test_fix1_care_browser.py`, with an in-memory OneLake); not run against a
   live workspace or OneLake.

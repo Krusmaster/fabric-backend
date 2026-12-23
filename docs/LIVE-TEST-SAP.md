@@ -115,7 +115,7 @@ Learn page and tested on local files and a fake upload (`tests/test_tb2_sap_land
 7. Afterwards: pause the F2 capacity (Azure portal → the Fabric capacity → **Pause**, or `az fabric capacity suspend
    --resource-group <group> --capacity-name <name>`). While it is paused nothing in the workspace answers and mirroring
    does not replicate; resume before the next run. Delete `sap_mirror_demo` and `sap_mirror_api` yourself when they are
-   no longer needed: the loader and Krusgraph never delete an item.
+   no longer needed: the loader and the MCP tools never delete an item.
 
 **`TABLE~FIELD` names (round TB3).** Some SAP extractions name columns `TABLE~FIELD` (`VBAK~VBELN`; Theobald-style
 `PrefixedCode` names). `fabric-backend sap-demo mirror --tilde-names` writes the tables that way (`keyColumns` too).

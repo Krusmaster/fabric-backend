@@ -756,3 +756,44 @@ def test_tb3_tilde_names_give_the_same_silver_and_gold_in_pyspark(tmp_path):
         assert counts[True][0]["quarantine"] == 1 and counts[True][1]["sap_vbak"] == ["MANDT_KUNNR_key", "MANDT_VBELN_key", "MANDT_VKORG_key"]
     finally:
         spark.stop()
+
+
+def test_bin2_image_columns_run_in_pyspark(tmp_path, monkeypatch):
+    """BIN2 (KRUSGRAPH_BIN2=1): the gold views' image columns run for real on a local Spark, on a dimension view and on the
+    fact view that carries the photo, and agree value for value with image_columns.data_uri: a JPEG, a PNG, a GIF and a BMP
+    become data URIs, a WEBP and anything else, an empty value, NULL and a picture above the limit become NULL."""
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+    from fabric_backend import gold, image_columns
+    from fabric_backend.schema import Schema
+    monkeypatch.setenv("KRUSGRAPH_BIN2", "1")
+    photos = [b"\xff\xd8\xff\xe0" + bytes(range(256)) * 4, b"\x89PNG\r\n\x1a\n" + b"p" * 300, b"GIF89a" + b"g" * 10,
+              b"BM" + b"\x00" * 50, b"RIFF\x00\x00\x00\x00WEBPVP8 ", b"RIFF\x00\x00\x00\x00WAVEfmt ", b"%PDF-1.7", b"", None,
+              b"\xff\xd8\xff" + b"j" * 24000]
+    rows = [("dbo", "stock_item", "stock_item_id", "int", 1), ("dbo", "stock_item", "name", "varchar", 2),
+            ("dbo", "stock_item", "photo", "varbinary(max)", 3),
+            ("dbo", "sale", "sale_id", "int", 1), ("dbo", "sale", "stock_item_id", "int", 2), ("dbo", "sale", "quantity", "int", 3)]
+    p = plan(Schema.from_information_schema(rows), {"stock_item": ["stock_item_id"], "sale": ["sale_id"]})
+    spark = (SparkSession.builder.master("local[1]").appName("krusgraph-bin2-test")
+             .config("spark.sql.warehouse.dir", str(tmp_path / "warehouse")).config("spark.ui.enabled", "false")
+             .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+    try:
+        spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
+        spark.createDataFrame([(i, f"item {i}", ph) for i, ph in enumerate(photos)], "stock_item_id int, name string, photo binary") \
+            .write.format("parquet").mode("overwrite").saveAsTable("silver.stock_item")
+        spark.createDataFrame([(100 + i, i, 1) for i in range(len(photos))], "sale_id int, stock_item_id int, quantity int") \
+            .write.format("parquet").mode("overwrite").saveAsTable("silver.sale")
+        g = gold.spec(p, {**INFO, "schema": "dbo"}, dimensions=True)
+        assert {c["image"] for c in g["image_columns"]["columns"]} == {"photo_image", "stock_item_photo_image"}
+
+        def execute(sql):
+            return [r.asDict() for r in spark.sql(sql).collect()]
+        expected = [image_columns.data_uri(ph) for ph in photos]
+        assert [e is not None for e in expected] == [True] * 4 + [False] * 6          # BIN2b: the WEBP (5th) is NULL too
+        for v in gold.all_views(g):
+            got = gold.run_select(v, g, execute)
+            img = v["images"][0]["as"]
+            key = "stock_item_id"
+            assert sorted(((r[key], r[img]) for r in got), key=lambda x: x[0]) == list(enumerate(expected)), v["name"]
+    finally:
+        spark.stop()

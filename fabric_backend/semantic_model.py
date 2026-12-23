@@ -453,6 +453,7 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
         for c in v["columns"]:
             dt = next((x.data_type for x in plan.schema[c["table"]].columns if x.name == c["column"]), "string")
             cols.append(Column(c["as"], dt))
+        cols += [Column(i["as"], "string") for i in v.get("images") or []]     # BIN2: only with the switch on
         tables[t] = Table(t, cols, schema=gschema)
         outname[t] = {(c["table"], c["column"].lower()): c["as"] for c in v["columns"]}
         outname[t].update({(k["table"], k["column"].lower()): k["same_as"] for k in v.get("keys_once", [])})
@@ -850,6 +851,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     plan, source_of = safe_plan(plan)
     if source_of:
         whole_quantities = {(t, next((s for (tt, s), o in source_of.items() if tt == t and o == c), c)) for t, c in whole_quantities}
+    # BIN1: Direct Lake refuses a binary column on any table; without one the plan is the same object, untouched
+    from . import direct_lake_columns as _dl_columns, image_columns as _images
+    images = _images.found(plan) if _images.on() else {}            # BIN2: text columns with a picture, next to a binary one
+    plan, binary_left_out = _dl_columns.drop(plan)
     original = plan
     plan, carried = _combined.carry(original, tables) if combined is not False else (original, {})
     layer = _combined.layer(info, carried)
@@ -1016,6 +1021,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                 lines.append(f"\t/// {said}.")
             lines.append(f"\tcolumn {tmdl_name(c.name)}")
             lines.append(f"\t\tdataType: {dt}")
+            if c.name in images.get(t.name, {}):                         # BIN2: shown as a picture in tables, matrices and cards
+                lines.append(f"\t\tdataCategory: {_images.CATEGORY}")
             if is_key:
                 lines.append("\t\tisKey")
             if dt == "int64":
@@ -1155,6 +1162,11 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                    "of a relationship, so a row relates exactly when every part matches. A key taken from names or a pack is not "
                    "counted here: validate_plan counts whether it is unique, and Power BI refuses a one side with duplicates."]
     readme += ["", "## Decisions to check", ""]
+    if binary_left_out:                                            # BIN1
+        readme += _dl_columns.readme(binary_left_out)
+    images = {t: v for t, v in images.items() if f"definition/tables/{t}.tmdl" in parts}   # BIN2: the tables in the model
+    if images:
+        readme += _images.readme(images)
     for r, why in inactive:
         readme.append(f"- `{r.source}.{r.source_cols[0]} -> {r.target}` is inactive: {why}. Use USERELATIONSHIP in DAX or pick another active one.")
     for r in composite:
@@ -1298,6 +1310,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         summary["reads"] = {"layer": "silver", "schema": schema, "tables": f"{prefix}<table>", "said": layer["said"]}
         if carried:                                                # LFD9b: none on the pipeline's plain silver tables
             summary["combined_key_columns"] = _combined.describe(carried)
+    if binary_left_out:                                            # BIN1: only when a column was binary
+        summary["binary_columns_left_out"] = binary_left_out
+    if images:                                                     # BIN2: only with the switch on and an image column
+        summary["image_columns"] = _images.model_summary(images)
     if flat:
         summary["flat_amounts"] = [{"table": t, "column": c, "header": h, "summarize_by": "none"} for (t, c), h in flat.items()]
     if dup.keys() & names:                                         # n150: only when the rows showed one

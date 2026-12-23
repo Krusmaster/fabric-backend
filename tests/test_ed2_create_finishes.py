@@ -20,21 +20,21 @@ pytest.importorskip("jwt")
 import golden_support as gs  # noqa: E402
 from test_workload_api import SRC, keys  # noqa: E402,F401
 from test_workload_create import _post, _review, make  # noqa: E402,F401
-from test_n221_build_in import OUTPUTS, SANDVIK, TwoWorkspaces, _in, _writes  # noqa: E402
+from test_n221_build_in import OUTPUTS, NEW_WS, TwoWorkspaces, _in, _writes  # noqa: E402
 from fabric_backend import domains, server, workload_api  # noqa: E402
 
 
 class InUse(TwoWorkspaces):
     """Fabric answers 409 "is already in use" for lakehouse names in `held` (an item deleted a moment ago)."""
 
-    def __init__(self, held=(), sandvik_items=()):
-        super().__init__(sandvik_items)
+    def __init__(self, held=(), build_ws_items=()):
+        super().__init__(build_ws_items)
         self.held = {h.lower() for h in held}
         self.lakehouse_posts: list[str] = []
 
     def _route(self, method, url, body=None):
         path = url.split("?")[0]
-        if method == "POST" and path.endswith(f"/workspaces/{SANDVIK}/lakehouses"):
+        if method == "POST" and path.endswith(f"/workspaces/{NEW_WS}/lakehouses"):
             self.lakehouse_posts.append(body.get("displayName"))
             if str(body.get("displayName")).lower() in self.held:
                 self.calls.append((method, path))
@@ -69,14 +69,14 @@ def test_a_name_held_by_fabric_409_moves_to_the_next_free_name_said_once(make):
     first = answers[0]
     assert first["lakehouse"]["name"] == "shop_lh_2" and "shop_lh was in use" in first["lakehouse"]["words"]
     assert answers[1]["lakehouse"]["action"] == "use" and answers[1]["lakehouse"]["name"] == "shop_lh_2"   # gold: the same one
-    lh = [i for i in fake.sandvik if i["type"] == "Lakehouse"]
+    lh = [i for i in fake.build_ws if i["type"] == "Lakehouse"]
     assert [i["displayName"] for i in lh] == ["shop_lh_2"]
     assert {c["name"] for c in created} == {"demo_lh_silver", "demo_lh_gold"}
 
 
 def test_a_name_taken_by_another_item_is_moved_before_create_and_the_dry_run_says_so(make):
     taken = [{"id": "nb-1", "displayName": "shop_lh", "type": "Notebook", "description": "made by hand"}]
-    client, fake, priv = make(InUse(sandvik_items=taken))
+    client, fake, priv = make(InUse(build_ws_items=taken))
     rv = _review(client, priv)
     tick = _in(create_lakehouse="shop_lh")
     dry = _post(client, "/build", {**SRC, "review": rv, "outputs": OUTPUTS[:1], "dry_run": True, "created": [], **tick}, priv).json()
@@ -89,7 +89,7 @@ def test_a_name_taken_by_another_item_is_moved_before_create_and_the_dry_run_say
 
 def test_an_existing_lakehouse_of_that_name_is_used_not_made_again(make):
     there = [{"id": "11111111-2222-3333-4444-555555555555", "displayName": "shop_lh", "type": "Lakehouse", "description": ""}]
-    client, fake, priv = make(InUse(sandvik_items=there))
+    client, fake, priv = make(InUse(build_ws_items=there))
     rv = _review(client, priv)
     tick = _in(create_lakehouse="shop_lh")
     dry = _post(client, "/build", {**SRC, "review": rv, "outputs": OUTPUTS[:1], "dry_run": True, "created": [], **tick}, priv).json()

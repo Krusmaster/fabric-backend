@@ -57,7 +57,8 @@ class Workspaces:
 
     @property
     def writes(self) -> list[tuple[str, str]]:
-        return [c for c in self.calls if c[0] != "GET" and not c[1].endswith("/getDefinition")]
+        # OPS1: Execute Queries (EVALUATE TABLETRAITS(), verify_build's Direct Lake note) is a POST that only reads
+        return [c for c in self.calls if c[0] != "GET" and not c[1].endswith(("/getDefinition", "/executeQueries"))]
 
     def created(self) -> list[dict]:
         return [it for ws in self.items.values() for it in ws if it.get("made")]

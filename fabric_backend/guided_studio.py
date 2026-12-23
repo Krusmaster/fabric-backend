@@ -71,7 +71,8 @@ class capture:
         self.sid, self.args, self.token = sid, args, None
 
     def __enter__(self):
-        if on() and self.sid:
+        from .guided_audit import on as audit_on        # AUD1: the data audit is made from the same Check
+        if (on() or audit_on()) and self.sid:
             self.token = _CAPTURE.set([])
         return self
 

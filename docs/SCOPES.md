@@ -66,6 +66,7 @@ Also asked for at sign-in: `offline_access` (OpenID Connect, not an API permissi
 | `sample_rows`, `validate_plan` (the sensitivity label) | the label comes with the item `_resolve_source` already reads (`Item.sensitivityLabel`, id only) | what the app has | yes |
 | all `*_draft`, `join_path`, `data_dictionary`, `dbt_schema`, `plan_drift` | metadata reads only | what the app has | yes |
 | `sweep_apply` (round SW5; dry run by default; only with `KRUSGRAPH_SWEEP_APPLY=1`) | reads: `dataPipelines/{id}/jobs/execute/schedules/{id}` (`BackgroundJobs_GetExecuteSchedule`), `items/{id}/jobs/RunNotebook/schedules/{id}` (`JobScheduler_GetItemSchedule`), Power BI *Get Refresh Schedule In Group*; writes, only with `dry_run=false` and a yes per item: `BackgroundJobs_UpdateExecuteSchedule`, `JobScheduler_UpdateItemSchedule`, Power BI *Update Refresh Schedule In Group* (only `enabled`; never a delete) | reads: `Item.Read.All`, `Dataset.Read.All`; a pipeline's schedule: (`DataPipeline.Execute.All` or `Item.Execute.All`) and (`DataPipeline.ReadWrite.All` or `Item.ReadWrite.All`); a notebook's schedule: `Item.Execute.All` and `Item.ReadWrite.All`; a model's scheduled refresh: `Dataset.ReadWrite.All` (and owning the model) | reads yes; writes **no**: `DataPipeline.Execute.All` (opt-in, not granted), `Item.Execute.All` and `Dataset.ReadWrite.All` (not requested). Without them the dry run says which is missing and a change answers `kind: consent` naming it; nothing is added here (docs/COST-SWEEP.md) |
+| Archive and Restore on the data product page (round ARCH1; workload route only, no MCP tool; dry run by default; only with `KRUSGRAPH_ARCHIVE=1`) | reads: *Items - List Items*, *Items - Get Item*, *Folders - List Folders* (preview), *Job Scheduler - List Item Schedules*; writes, only with `dry_run=false`, the dry run's confirm and the data product's name typed: *Items - Get Item Definition* (a read sent as POST), *Folders - Create Folder* (preview, once, the folder `_Archive`), *Items - Move Item*, and the schedule switch of `sweep_apply` (only `enabled`; never a delete) | `Workspace.ReadWrite.All` (Create Folder, Move Item) and Contributor; `Item.ReadWrite.All` (definition); a schedule as for `sweep_apply` | `Workspace.ReadWrite.All`: the workload's own app only (FOLDER1), not the hosted app; schedules as for `sweep_apply`. No new permission; without one the dry run names it and the item is left alone (docs/LIFECYCLE-DESIGN.md section 6a) |
 
 On 28 October 2026 the Entra app got `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All`
 with an administrator's consent in Kruse Consulting's tenant. The same day, against the demo workspace (lakehouse
@@ -191,6 +192,35 @@ organisation whose administrator consented before that date grants admin consent
 (`https://login.microsoftonline.com/<tenant id>/adminconsent?client_id=<the app's client id>`, the client id /it shows),
 so that its approval includes the new permission. It is still not in `REQUIRED_SCOPES` (`deploy/azure_containerapp.py`,
 which would stop a deploy until it is granted); adding it there is the maintainer's choice after the step above.
+
+## Where a model reads from (round BIND1)
+
+After items move between workspaces (Dev, Test, Prod), a model can still read the tables of the workspace it came from,
+and a report can still be bound to the model there. With `KRUSGRAPH_BIND1=1` (off by default; off, both answers are as
+before) `verify_build` and `plan_drift` add a `bindings` block: one line per model or report that points outside its
+own workspace, for example "The semantic model sales_model in workspace Test reads from workspace Dev (item …).", and
+`verify_build` adds the same sentences to `result_lines`. Workspace names are shown when the call gave them by name;
+otherwise ids. Nothing is changed: the binding is yours to change. Read from the definitions (`fabric_backend/model_binding.py`):
+
+- **Direct Lake on OneLake:** `AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/<workspace-id>/<item-id>", …)`,
+  also with the text parameters deployment pipelines use (`WorkspaceId`, `LakehouseId`, `OneLakeSourceUrl`)
+  ([Develop Direct Lake semantic models](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-develop)).
+- **Direct Lake on SQL:** `Sql.Database(<SQL analytics endpoint connection string>, "<lakehouse name or id>")`; "The first
+  part of the SQL analytics endpoint connection string is always unique to a specific workspace"
+  ([Best practices for CI/CD](https://learn.microsoft.com/en-us/fabric/fundamentals/understand-best-practices-fabric-cicd)).
+  A host is matched to a workspace only through the source's SQL endpoint the call already read; an endpoint that cannot
+  be placed gives a "not checked" line, never a guess. The `OneLake.SqlAnalytics()` connector that page also names is not
+  read (its arguments are not shown there).
+- **A report:** `definition.pbir`'s `datasetReference.byConnection.connectionString` (`semanticmodelid=`, and
+  `Data Source="powerbi://…/myorg/<workspace>"` when present). `byPath` gives no line: Fabric Git integration writes it
+  only when the report and the model share a workspace
+  ([Power BI Desktop project report folder](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)).
+
+Permissions: only what `compare_semantic_model` already needs. `verify_build` uses the definitions it reads anyway;
+`plan_drift` reads each semantic model's TMDL definition in the API's workspace (`SemanticModel.ReadWrite.All` or
+`Item.ReadWrite.All`, below) and keeps the models Krusgraph built (its lineage tags). Reports are checked only in
+`verify_build`. A build Create made in another workspace than the source, on purpose (`source_workspace`), is not a
+mismatch for reading the source's workspace; its model's own SQL endpoint may then not be placed and says "not checked".
 
 ## Reading an existing semantic model: why getDefinition (round n12)
 

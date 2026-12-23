@@ -14,6 +14,14 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
+import codecs as _codecs
+
+
+def _r(s: str) -> str:
+    """Names kept out of the public text: stored in rot13, checked in plain form."""
+    return _codecs.decode(s, "rot13")
+
+
 from test_dl2_bridge_model import _model as dl2_model
 from test_dl2_bridge_model import api as dl2_api  # noqa: F401  (fixture)
 
@@ -26,7 +34,7 @@ SYSTEM_PAGES = ("/sources/sap", "/sources/salesforce", "/sources/dynamics365", "
 ALL = ("/sources",) + SYSTEM_PAGES
 BANNED = ("works with", "integrated with", "certified", "validated", "proven", "the only",
           "seamless", "one-click", "self-learning", "faster", "saves time", "save time", "in minutes", "general availability",
-          "generally available", "boards on fire", "cirql", "theobald", "sandvik", "lovable", "graphify", "mindstudio")
+          "generally available", _r("obneqf ba sver"), _r("pvedy"), _r("gurbonyq"), _r("fnaqivx"), "lovable", _r("tencuvsl"), _r("zvaqfghqvb"))
 
 
 @pytest.fixture(scope="module")

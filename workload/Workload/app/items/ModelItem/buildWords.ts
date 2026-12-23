@@ -280,7 +280,9 @@ export function cardFacts(c: BuildCard): string[] {
       return [`${n(a.steps)} silver table(s)`, ...(n(a.not_checked) ? [`${n(a.not_checked)} column(s) not checked: ambiguous`] : [])];
     case "gold_views": {
       const entity = n(a.no_fact?.entity_views);
-      return [`${n(a.views)} gold view(s)` + (entity ? `, ${entity} of them entity views (no fact table found)` : "")];
+      // BIN2: the image columns the gold views add next to binary columns (only with KRUSGRAPH_BIN2 on, and only when there are any)
+      const images = typeof a.image_columns?.said === "string" && a.image_columns.said ? [a.image_columns.said as string] : [];
+      return [`${n(a.views)} gold view(s)` + (entity ? `, ${entity} of them entity views (no fact table found)` : ""), ...images];
     }
     case "pipeline":
       return (a.steps as string[]) ?? [];
@@ -374,6 +376,10 @@ export function modelFacts(summary: unknown): string[] {
   const inact = Number(m.relationships_inactive ?? 0);
   out.push(`${plural(act, "relationship")} active` + (inact ? `, ${inact} inactive (another path joins the same tables)` : ""));
   if (Number(m.relationships_not_expressible ?? 0)) out.push(`${plural(Number(m.relationships_not_expressible), "link")} over several columns left out (a model relationship has one column)`);
+  // BIN1: Direct Lake refuses binary columns, so the engine leaves them out and says which (only when there are any)
+  if (typeof m.binary_columns_left_out?.said === "string") out.push(m.binary_columns_left_out.said);
+  // BIN2: the text columns the model shows as pictures (Data category Image URL; only with KRUSGRAPH_BIN2 on)
+  if (typeof m.image_columns?.said === "string" && m.image_columns.said) out.push(m.image_columns.said);
   const measures = Array.isArray(m.measures) ? m.measures.length : 0;
   const orderMeasures = Array.isArray(m.order_amount?.measures) ? m.order_amount.measures.length : 0;
   out.push(measures + orderMeasures ? plural(measures + orderMeasures, "measure") : "No measures");

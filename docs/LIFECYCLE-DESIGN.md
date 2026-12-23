@@ -493,6 +493,69 @@ Open and Done only; the timeline comes second.
 
 ---
 
+## 6a. Archive: between Turn off and Delete from Fabric (round ARCH1)
+
+The data product page's Retire section has had two steps: **Turn off** (remove the schedules Krusgraph made) and
+**Delete from Fabric** (a soft delete). Round ARCH1 adds a third step between them, so that cleaning up does not have to
+mean deleting. It is behind the server switch `KRUSGRAPH_ARCHIVE`, **off by default**: with it off, the page shows the
+two steps as before and the route answers `feature_disabled`.
+
+**What Archive does**, per chosen item, as the signed-in user (`fabric_backend/archive.py`, POST /workload/v1/product
+with `action: archive`):
+
+1. saves the item's definition (Get Item Definition) into the receipt. If the definition cannot be read, nothing else is
+   done to that item;
+2. moves the item into the folder `_Archive` at the top of the same workspace: Create Folder once, when there is no such
+   folder, then Move Item;
+3. switches off its enabled schedules. The configuration of each schedule is kept, as `sweep_apply` does;
+4. answers a receipt: the item, the folder it was in, each schedule as it was, the saved definition, when, by whom, and a
+   digest of the receipt's own fields. The editor keeps the receipts in `outputs.json` under `archived[]`. A definition
+   larger than 256 KB is not kept there; only its digest is.
+
+**Restore** (`action: restore`) takes a receipt back. It moves the item to the folder it was in, or to the top of the
+workspace when it was there or when that folder no longer exists. It switches the schedules that Archive switched off
+back on, with the configuration from the receipt. Then it reads Fabric again (Get Item, List Item Schedules) and says, per
+item, whether Fabric now matches the receipt. A receipt whose fields were changed is refused.
+
+**Which items.** An item is archived only when it is in this Krusgraph item's `outputs.json` and its Fabric
+description carries Krusgraph's plan marker (`[Krusgraph plan …]`), the same rule as Retire. It must also be of a type
+Krusgraph makes. The data items (`product_life.NEVER`: lakehouse, warehouse, SQL database, mirrored database, eventhouse
+and the rest) are never archived. At most ten items go in one call. An item already in `_Archive` is not moved again.
+Nothing is deleted in this step.
+
+**How it is confirmed.** The dry run comes first, and it only reads: List Items, Get Item, List Folders and List Item
+Schedules. It lists, per item, every request the real call would send. The real call needs the dry run's confirm code
+and the data product's name, typed. The code is bound to the items, their folders and their schedules as they were
+read. The real call reads everything again and refuses when anything changed since the dry run.
+
+**What it needs.** No new Entra permission is asked for.
+
+- Create Folder and Move Item need `Workspace.ReadWrite.All` and the Contributor role on the workspace. Only the
+  workload's own app asks for that permission (FOLDER1); the hosted MCP app does not, and no MCP tool archives.
+- Switching a schedule needs the permissions `sweep_apply` names: `DataPipeline.Execute.All` (opt-in) for a pipeline,
+  `Item.Execute.All` (not requested) for a notebook.
+
+Without one of these, the dry run names the missing permission. An item whose schedule is on and cannot be switched off is
+left alone: archiving it would leave it running inside `_Archive`.
+
+**Folders are a preview.** Microsoft Learn's "Folders - Create Folder" says: "This API is part of a Preview release and
+is provided for evaluation and development purposes only. It may change based on feedback and is not recommended for
+production use." "Folders - List Folders" is the same preview. "Items - Move Item" carries no preview note of its own,
+but it moves items into folders. When the folders API does not answer (for example `WorkspaceNotSupported`), Archive
+says so plainly (`folders_unavailable`), changes nothing, and points to Turn off, which still works. A folder is in
+the same workspace ("Moves the specified item to a folder within the same workspace"), so the archive lowers no cost by
+itself. The schedules that are switched off do that; the folder makes the state visible and easy to undo.
+
+Microsoft Learn pages (read 22 December 2026): "Folders - Create Folder", "Folders - List Folders", "Items - Move Item",
+"Items - Get Item", "Items - Get Item Definition", "Job Scheduler - List Item Schedules", "Job Scheduler - Update Item
+Schedule". Not run against a live workspace yet: unit-tested with a fake Fabric (`tests/test_arch1_archive.py`,
+`workload/Workload/app/items/ModelItem/arch1Archive.test.tsx`).
+
+Not in this round: the step in `tools/live_a.py` (round LIVE-A's live-test kit, not merged yet), and keeping the saved
+definition as a file in a lakehouse's Files.
+
+---
+
 ## 7. The Claude agent in the customer's own Azure (opt-in, off by default)
 
 Krusgraph for Fabric keeps its "no AI" default (`offering.py` `NO_AI`). Everything in sections 1 to 6 works without

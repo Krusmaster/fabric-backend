@@ -10,7 +10,11 @@ Four actions, each as the signed-in user (POST /workload/v1/product, workload_ap
   status     every item in this Krusgraph item's outputs.json, as Fabric lists it now: built, missing (not in the workspace any
              more), changed outside (renamed in Fabric, another type, or its description names another plan), pending
              (sent, not confirmed). Only reads (List Items).
-  retire     scope "soft": remove the schedules Krusgraph made on the pipeline (the ids outputs.json and the pipeline's
+  retire     LIVE-A (founder's decision, 22 December 2026): an item is retired only when it is in outputs.json AND its
+             Fabric description carries Krusgraph's plan marker (workload_api.MARK); one without the marker is skipped
+             and named ("not built by Krusgraph (no plan marker), left as it is"), in the dry run too. The data items
+             (NEVER) are never deleted, marker or not.
+             scope "soft": remove the schedules Krusgraph made on the pipeline (the ids outputs.json and the pipeline's
              description recorded; any other schedule stays), and say how to take a published data agent out of use
              (no documented API, below). scope "delete": Delete Item for each chosen item. Both are a dry run first,
              which lists exactly what goes and gives a confirmation; the real call needs that confirmation back and, for
@@ -22,6 +26,8 @@ Four actions, each as the signed-in user (POST /workload/v1/product, workload_ap
              Definition). If another Model cannot be read, nothing is offered for deletion: its items cannot be told
              apart from leftovers.
   adopt      a leftover whose marker names this data product's plan, added to outputs.json (the editor saves it).
+  (ARCH1: archive and restore, between retire's soft and delete scopes, are in archive.py behind KRUSGRAPH_ARCHIVE;
+  they use _targets, NEVER and the plan marker from here.)
 
 Each removal and adoption comes back with when and by whom (the sign-in's name), which the editor writes into
 outputs.json (removed[] and created[].adopted_at).
@@ -45,6 +51,11 @@ What it rests on (read 11 November 2026):
 - Learn, Get Item Definition (core/items/get-item-definition) and the Extensibility Toolkit's key concepts (ms.date
   2025-12-15: an item's definition is stored "using the same format applied by public APIs"): a Krusgraph item's
   outputs.json is read with POST /v1/workspaces/{ws}/items/{id}/getDefinition. Unverified against a live workspace.
+- LIVE-A (22 December 2026), microsoft/fabric-rest-api-specs main platform/swagger.json and Learn, Core / Recoverable
+  Items: List Recoverable Items (GET /v1/workspaces/{ws}/recoverableItems; Workspace.Read.All, Viewer) and Recover Item
+  (POST /v1/workspaces/{ws}/recoverableItems/{id}/recover, a long-running operation; Item.ReadWrite.All or the item
+  type's, and Admin, Member or Contributor). A soft-deleted item can be put back by its own id with a documented call,
+  so each deleted item's result carries that call as its undo (RECOVER). Krusgraph does not send it by itself.
 Not verified against Fabric: none of these calls has run against a live workspace yet; unit-tested with a fake Fabric.
 """
 from __future__ import annotations
@@ -68,6 +79,16 @@ SCHEDULE_MARK = re.compile(r"\[Krusgraph schedule ([0-9a-fA-F]{8}-[0-9a-fA-F]{4}
 # n210: a schedule id goes into a DELETE path, so only a GUID is ever used; anything else could walk the path elsewhere.
 GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 DELETE_DOC = "https://learn.microsoft.com/rest/api/fabric/core/items/delete-item"
+NO_MARK = "not built by Krusgraph (no plan marker), left as it is"
+RECOVER_DOC = "https://learn.microsoft.com/rest/api/fabric/core/recoverable-items/recover-item"
+
+
+def recover_call(workspace: str, item_id: str) -> dict:
+    """LIVE-A: the documented undo of a soft delete (Recoverable Items - Recover Item), as a call to send; never sent here."""
+    return {"method": "POST", "url": f"{FABRIC}/v1/workspaces/{workspace}/recoverableItems/{item_id}/recover",
+            "needs": "Item.ReadWrite.All (or the item type's ReadWrite.All) and Admin, Member or Contributor",
+            "doc": RECOVER_DOC,
+            "says": "Fabric keeps a soft-deleted item for the workspace's retention period; this call puts it back with its id."}
 KEEP_DATA = ("Krusgraph never deletes a lakehouse, a warehouse, a table or a view's data. The views and tables the "
              "notebooks wrote stay in the lakehouse; drop them in the lakehouse yourself if you no longer want them.")
 AGENT_STEP = ("Microsoft documents no API to unpublish a data agent, so Krusgraph does not try. In Fabric, open the agent "
@@ -274,6 +295,8 @@ def _targets(outputs: dict, ids: list[str] | None, listings: dict[str, dict], le
             refused.append({**c, "why": "Already gone: Fabric does not list it in the workspace.", "gone": True})
         elif it.get("type") != typ:
             refused.append({**c, "why": f"Fabric lists it as {it.get('type')}, not the {typ} Krusgraph made; it is left alone."})
+        elif not _mark(it.get("description")):                      # LIVE-A: outputs.json AND the plan marker
+            refused.append({**c, "why": NO_MARK, "no_marker": True})
         else:
             go.append({k: c.get(k) for k in ("id", "type", "name", "workspace", "output")})
     go.sort(key=lambda x: (DELETE_ORDER.index(x["type"]) if x["type"] in DELETE_ORDER else 99, (x["name"] or "").lower()))
@@ -347,7 +370,8 @@ def retire(http, req: dict, listings: dict[str, dict], lefts: dict | None = None
         r = http("delete", f"{FABRIC}/v1/workspaces/{x['workspace']}/items/{x['id']}")
         code = getattr(r, "status_code", 0)
         if code < 400:
-            results.append({**x, "result": "deleted", "http": code, "removed_at": at, "by": by})
+            results.append({**x, "result": "deleted", "http": code, "removed_at": at, "by": by,
+                            "undo": recover_call(x["workspace"], x["id"])})
         elif code == 404:
             results.append({**x, "result": "already_gone", "http": code, "removed_at": at, "by": by})
         else:
