@@ -62,6 +62,12 @@ the steps a person takes in Microsoft Foundry through the Fabric IQ tool (previe
 and text to copy (an instruction text for the Foundry agent, the items' names and ids). Krusgraph does nothing in
 Foundry and has not tested the steps. It changes no row and no count below.
 
+/app only, not in the reference app (SWV1, 22 December 2026): the "Clean up" section below the chat, with
+`KRUSGRAPH_SWEEP=1` only (off by default; the page is the same without it). It lists what runs in a workspace with no
+use the cost sweep can see and, with `KRUSGRAPH_SWEEP_APPLY=1`, switches a schedule off after a dry run and a typed
+confirm, with a receipt and Undo. The Krusgraph item has the same view as its Clean up tab. See
+[COST-SWEEP.md](COST-SWEEP.md). It changes no row and no count below.
+
 ## The map
 
 | Reference app | /app | Plan |
@@ -94,6 +100,7 @@ Foundry and has not tested the steps. It changes no row and no count below.
 | After APSAMPLE1 (the sample) | 33 | 1 | 0 | 2 |
 | After MLAPP1 (several schemas and lakehouses) | 33 | 1 | 0 | 2 |
 | After APLLM2 (the hand-over to your own assistant) | 33 | 2 | 0 | 1 |
+| After BLD1 (the build screen, behind a switch) | 33 | 2 | 0 | 1 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
@@ -103,6 +110,8 @@ APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out 
 stay partly until a person asks for a Dry run tab. MLAPP1 adds several schemas and several lakehouses to the path's first
 row, which was already has, so no count changes. APLLM2 moves "Free-form questions answered in words" from out of scope to partly: `/app`
 hands the path over to the person's own assistant and still answers no free-form question itself.
+BLD1 adds the build screen ("Build from this audit", behind `KRUSGRAPH_BUILD_ALL`, off by default) to rows that were
+already has (the dry run, the confirm dialog, the read-back), so no count changes; see [BUILD-ALL.md](BUILD-ALL.md).
 
 ## Create: /app and the MCP creating tools
 
@@ -116,9 +125,43 @@ for the MCP tool that builds the item, taken from the workload's own map (`workl
 - In `/app` with the operator's studio view on (`KRUSGRAPH_STUDIO_VIEW`, one switch for every organisation, no tenant
   list): the API for GraphQL (`create_backend`) and the ontology (`create_ontology`), through the same dry run, confirm
   and Create.
+- In `/app` with the build screen on (BLD1, `KRUSGRAPH_BUILD_ALL`, off by default; [BUILD-ALL.md](BUILD-ALL.md)): all
+  eight of the above in one dry run with a tick box each, including the API and the ontology without the studio view's
+  switch. Open decisions are left out of what is built and listed; a gated item is unticked with the gate's reason.
+  The confirm, Create, the billing gate and `verify_build` are the ones above, asked for the ticked items only; a
+  receipt of what was built (JSON and Markdown) can be downloaded after the read-back.
 - Not in `/app` yet: `create_views` (T-SQL views on the SQL endpoint; the workload's build has no such item, and the
   gold views are the guided path's views), `create_drift_monitor` (the pipeline's first step already compares the
   source with the plan on every run, as the workload's editor says; the monitor is a paid feature of its own) and
   `publish_catalog` (it writes only to the workspaces the operator names in `KRUSGRAPH_CATALOG_WRITE_WORKSPACES`, so
   it cannot be offered to every organisation). The App item (`rayfin_connector`) is the workload's, not `/app`'s. Each
   stays reachable through the MCP server with the same licence.
+
+## The caretaker's guided fixes
+
+Round FIX1 (22 December 2026). Not a screen of the reference app, so not counted above. The caretaker's report in
+`/app` ("Since last time") now acts on three issue classes it could only name before: `duplicate_keys`,
+`sums_mismatch` (doubled totals) and `orphan_spike`. Each gets a Guided fixes card with its counts (no row or key
+value) and its options: count another key (reads only), a de-duplication step in the silver notebook, a change of a
+relationship's cardinality or direction in the semantic model, or a quarantine step in the silver notebook. Each
+writing option is a dry run with the definition's diff, then a confirm that names the item, then exactly that write
+and its own Undo ([PIPELINE-CARE.md](PIPELINE-CARE.md), "Guided fixes"). The Krusgraph item's Lifecycle action takes
+the same actions on `/workload/v1/lifecycle`, and the view returns the cards in `report.fixes`; the tab's own panel
+for them is not drawn yet.
+
+## The data audit (AUD1, experimental, off by default)
+
+Round AUD1 (22 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
+`KRUSGRAPH_AUDIT` on (one switch for every organisation, off by default; off, `/app` is byte for byte as before), `/app`
+opens on "Data audit" and the guided chat is one tap away ("Step by step"). What it does, and where the same job is
+done elsewhere:
+
+- **Choose the data.** In the audit: "Where is your data?": the start tool's own choosing steps; a level with one name is chosen by the start tool and shown as one row with Change. Elsewhere: the chat's first steps, the same answers.
+- **Count the keys, links and totals.** In the audit: the start tool's Check, the same count as the chat's. Elsewhere: the chat's Check, `validate_plan`, `review_plan`.
+- **See the result.** In the audit: the result card: the status in words, three counted numbers, three sentences by fixed rules, "What you can build from this". Elsewhere: the chat's Check card; the studio view's stages.
+- **The report.** In the audit: every section in one page, a print stylesheet, `.md` and `.json` files ([DATA-AUDIT.md](DATA-AUDIT.md)). Elsewhere: the review file (`review_plan`, "Download the review file"), `data_dictionary`, the evidence report on /check.
+- **Build from it.** In the audit: "Build from this audit" opens today's dry run (no Create on the audit page; Create stays in the chat). Elsewhere: the chat's dry run, confirm and Create.
+- **The sample shop.** In the audit: the same audit on the synthetic shop, one press from the first screen. Elsewhere: "Try the sample" in the chat.
+
+Not in AUD1: a workspace-wide audit, the Sweep section, the management level, a standalone HTML file, a public
+address, an MCP tool, any write and any change to Create.

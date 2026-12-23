@@ -261,13 +261,13 @@ describe("W1 additions: the dry run's BL54 lines", () => {
       access: "Workspace roles proposed: data engineers Contributor, report readers Viewer, access managers Member. Labels read, never set. Nothing is written.",
       contract: "Data contract: an ODCS v3.1.0 draft from the counted checks comes with the data product. Nothing is written to Fabric.",
     } as unknown as ManyAnswer;
-    const html = renderToStaticMarkup(<PreviewView answer={answer} onCreate={() => undefined} mascotsOn={false} createLabel="Create" />);
+    const html = renderToStaticMarkup(<PreviewView answer={answer} onNext={() => undefined} mascotsOn={false} />);
     const got = lines(html);
     const builder = got.findIndex((l) => l.startsWith("Workspace roles proposed"));
     expect(builder).toBeGreaterThan(0);
     expect(got[builder + 1]).toMatch(/^Data contract: an ODCS v3\.1\.0 draft/);
     expect(html).not.toContain("data_contract.draft");
-    const without = renderToStaticMarkup(<PreviewView answer={{ ...answer, access: undefined, contract: undefined }} onCreate={() => undefined} mascotsOn={false} createLabel="Create" />);
+    const without = renderToStaticMarkup(<PreviewView answer={{ ...answer, access: undefined, contract: undefined }} onNext={() => undefined} mascotsOn={false} />);
     expect(without).not.toContain("data-bl54");
   });
 });

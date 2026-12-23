@@ -26,7 +26,7 @@ export const PARTS = {
   item: "item.json",
 } as const;
 
-export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle";
+export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle" | "cleanup";
 export type ReviewStatus = "proposed" | "accepted" | "rejected" | "open";
 
 /** One key or relationship of the review file, as review.py writes it. */
@@ -136,6 +136,21 @@ export interface RemovedItem {
   by: string;
 }
 
+/** ARCH1: what Archive did to one item (archive.py): the folder before, each schedule as it was, the saved definition
+ * (left out when too large to keep here; its digest stays) and a digest of its own fields, which Restore checks. */
+export interface ArchiveReceipt {
+  action: "archive";
+  receipt_id: string;
+  item: { id: string; type: string; name: string; workspace: string; output?: string | null };
+  folder_before: string | null;
+  archive_folder: { id: string; name: string };
+  schedules: { id: string; enabled: boolean; configuration?: unknown; switched_off: boolean }[];
+  definition_digest: string;
+  definition?: { parts: { path: string; payload: string; payloadType?: string }[] };
+  at: string;
+  by: string;
+}
+
 /** n180: what an output was built from (workload_api.plan_mark): the review's plan id and schema fingerprint, the exact
  * schema name and the number of links left after the review. */
 export interface PlanMark {
@@ -236,11 +251,13 @@ export interface OutputsDefinition {
   create_run?: unknown;
   /** n198: items Retire deleted from Fabric, with when and by whom (productWords.withRemoved) */
   removed?: RemovedItem[];
+  /** ARCH1: the receipts of Archive (fabric_backend/archive.py), one per archived item; Restore sends one back */
+  archived?: ArchiveReceipt[];
   /** n222: the suggested data products the person ticked (productSuggestions.ts); optional */
   products?: { id: string; name: string }[];
   /** n225: the plan of the latest Create and when it ran (productWords.withPlan); optional */
   plan?: { plan_id: string; at: string };
-  /** W2: how often the data agent's tables were selected again after the run (afterRun.MAX_SELECT_TRIES bounds it) */
+  /** W2: how often Select tables now was clicked after the run (afterRun.MAX_SELECT_TRIES bounds it; UX1b: clicks only) */
   agent_tables?: { tries: number; at: string };
   /** W3: the milestones Onto has cheered in the latest Create (cheer.ts), so none cheers twice */
   cheered?: { create: string; said: string[] };
@@ -573,6 +590,7 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(Array.isArray(def.outputs?.pending) ? { pending: def.outputs.pending.filter((x) => x && typeof x.name === "string" && typeof x.type === "string") } : {}),   // n197
       ...(def.outputs?.create_run && typeof def.outputs.create_run === "object" ? { create_run: def.outputs.create_run } : {}),   // n197
       ...(Array.isArray(def.outputs?.removed) ? { removed: def.outputs.removed.filter((x) => x && typeof x.id === "string" && typeof x.removed_at === "string") } : {}),   // n198
+      ...(Array.isArray(def.outputs?.archived) ? { archived: def.outputs.archived.filter((x) => x && typeof x.receipt_id === "string" && x.item && typeof x.item.id === "string") } : {}),   // ARCH1
       ...(def.outputs?.plan && typeof def.outputs.plan.plan_id === "string" && typeof def.outputs.plan.at === "string"
         ? { plan: { plan_id: def.outputs.plan.plan_id, at: def.outputs.plan.at } } : {}),   // n225
       ...(Array.isArray(def.outputs?.products) ? { products: def.outputs.products.filter((x) => x && typeof x.id === "string" && typeof x.name === "string") } : {}),   // n222
@@ -580,6 +598,13 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       ...(def.outputs?.folder && typeof def.outputs.folder.id === "string" && typeof def.outputs.folder.name === "string"
         ? { folder: { id: def.outputs.folder.id, name: def.outputs.folder.name,
           ...(typeof def.outputs.folder.workspace === "string" ? { workspace: def.outputs.folder.workspace } : {}) } } : {}),   // FOLDER1
+      // UX1b: the count of Select tables now is kept across openings (it was dropped here, so the bound reset on every open)
+      ...(typeof def.outputs?.agent_tables?.tries === "number" && Number.isFinite(def.outputs.agent_tables.tries) && def.outputs.agent_tables.tries >= 0
+        ? { agent_tables: { tries: Math.floor(def.outputs.agent_tables.tries), at: String(def.outputs.agent_tables.at ?? "") } } : {}),
+      // POL1: Onto's once-per-Create cheer memory (cheer.ts) is kept across openings; it was dropped here, so a milestone
+      // cheered again on every open. Only the Create id and the milestone names; readCheered filters unknown names on read.
+      ...(def.outputs?.cheered && typeof def.outputs.cheered.create === "string" && Array.isArray(def.outputs.cheered.said)
+        ? { cheered: { create: def.outputs.cheered.create, said: def.outputs.cheered.said.filter((m): m is string => typeof m === "string") } } : {}),
     },
     review: def.review,
   };
