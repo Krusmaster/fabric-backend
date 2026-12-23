@@ -92,6 +92,7 @@ BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
+CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
 ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
 ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
@@ -943,6 +944,11 @@ def page_html(name: str = "") -> str:
     if studio is not None:
         body = body.replace('\n  <noscript>', "\n" + studio["body"] + '\n  <noscript>', 1) + studio["script"]
         head += studio["head"]
+    from .guided_cleanup import page_parts as cleanup_parts
+    cleanup = cleanup_parts()                # SWV1: None while KRUSGRAPH_SWEEP is off, and the page is as before
+    if cleanup is not None:
+        body = body.replace('\n  <noscript>', "\n" + cleanup["body"] + '\n  <noscript>', 1) + cleanup["script"]
+        head += cleanup["head"]
     return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
                   nav="", noindex=True, head=head)
 
@@ -1773,6 +1779,11 @@ class App:
             log("agent_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def cleanup(self, request, body: bytes):
+        """POST /app/api/cleanup (SWV1): the Clean up view; every lock and action is guided_cleanup.endpoint's."""
+        from .guided_cleanup import endpoint
+        return endpoint(self, request, body)
+
     def handoff(self, request, body: bytes):
         """POST /app/api/handoff {after} (APLLM2, guided_handoff.py): the card "Continue in your assistant", with the
         agent pane's locks, only while KRUSGRAPH_APP_HANDOFF is on (else the site's 404). Reads memory only."""
@@ -1915,6 +1926,7 @@ class App:
                 route(CARE, "POST", self.care, threaded=True, body=True, api=True),
                 route(STUDIO, "POST", self.studio, threaded=True, body=True, api=True),
                 route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
+                route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),

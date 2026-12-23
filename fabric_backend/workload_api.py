@@ -4991,7 +4991,7 @@ def routes(cfg, validator=None, obo=None) -> list:
             tokens = Tokens(obo, token, claims["tid"], getattr(cfg, "client_id", None))
             if where in ("product", "catalog", "build"):   # n198: who removed or adopted an item; WB10: the catalog owner's Me; ED2: the data product's owner
                 req["by"] = who(claims)
-            if where == "lifecycle":                   # LC3: who decides, and this person's state in this item
+            if where in ("lifecycle", "cleanup"):      # LC3: who decides, and this person's state in this item (SWV1 too)
                 req.update(lifecycle_identity(claims, req["item_id"]))
             if where == "operation":                   # n197: the state of a background operation, for its owner only
                 from . import operations
@@ -5071,7 +5071,13 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
             Route(f"{PREFIX}/lifecycle", endpoint(lifecycle_request, run_lifecycle, "lifecycle", gate=licence),
                   methods=["POST", "OPTIONS"]),   # LC3: the Lifecycle tab
-            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])]
+            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])] + \
+        _cleanup_routes(endpoint, licence)            # SWV1: the Clean up view, only with KRUSGRAPH_SWEEP on
+
+
+def _cleanup_routes(endpoint, licence) -> list:
+    from .guided_cleanup import workload_routes
+    return workload_routes(endpoint, licence)
 
 
 def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limit: int = 20000) -> list[dict]:
@@ -5501,8 +5507,9 @@ def access_request(body) -> dict:
 def access_answer(got: dict) -> dict:
     """n213: what the editor shows: one quiet line (`words`, empty when there is nothing to say), the state, the days
     left and the offer link. Never a user id or another tenant's anything."""
+    from .guided_cleanup import access_flags
     return {k: got[k] for k in ("state", "words", "days_left", "trial_ends", "offer_url", "notice") if k in got} | {
-        "words": got.get("words") or ""}
+        "words": got.get("words") or ""} | access_flags()           # SWV1: {} while KRUSGRAPH_SWEEP is off
 
 
 # ------------------------------------------------------------------ n200: health per data product -------------------

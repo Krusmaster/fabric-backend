@@ -62,6 +62,12 @@ the steps a person takes in Microsoft Foundry through the Fabric IQ tool (previe
 and text to copy (an instruction text for the Foundry agent, the items' names and ids). Krusgraph does nothing in
 Foundry and has not tested the steps. It changes no row and no count below.
 
+/app only, not in the reference app (SWV1, 22 December 2026): the "Clean up" section below the chat, with
+`KRUSGRAPH_SWEEP=1` only (off by default; the page is the same without it). It lists what runs in a workspace with no
+use the cost sweep can see and, with `KRUSGRAPH_SWEEP_APPLY=1`, switches a schedule off after a dry run and a typed
+confirm, with a receipt and Undo. The Krusgraph item has the same view as its Clean up tab. See
+[COST-SWEEP.md](COST-SWEEP.md). It changes no row and no count below.
+
 ## The map
 
 | Reference app | /app | Plan |
