@@ -553,12 +553,28 @@ def _folder_answer(out: dict, said: dict | None, resolver) -> None:
     from . import folders
     said = said or (resolver.result if resolver is not None else None)
     if not said:
+        # FOLD2: a Create step that made only the ontology never resolves the folder (Create Ontology takes none), so its
+        # card said nothing and the ontology sat at the top of the workspace silently. Read only (folders.plan): the note
+        # when the build's folder is there or would be made, never a folder made for it.
+        if resolver is None or not any(c.get("output") == "ontology" for c in out.get("outputs") or []):
+            return
+        try:
+            seen = folders.plan(resolver.ws, resolver.item_name, resolver.stored_id, resolver.headers, resolver.scopes)
+        except Exception:                                          # noqa: BLE001 — a note never breaks the answer
+            return
+        if seen.get("id") or seen.get("action") == "create":
+            _ontology_note(out)
         return
     out["folder"] = said
     if said.get("id") or said.get("action") == "create":
-        for c in out.get("outputs") or []:
-            if c.get("output") == "ontology":
-                c["folder_note"] = folders.NOT_IN_FOLDER
+        _ontology_note(out)
+
+
+def _ontology_note(out: dict) -> None:
+    from . import folders
+    for c in out.get("outputs") or []:
+        if c.get("output") == "ontology":
+            c["folder_note"] = folders.NOT_IN_FOLDER
 
 
 def _roles_request(roles) -> list[str]:
