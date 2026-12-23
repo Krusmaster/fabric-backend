@@ -6,7 +6,7 @@ import { FABRIC_PORTAL, fabricItemUrl } from "./openInFabric";
 import { itemsOf } from "./createRun";
 import { ORDER } from "./buildWords";
 import { lastCreateOf } from "./createWords";
-import { MAX_SELECT_TRIES, refreshOffer, selectOnReopen, selectTablesExtra, selectTablesOffer, selectTriesOf, tablesNotSelected } from "./afterRun";
+import { MAX_SELECT_TRIES, refreshOffer, SELECT_AFTER_RUN_LINE, selectTablesExtra, selectTablesOffer, selectTriesOf, tablesNotSelected } from "./afterRun";
 import type { BuildCard, OutputKind, OutputRequest } from "./engineClient";
 
 const WS = "11111111-1111-1111-1111-111111111111";
@@ -71,11 +71,16 @@ function agentCard(selected: number, missing: string[], extra: Partial<BuildCard
 
 describe("Select tables now: after the run, bounded", () => {
   const seven = ["addresses", "audit_log", "categories", "customers", "order_items", "orders", "products"];
-  it("0 of 7 selected after a succeeded run: offered, with the reason", () => {
+  it("0 of 7 selected after a succeeded run: offered as the card's primary button, with the reason (UX1b)", () => {
     const o = selectTablesOffer(agentCard(0, seven), 0, { status: "Succeeded" });
-    expect(o.offer).toBe(true);
-    expect(o.line).toContain("7 tables not selected yet");
+    expect(o).toEqual({ offer: true, label: "Select tables now", line: SELECT_AFTER_RUN_LINE, prominent: true });
     expect(tablesNotSelected(agentCard(0, seven))).toBe(7);
+  });
+  it("tried once and still 0 of 7: offered again, saying why the tables may not be listed yet", () => {
+    const o = selectTablesOffer(agentCard(0, seven), 1, { status: "Succeeded" });
+    expect(o.offer).toBe(true);
+    expect(o.prominent).toBeUndefined();
+    expect(o.line).toContain("7 tables not selected yet");
   });
   it("all selected: nothing offered", () => {
     expect(selectTablesOffer(agentCard(7, []), 0, { status: "Succeeded" }).offer).toBe(false);
@@ -134,17 +139,7 @@ describe("Refresh now: only when the refresh failed or did not run, never while 
   });
 });
 
-describe("reopening after a run that succeeded selects the agent's tables again, bounded", () => {
-  const seven = ["addresses", "audit_log", "categories", "customers", "order_items", "orders", "products"];
-  it("0 selected, run succeeded, tries left: sent by itself", () => {
-    expect(selectOnReopen(agentCard(0, seven), 0, { status: "Succeeded" })).toBe(true);
-  });
-  it("never after MAX_SELECT_TRIES, never before the run succeeded, never when all are selected", () => {
-    expect(selectOnReopen(agentCard(0, seven), MAX_SELECT_TRIES, { status: "Succeeded" })).toBe(false);
-    expect(selectOnReopen(agentCard(0, seven), 0, { status: "Running" })).toBe(false);
-    expect(selectOnReopen(agentCard(0, seven), 0)).toBe(false);
-    expect(selectOnReopen(agentCard(7, []), 0, { status: "Succeeded" })).toBe(false);
-  });
+describe("the count of Select tables now (UX1b: reopening sends nothing; see ux1bSelectTables.test.tsx)", () => {
   it("the stored count is read safely", () => {
     expect(selectTriesOf({ tries: 2, at: "x" })).toBe(2);
     expect(selectTriesOf(undefined)).toBe(0);
