@@ -850,6 +850,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     plan, source_of = safe_plan(plan)
     if source_of:
         whole_quantities = {(t, next((s for (tt, s), o in source_of.items() if tt == t and o == c), c)) for t, c in whole_quantities}
+    # BIN1: Direct Lake refuses a binary column on any table; without one the plan is the same object, untouched
+    from . import direct_lake_columns as _dl_columns
+    plan, binary_left_out = _dl_columns.drop(plan)
     original = plan
     plan, carried = _combined.carry(original, tables) if combined is not False else (original, {})
     layer = _combined.layer(info, carried)
@@ -1155,6 +1158,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                    "of a relationship, so a row relates exactly when every part matches. A key taken from names or a pack is not "
                    "counted here: validate_plan counts whether it is unique, and Power BI refuses a one side with duplicates."]
     readme += ["", "## Decisions to check", ""]
+    if binary_left_out:                                            # BIN1
+        readme += _dl_columns.readme(binary_left_out)
     for r, why in inactive:
         readme.append(f"- `{r.source}.{r.source_cols[0]} -> {r.target}` is inactive: {why}. Use USERELATIONSHIP in DAX or pick another active one.")
     for r in composite:
@@ -1298,6 +1303,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         summary["reads"] = {"layer": "silver", "schema": schema, "tables": f"{prefix}<table>", "said": layer["said"]}
         if carried:                                                # LFD9b: none on the pipeline's plain silver tables
             summary["combined_key_columns"] = _combined.describe(carried)
+    if binary_left_out:                                            # BIN1: only when a column was binary
+        summary["binary_columns_left_out"] = binary_left_out
     if flat:
         summary["flat_amounts"] = [{"table": t, "column": c, "header": h, "summarize_by": "none"} for (t, c), h in flat.items()]
     if dup.keys() & names:                                         # n150: only when the rows showed one
