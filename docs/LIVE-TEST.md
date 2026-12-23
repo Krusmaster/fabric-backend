@@ -118,6 +118,8 @@ BIN1 (23 December 2026, unit-tested only; always on, a fix): not run in Fabric. 
 
 BIN2 (23 December 2026, unit-tested and run on a local PySpark 3.5.3 and 4.0.1, behind `KRUSGRAPH_BIN2`): not run in Fabric. To confirm in a live tenant: that the gold notebook's materialized lake views with the `<column>_image` expression are created and refreshed in Fabric Runtime 1.3; that a semantic model on them with `dataCategory: ImageUrl` is created in Direct Lake; that a table, a matrix and a multi-row card show a JPEG, PNG, GIF and BMP data URI as a picture, and whether a WEBP one shows (Learn lists BMP, JPG, JPEG, GIF, PNG and SVG); and that a data URI near the 32,000-character limit loads and shows.
 
+POL1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_BIN2` on and a source with a binary column, that the dry run's gold views and semantic model cards each show the image columns line, and with the switch off that they show nothing new; and that Onto's cheer for a milestone does not come again after the item is closed and opened in the same Create.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

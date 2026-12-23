@@ -601,6 +601,10 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       // UX1b: the count of Select tables now is kept across openings (it was dropped here, so the bound reset on every open)
       ...(typeof def.outputs?.agent_tables?.tries === "number" && Number.isFinite(def.outputs.agent_tables.tries) && def.outputs.agent_tables.tries >= 0
         ? { agent_tables: { tries: Math.floor(def.outputs.agent_tables.tries), at: String(def.outputs.agent_tables.at ?? "") } } : {}),
+      // POL1: Onto's once-per-Create cheer memory (cheer.ts) is kept across openings; it was dropped here, so a milestone
+      // cheered again on every open. Only the Create id and the milestone names; readCheered filters unknown names on read.
+      ...(def.outputs?.cheered && typeof def.outputs.cheered.create === "string" && Array.isArray(def.outputs.cheered.said)
+        ? { cheered: { create: def.outputs.cheered.create, said: def.outputs.cheered.said.filter((m): m is string => typeof m === "string") } } : {}),
     },
     review: def.review,
   };
