@@ -42,7 +42,8 @@ With `KRUSGRAPH_BIN2=1`, the gold notebook (`gold_views_draft`, `create_gold_vie
 reads) adds a text column `<column>_image` for each binary column a gold view carries, such as `products_photo_image` on
 a fact view next to the `products_photo` it carries from the products table (`fabric_backend/image_columns.py`). The
 value is a data URI, `data:image/<format>;base64,<base64>`. The format is read from the first bytes: JPEG (`FF D8 FF`),
-PNG (`89 50 4E 47`), GIF (`47 49 46 38`), BMP (`42 4D`) and WEBP (`RIFF` and `WEBP` at byte 9). The expression uses
+PNG (`89 50 4E 47`), GIF (`47 49 46 38`) and BMP (`42 4D`). WEBP is not read: Learn's Image URL page does not list it, so a WEBP picture is
+NULL until a live test shows a report draws one. The expression uses
 Spark SQL's own functions (`SUBSTRING`, `HEX`, `BASE64`, `OCTET_LENGTH`, `CONCAT`), with no UDF, which a materialized
 lake view does not allow. A value that is no such picture is NULL, not an error.
 
@@ -50,7 +51,7 @@ The semantic model takes each `<column>_image` text column that sits next to a b
 string column with `dataCategory: ImageUrl`, so a table, a matrix, a slicer or a multi-row card shows the picture. The
 binary column stays out of the model (BIN1). The dry runs say which binary columns get an image column
 (`image_columns` in the gold answer and in the model's summary, and a line in the notebook and in `README.generated.md`):
-"Values that are not JPEG, PNG, GIF, BMP or WEBP pictures, or longer than 32,000 characters as a data URI, are left
+"Values that are not JPEG, PNG, GIF or BMP pictures, or longer than 32,000 characters as a data URI, are left
 empty". Which values those are cannot be known before the notebook runs.
 
 **The length limit is 32,000 characters.** What Learn says (read on 23 December 2026):
@@ -71,7 +72,7 @@ Also on Learn, and not tried in Fabric:
 - [Display images in a table, matrix, or slicer](https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-images-tables)
   (updated 20 November 2026) sets the column's Data category to Image URL and says "The image needs to be in one of these
   file formats: BMP, JPG, JPEG, GIF, PNG, or SVG." The page speaks of URLs and does not mention data URIs, and WEBP is not
-  in its list. Whether a report shows a data URI, and a WEBP one, is what the live test has to show.
+  in its list. Whether a report shows a data URI is what the live test has to show; WEBP is left out until then.
 - [Data types in Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types) (updated
   1 December 2026): a Delta `STRING` column is `varchar(8000)` in a lakehouse's SQL analytics endpoint. A Direct Lake
   model on a materialized lake view reads the Delta table; a T-SQL query on the endpoint sees the column as

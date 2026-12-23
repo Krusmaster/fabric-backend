@@ -225,7 +225,7 @@ The sample on every screen is the synthetic shop schema (`fabric_backend/seed.py
 
   This is the change that lets a first user click straight through. **The founder decides it** (section 11).
 
-### 4.5 Create (`05-create.html`, two states)
+### 4.5 Create (`05-create.html`: before anything is written, while it runs, when done)
 
 - **Before anything is written (UX1, 23 December 2026):** the Create step first shows what Create writes, from the
   dry run's own cards: how many items, each output and name, the workspace and the folder (the dry run's words), and
@@ -438,7 +438,7 @@ dark), release.
 | `02-map.html` | Map | Map / List (13); Next |
 | `03-check.html` | Check | Check against the rows → the result → Accept the 13 that passed |
 | `04-dry-run.html` | Dry run | Change (the drawer; Escape closes it); Show details; Next: Create (UX1: the Create step asks before it writes) |
-| `05-create.html` | Create | "Show the finished state" → Next, one at a time |
+| `05-create.html` | Create | What Create writes, "This writes to Fabric." and Create 8 items (UX1) → the running state → "Show the finished state" → Next, one at a time |
 | `06-data-product.html` | Data product | Overview / Items / Update / Retire (arrow keys work) |
 
 Each page has controls for width (375 px or desktop) and theme (light, dark, system). The page also takes them as

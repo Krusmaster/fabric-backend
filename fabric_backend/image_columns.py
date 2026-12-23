@@ -6,7 +6,7 @@ not allow one. With the switch on:
 
 - the gold notebook (gold.spec, materialized lake views in Spark SQL) adds, for each binary column a view carries, a
   text column `<column>_image` holding a data URI, `data:image/<format>;base64,<base64>`. The format is read from the
-  first bytes (JPEG FF D8 FF, PNG 89 50 4E 47, GIF 47 49 46 38, BMP 42 4D, WEBP RIFF....WEBP). A value that is no such
+  first bytes (JPEG FF D8 FF, PNG 89 50 4E 47, GIF 47 49 46 38, BMP 42 4D). A value that is no such
   picture, or whose data URI would be longer than LIMIT characters, is NULL in the image column, never an error. Built
   from Spark SQL's own functions (substring, hex, base64, octet_length, concat): no UDF, which a materialized lake view
   does not allow (create-materialized-lake-view.md).
@@ -30,7 +30,8 @@ What Learn says (read on 23 December 2026):
 - Display images in a table, matrix, or slicer, https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-images-tables
   (updated 20 November 2026): set the column's Data category to Image URL; "The image needs to be in one of these file
   formats: BMP, JPG, JPEG, GIF, PNG, or SVG." The page speaks of URLs and does not mention data URIs, and it does not
-  list WEBP; both have not been tried in Fabric.
+  list WEBP, so Krusgraph does not detect WEBP (founder's decision, 23 December 2026): a WEBP picture is NULL in the
+  image column until a live test shows a report draws one. Data URIs have not been tried in Fabric.
 - BASE64_ENCODE, https://learn.microsoft.com/en-us/sql/t-sql/functions/base64-encode-transact-sql (updated
   19 October 2026), applies to the SQL analytics endpoint and Warehouse. So a T-SQL view could build the same text, but
   a Direct Lake on OneLake table cannot be based on a (non-materialized) SQL view and Direct Lake on SQL falls back to
@@ -48,14 +49,13 @@ SWITCH = "KRUSGRAPH_BIN2"
 LIMIT = 32000                       # characters; the lower of the two Learn limits above
 SUFFIX = "_image"
 CATEGORY = "ImageUrl"
-FORMATS = ("JPEG", "PNG", "GIF", "BMP", "WEBP")
+FORMATS = ("JPEG", "PNG", "GIF", "BMP")             # the Image URL page's list, less SVG (not a binary picture here)
 LEARN = {"string_length": "https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview",
          "power_bi_text": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-data-types",
          "image_url": "https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-images-tables",
          "endpoint_types": "https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types"}
 # (format, [(position counted from 1, bytes as upper-case hex)]): every part must match
-_SIGNATURES = (("jpeg", [(1, "FFD8FF")]), ("png", [(1, "89504E47")]), ("gif", [(1, "47494638")]), ("bmp", [(1, "424D")]),
-               ("webp", [(1, "52494646"), (9, "57454250")]))
+_SIGNATURES = (("jpeg", [(1, "FFD8FF")]), ("png", [(1, "89504E47")]), ("gif", [(1, "47494638")]), ("bmp", [(1, "424D")]))
 
 
 def on(environ=None) -> bool:
@@ -64,7 +64,7 @@ def on(environ=None) -> bool:
 
 
 def image_format(value: bytes | None) -> str | None:
-    """jpeg, png, gif, bmp or webp from the first bytes; None for anything else."""
+    """jpeg, png, gif or bmp from the first bytes; None for anything else (a WEBP picture included)."""
     if not value:
         return None
     b = bytes(value)
@@ -105,7 +105,7 @@ def said(columns: list[dict], limit: int = LIMIT) -> str:
     """The dry run's line: which binary columns get an image column, and what is left empty."""
     return ("Binary columns that hold pictures get a text column for Power BI: "
             + ", ".join(f"{c['table']}.{c['column']} -> {c['image']}" for c in columns)
-            + f". Values that are not JPEG, PNG, GIF, BMP or WEBP pictures, or longer than {limit:,} characters as a data URI, "
+            + f". Values that are not JPEG, PNG, GIF or BMP pictures, or longer than {limit:,} characters as a data URI, "
               "are left empty; larger pictures are left out (splitting one over several columns is a possible later step). "
               "The binary columns themselves stay out of the semantic model.")
 
@@ -172,7 +172,7 @@ def found(plan) -> dict[str, dict[str, str]]:
 def model_said(images: dict[str, dict[str, str]]) -> str:
     return ("Pictures are shown from text columns with Data category Image URL: "
             + ", ".join(f"{t}.{i}" for t in sorted(images) for i in sorted(images[t]))
-            + f". A picture that is not JPEG, PNG, GIF, BMP or WEBP, or longer than {LIMIT:,} characters as a data URI, is empty.")
+            + f". A picture that is not JPEG, PNG, GIF or BMP, or longer than {LIMIT:,} characters as a data URI, is empty.")
 
 
 def model_summary(images: dict[str, dict[str, str]]) -> dict:
