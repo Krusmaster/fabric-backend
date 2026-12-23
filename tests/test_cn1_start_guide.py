@@ -179,7 +179,7 @@ def test_the_it_box_lists_the_permissions_from_the_code(client):
     assert "<summary><span class=\"cg-it-h\">For your IT admin</span>" in it
     listed = re.findall(r"<li><code>([^<]+)</code> <span class=\"muted\">\(([^)]+)\)</span></li>", it)
     assert listed == [(g.scope, g.resource) for g in access.table_grants()]          # every permission, nothing else
-    assert "offline_access" in it and "no application permissions" in it and "never deletes an item" in it.replace("It never", "never")
+    assert "offline_access" in it and "no application permissions" in it and "MCP tools never delete an item" in it
     assert "own Fabric permissions" in it and 'href="/trust"' in it and 'href="/it"' in it and 'href="/it#permissions"' in it
     consent = _html.unescape(re.search(r'<a class="btn secondary" href="([^"]+)">Grant admin consent in Entra</a>', it).group(1))
     assert consent == pages.consent_link() and "client_id=cid-123" in consent

@@ -329,7 +329,7 @@ def it_email() -> tuple[str, str]:
             f"Admin consent link (sign in with an administrator account): {_consent()}\n\n"
             f"What it asks for: delegated permissions only ({scopes}), plus offline_access to stay signed in. Every call "
             f"runs as the signed-in person, with that person's own Fabric permissions. The app has no application "
-            f"permissions and never deletes an item. The approval can be revoked at any time under Enterprise "
+            f"permissions, and its MCP tools never delete an item. The approval can be revoked at any time under Enterprise "
             f"applications in Entra.\n\n"
             f"Each permission and why, what is stored, and how to revoke it: {site}/it\n"
             f"Security and data: {site}/trust\n\n"
@@ -369,7 +369,7 @@ def it_box() -> str:
     login. What each permission is for: <a href="#access">the table below</a> and <a href="/it#permissions">the
     page for your IT department</a>.</p>
     <p>{p} creates or updates an item only on a call the person confirms after a dry run (<code>dry_run=false</code>), and only
-    the item named in that call. It never deletes an item. How data and access are handled: <a href="/trust">Security and data</a>.</p>
+    the item named in that call. The MCP tools never delete an item. How data and access are handled: <a href="/trust">Security and data</a>.</p>
     <p><a class="btn secondary" href="{_e(_consent())}">Grant admin consent in Entra</a></p>
     <p class="muted tiny">The link opens Microsoft’s own consent page for the {p} app; there is no sign-in on this site.
     Microsoft then returns to <a href="/consent/done">{dom}/consent/done</a>, which says whether the consent was

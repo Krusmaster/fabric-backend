@@ -453,6 +453,16 @@ the list end at their next request. To turn it on again, set it to `on` (or an e
 this code is deployed (a push to `main` with automatic deployment, or `bash deploy/krusgraph.sh --update`), `/app`
 opens to every work account the sign-in accepts. To deploy it closed, set `KRUSGRAPH_APP_OPEN=off` first.
 
+### 4.3 Keep it running and fresh (round OPS1, 22 December 2026)
+
+After a build, Krusgraph proposes the pipeline's daily schedule, refreshes the semantic model only after a run that
+succeeded, and reads whether the model's tables stay in Direct Lake; [OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md)
+has the rules, the routes (`POST /workload/v1/keep-fresh`, `/app`'s `keep_fresh` action) and the permissions. There is
+no switch: every write needs a dry run and its confirm code. What the operator decides: whether to turn on
+`pipeline_execute` (`DataPipeline.Execute.All`, for schedule and pause from the hosted app) and whether the hosted app
+asks for `Dataset.ReadWrite.All` (for the refresh); without them those steps answer `kind: consent` and are shown, not
+done.
+
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
 Today the hosted service is used from Claude, and the site says so until the clients below have been tried. Each of
