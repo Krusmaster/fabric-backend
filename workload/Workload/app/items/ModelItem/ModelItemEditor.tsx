@@ -132,6 +132,7 @@ import { MultiDemoAnswer } from "./MatchesView";
 import { decideMatch } from "./matchWords";
 import { decideLink } from "./linkWords";
 import { decideDocumentLink } from "./documentLinkWords";
+import { stepSource } from "./folderStep";
 
 const VIEWS: ModelView[] = ["empty", "review", "outputs", "preview", "result", "product", "lifecycle"];
 const EMPTY_RESULT = { dry_run: false, order: [], left_out_by_review: [], refused: 0, note: "", outputs: [] } as unknown as engine.ManyAnswer;
@@ -904,7 +905,9 @@ export function ModelItemEditor(props: PageProps) {
       }
       const d = defRef.current;
       const runId = readRun(d.outputs.create_run)?.id;
-      a = await engine.buildOne(workloadClient, src, o, outputs, d.review, made, undefined,
+      // FOLD2: the folder id an earlier step of this Create answered with (or outputs.json kept), not the name alone
+      const stepSrc = stepSource(src, folderRef.current?.id ? folderRef.current : d.outputs.folder);
+      a = await engine.buildOne(workloadClient, stepSrc, o, outputs, d.review, made, undefined,
         { schedule_ids: scheduleIds(d.outputs.pipeline_jobs), item_id: metaRef.current?.id, ...(runId ? { create_id: runId } : {}),
           pending: d.outputs.pending ?? [], ...extra },
         {
