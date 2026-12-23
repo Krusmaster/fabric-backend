@@ -1500,8 +1500,11 @@ def run_check(req: dict) -> dict:
     s, execute = _connect(req)
     req = _exact(req, s.schema)
     try:
-        counted = S._within_call(execute)
+        # PERF1: the check's counting goes through the call's memory too, so a key the plan counted (F2) is not counted
+        # again by validate in the same call; with KRUSGRAPH_PERF1 on, its statements are sent ahead (perf1.prefetched_validate)
+        execute = counted = S._within_call(execute)
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
+        E = _Prefetching(E, execute)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
         counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
@@ -1549,6 +1552,22 @@ def run_check(req: dict) -> dict:
 FLOW_MAX_QUERIES = 20
 FLOW_NOT_COUNTED = (f"not counted: the SAP process flow needs more than {FLOW_MAX_QUERIES} statements here; its findings "
                     "are the last ones counted")
+
+
+class _Prefetching:
+    """PERF1: evidence with its validate sent through perf1.prefetched_validate (the same validate without the switch)."""
+
+    def __init__(self, evidence, execute):
+        self._evidence, self._execute = evidence, execute
+
+    def __getattr__(self, name):
+        return getattr(self._evidence, name)
+
+    def validate(self, plan, execute, **kw):
+        from . import perf1, server as S
+        item = getattr(self._execute, "source_item", None)
+        opener = (lambda: S._execute_factory(item, S.auth.sql(None))) if isinstance(item, dict) and item.get("sql_host") else None
+        return perf1.prefetched_validate(self._evidence.validate, plan, execute, opener=opener, **kw)
 
 
 class FlowBudgetSpent(RuntimeError):
@@ -4960,6 +4979,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             if response.status_code >= 400:
                 log("route_answer", route=where, status=response.status_code, seconds=round(time.monotonic() - started, 1))
             response.headers.setdefault(CORRELATION_HEADER, cid)
+            from . import perf1
+            perf1.gzip_response(response, request.headers.get("accept-encoding", ""))   # PERF1: only with the switch on
             return response
 
         async def inner(request, origin):
@@ -5022,7 +5043,8 @@ def routes(cfg, validator=None, obo=None) -> list:
 
             def work(fn=run):
                 from .server import workload_tokens
-                with workload_tokens(tokens):
+                from . import perf1
+                with workload_tokens(tokens), perf1.request_scope(where, req):   # PERF1: one lookup and connection per request
                     try:
                         return fn(req)
                     except Exception as exc:  # noqa: BLE001 — explained, never leaked (errors.explain)
