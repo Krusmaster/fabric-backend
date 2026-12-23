@@ -9,6 +9,7 @@ has to implement.
     local    what the local stdio server and the 20-minute demo read: an ODBC connection string (a Fabric SQL endpoint
              or SQL Server), a SQLite database (the synthetic shop, or a folder of CSV and Excel files), a columns list
     databricks  Unity Catalog through information_schema, a SQL warehouse through the Statement Execution API (Draft only)
+    snowflake   INFORMATION_SCHEMA and SHOW ... KEYS, a warehouse through the SQL API v2 (Draft only, round PLAT1)
 """
 from __future__ import annotations
 

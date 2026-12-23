@@ -12,10 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-import socket
 import subprocess
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -28,6 +25,7 @@ import ap1_support as s  # noqa: E402
 import apdl1_fake  # noqa: E402
 from fabric_backend import document_links as DL, flow_state, guided_app  # noqa: E402
 from test_ap2_browser import _browser_ready  # noqa: E402
+from live_server import ThreadServer  # noqa: E402
 
 TESTS = Path(__file__).parent
 AXE_JS = TESTS / "fixtures" / "a11y1_axe" / "node_modules" / "axe-core" / "axe.min.js"
@@ -45,7 +43,6 @@ def served():
         if os.environ.get("CI"):
             pytest.fail("APDL1: the pinned axe-core is not installed")
         pytest.skip("the pinned axe-core is not installed")
-    import uvicorn
     mp = pytest.MonkeyPatch()
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     app, auth, fake = s.entra_app(mp, (priv, priv.public_key()))
@@ -57,21 +54,17 @@ def served():
         fake.codes[data.get("code")] = token
         return s.FakeEntra.post(fake, url, data)
     mp.setattr(guided_app.App, "_entra_post", lambda self, data: redeem(None, data))
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
-    t = threading.Thread(target=srv.run, daemon=True)
-    t.start()
-    for _ in range(200):
-        if srv.started:
-            break
-        time.sleep(0.05)
+    # FLAKE2: a port held from bind to stop, a start that is waited for or fails with why (tests/live_server.py)
+    srv = ThreadServer(app, log_level="warning", lifespan="on")
+    try:
+        port = srv.start()
+    except BaseException:
+        mp.undo()                 # a server that did not start leaves no double behind
+        raise
     try:
         yield {"origin": f"http://localhost:{port}"}
     finally:
-        srv.should_exit = True
-        t.join(timeout=10)
+        srv.stop()
         mp.undo()
         guided_app.SESSIONS.clear()
         flow_state.clear()

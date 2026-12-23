@@ -19,7 +19,7 @@ pytest.importorskip("jwt")
 import golden_support as gs  # noqa: E402
 from test_workload_api import SRC, keys  # noqa: E402,F401
 from test_workload_create import _post, make  # noqa: E402,F401
-from test_n221_build_in import SANDVIK, TwoWorkspaces, _in  # noqa: E402
+from test_n221_build_in import NEW_WS, TwoWorkspaces, _in  # noqa: E402
 from fabric_backend import workload_api as W  # noqa: E402
 
 CELLS = ["# Krusgraph starter\nprint('cell 1')", "features.write.saveAsTable('orders_features')"]
@@ -36,13 +36,13 @@ def test_the_starter_is_created_in_the_items_workspace_attached_to_the_data_prod
     body = {**SRC, "source": gs.LH, "name": "shop_lh_orders_features", "cells": CELLS,
             **_in(create_lakehouse="shop_lh_krusgraph_test")}
     dry = _post(client, "/starter", body, priv).json()
-    assert dry["workspace"] == SANDVIK and dry["would"] == "create"
+    assert dry["workspace"] == NEW_WS and dry["would"] == "create"
     assert dry["lakehouse"] == "shop_lh_krusgraph_test" and dry["lakehouse_id"] == LH_ID
     assert "reads demo_lh through OneLake" in dry["words"] and "runs it only when you choose Run now" in dry["words"]
     assert not fake.sent
     out = _post(client, "/starter", {**body, "dry_run": False, "confirm": dry["confirm"]}, priv).json()
-    assert out["would"] == "created" and out["created"]["workspace"] == SANDVIK and out["created"]["attached"] == LH_ID
-    assert fake.sent == [("POST", "demo_Sandvik", "notebooks")]               # the item's workspace, never the source's
+    assert out["would"] == "created" and out["created"]["workspace"] == NEW_WS and out["created"]["attached"] == LH_ID
+    assert fake.sent == [("POST", "demo_build", "notebooks")]               # the item's workspace, never the source's
     # one sentence of what was made and where: no "run it yourself", nothing said twice
     assert out["words"].count(".") == 1 and "yourself" not in out["words"]
 
@@ -108,9 +108,9 @@ def test_run_now_starts_one_run_with_the_documented_job_type(monkeypatch):
     monkeypatch.setattr(W, "_fabric", lambda: "https://api.fabric.microsoft.com")
     started = W.start_item_run(jobs, WS, NB_ID, "Notebook")
     assert started == {"state": "queued", "run_id": "44444444-4444-4444-4444-444444444444"}
-    assert jobs.calls == [("post", f"https://api.fabric.microsoft.com/v1/workspaces/{WS}/items/{NB_ID}/jobs/instances?jobType=RunNotebook")]
+    assert jobs.calls == [("post", f"https://api.fabric.microsoft.com/v1/workspaces/{WS}/items/{NB_ID}/jobs/RunNotebook/instances")]
     W.start_item_run(jobs, WS, NB_ID, "DataPipeline")
-    assert jobs.calls[-1][1].endswith("jobType=Pipeline")
+    assert jobs.calls[-1][1].endswith("/jobs/Pipeline/instances")              # LIVE-A: the job type in the path
 
 
 def test_run_now_states_queued_running_succeeded_and_failed_said_once(monkeypatch):
@@ -177,7 +177,7 @@ def test_the_lakehouse_an_earlier_create_made_here_is_reused_even_after_409(monk
     lake = {"id": LH_ID, "displayName": "shop_lh_krusgraph_test", "type": "Lakehouse"}
     monkeypatch.setattr(W, "ensure_lakehouse", lambda ws, name, headers, req: {
         "error": f"Requested '{name}' is already in use", "http": 409, "kind": "conflict"})
-    got = W.make_lakehouse(SANDVIK, {"name": "shop_lh_krusgraph_test", "action": "make"}, {}, {}, list_items=lambda: [lake])
+    got = W.make_lakehouse(NEW_WS, {"name": "shop_lh_krusgraph_test", "action": "make"}, {}, {}, list_items=lambda: [lake])
     assert got["name"] == "shop_lh_krusgraph_test" and got["id"] == LH_ID and got["made"] is False
     assert "already in this workspace" in got["words"]
 
@@ -187,7 +187,7 @@ def test_the_dry_run_plans_to_use_the_same_name_lakehouse_in_the_items_workspace
     from test_ed2_create_finishes import InUse, _create_all
     from test_n221_build_in import OUTPUTS
     from test_workload_create import _review
-    client, fake, priv = make(InUse(sandvik_items=[lake]))
+    client, fake, priv = make(InUse(build_ws_items=[lake]))
     rv = _review(client, priv)
     tick = _in(create_lakehouse="shop_lh_krusgraph_test")
     dry = _post(client, "/build", {**SRC, "review": rv, "outputs": OUTPUTS[:1], "dry_run": True, "created": [], **tick}, priv).json()

@@ -1136,17 +1136,17 @@ The editor changed (it is served by the container app, so a redeploy brings it);
 ### 19. Round n221: where the outputs are built, and the row check in silver
 
 The founder's live test of 11 November 2026 (server 17a6a36): a new Krusgraph item in a new workspace
-(demo_Sandvik) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
+(demo_build) read the lakehouse demo_lh of the workspace demo, and the dry run said "Create makes 0 of 5; 5 already
 built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Every output went to the source's workspace.
 
 - **Build in: this item's workspace (default) / the source's workspace.** A choice at the top of Choose what to build
   (`buildPlace.ts`, saved in source.json as `buildIn`). The editor sends `target.workspace` (the Model item's own
   workspace, or the source's) with every request; `workload_api.build_place` answers `build_in` {workspace_id, name,
-  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_Sandvik (this item's
+  where, cross, words}, and the dry run's first line starts with it: "Builds in the workspace demo_build (this item's
   workspace; the source demo_lh is read from its own workspace)." An item that sits in its source's workspace builds
   there, as before.
 - **Already built from this plan, per workspace.** The items are looked up, adopted (n207's rules) and marked in the
-  build's workspace only, so items in demo do not make a Model in demo_Sandvik skip its own outputs.
+  build's workspace only, so items in demo do not make a Model in demo_build skip its own outputs.
 - **Reading across workspaces.** In another workspace than the source's, the silver notebook, the gold views and the
   pipeline's check are attached to a lakehouse of the build's workspace (their default lakehouse) and the silver notebook
   reads the source's Delta tables by their OneLake path, `abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<item>/Tables/...`
@@ -1178,7 +1178,7 @@ built from this plan" with links to demo_lh_silver ... demo_lh_api in demo. Ever
   keeps every row as n208 says. The plan's identity does not change (the key's rule is the same), so nothing built from
   it is "built from another plan".
 
-`tests/test_n221_build_in.py` (a build in demo_Sandvik next to demo with the test doubles, the lakehouse made once, the
+`tests/test_n221_build_in.py` (a build in demo_build next to demo with the test doubles, the lakehouse made once, the
 row check into silver) and `buildPlace.test.ts`. Nothing here was run against a live workspace. The editor changed (a
 redeploy brings it); the workload manifest did not, so no new package is needed.
 
@@ -1234,6 +1234,31 @@ To try it in Fabric (not run against a live workspace here):
 
 `tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
 `folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
+
+**Round FOLD2 (23 December 2026): a Create's items at the top of the workspace.** A live test reported every item of an
+editor Create at the top of the workspace, not in the item's folder, and the result did not say why (UX1 now shows the
+folder line). Every create call of the editor's Create carries `folderId` when the folder was found or made
+(`tests/test_fold2_folder_root.py` sends the steps one by one, as the editor does). When the folder line says "The items
+go to the top of the workspace", its reason is one of: the sign-in lacks `Workspace.ReadWrite.All` and there is no folder
+of the item's name yet (kind `consent`; the tenant consented before 18 December 2026), Fabric refused the folder create
+(its error code, such as `InvalidFolderDisplayName`, `TooManyFolders` or `WorkspaceNotSupported`, and a hint), or the
+folders could not be read. The server log of that Create has `folder_skipped` with the kind. Three fixes, no switch:
+
+- **Each step reuses the folder id.** The editor read its request once when Create started, so the later steps sent the
+  folder's name only and each looked the folder up again; a listing that did not show the folder made a moment before
+  sent that step to the 409 path. Every later step now sends the id the earlier step answered with
+  (`folderStep.ts`); the engine checks it still exists (Get Folder) and falls back to the name.
+- **A name taken in another letter case.** Learn says a folder name is unique among the folders of one parent but not
+  whether letter case counts. When Fabric answers `FolderDisplayNameAlreadyInUse` and no folder has exactly the name, the
+  folder whose name differs only in case is used (`folders.same_name`), not the top of the workspace. Before Fabric says
+  the name is taken, letter case alone never picks a folder.
+- **The ontology step says it.** A step that makes only the ontology never looked the folder up (Create Ontology takes
+  none), so its card had no note. It now reads the folder (read only, never made for a note) and the card says the
+  ontology is at the top of the workspace when the folder exists or would be made.
+
+What cannot go in the folder: the ontology (Create Ontology takes no `folderId`), and items that Fabric makes by itself
+next to an item Krusgraph creates (for example a lakehouse's SQL analytics endpoint): Krusgraph's calls do not create
+them, and Learn does not say where they go. Not run in a Fabric tenant.
 
 ### 21. Round LC3: the Lifecycle tab
 
