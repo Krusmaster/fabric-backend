@@ -108,6 +108,8 @@ BIND1 (22 December 2026, unit-tested only, with `KRUSGRAPH_BIND1=1`; not run in 
 
 DLK1 (22 December 2026, unit-tested only; `KRUSGRAPH_DLK1=1`): not run in Fabric. To confirm in a live tenant: that `INFORMATION_SCHEMA.TABLES` on a lakehouse's SQL analytics endpoint lists a view as `VIEW` and a materialized lake view not as one (a `create_semantic_model` dry run on a schema with one view should name it as a `view` warning, the gold views of a build should not); that the definition Fabric gives back writes the setting as `directLakeBehavior: directLakeOnly` in `definition/model.tmdl` after it is set in the model's Properties pane (Krusgraph reads it case-insensitively; no Learn page shows the line itself); and that `EVALUATE TABLETRAITS()` agrees with the verdict on the shop sample (`[DirectLakeFallbackInfo]` None for every table).
 
+BIN1 (23 December 2026, unit-tested only; always on, a fix): not run in Fabric. A live create on gold views was refused with HTTP 400 "Column '...' with binary data type is not allowed in Direct Lake table '...'"; every semantic model Krusgraph writes now leaves binary, varbinary and image columns out and names them in `summary.binary_columns_left_out`. To confirm in a live tenant: a `create_semantic_model` on a lakehouse with a binary column (a photo carried onto a fact view) is created, and its dry run names the column.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

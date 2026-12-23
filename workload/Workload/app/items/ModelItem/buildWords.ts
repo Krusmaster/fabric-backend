@@ -374,6 +374,8 @@ export function modelFacts(summary: unknown): string[] {
   const inact = Number(m.relationships_inactive ?? 0);
   out.push(`${plural(act, "relationship")} active` + (inact ? `, ${inact} inactive (another path joins the same tables)` : ""));
   if (Number(m.relationships_not_expressible ?? 0)) out.push(`${plural(Number(m.relationships_not_expressible), "link")} over several columns left out (a model relationship has one column)`);
+  // BIN1: Direct Lake refuses binary columns, so the engine leaves them out and says which (only when there are any)
+  if (typeof m.binary_columns_left_out?.said === "string") out.push(m.binary_columns_left_out.said);
   const measures = Array.isArray(m.measures) ? m.measures.length : 0;
   const orderMeasures = Array.isArray(m.order_amount?.measures) ? m.order_amount.measures.length : 0;
   out.push(measures + orderMeasures ? plural(measures + orderMeasures, "measure") : "No measures");
