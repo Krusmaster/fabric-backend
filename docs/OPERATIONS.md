@@ -233,6 +233,12 @@ curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/metrics | head -20
 
 With two replicas each one has its own totals; the Log Analytics query above is the complete picture.
 
+**Suggested data products on open (PRESCAN1, off by default).** With `KRUSGRAPH_PRESCAN=1` an item without a source
+reads the table and column names of its own workspace when opened (at most 10 sources and 300 tables per pass, no row
+read or counted) and shows the suggested data products first; off, the route `/workload/v1/scan` does not exist and the
+editor is as before. What it reads and stores: `docs/WORKLOAD-DEV.md` section 22. The server logs one line per pass
+(event `prescan_pass`: counts and seconds, no names).
+
 **Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
 customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
 `last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is
