@@ -100,7 +100,8 @@ def test_semantic_model_quotes_names_maps_types_and_omits_schema_for_plain_lakeh
     out = semantic_model.draft(plan(s), {**INFO, "schema": "dbo", "item_kind": "Lakehouse"}, "m")
     t = out["parts"]["definition/tables/Order Details.tmdl"]
     assert t.startswith("table 'Order Details'") and "\tcolumn 'Unit Price'\n\t\tdataType: decimal" in t
-    assert "dataType: boolean" in t and "dataType: dateTime" in t and "dataType: binary" in t and "dataType: double" in t
+    assert "dataType: boolean" in t and "dataType: dateTime" in t and "dataType: double" in t
+    assert "dataType: binary" not in t and "Blob" not in t        # BIN1: Direct Lake takes no binary column
     assert "\t\t\tentityName: Order Details\n\t\t\texpressionSource: DatabaseQuery" in t and "schemaName" not in t
     assert "ref table 'Order Details'" in out["parts"]["definition/model.tmdl"]
     assert "fromColumn: 'Order Details'.OrderID\n\ttoColumn: Orders.OrderID" in out["parts"]["definition/relationships.tmdl"]
