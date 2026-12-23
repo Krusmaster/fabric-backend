@@ -5105,12 +5105,18 @@ def routes(cfg, validator=None, obo=None) -> list:
             Route(f"{PREFIX}/lifecycle", endpoint(lifecycle_request, run_lifecycle, "lifecycle", gate=licence),
                   methods=["POST", "OPTIONS"]),   # LC3: the Lifecycle tab
             Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])] + \
-        _cleanup_routes(endpoint, licence)            # SWV1: the Clean up view, only with KRUSGRAPH_SWEEP on
+        _cleanup_routes(endpoint, licence) + \
+        _prescan_routes(endpoint)                     # PRESCAN1: the names pass, only with KRUSGRAPH_PRESCAN on
 
 
 def _cleanup_routes(endpoint, licence) -> list:
     from .guided_cleanup import workload_routes
     return workload_routes(endpoint, licence)
+
+
+def _prescan_routes(endpoint) -> list:
+    from .prescan import workload_routes
+    return workload_routes(endpoint)
 
 
 def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limit: int = 20000) -> list[dict]:
@@ -5541,8 +5547,9 @@ def access_answer(got: dict) -> dict:
     """n213: what the editor shows: one quiet line (`words`, empty when there is nothing to say), the state, the days
     left and the offer link. Never a user id or another tenant's anything."""
     from .guided_cleanup import access_flags
+    from .prescan import access_flags as prescan_flags
     return {k: got[k] for k in ("state", "words", "days_left", "trial_ends", "offer_url", "notice") if k in got} | {
-        "words": got.get("words") or ""} | access_flags()           # SWV1: {} while KRUSGRAPH_SWEEP is off
+        "words": got.get("words") or ""} | access_flags() | prescan_flags()   # SWV1, PRESCAN1: {} while their switch is off
 
 
 # ------------------------------------------------------------------ n200: health per data product -------------------
