@@ -380,6 +380,10 @@ export function modelFacts(summary: unknown): string[] {
   if (typeof m.binary_columns_left_out?.said === "string") out.push(m.binary_columns_left_out.said);
   // BIN2: the text columns the model shows as pictures (Data category Image URL; only with KRUSGRAPH_BIN2 on)
   if (typeof m.image_columns?.said === "string" && m.image_columns.said) out.push(m.image_columns.said);
+  // GUID1: Direct Lake takes no GUID column, so the engine leaves uniqueidentifier columns out and says which; with
+  // KRUSGRAPH_GUID1 on and a model on the silver tables or gold views they stay as text, and the engine says that instead
+  if (typeof m.guid_columns_left_out?.said === "string" && m.guid_columns_left_out.said) out.push(m.guid_columns_left_out.said);
+  if (typeof m.guid_columns_as_text?.said === "string" && m.guid_columns_as_text.said) out.push(m.guid_columns_as_text.said);
   const measures = Array.isArray(m.measures) ? m.measures.length : 0;
   const orderMeasures = Array.isArray(m.order_amount?.measures) ? m.order_amount.measures.length : 0;
   out.push(measures + orderMeasures ? plural(measures + orderMeasures, "measure") : "No measures");

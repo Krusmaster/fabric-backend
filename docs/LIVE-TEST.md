@@ -126,6 +126,8 @@ GUID1 (23 December 2026, unit-tested and run on a local PySpark 3.5.3; leaving t
 
 POL1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_BIN2` on and a source with a binary column, that the dry run's gold views and semantic model cards each show the image columns line, and with the switch off that they show nothing new; and that Onto's cheer for a milestone does not come again after the item is closed and opened in the same Create.
 
+POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric: that the semantic model's dry-run card shows the GUID columns line (left out, or kept as text with `KRUSGRAPH_GUID1` on and a model on the silver tables or gold views) for a warehouse source with a uniqueidentifier column, and nothing new without one; and, with an item whose Create stopped while a step was still running in Fabric, that Not now, a new dry run and Create leave the workspace unchanged and show "An earlier Create may still be running" naming the step, that Check reads again and sends nothing, that Create is offered again once the step has ended, and that Continue goes on with the earlier Create without a second item of the same name.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

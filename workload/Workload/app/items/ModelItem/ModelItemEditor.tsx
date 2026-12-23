@@ -73,6 +73,8 @@ import { SYNCING_LABEL } from "./tableGap";
 import { AFTER_MIRRORING_TITLE, Landing, MIRROR_PICKER_TYPES, afterMirroringSteps } from "./afterMirroring";
 import { Busy, ChangeDrawer, EmptyView, ErrorBar, NO_SCHEMA_LINE, OutputsView, PreviewView, ResultView, ReviewView } from "./ModelItemViews";
 import { CreateConfirmView, ResumePrompt } from "./CreateConfirmView";
+import { EarlierCreatePrompt } from "./EarlierCreateView";
+import { Earlier, earlierRunning } from "./earlierCreate";
 import { NEXT_CREATE, interruptedCards } from "./createConfirm";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
@@ -214,6 +216,8 @@ export function ModelItemEditor(props: PageProps) {
   const createdFor = useRef<engine.ManyAnswer>();
   /** UX1: a reopened item's Create that stopped part way: shown, and sent on only after Continue */
   const [interrupted, setInterrupted] = useState<{ run: CreateRunRecord; known: Known }>();
+  /** POL2: an earlier Create of this item with a step still running, which a new Create waits for */
+  const [earlier, setEarlier] = useState<Earlier>();
   const [suggested, setSuggested] = useState<engine.SuggestedProducts | null | undefined>(undefined);   // n222
   // TBL1: the lakehouse's tables its SQL analytics endpoint does not show yet, and how a Sync SQL endpoint went
   const [gap, setGap] = useState<{ table_gap?: engine.TableGap; sql_endpoint_sync?: engine.SqlEndpointSync } | undefined>(undefined);
@@ -970,9 +974,52 @@ export function ModelItemEditor(props: PageProps) {
     void create(it);
   }
 
+  /** POL2: the item's unfinished Create with a step still running (read from the engine's operations, nothing sent), or
+   * undefined. A new Create never runs over it: a step still running in Fabric would be sent a second time. */
+  async function earlierOf(d: ModelDefinition): Promise<Earlier | undefined> {
+    const run = readRun(d.outputs.create_run);
+    const id = metaRef.current?.id;
+    if (!run || run.finished || !id) return undefined;
+    let ops: engine.OperationState[] | undefined;
+    try {
+      ops = (await engine.itemOperations(workloadClient, id)).operations;
+    } catch {
+      ops = undefined;                                          // not read: nothing is sent, Check reads again
+    }
+    return earlierRunning(run, ops);
+  }
+
+  /** POL2: Check on the earlier-Create prompt: reads again and sends nothing; with nothing running, Create is offered again. */
+  async function checkEarlier() {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    try {
+      setEarlier(await earlierOf(defRef.current));
+    } finally {
+      creatingRef.current = false;
+    }
+  }
+
+  /** POL2: Continue on that prompt: the earlier Create goes on (its running steps read, never sent again). */
+  function continueEarlier() {
+    const e = earlier;
+    if (!e || e.unread) return;
+    setEarlier(undefined);
+    void create({ run: e.run, known: e.known });
+  }
+
   async function create(resumeFrom?: { run: CreateRunRecord; known: Known }) {
     if (creatingRef.current) return;
     creatingRef.current = true;
+    if (!resumeFrom) {
+      const e = await earlierOf(defRef.current);
+      if (e) {
+        creatingRef.current = false;
+        setEarlier(e);
+        return;
+      }
+    }
+    setEarlier(undefined);
     setCreating(true);
     setConfirming(false);
     setInterrupted(undefined);
@@ -1764,8 +1811,13 @@ export function ModelItemEditor(props: PageProps) {
     component: wrap(
       confirming && preview && !creating ? (
         // UX1: the Create step before anything is written: what will be written, and the one button that writes
-        <CreateConfirmView answer={preview} createLabel={createLabel(preview)} onCreate={() => void create()}
-          onBack={() => go("preview")} busy={!!busy} />
+        <>
+          {earlier && (
+            <div className="krusgraph-view"><EarlierCreatePrompt earlier={earlier} onCheck={() => void checkEarlier()} onContinue={continueEarlier} /></div>
+          )}
+          <CreateConfirmView answer={preview} createLabel={createLabel(preview)} onCreate={() => void create()}
+            onBack={() => go("preview")} busy={!!busy} held={!!earlier} />
+        </>
       ) : result || def.outputs.created.length ? (
         <>
           {interrupted && !creating && (
