@@ -1560,9 +1560,17 @@ def static_file(path: str) -> Path | None:
         from .check_chips import on as chips_on
         if not chips_on():
             return None
+    if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
+        from .guided_cleanup import on as cleanup_on
+        if not cleanup_on():
+            return None
     if path.split("/")[0] == "handoff":                    # APLLM2: the card's files, only while KRUSGRAPH_APP_HANDOFF is on
         from .guided_handoff import on as handoff_on
         if not handoff_on():
+            return None
+    if path.split("/")[0] == "buildall":                   # BLD1: the build screen's files, only while KRUSGRAPH_BUILD_ALL is on
+        from .build_all import on as build_all_on
+        if not build_all_on():
             return None
     if path.split("/")[0] == "studio":                     # VL4c: the studio view's files, only while its switch is on
         from .guided_studio import on as studio_on

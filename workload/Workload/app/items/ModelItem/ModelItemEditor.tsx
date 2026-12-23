@@ -27,6 +27,7 @@ import {
   CheckmarkStarburst24Regular,
   Database24Regular,
   History24Regular,
+  Broom24Regular,
   Play24Regular,
 } from "@fluentui/react-icons";
 import { PageProps, ContextProps } from "../../App";
@@ -109,6 +110,7 @@ import { FileContext, FileLink, FileSource, OneLakeContext, OneLakeSaveSource } 
 import { STORAGE_SCOPE, saveEnabled } from "./onelakeSave";
 import type { CatalogAnswer } from "./catalogWords";
 import { LifecycleContext, LifecyclePanel, LifecycleSource } from "./LifecycleView";   // LC3: the Lifecycle tab
+import { CleanupContext, CleanupPanel, CleanupSource } from "./CleanupView";   // SWV1: the Clean up tab
 import {
   LeftoversAnswer, OutOfDate, ProductRow, RetireAnswer, StatusAnswer, createdAtOf, healthFor, outOfDate, planOf, rowsOf, withAdopted, withOwner,
   withArchived, withPlan, withRemoved, withRestored,
@@ -179,6 +181,8 @@ export function ModelItemEditor(props: PageProps) {
     { kind: "item", doing: "opening", steps: [{ at: 0, text: "Asked Fabric for the item and its saved definition." }] }));
   const [error, setError] = useState<engine.EngineError>();
   const [trialLine, setTrialLine] = useState<string>("");   // n213: the trial's days left, one quiet line
+  const [cleanupOn, setCleanupOn] = useState<{ apply: boolean } | undefined>();   // SWV1: from the /access answer
+  const cleanupFrom = useRef<ModelView>("empty");
   const [itemMeta, setItemMeta] = useState<{ id: string; workspaceId: string; displayName: string }>();
   const [def, setDef] = useState<ModelDefinition>(emptyDefinition());
   const [dirty, setDirty] = useState(false);
@@ -389,7 +393,7 @@ export function ModelItemEditor(props: PageProps) {
     let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
-      void engine.access(workloadClient).then((a) => setTrialLine(accessLine(a)));   // n213: also starts the trial
+      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setCleanupOn(a?.cleanup); });   // n213: also starts the trial
       // n223: Fabric is slow to hand over the item: Onto says so after 10 s (OntoWait, kind "item")
       const opened = Date.now();
       setOpening(newWait("Opening the model…", opened, { kind: "item", doing: "opening",
@@ -1508,6 +1512,7 @@ export function ModelItemEditor(props: PageProps) {
     result: () => go("preview"),
     product: () => go("result"),
     lifecycle: () => { go("product"); void loadProduct(); },   // LC3
+    cleanup: () => go(cleanupFrom.current),   // SWV1: back where the tab was opened from
   };
   const homeActions = (): RibbonAction[] => {
     // U2 (backlog U-02, docs/WORKLOAD-UX-DESIGN.md 5): Save (icon only), then the steps a person who knows the flow jumps
@@ -1523,6 +1528,9 @@ export function ModelItemEditor(props: PageProps) {
     if (view === "preview" || view === "outputs") actions.push({ key: "create", icon: Play24Regular, label: "Create", onClick: () => create(), disabled: !!busy || creating || !preview, priority: 80 });
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
       actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
+    }
+    if (view !== "cleanup" && cleanupOn && itemMeta) {   // SWV1: the Clean up tab, only while the engine offers it
+      actions.push({ key: "cleanup", icon: Broom24Regular, label: "Clean up", onClick: () => { cleanupFrom.current = view; go("cleanup"); }, disabled: creating, priority: 15 });
     }
     if (view !== "lifecycle" && def.outputs.created.length > 0 && itemMeta) {   // LC3: the Lifecycle tab, once something is built
       actions.push({ key: "lifecycle", icon: History24Regular, label: "Lifecycle", onClick: () => go("lifecycle"), disabled: creating, priority: 25 });
@@ -1784,6 +1792,11 @@ export function ModelItemEditor(props: PageProps) {
   // LC3: the Lifecycle tab: the record /app's Lifecycle view keeps, with Approve, Reject and Undo (LifecycleView.tsx)
   views.push({ name: "lifecycle", component: wrap(<><LifecyclePanel />
     <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.lifecycle!, label: "Back to the data product" }} /></div></>) });
+  // SWV1: the Clean up tab: what runs with no use in the item's workspace, switching a schedule off with a receipt (CleanupView.tsx)
+  if (cleanupOn) {
+    views.push({ name: "cleanup", component: wrap(<><CleanupPanel apply={cleanupOn.apply} />
+      <div className="krusgraph-view kg-foot-only"><FootBar back={{ onClick: back.cleanup!, label: "Back" }} /></div></>) });
+  }
 
 
   // n228: "Download as draw.io" under the map and the data flow (drawioDownload.tsx); the engine makes the file from what is shown
@@ -1838,6 +1851,15 @@ export function ModelItemEditor(props: PageProps) {
     } : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workloadClient, lifecycleItem]
+  );
+
+  // SWV1: the Clean up tab's one call: this item's workspace, one action at a time
+  const cleanupSource = useMemo<CleanupSource | undefined>(
+    () => (itemMeta && cleanupOn ? {
+      run: (action, body = {}) => engine.cleanup(workloadClient, { workspace: itemMeta.workspaceId, item_id: itemMeta.id, action, ...body }),
+    } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [workloadClient, lifecycleItem, !!cleanupOn]
   );
 
   // W3: the happy mascot line at three milestones, once per Create (cheer.ts); outputs.json `cheered` remembers them
@@ -1938,6 +1960,7 @@ export function ModelItemEditor(props: PageProps) {
     <CheerContext.Provider value={cheerSource}>
     <AgentPublishContext.Provider value={agentPublishSource}>
     <LifecycleContext.Provider value={lifecycleSource}>
+    <CleanupContext.Provider value={cleanupSource}>
     <ItemEditor
       isLoading={isLoading}
       loadingMessage="Opening the model…"
@@ -1949,6 +1972,7 @@ export function ModelItemEditor(props: PageProps) {
         if (!setView) setSetView(() => setter);
       }}
     />
+    </CleanupContext.Provider>
     </LifecycleContext.Provider>
     </AgentPublishContext.Provider>
     </CheerContext.Provider>

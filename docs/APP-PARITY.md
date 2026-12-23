@@ -62,6 +62,12 @@ the steps a person takes in Microsoft Foundry through the Fabric IQ tool (previe
 and text to copy (an instruction text for the Foundry agent, the items' names and ids). Krusgraph does nothing in
 Foundry and has not tested the steps. It changes no row and no count below.
 
+/app only, not in the reference app (SWV1, 22 December 2026): the "Clean up" section below the chat, with
+`KRUSGRAPH_SWEEP=1` only (off by default; the page is the same without it). It lists what runs in a workspace with no
+use the cost sweep can see and, with `KRUSGRAPH_SWEEP_APPLY=1`, switches a schedule off after a dry run and a typed
+confirm, with a receipt and Undo. The Krusgraph item has the same view as its Clean up tab. See
+[COST-SWEEP.md](COST-SWEEP.md). It changes no row and no count below.
+
 ## The map
 
 | Reference app | /app | Plan |
@@ -94,6 +100,7 @@ Foundry and has not tested the steps. It changes no row and no count below.
 | After APSAMPLE1 (the sample) | 33 | 1 | 0 | 2 |
 | After MLAPP1 (several schemas and lakehouses) | 33 | 1 | 0 | 2 |
 | After APLLM2 (the hand-over to your own assistant) | 33 | 2 | 0 | 1 |
+| After BLD1 (the build screen, behind a switch) | 33 | 2 | 0 | 1 |
 
 The rows changed by APPAR1: the status pill (missing to has) and the message box (partly to has, PR 2). The rows
 changed by APFEAT1: the chips' icons, the stage's mascot and the suggested questions (missing to has); its sticky chat
@@ -103,6 +110,8 @@ APSAMPLE1: the mode pill (partly to has) and "Try this on your own tables" (out 
 stay partly until a person asks for a Dry run tab. MLAPP1 adds several schemas and several lakehouses to the path's first
 row, which was already has, so no count changes. APLLM2 moves "Free-form questions answered in words" from out of scope to partly: `/app`
 hands the path over to the person's own assistant and still answers no free-form question itself.
+BLD1 adds the build screen ("Build from this audit", behind `KRUSGRAPH_BUILD_ALL`, off by default) to rows that were
+already has (the dry run, the confirm dialog, the read-back), so no count changes; see [BUILD-ALL.md](BUILD-ALL.md).
 
 ## Create: /app and the MCP creating tools
 
@@ -116,6 +125,11 @@ for the MCP tool that builds the item, taken from the workload's own map (`workl
 - In `/app` with the operator's studio view on (`KRUSGRAPH_STUDIO_VIEW`, one switch for every organisation, no tenant
   list): the API for GraphQL (`create_backend`) and the ontology (`create_ontology`), through the same dry run, confirm
   and Create.
+- In `/app` with the build screen on (BLD1, `KRUSGRAPH_BUILD_ALL`, off by default; [BUILD-ALL.md](BUILD-ALL.md)): all
+  eight of the above in one dry run with a tick box each, including the API and the ontology without the studio view's
+  switch. Open decisions are left out of what is built and listed; a gated item is unticked with the gate's reason.
+  The confirm, Create, the billing gate and `verify_build` are the ones above, asked for the ticked items only; a
+  receipt of what was built (JSON and Markdown) can be downloaded after the read-back.
 - Not in `/app` yet: `create_views` (T-SQL views on the SQL endpoint; the workload's build has no such item, and the
   gold views are the guided path's views), `create_drift_monitor` (the pipeline's first step already compares the
   source with the plan on every run, as the workload's editor says; the monitor is a paid feature of its own) and

@@ -26,7 +26,7 @@
       <p class="start-sample"><a href="/check?example=sample#check-map">Explore a sample first →</a></p>
       <details id="access" data-open-wide>
         <summary>What will {{PRODUCT}} access?</summary>
-        <p><strong>In short:</strong> {{PRODUCT}} acts as the signed-in user and reaches only what that person can already reach. It reads workspaces, items and table metadata, runs the checks and queries you ask for, and creates or updates an item only on a call with <code>dry_run=false</code>, and only the item named in that call. It never deletes an item or drops a view, and on the hosted service it cannot run or schedule a notebook or pipeline: the permissions for that are not requested. Your admin can revoke the approval at any time.</p>
+        <p><strong>In short:</strong> {{PRODUCT}} acts as the signed-in user and reaches only what that person can already reach. It reads workspaces, items and table metadata, runs the checks and queries you ask for, and creates or updates an item only on a call with <code>dry_run=false</code>, and only the item named in that call. Its MCP tools never delete an item or drop a view, and on the hosted service it cannot run or schedule a notebook or pipeline: the permissions for that are not requested. Your admin can revoke the approval at any time.</p>
         <h3>For your admin: the permissions in detail</h3>
         <p>Delegated permissions only, approved by your admin once, all acting as the user. The same table is on <a href="/it#permissions">the page for your IT department</a>.</p>
         {{ACCESS_SCOPES}}
