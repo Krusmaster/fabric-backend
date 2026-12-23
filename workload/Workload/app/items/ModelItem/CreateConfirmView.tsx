@@ -9,11 +9,14 @@ import { Body1, Card, MessageBar, MessageBarActions, MessageBarBody, MessageBarT
 import { FootBar } from "./FootBar";
 import { BACK_TO_DRY_RUN, CONTINUE, NOT_NOW, RESUME_ASK, RESUME_LINE, WRITES_LINE, confirmButton, confirmItems, confirmPlace } from "./createConfirm";
 import type { ManyAnswer } from "./engineClient";
+import { createBlocker } from "./ed2Create";
 
 export function CreateConfirmView(props: { answer: ManyAnswer; createLabel: string; onCreate: () => void; onBack: () => void; busy?: boolean }) {
   const a = props.answer;
   const items = confirmItems(a);
   const button = confirmButton(props.createLabel, a);
+  // REV1: a known blocker (ED2) keeps Create off here as on the Dry run step; the ribbon's Next: Create also leads here
+  const blocker = createBlocker(a);
   return (
     <div className="krusgraph-view" data-ux1="confirm">
       <Title3>Create</Title3>
@@ -26,10 +29,15 @@ export function CreateConfirmView(props: { answer: ManyAnswer; createLabel: stri
         </ul>
         <Body1 as="p" data-ux1="place">{confirmPlace(a)}</Body1>
       </Card>
+      {blocker && (
+        <MessageBar intent="warning" layout="multiline" data-rev1="blocker">
+          <MessageBarBody>{blocker.line}</MessageBarBody>
+        </MessageBar>
+      )}
       <Body1 as="p" data-ux1="writes"><strong>{WRITES_LINE}</strong></Body1>
       <FootBar
         back={{ onClick: props.onBack, label: BACK_TO_DRY_RUN, disabled: !!props.busy }}
-        primary={{ label: button, onClick: props.onCreate, disabled: !!props.busy || items.length === 0, id: "create" }}
+        primary={{ label: button, onClick: props.onCreate, disabled: !!props.busy || items.length === 0 || !!blocker, id: "create" }}
       />
     </div>
   );

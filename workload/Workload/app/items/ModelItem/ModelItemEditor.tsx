@@ -77,7 +77,7 @@ import { NEXT_CREATE, interruptedCards } from "./createConfirm";
 import { MapData } from "./cardMap";
 import { Choice, acceptAll, totalsOf } from "./modelWords";
 import { notCheckedLine } from "./ed1Words";
-import { Blocker, freshestReview, staleLine, toFinish } from "./ed2Create";
+import { Blocker, createBlocker, freshestReview, staleLine, toFinish } from "./ed2Create";
 import { readAppRecord, rememberApp, withAppChoices } from "./appWords";
 import { keepOffered, withRoles } from "./roleWords";
 import {
@@ -1561,7 +1561,7 @@ export function ModelItemEditor(props: PageProps) {
       actions.push({ key: "refresh", icon: ArrowClockwise24Regular, label: "Read the lakehouse again", onClick: () => plan(def, {}, true), disabled: !!busy, priority: 5 });
     }
     // UX1: the ribbon moves to the Create step, as the dry run's own button does; only the Create step's button writes
-    if (view === "preview" || view === "outputs") actions.push({ key: "next-create", icon: ArrowRight24Regular, label: NEXT_CREATE, onClick: () => nextCreate(), disabled: !!busy || creating || !preview, priority: 80 });
+    if (view === "preview" || view === "outputs") actions.push({ key: "next-create", icon: ArrowRight24Regular, label: NEXT_CREATE, onClick: () => nextCreate(), disabled: !!busy || creating || !preview || !!createBlocker(preview), priority: 80 });   // REV1: off with a blocker, as the foot bar's
     if (view !== "product" && (def.outputs.created.length > 0 || (def.outputs.removed ?? []).length > 0)) {   // n198
       actions.push({ key: "data-product", icon: BoxMultiple24Regular, label: "Data product", onClick: () => { go("product"); void loadProduct(); }, disabled: creating, priority: 30 });
     }
