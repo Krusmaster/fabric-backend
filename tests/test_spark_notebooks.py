@@ -760,8 +760,8 @@ def test_tb3_tilde_names_give_the_same_silver_and_gold_in_pyspark(tmp_path):
 
 def test_bin2_image_columns_run_in_pyspark(tmp_path, monkeypatch):
     """BIN2 (KRUSGRAPH_BIN2=1): the gold views' image columns run for real on a local Spark, on a dimension view and on the
-    fact view that carries the photo, and agree value for value with image_columns.data_uri: a JPEG, a PNG, a GIF, a BMP
-    and a WEBP become data URIs, anything else, an empty value, NULL and a picture above the limit become NULL."""
+    fact view that carries the photo, and agree value for value with image_columns.data_uri: a JPEG, a PNG, a GIF and a BMP
+    become data URIs, a WEBP and anything else, an empty value, NULL and a picture above the limit become NULL."""
     pytest.importorskip("pyspark")
     from pyspark.sql import SparkSession
     from fabric_backend import gold, image_columns
