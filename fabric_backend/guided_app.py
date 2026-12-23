@@ -91,7 +91,9 @@ STEP = PATH + "/api/step"
 BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided_build.py)
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
+AUDIT = PATH + "/api/audit"               # AUD1: the data audit (guided_audit.py), behind KRUSGRAPH_AUDIT
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
+CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
 ADMIN = PATH + "/admin/tenants"           # TENANT1: tenant access (tenant_admin.py), only for KRUSGRAPH_APP_ADMINS
 ADMIN_FORM = ADMIN + "/change"            # TENANT1: the page's forms
@@ -134,7 +136,8 @@ REVIEWS = ("accepted", "rejected", "skipped")
 SYNC_ARG = "sync_sql_endpoint"          # TBL1 (table_gap.py): only on Check, only when the person presses the button
 BUILD_ACTIONS = ("places", "lakehouses", "dry_run", "confirm", "create", "state", "verify", "review_file",
                  "shortcuts", "shortcuts_create",      # MLAPP1: several lakehouses (guided_lakehouses.py)
-                 "resume", "check_again", "start_trial")   # APBUY1: app_subscribe.py, app_trial.py
+                 "resume", "check_again", "start_trial",   # APBUY1: app_subscribe.py, app_trial.py
+                 "keep_fresh")                         # OPS1: schedule, pause, remove, refresh after a run (keep_fresh.py)
 SAMPLE_SEVERAL = "several"              # MLAPP1: the sample shop's several lakehouses, on invented names
 CARE_ACTIONS = ("products", "report", "recheck", "preview", "confirm", "state", "progress",
                 "lifecycle", "reject", "undo_preview", "undo_confirm", "versions",          # LC2: the Lifecycle view
@@ -217,9 +220,9 @@ def write_refusal(tid: str, oid: str | None, kinds=()) -> dict | None:
     (Create's confirm: every item of the dry run; one item's Create: that item); with the entitlements the decision is
     asked for the MCP tool of each (app_tools), so an item an MCP creating tool would refuse is refused here before
     anything is written. With the trial the decision does not depend on the tool, and it is asked once (billing.decide
-    records the use)."""
-    from . import billing, entitlements
-    if (tid or "").lower() in allowed_tenants():
+    records the use). INV1: an organisation with an active invoiced row (KRUSGRAPH_INVOICES=1) writes as a listed one."""
+    from . import billing, entitlements, invoice_entitlements
+    if (tid or "").lower() in allowed_tenants() or invoice_entitlements.allows(tid):   # INV1: an invoiced organisation
         return None
     url = billing.offer_url()
     hint = ("Finding the relationships in your data stays free: the workspace, the source, the map, the check, Decide "
@@ -932,11 +935,26 @@ def page_html(name: str = "") -> str:
     if handoff is not None:
         body = body.replace('\n  <noscript>', "\n" + handoff["body"] + '\n  <noscript>', 1) + handoff["script"]
         head += handoff["head"]
+    from .build_all import page_parts as build_parts
+    build = build_parts()                    # BLD1: None while KRUSGRAPH_BUILD_ALL is off, and the page is as before
+    if build is not None:
+        body = body.replace('\n  <noscript>', "\n" + build["body"] + '\n  <noscript>', 1) + build["script"]
+        head += build["head"]
     from .guided_studio import page_parts
     studio = page_parts()                    # VL4c: None while KRUSGRAPH_STUDIO_VIEW is off, and the page is as before
     if studio is not None:
         body = body.replace('\n  <noscript>', "\n" + studio["body"] + '\n  <noscript>', 1) + studio["script"]
         head += studio["head"]
+    from .guided_cleanup import page_parts as cleanup_parts
+    cleanup = cleanup_parts()                # SWV1: None while KRUSGRAPH_SWEEP is off, and the page is as before
+    if cleanup is not None:
+        body = body.replace('\n  <noscript>', "\n" + cleanup["body"] + '\n  <noscript>', 1) + cleanup["script"]
+        head += cleanup["head"]
+    from .guided_audit import page_parts as audit_parts
+    audit = audit_parts()                    # AUD1: None while KRUSGRAPH_AUDIT is off, and the page is as before
+    if audit is not None:
+        body = body.replace('\n  <noscript>', "\n" + audit["body"] + '\n  <noscript>', 1) + audit["script"]
+        head += audit["head"]
     return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
                   nav="", noindex=True, head=head)
 
@@ -1479,7 +1497,8 @@ class App:
             data = json.loads(body[:MAX_BODY]) if len(body) <= MAX_BODY else None
         except ValueError:
             data = None
-        if not isinstance(data, dict) or data.get("action") not in BUILD_ACTIONS:
+        from . import build_all as BA                         # BLD1: three more actions, only with KRUSGRAPH_BUILD_ALL on
+        if not isinstance(data, dict) or data.get("action") not in BUILD_ACTIONS + BA.actions():
             return answer({"error": "The request is not readable.", "kind": "bad_request"}, 400)
         if "sample" in data:                                  # APSAMPLE1: nothing is built from the synthetic shop
             return answer({"error": SAMPLE_LINE + " Its dry run is a step of the chat (/app/api/step).",
@@ -1490,8 +1509,11 @@ class App:
         tokens = SessionTokens(self.obo, s["token"], s["tid"], s["who"])
         owner = "app-" + s["who"]
         act = data["action"]
-        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES else None   # APMKT1, SEC3, APOPEN1, APBUY1
+        gate = self._gate(s, act, self._kinds(sid, act, data)) if act in BUILD_WRITES or (   # APMKT1, SEC3, APOPEN1, APBUY1
+            act == "keep_fresh" and data.get("dry_run") is False and data.get("op") != "status") else None   # OPS1
         try:
+            if act in BA.ACTIONS:                             # BLD1: the build screen (build_all.py); its Create is "confirm"
+                return answer(*BA.handle(tokens, sid, data, s, self._who_acts(s)))
             from . import app_subscribe as S
             if act in S.ACTIONS:                              # APBUY1: back from Marketplace; the organisation's trial
                 return answer(*S.answer(act, tokens, sid, s))
@@ -1546,6 +1568,8 @@ class App:
                 return answer(B.review_file(tokens, c))
             if act == "state":
                 return answer(B.item_state(tokens, sid, str(data.get("operation_id") or "")[:64], owner))
+            if act == "keep_fresh":                          # OPS1: the workload's run_keep_fresh, on this session's items
+                return answer(B.keep_fresh(tokens, sid, data, gate=gate))
             return answer(B.verify(tokens, sid))
         except WriteRefused as no:                                  # SEC3: the gate, after the action's own checks
             if act == "confirm" and sid:                            # APBUY1: a refused Create keeps the dry run's inputs
@@ -1713,6 +1737,12 @@ class App:
             log("studio_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def audit(self, request, body: bytes):
+        """POST /app/api/audit (AUD1, guided_audit.py): the data audit of this session's Check, read-only, with the
+        studio view's locks, and only while KRUSGRAPH_AUDIT is on (else the site's 404)."""
+        from .guided_audit import endpoint
+        return endpoint(self, request, body)
+
     def agent(self, request, body: bytes):
         """POST /app/api/agent {action, ...} (VL6, guided_agent.py): the agent pane, with exactly the studio endpoint's
         locks, and only while KRUSGRAPH_AGENT_PANE is on (else the site's 404). Actions:
@@ -1761,6 +1791,11 @@ class App:
             log("agent_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def cleanup(self, request, body: bytes):
+        """POST /app/api/cleanup (SWV1): the Clean up view; every lock and action is guided_cleanup.endpoint's."""
+        from .guided_cleanup import endpoint
+        return endpoint(self, request, body)
+
     def handoff(self, request, body: bytes):
         """POST /app/api/handoff {after} (APLLM2, guided_handoff.py): the card "Continue in your assistant", with the
         agent pane's locks, only while KRUSGRAPH_APP_HANDOFF is on (else the site's 404). Reads memory only."""
@@ -1786,7 +1821,7 @@ class App:
 
     @staticmethod
     def _actor(s: dict) -> dict:
-        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or ""}
+        return {"name": s.get("actor") or s.get("name") or "", "ref": s.get("who") or "", "oid": s.get("oid") or ""}
 
     def admin_page(self, request):
         from . import tenant_admin
@@ -1812,7 +1847,7 @@ class App:
             return PlainTextResponse("forbidden", status_code=403, headers={"Cache-Control": "no-store"})
         if self._limited(self.admin_limit, self._person(s)):
             return self._html(message_html("Too many requests", "Wait a minute and try again.", False), 429)
-        done, status = tenant_admin.handle({k: form.get(k) for k in ("action", "tenant", "days", "note")}, self._actor(s))
+        done, status = tenant_admin.handle({k: form.get(k) for k in tenant_admin.FORM_FIELDS}, self._actor(s))
         log("tenant_admin", action=str(form.get("action") or "")[:20], status=status)
         listed, _ = tenant_admin.handle({"action": "list"}, self._actor(s))
         message = (f"Done: {done['done']} for {done['tenant']}." if status == 200 else "")
@@ -1903,7 +1938,9 @@ class App:
                 route(CARE, "POST", self.care, threaded=True, body=True, api=True),
                 route(STUDIO, "POST", self.studio, threaded=True, body=True, api=True),
                 route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
+                route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
+                route(AUDIT, "POST", self.audit, threaded=True, body=True, api=True),             # AUD1
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
                 route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]

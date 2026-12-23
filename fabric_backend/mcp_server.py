@@ -57,7 +57,7 @@ from .infer import check_tables
 from .rayfin import rayfin_files
 from .ontology import bindings as ontology_bindings, ontology_ttl, summary as ontology_summary
 from .deploy import token_from_az
-from .platforms import local as _local, databricks as _databricks
+from .platforms import local as _local, databricks as _databricks, snowflake as _snowflake
 from .dialects import TSQL as _TSQL, of as _dialect_of
 from . import evidence as _evidence, semantic_model as _semantic_model, paths as _paths, dictionary as _dictionary
 from . import dbt as _dbt, graphs as _graphs, views as _views, compact as _compact
@@ -73,7 +73,8 @@ except ImportError:  # pragma: no cover
 
 INSTRUCTIONS = (
     "Tables in one source behind this local server: a Fabric SQL analytics endpoint, warehouse or SQL database, or a SQL "
-    "Server (FABRIC_ODBC), or Databricks Unity Catalog (KRUSGRAPH_PLATFORM=databricks, Draft only). plan_backend gives the "
+    "Server (FABRIC_ODBC), or Databricks Unity Catalog (KRUSGRAPH_PLATFORM=databricks, Draft only), or a Snowflake "
+    "database (KRUSGRAPH_PLATFORM=snowflake, Draft only). plan_backend gives the "
     "keys and relationships with the rule behind each (K0-K5, R0-R5); validate_plan checks them against the rows; "
     "review_plan keeps the plan, the decisions and the checks as a file to read back later. The "
     "databricks_* tools draft informational constraints, a Lakeflow pipeline, metric views and a bundle from the same "
@@ -154,7 +155,8 @@ variables in the client's configuration (docs/LOCAL.md):
   FABRIC_SOURCE_KIND      SQLServer, Lakehouse (default), Warehouse or SQLDatabase
   FABRIC_SCHEMAS_ENABLED  1 for a lakehouse created with schemas
   FABRIC_TOKEN            a Fabric access token for create_backend; without it the Azure CLI (az login) is asked
-  KRUSGRAPH_PLATFORM      databricks for the Databricks adapter (Draft only; docs/DATABRICKS.md)
+  KRUSGRAPH_PLATFORM      databricks for the Databricks adapter (Draft only; docs/DATABRICKS.md), snowflake for the
+                          Snowflake adapter (Draft only; docs/SNOWFLAKE.md)
 
 Every tool reads; create_views and create_backend are dry runs until dry_run=false.
 """
@@ -165,7 +167,7 @@ def _token() -> str:
 
 
 def _execute_factory(schema: str):
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         return _platform().connect()
     dsn = os.environ.get("FABRIC_ODBC")
     if not dsn:
@@ -192,6 +194,8 @@ def _connection(schema: str):
 def _decision_scope(schema: str) -> str:
     """Where a decision applies: the platform, the database (or catalog) and the schema."""
     from . import decisions as _decisions
+    if _is_snowflake():                                       # PLAT1
+        return _decisions.scope_of("snowflake", _platform().catalog or "", schema)
     db = (_platform().catalog or "") if _is_databricks() else _odbc_part("Database")
     return _decisions.scope_of("databricks" if _is_databricks() else "fabric-odbc", db, schema)
 
@@ -208,7 +212,7 @@ def _plan_on(execute, schema: str, keys=None, confirmed=None, decisions: bool = 
         return _plan_raw(execute, schema, keys, confirmed)
     from .schema import Schema
     from .infer import plan as _make_plan
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         s = _platform().read_schema(execute, schema)
         planner = _make_plan
     elif os.environ.get("KRUSGRAPH_CSN"):
@@ -229,7 +233,7 @@ def _plan_raw(execute, schema: str, keys=None, confirmed=None):
     reader (Unity Catalog: declared constraints, column tags) when KRUSGRAPH_PLATFORM=databricks."""
     if _REPO.get():                             # SCAN2: the repo's declarations, below the CSN and above the pack
         return _plan_raw_repo(execute, schema, keys, confirmed)
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         from .infer import plan as _make_plan
         return _make_plan(_platform().read_schema(execute, schema), keys, confirmed)
     if os.environ.get("KRUSGRAPH_CSN"):         # CDS2: a CSN file or folder on this machine; its keys and links come first
@@ -245,7 +249,7 @@ def _plan_raw_repo(execute, schema: str, keys=None, confirmed=None):
     """_plan_raw with the call's repo hints: the same reader and planner, around repo_hints.plan_with."""
     from .infer import plan as _make_plan
     from .schema import Schema
-    if _is_databricks():
+    if _is_databricks() or _is_snowflake():
         s = _platform().read_schema(execute, schema)
         make = lambda sch, k, c, **kw: _make_plan(sch, k, c, **kw)  # noqa: E731
     elif os.environ.get("KRUSGRAPH_CSN"):
@@ -281,26 +285,45 @@ def _is_databricks() -> bool:
     return os.environ.get("KRUSGRAPH_PLATFORM", "").strip().lower() == "databricks"
 
 
+def _is_snowflake() -> bool:
+    """PLAT1: KRUSGRAPH_PLATFORM=snowflake reads a Snowflake database through platforms/snowflake.py (Draft only)."""
+    return os.environ.get("KRUSGRAPH_PLATFORM", "").strip().lower() == "snowflake"
+
+
 def _platform():
     """The local adapter: Databricks when KRUSGRAPH_PLATFORM=databricks (platforms/databricks.py), else the source behind
     FABRIC_ODBC with the kind FABRIC_SOURCE_KIND names (platforms/local.py)."""
     if _is_databricks():
         return _databricks.DatabricksPlatform.from_env()
+    if _is_snowflake():
+        return _snowflake.SnowflakePlatform.from_env()
     return _local.OdbcPlatform(_local.source_kind(os.environ.get("FABRIC_SOURCE_KIND", "Lakehouse")))
 
 
 def _dialect():
     """The SQL the drafts are written in: Databricks SQL with the catalog bound, else T-SQL."""
-    return _platform().dialect.with_catalog(_platform().catalog) if _is_databricks() else _TSQL
+    return _platform().dialect.with_catalog(_platform().catalog) if (_is_databricks() or _is_snowflake()) else _TSQL
 
 
 def _databricks_only(tool: str) -> str | None:
     if _is_databricks():
         return None
+    if _is_snowflake():
+        return json.dumps({"error": f"{tool} is a Databricks tool, and this server reads Snowflake.", "kind": "unsupported",
+                           "hint": "On Snowflake, create_views, dbt_schema and snowflake_semantic_view_draft draft from the same plan "
+                                   "(docs/SNOWFLAKE.md)."}, indent=2)
     return json.dumps({"error": f"{tool} is a Databricks tool, and this server reads the source behind FABRIC_ODBC.", "kind": "unsupported",
                        "hint": "Set KRUSGRAPH_PLATFORM=databricks with DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID and DATABRICKS_CATALOG "
                                "(docs/DATABRICKS.md); the Fabric drafts (semantic_model_draft, silver_notebook_draft, create_views) "
                                "serve the same purpose on Fabric."}, indent=2)
+
+
+def _snowflake_only(tool: str) -> str | None:
+    if _is_snowflake():
+        return None
+    return json.dumps({"error": f"{tool} is a Snowflake tool, and this server does not read Snowflake.", "kind": "unsupported",
+                       "hint": "Set KRUSGRAPH_PLATFORM=snowflake with SNOWFLAKE_ACCOUNT, SNOWFLAKE_DATABASE, SNOWFLAKE_WAREHOUSE and a "
+                               "sign-in (docs/SNOWFLAKE.md)."}, indent=2)
 
 
 def _fabric_only(tool: str, schema: str) -> str | None:
@@ -317,6 +340,10 @@ def _source_info(schema: str) -> dict:
         plat = _platform()
         return dict(workspace_id="", item_id="", item_name=plat.catalog or "", item_kind="Databricks", schema=schema,
                     sql_endpoint=plat.host or "", sql_db=plat.catalog or "", schemas_enabled=True)
+    if _is_snowflake():
+        plat = _platform()
+        return dict(workspace_id="", item_id="", item_name=plat.database or "", item_kind="Snowflake", schema=schema,
+                    sql_endpoint=plat.host or "", sql_db=plat.database or "", schemas_enabled=True)
     kind = _platform().kind
     flag = os.environ.get("FABRIC_SCHEMAS_ENABLED", "").strip().lower()
     schemas_enabled = True if kind != "Lakehouse" else (flag in ("1", "true", "yes") if flag else None)
@@ -781,7 +808,7 @@ def create_views(schema: str = "dbo", views_schema: str = "krusgraph", keys: dic
     returns the SQL."""
     with _connection(schema) as execute:
         p = _plan_on(execute, schema, keys, confirmed)
-        if _is_databricks():
+        if _is_databricks() or _is_snowflake():
             from .infer import PlanInputError
             if views_schema.lower() == schema.lower():
                 raise PlanInputError(f"views_schema {views_schema!r} is the source schema; the views need a schema of their own")
@@ -806,6 +833,9 @@ def create_views(schema: str = "dbo", views_schema: str = "krusgraph", keys: dic
             if _is_databricks():
                 out["hint"] = (out.get("hint", "") + " Creating views needs USE CATALOG, USE SCHEMA and CREATE TABLE on the views' schema "
                                "(and CREATE SCHEMA on the catalog when it is new).").strip()
+            elif _is_snowflake():
+                out["hint"] = (out.get("hint", "") + " Creating views needs USAGE on the database, CREATE VIEW on the views' schema "
+                               "(and CREATE SCHEMA on the database when it is new).").strip()
             else:
                 out["hint"] = (out.get("hint", "") + " If this endpoint refuses CREATE VIEW (a mirrored or SQL database endpoint, or missing "
                                "rights), create the views in a warehouse in the same workspace instead: the SQL is unchanged.").strip()
@@ -1155,6 +1185,31 @@ def databricks_lineage(schema: str = "default", table: str | None = None, days: 
                                      "where it can). Draft only: unit-tested; not yet run against a workspace."}, MAX_RESULT_CHARS)
 
 
+# ------------------------------------------------------------------ Snowflake (KRUSGRAPH_PLATFORM=snowflake) -------
+# PLAT1, Draft only: unit-tested with Snowflake mocked at its SQL API, never run against an account (docs/SNOWFLAKE.md).
+
+@_tool("Snowflake: draft a semantic view as YAML (nothing created)", RO)
+@safe
+def snowflake_semantic_view_draft(schema: str = "PUBLIC", target_schema: str = "krusgraph", name: str | None = None,
+                                  keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None,
+                                  show_personal_data: bool = False) -> str:
+    """The plan as one Snowflake semantic view in YAML for SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML: every table with its
+    key, columns as dimensions (dates as time dimensions), the sums semantic_model_draft would suggest as facts and
+    metrics, a row count per fact table, and the relationships that point at a table's key, each with its rule.
+    Personal columns left out unless show_personal_data. Returns the YAML, verify_sql (checks it, creates nothing) and
+    create_sql; runs neither."""
+    refused = _snowflake_only("snowflake_semantic_view_draft")
+    if refused:
+        return refused
+    from . import snowflake_drafts as _sd
+    p = _plan(schema, keys=keys, confirmed=confirmed)
+    out = _sd.semantic_view(p, _platform().database or "", target_schema, name, bool(show_personal_data))
+    out["summary"] = p.summary()
+    out["note"] = ("Draft only: unit-tested with Snowflake mocked; never created in Snowflake. Run verify_sql first: it checks the "
+                   "YAML against Snowflake's semantic view specification and creates nothing (docs/SNOWFLAKE.md).")
+    return _compact.bounded(out, MAX_RESULT_CHARS)
+
+
 # ------------------------------------------------------------------ MG1: Snowflake or Databricks -> Fabric (dry run) ----
 # Reads the source's metadata from files the customer exported on this machine; opens no Snowflake or Databricks
 # connection. With fabric_schema it reads that schema over FABRIC_ODBC (read-only) for the after-landing checks.
@@ -1181,7 +1236,7 @@ def plan_migration(export: str, source: str, schema: str | None = None, target: 
         return json.dumps({"error": "plan_migration only plans: it creates nothing in Fabric, Snowflake or Databricks",
                            "kind": "unsupported", "hint": "call it with dry_run=true (the default)"})
     kw = dict(before=_cmp.read_results(before) if before else None, after=_cmp.read_results(after) if after else None)
-    if fabric_schema and _is_databricks():
+    if fabric_schema and (_is_databricks() or _is_snowflake()):
         return json.dumps(_platform().unsupported("plan_migration").answer(), indent=2)
     if fabric_schema:
         with _connection(fabric_schema) as execute:

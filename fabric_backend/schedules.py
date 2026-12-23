@@ -1,6 +1,7 @@
 """Schedules drafted (round BL27, 21 November 2026; sprint item BL27, backlog B-26): the pipeline's daily run and the
-semantic model refresh after it, as request bodies and plain sentences. A dry run only: nothing here sends anything,
-and nothing calls this module yet (docs/SCHEDULES.md says what wiring Create needs).
+semantic model refresh after it, as request bodies and plain sentences. A dry run only: nothing here sends anything.
+Since round OPS1 (22 December 2026) keep_fresh.propose calls it for the dry run every surface shows after a build, and
+keep_fresh.py sends the schedule (through pipeline_jobs) and the refresh after a run that succeeded, on confirm.
 
   draft(outputs, timezone="UTC", time="02:00")   the Fabric Job Scheduler body for the pipeline's daily run, and the
                                                   model refresh as the pipeline's last step (after the check); with no
