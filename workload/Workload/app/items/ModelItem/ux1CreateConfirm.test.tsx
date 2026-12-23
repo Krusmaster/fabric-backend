@@ -14,6 +14,7 @@ import type { BuildCard, ManyAnswer, OutputRequest } from "./engineClient";
 import { confirmItems, confirmPlace, interruptedCards } from "./createConfirm";
 import { banner, lastCreateOf, readLastCreate } from "./createWords";
 import { FinishView } from "./ModelItemViews";
+import { CreateConfirmView } from "./CreateConfirmView";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const CARD = (output: string, name: string, extra: Partial<BuildCard> = {}): BuildCard => ({
@@ -21,13 +22,14 @@ const CARD = (output: string, name: string, extra: Partial<BuildCard> = {}): Bui
   dry_run: true, would: "create", updates_in_place: true, permissions: { needs: [], missing: null, execute: "" }, answer: { dry_run: true }, ...extra,
 } as unknown as BuildCard);
 
-const state: { ops: unknown[]; outputs: unknown } = { ops: [], outputs: undefined };
+const state: { ops: unknown[]; outputs: unknown; blocked?: boolean } = { ops: [], outputs: undefined };
 
 vi.mock("./engineClient", async (orig) => {
   const real = await orig<typeof import("./engineClient")>();
   const review = { format: "krusgraph-review", version: 1, plan_id: "p1", source: { schema: "dbo" }, items: [] as unknown[] };
   const dry = (): ManyAnswer => ({
-    dry_run: true, outputs: [CARD("graphql", "demo_lh_api")], order: ["graphql"], refused: 0, to_decide: 0, left_out_by_review: [],
+    dry_run: true, outputs: [CARD("graphql", "demo_lh_api", state.blocked   // REV1: a known blocker (ED2) on the only card
+      ? { answer: { dry_run: true, error: "The source could not be read for this output." } } as never : {})], order: ["graphql"], refused: 0, to_decide: 0, left_out_by_review: [],
     note: "Nothing was created or changed in Fabric.", row_check: { checked: 0 },
     build_in: { workspace_id: "w", name: "demo_ws", where: "item", cross: false, words: "The outputs go in the workspace demo_ws." },
     folder: { name: "Model 1", id: null, action: "create", words: "Create makes the folder Model 1 for them." },
@@ -89,6 +91,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.ops = [];
   state.outputs = undefined;
+  state.blocked = false;
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -205,6 +208,35 @@ describe("UX1 (b): the Create step asks, then writes once", () => {
     await flush();
     expect(host.querySelector("[data-ux1='confirm']")).toBeNull();
     expect(calls(engine.buildOne).length).toBe(1);
+  });
+});
+
+describe("REV1: a known blocker keeps Create off on the Create step too", () => {
+  it("the ribbon's Next: Create with a blocker leads to no Create button that writes", async () => {
+    state.blocked = true;
+    await toDryRun();
+    expect(host.textContent).toMatch(/Create is off: /);
+    const ribbon = buttons(/^Next: Create$/).filter((b) => !b.closest("[aria-label='Next step']"));
+    expect(ribbon.length).toBeGreaterThan(0);
+    expect(ribbon.every((b) => b.disabled)).toBe(true);                // off, as the foot bar's Next: Create
+    for (const b of ribbon) await act(async () => { b.click(); });
+    await flush();
+    expect(writes()).toBe(0);
+    for (const b of buttons(/^Create\b/)) await act(async () => { b.click(); });
+    await flush();
+    expect(writes()).toBe(0);
+  });
+
+  it("the Create step's own button is off with a blocker and says why", () => {
+    const blocked = { dry_run: true, order: [], refused: 0, left_out_by_review: [], note: "",
+      outputs: [CARD("graphql", "x_api", { answer: { dry_run: true, error: "The source could not be read." } } as never)] } as unknown as ManyAnswer;
+    const html = renderToStaticMarkup(<CreateConfirmView answer={blocked} createLabel="Create" onCreate={() => undefined} onBack={() => undefined} />);
+    expect(html).toContain("Create is off: The source could not be read.");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Create 1 item/);
+    const ok = { ...blocked, outputs: [CARD("graphql", "x_api")] } as unknown as ManyAnswer;
+    const fine = renderToStaticMarkup(<CreateConfirmView answer={ok} createLabel="Create" onCreate={() => undefined} onBack={() => undefined} />);
+    expect(fine).not.toContain("data-rev1");
+    expect(fine).not.toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Create 1 item/);
   });
 });
 
