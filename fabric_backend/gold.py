@@ -262,7 +262,9 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             "header_amounts_left_out": levels,
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted, "kept_for_joins": kept,
                               "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views + dims for t in v["tables"]}})}}
-    return apply_changes(out, changes) if changes else out
+    out = apply_changes(out, changes) if changes else out
+    from . import image_columns as _images
+    return _images.apply_to_gold(out, plan) if _images.on() else out     # BIN2: off by default, the spec as before
 
 
 def no_fact_reason(plan: Plan, roles: dict, inside: set[str] | None = None, entity: list[str] | None = None,
@@ -491,6 +493,9 @@ def where_sql(view: dict, quote=q, comments: bool = False) -> str:
 def select_sql(view: dict, silver_schema: str, quote=q, comments: bool = False, silver_lakehouse: str | None = None) -> str:
     """SM6: `silver_lakehouse` (another lakehouse of the workspace) reads the silver tables by their three-part name."""
     cols = ",\n    ".join(f"{c['alias']}.{quote(c['column'])} AS {quote(c['as'])}" for c in view["columns"])
+    if view.get("images"):                                         # BIN2: a data URI per picture in a binary column
+        from .image_columns import spark_sql
+        cols += "".join(f",\n    {spark_sql(i['alias'] + '.' + quote(i['column']))} AS {quote(i['as'])}" for i in view["images"])
     at = f"{quote(silver_lakehouse)}.{quote(silver_schema)}" if silver_lakehouse else quote(silver_schema)
     joins = "".join(f"\n    LEFT JOIN {at}.{quote(j['to'])} AS {j['alias']} ON "
                     + " AND ".join(f"{j['from_alias']}.{quote(a)} = {j['alias']}.{quote(b)}" for a, b in zip(j["source_cols"], j["target_cols"]))
@@ -507,6 +512,9 @@ def create_sql(view: dict, s: dict) -> str:
               for j in view["joins"]]
     lines += [_sql_comment(f"{c['as']}: {c['table']}.{c['column']}, added by change {', '.join(c['changes'])} (add_column)")
               for c in view["columns"] if c.get("changes")]
+    lines += [_sql_comment(f"{i['as']}: the picture in {i['table']}.{i['column']} as a data URI for Power BI (JPEG, PNG, GIF, BMP or "
+                           f"WEBP, read from the first bytes); NULL for anything else or above the length limit (BIN2)")
+              for i in view.get("images") or []]
     lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
     if view["constraints"]:
         lines.append("(")
@@ -596,6 +604,8 @@ def cells(s: dict) -> list[tuple[str, str]]:
                   + s["no_fact"]["words"])
     elif s.get("no_fact"):
         intro += "\n\n" + s["no_fact"]["words"]
+    if (s.get("image_columns") or {}).get("said"):     # BIN2
+        intro += "\n\n" + s["image_columns"]["said"]
     if s["personal_data"]["omitted"]:
         intro += ("\n\nLeft out because the column name looks like personal data: "
                   + ", ".join(f"{o['table']}.{o['column']} ({o['rule']})" for o in s["personal_data"]["omitted"])

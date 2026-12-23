@@ -112,6 +112,8 @@ SEE2 (22 December 2026, unit-tested only, behind `KRUSGRAPH_SEE2`): not run in F
 
 BIN1 (23 December 2026, unit-tested only; always on, a fix): not run in Fabric. A live create on gold views was refused with HTTP 400 "Column '...' with binary data type is not allowed in Direct Lake table '...'"; every semantic model Krusgraph writes now leaves binary, varbinary and image columns out and names them in `summary.binary_columns_left_out`. To confirm in a live tenant: a `create_semantic_model` on a lakehouse with a binary column (a photo carried onto a fact view) is created, and its dry run names the column.
 
+BIN2 (23 December 2026, unit-tested and run on a local PySpark 3.5.3 and 4.0.1, behind `KRUSGRAPH_BIN2`): not run in Fabric. To confirm in a live tenant: that the gold notebook's materialized lake views with the `<column>_image` expression are created and refreshed in Fabric Runtime 1.3; that a semantic model on them with `dataCategory: ImageUrl` is created in Direct Lake; that a table, a matrix and a multi-row card show a JPEG, PNG, GIF and BMP data URI as a picture, and whether a WEBP one shows (Learn lists BMP, JPG, JPEG, GIF, PNG and SVG); and that a data URI near the 32,000-character limit loads and shows.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
