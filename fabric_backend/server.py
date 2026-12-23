@@ -53,6 +53,7 @@ from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
 from . import onboarding_funnel as _onboarding  # ONB1: the onboarding funnel per tenant (off by default)
 from . import billing as _billing
+from . import invoice_entitlements as _invoices          # INV1: an invoiced organisation answers as subscribed
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
@@ -90,6 +91,7 @@ from . import mcp_apps_words as _mcp_apps_words  # noqa: E402  (n172: the cards'
 from . import mcp_apps_next as _mcp_apps_next  # noqa: E402  (n218: next steps and the check rows; only while a card listens)
 from . import start_flow as _start_flow  # noqa: E402  (n219: Start Krusgraph)
 from . import after_create as _after_create, verify_build as _verify  # noqa: E402  (n229: next steps, the gate, the verifier)
+from . import model_binding as _model_binding  # noqa: E402  (BIND1: does the model point where you think; KRUSGRAPH_BIND1)
 from . import directory as _directory  # noqa: E402  (DIR1: answers describe options, and are bounded in size)
 from . import tool_listing as _tool_listing  # noqa: E402  (SM4: about 15 tools listed by default)
 
@@ -582,10 +584,19 @@ def create_gate(name: str, dry_run: bool | None, who: dict | None, product: str 
     gated. APSUB1: the /app page asks this same function for its writes (guided_app.write_refusal), so the page and
     the MCP creating tools decide alike. Inside the workload's or /app's own call there is no MCP sign-in on the
     request, so the paid-feature check reads the tenant of that call's tokens (before APSUB1 it read none and refused
-    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before."""
+    every paid item, a subscriber's too); the trial decision keeps the MCP sign-in's tenant only, as before. INV1: with
+    KRUSGRAPH_INVOICES=1 a write by a tenant revoked on the admin page is refused first, whatever else it holds."""
     tid, oid = (who or {}).get("tid"), (who or {}).get("oid")
+    if _billing.tool_writes(name, dry_run) and _invoices.revoked(tid or _workload_tenant()):
+        # INV1: a revoked tenant is refused before any licence decision (tenant_access's order: revoked, then a
+        # subscription, an invoice or a trial), so an active invoiced row never reopens what the operator turned off.
+        from . import tenant_access as _ta
+        from .workload_api import PILOT_PAGE
+        r = _ta.refusal(str(tid or _workload_tenant() or ""), "revoked", "", PILOT_PAGE)
+        r["hint"] = r["hint"].replace(" Nothing was read or changed.", " Nothing was created or changed.")
+        return r, None
     if _billing.enabled():
-        got = _billing.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)
+        got = _invoices.decide(tid, oid, write=_billing.tool_writes(name, dry_run), product=product)   # INV1: invoices
         return got.get("refusal"), got.get("notice")
     if _entitlements.enabled():
         return _entitlements.check(name, dry_run, tid or _workload_tenant()), None
@@ -3484,7 +3495,7 @@ def suggest_relationships(workspace: _p.Workspace, source: _p.Source, schema: _p
 @safe
 def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo", keys: _p.Keys = None,
                     confirmed: _p.Confirmed = None, validate: _p.Validate = False, max_items: _p.MaxItems = 60,
-                    tables: _p.TablesShown = None, ctx: Context = None) -> str:
+                    tables: _p.TablesShown = None, comments: _p.Comments = False, ctx: Context = None) -> str:
     """Writes hand-over documentation: tables, columns and types, keys and relationships with their rules, keyless tables,
     ambiguous columns, the ER diagram and an empty Description column. Requires workspace and source. Returns
     Markdown text, cut on a line above 60 000 characters. Changes nothing. Errors: {error, kind, hint}."""
@@ -3501,6 +3512,15 @@ def data_dictionary(workspace: _p.Workspace, source: _p.Source, schema: _p.Schem
         schema = p.schema.schema                                   # n175: the name the metadata returns
         checked = None
     keep = _compact.match_tables(p.schema, tables)
+    if comments:                                                    # DESC1: the same texts as a notebook draft the user runs
+        from . import descriptions as _descriptions
+        d = _descriptions.notebook(p, source, schema, keep, max_chars=MAX_RESULT_CHARS // 2 - 4_000)   # the entries repeat the texts
+        return json.dumps({"path": f"notebooks/{source}-{schema}-descriptions/notebook-content.py", **d,
+                           "summary": p.summary().splitlines()[0] + f"; {d['counts']['tables']} table and {d['counts']['columns']} "
+                           "column description(s); the notebook never overwrites a comment and changes nothing while WRITE = False",
+                           "next": "Read the notebook, run it once as it is, then with WRITE = True. Docs: docs/DESCRIPTIONS.md."
+                                   + (f" Left out to stay small: {', '.join(d['left_out_tables'])}; pass tables to draft them."
+                                      if d["left_out_tables"] else "")}, indent=2, default=str)
     md = _dictionary.data_dictionary(p, source, schema, checked, product=os.environ.get("PRODUCT_NAME", "Krusgraph"), tables=keep)
     return _compact.bounded_text({"path": f"docs/{source}-{schema}-data-dictionary.md", "markdown": md, "summary": p.summary()}, "markdown", MAX_RESULT_CHARS)
 
@@ -3652,7 +3672,34 @@ def plan_drift(workspace: _p.Workspace, source: _p.Source, api: _p.DriftApi, sch
                                  "said": f"Stopped after {DRIFT_SECONDS} s: the comparison above is complete, but {len(late)} "
                                          "item(s) that may build on the changed tables were not read in time. lineage with "
                                          "table= reads them one table at a time."}
+    if _model_binding.enabled():                                       # BIND1: off by default; the answer is as before then
+        out["bindings"] = _drift_bindings(workspace, workspace_id, item, headers, deadline)
     return json.dumps(out, indent=2)
+
+
+def _drift_bindings(workspace: str, workspace_id: str, item: dict, headers: dict, deadline: float | None) -> dict:
+    """BIND1: the semantic models Krusgraph built in the API's workspace (model_binding.is_krusgraph_model), each
+    against the workspace it sits in. Reads each model's TMDL definition, as compare_semantic_model does (the same
+    permission); reports are not read here (verify_build checks a report's binding). Changes nothing."""
+    names = _bind_names((workspace_id, workspace))
+    hosts = {str(item.get("sql_host") or "").lower(): str(workspace_id).lower()} if item.get("sql_host") else {}
+    read = _before(deadline, _item_definition_parts)
+    found, not_read = [], []
+    for it in _workspace_items(workspace_id, headers):
+        if it.get("type") != "SemanticModel":
+            continue
+        name = str(it.get("displayName") or it.get("id"))
+        try:
+            parts = read(workspace_id, "semanticModels", it["id"], headers, fmt="TMDL")
+        except Exception as e:                                         # noqa: BLE001 - said, by name
+            not_read.append({"item": name, "why": str(e) if isinstance(e, TimeLimit) else _verify._why(e)})
+            continue
+        if _model_binding.is_krusgraph_model(name, parts):
+            found += _model_binding.check_model(name, workspace_id, parts, names, hosts)
+    out = _model_binding.block(found)
+    if not_read:
+        out["not_read"] = not_read
+    return out
 
 
 # LFD5: the change-by-chat tool, registered only with KRUSGRAPH_CHANGES=1 (off by default; tool_listing.changes_on). Read-only:
@@ -5662,7 +5709,8 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     instead a Direct Lake semantic model and a one-page report on the lakehouse's krusgraph.health table for one data
     product (SemanticModel.ReadWrite.All and Report.ReadWrite.All, or Item.ReadWrite.All). Returns JSON with the items and REST calls; with dry_run=false also each step's result. Changes
     Fabric only with dry_run=false: the items' definitions are replaced, existing schedules are kept, nothing is
-    deleted and no secret is written. Errors: {error, kind, hint}."""
+    deleted and no secret is written. New items carry Krusgraph's plan marker in their description. Errors: {error,
+    kind, hint}."""
     import requests as _requests
     from . import monitor as _monitor, notebook as _notebook
     from .deploy import create_item_with_definition
@@ -5687,19 +5735,22 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
     if dry_run:
         return _bounded(out, MAX_RESULT_CHARS)
     label = f"{src['item_name']}.{schema}"
+    # LIVE-A: the plan marker in both items' descriptions, as every other built item carries it, so leftovers and retire
+    # know Krusgraph built them. Only a new item gets it: an update in place replaces the definition, not the description.
+    described = _marked(f"Krusgraph drift monitor for {label}", p, schema)
     token = lambda: auth.fabric(ctx)  # noqa: E731
     out["notebook"].pop("content", None)
     out["result"] = {}
     nb = create_item_with_definition("notebooks", "Notebook", _notebook.envelope(name, _notebook.fabric_source(
         _monitor.notebook_cells(src, library_ref), _notebook.notebook_metadata(ws, src["item_id"], src["item_name"])),
-        f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+        described), ws, token_provider=token)
     out["result"]["notebook"] = {k: v for k, v in nb.items() if k != "body"}
     if nb.get("status") != "Succeeded":
         return _step_failed(out, "notebook", nb, NOTEBOOK_SCOPE, f"creating the notebook {name!r}")
     content = _monitor.pipeline_content(nb["id"], ws, label)
     out["pipeline"]["content"] = content
     pl = create_item_with_definition("dataPipelines", "DataPipeline", _notebook.pipeline_envelope(f"{name}_nightly", content,
-                                     f"Krusgraph drift monitor for {label}"), ws, token_provider=token)
+                                     described), ws, token_provider=token)
     out["result"]["pipeline"] = {k: v for k, v in pl.items() if k != "body"}
     if pl.get("status") != "Succeeded":
         return _step_failed(out, "pipeline", pl, PIPELINE_SCOPE, f"creating the pipeline {name + '_nightly'!r}")
@@ -5714,7 +5765,17 @@ def create_drift_monitor(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
             # review L2: without the listing a schedule at that time may exist; adding one would make a duplicate
             return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
                                 SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
-        existing = r.json().get("value", [])
+        body = r.json() or {}
+        existing = list(body.get("value") or [])
+        nxt, pages = body.get("continuationUri"), 1          # LIVE-A: List Execute Schedules is paged; read every page
+        while nxt and pages < 5:
+            r = _requests.get(nxt, headers=headers, timeout=30)
+            if getattr(r, "status_code", 0) != 200:
+                return _step_failed(out, "schedule", {"status": "Failed", "http": getattr(r, "status_code", 0), "body": getattr(r, "text", "")},
+                                    SCHEDULE_SCOPE, f"listing the schedules of the pipeline {name + '_nightly'!r} (nothing was added)")
+            body = r.json() or {}
+            existing += list(body.get("value") or [])
+            nxt, pages = body.get("continuationUri"), pages + 1
         same = [x for x in existing if (x.get("configuration") or {}).get("type") == "Daily" and at in ((x.get("configuration") or {}).get("times") or [])]
         if same:
             out["result"]["schedule"] = {"status": "Succeeded", "mode": "kept", "id": same[0].get("id"),
@@ -6365,6 +6426,18 @@ def _powerbi_dax(workspace_id: str, model_id: str, query: str, ctx) -> list[dict
     return list(((first.get("tables") or [{}])[0]).get("rows") or [])
 
 
+def _direct_lake_notes(workspace_id: str, model_id: str, name: str, ctx) -> list[str]:
+    """OPS1: whether the model's tables are read in Direct Lake or fall back to DirectQuery, and why, as one note on its
+    verify line (keep_fresh.direct_lake_rows: EVALUATE TABLETRAITS(), documented on Learn's "How Direct Lake works").
+    A read; when it cannot be read nothing is added here (the keep-fresh status says not checked, with the steps)."""
+    from . import keep_fresh as _kf
+    try:
+        got = _kf.direct_lake_rows(_powerbi_dax(workspace_id, model_id, _kf.TABLETRAITS, ctx), name)
+    except Exception:                                                     # noqa: BLE001 - a note, never the line's verdict
+        return []
+    return [got["words"]] if got["state"] in ("direct_lake", "falls_back") else []
+
+
 def _verify_fix_steps(fixes: list[dict], args: dict, items: dict, build_workspace: str = "") -> list[dict]:
     """The one action per state finding, as a next step a person can click: a sentence for the chat, nothing written.
     W5: in a build in another workspace than the source (`build_workspace`), the step names the build's workspace,
@@ -6690,6 +6763,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
         from dataclasses import replace as _replace
         p = _replace(p, checked_keys={**(getattr(p, "checked_keys", None) or {}), **key_checks})
     lines, models = [], {}
+    bound: list = []                                               # BIND1: the definitions read, for the binding check
 
     def model_of(item: dict) -> dict:
         if item["id"] not in models:
@@ -6718,6 +6792,7 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     continue
                 if kind == "semantic_model":
                     actual = model_of(item)
+                    bound.append(("semantic_model", shown, actual))
                     draft, basis, refused = _verify_model_basis(p, info, workspace, source, schema, keys, confirmed, tables, shown,
                                                                 actual, silver_schema, gold_schema, items.get("pipeline", ""), ctx)
                     if refused:
@@ -6727,11 +6802,12 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     figs = doubles = None
                     if "report" not in items:                              # without a report the model's own measures are the figures
                         figs, doubles = figures_for(cmp["model"], None, item["id"])
-                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis],
+                    lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis] + _direct_lake_notes(ws, item["id"], shown, ctx),
                                               state_check=_verify.model_state(state_of(
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
                 elif kind == "report":
                     actual = read(("reports", item["id"]), _item_definition_parts, ws, "reports", item["id"], headers)
+                    bound.append(("report", shown, actual))
                     shape = _verify.report_shape(actual)
                     m_item = next((i for i in listing if i.get("type") == "SemanticModel" and str(i.get("id") or "").lower() == (shape["model_id"] or "")), None)
                     if not m_item:
@@ -6921,6 +6997,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     _verify_which(out, items, listing, source, schema, info)
     if instead:
         out["instead"] = instead
+    if _model_binding.enabled():                                   # BIND1: off by default; the answer is as before then
+        _verify_bindings(out, bound, ws, listing, info, build_workspace or workspace, workspace if build_workspace else "")
     args = {"workspace": workspace, "source": source, "schema": schema, "keys": keys, "confirmed": confirmed}
     if out["fixes"]:
         out["next_steps"] = _verify_fix_steps(out["fixes"], args, items, build_workspace)
@@ -6929,6 +7007,31 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
     if _mcp_apps.enabled():                                        # the cards' rows; with the flag off the answer has none
         out["checks"] = _verify_checks(out)
     return out
+
+
+def _bind_names(*given: tuple[str, str]) -> dict:
+    """BIND1: {workspace id: name} for the workspaces the call gave by name (an id given is no name)."""
+    return {str(i).lower(): n for i, n in given if i and n and not _model_binding.is_id(n)}
+
+
+def _verify_bindings(out: dict, bound: list, ws: str, listing, info: dict, build_ws_given: str, source_ws_given: str) -> None:
+    """BIND1: where the semantic model verify_build read gets its tables, and which model the report is bound to,
+    against the workspace each sits in (model_binding). Uses the definitions already read; reads nothing more. A
+    mismatch is one more line in `bindings` and in result_lines."""
+    src_ws = str(info.get("workspace_id") or "").lower()
+    names = _bind_names((ws, build_ws_given), (src_ws, source_ws_given or (build_ws_given if src_ws == str(ws).lower() else "")))
+    hosts = {str(info.get("sql_endpoint") or "").lower(): src_ws} if info.get("sql_endpoint") else {}
+    allowed = {src_ws} if source_ws_given else set()                # a build in another workspace reads the source's, on purpose
+    models = {str(i.get("id") or "").lower(): ws for i in listing if i.get("type") == "SemanticModel"}
+    model_names = {str(i.get("id") or "").lower(): i.get("displayName") or "" for i in listing if i.get("type") == "SemanticModel"}
+    found = []
+    for kind, name, parts in bound:
+        if kind == "semantic_model":
+            found += _model_binding.check_model(name, ws, parts, names, hosts, allowed)
+        else:
+            found += _model_binding.check_report(name, ws, parts, models, names, model_names)
+    out["bindings"] = _model_binding.block(found)
+    out["result_lines"] = out["result_lines"] + [ln["said"] for ln in found if ln["state"] == _model_binding.DIFFERS]
 
 
 def _verify_handover(ws: str, found_items: dict, listing, source: str, schema: str, info: dict) -> dict | None:

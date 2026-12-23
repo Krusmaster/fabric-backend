@@ -161,6 +161,35 @@ organisation whose administrator consented before that date grants admin consent
 so that its approval includes the new permission. It is still not in `REQUIRED_SCOPES` (`deploy/azure_containerapp.py`,
 which would stop a deploy until it is granted); adding it there is the maintainer's choice after the step above.
 
+## Where a model reads from (round BIND1)
+
+After items move between workspaces (Dev, Test, Prod), a model can still read the tables of the workspace it came from,
+and a report can still be bound to the model there. With `KRUSGRAPH_BIND1=1` (off by default; off, both answers are as
+before) `verify_build` and `plan_drift` add a `bindings` block: one line per model or report that points outside its
+own workspace, for example "The semantic model sales_model in workspace Test reads from workspace Dev (item …).", and
+`verify_build` adds the same sentences to `result_lines`. Workspace names are shown when the call gave them by name;
+otherwise ids. Nothing is changed: the binding is yours to change. Read from the definitions (`fabric_backend/model_binding.py`):
+
+- **Direct Lake on OneLake:** `AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/<workspace-id>/<item-id>", …)`,
+  also with the text parameters deployment pipelines use (`WorkspaceId`, `LakehouseId`, `OneLakeSourceUrl`)
+  ([Develop Direct Lake semantic models](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-develop)).
+- **Direct Lake on SQL:** `Sql.Database(<SQL analytics endpoint connection string>, "<lakehouse name or id>")`; "The first
+  part of the SQL analytics endpoint connection string is always unique to a specific workspace"
+  ([Best practices for CI/CD](https://learn.microsoft.com/en-us/fabric/fundamentals/understand-best-practices-fabric-cicd)).
+  A host is matched to a workspace only through the source's SQL endpoint the call already read; an endpoint that cannot
+  be placed gives a "not checked" line, never a guess. The `OneLake.SqlAnalytics()` connector that page also names is not
+  read (its arguments are not shown there).
+- **A report:** `definition.pbir`'s `datasetReference.byConnection.connectionString` (`semanticmodelid=`, and
+  `Data Source="powerbi://…/myorg/<workspace>"` when present). `byPath` gives no line: Fabric Git integration writes it
+  only when the report and the model share a workspace
+  ([Power BI Desktop project report folder](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)).
+
+Permissions: only what `compare_semantic_model` already needs. `verify_build` uses the definitions it reads anyway;
+`plan_drift` reads each semantic model's TMDL definition in the API's workspace (`SemanticModel.ReadWrite.All` or
+`Item.ReadWrite.All`, below) and keeps the models Krusgraph built (its lineage tags). Reports are checked only in
+`verify_build`. A build Create made in another workspace than the source, on purpose (`source_workspace`), is not a
+mismatch for reading the source's workspace; its model's own SQL endpoint may then not be placed and says "not checked".
+
 ## Reading an existing semantic model: why getDefinition (round n12)
 
 `compare_semantic_model` needs a model's relationships with cardinality, direction and active state. The paths checked

@@ -10,6 +10,8 @@ Two pure functions over what the tools already know; nothing here reads Fabric a
     1 verify what was built (verify_build, read-only)      5 the data agent (experimental)
     2 refresh the model once                               6 the Rayfin App (an empty App item and one package command)
     3 the pipeline: silver, gold, check; Run once/Schedule 7 a drift monitor
+    3b keep it running and fresh (OPS1, keep_fresh.py): once the pipeline is built, its daily schedule, the model's
+       refresh after a run that succeeded and the Direct Lake check, as a dry run with the permissions each needs
     4 the report                                           8 register as a data product (owner, contract)
   and under More, labelled as a draft: "Download a dbt project draft" (S1 froze the dbt drafts, docs/SCOPE-REVIEW.md).
   Each step has one sentence from the mascot who would say it (the Thinker checks, the Builder builds, Onto names
@@ -37,12 +39,13 @@ BUILT_BY = {
     "api": ("GraphQLApi", r"krusgraph"),
     "app": ("AppBackend", r"krusgraph"),
 }
-ORDER = ("verify", "refresh", "pipeline", "report", "data_agent", "app", "drift_monitor", "data_product")
+ORDER = ("verify", "refresh", "pipeline", "keep_fresh", "report", "data_agent", "app", "drift_monitor", "data_product")
 MORE = ("dbt",)
 LABEL = {
     "verify": "Verify what was built",
     "refresh": "Refresh the model once",
     "pipeline": "Build the pipeline (silver, gold, check)",
+    "keep_fresh": "Keep it running and fresh",
     "report": "Create a report on it",
     "data_agent": "Create a data agent (experimental)",
     "app": "A Rayfin App (preview)",
@@ -51,12 +54,14 @@ LABEL = {
     "dbt": "Download a dbt project draft",
     "cost": "What runs here with no use",
 }
-WHO = {"verify": "thinker", "refresh": "builder", "pipeline": "builder", "report": "builder", "data_agent": "builder",
+WHO = {"verify": "thinker", "refresh": "builder", "pipeline": "builder", "keep_fresh": "builder", "report": "builder", "data_agent": "builder",
        "app": "builder", "drift_monitor": "thinker", "data_product": "onto", "dbt": "builder", "cost": "thinker"}
 WHY = {
     "verify": "I read back what Fabric holds and count the figures again from the rows, so you know it is what the dry run showed.",
     "refresh": "A new Direct Lake model shows no data until it is refreshed once; one refresh frames its tables.",
     "pipeline": "Nothing keeps the silver tables and the gold views up to date yet; the pipeline does, and its check fails the run when a key or a sum breaks.",
+    "keep_fresh": "Built is not running: I propose a daily run of the pipeline, a model refresh only after a run that "
+                  "succeeded and a check that its tables stay in Direct Lake, each set only when you confirm.",
     "report": "The model has measures and no page that shows them; I draw one page from its own measures.",
     "data_agent": "Krusgraph checks the joins once, with evidence and your approval; your data agent then reuses them in "
                   "topics and templates, so people can ask the data in words (experimental: try its questions first).",
@@ -134,11 +139,12 @@ def _base(source: str, schema: str | None) -> str:
 
 
 def next_steps(created: str, args: dict, built: dict[str, list[str]] | None = None, name: str | None = None,
-               lakehouse: bool = True, taken=None) -> dict:
+               lakehouse: bool = True, taken=None, scopes: set[str] | None = None) -> dict:
     """{"next_steps": [...], "more": [...], "already_built": [...]} after a Create of kind `created` (semantic_model,
     report, ontology, api, pipeline, data_agent, drift_monitor) named `name`. `args`: the call's workspace, source,
     schema, keys and confirmed. `built`: built_from_plan's answer (None: the workspace could not be listed; then only
-    the item just created counts as built). `taken`: the workspace's item names, for the names the steps suggest."""
+    the item just created counts as built). `taken`: the workspace's item names, for the names the steps suggest.
+    `scopes`: the sign-in's permissions when known (OPS1's keep_fresh step says which are missing)."""
     import json
     built = {k: list(v) for k, v in (built or {}).items()}
     if name:                                                       # SC1: the item just created is the one to verify,
@@ -186,6 +192,19 @@ def next_steps(created: str, args: dict, built: dict[str, list[str]] | None = No
             step(key, ask=f"Show the pipeline as a dry run (create_pipeline with {_shown(pa)}), with the two choices for the "
                           "Create: Run once (run_once=true) and a Schedule (schedule), both off unless I choose them.",
                  choices=["Run once", "Schedule"])
+        elif key == "keep_fresh":
+            pipe = (built.get("pipeline") or [None])[-1]
+            if not pipe:
+                continue
+            from . import keep_fresh as _kf                        # OPS1: the same proposal as /build and /app
+            block = _kf.propose([{"type": "DataPipeline", "name": pipe}] + ([{"type": "SemanticModel", "name": model}] if model else []),
+                                scopes=scopes)
+            sa = {**common, "name": pipe, "schedule": block["schedule"]["argument"], "dry_run": True}
+            step(key, keep_fresh=block, choices=["Schedule"],
+                 ask=f"Schedule {pipe} {block['schedule']['words']}: first a dry run (create_pipeline with {_shown(sa)}) that "
+                     "shows the schedule and its confirm code; nothing is scheduled before my yes."
+                     + (f" Then refresh {model} after a run that succeeded, and check its Direct Lake state (verify_build)."
+                        if model else ""))
         elif key == "report":
             ra = {"workspace": args.get("workspace"), "model": model, "name": free(f"{model}_report"), "dry_run": True}
             step(key, tool="create_report", args=ra, ask=f"Show a report on {model} as a dry run (create_report with {_shown(ra)}).")
