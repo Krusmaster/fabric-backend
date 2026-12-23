@@ -148,9 +148,14 @@ async function toDryRun(slowSave = false) {
 }
 
 describe("n222: Create on the dry run page", () => {
-  it("the page's own Create button starts Create", async () => {
+  // UX1: the dry run page's button is Next: Create, which writes nothing; the Create step's "Create 1 item" starts Create
+  it("the page's own Next: Create goes to the Create step, and its Create button starts Create", async () => {
     await toDryRun();
-    expect(pageCreate().length).toBe(1);
+    expect(pageCreate().length).toBe(0);
+    await act(async () => { button(/^Next: Create$/).click(); });
+    await flush();
+    expect(engine.buildOne).not.toHaveBeenCalled();
+    expect(pageCreate().map((b) => b.textContent)).toEqual(["Create 1 item"]);
     await act(async () => { pageCreate()[0].click(); });
     await flush();
     expect(engine.buildOne).toHaveBeenCalledTimes(1);
@@ -161,12 +166,15 @@ describe("n222: Create on the dry run page", () => {
     hold.release?.();                                            // the dry run's own save
     hold.release = undefined;
     await flush();
+    await act(async () => { button(/^Next: Create$/).click(); });
+    await flush();
     await act(async () => { pageCreate()[0].click(); });
     await flush();
     expect(host.textContent).not.toMatch(/This is the dry run/);   // the result view, not the dry run
+    expect(host.textContent).not.toMatch(/This writes to Fabric/); // nor the confirmation
     expect(host.textContent).toMatch(/demo_lh_api/);
     expect(engine.buildOne).not.toHaveBeenCalled();               // the save is still on its way
-    for (const b of buttons(/^Create$/)) await act(async () => { b.click(); });   // the toolbar's Create, if it is still shown
+    for (const b of buttons(/^Creat/)) await act(async () => { b.click(); });   // any Create button still shown
     await flush();
     hold.release?.();
     await flush();

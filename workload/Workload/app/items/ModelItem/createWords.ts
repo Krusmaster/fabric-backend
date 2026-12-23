@@ -12,8 +12,8 @@
 import { scheduleWords } from "./jobsWords";
 import { tablesNotSelected } from "./afterRun";
 import { CreatedItem } from "./ModelItemDefinition";
-import { BuildCard, OutputKind } from "./engineClient";
-import { kindInfo } from "./buildWords";
+import { BuildCard, BuildFolder, OutputKind } from "./engineClient";
+import { folderWords, kindInfo } from "./buildWords";
 
 // ------------------------------------------------------------------ a card's state ------------------------------------
 
@@ -229,6 +229,15 @@ export interface LastCreate {
   at: string;
   item: string;
   outputs: FinishedOutput[];
+  /** UX1: the folder line of this Create's answer (FOLDER1), kept so the banner says where the items went after a reopen */
+  folder?: Pick<BuildFolder, "name" | "action" | "words"> & { hint?: string };
+}
+
+/** UX1: the part of a Create's folder answer the finish keeps (outputs.json last_create.folder). */
+function keptFolder(f: unknown): LastCreate["folder"] | undefined {
+  const v = f as BuildFolder | undefined;
+  if (!v || typeof v !== "object" || typeof v.words !== "string" || !v.words || typeof v.action !== "string") return undefined;
+  return { name: String(v.name ?? ""), action: v.action, words: v.words, ...(typeof v.hint === "string" && v.hint ? { hint: v.hint } : {}) };
 }
 
 function entry(c: BuildCard): FinishedOutput {
@@ -256,8 +265,9 @@ export function withRunEnd(lc: LastCreate | undefined, run: string, published?: 
     : o.output === "data_agent" && published !== undefined ? { ...o, published } : o)) };
 }
 
-export function lastCreateOf(cards: BuildCard[], item: string, at: string): LastCreate {
-  return { at, item, outputs: cards.map(entry) };
+export function lastCreateOf(cards: BuildCard[], item: string, at: string, folder?: unknown): LastCreate {
+  const f = keptFolder(folder);
+  return { at, item, outputs: cards.map(entry), ...(f ? { folder: f } : {}) };
 }
 
 /** After an Update (n180) on one card: that output's line of the stored finish, once the update has written (its dry
@@ -273,7 +283,8 @@ export function readLastCreate(x: unknown): LastCreate | undefined {
   const v = x as LastCreate;
   if (!v || typeof v !== "object" || typeof v.at !== "string" || !Array.isArray(v.outputs)) return undefined;
   if (!v.outputs.every((o) => o && typeof o.output === "string" && typeof o.name === "string" && o.state in STATE_MARK)) return undefined;
-  return { at: v.at, item: String(v.item ?? ""), outputs: v.outputs };
+  const f = keptFolder(v.folder);
+  return { at: v.at, item: String(v.item ?? ""), outputs: v.outputs, ...(f ? { folder: f } : {}) };
 }
 
 export interface Banner {
@@ -283,6 +294,8 @@ export interface Banner {
   reasons: string[];
   when: string;
   glad: boolean;
+  /** UX1: where the items went, the folder line of the Create's answer (FOLDER1); for the top of the workspace, why */
+  folder?: string;
 }
 
 /** "9 November 2026, 19:20" in the person's own time zone (the editor runs in their browser). */
@@ -295,6 +308,12 @@ export function whenWords(at: string, timeZone?: string): string {
 }
 
 export function banner(lc: LastCreate, timeZone?: string): Banner {
+  const b = bannerOf(lc, timeZone);
+  const folder = lc.folder ? folderWords({ folder: { ...lc.folder, id: null } }).trim() : "";
+  return folder ? { ...b, folder } : b;
+}
+
+function bannerOf(lc: LastCreate, timeZone?: string): Banner {
   const count = (s: CardState[]) => lc.outputs.filter((o) => s.includes(o.state)).length;
   const total = lc.outputs.length;
   const made = count(["created", "todo"]);

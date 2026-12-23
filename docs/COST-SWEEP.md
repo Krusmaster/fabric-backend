@@ -8,7 +8,7 @@ list, not a dashboard, and it changes nothing.
 
 Round SW5 adds one action, in a tool of its own: `sweep_apply` switches off a schedule that `cost_sweep` found, after a
 dry run and a yes per item, writes a receipt, and switches it back on from that receipt. See "Switching a schedule off,
-and back on". It never deletes anything.
+and back on". `sweep_apply` never deletes a schedule or an item.
 
 **Status: unit-tested on synthetic reads and faked calls; not yet run against a live workspace.** Both tools are off by
 default (see "Switching it on").
@@ -33,7 +33,15 @@ writes.
 ## What it never does
 
 - **No change, no delete.** It reads. Every next step is a manual step for a person, or, for a schedule (R3) or a
-  model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes. Krusgraph never deletes an item.
+  model's scheduled refresh (R2), the `switch_off` id that `sweep_apply` takes.
+- **What is deleted, precisely.** The MCP tools never delete. The workload's retire (the Krusgraph item's data product
+  page in Fabric) can soft-delete only items Krusgraph built, after a dry run and the data product's name typed. Built
+  means both: the item is in the Krusgraph item's `outputs.json` and its Fabric description carries Krusgraph's plan
+  marker (`[Krusgraph plan …]`); an item without the marker is skipped and named in the dry run and the answer ("not
+  built by Krusgraph (no plan marker), left as it is"), and so are its schedules. Drift monitors made before
+  22 December 2026 carry no marker and stay untouched; `create_drift_monitor` writes it on new ones. Fabric
+  keeps a soft-deleted item for the workspace's retention period, and Recoverable Items - Recover Item puts it back.
+  Data is never deleted: no lakehouse, warehouse, SQL database, mirrored database, table or view's data.
 - **No money it has not measured.** It counts load: run and refresh minutes, statements and CPU seconds. CPU time is not
   capacity units (CU), and on a provisioned capacity less load lowers consumption, not the bill, until someone pauses
   the capacity or picks a smaller size. Hours without activity come with the arithmetic to apply to your own bill,
@@ -231,6 +239,39 @@ The receipt after the yes (abridged), and its Markdown row:
 - Delete anything: Krusgraph never deletes a schedule or an item. It never runs, refreshes or adds anything either.
 - Change a schedule before a dry run and that item's own yes, or change anything but `enabled`.
 - Change who owns a model, a capacity's state or size, or anything in Entra or Azure.
+
+## The Clean up view in /app and the Krusgraph item
+
+Round SWV1, 22 December 2026. The same findings, and the same switch, without calling a tool by name: a "Clean up"
+section at the end of /app (below the chat), and a "Clean up" tab in the Krusgraph item in Fabric (the ribbon's Clean
+up, on the item's own workspace). Code: `fabric_backend/guided_cleanup.py` (it calls `sweep_readers` and `sweep_apply`;
+none of their rules is repeated), `fabric_backend/static/cleanup/`, and in the item `CleanupView.tsx`.
+
+- **Off by default, and unchanged when off.** The view exists only with `KRUSGRAPH_SWEEP=1`: without it /app's page
+  is the same bytes as before, `/app/api/cleanup` and `/static/cleanup/` answer the site's 404, the workload has no
+  `/workload/v1/cleanup` route and its `/access` answer is as before. With `KRUSGRAPH_SWEEP=1` alone the view reads
+  and shows; the yes or no per schedule, the dry run and the confirm need `KRUSGRAPH_SWEEP_APPLY=1` too.
+- **What it shows.** Per finding: the rule and its title, the item, what the rule found and why, the evidence the
+  sweep counted (load in minutes per 30 days, not capacity units or money), and what Krusgraph cannot see.
+- **Yes or no per schedule, then a dry run.** Only the schedules the read offered can be chosen, at most 10. The dry
+  run reads each one as it is now and shows the exact request; nothing is written.
+- **A typed confirm.** "switch off" (case and spaces aside) sends only the PATCHes the dry run showed: a request the
+  dry run did not announce is refused before it leaves the server. A dry run's confirm is used once. In /app the
+  confirm passes /app's own write gate, as Create does; in the item the workload's licence gate, as Lifecycle's
+  Approve does.
+- **A receipt with Undo.** Each switched schedule gets a receipt (when, by whom, the schedule before and after, read
+  back). Undo is its own dry run and a typed "switch on"; it puts back the schedule the receipt kept. The view holds
+  receipts for an hour; the receipt as a Markdown row is there to keep.
+- **A missing permission is said in plain words.** Without Item.Execute.All (a notebook's schedule) or
+  Dataset.ReadWrite.All (a model's refresh), the dry run still shows the change, says which permission is missing, the
+  steps an administrator takes in Entra for the app the person signed in to (/app: the Krusgraph MCP app; the item: the
+  workload's app), how to do it in Fabric by hand, and the documented call to copy. Nothing is sent for that row.
+- **Never.** The view only switches a schedule off, and back on from its receipt. It deletes nothing: no schedule, no
+  item, no data. The MCP tools never delete; the Krusgraph item's retire soft-deletes only items Krusgraph built, and
+  only those that carry its plan marker.
+
+Tests: `tests/test_swv1_cleanup_view.py`, `tests/test_swv1_cleanup_browser.py` (Chromium at 1280 and 390 px, axe-core),
+`workload/Workload/app/items/ModelItem/swv1Cleanup.test.tsx`.
 
 ## What it cannot see
 

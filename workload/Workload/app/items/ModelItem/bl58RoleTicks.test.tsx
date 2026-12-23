@@ -242,6 +242,8 @@ describe("BL58: in the editor", () => {
     expect(calls(engine.buildMany)[0][2]).toEqual([{ kind: "semantic_model", name: "demo_lh_model" }]);
     expect(box("BUKRS").checked).toBe(false);
     expect(box("MANDT").disabled).toBe(true);
+    await act(async () => { button(/^Next: Create$/).click(); });   // UX1: the Create step asks first
+    await flush();
     await act(async () => { button(/^Create/).click(); });
     await flush();
     expect(calls(engine.buildOne)[0][2]).toEqual({ kind: "semantic_model", name: "demo_lh_model" });
@@ -262,6 +264,8 @@ describe("BL58: in the editor", () => {
     expect(calls(engine.buildMany)[1][2]).toEqual([{ kind: "semantic_model", name: "demo_lh_model", roles: ["BUKRS"] }]);
     expect(host.querySelector('.kg-roles [role="status"]')?.textContent).toBe("");
     expect(box("BUKRS").checked).toBe(true);
+    await act(async () => { button(/^Next: Create$/).click(); });   // UX1: the Create step asks first
+    await flush();
     await act(async () => { button(/^Create/).click(); });
     await flush();
     expect(calls(engine.buildOne)[0][2]).toEqual({ kind: "semantic_model", name: "demo_lh_model", roles: ["BUKRS"] });

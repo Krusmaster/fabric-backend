@@ -1235,6 +1235,31 @@ To try it in Fabric (not run against a live workspace here):
 `tests/test_folder1_folders.py` and `tests/test_folder1_workload_build.py` (the Folders API faked) and
 `folder1Folder.test.ts`. The editor changed (a redeploy brings it); the workload manifest did not.
 
+**Round FOLD2 (23 December 2026): a Create's items at the top of the workspace.** A live test reported every item of an
+editor Create at the top of the workspace, not in the item's folder, and the result did not say why (UX1 now shows the
+folder line). Every create call of the editor's Create carries `folderId` when the folder was found or made
+(`tests/test_fold2_folder_root.py` sends the steps one by one, as the editor does). When the folder line says "The items
+go to the top of the workspace", its reason is one of: the sign-in lacks `Workspace.ReadWrite.All` and there is no folder
+of the item's name yet (kind `consent`; the tenant consented before 18 December 2026), Fabric refused the folder create
+(its error code, such as `InvalidFolderDisplayName`, `TooManyFolders` or `WorkspaceNotSupported`, and a hint), or the
+folders could not be read. The server log of that Create has `folder_skipped` with the kind. Three fixes, no switch:
+
+- **Each step reuses the folder id.** The editor read its request once when Create started, so the later steps sent the
+  folder's name only and each looked the folder up again; a listing that did not show the folder made a moment before
+  sent that step to the 409 path. Every later step now sends the id the earlier step answered with
+  (`folderStep.ts`); the engine checks it still exists (Get Folder) and falls back to the name.
+- **A name taken in another letter case.** Learn says a folder name is unique among the folders of one parent but not
+  whether letter case counts. When Fabric answers `FolderDisplayNameAlreadyInUse` and no folder has exactly the name, the
+  folder whose name differs only in case is used (`folders.same_name`), not the top of the workspace. Before Fabric says
+  the name is taken, letter case alone never picks a folder.
+- **The ontology step says it.** A step that makes only the ontology never looked the folder up (Create Ontology takes
+  none), so its card had no note. It now reads the folder (read only, never made for a note) and the card says the
+  ontology is at the top of the workspace when the folder exists or would be made.
+
+What cannot go in the folder: the ontology (Create Ontology takes no `folderId`), and items that Fabric makes by itself
+next to an item Krusgraph creates (for example a lakehouse's SQL analytics endpoint): Krusgraph's calls do not create
+them, and Learn does not say where they go. Not run in a Fabric tenant.
+
 ### 21. Round LC3: the Lifecycle tab
 
 The ribbon's **Lifecycle** (once anything was built) opens the Lifecycle record that /app's Lifecycle view writes, with

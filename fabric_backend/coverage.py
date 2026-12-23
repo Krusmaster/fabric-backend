@@ -313,7 +313,7 @@ PLAN_TOOLS = frozenset({
     "create_data_agent", "silver_notebook_draft", "create_silver_notebook", "gold_views_draft", "create_gold_views",
     "drift_monitor_draft", "create_drift_monitor", "create_pipeline", "export_item_definitions", "answer_query_draft",
     "lineage", "databricks_constraints_draft", "create_databricks_constraints", "databricks_pipeline_draft",
-    "create_databricks_pipeline", "databricks_metric_view_draft", "export_databricks_bundle",
+    "create_databricks_pipeline", "databricks_metric_view_draft", "export_databricks_bundle", "snowflake_semantic_view_draft",
 })
 
 

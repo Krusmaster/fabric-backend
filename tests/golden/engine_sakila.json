@@ -2183,8 +2183,8 @@
   "store": "SELECT TOP (10) [store_id], [manager_staff_id], [address_id], [last_update] FROM [dbo].[store]"
  },
  "semantic_model": {
-  "bytes": 52678,
-  "sha256": "430fb00020dc3d5ef06b6e129bb1f96287b526d74484e31d66067d7d2e176e30"
+  "bytes": 53084,
+  "sha256": "9ac28d80a16f59bcc35e93cdea7587796363ee6c0b443b027dea806ed2fe7fdc"
  },
  "silver": {
   "bytes": 37976,

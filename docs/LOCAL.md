@@ -71,7 +71,7 @@ dbo"*, *"Check the plan against the data"*, *"How do orders connect to products?
 
 ## 4. What works locally, and what answers with an explanation
 
-The local server has 32 tools (`fabric_backend/mcp_server.py`; `tests/test_f1_findings_fixes.py` holds this section to
+The local server has 33 tools (`fabric_backend/mcp_server.py`; `tests/test_f1_findings_fixes.py` holds this section to
 the code). `fabric-backend-mcp --help` lists the settings and returns; without arguments the command waits for an MCP
 client on stdin and prints nothing, which is how a client starts it.
 
@@ -106,6 +106,9 @@ Seven tools belong to the Databricks adapter (Draft only, `KRUSGRAPH_PLATFORM=da
 `databricks_constraints_draft`, `create_databricks_constraints`, `databricks_pipeline_draft`,
 `create_databricks_pipeline`, `databricks_metric_view_draft`, `export_databricks_bundle` and `databricks_lineage`.
 On any other source they answer `kind: unsupported`.
+
+One tool belongs to the Snowflake adapter (Draft only, `KRUSGRAPH_PLATFORM=snowflake`, [SNOWFLAKE.md](SNOWFLAKE.md)):
+`snowflake_semantic_view_draft`. On any other source it answers `kind: unsupported`.
 
 `plan_migration` (round MG1) reads Snowflake or Databricks metadata files exported on this machine and plans the move to
 Fabric as a dry run; with `fabric_schema` it counts the landed tables over `FABRIC_ODBC`

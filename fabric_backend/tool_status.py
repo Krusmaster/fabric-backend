@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from .tool_listing import changes_on as _changes_on   # LFD5: KRUSGRAPH_CHANGES, off by default
 from .record_match import on as _match_on             # GR1: KRUSGRAPH_MATCH_RECORDS, off by default
+from .repo_hints import on as _repo_on                # SCAN2: KRUSGRAPH_REPO_HINTS, off by default
 
 HOSTED, OPERATOR = "hosted", "operator"          # operator: needs a permission the hosted app does not ask for today
 READS, DRAFT, CREATES = "reads", "draft", "creates"
@@ -231,6 +232,10 @@ _RAW = {
 if _match_on():
     _RAW["match_records"] = (HOSTED, READS, "nothing (counting queries)",
                              "unit tests on the synthetic CRM, ERP and MDM customers (SQLite); not run against Fabric")
+# SCAN2: analyze_repo exists only with KRUSGRAPH_REPO_HINTS=1 (off by default); off, it has no status, like match_records.
+if _repo_on():
+    _RAW["analyze_repo"] = (HOSTED, READS, "nothing (reads the files it is given; no rows)",
+                            "unit tests on the synthetic shop and shop_faults samples (SQLite); not run on a team's repository")
 if _changes_on():
     _RAW["propose_change"] = (HOSTED, READS, "nothing (plans and drafts; never writes to Fabric)",
                               "unit tests on the synthetic shop_lfd sample (SQLite); not run against Fabric")
@@ -695,6 +700,8 @@ LOCAL_TOOLS = ("list_tables", "plan_backend", "validate_plan", "sample_rows", "j
                "analysis_plan", "analysis_notebook_draft")                      # AP2: the analysis pack, local first
 if _changes_on():
     LOCAL_TOOLS += ("propose_change",)                                           # LFD5: with KRUSGRAPH_CHANGES=1 only
+if _repo_on():
+    LOCAL_TOOLS += ("analyze_repo",)                                             # SCAN2: with KRUSGRAPH_REPO_HINTS=1 only
 
 # what is not a hosted tool: (name, status word, where, what it is)
 # n146, the founder's decision of 7 November 2026: what ran against SQL Server 2022 in a container on 28 October 2026

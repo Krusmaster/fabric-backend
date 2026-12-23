@@ -6,12 +6,7 @@ On /demo the relationship map is drawn tall with every label at 13 px or more. T
 sideways scroll inside their box; they are not diagrams. Skipped where Node and Playwright are missing, as
 tests/test_browser.py is."""
 import json
-import os
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -19,6 +14,7 @@ import pytest
 from fabric_backend.discovery import PUBLIC_PAGES
 from fabric_backend.pages import docs_pages
 from tests.test_browser import CHROMIUM, _playwright_available
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + playwright not available")
@@ -32,27 +28,12 @@ def _paths() -> list[str]:
 
 @pytest.fixture(scope="module")
 def phone():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only",
-                        "COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1"}) as base:
         cmd = ["node", str(ROOT / "tests" / "mb2_mobile_browser.js"), base, json.dumps(_paths())] + ([CHROMIUM] if CHROMIUM else [])
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=1200, cwd=ROOT)
         assert out.returncode == 0, out.stderr[-2000:]
         yield json.loads(out.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_every_public_page_was_measured(phone):

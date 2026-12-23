@@ -100,6 +100,7 @@ import { BUILD_IN_WORDS, BuildIn, buildIn, buildInLine, crossWorkspace, defaultL
 import { builtOn, defaultsLine, notCheckedLine } from "./ed1Words";
 import { ChosenProductsView } from "./SuggestedProductsView";
 import { progressLabel } from "./createRun";
+import { NEXT_CREATE, NEXT_CREATE_HINT } from "./createConfirm";
 import { AgentChoices, AgentPanel, JobsPanel, PipelineChoices } from "./JobsViews";
 import { RolesPanel } from "./RolesView";
 import { AfterRunActions } from "./AfterRunActions";
@@ -109,7 +110,7 @@ import { TypeIcon, TypeName } from "./itemIcons";
 import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS, FootAct, FootChoice, ReviewPart, reviewFoot } from "./stepWords";
 import { FootBar } from "./FootBar";
 import { ProofStrip } from "./NextStepsView";
-import { DRY_RUN_WORDS, createButtonWords, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
+import { DRY_RUN_WORDS, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
 import {
   APP_STEPS_TITLE, CardState, FINISH_CSS, LastCreate, STATE_MARK, banner, cardState, itemTypeLabel, keepUpToDate, nextSteps,
   readLastCreate, running, stepsTitle,
@@ -1311,6 +1312,7 @@ export function FinishView(props: { last: LastCreate; mascotsOn: boolean; timeZo
       <MessageBar intent={intent} layout="multiline" className="krusgraph-banner">
         <MessageBarBody>
           <strong>{b.title}</strong> {b.when}
+          {b.folder && <span className="krusgraph-banner-folder" data-ux1="folder"> {b.folder}</span>}
           {b.reasons.length > 0 && (
             <ul className="krusgraph-list" aria-label="What needs you">
               {b.reasons.map((r) => (
@@ -1633,9 +1635,9 @@ export const PRODUCTS_LINE = "Data products Krusgraph proposes: ";
 
 export function PreviewView(props: {
   answer: ManyAnswer;
-  onCreate: () => void;
+  /** UX1: Next: Create, which moves to the Create step and writes nothing (the Create step asks before it writes) */
+  onNext: () => void;
   mascotsOn: boolean;
-  createLabel: string;
   appChoices?: AppChoices;
   onAppChoices?: (choices: AppChoices) => void;
   /** n209: the App's last package (outputs.json) */
@@ -1745,15 +1747,16 @@ export function PreviewView(props: {
           <MessageBarBody>{blocker.line}</MessageBarBody>
         </MessageBar>
       )}
-      {/* U2: the one primary, in the foot bar: Create; while a known blocker keeps Create off, the button that fixes it */}
+      {/* U2: the one primary, in the foot bar; while a known blocker keeps Create off, the button that fixes it. UX1: the
+          primary is Next: Create, which writes nothing; the Create step shows what will be written and asks first */}
       <FootBar
-        hint={blocker ? `Create stays off until this is fixed${props.onFixBlocker ? `: ${blocker.button}` : ""}.` : "Nothing is created until you choose Create; each item then gets its own result."}
+        hint={blocker ? `Create stays off until this is fixed${props.onFixBlocker ? `: ${blocker.button}` : ""}.` : NEXT_CREATE_HINT}
         back={props.onBack ? { onClick: props.onBack, disabled: !!props.creating } : undefined}
         secondary={blocker && props.onFixBlocker
-          ? [{ label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: true, id: "create" }] : []}
+          ? [{ label: NEXT_CREATE, onClick: props.onNext, disabled: true, id: "next" }] : []}
         primary={blocker && props.onFixBlocker
           ? { label: blocker.button, onClick: () => props.onFixBlocker?.(blocker), disabled: !!props.creating, id: "fix" }
-          : { label: props.creating ? "Creating…" : createButtonWords(props.createLabel, a), onClick: props.onCreate, disabled: !canCreate || !!props.creating, id: "create" }}
+          : { label: NEXT_CREATE, onClick: props.onNext, disabled: !canCreate || !!props.creating, id: "next" }}
       />
       {props.drawer}
     </div>
