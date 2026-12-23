@@ -31,7 +31,7 @@ build-backend = "setuptools.build_meta"
 include = ["fabric_backend*"]
 
 [tool.setuptools.package-data]
-fabric_backend = ["page_templates/*.md", "page_templates/*.html", "page_templates/blog/*.md", "static/*", "static/blog/*", "static/fonts/*", "static/pyodide/*", "static/media/*", "static/fabric-icons/*", "static/start/*", "static/studio/*", "static/audit/*", "static/chips/*", "static/handoff/*", "static/buildall/*", "static/tool-logos/*", "static/mascots/*", "static/workload-shots/*", "packs/*.json", "packs/*/*.json", "packs/*/*.include", "packs/*/*.yaml", "analysis/*.json", "sources/*.json", "skills/*.md", "data_products/*.yaml", "data_products/*.json", "sitemap_dates.json"]
+fabric_backend = ["page_templates/*.md", "page_templates/*.html", "page_templates/blog/*.md", "static/*", "static/blog/*", "static/fonts/*", "static/pyodide/*", "static/media/*", "static/fabric-icons/*", "static/start/*", "static/studio/*", "static/audit/*", "static/cleanup/*", "static/chips/*", "static/handoff/*", "static/buildall/*", "static/tool-logos/*", "static/mascots/*", "static/workload-shots/*", "packs/*.json", "packs/*/*.json", "packs/*/*.include", "packs/*/*.yaml", "analysis/*.json", "sources/*.json", "skills/*.md", "data_products/*.yaml", "data_products/*.json", "sitemap_dates.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]          # tests import deploy/azure_containerapp.py from the repo root; plain `pytest` (CI) does not add the cwd

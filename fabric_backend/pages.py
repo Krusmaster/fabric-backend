@@ -1560,6 +1560,10 @@ def static_file(path: str) -> Path | None:
         from .check_chips import on as chips_on
         if not chips_on():
             return None
+    if path.split("/")[0] == "cleanup":                    # SWV1: the Clean up view's files, only while KRUSGRAPH_SWEEP is on
+        from .guided_cleanup import on as cleanup_on
+        if not cleanup_on():
+            return None
     if path.split("/")[0] == "handoff":                    # APLLM2: the card's files, only while KRUSGRAPH_APP_HANDOFF is on
         from .guided_handoff import on as handoff_on
         if not handoff_on():
