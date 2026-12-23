@@ -228,8 +228,8 @@
   "WorkOrderRouting": "SELECT TOP (10) [WorkOrderID], [ProductID], [OperationSequence], [LocationID], [ScheduledStartDate], [ScheduledEndDate], [ActualStartDate], [ActualEndDate], [ActualResourceHrs], [PlannedCost], [ActualCost], [ModifiedDate] FROM [dbo].[WorkOrderRouting]"
  },
  "semantic_model": {
-  "bytes": 340659,
-  "sha256": "5652afe2ee8def619efc53136961f9d2f4879aa567493610b526eec7d561a08d"
+  "bytes": 338708,
+  "sha256": "fa02f575abd445de58ad5ce0c12b40a783d3565de9f3a7d661be32822634075e"
  },
  "silver": {
   "bytes": 134555,
