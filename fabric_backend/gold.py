@@ -512,8 +512,8 @@ def create_sql(view: dict, s: dict) -> str:
               for j in view["joins"]]
     lines += [_sql_comment(f"{c['as']}: {c['table']}.{c['column']}, added by change {', '.join(c['changes'])} (add_column)")
               for c in view["columns"] if c.get("changes")]
-    lines += [_sql_comment(f"{i['as']}: the picture in {i['table']}.{i['column']} as a data URI for Power BI (JPEG, PNG, GIF, BMP or "
-                           f"WEBP, read from the first bytes); NULL for anything else or above the length limit (BIN2)")
+    lines += [_sql_comment(f"{i['as']}: the picture in {i['table']}.{i['column']} as a data URI for Power BI (JPEG, PNG, GIF or BMP, "
+                           f"read from the first bytes); NULL for anything else or above the length limit (BIN2)")
               for i in view.get("images") or []]
     lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
     if view["constraints"]:

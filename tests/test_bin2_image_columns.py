@@ -41,7 +41,7 @@ def _model(p, g):
 # ------------------------------------------------------------------ the rule, in Python ----------------------------
 
 @pytest.mark.parametrize("head,fmt", [(b"\xff\xd8\xff\xe0", "jpeg"), (b"\x89PNG\r\n\x1a\n", "png"), (b"GIF87a", "gif"),
-                                      (b"GIF89a", "gif"), (b"BM6\x00", "bmp"), (b"RIFF\x10\x00\x00\x00WEBPVP8L", "webp")])
+                                      (b"GIF89a", "gif"), (b"BM6\x00", "bmp")])
 def test_each_picture_format_is_read_from_the_first_bytes(head, fmt):
     value = head + b"rest of the picture"
     assert ic.image_format(value) == fmt
@@ -72,10 +72,11 @@ def test_the_length_limit_is_exact():
 def test_the_spark_expression_uses_no_udf_and_one_line_base64():
     sql = ic.spark_sql("f.`photo`")
     for part in ("HEX(SUBSTRING(f.`photo`, 1, 3)) = 'FFD8FF'", "'89504E47'", "'47494638'", "'424D'",
-                 "HEX(SUBSTRING(f.`photo`, 9, 4)) = '57454250'", "OCTET_LENGTH(f.`photo`)", "<= 32000",
+                 "OCTET_LENGTH(f.`photo`)", "<= 32000",
                  "TRANSLATE(BASE64(f.`photo`), CONCAT(CHAR(13), CHAR(10)), '')", "CONCAT('data:image/'"):
         assert part in sql, part
     assert "\\" not in sql and "\n" not in sql
+    assert "57454250" not in sql and "webp" not in sql          # BIN2b: WEBP is not read
 
 
 def test_the_switch():
@@ -108,7 +109,7 @@ def test_on_the_gold_views_get_an_image_column_per_binary_column(switch_on):
     nb = gold.notebook_source(g)
     assert g["image_columns"]["said"] in nb and "photo_image" in nb
     said = g["image_columns"]["said"]
-    assert ("Values that are not JPEG, PNG, GIF, BMP or WEBP pictures, or longer than 32,000 characters as a data URI, are "
+    assert ("Values that are not JPEG, PNG, GIF or BMP pictures, or longer than 32,000 characters as a data URI, are "
             "left empty; larger pictures are left out") in said
     assert "possible later step" in said and "T-SQL views" in g["image_columns"]["not_built"]
 
@@ -170,3 +171,9 @@ def test_the_dry_run_answer_says_it(switch_on, monkeypatch):
     monkeypatch.delenv("KRUSGRAPH_BIN2")
     g2 = _gold(p)
     assert "image_columns" not in server._gold_answer(p, {"item_name": "shop_lh"}, g2, "gold_shop")
+
+
+def test_a_webp_picture_is_not_an_image_value():
+    """Learn's Image URL page does not list WEBP: until a live test shows a report draws one, it stays empty."""
+    webp = b"RIFF\x10\x00\x00\x00WEBPVP8L" + b"rest of the picture"
+    assert ic.image_format(webp) is None and ic.data_uri(webp) is None and "WEBP" not in ic.FORMATS
