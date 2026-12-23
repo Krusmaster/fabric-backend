@@ -789,7 +789,7 @@ def test_bin2_image_columns_run_in_pyspark(tmp_path, monkeypatch):
         def execute(sql):
             return [r.asDict() for r in spark.sql(sql).collect()]
         expected = [image_columns.data_uri(ph) for ph in photos]
-        assert [e is not None for e in expected] == [True] * 5 + [False] * 5
+        assert [e is not None for e in expected] == [True] * 4 + [False] * 6          # BIN2b: the WEBP (5th) is NULL too
         for v in gold.all_views(g):
             got = gold.run_select(v, g, execute)
             img = v["images"][0]["as"]
