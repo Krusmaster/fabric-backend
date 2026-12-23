@@ -9,6 +9,10 @@
  *   outputs.json  what to build (n174: every output the MCP tools build), the ids of what was created, and the data
  *                 product that bundles them (name, items, owner not chosen yet, the plan's version)
  *   item.json     the definition format version and the editor's last view
+ *   scan.json     PRESCAN1 (only with the engine's KRUSGRAPH_PRESCAN on): the names pass over the item's workspace
+ *                 (fabric_backend/prescan.py): source, table and key names with their rule ids, fingerprints and the
+ *                 time each source was read. Never a row value. Absent until a names pass ran, so an item without it is
+ *                 saved exactly as before.
  *
  * Pure functions, no React and no Fabric client, so they run in unit tests (ModelItemDefinition.test.ts).
  */
@@ -24,6 +28,7 @@ export const PARTS = {
   source: "source.json",
   outputs: "outputs.json",
   item: "item.json",
+  scan: "scan.json",   // PRESCAN1: written only when the item has a scan (ScanFile)
 } as const;
 
 export type ModelView = "empty" | "review" | "outputs" | "preview" | "result" | "product" | "lifecycle" | "cleanup";
@@ -336,6 +341,62 @@ export interface ModelDefinition {
   source?: SourceDefinition;
   outputs: OutputsDefinition;
   review?: ReviewFile;
+  /** PRESCAN1: the names pass (scan.json); absent unless the engine's switch is on and a pass ran */
+  scan?: ScanFile;
+}
+
+/** PRESCAN1: one suggested data product of the names pass (fabric_backend/prescan.py `_cards`). */
+export interface ScanSuggestion {
+  id: string;
+  name: string;
+  source: string;
+  source_name: string;
+  source_type: string;
+  schema: string;
+  tables: string[];
+  keys: { table: string; columns: string[]; rule: string; rule_words?: string }[];
+  links: { source: string; columns: string[]; target: string; rule: string }[];
+  open_items: string[];
+  catalog?: string | null;
+  reasons: string[];
+  rank: { evidence: number; catalog_fit: number; summable: boolean; open: number };
+}
+
+/** PRESCAN1: one source as the names pass read it. */
+export interface ScanSource {
+  id: string;
+  name: string;
+  type: string;
+  read_at: string;
+  state: "read" | "saved" | "not_read";
+  why?: string;
+  kind?: string;
+  schemas: { schema: string; fingerprint: string; tables: { name: string; fingerprint: string; columns: number; key?: string[]; key_rule?: string }[];
+    links: { source: string; columns: string[]; target: string; rule: string }[]; suggestions: ScanSuggestion[] }[];
+  not_read?: { schema: string; tables: number; why: string }[];
+  changed?: { since?: string; schemas: Record<string, unknown>[] };
+}
+
+/** PRESCAN1: scan.json, as the engine's POST /workload/v1/scan answers it (`scan`). */
+export interface ScanFile {
+  version: number;
+  kind: "krusgraph-scan";
+  workspace: string;
+  read_at?: string | null;
+  limits: { sources: number; tables: number };
+  sources: ScanSource[];
+  suggestions: ScanSuggestion[];
+  rank_rule?: string;
+  next: { resume_from: number; left: number } | null;
+}
+
+/** PRESCAN1: scan.json kept only when it has the shape the engine writes; anything else reads as no scan. */
+export function cleanScan(x: unknown): ScanFile | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const s = x as ScanFile;
+  if (s.kind !== "krusgraph-scan" || typeof s.workspace !== "string" || !Array.isArray(s.sources) || !Array.isArray(s.suggestions)) return undefined;
+  if (typeof s.version !== "number" || s.version > DEFINITION_VERSION) return undefined;
+  return s;
 }
 
 /** The parts as the workload client sends and receives them (ItemDefinitionPart). */
@@ -385,6 +446,7 @@ export function toParts(def: ModelDefinition): DefinitionPart[] {
   if (def.source) parts.push(part(PARTS.source, { ...syncLakehouses(def.source), version: DEFINITION_VERSION }));   // MLB1
   parts.push(part(PARTS.outputs, { ...def.outputs, version: DEFINITION_VERSION }));
   if (def.review) parts.push(part(PARTS.review, def.review));
+  if (def.scan) parts.push(part(PARTS.scan, def.scan));   // PRESCAN1: only once a names pass ran
   return parts;
 }
 
@@ -635,7 +697,10 @@ export function fromParts(parts: DefinitionPart[] | undefined): ModelDefinition 
   if (review && review.format !== "krusgraph-review") {
     throw new DefinitionError("review.json is not a Krusgraph review file");
   }
-  return migrate({ item: item as ItemSettings, source, outputs: outputs as OutputsDefinition, review });
+  const out = migrate({ item: item as ItemSettings, source, outputs: outputs as OutputsDefinition, review });
+  let scan: ScanFile | undefined;                        // PRESCAN1: absent, as before, without a scan.json
+  try { scan = cleanScan(read<ScanFile>(PARTS.scan)); } catch { scan = undefined; }   // a broken scan.json never blocks opening
+  return scan ? { ...out, scan } : out;
 }
 
 // ------------------------------------------------------------------ review helpers ------------------------------------
