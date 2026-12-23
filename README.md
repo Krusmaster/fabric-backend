@@ -161,6 +161,10 @@ same plan into the week's deliverables, all unit-tested and run against the demo
   unassigned tables and one ODCS v3.2.0 data contract per domain; Fabric domains are created by the customer's admin
   ([docs/DOMAINS.md](docs/DOMAINS.md)). Unit tests only.
 - `plan_drift` — today's plan against an existing API for GraphQL item: what a `create_backend` with that name would change.
+  With the operator switch `KRUSGRAPH_BIND1=1` (off by default), `plan_drift` and `verify_build` also say when a
+  semantic model Krusgraph built reads its tables from another workspace than the one it sits in, and `verify_build` when
+  a report is bound to a model outside its workspace, for example "The semantic model sales_model in workspace Test reads
+  from workspace Dev (item …)." ([docs/SCOPES.md](docs/SCOPES.md#where-a-model-reads-from-round-bind1)). Unit tests only.
 
 Three more read text they are given, for a move from Qlik to Power BI ([docs/QLIK-MIGRATION-PRODUCT.md](docs/QLIK-MIGRATION-PRODUCT.md)).
 They use fixed rules and no AI model, connect to nothing on the Qlik side, and are unit-tested on a synthetic script and
