@@ -1496,8 +1496,8 @@
   "Transaction Type": "SELECT TOP (10) [Transaction Type Key], [WWI Transaction Type ID], [Transaction Type], [Valid From], [Valid To], [Lineage Key] FROM [dbo].[Transaction Type]"
  },
  "semantic_model": {
-  "bytes": 118375,
-  "sha256": "4001989d4a2585a57d2904f4547f4e423aade1604fc6e24ef9b78f351593e56e"
+  "bytes": 118680,
+  "sha256": "1ad27e7a9e9cf4ba26b935c71e1aca118523c2b30abc6021f152478e4f2d6f78"
  },
  "silver": {
   "bytes": 39740,
