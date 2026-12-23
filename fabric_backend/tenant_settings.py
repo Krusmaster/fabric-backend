@@ -288,6 +288,23 @@ def _sections() -> list[tuple[str, str, list[str]]]:
             "and `start`) asks Fabric once to sync the endpoint (Learn, \"Items - Refresh Sql Endpoint Metadata\"; it needs "
             "`Item.ReadWrite.All` and Contributor on the workspace), waits a bounded time, then reads again. It runs only "
             "when you ask, with your own sign-in, and says plainly when it was refused or did not finish in time.",
+            # SEE2 (endpoint_cases.py): the four cases behind KRUSGRAPH_SEE2
+            "With the operator setting `KRUSGRAPH_SEE2=1` (round SEE2, off by default; off, every answer is as above) four "
+            "more cases are named, the same in the MCP tools and /app: a table written by path outside `Tables/` (an "
+            "external table: the lakehouse lists it, the endpoint does not; Learn, \"What is the SQL analytics endpoint for "
+            "a lakehouse?\", Limitations), with a shortcut under `Tables/` or writing it again as a table as the ways out; "
+            "after a sync with a table still missing, a line with the click path to check the OneLake security roles, since "
+            "a role that names a renamed or dropped table or column stops the whole sync (Learn, \"Troubleshoot OneLake "
+            "security for SQL analytics endpoints\"; Krusgraph does not read the roles, which needs `OneLake.Read.All`); "
+            "for a Fabric SQL database, the tables mirroring does not copy to OneLake although replication says Running, "
+            "read from `sp_help_change_feed` on the same read (beyond the 1,000-table limit, Not supported, or not active; "
+            "Learn, \"Limitations of Mirroring for SQL database\"; without db_owner the answer gives the click path, "
+            "Replication > Monitor replication); and Sync SQL endpoint is sent once more after a short pause when Fabric "
+            "answers 429 or 5xx or the request could not be sent, with one clear message when the second try fails too. "
+            "The Learn pages differ on tables written by path (one says a lakehouse supports only managed tables, while "
+            "Fabric's table list returns external ones) and on a mirrored table missing from the endpoint (a metadata "
+            "delay, or a limit no Refresh changes); `fabric_backend/endpoint_cases.py` cites each page and says where they "
+            "differ.",
         ]),
         ("limits", "Limits", [
             f"`validate_plan` counts up to {lim['VALIDATE_MAX_ITEMS']} keys and links per call by default (200 at most), "
