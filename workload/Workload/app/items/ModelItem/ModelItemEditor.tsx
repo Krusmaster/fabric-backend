@@ -112,6 +112,7 @@ import { STORAGE_SCOPE, saveEnabled } from "./onelakeSave";
 import type { CatalogAnswer } from "./catalogWords";
 import { LifecycleContext, LifecyclePanel, LifecycleSource } from "./LifecycleView";   // LC3: the Lifecycle tab
 import { CleanupContext, CleanupPanel, CleanupSource } from "./CleanupView";   // SWV1: the Clean up tab
+import { PrescanView } from "./PrescanView";   // PRESCAN1: the first screen from the names pass
 import {
   LeftoversAnswer, OutOfDate, ProductRow, RetireAnswer, StatusAnswer, createdAtOf, healthFor, outOfDate, planOf, rowsOf, withAdopted, withOwner,
   withArchived, withPlan, withRemoved, withRestored,
@@ -125,7 +126,7 @@ import {
 import { SaveIndicator } from "./SaveIndicator";
 import { selectTablesExtra, selectTriesOf } from "./afterRun";
 import { SelectTablesNotice } from "./AfterRunActions";
-import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, decideFinding } from "./ModelItemDefinition";
+import { ArchiveReceipt, CreatedItem, ItemCache, RemovedItem, ReviewFile, ScanFile, ScanSuggestion, decideFinding } from "./ModelItemDefinition";
 import { CsnUpload } from "./csnUpload";
 import { SapDemoAnswer } from "./SapViews";
 import { MultiDemoAnswer } from "./MatchesView";
@@ -186,6 +187,10 @@ export function ModelItemEditor(props: PageProps) {
   const [trialLine, setTrialLine] = useState<string>("");   // n213: the trial's days left, one quiet line
   const [cleanupOn, setCleanupOn] = useState<{ apply: boolean } | undefined>();   // SWV1: from the /access answer
   const cleanupFrom = useRef<ModelView>("empty");
+  /** PRESCAN1: from the /access answer (KRUSGRAPH_PRESCAN on); absent, the first screen is as before */
+  const [prescanOn, setPrescanOn] = useState<{ max_sources: number; max_tables: number } | undefined>();
+  /** PRESCAN1: "Choose a source yourself" was chosen in this opening */
+  const [prescanSkipped, setPrescanSkipped] = useState(false);
   const [itemMeta, setItemMeta] = useState<{ id: string; workspaceId: string; displayName: string }>();
   const [def, setDef] = useState<ModelDefinition>(emptyDefinition());
   const [dirty, setDirty] = useState(false);
@@ -403,7 +408,7 @@ export function ModelItemEditor(props: PageProps) {
     let cancelPreload: (() => void) | undefined;
     (async () => {
       setIsLoading(true);
-      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setCleanupOn(a?.cleanup); });   // n213: also starts the trial
+      void engine.access(workloadClient).then((a) => { setTrialLine(accessLine(a)); setCleanupOn(a?.cleanup); setPrescanOn(a?.prescan); });   // n213: also starts the trial
       // n223: Fabric is slow to hand over the item: Onto says so after 10 s (OntoWait, kind "item")
       const opened = Date.now();
       setOpening(newWait("Opening the model…", opened, { kind: "item", doing: "opening",
@@ -511,6 +516,38 @@ export function ModelItemEditor(props: PageProps) {
       { displayName: def.source?.displayName ?? itemMeta?.displayName, created: def.outputs.created }));
     setDirty(true);
     await listSchemas(picked.workspaceId, picked.id, picked.displayName, undefined, cachedSchemas(def, picked.id));
+  }
+
+  /** PRESCAN1: Plan this on a card of the names pass: the card's source and schema become the item's source, the
+   * suggestion is ticked (outputs.json products, as a tick on the review's panel), and the existing plan flow reads it.
+   * The check against the rows is not started: it waits for the person's Check, as before. The newer names pass, if
+   * any, is kept with it (scan.json): this click is the first write of an opening (UX1b). */
+  function planSuggestion(c: ScanSuggestion, scan?: ScanFile) {
+    const d = defRef.current;
+    const source = {
+      version: 1,
+      platform: "fabric" as const,
+      workspaceId: metaRef.current?.workspaceId ?? itemMeta?.workspaceId ?? "",
+      itemId: c.source,
+      itemType: restType(c.source_type) ?? "Lakehouse",
+      displayName: c.source_name,
+      ...chooseSchemas({}, schemaParts(c.schema)),
+    };
+    const next: ModelDefinition = { ...d, source, review: undefined, outputs: { ...d.outputs, products: [{ id: c.id, name: c.name }] },
+      ...(scan ? { scan } : {}) };
+    setSourceInfo({});
+    setSchema(c.schema);
+    setDef(next);
+    setDirty(true);
+    setChoices((cs) => choicesFor(cs.filter((x) => x.enabled), c.source_name,
+      { displayName: itemMeta?.displayName, created: d.outputs.created }));
+    void plan(next);
+  }
+
+  /** PRESCAN1: a newer names pass after the person's Read more, kept in the item as scan.json (saved like every other change). */
+  function keepScan(scan: ScanFile) {
+    setDef((d) => ({ ...d, scan }));
+    setDirty(true);
   }
 
   /** n201: the lakehouse a read-only source's build writes to: one of the source's workspace. n221: one of the build's
@@ -1677,7 +1714,16 @@ export function ModelItemEditor(props: PageProps) {
     {
       name: "empty",
       component: wrap(
-        <EmptyView
+        // PRESCAN1: with the engine's switch on and no source yet, the suggested data products of the names pass first
+        prescanOn && !def.source && !prescanSkipped && itemMeta ? (
+          <PrescanView
+            saved={def.scan}
+            run={(body, signal) => engine.scan(workloadClient, { workspace: itemMeta.workspaceId, item_id: itemMeta.id, ...body }, { signal })}
+            onScan={keepScan}
+            onPlan={planSuggestion}
+            onChooseYourself={() => setPrescanSkipped(true)}
+          />
+        ) : <EmptyView
           source={def.source}
           schema={shownSchema}
           schemas={schemaList}
