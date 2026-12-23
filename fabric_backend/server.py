@@ -57,6 +57,7 @@ from . import invoice_entitlements as _invoices          # INV1: an invoiced org
 from . import demo_capacity as _demo_capacity  # CA1: the demo capacity on demand, off unless KRUSGRAPH_DEMO_CAPACITY_ID is set
 from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
+from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
@@ -4332,6 +4333,41 @@ def _model_reads(workspace, source, schema, p, tables, ctx) -> dict:
     return out
 
 
+def _dl_views(workspace, source, schema, source_info: dict, info: dict, ctx, execute=None):
+    """DLK1: the views of the SQL analytics endpoint the model reads, as (schema, name) pairs, and None with the reason
+    when they were not read. One read-only statement (INFORMATION_SCHEMA.TABLES); only on the source's own endpoint, so a
+    model that reads another item (silver or gold in another lakehouse) is said as not read."""
+    if str(info.get("item_id") or "").lower() != str(source_info.get("item_id") or "").lower() or info.get("reads_at"):
+        return None, f"the model reads {info.get('reads_at') or info.get('item_name')}, not the source whose endpoint Krusgraph reads"
+    own = execute is None
+    try:
+        if own:
+            execute = _connected(workspace, source, schema, ctx)[1]
+        return _direct_lake.views_from(execute(_direct_lake.VIEWS_SQL)), None
+    except Exception as e:                                            # noqa: BLE001 - not read is said, never a gate
+        return None, f"the endpoint's views could not be listed ({type(e).__name__})"
+    finally:
+        if own and execute is not None:
+            getattr(execute, "close", lambda: None)()
+
+
+def _dl_verify_line(ln: dict, actual: dict, p, info: dict, execute, workspace, source, schema, ctx) -> None:
+    """DLK1: verify_build's semantic model line gets the `direct_lake` section, read from the definition in Fabric, and
+    one sentence at the end of what it says. The line's state is not changed: the section says how the model runs, not
+    whether it is as the dry run made it."""
+    expr = str((actual or {}).get("definition/expressions.tmdl") or "")
+    db = str(info.get("sql_db") or info.get("item_name") or "")
+    if db and db.lower() in expr.lower():
+        views, why = _dl_views(workspace, source, schema, info, info, ctx, execute=execute)
+    else:
+        views, why = None, "the model's expression does not name the source's SQL analytics endpoint, whose views Krusgraph reads"
+    sc = ln.get("state_check") or {}
+    framed = sc.get("said") if sc.get("check") == "refreshed" and sc.get("state") == _verify.DIFFERS else None
+    dl = _direct_lake.check(actual, views=views, rows=_direct_lake.rows_of(p), views_not_read=why, not_framed=framed, stage="verify")
+    ln["direct_lake"] = dl
+    ln["said"] = ln["said"] + f" Direct Lake: {dl['verdict']}; {dl['behavior']['said']}"
+
+
 # n229: one refresh of a semantic model from the MCP tools (the Model editor has had it since n180, workload_api.
 # refresh_new_model, whose REST notes apply here: Datasets - Refresh Dataset In Group, 202 Accepted, Dataset.ReadWrite.All;
 # Get Refresh History In Group). The founder's shop_model_3 of 12 November 2026 showed "Data refreshed: Invalid Date" and
@@ -4545,6 +4581,9 @@ def create_semantic_model(workspace: _p.Workspace, source: _p.Source, name: _p.M
             out |= _model_diff(live, name, draft["parts"], draft["summary"].get("combined_key_columns"))
         if preview:                                                # VL3: sample answers per measure, strict mode
             out["preview_answers"] = _preview_answers(workspace, source, schema, p, source_info, name, tables, draft, ctx)
+        if _direct_lake.on():                                      # DLK1: off, the dry run is byte for byte as before
+            views, why = _dl_views(workspace, source, schema, source_info, info, ctx)
+            out["direct_lake"] = _direct_lake.check(draft["parts"], views=views, rows=_direct_lake.rows_of(p), views_not_read=why)
         out["parts"] = draft["parts"]
         out["rest"]["body_preview"] = {"displayName": body["displayName"], "definition": {"format": "TMDL", "parts": "<base64 parts, see parts>"}}
         text = json.dumps(out, indent=2)
@@ -6805,6 +6844,8 @@ def _verify_built_in(workspace, source, items, schema, keys, confirmed, tables, 
                     lines.append(_verify.line(kind, shown, cmp, figs=figs, doubles=doubles, notes=[basis] + _direct_lake_notes(ws, item["id"], shown, ctx),
                                               state_check=_verify.model_state(state_of(
                                                   lambda: read(("refreshes", item["id"]), _powerbi_refreshes, ws, item["id"], ctx)))))
+                    if _direct_lake.on():                          # DLK1: off, the line is byte for byte as before
+                        _dl_verify_line(lines[-1], actual, p, info, execute, workspace, source, schema, ctx)
                 elif kind == "report":
                     actual = read(("reports", item["id"]), _item_definition_parts, ws, "reports", item["id"], headers)
                     bound.append(("report", shown, actual))
