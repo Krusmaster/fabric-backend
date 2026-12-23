@@ -104,6 +104,7 @@ import { DrawioContext, DrawioFile, DrawioSource } from "./drawioDownload";
 import { VerifyAnswer, VerifyContext, VerifySource, verifyBody } from "./verifyBuilt";
 import { CatalogContext, CatalogPanel, CatalogSource } from "./CatalogPanel";
 import { CheerBook, Milestone, cheeredBefore, readCheered, withCheer } from "./cheer";
+import { AboutRequest, aboutRequest, withAbout } from "./aboutProduct";
 import { CheerContext, CheerSource } from "./cheerView";
 import { AgentPublishContext, AgentPublishSource } from "./CopilotStep";
 import type { CopilotAnswer } from "./copilotWords";
@@ -703,10 +704,11 @@ export function ModelItemEditor(props: PageProps) {
 
   /** ED2: the data product sent with the dry run and Create: its name and its owner (the one chosen on the Data product
    * page, else none: the engine then names the signed-in person, the same line everywhere). */
-  function productRequest(d: ModelDefinition): { name: string; owner?: string } | null {
+  function productRequest(d: ModelDefinition): { name: string; owner?: string; about?: AboutRequest } | null {
     const owner = d.outputs.product?.owner || undefined;
-    if (product.on) return { name: product.name.trim(), ...(owner ? { owner } : {}) };
-    return d.outputs.product ? { name: d.outputs.product.name, ...(owner ? { owner } : {}) } : null;
+    const about = aboutRequest(d.outputs);               // DPO1: only when something is typed; the data agent reads it
+    if (product.on) return { name: product.name.trim(), ...(owner ? { owner } : {}), ...(about ? { about } : {}) };
+    return d.outputs.product ? { name: d.outputs.product.name, ...(owner ? { owner } : {}), ...(about ? { about } : {}) } : null;
   }
 
   /** ED2: the one button under a dry run Create cannot start from: free names for a taken name, else leave those
@@ -1435,6 +1437,13 @@ export function ModelItemEditor(props: PageProps) {
     callNotificationOpen(workloadClient, "Owner saved", name.trim() ? `${name.trim()} owns ${productName()}.` : "The owner was cleared.");
   }
 
+  /** DPO1: About this data product, saved in outputs.json by the same path as the owner */
+  async function saveAbout(fields: AboutRequest) {
+    const by = dp.status?.you ?? "";
+    await update((d) => ({ ...d, outputs: withAbout(d.outputs, fields, by, new Date().toISOString()) }));
+    callNotificationOpen(workloadClient, "About saved", `About ${productName()} is kept in this item.`);
+  }
+
   /** Update: the rows counted again, then a dry run of every output; what is out of date gets the existing Update path. */
   async function checkUpdates() {
     const d = defRef.current;
@@ -1815,6 +1824,8 @@ export function ModelItemEditor(props: PageProps) {
         onRefresh={() => void loadProduct()}
         onOpen={openRow}
         onOwner={(n) => void saveOwner(n)}
+        review={def.review}
+        onAbout={(a) => void saveAbout(a)}
         onCheckUpdates={() => void checkUpdates()}
         sinceLast={sinceShown(since.opened, since.checked)}
         onUpdate={(c) => void updateFromPage(c)}
@@ -1884,6 +1895,7 @@ export function ModelItemEditor(props: PageProps) {
         // W3: item_id, so the Krusgraph item's own description is in the dry run (and written the same way)
         return engine.catalog<CatalogAnswer>(workloadClient, { ...sourceRequest(d), review: d.review, outputs: { created: d.outputs.created },
           owner: owner ?? null, dry_run: dryRun, confirm: confirm ?? null, include: include ?? [],
+          ...(aboutRequest(d.outputs) ? { about: aboutRequest(d.outputs) } : {}),   // DPO1: into the contracts and handover
           ...(metaRef.current?.id ? { item_id: metaRef.current.id } : {}) });
       },
     }),

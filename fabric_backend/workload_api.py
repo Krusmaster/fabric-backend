@@ -516,6 +516,9 @@ def build_request(body) -> dict:
     flags.update(layers_request(body))                             # WB2 (#54): the silver and gold schema, dry run and Create alike
     flags["products"] = _ticked_products(body.get("products"))     # n222: the suggested data products the person ticked
     flags["folder"] = folder_request(body.get("folder"))            # FOLDER1: the Krusgraph item's folder
+    about = _about_request((body.get("product") or {}).get("about"))   # DPO1: product.about, for the data agent (KRUSGRAPH_DPO1)
+    if about:
+        flags["about"] = about
     flags.update(_ids(body))
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
@@ -916,8 +919,9 @@ def run_product(req: dict) -> dict:
         if req["action"] == "status":
             rows = life.status(o, listings)
             log("product", action="status", **{s: sum(1 for r in rows if r["state"] == s) for s in life.STATES})
+            from . import product_about as PA                      # DPO1: the editor offers About this data product
             return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED,
-                    "archive": A.on()}
+                    "archive": A.on(), **({"about": True} if PA.on() else {})}
         if req["action"] in ("archive", "restore"):                # ARCH1: between Turn off and Delete from Fabric
             if not A.on():
                 return {"error": "Archive is not switched on for this server.", "kind": "feature_disabled",
@@ -1620,9 +1624,19 @@ def catalog_request(body) -> dict:
     item = body.get("item_id")                         # W3: the Krusgraph item, whose own description is written too
     if item is not None and (not isinstance(item, str) or not _GUID.match(item)):
         raise BadRequest("'item_id' is the Krusgraph item's id (a GUID)")
+    about = _about_request(body.get("about"))         # DPO1: only when the person typed a purpose, contact or refresh
     return {**req, "review": body["review"], "created_ids": ids, "owner": (owner or "").strip() or None, "item_id": (item or "").lower() or None,
             "dry_run": dry, "confirm": confirm, "include": sorted({i.lower() for i in include}),
-            "target": target_request(body.get("target"))}       # ED3: the workspace the data product was built in
+            "target": target_request(body.get("target")), **({"about": about} if about else {})}   # ED3: the workspace the data product was built in
+
+
+def _about_request(v) -> dict | None:
+    """DPO1: outputs.json's `about` (product_about.clean), or None when absent or empty: then the request is as before."""
+    from . import product_about as PA
+    try:
+        return PA.clean(v)
+    except PA.AboutError as e:
+        raise BadRequest(str(e)) from None
 
 
 def run_catalog(req: dict) -> dict:
@@ -1671,7 +1685,7 @@ def run_catalog(req: dict) -> dict:
     out = cp.prepare(p, req["schema"], ws, chosen, source=req["source_name"], validation=validation,
                      checked_on=checked_at, owners=owners, created_ids=set(req["created_ids"]),
                      tenant_tags=tenant, tags_readable=readable, workspace_tags=on_items, include=set(req["include"]),
-                     source_id=src.get("id"), model_item=model)
+                     source_id=src.get("id"), model_item=model, **({"about": req["about"]} if req.get("about") else {}))
     out["writable"] = ws in cw.allowed_workspaces()
     out["workspace"] = ws                              # W3: where "Open in OneLake catalog" goes (the workspace's list)
     out["left_out"] = left_out
@@ -3927,9 +3941,12 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         from . import data_agent as _da
         waits = _da.AFTER_RUN_WAITS if agent_waits(req, dry_run) else ()
         token = _da.TABLE_WAITS.set(waits)                         # W2: tables selected once the endpoint lists them
+        from . import product_about as PA                          # DPO1: the About section, only with the switch
+        about_token = PA.AGENT_ABOUT.set(req.get("about") if PA.on() else None)
         try:
             text = S.create_data_agent(name=o["name"], publish=False, layer=(o.get("agent") or {}).get("layer", "silver"), **layers, **common)
         finally:
+            PA.AGENT_ABOUT.reset(about_token)
             _da.TABLE_WAITS.reset(token)
     elif kind == "rayfin_app":                                     # n181: preflight first, then the package (rayfin_app.py)
         from . import rayfin_app

@@ -124,6 +124,8 @@ BIN2 (23 December 2026, unit-tested and run on a local PySpark 3.5.3 and 4.0.1, 
 
 POL1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_BIN2` on and a source with a binary column, that the dry run's gold views and semantic model cards each show the image columns line, and with the switch off that they show nothing new; and that Onto's cheer for a milestone does not come again after the item is closed and opened in the same Create.
 
+DPO1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_DPO1` on, that the Data product page shows About this data product, that a purpose, a refresh and a contact are kept after the item is closed and opened again, that Publish to OneLake catalog then offers `handover/data-product.md` and contracts with `team`, `support` and `slaProperties` while its writes to Fabric are the same as without them, and that a data agent built after that has the About section at the end of its instructions; and with the switch off and nothing typed, that the page, the dry runs and the catalog answer show nothing new.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.

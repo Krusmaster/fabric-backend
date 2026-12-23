@@ -16,6 +16,7 @@
 import type { MapData } from "./cardMap";
 import type { SchemasAnswer } from "./engineClient";
 import { cleanRoles } from "./roleWords";
+import { AboutRecord, cleanAbout } from "./aboutProduct";
 
 export const DEFINITION_VERSION = 1;
 export const ITEM_FORMAT = "krusgraph-model";
@@ -266,6 +267,8 @@ export interface OutputsDefinition {
   /** MLB2: the schema shortcuts Create the shortcuts made in the product lakehouse (path, name and target; never a
    * token). Kept apart from `created`: a shortcut is not an output, opens nothing and Retire never deletes one. */
   shortcuts?: ShortcutRecord[];
+  /** DPO1: About this data product, typed on the Data product page (aboutProduct.ts): purpose, stated refresh, contact */
+  about?: AboutRecord;
 }
 
 /** MLB2: one schema shortcut Krusgraph made (engineClient.ShortcutMade). */
@@ -605,6 +608,8 @@ export function migrate(def: ModelDefinition): ModelDefinition {
       // cheered again on every open. Only the Create id and the milestone names; readCheered filters unknown names on read.
       ...(def.outputs?.cheered && typeof def.outputs.cheered.create === "string" && Array.isArray(def.outputs.cheered.said)
         ? { cheered: { create: def.outputs.cheered.create, said: def.outputs.cheered.said.filter((m): m is string => typeof m === "string") } } : {}),
+      // DPO1: About this data product is kept across openings (only text fields within their limits; nothing typed, nothing kept)
+      ...(cleanAbout(def.outputs?.about) ? { about: cleanAbout(def.outputs?.about) } : {}),
     },
     review: def.review,
   };
