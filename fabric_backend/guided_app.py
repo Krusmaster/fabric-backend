@@ -91,6 +91,7 @@ STEP = PATH + "/api/step"
 BUILD = PATH + "/api/build"               # AP2: dry run, Create, verify (guided_build.py)
 CARE = PATH + "/api/care"                 # AP3: the caretaker's report and fixes (guided_care.py)
 STUDIO = PATH + "/api/studio"             # VL4b: the studio view's read (guided_studio.py), behind KRUSGRAPH_STUDIO_VIEW
+AUDIT = PATH + "/api/audit"               # AUD1: the data audit (guided_audit.py), behind KRUSGRAPH_AUDIT
 AGENT = PATH + "/api/agent"               # VL6: the agent pane (guided_agent.py), behind KRUSGRAPH_AGENT_PANE
 CLEANUP = PATH + "/api/cleanup"           # SWV1: the Clean up view (guided_cleanup.py), behind KRUSGRAPH_SWEEP
 HANDOFF = PATH + "/api/handoff"           # APLLM2: "Continue in your assistant" (guided_handoff.py), behind KRUSGRAPH_APP_HANDOFF
@@ -949,6 +950,11 @@ def page_html(name: str = "") -> str:
     if cleanup is not None:
         body = body.replace('\n  <noscript>', "\n" + cleanup["body"] + '\n  <noscript>', 1) + cleanup["script"]
         head += cleanup["head"]
+    from .guided_audit import page_parts as audit_parts
+    audit = audit_parts()                    # AUD1: None while KRUSGRAPH_AUDIT is off, and the page is as before
+    if audit is not None:
+        body = body.replace('\n  <noscript>', "\n" + audit["body"] + '\n  <noscript>', 1) + audit["script"]
+        head += audit["head"]
     return _shell("Your data, step by step — {{PRODUCT}}", "A guided path through your Fabric data.", body, page="app",
                   nav="", noindex=True, head=head)
 
@@ -1731,6 +1737,12 @@ class App:
             log("studio_failed", error=type(exc).__name__, kind=got.get("kind"))
             return answer({k: str(got[k])[:400] for k in ("error", "kind", "hint") if got.get(k)})
 
+    def audit(self, request, body: bytes):
+        """POST /app/api/audit (AUD1, guided_audit.py): the data audit of this session's Check, read-only, with the
+        studio view's locks, and only while KRUSGRAPH_AUDIT is on (else the site's 404)."""
+        from .guided_audit import endpoint
+        return endpoint(self, request, body)
+
     def agent(self, request, body: bytes):
         """POST /app/api/agent {action, ...} (VL6, guided_agent.py): the agent pane, with exactly the studio endpoint's
         locks, and only while KRUSGRAPH_AGENT_PANE is on (else the site's 404). Actions:
@@ -1928,6 +1940,7 @@ class App:
                 route(AGENT, "POST", self.agent, threaded=True, body=True, api=True),
                 route(CLEANUP, "POST", self.cleanup, threaded=True, body=True, api=True),       # SWV1
                 route(HANDOFF, "POST", self.handoff, threaded=True, body=True, api=True),      # APLLM2
+                route(AUDIT, "POST", self.audit, threaded=True, body=True, api=True),             # AUD1
                 route(ADMIN, "GET", self.admin_page, threaded=True),                       # TENANT1
                 route(ADMIN_FORM, "POST", self.admin_form, threaded=True, body=True),
                 route(ADMIN_API, "POST", self.admin_api, threaded=True, body=True)]

@@ -149,3 +149,19 @@ and its own Undo ([PIPELINE-CARE.md](PIPELINE-CARE.md), "Guided fixes"). The Kru
 the same actions on `/workload/v1/lifecycle`, and the view returns the cards in `report.fixes`; the tab's own panel
 for them is not drawn yet.
 
+## The data audit (AUD1, experimental, off by default)
+
+Round AUD1 (22 December 2026). Not a screen of the reference app, so not counted above. With the operator's switch
+`KRUSGRAPH_AUDIT` on (one switch for every organisation, off by default; off, `/app` is byte for byte as before), `/app`
+opens on "Data audit" and the guided chat is one tap away ("Step by step"). What it does, and where the same job is
+done elsewhere:
+
+- **Choose the data.** In the audit: "Where is your data?": the start tool's own choosing steps; a level with one name is chosen by the start tool and shown as one row with Change. Elsewhere: the chat's first steps, the same answers.
+- **Count the keys, links and totals.** In the audit: the start tool's Check, the same count as the chat's. Elsewhere: the chat's Check, `validate_plan`, `review_plan`.
+- **See the result.** In the audit: the result card: the status in words, three counted numbers, three sentences by fixed rules, "What you can build from this". Elsewhere: the chat's Check card; the studio view's stages.
+- **The report.** In the audit: every section in one page, a print stylesheet, `.md` and `.json` files ([DATA-AUDIT.md](DATA-AUDIT.md)). Elsewhere: the review file (`review_plan`, "Download the review file"), `data_dictionary`, the evidence report on /check.
+- **Build from it.** In the audit: "Build from this audit" opens today's dry run (no Create on the audit page; Create stays in the chat). Elsewhere: the chat's dry run, confirm and Create.
+- **The sample shop.** In the audit: the same audit on the synthetic shop, one press from the first screen. Elsewhere: "Try the sample" in the chat.
+
+Not in AUD1: a workspace-wide audit, the Sweep section, the management level, a standalone HTML file, a public
+address, an MCP tool, any write and any change to Create.
