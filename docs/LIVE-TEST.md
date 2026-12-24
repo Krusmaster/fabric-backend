@@ -858,6 +858,12 @@ an older monitor stays without it).
 the switch is off there, and no MCP client has been tried against a card that names `/mcp/connect`. The registry publish
 of 0.8.1 is the founder's step and has not been run.
 
+## FK1: keys for the data agent (24 December 2026)
+
+Not run in Fabric: the `keys_for_agent` draft of `create_data_agent` (validate=true, `KRUSGRAPH_FK1`). Krusgraph runs none of its
+statements; nobody has yet run the script in a warehouse or on a SQL analytics endpoint, tried a nullable key column,
+or checked the `sys.key_constraints` and `sys.foreign_keys` guards there (docs/CONSTRAINTS.md).
+
 ## GRAPH2d: bearing tables and links (24 December 2026)
 
 Not run in Fabric. `analyze_schema` and `lineage` with `KRUSGRAPH_CRITICAL_TABLES` on (bearing tables, bearing links,

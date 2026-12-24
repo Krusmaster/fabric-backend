@@ -61,6 +61,7 @@ from .deploy import create_semantic_model as _create_semantic_model
 from . import ignite as _ignite  # IGF1: three Ignite 2026 additions, off unless KRUSGRAPH_IGNITE is on
 from . import direct_lake as _direct_lake  # DLK1: "Is it still Direct Lake?", off unless KRUSGRAPH_DLK1 is on
 from . import table_gap as _table_gap  # TBL1: tables the SQL analytics endpoint does not show yet, and the explicit sync
+from . import key_constraints as _key_constraints  # FK1: keys for the data agent as a T-SQL draft, off unless KRUSGRAPH_FK1 is on
 from .deploy import answer_by as _answer_by  # noqa: E402  (n227: a Create answers before the host stops waiting)
 from .deploy import find_item as _find_item
 from . import report as _report
@@ -4961,12 +4962,13 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     from . import privacy as _privacy
     p, info = _source_inputs(workspace, source, schema, keys, confirmed, ctx)
     schema = p.schema.schema                                   # n175: the name the metadata returns
-    counted = None
+    counted, counted_at = None, ""
     if validate:                                                       # n130: only joins counted here are called safe
         _s, execute = _connected(workspace, source, schema, ctx)
         schema = _s.schema                                   # n175: the name the metadata returns
         try:
             counted = _evidence.validate(p, execute, max_items=200)
+            counted_at = _key_constraints.now() if _key_constraints.on() else ""   # FK1: the time of the count
         finally:
             getattr(execute, "close", lambda: None)()
     if layer not in ("source", "silver", "gold"):
@@ -5051,6 +5053,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
     elif flagged:
         out["personal_data"] = {"included": [f"{x['table']}.{x['column']} ({x['rule']}: {x['what']})" for x in flagged],
                                 "notice": _privacy.notice(flagged, shown=True)}
+    if _key_constraints.on():                                          # FK1: keys for the data agent, a draft (KRUSGRAPH_FK1)
+        out["keys_for_agent"] = _key_constraints.draft(p, counted, info.get("item_kind", ""), counted_at)
     if test_questions:                                                 # n131: counts only, then questions without values
         from . import agent_tests as _agent_tests
         s, execute = _connected(workspace, source, schema, ctx)
