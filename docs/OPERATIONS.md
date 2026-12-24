@@ -297,6 +297,15 @@ https://$DOMAIN/admin/customers` does the same. The app sends nothing.
 `/health` answers `{"status":"ok"}` without sign-in and says nothing else about the server (no version, no build, no
 sign-in mode). `/healthz` stays as it is for the container probes and the deploy script's build check.
 
+`/healthz` also names the git commit (HEALTH1, 24 December 2026): `"build"` is a hash of the image's source files
+(`src-…`), which tells two revisions apart but not which commit runs, so the image build takes the checkout's `HEAD`
+as the build argument `KRUSGRAPH_COMMIT` (`Dockerfile`; `build_image` in `deploy/azure_containerapp.py`) and
+`/healthz` answers `"commit": "<40 hex characters>"` next to `"build"` (`fabric_backend/build_commit.py`). The value
+is part of the image, not a setting on the container app, so a rollback to an earlier image shows that image's commit.
+Without the argument, or with a value that is not a 40-character hex id, there is no `"commit"` key and the answer is
+as before; an image built before this round has none. A checkout with uncommitted changes still reports its `HEAD`.
+`/health` says nothing about either.
+
 Two alerts, both to one action group that e-mails `$EMAIL`:
 
 ```bash

@@ -7910,7 +7910,8 @@ def build_app(host: str = "0.0.0.0"):
         body["mode"] = _switches.mode()           # n123: default, read-only, no-row-values, or both
         if os.environ.get("KRUSGRAPH_BUILD"):      # the source tag the deploy script built; lets it tell revisions apart
             body["build"] = os.environ["KRUSGRAPH_BUILD"]
-        return JSONResponse(body)
+        from . import build_commit as _bc          # HEALTH1: "commit" only when the image carries a valid KRUSGRAPH_COMMIT
+        return JSONResponse(_bc.add_to(body))
     app.router.routes.append(Route("/healthz", health))   # the container probes and the deploy script's build check
 
     async def health_public(_request):
