@@ -845,3 +845,12 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+## GRAPH2d: bearing tables and links (24 December 2026)
+
+Not run in Fabric. `analyze_schema` and `lineage` with `KRUSGRAPH_CRITICAL_TABLES` on (bearing tables, bearing links,
+blocks with a cycle, the fact × dimension matrix; `lineage` with `table` adds `impact.schema_graph`) are unit-tested on
+synthetic plans and the shop sample only (`tests/test_graph2d_critical.py`). To try: switch it on, then *"Read demo_lh,
+schema shop, as a graph"* and *"What builds on orders in demo_lh, schema shop?"*; expected with R5's `ship_to_id`: 4
+bearing tables, 4 bearing links, one block {addresses, customers, orders}, and orders and order_items reaching customers
+by 2 paths each.

@@ -3519,9 +3519,12 @@ def analyze_schema(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema
     keep = _compact.match_tables(p.schema, tables)
     out = _graphs.analyze(p)
     out["summary"] = p.summary().splitlines()[0] + "; " + out["summary"]
-    if _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary":
-        return _bounded(_compact.analysis_summary(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _bounded(_compact.analysis_filtered(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    short = _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary"
+    body = _compact.analysis_summary(out, keep) if short else _compact.analysis_filtered(out, keep)
+    from . import critical as _critical
+    if _critical.enabled():                                    # GRAPH2d: bearing tables and links (KRUSGRAPH_CRITICAL_TABLES)
+        body["critical"] = _critical.analyze(p, out["roles"], keep=keep, summary=short)
+    return _bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @mcp.tool(title="Suggest missing relationships, checked against the data", annotations=RO)
@@ -7416,6 +7419,12 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
         item = _resolve_source(workspace_id, source, headers)
         tables = [t.name for t in s]
         edges, skipped = _lineage_edges(workspace_id, item, schema, set(tables), headers, execute=execute)
+        from . import critical as _critical
+        bearing = None
+        if _critical.enabled() and format != "openlineage":    # GRAPH2d: what the schema graph loses (KRUSGRAPH_CRITICAL_TABLES)
+            cp = _hosted_plan(s, None, None, execute)
+            bearing = (_critical.table_impact(cp, table) if table
+                       else _critical.analyze(cp, keep=None, summary=True))
         if format == "openlineage":                                         # n125: the graph as OpenLineage events
             from datetime import datetime, timezone
             from . import openlineage as _ol
@@ -7429,6 +7438,10 @@ def lineage(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema = "dbo
     out = _lineage.graph(item, schema, tables, edges, skipped)
     if table:
         out["impact"] = _lineage.impact(out, table)
+        if bearing is not None and "error" not in out["impact"]:
+            out["impact"]["schema_graph"] = bearing
+    elif bearing is not None:
+        out["critical"] = bearing
     return json.dumps(out, indent=2, default=str)
 
 
