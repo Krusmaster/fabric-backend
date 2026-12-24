@@ -12,8 +12,8 @@
 import { scheduleWords } from "./jobsWords";
 import { tablesNotSelected } from "./afterRun";
 import { CreatedItem } from "./ModelItemDefinition";
-import { BuildCard, OutputKind } from "./engineClient";
-import { kindInfo } from "./buildWords";
+import { BuildCard, BuildFolder, OutputKind } from "./engineClient";
+import { folderWords, kindInfo } from "./buildWords";
 
 // ------------------------------------------------------------------ a card's state ------------------------------------
 
@@ -40,6 +40,7 @@ export function cardState(c: BuildCard): CardState | undefined {
   if (c.dry_run) return undefined;
   if (c.built_from && c.choices?.length) return "choose";
   if (c.refusal || c.answer?.error) return "failed";
+  if (runMissing(c)) return "todo";                           // GOLD2: also on a pipeline already built (n197 runs it)
   if (c.already_built) return "created";
   if (stillToDo(c)) return "todo";
   return "created";
@@ -49,9 +50,32 @@ export function cardState(c: BuildCard): CardState | undefined {
  * could not refresh, a report on such a model. Running the notebooks or the pipeline is in Next, for every Create. */
 export function stillToDo(c: BuildCard): boolean {
   if (c.output === "rayfin_app") return true;
+  if (c.output === "pipeline") return runMissing(c);
+  if (c.output === "gold_views") return noGoldView(c);
   if (c.output === "semantic_model") return REFRESH_PENDING.includes(c.refresh?.status ?? "");
   if (c.output === "report") return (c.portal_steps ?? []).some((s) => s.startsWith("If the model was just created, refresh it once"));
   return false;
+}
+
+/** GOLD2 (a tester's Create of 18 December 2026: green "Done" though the run asked for had not happened): a pipeline
+ * Create was asked to run once (Run once ticked) that has no run: the permission to run it was missing, or Fabric gave no
+ * run id. A run that started (it has a run id) is followed on the card, whatever it ends as. */
+export function runMissing(c: BuildCard): boolean {
+  if (c.output !== "pipeline" || c.dry_run || !c.jobs?.run_once) return false;
+  return !c.jobs.run?.run_id;
+}
+
+/** GOLD2: a gold views notebook that creates no view (no fact table and no table with a key): it is created, but gold
+ * stays empty. Only when the answer lists its views (an answer without the list says nothing). */
+export function noGoldView(c: BuildCard): boolean {
+  return c.output === "gold_views" && !c.dry_run && Array.isArray(c.answer?.views) && c.answer!.views.length === 0;
+}
+
+function runMissingReason(c: BuildCard): string {
+  const j = c.jobs!;
+  if (j.permission?.granted === false) return `Run once was asked for but did not happen: ${j.permission.why ?? "the permission to run pipelines is missing"}. Run it once in Fabric (Run).`;
+  if (j.run?.why) return `Run once was asked for but did not start: ${j.run.why}. Run it once in Fabric (Run).`;
+  return "Run once was asked for, but Fabric gave no run id, so Krusgraph cannot say it ran. Run it once in Fabric (Run), or follow it there.";
 }
 
 export function reasonOf(c: BuildCard): string | undefined {
@@ -60,6 +84,8 @@ export function reasonOf(c: BuildCard): string | undefined {
   if (c.built_from && c.choices?.length) return `${c.built_from.words}: choose Update or a new name on its card.`;
   if (c.status === "lost") return "no answer yet; it may still be running in Fabric.";
   if (c.output === "rayfin_app") return "its pages and connector come from the package and the commands on its card.";
+  if (runMissing(c)) return runMissingReason(c);
+  if (noGoldView(c)) return (c.answer?.no_fact?.words as string | undefined) ?? "it creates 0 gold views: no table in this plan is a fact table or has a key.";
   if (c.output === "semantic_model" && c.refresh && REFRESH_PENDING.includes(c.refresh.status))
     return `not refreshed yet${c.refresh.reason ? ` (${c.refresh.reason})` : ""}: refresh it once in Fabric.`;
   if (c.output === "report" && stillToDo(c)) return "refresh its semantic model once before you open it.";
@@ -194,6 +220,8 @@ export interface FinishedOutput {
   schedule?: string;
   /** n185: the data agent was published in Fabric */
   published?: boolean;
+  /** GOLD2: Run once was asked for and did not happen (no permission, no run id) */
+  run_missing?: boolean;
 }
 
 /** What outputs.json keeps of the last Create (n184), so reopening the item shows the same finish. */
@@ -201,6 +229,15 @@ export interface LastCreate {
   at: string;
   item: string;
   outputs: FinishedOutput[];
+  /** UX1: the folder line of this Create's answer (FOLDER1), kept so the banner says where the items went after a reopen */
+  folder?: Pick<BuildFolder, "name" | "action" | "words"> & { hint?: string };
+}
+
+/** UX1: the part of a Create's folder answer the finish keeps (outputs.json last_create.folder). */
+function keptFolder(f: unknown): LastCreate["folder"] | undefined {
+  const v = f as BuildFolder | undefined;
+  if (!v || typeof v !== "object" || typeof v.words !== "string" || !v.words || typeof v.action !== "string") return undefined;
+  return { name: String(v.name ?? ""), action: v.action, words: v.words, ...(typeof v.hint === "string" && v.hint ? { hint: v.hint } : {}) };
 }
 
 function entry(c: BuildCard): FinishedOutput {
@@ -217,6 +254,7 @@ function entry(c: BuildCard): FinishedOutput {
     ...(c.output === "data_agent" && c.agent?.selection ? { tables_left: tablesNotSelected(c) } : {}),
     ...(c.jobs?.schedule_result?.status === "Succeeded" && c.jobs.schedule ? { schedule: scheduleWords(c.jobs.schedule) } : {}),
     ...(c.agent?.published ? { published: true } : {}),
+    ...(runMissing(c) ? { run_missing: true } : {}),
   };
 }
 
@@ -227,8 +265,9 @@ export function withRunEnd(lc: LastCreate | undefined, run: string, published?: 
     : o.output === "data_agent" && published !== undefined ? { ...o, published } : o)) };
 }
 
-export function lastCreateOf(cards: BuildCard[], item: string, at: string): LastCreate {
-  return { at, item, outputs: cards.map(entry) };
+export function lastCreateOf(cards: BuildCard[], item: string, at: string, folder?: unknown): LastCreate {
+  const f = keptFolder(folder);
+  return { at, item, outputs: cards.map(entry), ...(f ? { folder: f } : {}) };
 }
 
 /** After an Update (n180) on one card: that output's line of the stored finish, once the update has written (its dry
@@ -244,7 +283,8 @@ export function readLastCreate(x: unknown): LastCreate | undefined {
   const v = x as LastCreate;
   if (!v || typeof v !== "object" || typeof v.at !== "string" || !Array.isArray(v.outputs)) return undefined;
   if (!v.outputs.every((o) => o && typeof o.output === "string" && typeof o.name === "string" && o.state in STATE_MARK)) return undefined;
-  return { at: v.at, item: String(v.item ?? ""), outputs: v.outputs };
+  const f = keptFolder(v.folder);
+  return { at: v.at, item: String(v.item ?? ""), outputs: v.outputs, ...(f ? { folder: f } : {}) };
 }
 
 export interface Banner {
@@ -254,6 +294,8 @@ export interface Banner {
   reasons: string[];
   when: string;
   glad: boolean;
+  /** UX1: where the items went, the folder line of the Create's answer (FOLDER1); for the top of the workspace, why */
+  folder?: string;
 }
 
 /** "9 November 2026, 19:20" in the person's own time zone (the editor runs in their browser). */
@@ -266,6 +308,12 @@ export function whenWords(at: string, timeZone?: string): string {
 }
 
 export function banner(lc: LastCreate, timeZone?: string): Banner {
+  const b = bannerOf(lc, timeZone);
+  const folder = lc.folder ? folderWords({ folder: { ...lc.folder, id: null } }).trim() : "";
+  return folder ? { ...b, folder } : b;
+}
+
+function bannerOf(lc: LastCreate, timeZone?: string): Banner {
   const count = (s: CardState[]) => lc.outputs.filter((o) => s.includes(o.state)).length;
   const total = lc.outputs.length;
   const made = count(["created", "todo"]);
@@ -278,6 +326,12 @@ export function banner(lc: LastCreate, timeZone?: string): Banner {
     .filter((o) => o.state !== "created" && o.reason)
     .map((o) => `${o.label} ${o.name}: ${o.reason}`);
   const when = `Last Create: ${whenWords(lc.at, timeZone)}.`;
+  // GOLD2: a pipeline whose requested run did not happen, or gold that holds no view, is no plain green Done
+  const short = lc.outputs.filter((o) => o.state === "todo" && (o.run_missing || (o.output === "gold_views" && o.reason)));
+  if (!failed && !choose && !lost && short.length) {
+    return { tone: "warning", title: `Created: ${made} of ${total}${where}; ${todo} still need${todo === 1 ? "s" : ""} a step (below)`,
+      reasons, when, glad: false };
+  }
   if (!failed && !choose && !lost) {
     return {
       tone: "success",
@@ -299,9 +353,10 @@ export function nextSteps(lc: LastCreate): string[] {
   const pipe = made("pipeline");
   const silver = made("silver_notebook");
   const gold = made("gold_views");
-  // W1 (Gustav's Create of 23 November 2026): a run Create started whose state was not read yet (Unknown) is followed,
+  // W1 (the founder's Create of 23 November 2026): a run Create started whose state was not read yet (Unknown) is followed,
   // not "nothing has run yet"; a run that did not start says so
-  if (pipe && (pipe.run === "Running" || pipe.run === "Unknown")) {
+  if (pipe && pipe.run_missing) out.push(`The run of ${pipe.name} did not start: see its card for why, then run it once in Fabric (Run).`);
+  else if (pipe && (pipe.run === "Running" || pipe.run === "Unknown")) {
     out.push(`Follow the run of ${pipe.name} in Fabric (the link on its card); Krusgraph started it. When it has succeeded, ` +
       "the silver and gold tables are filled and the steps below read them.");
   } else if (pipe && pipe.run === "Failed") out.push(`The run of ${pipe.name} failed: see its card for the step and why, fix it, and run it again in Fabric.`);
@@ -310,7 +365,7 @@ export function nextSteps(lc: LastCreate): string[] {
   else if (silver) out.push(`Run the notebook ${silver.name}${gold ? `, then ${gold.name},` : ""} to fill the silver${gold ? " and gold" : ""} tables; nothing has run yet.`);
   else if (gold) out.push(`Run the notebook ${gold.name} once the silver tables are filled.`);
   const model = made("semantic_model");
-  const runGoing = !!pipe && (pipe.run === "Running" || pipe.run === "Unknown");
+  const runGoing = !!pipe && !pipe.run_missing && (pipe.run === "Running" || pipe.run === "Unknown");
   if (model && REFRESH_PENDING.includes(model.refresh ?? "")) out.push(`Refresh the semantic model ${model.name} once in Fabric${runGoing ? " when the run has succeeded" : ""}.`);
   const report = made("report");
   if (report) out.push(`Open the report ${report.name}: its page reads the semantic model${pipe || silver ? " (after the run, with the new rows)" : ""}.`);
@@ -334,7 +389,7 @@ export const KEEP_UP_TO_DATE: string[] = [
   "When the data changes: the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric), " +
     "or run it yourself. The semantic model is Direct Lake, so it reads the new rows of the gold and silver tables " +
     "without being built again.",
-  "When tables or columns change, open this Krusgraph Model item again and choose “Check against the rows again”. " +
+  "When tables or columns change, open this Krusgraph item again and choose “Check against the rows again”. " +
     "Create then shows what is out of date, with Update or a new name on each card.",
 ];
 

@@ -170,7 +170,8 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
     disabled = false,
     testId,
     tooltip,
-    appearance = 'secondary',
+    // Krusgraph (U2): ribbon actions use the subtle button (Learn, publishing requirements for items, 3.2); the kit had secondary
+    appearance = 'subtle',
     ariaLabel,
     dropdownItems = []
   } = action;
@@ -206,7 +207,7 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
     return (
       <Tooltip content={tooltipText} relationship="label">
         <Button
-          className={`ribbon-action-button ${className}`.trim()}
+          className={`ribbon-button ribbon-action-button ${className}`.trim()}
           appearance={appearance}
           disabled={disabled}
           onClick={handleClick}
@@ -227,7 +228,7 @@ export const RibbonActionButtonImpl: React.FC<RibbonActionButtonImplProps> = ({
       <MenuTrigger disableButtonEnhancement>
         <Tooltip content={tooltipText} relationship="label">
           <Button
-            className={`ribbon-action-button ribbon-action-button--dropdown ${className}`.trim()}
+            className={`ribbon-button ribbon-action-button ribbon-action-button--dropdown ${className}`.trim()}
             appearance={appearance}
             disabled={disabled}
             data-testid={testId}

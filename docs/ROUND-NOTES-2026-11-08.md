@@ -48,7 +48,7 @@ hero, the chooser on the home page and the examples above the drop area on a pho
 `test_use_cases.py` and their browser scripts). /check's engine and export were not touched, except that the export
 README's two mentions of the old button text now say "Connect to my Fabric" (`browser_build.py`).
 
-Open: none in code. Wording of the status line by the tools list may want Gustav's read.
+Open: none in code. Wording of the status line by the tools list may want the founder's read.
 
 ## Round n151: create_report's default page looks like a report
 
@@ -101,7 +101,7 @@ before any code change.
   pages state.
 
 So the reason for the refusal of `shop_report_visuals` is not established, and building an Import mode on that premise
-would be guesswork. What Gustav could do, in the portal, before deciding on n152 (nothing here was tried):
+would be guesswork. What the founder could do, in the portal, before deciding on n152 (nothing here was tried):
 
 1. Read the Power BI page "Publish to web from Power BI" on learn.microsoft.com and note its date and what it lists as
    unsupported (Direct Lake, SSO-enabled data sources, row-level security, live connections).
@@ -131,7 +131,7 @@ releases them with these notes.
 | 699 | `72db6e7` the browser-check fix | green (n149 and n151 together) |
 | 700 | `4e4f6ae` release and notes | running when this was written (docs and CONTRIBUTING.md only; the suite was green locally) |
 
-Nothing was deployed and nothing was sent to Fabric. Gustav's live checks after deploy: section 6 of docs/LIVE-TEST.md
+Nothing was deployed and nothing was sent to Fabric. The founder's live checks after deploy: section 6 of docs/LIVE-TEST.md
 (7 November 2026, "For the next run") for n151; the four portal steps under n152 above before n152 is taken up again.
 
 Ready to deploy: bash deploy/krusgraph.sh --from-azure --update

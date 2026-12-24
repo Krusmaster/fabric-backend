@@ -8,6 +8,10 @@ Microsoft Fabric has semantic views (preview), part of Fabric IQ. In a lakehouse
 in `SystemContext/` and creates a read-only Direct Lake semantic model with the view folder's name. The format is open
 YAML based on Apache Ossie (incubating), with requirements of Fabric's own.
 
+For plain, vendor-neutral Ossie YAML (composite keys and relationships included), and for reading Ossie YAML from
+another tool as candidates that validate_plan counts, see [OSSIE.md](OSSIE.md). Since round OS1 this draft is written
+by the same writer, with Fabric's constraints applied; the file is unchanged.
+
 ## What the draft gives
 
 `semantic_view_draft` (hosted tool) and `fabric_backend.semantic_view.draft` (library) turn the plan into one file,
@@ -15,7 +19,7 @@ YAML based on Apache Ossie (incubating), with requirements of Fabric's own.
 
 - `version: 0.2.0.dev0` and `name`, and one model `description`.
 - One dataset per table of the plan: `name` (the table name), `source` (`schema.table`) and a `description` with the
-  table's role in the plan's graph and its key with the rule (K0-K5, R0-R5 or SAP pack).
+  table's role in the plan's graph and its key with the rule (K0–K6, R0–R6 or SAP pack).
 - The relationships of the semantic model draft's active set (`semantic_model.active_set`, the same call). With
   `validate_plan`'s counts (the tool's default, `validate=true`), the counts decide that set, as in BL51. A semantic view
   has no inactive relationships, so the inactive ones are listed in the answer under `not_in_view_inactive`, each with

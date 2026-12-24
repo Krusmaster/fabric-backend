@@ -1,0 +1,41 @@
+WEBVTT
+
+00:00:01.040 --> 00:00:04.330
+You built it. Is it what the dry run said?
+
+00:00:04.550 --> 00:00:08.610
+Verify what was built reads
+each item back from Fabric
+
+00:00:08.630 --> 00:00:13.680
+and compares it with the dry
+run: by rules, not by AI.
+
+00:00:13.840 --> 00:00:17.240
+It counts the report's
+figures again from the rows,
+
+00:00:17.260 --> 00:00:22.090
+one SQL statement each,
+beside the model's own number.
+
+00:00:22.250 --> 00:00:24.610
+Each item gets one line:
+
+00:00:24.630 --> 00:00:29.470
+verified, differs,
+or not checked, with the reason.
+
+00:00:29.490 --> 00:00:32.440
+Never verified for what it could not read.
+
+00:00:32.580 --> 00:00:36.380
+An item built by an earlier
+version is shown as one,
+
+00:00:36.400 --> 00:00:40.470
+and each finding comes with
+the one action that fixes it.
+
+00:00:41.480 --> 00:00:44.350
+Krusgraph. Count first.

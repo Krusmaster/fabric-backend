@@ -80,6 +80,8 @@ The Azure Table the entitlement check already reads (`KRUSGRAPH_ENTITLEMENTS_TAB
 | PartitionKey | RowKey | Properties |
 | --- | --- | --- |
 | `marketplace` | the **beneficiary** tenant id (lower case) | `subscription_id`, `offer`, `plan`, `status`, `active`, `updated_at` of the tenant's best subscription, and `subscriptions`: every subscription of that tenant as JSON (id → offer, plan, quantity, status, free trial, test, updated_at) |
+| | | OB1 (9 December 2026), the getting-started guide's progress: `consented`, `consented_at`, `way_chosen`, `way_chosen_at` (true and the UTC time the step was first marked; absent until then). Carried over when a webhook or the landing page rewrites the row |
+| `guide` | the tenant id (lower case) of an organisation **without** a `marketplace` row | OT1 (9 December 2026), the same guide's progress at `/welcome`, without a purchase: `consented`, `consented_at`, `way_chosen`, `way_chosen_at` only. Written on the first marked step; opening the list writes nothing |
 | `marketplace-op` | the webhook's operation id | `action`, `subscription_id`, `at` (so a retried call is applied once) |
 
 "Best" is `Subscribed` before `Suspended` before `PendingFulfillmentStart` before `Unsubscribed`, then the latest change;
@@ -273,7 +275,7 @@ founder decides otherwise; switching back is the same keys set to `false` and `-
 
 | # | What the founder clicks | What success looks like |
 | --- | --- | --- |
-| 1 | In a test tenant without a subscription, open a Krusgraph Model item, pick a source, review, choose **Create** | A warning bar: "… needs a Krusgraph subscription …", the dry run still offered, and the link *Subscribe in Microsoft Marketplace* to the DEV offer. Nothing appears in the workspace |
+| 1 | In a test tenant without a subscription, open a Krusgraph item, pick a source, review, choose **Create** | A warning bar: "… needs a Krusgraph subscription …", the dry run still offered, and the link *Subscribe in Microsoft Marketplace* to the DEV offer. Nothing appears in the workspace |
 | 2 | **Dry run** in the same item | The dry run answers as usual: "Nothing was created or changed in Fabric." |
 | 3 | Open the DEV offer's preview link, **Get it now**, buy the plan in the test tenant | Marketplace sends the buyer to `/marketplace/landing`: the plan and the test tenant's id are shown |
 | 4 | **Activate** on the landing page | The log line `krusgraph.marketplace` shows `Subscribe` (or `activate`) with outcome ok; the table row for the tenant is `Subscribed` |
@@ -304,6 +306,32 @@ Not changed by this round (the flag is off and nothing is stored yet). Before sw
   subscription.
 - **/support**: how to reach us about a subscription (Microsoft handles billing and refunds).
 - `docs/DPA-DRAFT.md`: the subscription row as a processing activity.
+
+## 7. From /app to the offer and back (APBUY1, 22 December 2026)
+
+Code: `fabric_backend/app_subscribe.py` and `fabric_backend/app_trial.py`; tests: `tests/test_apbuy1_*.py`.
+
+- **A refused Create in /app** (no subscription, trial over) answers one step, "Start the free month to build this": a
+  link to the offer (`KRUSGRAPH_MARKETPLACE_OFFER_URL`, an `https://` address; without it the site's `/pricing`), who
+  can buy (someone allowed to buy in Microsoft Marketplace, often not every user), and a note to copy for that person.
+  The purchase, and the Microsoft sign-in that comes with it, happen in Microsoft Marketplace or the Azure portal, never
+  on Krusgraph's page (the module's docstring cites Learn).
+- **The way back.** The refused dry run's inputs (workspace, source, schema, target, update list; no token) are kept in
+  the server's memory for up to a day. Once the subscription is activated, or already `Subscribed`, the landing page
+  offers **Back to Krusgraph and build** (`/app?back=build`), which makes the same dry run again and shows its Create
+  step; Create still asks for the confirm. If nothing is kept (a restart, another replica, more than a day), /app says
+  so, says that nothing was lost in Fabric, and offers to run the check again. **Check again** re-reads the
+  subscription while Microsoft's webhook is still on its way.
+- **Caches.** /app drops the organisation's cached entitlement before each Create and on Check again
+  (`entitlements.forget`); `marketplace.features` reads a row again when the cached one is not active, so a paid MCP
+  call right after a purchase recorded on another replica is not refused from the cache.
+- **The organisation's trial from /app** (`KRUSGRAPH_APP_TRIAL_NO_MARKETPLACE`, off unless set to `on`): a signed-in
+  work account can start one trial for its whole organisation from the refused Create step, after a confirm dialog. The
+  row is the trial row billing.py and tenant_access.py already share (PartitionKey `trial`, `first_product` `app`), so
+  `entitlements.check` (MCP and the workload, while the switch is on) and `billing.decide` read the same trial. The
+  length is the setting `KRUSGRAPH_APP_TRIAL_DAYS` (default 30, the default of the existing trial code). Refused:
+  personal accounts, `KRUSGRAPH_BLOCKED_TENANTS`, a revoked tenant, a tenant with an active subscription, and a tenant
+  that has had a trial row before. /app shows the days left, and near the end and after it the step to buy.
 
 ## Sources
 

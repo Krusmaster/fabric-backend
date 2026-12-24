@@ -8,7 +8,7 @@ Rules that keep it safe:
 - A dry run by default. A write needs dry_run=false, the `confirm` the dry run returned (a hash of exactly the writes
   shown), and a workspace listed in KRUSGRAPH_CATALOG_WRITE_WORKSPACES (comma-separated ids; empty: no workspace). The
   list is the maintainer's: Kruse Consulting's demo workspace while this is tested.
-- WB10 (Gustav's live test, 18 Nov 2026): a description is never replaced. The item's own first sentence is kept and
+- WB10 (the founder's live test, 18 Nov 2026): a description is never replaced. The item's own first sentence is kept and
   the data-product sentence appended (the plan marker stays at the end); an earlier data-product sentence of
   Krusgraph's is replaced, so a second run does not repeat it. Items Krusgraph did not build (the source lakehouse)
   are not written to by default: they are offered unticked (`optional`), with one line why.
@@ -46,7 +46,7 @@ def ours(item: dict, created_ids: set[str]) -> bool:
 
 
 _ours = ours
-OURS_START = ("Data product ", "Data products ", "Krusgraph data product ", "Krusgraph data products ")   # W3: the Model item's own sentence
+OURS_START = ("Data product ", "Data products ", "Krusgraph data product ", "Krusgraph data products ")   # W3: the Krusgraph item's own sentence
 NOT_OURS_WHY = ("Krusgraph did not build {name}: its description and tags are its owner's, so nothing is written to it "
                 "unless you tick it")
 
@@ -68,7 +68,7 @@ TYPE_WORDS = {"Notebook": "notebook", "DataPipeline": "pipeline", "SemanticModel
 
 
 def built_first_sentence(item: dict) -> str:
-    """ED3 (Gustav: the notebook's 'After' appended the data-product sentence to its starter text): one template for
+    """ED3 (the founder: the notebook's 'After' appended the data-product sentence to its starter text): one template for
     every item Krusgraph built, whatever its description said before: 'Krusgraph <type> <name>.'"""
     t = TYPE_WORDS.get(str(item.get("type") or ""), "item")
     return f"Krusgraph {t} {item.get('displayName') or item.get('id')}."
@@ -153,8 +153,8 @@ def item_writes(workspace_id: str, item: dict, text, tag_names: list[str], tenan
 
 
 def model_writes(workspace_id: str, item: dict, texts) -> list[dict]:
-    """W3 (Gustav's run of 23 November 2026: the Krusgraph Model item kept Fabric's "Make this item more discoverable by
-    adding a description"): the Model item's own description, the data product it holds, with the same call as every
+    """W3 (the founder's run of 23 November 2026: the Krusgraph item kept Fabric's "Make this item more discoverable by
+    adding a description"): the Krusgraph item's own description, the data product it holds, with the same call as every
     other description (Items - Update Item, PATCH .../items/{id}, which Item.ReadWrite.All covers for any item type the
     workspace lists, the workload's own included). A description only: no tags. A person's own first sentence is kept;
     Krusgraph's earlier sentence is replaced. Shown in the diff, written only with the dry run's confirm."""

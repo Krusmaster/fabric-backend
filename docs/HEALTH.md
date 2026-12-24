@@ -25,7 +25,7 @@ The table is made on the first run and only ever appended to. Nothing is deleted
 | `schema_fingerprint` | string | `sha256:00112233445566ff` | The same plan's fingerprint |
 | `check` | string | `orphans` | One of `key`, `orphans`, `join_rows`, `join_sums`, `row_count`, `freshness`, `quarantine`, `drift` |
 | `object` | string | `silver.order_items.order_id` | A table, a view, a column, a relationship's source columns |
-| `rule` | string | `R1` | The engine's rule (K0–K5, R0–R5), or the kind of finding (below) |
+| `rule` | string | `R1` | The engine's rule (K0–K6, R0–R6), or the kind of finding (below) |
 | `status` | string | `fail` | `pass`, `warn` or `fail` |
 | `count` | bigint | 1 | Rows, NULL or duplicate keys, orphans, quarantined rows, minutes, or differing amounts (below) |
 | `baseline` | bigint | 0 | The same count in the previous run of the same plan; empty on the first run |
@@ -85,6 +85,10 @@ non-breaking drift is recorded and the run goes on. Keys and relationships are n
 needs this library); the item's review and Update do that.
 
 ## 3. Alerts
+
+The drift monitor (`create_drift_monitor`) has an e-mail alert that needs no Key Vault and no webhook: an Office 365
+Outlook activity in its pipeline that your own Fabric sends from (Krusgraph never sends e-mail). See
+[NOTEBOOKS.md](NOTEBOOKS.md), *The e-mail alert*. The health and rules notebooks below still use the Key Vault path.
 
 ### Teams or Power Automate (optional)
 
@@ -189,6 +193,7 @@ other routes). The SQL endpoint may show a fresh Delta write a little later (Unv
 | The drift cell in the pipeline's silver notebook | `fabric_backend/silver.py` (`cells`, when the spec has `drift`) |
 | The plan mark handed to the pipeline; `POST /workload/v1/health` | `fabric_backend/workload_api.py` |
 | The pipeline card's steps and `health` | `fabric_backend/server.py` (`create_pipeline`, `PIPELINE_HEALTH_STEPS`) |
+| HL1: the health model and report on the table (section 7) | `fabric_backend/health_model.py`; `create_drift_monitor(health_model=true)` in `fabric_backend/server.py` |
 
 `export_item_definitions(items=["pipeline"])` exports the check notebook with the health step; its silver notebook stays
 the stand-alone draft (no drift cell).
@@ -202,7 +207,7 @@ runner, written into the notebook verbatim) and `monitor.daily_rules_cells` (the
 **Status:** unit-tested on SQLite and, where PySpark is installed, on a local Spark (`tests/test_bl14_daily_rules.py`,
 the shop sample with a break planted between two runs). **Not run in Fabric.** Nothing in this round created,
 imported or scheduled a notebook in a workspace. Running health and alerts once in Fabric (backlog P-01) is still
-Gustav's to do, and comes first.
+the founder's to do, and comes first.
 
 ### The rule set
 
@@ -247,8 +252,76 @@ rule, built from the rule set and the counts only:
 
 ### What is left
 
-- P-01: one run of health and alerts in Fabric (Gustav's). Then the daily rules notebook, imported and scheduled by
+- P-01: one run of health and alerts in Fabric (the founder's). Then the daily rules notebook, imported and scheduled by
   the owner.
 - No tool creates or schedules this notebook yet. A later round can add it next to `create_drift_monitor`.
+- Seeing the rules day by day: round HL1 (section 7) builds a semantic model and a report on the table.
 - The rule set is made from one `validate_plan` answer. A new validation gives a new rule set. Nothing updates it
   automatically.
+
+## 7. The health model and report, per data product (round HL1, 11 December 2026, backlog P-30 step 1)
+
+Written 11 December 2026 by round HL1. P-30 asks for something like Fabric Capacity Metrics for Krusgraph: per data
+product, the proven rules day by day. Step 1 is a Direct Lake semantic model and a one-page report on the health table,
+in the customer's own workspace. Listing them as an app and packaging them is step 2, later.
+
+**Status: built, not run in Fabric.** Unit-tested (`tests/test_hl1_health_model.py`: the TMDL, the report's PBIR parts
+against Microsoft's published schemas, the REST calls mocked, the consent case). No model or report from it has been
+created in a workspace, and the health table itself has not been written in Fabric yet (P-01 comes first).
+
+### How to ask for it
+
+`create_drift_monitor` with `health_model=true` (a dry run by default; `dry_run=false` creates):
+
+| Parameter | Meaning |
+|---|---|
+| `workspace`, `source` | The workspace and the lakehouse that holds the health table (the lakehouse the pipeline writes to) |
+| `name` | Base name: the model is `<name>_health`, the report `<name>_health_report`; items of these names are updated in place |
+| `product` | The data product's name in titles; default the schema |
+| `plan_id` | The data product's plan id (`plan-<hex>`, create_pipeline's `health.plan_id`). Empty: the plan of `source` and `schema`, as create_pipeline records it without `keys` or `confirmed` |
+
+The dry run lists the model (its TMDL parts and measures) and the report (its visuals and PBIR parts) and the two REST
+calls. The create makes the model (`SemanticModel.ReadWrite.All`), then the report bound to it by id
+(`Report.ReadWrite.All`), or `Item.ReadWrite.All` for both. A missing permission answers `kind: consent` naming the
+scope of the step Fabric refused; a model made before a refused report stays and is named in `result`. Nothing is
+deleted, refreshed or scheduled.
+
+Why an option on `create_drift_monitor` and not a tool of its own: it belongs with the monitoring (the drift monitor
+and the daily rules write and read the same lakehouse), the tool is already outside the default listing of 16 tools
+(`tool_listing.DEFAULT`), and a new tool would change the registered tool count and every text that states it.
+
+### The model
+
+One table, `health`, Direct Lake on the lakehouse's SQL analytics endpoint (`krusgraph.health`; `krusgraph_health` on a
+lakehouse without schemas). It reads a fixed list of the table's columns: `run_id`, `checked_at`, `plan_id`, `check`,
+`object`, `rule`, `status`, `count`, `baseline` (`schema_fingerprint` is left out). None is named like personal data,
+and a column added to the table later does not reach the model. No row value is written into the definition: the only
+literals are Krusgraph's own words for checks and statuses and the data product's plan id, which every measure filters
+on.
+
+| Measure | What it counts, in the latest check run in view |
+|---|---|
+| Rules holding | proven rules (`check` = `proven`) with status `pass` |
+| Rules broken | proven rules with status `fail` |
+| Rules checked | proven rules |
+| Orphan rows | the counts of the proven `orphans:` rules |
+| Doubled totals | proven `level:` rules that fail: a header amount that no longer holds one value per header, so a sum over its line rows would count it more than once |
+| Gold sums that differ | the pipeline check's `join_sums` count |
+| Last check | the latest `checked_at` of the proven rules (UTC) |
+| Change since previous check | Rules holding now minus the run before; blank on the first run |
+
+"Latest check run in view" makes a card show the latest run and a chart over `checked_at` show each run.
+
+### The report
+
+One page, "Health": cards for Rules holding, Rules broken, Doubled totals, the change since the previous check and the
+last check; a line chart of Rules holding by check run; a bar chart of Orphan rows by relationship (the rule's
+`object`). The same PBIR format and theme as `create_report`'s page.
+
+### What the founder tests in Fabric
+
+1. After P-01 (a pipeline run and the daily rules notebook in a workspace), the dry run with `health_model=true`, then
+   `dry_run=false`.
+2. The model opens and its Direct Lake table loads; the report's cards match a count of the health table's rows.
+3. A second daily run moves the line chart and the change card.
+

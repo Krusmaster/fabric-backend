@@ -13,9 +13,9 @@ def body(action, created):
 
 
 @pytest.mark.parametrize("created, which", [
-    ([{"id": "semantic-model-1", "workspace": WS}], "the item this Model recorded has"),
-    ([{"id": "a", "workspace": WS}, {"id": "b", "workspace": "not-a-guid"}], "all 2 items this Model recorded have"),
-    ([{"id": G1, "workspace": WS}, {"id": "b", "workspace": WS}], "1 of the 2 items this Model recorded have"),
+    ([{"id": "semantic-model-1", "workspace": WS}], "the item this Krusgraph item recorded has"),
+    ([{"id": "a", "workspace": WS}, {"id": "b", "workspace": "not-a-guid"}], "all 2 items this Krusgraph item recorded have"),
+    ([{"id": G1, "workspace": WS}, {"id": "b", "workspace": WS}], "1 of the 2 items this Krusgraph item recorded have"),
 ])
 def test_leftovers_with_ids_that_are_not_guids_is_one_sentence_for_a_person(created, which):
     with pytest.raises(BadRequest) as e:
@@ -30,7 +30,7 @@ def test_leftovers_with_ids_that_are_not_guids_is_one_sentence_for_a_person(crea
 def test_every_product_action_names_what_it_could_not_do(action, doing):
     with pytest.raises(BadRequest) as e:
         product_request({**body(action, [{"id": "x", "workspace": WS}]), "scope": "soft", "items": [G1]})
-    assert str(e.value).startswith(f"Krusgraph cannot {doing}: the item this Model recorded has no Fabric id")
+    assert str(e.value).startswith(f"Krusgraph cannot {doing}: the item this Krusgraph item recorded has no Fabric id")
 
 
 def test_guids_still_pass():

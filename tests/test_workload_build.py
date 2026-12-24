@@ -1,8 +1,8 @@
-"""Round n174: the Krusgraph Model builds everything the MCP tools can (fabric_backend/workload_api.py, run_build_many).
+"""Round n174: the Krusgraph item builds everything the MCP tools can (fabric_backend/workload_api.py, run_build_many).
 
 One /workload/v1/build with outputs [{kind, name}] runs each output through its MCP tool on the plan the review left:
 dry run first, one card per output in ORDER (the model before its report), the permissions each needs and kind consent
-when the token lacks one, never writing over an item this Model did not build, a data product only from domain_draft's
+when the token lacks one, never writing over an item this Krusgraph item did not build, a data product only from domain_draft's
 proposal and the build's own answers, and the data flow (bronze -> silver -> gold, the pipeline) whose nodes and edges
 are the engine's silver, gold and pipeline output on seed.py's shop schema, each node's code exactly the dry run's.
 Fabric REST and the SQL endpoint are the doubles of tests/golden_support.py."""
@@ -178,7 +178,7 @@ def test_an_item_of_the_same_name_not_built_by_this_model_is_never_written(make)
         out = _build(client, priv, [{"kind": "semantic_model", "name": "shop_model"}, {"kind": "graphql", "name": "shop_api"}],
                      dry_run=dry)[0].json()
         for card in out["outputs"]:
-            assert card["refusal"]["kind"] == "already_exists" and "not built by this Krusgraph Model" in card["refusal"]["error"]
+            assert card["refusal"]["kind"] == "already_exists" and "not built by this Krusgraph item" in card["refusal"]["error"]
             assert "answer" not in card
     assert _writes(fake) == [] and fake.created == []
 

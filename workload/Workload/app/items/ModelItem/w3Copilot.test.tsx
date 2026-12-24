@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// W3 (Gustav's run of 23 November 2026 in a real tenant): the happy mascot line at three milestones, kept rare, and the
+// W3 (the founder's run of 23 November 2026 in a real tenant): the happy mascot line at three milestones, kept rare, and the
 // data agent card's guidance with its "Make it available in Copilot" step.
 // - Milestones: the catalog write succeeded; the pipeline's run succeeded after Create; the agent has its tables and its
 //   example queries are valid. One line each, Onto celebrating, no repeat per milestone per Create, none with the

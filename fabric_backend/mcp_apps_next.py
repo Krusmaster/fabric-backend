@@ -60,7 +60,7 @@ LABEL = {
     "ontology": "Draft an ontology",
 }
 CHECK_MAX = 200                                                      # rows on the check card
-# WB13 (#92): on Gustav's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
+# WB13 (#92): on the founder's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
 # file behind a closed section; the lead asks the client model not to print it.
 FILE_TOOLS = ("ontology_draft", "create_ontology", "dbt_schema")
 FILES_STAY = (" The card keeps the file contents (the Turtle file, TMDL, SQL or YAML) behind a closed section such as "
@@ -524,7 +524,7 @@ __OPEN_JS__
     var old = document.querySelector(".nx-coach"); if (old) old.remove();
     var box = el("section", null, "nx-coach"); box.setAttribute("aria-label", "Where you are");
     box.setAttribute("data-stage", String(c.stage || ""));
-    box.appendChild(el("p", "Step " + (Number(c.n) || 1) + " of " + (Number(c.of) || 9) + ": " + c.title, "nx-stage"));
+    box.appendChild(el("p", (Number(c.n) > 0 ? "Step " + Number(c.n) + " of " + (Number(c.of) || 5) + ": " : "") + c.title, "nx-stage"));
     var say = el("div", null, "kg-say " + c.who), fig = el("span", null, "kg-fig");
     var src = document.querySelector('#kg-mascots [data-mascot="' + c.who + '"] svg');
     if (src) { var f = src.cloneNode(true); f.setAttribute("data-pose", String(c.pose || "point")); fig.appendChild(f); }

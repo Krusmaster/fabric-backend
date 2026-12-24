@@ -13,9 +13,12 @@ import {
   FluentProvider, RendererProvider, SSRProvider, createDOMRenderer, renderToStyleElements, webLightTheme,
 } from "@fluentui/react-components";
 import { describe, expect, it } from "vitest";
-import { OutputsView, ReviewView } from "./ModelItemViews";
+import { OutputsView, PreviewView, ReviewView } from "./ModelItemViews";
 import { DataProductView } from "./DataProductView";
-import { choicesFor } from "./buildWords";
+import { CreateConfirmView } from "./CreateConfirmView";
+import { KINDS, choicesFor } from "./buildWords";
+import { SUGGESTED_SET } from "./stepWords";
+import type { BuildCard, ManyAnswer } from "./engineClient";
 import { ReviewFile, ReviewItem, SourceDefinition, OutputsDefinition } from "./ModelItemDefinition";
 import { OUTPUTS, STATUS } from "./productPage.fixture";
 import { APP_BEFORE_CREATE } from "./appWords";
@@ -61,6 +64,23 @@ const TWO_PLANS: OutputsDefinition = {
 
 const noop = (): void => undefined;
 
+// U1: a dry run of the suggested set on the synthetic shop (seed.py), as the engine answers it, with one refused card
+const DRY_CARD = (output: string, over: Partial<BuildCard> = {}): BuildCard => ({
+  output, label: KINDS.find((k) => k.kind === output)?.label ?? output, type: "x", name: `${SOURCE.displayName}_${output}`, dry_run: true,
+  would: "create", updates_in_place: true, permissions: { needs: ["Item.ReadWrite.All"], missing: null, execute: "" }, answer: { dry_run: true }, ...over,
+} as BuildCard);
+const DRY_RUN = {
+  dry_run: true, order: [...SUGGESTED_SET], refused: 1, to_decide: 0, left_out_by_review: [{ id: "t-audit_log", what: "audit_log", because: "no key" }],
+  note: "Nothing was created or changed in Fabric.", row_check: { checked: 0 },
+  product: { name: "Shop sales", items: [], domains: [], owner: null },
+  lakehouse: { name: `${SOURCE.displayName}`, action: "use", words: `Silver and gold go to ${SOURCE.displayName} in this workspace.` },
+  outputs: SUGGESTED_SET.map((k) => k === "ontology"
+    ? DRY_CARD(k, { refusal: { error: "Your sign-in cannot create an ontology in this workspace.", kind: "no_access", hint: "Ask a workspace admin for the Contributor role." } as never })
+    : k === "semantic_model" ? DRY_CARD(k, { answer: { summary: { tables: 6, relationships_active: 7, measures: [1, 2, 3] } } })
+      : k === "silver_notebook" ? DRY_CARD(k, { answer: { steps: [1, 2, 3, 4, 5, 6] } })
+        : DRY_CARD(k)),
+} as unknown as ManyAnswer;
+
 function page(title: string, el: React.ReactElement): string {
   const renderer = createDOMRenderer();
   const body = renderToStaticMarkup(
@@ -72,7 +92,7 @@ function page(title: string, el: React.ReactElement): string {
   );
   const styles = renderToStaticMarkup(<>{renderToStyleElements(renderer)}</>);
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>Krusgraph Model on a phone: ${title}</title><style>${TOKENS}</style>${styles}<style>${SCSS}</style>` +
+    `<title>Krusgraph on a phone: ${title}</title><style>${TOKENS}</style>${styles}<style>${SCSS}</style>` +
     `<style>body{margin:0;background:#fff;font-family:"Segoe UI",system-ui,sans-serif}</style></head><body>${body}</body></html>\n`;
 }
 
@@ -126,7 +146,12 @@ const COPILOT: CopilotAnswer = {
 export const PAGES: Record<string, () => React.ReactElement> = {
   review: () => (
     <ReviewView source={SOURCE} review={REVIEW} answered={{}} checking={false} mascotsOn={false} onToggleMascots={noop}
-      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} />
+      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} onPart={noop} onBack={noop} />
+  ),
+  // U2 (backlog U-04): the review's second screen, Decide: the evidence with Accept and Reject on each row, the foot bar
+  decide: () => (
+    <ReviewView source={SOURCE} review={REVIEW} answered={{}} checking={false} mascotsOn={false} onToggleMascots={noop}
+      onDecide={noop} onAcceptAll={noop} onCheck={noop} onChoice={noop} onPart={noop} onNext={noop} onAcceptAndDryRun={noop} part="decide" />
   ),
   outputs: () => {
     const choices = choicesFor([], SOURCE.displayName).map((c) => (c.type === "silver_notebook" ? { ...c, enabled: true, name: `${LONG}_silver` } : c));
@@ -135,6 +160,14 @@ export const PAGES: Record<string, () => React.ReactElement> = {
         onOpen={noop} onPreview={noop} />
     );
   },
+  // U1: the dry run as summary cards, the suggested set on the synthetic shop (one card refused, so it is open)
+  "dry-run": () => (
+    <PreviewView answer={DRY_RUN} onNext={noop} mascotsOn={false} onChange={noop} onBack={noop} />
+  ),
+  // UX1: the Create step before it writes: what Create writes, "This writes to Fabric.", Create N items and Back to Dry run
+  "create-confirm": () => (
+    <CreateConfirmView answer={DRY_RUN} createLabel="Create" onCreate={noop} onBack={noop} />
+  ),
   product: () => (
     <DataProductView productName="Shop sales" outputs={TWO_PLANS} status={STATUS}
       health="Health: not checked since this Create (2026-11-12 09:05 UTC). The latest result is from run r-17, checked 2026-11-11 19:23 UTC: red. 7 failed in the latest run."

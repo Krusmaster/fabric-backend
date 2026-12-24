@@ -1,0 +1,32 @@
+table 'Order Lines'
+
+	measure 'Total quantity' = SUM('Order Lines'[quantity])
+
+	column order_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column line_no
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: line_no
+
+	column product_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column quantity
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: quantity
+
+	partition 'Order Lines' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("example.datawarehouse.fabric.microsoft.com", "shop_lh"),
+				    nav = Source{[Schema="shop",Item="order_items"]}[Data]
+				in
+				    nav

@@ -7,6 +7,7 @@ import pytest
 
 pytest.importorskip("jwt")
 
+import test_n198_product_page as _n198  # noqa: E402
 from test_n198_product_page import (BASE, FABRIC_ORIGIN, LAKEHOUSE, OUTPUTS, PIPE, SCHED, WS, Fabric, client, listings,  # noqa: E402,F401
                                     req, tok)
 from test_workload_api import keys  # noqa: E402,F401
@@ -64,7 +65,8 @@ def test_delete_from_fabric_leaves_an_item_recorded_in_another_workspace_alone()
     planted = {"id": "00000000-0000-4000-8000-000000000099", "type": "Report", "name": "someone_elses", "workspace": other_ws,
                "output": "report", "plan": {}}
     outputs = {**OUTPUTS, "created": [*OUTPUTS["created"], planted]}
-    seen = {**listings(fake), other_ws: {planted["id"]: {"id": planted["id"], "type": "Report", "displayName": "someone_elses"}}}
+    seen = {**listings(fake), other_ws: {planted["id"]: {"id": planted["id"], "type": "Report", "displayName": "someone_elses",
+                                                   "description": f"Created by Krusgraph {_n198.MARK}"}}}
     dry = life.retire(fake, req(outputs=outputs, workspace=WS), seen)
     assert planted["id"] not in {x["id"] for x in dry["items"]}
     assert any(x["id"] == planted["id"] and "another workspace" in x["why"] for x in dry["refused"])

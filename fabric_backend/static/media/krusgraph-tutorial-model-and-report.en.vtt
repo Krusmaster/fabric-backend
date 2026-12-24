@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:06.150
+Want a semantic model and a Power BI
+report, in one conversation? Here's how.
+
+00:00:06.170 --> 00:00:12.140
+Open Claude. Click +, Plugins,
+Add, Add custom connector.
+
+00:00:12.160 --> 00:00:18.650
+Name it Krusgraph,
+and paste krusgraph.com/mcp/connect
+
+00:00:18.670 --> 00:00:21.730
+Allow, and sign in with Microsoft.
+
+00:00:21.750 --> 00:00:24.560
+Then type: Start Krusgraph
+
+00:00:24.580 --> 00:00:28.460
+Pick your lakehouse.
+After the check, a dry run.
+
+00:00:28.480 --> 00:00:30.280
+Nothing is created yet.
+
+00:00:30.300 --> 00:00:33.600
+Say yes,
+and the model is created in Fabric.
+
+00:00:33.620 --> 00:00:36.980
+Then the report's dry run,
+and one more yes.
+
+00:00:38.110 --> 00:00:40.810
+Try it at krusgraph.com

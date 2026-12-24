@@ -8,6 +8,7 @@
 // was Chromium's print fragmentation of the report's nested grid: a section that crossed a page was given less height
 // than its text, and the next section was drawn over it).
 const { chromium } = require('playwright');
+const { settle, shoot } = require('./app_settle');
 const [origin, width, height, scheme, shot, pdf] = process.argv.slice(2);
 
 (async () => {
@@ -17,7 +18,7 @@ const [origin, width, height, scheme, shot, pdf] = process.argv.slice(2);
   const out = { errors: [], overflow: [], overlaps: [] };
   page.on('pageerror', (e) => out.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') out.errors.push(m.text()); });
-  const snap = async (name, full = true) => { if (shot) await page.screenshot({ path: shot + '-' + name + '.png', fullPage: full }); };
+  const snap = async (name, full = true) => { if (shot) await shoot(page, page, { path: shot + '-' + name + '.png', fullPage: full }); };
   const chip = (text) => page.locator('#app-input .app-chip', { hasText: text }).first();
   // every section of every report: its box and the boxes of its contents; a section must end before the next begins,
   // and nothing inside it may reach past its bottom or its right edge

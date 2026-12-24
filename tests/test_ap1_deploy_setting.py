@@ -19,7 +19,9 @@ def test_the_variable_is_the_one_the_page_reads():
 
 def test_a_full_run_carries_the_hand_set_list(capsys):
     assert manifest_env(LEGACY, existing_app(**{VAR: ONE}))[VAR] == ONE
-    assert f'Behåller {VAR}={ONE} som sattes för hand i appen; lägg till "app_tenants"' in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f'Behåller {VAR} som sattes för hand i appen (värdet skrivs inte ut); lägg till "app_tenants"' in out
+    assert ONE not in out                        # REV: the deploy workflow's log is public: the name, never the tenant ids
 
 
 def test_without_a_value_nothing_is_set_and_the_key_sets_it():
@@ -27,8 +29,9 @@ def test_without_a_value_nothing_is_set_and_the_key_sets_it():
     assert manifest_env(LEGACY | {"app_tenants": ONE})[VAR] == ONE
 
 
-def test_update_keeps_the_hand_set_list(monkeypatch, tmp_path):
+def test_update_keeps_the_hand_set_list(monkeypatch, tmp_path, capsys):
     cloud = Cloud(**{VAR: ONE})
     (tmp_path / "krusgraph.json").write_text(json.dumps(fa.EXPECTED), encoding="utf-8")
     fa.run_main(monkeypatch, tmp_path, cloud, "--update")
     assert cloud.env()[VAR] == ONE
+    assert ONE not in capsys.readouterr().out    # REV: --update runs in the public deploy workflow

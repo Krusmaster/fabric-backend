@@ -8,7 +8,7 @@ workspace `demo` and the build workspace `build`), this adds what the caretaker 
 - Power BI's refresh history of a semantic model: `fabric.refreshes` (newest first); a refresh request is recorded.
 - the health table the pipeline's check notebook writes, answered where the SQL analytics endpoint is asked
   (`health_rows(monkeypatch, rows)`): rows as health.read_sql selects them.
-- a Krusgraph Model item with its definition (outputs.json, source.json, review.json), as the Fabric workload stores it.
+- a Krusgraph item with its definition (outputs.json, source.json, review.json), as the Fabric workload stores it.
 """
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class Fabric(s2.Workspaces):
         return next(it for ws in self.items.values() for it in ws if it.get("displayName") == name)
 
     def add_model(self, workspace: str, name: str, outputs: dict, source: dict, review: dict) -> dict:
-        """A Krusgraph Model item and its definition parts, as the workload saves them."""
+        """A Krusgraph item and its definition parts, as the workload saves them."""
         iid = str(uuid.uuid4())
         it = {"id": iid, "displayName": name, "type": MODEL_TYPE, "workspace": workspace}
         self.items[workspace].append(it)

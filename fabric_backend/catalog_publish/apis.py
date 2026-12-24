@@ -54,7 +54,7 @@ ROLES = [
     {"action": "Set an item's description", "api": "PATCH /v1/workspaces/{ws}/items/{id} (Update Item)",
      "who": "read and write permission on the item", "by": "you",
      "scopes": "Item.ReadWrite.All or <itemType>.ReadWrite.All", "limit": "256 characters", "source": "update_item",
-     "krusgraph": "writes it after the dry run (descriptions of items it built, of the Krusgraph Model item itself, or "
+     "krusgraph": "writes it after the dry run (descriptions of items it built, of the Krusgraph item itself, or "
                   "of items with none)"},
     {"action": "List the tenant's tags (to find a tag's id)", "api": "GET /v1/tags (List Tags)",
      "who": "no role named", "by": "you", "scopes": "Tag.Read.All", "limit": "25 requests a minute",
@@ -75,7 +75,7 @@ ROLES = [
     {"action": "Assign a workspace to a domain", "api": "POST /v1/workspaces/{ws}/assignToDomain",
      "who": "workspace admin who is also a domain contributor (everyone by default) or domain admin", "by": "workspace_admin",
      "scopes": "Workspace.ReadWrite.All", "limit": "one workspace", "source": "assign_to_domain",
-     "krusgraph": "hands over the step: the apps do not hold Workspace.ReadWrite.All (adding it is Gustav's decision)"},
+     "krusgraph": "hands over the step: the apps do not hold Workspace.ReadWrite.All (adding it is the founder's decision)"},
     {"action": "Assign workspaces to a domain in bulk", "api": "POST /v1/admin/domains/{id}/assignWorkspaces",
      "who": "Fabric administrator", "by": "fabric_admin", "scopes": "Tenant.ReadWrite.All",
      "limit": "overrides earlier assignments", "source": "assign_workspaces_by_ids", "krusgraph": "hands over the request"},

@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.820 --> 00:00:03.710
+How does Krusgraph use graph theory?
+
+00:00:03.820 --> 00:00:07.840
+Tables are nodes, relationships are edges,
+
+00:00:07.860 --> 00:00:10.610
+each with a certainty from its rule.
+
+00:00:10.740 --> 00:00:15.600
+Roles: a table that only
+points at others is a fact;
+
+00:00:15.620 --> 00:00:18.530
+one that's pointed at is a dimension.
+
+00:00:18.640 --> 00:00:23.690
+Paths: the safest join prefers
+the most certain links.
+
+00:00:23.840 --> 00:00:27.680
+Cycles make Power BI filters ambiguous,
+
+00:00:27.700 --> 00:00:29.590
+so Krusgraph lists them.
+
+00:00:29.720 --> 00:00:34.770
+Deterministic: the same plan
+always gives the same answer.
+
+00:00:34.980 --> 00:00:37.890
+Krusgraph. Count first.

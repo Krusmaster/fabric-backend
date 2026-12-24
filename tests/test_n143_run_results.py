@@ -70,6 +70,13 @@ def _runs(name="pipeline_shop"):
 
 
 CASES = [
+    ("drift_stopped", "DriftBreaks: The source no longer matches the plan this pipeline was built from, so the run stops "
+                      "before anything is written: orders.customer_id is gone."),
+    ("column_not_found", "[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `region` "
+                         "cannot be resolved. Did you mean one of the following? [`customer_id`, `name`]."),
+    ("column_not_found", "Invalid column name 'region'."),
+    ("cast_failed", "[CAST_INVALID_INPUT] The value 'x' of the type \"STRING\" cannot be cast to \"INT\" because it is malformed."),
+    ("cast_failed", "Failed to merge incompatible data types IntegerType and StringType"),
     ("import_error", LIVE),
     ("import_error", "ModuleNotFoundError: No module named 'great_expectations'"),
     ("table_not_found", "[TABLE_OR_VIEW_NOT_FOUND] The table or view `silver`.`orders` cannot be found."),

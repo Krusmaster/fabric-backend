@@ -278,7 +278,7 @@ def test_docs_and_draft_say_nothing_is_published():
     assert "34f519533bc175d2fe287ab8316b0dd99bb9cc43" in doc and "20 November 2026" in doc
     assert "microsoft/fabric-cli" in doc and "Safety model" in doc
     draft = (ROOT / "docs" / "drafts" / "cli-hub-entry.md").read_text(encoding="utf-8")
-    assert draft.startswith("# DRAFT") and "not submitted" in draft and "What Gustav must approve" in draft
+    assert draft.startswith("# DRAFT") and "not submitted" in draft and "What the founder must approve" in draft
     entry = json.loads(draft.split("```json", 1)[1].split("```", 1)[0])
     assert {"name", "display_name", "version", "description", "requires", "homepage", "source_url", "install_cmd",
             "entry_point", "skill_md", "category", "contributors"} == set(entry)

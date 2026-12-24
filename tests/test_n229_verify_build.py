@@ -129,7 +129,7 @@ def test_identical_definitions_are_verified_item_by_item(fabric):
                                                  "silver_shop", "gold_shop", "pipeline_shop_check"]
     assert {x["state"] for x in out["lines"]} == {"verified"}, out["result_lines"]
     assert out["counts"] == {"verified": 8, "differs": 0, "not_checked": 0, "items": 8}
-    assert out["summary"].startswith("8 item(s): 8 verified, 0 differ, 0 not checked. Figures: 3 verified")
+    assert out["summary"].startswith("8 items: 8 verified, 0 differ, 0 not checked. Figures: 3 verified")
     assert out["writes"] == "nothing: every call is a read" and out["fixes"] == [] and "next_steps" not in out
     assert line(out, "shop_model")["checked"] == {"tables": 8, "relationships": 7, "active": 7, "inactive": 0, "measures": 5,
                                                    "combined_key_columns": 0}

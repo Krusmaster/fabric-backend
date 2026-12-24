@@ -11,8 +11,9 @@ const { chromium } = require("playwright");
   {
     const ctx = await b.newContext();
     const page = await ctx.newPage();
-    const seen = [];
+    const seen = [], finished = new Set();
     ctx.on("request", (r) => { if (engine(r.url())) seen.push(r.url()); });
+    ctx.on("requestfinished", (r) => { if (engine(r.url())) finished.add(r.url()); });
     page.on("pageerror", (e) => out.errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") out.errors.push(m.text()); });
     await page.goto(base + "/");
@@ -20,6 +21,10 @@ const { chromium } = require("playwright");
     out.before_still = seen.length;
     out.connection = await page.evaluate(() => navigator.connection ? { type: navigator.connection.effectiveType, save: navigator.connection.saveData } : null);
     await page.waitForTimeout(6000);
+    // FX1: the still counts from when the film under the headline is in, not from the load event, so on a busy machine the
+    // fetch-ahead can start a little later; give it until 20 s and let what started finish, so the server's log (part 2's
+    // count) holds every request the browser made instead of one cut off by closing the context
+    for (let i = 0; i < 110 && (seen.length === 0 || finished.size < new Set(seen).size); i++) await page.waitForTimeout(100);
     out.after_still = seen.length;
     await ctx.close();
   }

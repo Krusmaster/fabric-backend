@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:02.215
+Var blir rapporter fel?
+
+00:00:03.550 --> 00:00:05.802
+Ofta i kopplingarna mellan tabeller.
+
+00:00:07.350 --> 00:00:11.689
+Koppla ordrar till deras orderrader
+och summera orderbeloppet,
+
+00:00:11.689 --> 00:00:14.318
+så räknas varje belopp en gång per rad.
+
+00:00:15.350 --> 00:00:18.811
+Summan fördubblas, och den ser
+fortfarande ut som en siffra.
+
+00:00:19.850 --> 00:00:24.317
+Därför går varje förslag från
+Krusgraph att räkna efter på raderna,
+
+00:00:24.317 --> 00:00:25.624
+och det visar sin regel.
+
+00:00:26.650 --> 00:00:28.317
+Och en människa bestämmer.

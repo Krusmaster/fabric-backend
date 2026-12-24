@@ -25,7 +25,8 @@ import contextvars
 import re
 
 from .evidence import qi
-from .graphql import graphql_name
+from .multi_schema import qt as _qt
+from .graphql import field as _field
 from .infer import SYNONYMS, Plan, PlanInputError, _TRANSLIT, _bases, _canon_bases, _norm, _singulars
 
 # Markers are whole words (\b is Unicode-aware, so "beräkna" does not contain "räkna"); \w* lets an inflected form match
@@ -520,7 +521,7 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
         r = s["rel"]
         left, right = (r.source_cols, r.target_cols) if s["forward"] else (r.target_cols, r.source_cols)
         return " AND ".join(f"{a}.{qi(x)} = {b}.{qi(y)}" for x, y in zip(left, right))
-    joins = [f"JOIN {qi(schema)}.{qi(s['to'])} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}" for s in steps]
+    joins = [f"JOIN {_qt(schema, s['to'], qi)} AS {alias[s['to']]} ON {on(s, alias[s['from']], alias[s['to']])}" for s in steps]
     if negation or u["with"]:
         from .graphs import safest_path
         for k, (t, exists) in enumerate([(t, True) for t in u["with"]] + [(t, False) for t in u["without"]], start=1):
@@ -528,8 +529,8 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
             if path is None:
                 raise PlanInputError(f"tables: no chain of relationships connects {root} and {t}; join_path suggests the missing one")
             names = [f"n{k}_{i}" for i in range(len(path))]
-            inner = f"SELECT 1 FROM {qi(schema)}.{qi(path[0]['to'])} AS {names[0]}"
-            inner += "".join(f" JOIN {qi(schema)}.{qi(s['to'])} AS {names[i]} ON {on(s, names[i - 1], names[i])}"
+            inner = f"SELECT 1 FROM {_qt(schema, path[0]['to'], qi)} AS {names[0]}"
+            inner += "".join(f" JOIN {_qt(schema, s['to'], qi)} AS {names[i]} ON {on(s, names[i - 1], names[i])}"
                              for i, s in enumerate(path) if i)
             inner += f" WHERE {on(path[0], 't0', names[0])}"
             conditions.append(f"{'' if exists else 'NOT '}EXISTS ({inner})")
@@ -640,12 +641,12 @@ def tsql(plan: Plan, question: str, tables: list[str], show_personal_data: bool 
             n = e.split(".", 1)[1]
             names_in.append(f"{e} AS {n}" if n not in [x.split(" AS ")[-1] for x in names_in] else f"{e} AS {qi('c' + str(i))}")
         sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join([f"x.{c}" for c in outer] + [select[-1]])
-               + "\nFROM (SELECT DISTINCT " + ", ".join(names_in) + f"\n      FROM {qi(schema)}.{qi(root)} AS t0"
+               + "\nFROM (SELECT DISTINCT " + ", ".join(names_in) + f"\n      FROM {_qt(schema, root, qi)} AS t0"
                + "".join("\n      " + j for j in joins) + where.replace("\n", "\n      ") + ") AS x"
                + (("\nGROUP BY " + ", ".join(f"x.{c}" for c in outer)) if outer else "")
                + (("\nORDER BY " + ", ".join(order)) if order and group else ""))
     else:
-        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join(select) + f"\nFROM {qi(schema)}.{qi(root)} AS t0"
+        sql = (("SELECT " + (f"TOP ({top}) " if top else "")) + ", ".join(select) + f"\nFROM {_qt(schema, root, qi)} AS t0"
                + "".join("\n" + j for j in joins) + where + (("\nGROUP BY " + ", ".join(group)) if group else "")
                + (("\nORDER BY " + ", ".join(order)) if order and (group or not u["aggregate"]) else ""))
     if not u["aggregate"] and not u["top"]:
@@ -695,24 +696,24 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
     if u["aggregate"]:
         group_fields = []
         if u["group_column"] and u["group_column"][0] == root:
-            group_fields = [graphql_name(u["group_column"][1].lstrip("_"))]
+            group_fields = [_field(plan.schema, root, u["group_column"][1])]
         elif u["group_table"] and u["group_table"] != root:
             step = next((s for s in answer["_steps"] if s["to"] == u["group_table"] and s["from"] == root and s["forward"]), None)
             if step is None:
                 return {"not_possible": f"Fabric's API for GraphQL groups only by a table's own columns, and {u['group_table']} is more than one "
                                         "many-to-one step from {root}; the T-SQL answers it".replace("{root}", root)}
-            group_fields = [graphql_name(c.lstrip("_")) for c in step["rel"].source_cols]
+            group_fields = [_field(plan.schema, root, c) for c in step["rel"].source_cols]
         elif u["group_column"] or u["group_table"]:
             return {"not_possible": "Fabric's API for GraphQL groups only by the queried table's own columns; the T-SQL answers it"}
         if u["aggregate"] == "count":
             key = plan.keys.get(root, ([], ""))[0]
-            field = graphql_name((key[0] if key else plan.schema[root].column_names[0]).lstrip("_"))
+            field = _field(plan.schema, root, key[0] if key else plan.schema[root].column_names[0])
             agg = f"count(field: {field})"
         else:
             mt, mc = answer.get("measure") or [root, None]
             if mt != root or mc is None:
                 return {"not_possible": f"the column to aggregate is in {mt}, not in {root}; GraphQL aggregates a table's own columns, the T-SQL answers it"}
-            agg = f"{u['aggregate']}(field: {graphql_name(mc.lstrip('_'))})"
+            agg = f"{u['aggregate']}(field: {_field(plan.schema, root, mc)})"
         missing = [f for f in group_fields + [agg.split("field: ")[1].rstrip(")")] if f not in rt.get("fields", [])]
         if missing:
             return {"not_possible": f"the API's {rt['type']} has no field {', '.join(missing)}"}
@@ -739,7 +740,7 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
 
     hidden_by_table = {}
     for (t, c) in answer.get("_personal", {}):
-        hidden_by_table.setdefault(t.lower(), set()).add(graphql_name(c.lstrip("_")))
+        hidden_by_table.setdefault(t.lower(), set()).add(_field(plan.schema, t, c))
 
     def fields_of(table: str, n: int) -> list[str]:
         t = types[table.lower()]
@@ -768,8 +769,8 @@ def graphql(plan: Plan, description: dict, answer: dict) -> dict:
     args = [f"first: {u['top'] or 100}"]
     if u["latest"]:
         date_col = next((c for c in plan.schema[root].column_names if _type(plan.schema[root], c) in DATES), None)
-        if date_col and graphql_name(date_col.lstrip("_")) in rt.get("fields", []):
-            args.append(f"orderBy: {{ {graphql_name(date_col.lstrip('_'))}: DESC }}")
+        if date_col and _field(plan.schema, root, date_col) in rt.get("fields", []):
+            args.append(f"orderBy: {{ {_field(plan.schema, root, date_col)}: DESC }}")
     return {"query": f"query {{ {rt['query_field']}({', '.join(args)}) {{ items {{ {body} }} }} }}", "notes": []}
 
 

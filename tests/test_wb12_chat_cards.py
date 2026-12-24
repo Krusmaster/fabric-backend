@@ -1,4 +1,4 @@
-"""Round WB12: what Gustav found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
+"""Round WB12: what the founder found on 18 November 2026 running the hosted connector's `start` flow in claude.ai (issues
 #66-#77, docs/CHAT-TEST-2026-11-18.md). One test (or a few) per finding: the card's model (start_flow.guide), its texts,
 the lead the client model reads, the prompt's argument, and the card rendered in Chromium at 390 px and at desktop width,
 light and dark, in a frame much taller than its content.
@@ -61,7 +61,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     b = _start(**accept["arguments"])
     for _ in range(3):
         b = _start(**b["after"]["arguments"])
-        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted: the next steps use this link."]
+        assert b["found"]["decided"] == ["orders.ship_to_id → addresses: accepted; the next steps use this link."]
         assert b["after"]["arguments"]["plan"]["confirmed"][0]["source_cols"] == ["ship_to_id"] if "after" in b else True
         if b["step"]["key"] == "create":
             break
@@ -69,7 +69,7 @@ def test_the_decision_travels_into_steps_7_to_9():
     real = sf.guide(**CHOSEN, step="dry_run", confirmed=accept["arguments"]["plan"]["confirmed"],
                     decisions=accept["arguments"]["plan"]["decisions"])
     assert real["actions"][0]["arguments"]["confirmed"] == accept["arguments"]["plan"]["confirmed"]
-    assert real["decided"][0].endswith("accepted: the next steps use this link.")
+    assert real["decided"][0].endswith("accepted; the next steps use this link.")
 
 
 def test_a_skipped_decision_is_never_sent_to_review_plan():
@@ -207,6 +207,7 @@ def test_step_1_lists_the_workspaces_as_buttons(monkeypatch):
     monkeypatch.setattr(server, "_headers", lambda ctx: {})
     monkeypatch.setattr(server, "_workspaces", lambda h: [{"name": "sales", "id": "1", "capacity_id": "c"},
                                                           {"name": "Archive", "id": "2", "capacity_id": None}])
+    monkeypatch.setattr(server, "_workspace_hints", lambda ids, headers: {})   # NET1: WB13's hints are tested in test_wb13
     a = _start(step="workspace")                         # SM2: the list, as Change shows it (no choosing for you)
     picks = [x for x in a["actions"] if x["kind"] == "choose"]
     assert [(x["label"], x["arguments"], x["hint"]) for x in picks] == [
@@ -331,7 +332,8 @@ def test_the_card_draws_the_decision_and_its_buttons(tmp_path):
     accept = [x for x in a["actions"] if x.get("decision") == "accepted"][0]
     after = _sample("decide", decisions=accept["arguments"]["plan"]["decisions"], confirmed=accept["arguments"]["plan"]["confirmed"])
     clicked = _render(tmp_path, a, clicks=[{"text": "Accept"}], reply=after)
-    calls = [m["params"] for m in clicked["log"] if m.get("method") == "tools/call"]
+    calls = [dict(m["params"]) for m in clicked["log"] if m.get("method") == "tools/call"]
+    assert all(c.pop("_meta", None) == {"io.krusgraph/from": "card"} for c in calls), calls   # SC2: the card's mark, only that
     assert calls == [{"name": "start", "arguments": accept["arguments"]}]
     assert "Your decision: accepted." in clicked["text"]
 
@@ -362,7 +364,8 @@ def test_the_card_lists_choices_disables_empty_ones_and_waits_for_the_choice(tmp
     assert waits and waits[0]["disabled"] is True and "Choose a schema first." in out["text"]
     many = {"step": "workspace", "items": [{"name": f"w{i}"} for i in range(12)]}
     searched = _render(tmp_path, sf.guide(options=many), width=390, clicks=[{"text": "w11"}], reply=sf.guide(workspace="w11"))
-    calls = [m["params"] for m in searched["log"] if m.get("method") == "tools/call"]
+    calls = [dict(m["params"]) for m in searched["log"] if m.get("method") == "tools/call"]
+    assert all(c.pop("_meta", None) == {"io.krusgraph/from": "card"} for c in calls), calls   # SC2: the card's mark, only that
     assert calls == [{"name": "start", "arguments": {"workspace": "w11"}}] and "Step 1 of 5" in searched["text"]
 
 

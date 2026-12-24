@@ -1,6 +1,6 @@
 """Round WB11: Microsoft's Fabric item icons beside every Fabric item type the Model editor names.
 
-Gustav, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?" n184 put the icons on
+The founder, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?" n184 put the icons on
 the output cards; WB11 uses the same package, at the same pinned version, for the next steps' cards, the data product's
 Built list, Retire, the catalog's "What would be written as you" and the source. The rendering is checked in
 workload/Workload/app/items/ModelItem/wb11Icons.test.tsx (`npm test`) and the browser in workload/scripts/e2e/run.js

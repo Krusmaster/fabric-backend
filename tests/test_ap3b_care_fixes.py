@@ -4,7 +4,7 @@ history, the health table); no Fabric, no tenant, invented names and ids.
 
 Checked, one test or more per problem of the live run:
 1. (the layout is tests/test_ap3b_browser.py)
-2. Ids treated as names: a Krusgraph Model hands verify its created items' ids; the report names every item by its name,
+2. Ids treated as names: a Krusgraph item hands verify its created items' ids; the report names every item by its name,
    an item deleted since Create is said by its recorded name, an App is "not checked" by name, and the MCP tool
    verify_build looks an id up and names the item.
 3. (the notebook format is tests/test_ap3b_notebook_format.py)
@@ -37,7 +37,7 @@ APP_ID = "0f0f0f0f-1111-4222-8333-444444444444"           # an invented App item
 
 
 def model_product(c, fabric, extra: list | None = None) -> str:
-    """The session's build recorded by a Krusgraph Model (outputs.json with the ids Fabric gave), as the workload does."""
+    """The session's build recorded by a Krusgraph item (outputs.json with the ids Fabric gave), as the workload does."""
     run = guided_build.BUILDS.get(sid(c))
     created = [dict(x, workspace=x.get("workspace") or s2.BUILD_WS) for x in run["created"]] + list(extra or [])
     fabric.add_model(s2.BUILD_WS, "sales_model", {"created": created, "product": {"name": "Sales orders"}},
@@ -299,7 +299,7 @@ def test_the_verify_cards_refresh_with_an_expired_token_does_nothing(app, monkey
 
 # ------------------------------------------------------------------ create_semantic_model(refresh=true) on an existing one
 
-def test_refresh_on_an_existing_model_says_one_thing_and_only_refreshes(monkeypatch):
+def test_refresh_on_an_existing_model_says_one_thing_and_only_refreshes(monkeypatch, no_live_model, no_item_list):
     """The orchestrator's live dry run (25 November 2026) said both "the whole definition is replaced, 3 relationships
     would disappear" and "refreshed once and its definition is left as it is". The second is what the code does; the
     answer now says only that, and dry_run=false sends no definition."""

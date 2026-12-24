@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass
 
 from .tool_listing import changes_on as _changes_on   # LFD5: KRUSGRAPH_CHANGES, off by default
+from .record_match import on as _match_on             # GR1: KRUSGRAPH_MATCH_RECORDS, off by default
+from .repo_hints import on as _repo_on                # SCAN2: KRUSGRAPH_REPO_HINTS, off by default
 
 HOSTED, OPERATOR = "hosted", "operator"          # operator: needs a permission the hosted app does not ask for today
 READS, DRAFT, CREATES = "reads", "draft", "creates"
@@ -48,17 +50,20 @@ LATER_LIVE = {
                             "DataPipeline.Execute.All.",
     "create_ontology": "On 28 October 2026 it created the ontology shop_ontology live against a Fabric workspace with synthetic "
                        "data (7 entity types, 5 with a key; 7 relationship types). Before that, with the ontology (preview) turned off in the tenant's settings, Fabric "
-                       "answered HTTP 403 FeatureNotAvailable. On 29 October 2026 Gustav reviewed the item in the Fabric portal.",
+                       "answered HTTP 403 FeatureNotAvailable. On 29 October 2026 the founder reviewed the item in the Fabric portal. On 26 "
+                       "November 2026 it created shop_ontology_2 from Claude (the dry run found shop_ontology taken and offered "
+                       "the new name); Fabric was still working when the call returned, a status check then read it in Fabric "
+                       "as an ontology, the portal showed 7 entity types and 7 relationship types, and verify_build passed on it.",
     "create_semantic_model": "On 29 October 2026 it created the semantic model shop_model_live live against a Fabric workspace "
                              "with synthetic data (7 tables, 6 active and 1 inactive relationship, Direct Lake, 4 measures, "
-                             "the date table Calendar); the same day Gustav refreshed it and reviewed it in the Fabric portal. On 30 October "
+                             "the date table Calendar); the same day the founder refreshed it and reviewed it in the Fabric portal. On 30 October "
                              "2026 shop_model was updated in place from Lovable (as an MCP client at /mcp/connect).",
     "create_report": "On 30 October 2026 it created the report shop_report_live live against a Fabric workspace with synthetic data "
                      "(dry run first, then dry_run=false; one blank page bound to shop_model_live; status Succeeded, mode created). "
-                     "Later that day Lovable (as an MCP client at /mcp/connect) created shop_report on shop_model; Gustav opened "
+                     "Later that day Lovable (as an MCP client at /mcp/connect) created shop_report on shop_model; the founder opened "
                      "shop_report in the Fabric portal, added a visualisation (Calendar) and saw data. On 7 November 2026 it "
                      "created shop_report_visuals on shop_model with the page drawn from the model's measures (round n144; status "
-                     "Succeeded); Gustav opened it in Power BI and every figure was right (60 orders, 134 order lines, 40 audit_log "
+                     "Succeeded); the founder opened it in Power BI and every figure was right (60 orders, 134 order lines, 40 audit_log "
                      "rows; units by category; products by units, total 324). shop_report_lovable was created the same way from "
                      "Lovable through the Krusgraph connector.",
 }
@@ -66,7 +71,8 @@ LATER_LIVE = {
 # today's draft need not have.
 LATER_LIVE_ANSWER = {
     "create_ontology": "On 28 October 2026 it created the ontology shop_ontology live against a Fabric workspace with synthetic "
-                       "data; the item was reviewed in the Fabric portal on 29 October 2026.",
+                       "data; the item was reviewed in the Fabric portal on 29 October 2026. On 26 November 2026 it created another "
+                       "ontology the same way, which a status check read in Fabric and verify_build passed.",
     "create_semantic_model": "On 29 October 2026 it created the semantic model shop_model_live live against a Fabric workspace "
                              "with synthetic data; it was refreshed and reviewed in the Fabric portal the same day, and a model "
                              "was updated in place on 30 October 2026. The counts in this answer are today's draft's.",
@@ -86,10 +92,10 @@ LATEST_LIVE = {
     "lineage": {"said": "Last run live on 2 November 2026 (build src-69aa8afa445e6c97) against the same workspace: 7 tables "
                         "and 7 objects, none skipped.",
                 "evidence": "**`lineage`**: 7 tables and 7 objects, none skipped."},
-    "validate_plan": {"said": "Last run live on 2 November 2026, after round n87's deployment, against the same workspace: on "
-                              "schema shop 6 of 6 keys unique and 7 of 7 relationships without orphans; on schema dbo 17 of 17 "
-                              "keys and 32 of 34 relationships.",
-                      "evidence": "**`validate_plan`** on schema `shop`: 6 of 6 keys unique and 7 of 7 relationships without orphans."},
+    "validate_plan": {"said": "Last run live on 26 November 2026 against the same workspace: on schema shop 6 of 6 keys held, "
+                              "7 of 7 links held, no orphans; 13 passed, 0 failed, 0 not checked.",
+                      "evidence": "**`validate_plan`** on schema `shop`: 6 of 6 keys held, 7 of 7 links held, no orphans; 13 "
+                                  "passed, 0 failed, 0 not checked."},
     "join_path": {"said": "Last run live on 2 November 2026, after round n87's deployment: orders to addresses took the direct "
                           "step through ship_to_id, rule R5.",
                   "evidence": "**`join_path`** from `orders` to `addresses`: the direct step through `ship_to_id`, rule R5."},
@@ -98,9 +104,18 @@ LATEST_LIVE = {
 CREATE_RECORD = {
     "create_views": "creating has no recorded live run (docs/LIVE-TEST.md, row 20), although the demo lakehouse holds the view "
                     "krusgraph.vw_order_items, which create_views made at a time no protocol records.",
-    "create_data_agent": "creating has no recorded live run in docs/LIVE-TEST.md; a data agent lineage finds in a workspace may "
-                         "have been made by it outside a recorded run.",
+    "create_data_agent": "on 26 November 2026 it created shop_agent from the Start Krusgraph card (step 5, after the dry run "
+                         "and the confirmed name); the agent has not yet been read back by verify_build (docs/LIVE-TEST.md).",
 }
+# LV1: a create run live on 26 November 2026 whose item has not been read back or used yet, as the tool's own answer says it
+# (docs/LIVE-TEST.md, "26 Nov 2026 LV1"). Only that: the status word and build_word() do not change for it.
+LATER_CREATE = {
+    "create_backend": "On 26 November 2026 it created a new API, shop_api_2, live against the same workspace, and verify_build "
+                      "read it back as verified; no query has been run against it yet.",
+}
+LATER_CREATE_SENTENCE = ("On 26 November 2026 a new API was made with create_backend and read back by verify_build as "
+                         "verified, and a data agent was made with create_data_agent from the Start Krusgraph card; the data "
+                         "agent has not been read back, and no query has used either yet.")
 # Creating tools whose live item has been reviewed in the Fabric portal, and when (only that: not each part, no agent use).
 REVIEWED = {"create_ontology": "29 October 2026", "create_semantic_model": "29 October 2026", "create_report": "30 October 2026"}
 # n177: a tool's option that changes what it does, and the date it first ran live with that option against the demo
@@ -144,17 +159,22 @@ _ITEM = "creates/updates one item; never deletes"
 # n146: the qualifiers that used to follow the status word are now separate fields (LIVE: the last operation tried
 # live, its date and its result; OPEN: what is still open), so `note` stays empty and label() builds the text.
 _RAW = {
-    "start": (HOSTED, READS, "nothing (answers the next step; calls no tool itself)", "unit tests"),   # n219
+    "start": (HOSTED, READS, "nothing (answers the next step; calls no tool itself)",
+              "unit tests; the card's steps 1 to 5 live on 26 November 2026"),   # n219
     "publish_catalog": (HOSTED, CREATES, "sets item descriptions and adds existing tags; never removes, deletes or endorses",
                         "unit tests (Fabric replaced by a test double); not run against Fabric"),   # CA1
-    "verify_build": (HOSTED, READS, _NO, "unit tests (definitions, rows and Power BI answers replaced by test doubles)"),   # n229
+    "verify_build": (HOSTED, READS, _NO, "unit tests (definitions, rows and Power BI answers replaced by test doubles); "
+                     "run live on 26 November 2026: verified, a real differs at relationship level, and not checked with "
+                     "its reason; over a whole data product of 8 items on 29 November 2026, with the verify card's "
+                     "picture data present"),   # n229, VF1
     "list_workspaces": (HOSTED, READS, _NO, "unit tests"),
     "list_sources": (HOSTED, READS, _NO, "unit tests"),
     "list_tables": (HOSTED, READS, _NO, "unit tests"),
     "plan_backend": (HOSTED, READS, "nothing (counting queries for rule R5)", "unit tests"),
     "validate_plan": (HOSTED, READS, "nothing (counting queries)", "unit tests"),
     "sample_rows": (HOSTED, READS, _NO, "unit tests; the masking live since 27 October 2026"),
-    "create_backend": (HOSTED, CREATES, _ITEM, "unit tests; live as an update in place, a new item by unit tests only"),
+    "create_backend": (HOSTED, CREATES, _ITEM, "unit tests; live as an update in place, and one new item created live on 26 November 2026 and "
+                       "verified by verify_build, not yet queried"),
     "describe_backend": (HOSTED, READS, _NO, "unit tests"),
     "query_graphql": (HOSTED, READS, _NO, "unit tests; with `question` live since 27 October 2026"),
     "rayfin_connector": (HOSTED, DRAFT, _NO, "unit tests"),
@@ -173,8 +193,8 @@ _RAW = {
     "create_views": (HOSTED, CREATES, "creates/alters views in that schema only; never drops",
                      "unit tests; creating by unit tests only", True),
     "create_data_agent": (HOSTED, CREATES, "creates/updates one item and its staging config; never deletes",
-                          "unit tests; creating by unit tests only", True),
-    "create_ontology": (HOSTED, CREATES, _ITEM, "unit tests; created live on 28 October 2026"),
+                          "unit tests; created once from the start card on 26 November 2026, not read back", True),
+    "create_ontology": (HOSTED, CREATES, _ITEM, "unit tests; created live on 28 October 2026, again on 2 and 26 November 2026"),
     "app_starter": (HOSTED, DRAFT, _NO, "unit tests"),
     "app_readiness": (HOSTED, READS, "nothing (one introspection query)", "unit tests"),
     "analyze_schema": (HOSTED, READS, _NO, "unit tests"),
@@ -205,9 +225,19 @@ _RAW = {
     "requirements_draft": (HOSTED, READS, "nothing (counting queries)", "unit tests and goldens on the synthetic SAP demo (SQLite)"),    # BL64: the plan as Fabric semantic view YAML (preview); writing to the lakehouse and Publish are left for later
     "semantic_view_draft": (HOSTED, DRAFT, "nothing (counting queries with validate=true)",
                             "unit tests on the synthetic samples (SQLite); not run against Fabric"),
+    # MIGDL1: what blocks moving an Import model to Direct Lake; reads the model's TMDL, never a row
+    "directlake_move_draft": (HOSTED, DRAFT, _NO, "unit tests on synthetic TMDL fixtures; not run against Fabric"),
 }
 # LFD5: the change-by-chat tool exists only with KRUSGRAPH_CHANGES=1 (off by default); off, it has no status, so no page,
 # listing or instruction names it.
+# GR1: match_records exists only with KRUSGRAPH_MATCH_RECORDS=1 (off by default); off, it has no status, like propose_change.
+if _match_on():
+    _RAW["match_records"] = (HOSTED, READS, "nothing (counting queries)",
+                             "unit tests on the synthetic CRM, ERP and MDM customers (SQLite); not run against Fabric")
+# SCAN2: analyze_repo exists only with KRUSGRAPH_REPO_HINTS=1 (off by default); off, it has no status, like match_records.
+if _repo_on():
+    _RAW["analyze_repo"] = (HOSTED, READS, "nothing (reads the files it is given; no rows)",
+                            "unit tests on the synthetic shop and shop_faults samples (SQLite); not run on a team's repository")
 if _changes_on():
     _RAW["propose_change"] = (HOSTED, READS, "nothing (plans and drafts; never writes to Fabric)",
                               "unit tests on the synthetic shop_lfd sample (SQLite); not run against Fabric")
@@ -225,22 +255,40 @@ TRIED = "Tried live"
 # result). A tool of the run of LIVE_RUN_DATE without an entry here gets that run's row (live_fields()). Every entry is
 # a dated record of docs/LIVE-TEST.md or of the dicts above (LATER_LIVE, RAN_LIVE, LATEST_LIVE, LIVE_RUN_PARTLY).
 LIVE = {
+    "start": ("26 November 2026", "the Start Krusgraph card from Claude, steps 1 to 5 on demo / demo_lh / shop",
+              "step 2: 6 tables, 7 links, 1 needs you, 13 of 13 checks hold; step 3: orders.ship_to_id → addresses, 60 of 60 "
+              "found, accepted; step 4: the dry run; step 5: shop_pipeline, shop_model and shop_agent confirmed and Yes, create "
+              "for each, with progress lines, ending in Done. What next?; each item's own final state is not recorded"),
+    "verify_build": ("29 November 2026", "the whole shop data product from Claude: an ontology, an API, a semantic model, "
+                     "a pipeline and a report",
+                     "8 items: 3 verified (shop_overview: 6 visuals, its figures Units 324, Orders 60, Order lines 134 "
+                     "counted again from the rows, no doubled total; shop_ontology_2: 7 entity types, 5 with a key, 7 "
+                     "relationship types, 14 data bindings; shop_api_2: 7 types, 14 relationships), 4 differ "
+                     "(shop_model_film: definition as the dry run, never refreshed; shop_pipeline: never run; the silver "
+                     "and gold notebooks: built by an earlier version of Krusgraph), 1 not checked (the pipeline's check "
+                     "notebook: the time budget ran out); the verify card's picture data present. Earlier, on 26 November "
+                     "2026, each item one by one and a relationship-level difference"),
+    "create_data_agent": ("26 November 2026", "created shop_agent from the Start Krusgraph card, after the dry run and the "
+                          "confirmed name", "created from the start card; not yet read back by verify_build"),
     "lineage": ("2 November 2026", "read-only call from Claude (build src-69aa8afa445e6c97)", "7 tables and 7 objects, none skipped"),
-    "validate_plan": ("2 November 2026", "read-only call from Claude, after round n87's deployment",
-                      "schema shop: 6 of 6 keys unique and 7 of 7 relationships without orphans; schema dbo: 17 of 17 keys and "
-                      "32 of 34 relationships"),
+    "validate_plan": ("26 November 2026", "read-only call from Claude",
+                      "schema shop: 6 of 6 keys held, 7 of 7 links held, no orphans; 13 passed, 0 failed, 0 not checked"),
     "join_path": ("2 November 2026", "read-only call from Claude, after round n87's deployment",
                   "orders to addresses through ship_to_id, rule R5"),
-    "create_backend": ("30 October 2026", "update in place of shop_api from Lovable (as an MCP client)",
-                       "updated; the first update in place, from Claude on 27 October 2026, passed"),
+    "create_backend": ("26 November 2026", "created shop_api_2 as a new item from the validate_plan card (dry run: new, 7 "
+                       "tables and 14 relationship fields; then Yes, create)", "Created shop_api_2, an API for GraphQL, in "
+                       "Fabric; verify_build: verified (7 types, 14 relationships, 0 differ); not yet queried; updated shop_api "
+                       "in place from Claude on 27 October 2026 and from Lovable on 30 October 2026"),
     "create_semantic_model": ("30 October 2026", "update in place of shop_model from Lovable (as an MCP client)",
                               "updated; created live on 29 October 2026 as shop_model_live, refreshed and reviewed in the "
-                              "Fabric portal by Gustav the same day"),
+                              "Fabric portal by the founder the same day"),
     "create_report": ("7 November 2026", "created shop_report_visuals on shop_model with the page drawn from the model's "
                       "measures (round n144), and shop_report_lovable the same way from Lovable", "status Succeeded; every figure "
                       "checked in Power BI was right; the first blank-page report was created on 30 October 2026"),
-    "create_ontology": ("2 November 2026", "created shop_ontology_n81 with dry_run=false, then updated it",
-                        "status Succeeded, mode created, then mode updated"),
+    "create_ontology": ("26 November 2026", "created shop_ontology_2 from Claude with dry_run=false (the dry run found "
+                        "shop_ontology taken); Fabric was still working when the call returned, and Check status read it",
+                        "in Fabric as an ontology; the portal showed 7 entity types and 7 relationship types; verify_build "
+                        "passed; created live before on 28 October and 2 November 2026"),
     "create_silver_notebook": ("28 October 2026", "created the notebook silver_shop with dry_run=false", "created"),
     "create_gold_views": ("28 October 2026", "created the notebook gold_shop with dry_run=false", "created"),
     "create_drift_monitor": ("28 October 2026", "created drift_shop and drift_shop_nightly with dry_run=false and schedule=false",
@@ -253,9 +301,16 @@ LIVE = {
 _PIPELINE_RAN = "create_pipeline writes the same notebook and ran it in Fabric on 7 November 2026 (run 9de8bc49)"
 # n146: what is still open for each tool: what has not been tried live, or what it needs that the hosted app lacks.
 OPEN = {
-    "create_backend": "creating a new API is unit-tested only",
+    "start": "step 5's Create buttons on the card are not seen by the model in the chat (being fixed); each item's own final "
+             "state from the card is not recorded",
+    "verify_build": "on 26 November 2026 Verify what was built first picked the older shop_ontology over shop_ontology_2 "
+                    "(being fixed), and the whole-product run looked for shop_report while the product's report is "
+                    "shop_overview (verified when named); which 2 items differed in an earlier run that day (8 items: 6 "
+                    "verified, 2 differ) is not recorded",
+    "create_backend": "no query has been run against the new API created live on 26 November 2026 (shop_api_2)",
     "create_views": "creating them: Experimental; creating has no recorded live run",
-    "create_data_agent": "creating: Experimental; creating has no recorded live run",
+    "create_data_agent": "creating: Experimental; shop_agent, created from the start card on 26 November 2026, has not been "
+                         "read back by verify_build",
     "create_report": "the page's look of round n151 (plain titles, layout, theme, slicers, the date table's Year Month) has not run live",
     "create_ontology": "needs the tenant setting \"Users can create Ontology (preview) items\" (HTTP 403 FeatureNotAvailable "
                        "while it was off, 28 October 2026)",
@@ -266,10 +321,14 @@ OPEN = {
     "gold_views_draft": "the SQL ran on SQLite and a local PySpark 4.0.1; " + _PIPELINE_RAN,
     "drift_monitor_draft": "the notebook ran two nights on a local PySpark, not yet in Fabric",
     "create_drift_monitor": "neither item has been run in Fabric; the schedule needs DataPipeline.Execute.All, opt-in on the "
-                            "hosted app",
+                            "hosted app; health_model=true (round HL1: the health model and report) is built, not run in Fabric",
     "create_pipeline": "Run once and Schedule (after a dry run and the person's confirmation) need DataPipeline.Execute.All, "
-                       "opt-in on the hosted app, and have not run live; without it someone runs the pipeline in Fabric",
+                       "opt-in on the hosted app, and have not run live: on 26 November 2026 Run once from the chat was "
+                       "refused because the signed-in token lacks it (only the dry run happened, nothing changed); without "
+                       "it someone runs the pipeline in Fabric",
     "compare_semantic_model": "comparing with a live model, and comparing from `tmdl` files, have not run live",
+    "create_semantic_model": "the dry run's diff against a model of the same name (round SD1, December 2026) is unit-tested "
+                             "with a test double for Fabric's getDefinition and has not run against a live workspace",
     "review_plan": "reading a file back is unit-tested only",
 }
 
@@ -323,9 +382,9 @@ EVIDENCE_REPORT = "Draft"
 # n80: the ontology as RDF/XML for Microsoft's Ontology Playground (ontology.ontology_rdfxml), a file on /check, not a tool:
 # a draft to open there with a file import; nothing is created in Fabric.
 ONTOLOGY_RDFXML = "Draft"
-# n82: Gustav opened an RDF/XML file from /check in Microsoft's Ontology Playground on 2 November 2026, with a good result
+# n82: the founder opened an RDF/XML file from /check in Microsoft's Ontology Playground on 2 November 2026, with a good result
 # (docs/LIVE-TEST.md, section 6). Only that: the file stays Draft, and no partnership with Microsoft is claimed.
-ONTOLOGY_RDFXML_TRIED = "Gustav tried a file from /check there on 2 November 2026, with a good result"
+ONTOLOGY_RDFXML_TRIED = "the founder tried a file from /check there on 2 November 2026, with a good result"
 
 
 def phrase(name: str) -> str:
@@ -382,6 +441,23 @@ def readme_status_md() -> str:
     return "\n".join([README_BEGIN, *rows, README_END])
 
 
+GLANCE_BEGIN = "<!-- glance-status:begin (generated from fabric_backend/tool_status.py by readme_glance_md(); do not edit by hand) -->"
+GLANCE_END = "<!-- glance-status:end -->"
+
+
+def readme_glance_md() -> str:
+    """AGT2: the status line on the README's first screen: the tools of the default listing (tool_listing.DEFAULT), grouped
+    by their status word in the order of WORDS. tests/test_agt2_machine_discovery.py checks that README.md carries
+    exactly this block."""
+    from .tool_listing import DEFAULT
+    groups: dict[str, list[str]] = {}
+    for name in DEFAULT:
+        groups.setdefault(word(name), []).append(f"`{name}`")
+    rank = lambda w: (next((i for i, x in enumerate(WORDS) if w.startswith(x)), len(WORDS)), w)
+    line = "; ".join(f"{w}: {', '.join(groups[w])}" for w in sorted(groups, key=rank))
+    return "\n".join([GLANCE_BEGIN, f"- **Status of the default tools**: {line}.", GLANCE_END])
+
+
 def _listed(names) -> str:
     names = list(names)
     return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
@@ -409,9 +485,13 @@ def answer_note(name: str) -> str:
     if name in RAN_LIVE:
         return RAN_LIVE[name]
     if not s.live:
+        if name in LIVE:          # LV1: tried live after the run of LIVE_RUN_DATE, read-only
+            date, op, result = LIVE[name]
+            return f"Tried live on {date} {where}: {op}; result: {result}."
         return "Not yet run against a live workspace."
     if name in LIVE_RUN_PARTLY:
-        return f"Run live on {LIVE_RUN_DATE} {where} only {LIVE_RUN_PARTLY[name]}; the rest is unit-tested."
+        later = (" " + LATER_CREATE[name]) if name in LATER_CREATE else ""
+        return f"Run live on {LIVE_RUN_DATE} {where} only {LIVE_RUN_PARTLY[name]}.{later} The rest is unit-tested."
     if s.dry_run_only:
         return f"The dry run was tested end to end on {LIVE_RUN_DATE} {where}; " + CREATE_RECORD.get(
             name, "creating has no recorded live run (docs/LIVE-TEST.md).")
@@ -436,14 +516,17 @@ def instructions_sentence() -> str:
     return (f"Test status: on {LIVE_RUN_DATE} every tool but {not_run_list().replace('`', '')} ran from Claude against a Fabric workspace "
             f"with synthetic data, read-only or as a draft, and {_listed(dry)} as dry runs" + (f" ({partly})" if partly else "")
             + "; no new item was created that day. Since then " + _listed(list(LATER_LIVE) + list(RAN_LIVE))
-            + " have created items live against the same workspace (status per tool: /docs#test-status).")
+            + " have created items live against the same workspace. " + LATER_CREATE_SENTENCE
+            + " Status per tool: /docs#test-status.")
 
 
 def create_api_status() -> str:
     """create_backend in a sentence for the pages that offer creating the API: what ran live and what did not."""
     s = STATUS["create_backend"]
     if s.live and "create_backend" in LIVE_RUN_PARTLY:
-        return f"Creating a new API is experimental; updating one in place was tested end to end on {LIVE_RUN_DATE}"
+        later = ("; one new API was created live on 26 November 2026 and verified, not yet queried"
+                 if "create_backend" in LATER_CREATE else "")
+        return f"Creating a new API is experimental{later}; updating one in place was tested end to end on {LIVE_RUN_DATE}"
     return "Creating the API is " + phrase("create_backend")
 
 
@@ -493,7 +576,7 @@ def task_status(tools: list[str]) -> str:
 
 
 # ------------------------------------------------------------------ the start page's hub --------------------------------
-# Gustav's brief of 27 October 2026: what Krusgraph reads in Fabric, what it builds there from one plan, and where people
+# The founder's brief of 27 October 2026: what Krusgraph reads in Fabric, what it builds there from one plan, and where people
 # build, each part with its status from the fields above, so the hub follows when another part is tested live.
 
 # Sources, by whether one has been read end to end on the hosted service (the docs' Sources section says the same).
@@ -504,9 +587,9 @@ BUILDS = (("GraphQL API", "create_backend"), ("Power BI semantic model", "create
           ("Fabric IQ ontology", "create_ontology"), ("views", "create_views"), ("data agent", "create_data_agent"),
           ("silver notebooks", "create_silver_notebook"))
 
-# The clients, one row each (Gustav's brief of 28 October 2026): where each one reaches Krusgraph, its status word, and
+# The clients, one row each (the founder's brief of 28 October 2026): where each one reaches Krusgraph, its status word, and
 # since when it works. VS Code, Cursor and Glama signed in through client registration at /mcp/connect and ran tools on
-# 27 October 2026, Lovable on 30 October 2026 (docs/LIVE-TEST.md). n82: by Gustav's decision of 2 November 2026
+# 27 October 2026, Lovable on 30 October 2026 (docs/LIVE-TEST.md). n82: by the founder's decision of 2 November 2026
 # (CLIENTS_DECIDED) VS Code, Cursor and Lovable are Tested end to end; Glama and Claude Code stay Experimental. A client is named as
 # working (the hub, the /mcp/connect sentence) when it has a `works_since`. Lovable has two rows: as an MCP client at
 # /mcp/connect, and as the app builder that reads the GraphQL API create_backend makes (the hub's last row).
@@ -521,20 +604,22 @@ class ClientStatus:
 
 
 CONNECT_NOTE = "client registration is switched on at krusgraph.com since 27 October 2026"
-# n80: the one-click buttons on the site's Connect menu, checked by Gustav on 2 November 2026: each button works in its
+# n80: the one-click buttons on the site's Connect menu, checked by the founder on 2 November 2026: each button works in its
 # client. Only that: the button, not a new sign-in or run through it.
 BUTTONS_VERIFIED = "2 November 2026"
-BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (verified by Gustav on " + BUTTONS_VERIFIED + ")"
-# n82: Gustav decided on 2 November 2026 that VS Code and Cursor are no longer marked Experimental (he verified them; their
+BUTTON_NOTE = "the {button} button on the site's Connect menu works in {client} (verified by the founder on " + BUTTONS_VERIFIED + ")"
+# n82: the founder decided on 2 November 2026 that VS Code and Cursor are no longer marked Experimental (he verified them; their
 # sign-in and tool runs at /mcp/connect were on 27 October 2026), and neither is Lovable, whose flow ran live on
 # 30 October 2026 (docs/LOVABLE-END-TO-END.md). Claude Code (not tried) and Glama are unchanged.
 CLIENTS_DECIDED = "2 November 2026"
-DECIDED_NOTE = "status set by Gustav on " + CLIENTS_DECIDED
+DECIDED_NOTE = "status set by the founder on " + CLIENTS_DECIDED
 CLIENTS = (
     ClientStatus("Claude", "hosted, via /mcp (the connector)", "/mcp", "Tested end to end", "26 October 2026",
-                 "the live runs of 26 and 27 October 2026"),
+                 "the live runs of 26 and 27 October 2026; on 26 November 2026 also added as a custom connector at "
+                 "/mcp/connect (Krusgraph's approval page, then Microsoft's consent with the verified publisher)"),
     ClientStatus("VS Code", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
-                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE),
+                 CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to VS Code", client="VS Code") + "; " + DECIDED_NOTE
+                 + "; GitHub Copilot in VS Code, in agent mode, tried again as the MCP client on 8 December 2026"),
     ClientStatus("Claude Code", "hosted, via /mcp/connect", "/mcp/connect", "Experimental", note=CONNECT_NOTE + "; not tried yet"),
     ClientStatus("Cursor", "hosted, via /mcp/connect", "/mcp/connect", "Tested end to end", "27 October 2026",
                  CONNECT_NOTE + "; " + BUTTON_NOTE.format(button="Add to Cursor", client="Cursor") + "; " + DECIDED_NOTE),
@@ -582,7 +667,7 @@ def clients_working(registration_on: bool) -> list[str]:
 def connect_sentence() -> str:
     """What the site says about /mcp/connect: the clients that have been tried there, each under its own status word from
     CLIENTS. The word comes first, so a client cannot read as tested end to end before its row says so (n30); n82: VS Code,
-    Cursor and Lovable are Tested end to end by Gustav's decision of 2 November 2026, Glama stays Experimental."""
+    Cursor and Lovable are Tested end to end by the founder's decision of 2 November 2026, Glama stays Experimental."""
     seen = clients_tested_at("/mcp/connect")
     if not seen:
         return "Experimental: " + CONNECT_NOTE + "; not tried with a client yet"
@@ -606,7 +691,7 @@ def connect_sentence() -> str:
 
 
 # ------------------------------------------------------------------ the overview of tools, functions and clients -------
-# One table on /docs, /docs.md and llms-full.txt (Gustav's brief of 28 October 2026), rendered from here: every hosted
+# One table on /docs, /docs.md and llms-full.txt (the founder's brief of 28 October 2026), rendered from here: every hosted
 # tool with its status and where it runs, the functions outside the hosted tools, and one row per client.
 
 # the hosted tools the local stdio server (fabric_backend/mcp_server.py) has too; tests/test_capabilities.py locks it
@@ -617,9 +702,11 @@ LOCAL_TOOLS = ("list_tables", "plan_backend", "validate_plan", "sample_rows", "j
                "analysis_plan", "analysis_notebook_draft")                      # AP2: the analysis pack, local first
 if _changes_on():
     LOCAL_TOOLS += ("propose_change",)                                           # LFD5: with KRUSGRAPH_CHANGES=1 only
+if _repo_on():
+    LOCAL_TOOLS += ("analyze_repo",)                                             # SCAN2: with KRUSGRAPH_REPO_HINTS=1 only
 
 # what is not a hosted tool: (name, status word, where, what it is)
-# n146, Gustav's decision of 7 November 2026: what ran against SQL Server 2022 in a container on 28 October 2026
+# n146, the founder's decision of 7 November 2026: what ran against SQL Server 2022 in a container on 28 October 2026
 # (docs/LOCAL.md) is Tried live with this note, because SQL Server is its real target; what did not run stays
 # Experimental; the demo keeps its own wording.
 LOCAL_TRIED_NOTE = "SQL Server 2022 in a container, 28 Oct 2026; not run from Windows/Claude Desktop yet"

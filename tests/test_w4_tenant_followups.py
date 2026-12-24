@@ -1,4 +1,4 @@
-"""W4 (24 November 2026): follow-ups from Gustav's end-to-end test of the workload in a real tenant, on synthetic data.
+"""W4 (24 November 2026): follow-ups from the founder's end-to-end test of the workload in a real tenant, on synthetic data.
 
 1. The Data product page's flow said the data agent reads the source tables (bronze), although it selects the silver
    tables: the finish (no tool runs) had no layer words, so the box fell back to the source. What the agent reads now
@@ -155,7 +155,7 @@ def _line(out, name):
 def test_a_source_in_another_workspace_is_verified_where_the_items_were_built(elsewhere):
     out = _verify({"pipeline": "pipeline_shop"})
     assert elsewhere.seen[0] == BUILD                                    # the items were listed in the build's workspace
-    assert set(elsewhere.seen) <= {BUILD, WS}                            # W5: the source's only for a Krusgraph Model's record
+    assert set(elsewhere.seen) <= {BUILD, WS}                            # W5: the source's only for a Krusgraph item's record
     assert [x["item"] for x in out["lines"]] == ["pipeline_shop", "silver_shop", "gold_shop", "pipeline_shop_check"]
     assert {x["state"] for x in out["lines"]} == {"verified"}, out["result_lines"]
     assert any("in the lakehouse build_lh" in n for n in _line(out, "pipeline_shop")["notes"])

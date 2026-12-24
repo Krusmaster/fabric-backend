@@ -1,4 +1,4 @@
-// WB11 (Gustav, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?"): the Fabric
+// WB11 (the founder, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?"): the Fabric
 // item icons of n184, from the same Microsoft package, beside every Fabric item type the editor names: the next steps'
 // cards, Choose what to build, the dry run's cards, the data product's list, Retire, the catalog's "What would be written
 // as you" and the source. Every type maps to an icon or the documented fallback; the icon always stands next to the

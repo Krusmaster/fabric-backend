@@ -1,0 +1,93 @@
+WEBVTT
+
+00:00:02.980 --> 00:00:07.040
+Your SAP data has landed
+in Microsoft Fabric.
+
+00:00:07.060 --> 00:00:11.870
+Now SAP Joule and Microsoft
+Copilot want to work with it.
+
+00:00:12.219 --> 00:00:14.919
+Here is the plan, hop by hop.
+
+00:00:14.939 --> 00:00:20.039
+Per SAP, Joule works with
+the meaning of your SAP data.
+
+00:00:20.059 --> 00:00:22.119
+We have not verified that.
+
+00:00:22.139 --> 00:00:26.519
+Joule and Microsoft 365
+Copilot talk to each other.
+
+00:00:26.539 --> 00:00:29.799
+Microsoft Learn documents
+that as available.
+
+00:00:29.819 --> 00:00:34.359
+But agents built in Copilot
+Studio are not routed through it.
+
+00:00:34.379 --> 00:00:37.159
+A direct link between
+Joule and such an agent
+
+00:00:37.179 --> 00:00:40.039
+is being tested with selected customers.
+
+00:00:40.059 --> 00:00:45.159
+From a Copilot Studio agent,
+Krusgraph is the bridge into Fabric.
+
+00:00:45.179 --> 00:00:51.749
+Copilot Studio supports MCP servers like
+Krusgraph. We have not tried that yet.
+
+00:00:52.086 --> 00:00:53.826
+Each user signs in,
+
+00:00:53.846 --> 00:00:58.496
+and Krusgraph would work with that
+user's own Fabric permissions.
+
+00:00:58.814 --> 00:01:01.674
+Ask the agent to check the sales tables.
+
+00:01:01.694 --> 00:01:05.914
+Krusgraph proposes keys and links,
+each with its rule.
+
+00:01:05.934 --> 00:01:09.674
+Then it counts every key
+and link against the rows.
+
+00:01:09.694 --> 00:01:13.514
+A link that does not hold is shown,
+with the row count.
+
+00:01:13.534 --> 00:01:15.944
+That count is the proof.
+
+00:01:16.251 --> 00:01:21.751
+The build starts as a dry run.
+Nothing is created until you say yes.
+
+00:01:21.771 --> 00:01:25.071
+Then come notebooks,
+a check and a pipeline,
+
+00:01:25.091 --> 00:01:27.621
+and a read-back against the dry run.
+
+00:01:28.004 --> 00:01:33.904
+So each hop says what it is: available,
+being tested, or not yet tried.
+
+00:01:33.924 --> 00:01:37.974
+One bridge into Fabric, and the same
+counts, whichever assistant asks.
+
+00:01:39.285 --> 00:01:43.055
+Not affiliated with Microsoft or SAP.

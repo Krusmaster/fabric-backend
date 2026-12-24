@@ -1,4 +1,4 @@
-// W4 (Gustav's tenant test, 24 November 2026): on Manage (the Data product page), items Retire deleted are folded under
+// W4 (the founder's tenant test, 24 November 2026): on Manage (the Data product page), items Retire deleted are folded under
 // "Removed (n)", closed by default, and no longer listed at full weight among the live items.
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";

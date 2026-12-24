@@ -30,7 +30,7 @@ dark page. 112 px is crisp at 2x up to 56 CSS px.
 | Fabric workload page: banner (`Workload_Hub_Banner.png`) | Flat figures at 168 px | 3D figures at 112 px, their render size, so they stay sharp |
 | Fabric workload page: Get started card (`Workload_Hub_GetStarted_1.png`) | Flat figures at 52 px | 3D figures at 56 px |
 | Fabric workload page: quick look (`Workload_Hub_SlideMedia_1.png`) | Flat figures at 64 px | 3D figures at 64 px |
-| Krusgraph Model editor: Onto, Thinker and Builder beside their messages, the data flow's Builder, the finish banner | Flat SVG with arm poses | 3D figure at 48 px; the pose is kept as `data-pose` and drawn as a small lean, tilt or hop of the whole figure (still under reduced motion); the "Mascots: on/off" switch removes them as before |
+| Krusgraph editor: Onto, Thinker and Builder beside their messages, the data flow's Builder, the finish banner | Flat SVG with arm poses | 3D figure at 48 px; the pose is kept as `data-pose` and drawn as a small lean, tilt or hop of the whole figure (still under reduced motion); the "Mascots: on/off" switch removes them as before |
 | Item icon, workload icon, favicon | The logo mark (Fluent-style container for the item) | Unchanged: a mascot does not read at 16-32 px, so the icons stay the three-dot logo mark |
 
 Fabric's asset rules, from Microsoft Learn, *Product Manifest* (`fabric/extensibility-toolkit/manifest-product`, ms.date

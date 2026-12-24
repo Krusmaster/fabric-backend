@@ -140,7 +140,7 @@ The founder must rerun them in each client before pasting them into a portal.
 | # | Scenario | Prompt | Expected tools | Expected result |
 | --- | --- | --- | --- | --- |
 | P1 | Find the data | "Which Fabric workspaces and lakehouses can I use?" | `list_workspaces`, `list_sources` | `demo` and `demo_lh` are listed, read-only |
-| P2 | Plan keys and links | "Plan keys and relationships for schema shop in demo_lh." | `plan_backend` | Keys and relationships, each with its rule (K0–K5, R0–R5), and a Mermaid diagram. Nothing is created |
+| P2 | Plan keys and links | "Plan keys and relationships for schema shop in demo_lh." | `plan_backend` | Keys and relationships, each with its rule (K0–K6, R0–R6), and a Mermaid diagram. Nothing is created |
 | P3 | Check against the rows | "Check the shop plan against the data." | `validate_plan` | On `shop`, 6 of 6 keys unique and 7 of 7 relationships without orphans (LIVE-TEST, 2 Nov 2026). Counts only, no row values |
 | P4 | Draft before building | "Draft a Power BI semantic model for shop, but don't create anything." | `semantic_model_draft` | TMDL files and a README of decisions. Nothing is created |
 | P5 | Build with confirmation | "Create the GraphQL API shop_api for shop. Show me the dry run first." | `create_backend` with `dry_run=true`, then with `dry_run=false` after the user confirms | The dry run says whether `shop_api` exists and what would change. The second call needs the confirmation and Contributor rights |

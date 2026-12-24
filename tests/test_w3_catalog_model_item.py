@@ -1,4 +1,4 @@
-"""W3 (Gustav's run of 23 November 2026 in a real tenant): "Publish to OneLake catalog" also describes the Krusgraph
+"""W3 (the founder's run of 23 November 2026 in a real tenant): "Publish to OneLake catalog" also describes the Krusgraph
 Model item itself, which kept Fabric's "Make this item more discoverable by adding a description", and no description
 carries the owner's name any more (the owner is the card's field; a later owner change would leave a stale name).
 The Model item is written the same way as the others: Items - Update Item, shown in the diff, covered by the dry run's
@@ -18,10 +18,10 @@ MODEL_ID = "cccccccc-0000-4000-8000-0000000000a1"
 
 
 def test_no_description_carries_the_owner(shop):
-    a = _answer(shop, owners={"customers": "KJELL GUSTAV KRUSE", "products": "Data team"})
-    assert [c["owner"] for c in a["products"]] == ["KJELL GUSTAV KRUSE", "Data team"]          # on the card, as before
+    a = _answer(shop, owners={"customers": "ANNA ALPHA ANDERSSON", "products": "Data team"})
+    assert [c["owner"] for c in a["products"]] == ["ANNA ALPHA ANDERSSON", "Data team"]          # on the card, as before
     for text in [c["description"] for c in a["products"]] + [w["after"] for w in a["writes"] if w["field"] == "description"]:
-        assert "Owner" not in text and "KRUSE" not in text and "Data team" not in text, text
+        assert "Owner" not in text and "ANDERSSON" not in text and "Data team" not in text, text
     owner_row = next(r for r in cp.apis.ROLES if r["action"] == "Set the owner or contact")
     assert "never in a description" in owner_row["krusgraph"]
 
@@ -38,7 +38,7 @@ def test_the_model_item_is_described_first_with_the_counts_and_what_was_built(sh
                             "after": w["after"], "action": "write", "model_item": True}
     assert not [x for x in a["writes"] if x["item"] == "shop_product" and x["field"] == "tags"]     # a description only
     assert a["undo"][0]["body"] == {"description": ""}
-    assert a["confirm"] != _answer(shop)["confirm"]                       # the confirm covers the Model item's write too
+    assert a["confirm"] != _answer(shop)["confirm"]                       # the confirm covers the Krusgraph item's write too
 
 
 def test_a_persons_own_sentence_is_kept_and_a_second_run_does_not_repeat_ours(shop):

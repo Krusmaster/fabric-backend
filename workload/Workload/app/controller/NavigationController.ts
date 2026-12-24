@@ -120,14 +120,14 @@ interface FabricItemMapping {
 }
 
 /**
- * Krusgraph (W2): the portal addresses Gustav copied from his workspace's item list on 23 November 2026, the source of the
+ * Krusgraph (W2): the portal addresses the founder copied from his workspace's item list on 23 November 2026, the source of the
  * entries below marked "verified 23 Nov 2026" (a data agent opened /dataagents/<id>, Fabric's 404 page, before):
  *   Data agent /groups/{ws}/aiskills/{id}; Notebook /groups/{ws}/synapsenotebooks/{id}; Semantic model
  *   /groups/{ws}/datasets/{id}/details; Pipeline /groups/{ws}/pipelines/{id}; Lakehouse /groups/{ws}/lakehouses/{id};
- *   SQL analytics endpoint /groups/{ws}/sqlanalyticsendpoints/{id}; Krusgraph Model item /groups/{ws}/Org.Krusgraph.Model/{id}.
+ *   SQL analytics endpoint /groups/{ws}/sqlanalyticsendpoints/{id}; Krusgraph item /groups/{ws}/Org.Krusgraph.Model/{id}.
  * The engine keeps the same table (fabric_backend/mcp_apps_build.py TYPE_PATHS).
  */
-export const VERIFIED_PATHS_SOURCE = "Gustav's workspace list, 23 Nov 2026";
+export const VERIFIED_PATHS_SOURCE = "the founder's workspace list, 23 Nov 2026";
 
 /**
  * Dictionary mapping Fabric item types to their frontend paths and icons

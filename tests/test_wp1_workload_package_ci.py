@@ -1,4 +1,4 @@
-"""WP1 (18 November 2026): the workload package is built by CI when the manifest changes; Gustav only uploads it.
+"""WP1 (18 November 2026): the workload package is built by CI when the manifest changes; the founder only uploads it.
 
 Checked here, with no network, no Fabric and no GitHub:
 - .github/workflows/workload-package.yml: its triggers and paths, least-privilege permissions, pinned actions, no

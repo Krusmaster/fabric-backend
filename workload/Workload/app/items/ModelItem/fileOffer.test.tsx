@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// WB10 (Gustav's live test in Fabric, 18 Nov 2026, #57): every download in the editor goes through the engine's
+// WB10 (the founder's live test in Fabric, 18 Nov 2026, #57): every download in the editor goes through the engine's
 // single-use link, opened by the Fabric host (openBrowserTab), because Fabric's frame blocks downloads and popups; Copy
 // falls back to a visible, selected text area when the frame does not allow the clipboard.
 import React from "react";

@@ -1,5 +1,5 @@
 /**
- * n223: the one loading component of the Krusgraph Model editor. Onto at the top with a gentle motion (still under
+ * n223: the one loading component of the Krusgraph editor. Onto at the top with a gentle motion (still under
  * prefers-reduced-motion), the step's name, its progress where the parts are known ("3 of 7 tables counted"), after
  * SLOW_AFTER_S one honest line about what is slow and after OFFER_AFTER_S what the person can do (keep waiting, see the
  * steps so far, cancel when the step only reads). Skeleton rows below stand in for the page that is coming, so a wait is

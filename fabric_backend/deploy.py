@@ -367,6 +367,9 @@ def write_and_wait(url: str, body: dict, headers: dict, *, mode: str, item_id: s
     from .limits import check_definition
     if isinstance(body.get("definition"), dict):
         check_definition(body["definition"], item_type)
+    if mode == "created":                                  # FOLDER1: the Krusgraph item's folder, during its build only
+        from .folders import with_folder
+        body = with_folder(body, item_type)
     budget = Budget(_budget_seconds(poll_seconds, max_polls, max_wait_seconds))
     try:
         r = send("post", url, headers, write=True, budget=budget, json=body, timeout=60)

@@ -17,7 +17,7 @@ can be checked in the code.
 - Every call runs as the signed-in person, with that person's own Fabric rights (delegated permissions only).
 - The hosted service runs in Microsoft Azure, Sweden Central (EU).
 - Nothing is created in Fabric without a dry run first and your explicit go-ahead. The MCP tools never delete. In
-  Fabric, only the data product page's Delete from Fabric removes items, and only items that Krusgraph Model built,
+  Fabric, only the data product page's Delete from Fabric removes items, and only items that Krusgraph item built,
   after a dry run that lists them and the data product's name typed by you.
 - An administrator can revoke access in Microsoft Entra at any time.
 
@@ -32,11 +32,11 @@ them.
 | What | Where | What it holds | How long |
 | --- | --- | --- | --- |
 | Table contents | Nowhere | Nothing: rows and results pass through memory during the call | Not kept |
-| The reviewed plan (Krusgraph for Fabric) | The Krusgraph Model item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
+| The reviewed plan (Krusgraph for Fabric) | The Krusgraph item, in your own Fabric workspace | Accepted keys and relationships, the chosen source, the ids of items built. No token, no row value | Until you delete the item |
 | Items {{PRODUCT}} builds | Your own Fabric workspace | Ordinary Fabric items (notebooks, views, pipeline, semantic model, report, API, ontology, data agent) | Until you delete them, yourself or with Delete from Fabric on the data product page (a dry run, then the data product's name typed); never a lakehouse, a warehouse or a table |
-| Access tokens | Server memory only | On-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
+| Access tokens | Server memory only | The access token your client sends, and the on-behalf-of tokens for Fabric and SQL | Until shortly before they expire; never written to disk or logs |
 | Usage and route logs | Azure Log Analytics, Sweden Central, when switched on | Tool or route, outcome, duration. No user id, no IP address, no table contents, no item names | The configured retention (shown on [For your IT department](/it#stored)) |
-| Sign-in records for MCP clients other than Claude | Azure Table Storage, Sweden Central, encrypted with {{PRODUCT}}'s own key | The sign-in in progress and Microsoft's tokens | 10 minutes for a sign-in; at most 90 days for a refresh token |
+| Sign-in records for clients that sign in at `/mcp/connect` (Claude's connector dialog and other MCP clients) | Azure Table Storage, Sweden Central, encrypted (AES-256-GCM) with {{PRODUCT}}'s own key | The sign-in in progress, Microsoft's tokens until the client collects them, and Microsoft's refresh token, never given to the client | 10 minutes for a sign-in; 60 seconds for the collected tokens; the refresh token for as long as the client keeps renewing, at most 90 days from the first sign-in. A Claude connector added earlier at `/mcp` leaves no refresh token |
 
 [Check my tables](/check) runs entirely in your browser: the files you drop are not uploaded.
 
@@ -66,8 +66,10 @@ own agreement with them: {{PRODUCT}} sends no data to an AI provider itself. Kru
   can reach nothing that person cannot reach. Neither Entra app has application permissions.
 - Tokens are checked before anything runs: signature against Microsoft's keys, expiry, audience, issuer, the delegated
   scope and the tenant allow-list.
-- No long-lived tokens for Krusgraph for Fabric. The one exception is on the MCP path: for MCP clients other than
-  Claude, Microsoft's refresh token is kept encrypted for at most 90 days.
+- No long-lived tokens for Krusgraph for Fabric. The one exception is on the MCP path: for a client that signs in at
+  `/mcp/connect`, the address given for Claude's connector dialog and for other MCP clients, Microsoft's refresh token is
+  kept encrypted for at most 90 days from the first sign-in. A Claude connector added earlier at `/mcp` leaves none:
+  Claude renews that sign-in with Microsoft itself.
 
 The permissions the Krusgraph app asks for, and why each one, are listed on
 [For your IT department](/it#permissions); per tool, with the Fabric REST operation behind each, in
@@ -78,9 +80,10 @@ The permissions the Krusgraph app asks for, and why each one, are listed on
 
 | Step | Who | Effect |
 | --- | --- | --- |
-| Remove admin consent, or delete the app (Entra admin centre → Enterprise applications → the Krusgraph app) | Your Entra admin | No new tokens; a token already issued expires within 60 to 90 minutes |
-| Disconnect the connector | The person | Their AI client stops calling {{PRODUCT}} |
-| Delete the Krusgraph Model items and anything {{PRODUCT}} built | A user or workspace admin | Removes the stored plan and the items; {{PRODUCT}} deletes nothing on its own |
+| Remove admin consent, or delete the app (Entra admin centre → Enterprise applications → the Krusgraph app) | Your Entra admin | No new tokens; a token already issued expires within 60 to 90 minutes. A refresh token kept for a sign-in at `/mcp/connect` is refused at its next renewal, and its record is deleted then |
+| Revoke the person's sessions (Entra admin centre → Users → the person → Revoke sessions) | Your Entra admin | Microsoft refuses the next renewal of a refresh token kept for that person's sign-in at `/mcp/connect`, and the record is deleted then |
+| Disconnect the connector | The person | Their AI client stops calling {{PRODUCT}}. A refresh token kept for a sign-in at `/mcp/connect` stays encrypted and unused until it expires, at most 90 days after the first sign-in |
+| Delete the Krusgraph items and anything {{PRODUCT}} built | A user or workspace admin | Removes the stored plan and the items; {{PRODUCT}} deletes nothing on its own |
 | Turn off the tenant setting for additional workloads | Your Fabric admin | The workload is hidden |
 | Ask us to remove your tenant from the allow-list | Kruse Consulting AB | The engine stops answering your tenant at once |
 
@@ -91,15 +94,16 @@ The permissions the Krusgraph app asks for, and why each one, are listed on
 | ISO/IEC 27001 | Not held. A self-assessment against the Annex A controls exists; it is not a certification |
 | SOC 2 | Not held |
 | Penetration test or independent security assessment | Not done |
-| Fabric workload vendor attestation (Krusgraph.Modeler) | Draft: written, not signed, not accepted by Microsoft |
-| Fabric workload name Krusgraph.Modeler | Not registered yet |
+| Fabric workload vendor attestation (Krusgraph.Modeler) | Published at [/workload/attestation](/workload/attestation), following Microsoft's template, last updated 9 December 2026; each open point is marked Not yet or To confirm. Not signed; Microsoft's Preview review not done yet |
+| Fabric workload name Krusgraph.Modeler | Registered and active in the publishing tenant (version 1.0.1987); published to selected pilot tenants and to Microsoft's Fabric test tenant, where Workload Hub shows it as "Krusgraph (preview)". Not listed publicly in Workload Hub yet |
 | Entra publisher verification, Krusgraph app (MCP) | Verified publisher Kruse Consulting AB, as shown on [For your IT department](/it#verified-publisher); it confirms who publishes the app, not its security |
-| Entra publisher verification, workload app | Not yet |
+| Entra publisher verification, workload app | Done. Whether the app's name matches the workload is still to be confirmed |
+| Microsoft Marketplace offer | The SaaS offer `krusgraph` has been live since 8 December 2026, with a Team and a Business plan, each with a one-month free trial: [{{PRODUCT}} in Microsoft Marketplace]({{MARKETPLACE_OFFER_URL}}) |
 | Privacy review | Not done |
 | Conditional Access | Not tested |
 | Data processing agreement | A project draft exists; the legal text is to be written with a lawyer |
-| Business continuity and disaster recovery plan | Not written; no RTO or RPO |
-| Service level agreement | None. Support by email, best effort, one person |
+| Business continuity and disaster recovery plan | Written ([docs/BCDR.md]({{GITHUB}}/blob/main/docs/BCDR.md)); not rehearsed. Its recovery time and recovery point objectives are targets, not measurements. A rehearsal is described in [BCDR-REHEARSAL.md]({{GITHUB}}/blob/main/docs/BCDR-REHEARSAL.md), not yet run |
+| Service level agreement | None during Preview. Support by email, best effort, one person |
 
 ## Standards
 
@@ -112,17 +116,18 @@ ask. A self-assessment below is the maintainer's own reading of the repository, 
 | ISO/IEC 27001:2022 | A [self-assessment against the 93 Annex A controls]({{GITHUB}}/blob/main/docs/ISO27001-SELF-ASSESSMENT.md), each marked in place, partly, missing or not applicable, with the file that shows it | No certification, no certification body, no external audit; several controls are marked missing (for example access review and the maintainer's own devices) | Close the missing rows, then an independent review (control 5.35) before any certification is considered |
 | NIS2 and the Swedish cybersecurity act (SFS 2025:1506) | A [supplier security pack]({{GITHUB}}/blob/main/docs/SECURITY-SUPPLIER.md) with roles, subcontractors and the Article 21 measures against what is in place, and a written [incident process]({{GITHUB}}/blob/main/docs/INCIDENT-RESPONSE.md) | No assessment by an authority or a lawyer; the time to notify customers is a proposal; no penetration test; no service level agreement | Re-read the legal sources against the primary texts, confirm the notification time, then an external penetration test |
 | GDPR | The [privacy policy](/privacy), no table contents stored, a list of sub-processors, data in Azure Sweden Central (EU), and a [data processing agreement draft]({{GITHUB}}/blob/main/docs/DPA-DRAFT.md) | The data processing agreement is a draft, not legal text and not signed; no privacy review by a lawyer | The agreement written with a lawyer and offered for signature |
-| Microsoft's publisher requirements for Fabric workloads and Marketplace | Entra publisher verification for the Krusgraph app (MCP), shown on [For your IT department](/it#verified-publisher); the [vendor attestation of the Fabric workload](/workload/attestation), following Microsoft's template | The attestation is a draft: not signed and not accepted by Microsoft; the workload app has no publisher verification yet; the workload name Krusgraph.Modeler is not registered; no Marketplace listing | Publisher verification of the workload app, the name registered, the attestation signed and sent with the workload for Microsoft's review |
+| Microsoft's publisher requirements for Fabric workloads and Marketplace | Entra publisher verification for the Krusgraph app (MCP), shown on [For your IT department](/it#verified-publisher), and for the workload app; the workload name Krusgraph.Modeler registered; the [vendor attestation of the Fabric workload](/workload/attestation), following Microsoft's template; the [Microsoft Marketplace offer]({{MARKETPLACE_OFFER_URL}}), live since 8 December 2026 | The attestation is not signed and not reviewed by Microsoft; Microsoft's Preview review of the workload is not done; no public listing in Workload Hub; whether the workload app's name matches the workload is still to be confirmed | A run of Microsoft's validator with the Preview stage from a second tenant, then Microsoft's Preview review |
+| Accessibility (WCAG 2.1, levels A and AA) | An automated check with every change to the code: axe-core 4.14.0, an open-source checker, runs its rules for WCAG 2.0 and 2.1 levels A and AA on every page of this site and on the Fabric editor's pages kept for the tests, at 375 and 1280 pixels wide, light and dark; what it found, what was fixed and what is open is in the [accessibility statement](/accessibility) and [docs/ACCESSIBILITY.md]({{GITHUB}}/blob/main/docs/ACCESSIBILITY.md) | No statement that the site or the editor meets WCAG: automated rules find only part of the problems; no test with a screen reader, a magnifier or voice control; the editor not checked inside Fabric's own frame and themes; one finding in the editor's dry run is still open | A manual pass with a screen reader and the keyboard over the site and the editor, then the editor checked in Fabric's light and dark themes |
 
 Publisher verification confirms who publishes an app, not its security. None of these documents states that
 {{PRODUCT}} meets a standard; each says what exists and what does not.
 
 ## Search engines and AI crawlers
 
-Our [robots.txt](/robots.txt) lets search engines and the fetchers an AI assistant uses to answer a person's question
-read this site, and asks the crawlers that collect AI training data (named by their vendors, for example GPTBot,
-ClaudeBot, Google-Extended and CCBot) not to; robots.txt is a request that well-behaved crawlers follow, not a
-technical block.
+Our [robots.txt](/robots.txt) lets every crawler read this site, search engines and AI crawlers alike, including those
+their vendors describe as collecting AI training data (for example GPTBot, ClaudeBot, Google-Extended and CCBot), and
+keeps private paths such as the MCP endpoints and sign-in out; robots.txt is a request that well-behaved crawlers
+follow, not a technical block.
 
 ## Answers to a standard security questionnaire
 
@@ -147,7 +152,7 @@ writing.
 | 14 | Logging and monitoring? | Today, partly | Content-free usage and route logs and a health endpoint; alerting is written down but not yet switched on |
 | 15 | Log retention? | Open | A setting from 30 to 730 days; the live value is on [For your IT department](/it#stored) |
 | 16 | Backups? | Today, partly | Your state lives in your Fabric, not with us. The service is rebuilt from the public repository with one script |
-| 17 | Business continuity and disaster recovery? | Planned | No written plan, RTO or RPO yet |
+| 17 | Business continuity and disaster recovery? | Today, partly | A written [plan]({{GITHUB}}/blob/main/docs/BCDR.md) with recovery time and recovery point objectives as targets; not rehearsed, and the targets are not measurements. A rehearsal in a second region is described and not yet run |
 | 18 | Incident response? | Today, partly | A reporting address, a [disclosure policy](/security), security.txt and a written [incident process]({{GITHUB}}/blob/main/docs/INCIDENT-RESPONSE.md); the time to notify customers is a proposal, not yet confirmed |
 | 19 | Breach notification to customers? | Open | To be set in the data processing agreement (channel and time limit) |
 | 20 | Vulnerability management? | Today | Pinned dependencies, a weekly audit of them, Dependabot, an SBOM on every push |

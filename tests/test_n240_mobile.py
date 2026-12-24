@@ -2,17 +2,14 @@
 campaign counts the visit leaves on the server (/admin/campaigns). Skipped where Node and Playwright are missing, as
 tests/test_browser.py is."""
 import json
-import os
-import socket
 import subprocess
-import sys
-import time
 import urllib.request
 from pathlib import Path
 
 import pytest
 
 from tests.test_browser import CHROMIUM, _playwright_available
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "n240-browser-token-" + "y" * 24
@@ -21,24 +18,9 @@ pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + play
 
 @pytest.fixture(scope="module")
 def site():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only", "COMPANY_ORGNR": "123456-7890",
-                        "KRUSGRAPH_PREVIEW": "1", "KRUSGRAPH_METRICS_TOKEN": TOKEN}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1", "KRUSGRAPH_METRICS_TOKEN": TOKEN}) as base:
         yield base
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 @pytest.fixture(scope="module")

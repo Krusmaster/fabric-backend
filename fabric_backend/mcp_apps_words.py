@@ -53,7 +53,7 @@ TOOLS_NAMED = (
     "validate_plan",
     "verify_build", "publish_catalog",
     "qlik_plan", "qlik_measures_draft", "qlik_reconcile_draft", "requirements_draft",
-    "semantic_view_draft")
+    "semantic_view_draft", "directlake_move_draft")
 TOOL_NAME = re.compile(r"\b(?:" + "|".join(sorted(TOOLS_NAMED, key=len, reverse=True)) + r")\b")
 SAP_PACK = "SAP pack: Krusgraph's list of known SAP keys"
 # What each creating tool makes, for the result line.
@@ -98,13 +98,34 @@ def labelled(name: str, table: str | None) -> str:
 
 
 def plain(text: str) -> str:
-    """One sentence a person reads: tool names out (TOOL_NAME), numbers agreeing, no doubled bracket."""
+    """One sentence a person reads: tool names out (TOOL_NAME), numbers agreeing, no doubled bracket.
+
+    VF1 (the founder's live run of 29 November 2026): a tool name with no plain words of its own used to become the bare
+    word "Krusgraph", which reads only where the tool was the one acting ("Krusgraph can add them"). As the subject of
+    a sentence about the tool itself it broke the sentence: "verify_build for this item alone reads it" became
+    "Krusgraph for this item alone reads it". Now a sentence the answers say whole is rewritten whole first (_PHRASES),
+    every tool has its own plain words (_TOOL_WORDS; tests/test_vf1_verify_fixes.py asserts none is missing), and a
+    name at the start of a sentence starts it with a capital."""
     t = undoubled(agree(str(text).strip()))
-    t = TOOL_NAME.sub(lambda m: _TOOL_WORDS.get(m.group(0), "Krusgraph"), t)
-    return t
+    for pattern, said in _PHRASES:
+        t = pattern.sub(said, t)
+
+    def word(m):
+        w = _TOOL_WORDS.get(m.group(0), "Krusgraph")
+        before = t[:m.start()].rstrip()
+        return w[:1].upper() + w[1:] if not before or before[-1] in ".!?:(" else w
+    return TOOL_NAME.sub(word, t)
 
 
-# A tool's name in plain words, where an answer's own sentence names one.
+# VF1: sentences the answers say whole, about a tool rather than by it, rewritten whole (a word swap cannot mend them).
+_PHRASES = (
+    (re.compile(r"[;,]\s*verify_build for this item alone reads it"), ". Check this item on its own to read it"),
+    (re.compile(r"\bverify_build for this item alone reads it"), "Check this item on its own to read it"),
+    (re.compile(r"\brun verify_build from the Krusgraph item that built it, or give the keys \(keys=\)"),
+     "check it again from the Krusgraph item that built it, or give the keys"),
+)
+
+# A tool's name in plain words, where an answer's own sentence names one. VF1: every tool in TOOLS_NAMED has one.
 _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "the plan", "review_plan": "the review",
                "create_backend": "Create", "create_semantic_model": "Create", "create_ontology": "Create", "create_report": "Create",
                "semantic_model_draft": "the semantic model draft", "ontology_draft": "the ontology draft",
@@ -112,7 +133,20 @@ _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "t
                "list_sources": "the source list", "list_tables": "the table list", "app_readiness": "the app check",
                "create_pipeline": "Create", "sap_pack_draft": "the SAP pack's list",
                "qlik_plan": "the plan from the load script", "qlik_measures_draft": "the measure drafts",
-               "qlik_reconcile_draft": "the KPI comparison"}
+               "qlik_reconcile_draft": "the KPI comparison",
+               "create_views": "Create", "create_data_agent": "Create", "create_silver_notebook": "Create",
+               "create_gold_views": "Create", "create_drift_monitor": "Create",
+               "verify_build": "the check of what was built", "describe_backend": "the API's description",
+               "query_graphql": "the GraphQL query", "answer_query_draft": "the query draft",
+               "suggest_relationships": "the link suggestions", "plan_drift": "the drift check",
+               "analyze_schema": "the schema analysis", "join_path": "the join path", "data_dictionary": "the data dictionary",
+               "dbt_schema": "the dbt draft", "domain_draft": "the data products draft",
+               "drift_monitor_draft": "the drift monitor draft", "silver_notebook_draft": "the silver notebook draft",
+               "semantic_view_draft": "the semantic view draft", "export_item_definitions": "the export of the item definitions",
+               "compare_semantic_model": "the model comparison", "directlake_move_draft": "the Direct Lake move report", "app_starter": "the app starter",
+               "rayfin_connector": "the Rayfin connector", "analysis_plan": "the analysis plan",
+               "analysis_notebook_draft": "the analysis notebook draft", "requirements_draft": "the requirements check",
+               "publish_catalog": "the catalog entry"}
 
 
 def _plural(n: int, one: str, many: str | None = None) -> str:
@@ -350,6 +384,20 @@ def model_card(s: dict) -> dict:
         notes.append(_note(f"{_plural(len(hard), 'link needs', 'links need')} a combined key column; Krusgraph can add "
                            f"{'it' if len(hard) == 1 else 'them'} in a gold view.",
                            [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}" for r in hard]))
+    binary = s.get("binary_columns_left_out") if isinstance(s.get("binary_columns_left_out"), dict) else {}
+    if binary.get("columns"):                                   # BIN1: Direct Lake refuses binary columns
+        notes.append(_note(f"{_plural(len(binary['columns']), 'binary column is', 'binary columns are')} left out: Direct Lake "
+                           "does not allow binary columns.",
+                           [f"{c.get('table')}.{c.get('column')}" for c in binary["columns"] if isinstance(c, dict)]
+                           + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in binary.get("relationships") or []
+                              if isinstance(r, dict)]))
+    guids = s.get("guid_columns_left_out") if isinstance(s.get("guid_columns_left_out"), dict) else {}
+    if guids.get("columns"):                                    # GUID1: Direct Lake refuses GUID columns
+        notes.append(_note(f"{_plural(len(guids['columns']), 'GUID column is', 'GUID columns are')} left out: Direct Lake "
+                           "does not allow GUID columns.",
+                           [f"{c.get('table')}.{c.get('column')}" for c in guids["columns"] if isinstance(c, dict)]
+                           + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in guids.get("relationships") or []
+                              if isinstance(r, dict)]))
     comp = [str(x) for x in s.get("composite_keys") or []]
     if comp:
         notes.append(_note(f"{_plural(len(comp), 'table has', 'tables have')} a key of several columns.", comp))
@@ -560,6 +608,17 @@ def generic_card(tool: str, answer: dict) -> dict:
     return {"result": f"The answer has {_plural(len(keys), 'part')}: {_listed(keys)}." if keys else "The answer is empty."}
 
 
+HANDOVER_LINE = "Hand-over: how to ask it from Microsoft's Copilot (Microsoft's routes, not tried by us)."
+
+
+def handover_note(answer: dict) -> dict | None:
+    """OC10: the answer's Hand-over block (handover.block) as one note, its lines behind Show; None without one."""
+    hand = answer.get("handover")
+    if not isinstance(hand, dict) or not isinstance(hand.get("result_lines"), list) or not hand["result_lines"]:
+        return None
+    return _note(HANDOVER_LINE, hand["result_lines"])
+
+
 def summary_card(tool: str, answer: dict, call: dict | None = None) -> dict:
     """{result, lines, notes} for one answer, the same form for a plan, a draft, a dry run and a created item (n227)."""
     call = call or {}
@@ -589,6 +648,9 @@ def summary_card(tool: str, answer: dict, call: dict | None = None) -> dict:
             out["result"] = line
     if isinstance(answer.get("started"), dict):                   # still running in Fabric: say only that
         out = {"result": out["result"]}
+    hand = handover_note(answer)                                   # OC10: after a Create that succeeded
+    if hand:
+        out.setdefault("notes", []).append(hand)
     out["result"] = plain(out["result"])
     out["lines"] = [plain(x) for x in out.get("lines") or [] if isinstance(x, str) and x.strip()][:LINES_MAX]
     if not out["lines"]:
@@ -603,6 +665,180 @@ TITLES = {"list_workspaces": "Workspaces", "list_sources": "Sources", "list_tabl
           "silver_notebook_draft": "Silver tables draft", "create_semantic_model": "Semantic model", "create_ontology": "Ontology",
           "create_backend": "API for GraphQL", "create_report": "Report", "data_dictionary": "Data dictionary",
           "domain_draft": "Data products", "dbt_schema": "dbt project", "review_plan": "Review"}
+
+
+VERIFY_RANK = {"differs": 0, "not checked": 1, "verified": 2}
+EARLIER_RANK = 1.5                  # VF1: built by an earlier version: after what differs and what was not read
+
+
+def _verify_rank(x: dict) -> float:
+    return EARLIER_RANK if _earlier(x) else VERIFY_RANK.get(str(x.get("state")), 1)
+
+
+def _earlier(x: dict) -> bool:
+    """VF1: an item whose every difference comes from an earlier Krusgraph (verify_build.only_earlier_version)."""
+    from .verify_build import only_earlier_version
+    return bool(x.get("earlier_version")) and only_earlier_version(x)
+
+
+def verify_card(answer: dict) -> dict:
+    """SC1 (the founder's live run: the card said "2 differ" and only the raw JSON said which): verify_build's answer as
+    {title, result, lines, notes}. The lines are the items that differ or were not checked, first, each with what
+    differs in one line, then the fixes; every item with its verdict is the note behind Show."""
+    items = sorted([x for x in answer.get("lines") or [] if isinstance(x, dict) and isinstance(x.get("said"), str)],
+                   key=_verify_rank)
+    short = [x["said"] if len(x["said"]) <= 300 else x["said"][:299] + "\u2026" for x in items]
+    open_ = [t for x, t in zip(items, short) if x.get("state") != "verified"]
+    fixes = [f"Fix for {f.get('item')}: {f.get('label') or f.get('said') or f.get('ask')}" for f in answer.get("fixes") or []
+             if isinstance(f, dict) and (f.get("label") or f.get("said") or f.get("ask"))]
+    out = {"title": "Verify what was built", "result": plain(str(answer.get("summary") or ""))}
+    lines = (open_ + fixes)[:LINES_MAX]
+    if lines:
+        out["lines"] = [plain(x) for x in lines]
+    if short:
+        out["notes"] = [_note(f"Every item with its verdict ({len(short)}).", [plain(x) for x in short])]
+    hand = handover_note(answer)                                   # OC10
+    if hand:
+        out.setdefault("notes", []).append(hand)
+    out["verify"] = verify_view(items, [plain(x) for x in fixes])
+    return out
+
+
+# SC2: the verify card drawn as a picture a person reads at a glance (mcp_apps.VERIFY_JS). Every word below is taken from
+# the answer: the three states of verify_build.STATES, the counts, each difference's own sentence and each fix's label.
+VERIFY_HEAD = {"verified": "All verified", "differs": "Some differ", "not checked": "Not checked"}
+# VF1: an item that differs only because an earlier version of Krusgraph built it: its own line, a neutral icon
+EARLIER_LINE = "Built by an earlier version — update in place"
+EARLIER_HEAD = "Built by an earlier version"
+VERIFY_ITEMS_MAX = 12
+EDGES_MAX = 4
+_EDGE = re.compile(r"^Relationship (.+?) -> (.+?) (?:is (active|inactive) in the dry run and (active|inactive) in Fabric"
+                   r"|is (\S+-to-\S+) in the dry run and (\S+-to-\S+) in Fabric|filters (\S+) in the dry run and (\S+) in Fabric"
+                   r"|is in (the dry run) and not in Fabric|is in (Fabric) and not in the dry run)\.")
+_STATE_SHORT = {"run": ("never ran", "Never run", "No completed run"),
+                "refreshed": ("never refreshed", "Never refreshed", "No completed refresh"),
+                "graph": ("No graph item", "Graph not built", "Graph not found")}
+
+
+def _edge(said: str) -> dict | None:
+    """A relationship difference's sentence (verify_build.compare_model) as {from, to, aspect, plan, built}, or None."""
+    m = _EDGE.match(str(said or ""))
+    if not m:
+        return None
+    g = m.groups()
+    ends = {"from": g[0].split(".")[0], "to": g[1].split(".")[0], "said": plain(said)}
+    if g[2]:
+        return {**ends, "aspect": "active", "plan": g[2], "built": g[3]}
+    if g[4]:
+        return {**ends, "aspect": "cardinality", "plan": g[4], "built": g[5]}
+    if g[6]:
+        return {**ends, "aspect": "filter", "plan": g[6], "built": g[7]}
+    return {**ends, "aspect": "missing" if g[8] else "extra", "plan": "absent" if g[9] else "present",
+            "built": "absent" if g[8] else "present"}
+
+
+def _differs_words(x: dict) -> list[str]:
+    """What differs in one item, in a few plain words each: '2 relationships differ: active and inactive swapped'."""
+    parts, diffs = [], [d for d in x.get("differences") or [] if isinstance(d, dict)]
+    groups: dict[str, list] = {}
+    for d in diffs:
+        groups.setdefault(str(d.get("what") or ""), []).append(d)
+    for what, ds in groups.items():
+        n, edges = len(ds), [_edge(d.get("said")) for d in ds]
+        if not what:
+            parts.append(f"{n} difference{'' if n == 1 else 's'} from the plan")
+            continue
+        word = what if n == 1 else (what[:-1] + "ies" if what.endswith("y") else what + "s")
+        line = f"{n} {word} differ{'s' if n == 1 else ''}"
+        if what == "relationship" and all(e and e["aspect"] == "active" for e in edges):
+            line += ": active and inactive swapped"
+        elif what == "relationship" and all(e and e["aspect"] == "missing" for e in edges):
+            line += ": in the plan, not built"
+        parts.append(line)
+    total = int(x.get("differences_total") or len(diffs))
+    if total > len(diffs):
+        parts.append(f"and {total - len(diffs)} more")
+    figs = [f for f in x.get("figures") or [] if isinstance(f, dict) and f.get("state") == "differs"]
+    if figs:
+        parts.append(f"{len(figs)} figure{'' if len(figs) == 1 else 's'} differ{'s' if len(figs) == 1 else ''} from the rows")
+    if x.get("doubled_totals"):
+        n = len(x["doubled_totals"])
+        parts.append(f"{n} doubled total{'' if n == 1 else 's'}")
+    sc = x.get("state_check") if isinstance(x.get("state_check"), dict) else {}
+    if sc.get("state") == "differs":
+        cue, never, other = _STATE_SHORT.get(str(sc.get("check")), ("", "", ""))
+        head = (never if cue and cue in str(sc.get("said")) else other) or str(sc.get("said") or "").split(":")[0].split(".")[0]
+        fix = (sc.get("fix") or {}).get("label") if isinstance(sc.get("fix"), dict) else None
+        parts.append(head + (f" — {fix[:1].lower() + fix[1:]}, then check again" if fix else ""))
+    return parts
+
+
+def _not_checked_words(x: dict) -> str:
+    """Why an item was not checked, from its own sentence: the reason after 'not checked'."""
+    said = str(x.get("said") or "")
+    said = said.split("): not checked. ", 1)[-1]
+    said = re.sub(r"^Definition not checked: ", "", said)
+    said = re.sub(r"^not checked \(time\): ", "", said)        # VF1: "Not checked: not checked (time): ..." said once
+    said = re.sub(r"[;,]\s*verify_build for this item alone reads it", ". Check this item on its own to read it", said)
+    reason = said.split(". ")[0].rstrip(".")
+    if "Check this item on its own to read it" in said and "Check this item" not in reason:
+        reason += ". Check this item on its own to read it"
+    reason = reason if len(reason) <= 140 else reason[:139] + "…"
+    return "Not checked: " + (reason[:1].lower() + reason[1:] if reason else "no reason given")
+
+
+def verify_view(items: list[dict], fixes: list[str]) -> dict:
+    """SC2: {state, head, counts, items: [{name, kind, word, state, line, plan?, built?}], fixes} for the verify card's
+    picture. `line` is one plain line per item; a differing item carries what the plan had and what Fabric has
+    (relationships as edges, the rest as the answer's sentences) and the counts compared, as numbers."""
+    from .verify_build import WORD_OF
+    counts = {s: sum(1 for x in items if x.get("state") == s) for s in VERIFY_HEAD}
+    earlier = sum(1 for x in items if _earlier(x))
+    state = "differs" if counts["differs"] else "verified" if items and counts["verified"] == len(items) else "not checked"
+    head = VERIFY_HEAD[state] if not (state == "not checked" and counts["verified"]) else "Not all checked"
+    if state == "differs" and earlier == counts["differs"]:           # VF1: nothing differs but the version
+        head = EARLIER_HEAD if not counts["not checked"] else "Not all checked"
+    rows = []
+    for x in items[:VERIFY_ITEMS_MAX]:
+        st, kind = str(x.get("state")), str(x.get("kind") or "")
+        row = {"name": str(x.get("item") or ""), "kind": kind, "word": WORD_OF.get(kind, kind.replace("_", " ")), "state": st}
+        if st == "verified":
+            row["line"] = "Matches the plan"
+        elif st == "differs":
+            row["line"] = EARLIER_LINE if _earlier(x) else plain("; ".join(_differs_words(x)) or "Differs from the plan")
+            if _earlier(x):
+                row["earlier"] = True
+            diffs = [d for d in x.get("differences") or [] if isinstance(d, dict)]
+            edges = [e for e in (_edge(d.get("said")) for d in diffs) if e][:EDGES_MAX]
+            if edges:
+                row["edges"] = edges
+            rest = [plain(d["said"]) for d in diffs if isinstance(d.get("said"), str) and not _edge(d["said"])]
+            rest += [plain(f["said"]) for f in x.get("figures") or [] if isinstance(f, dict) and f.get("state") == "differs" and f.get("said")]
+            rest += [plain(d["said"]) for d in x.get("doubled_totals") or [] if isinstance(d, dict) and d.get("said")]
+            sc = x.get("state_check") if isinstance(x.get("state_check"), dict) else {}
+            if sc.get("state") == "differs" and sc.get("said"):
+                rest.append(plain(sc["said"]))
+            if rest:
+                row["rest"] = rest[:EDGES_MAX + 2]
+            checked = x.get("checked") if isinstance(x.get("checked"), dict) else {}
+            nums = [[k.replace("_", " "), v] for k, v in checked.items() if isinstance(v, int) and v]
+            if diffs:
+                nd = int(x.get("differences_total") or len(diffs))
+                nums.append(["difference" if nd == 1 else "differences", nd])         # VF1: "1 difference"
+            row["numbers"] = nums[:6]
+        else:
+            row["line"] = plain(_not_checked_words(x))
+        rows.append(row)
+    out = {"state": state, "head": head, "counts": {**{k.replace(" ", "_"): v for k, v in counts.items()},
+                                                    **({"earlier_version": earlier} if earlier else {}), "items": len(items)},
+           "items": rows}
+    if state == "differs" and earlier == counts["differs"]:
+        out["earlier_only"] = True                                     # the pill is neutral, not the mustard warning
+    if len(items) > VERIFY_ITEMS_MAX:
+        out["more"] = len(items) - VERIFY_ITEMS_MAX
+    if fixes:
+        out["fixes"] = fixes[:LINES_MAX]
+    return out
 
 
 def card(tool: str, answer: dict, stash: dict | None = None, call: dict | None = None) -> dict | None:
@@ -641,6 +877,8 @@ def card(tool: str, answer: dict, stash: dict | None = None, call: dict | None =
     elif tool == "validate_plan" and isinstance(answer.get("totals"), dict):
         out["title"] = "Plan check"
         out["lines"] = check_lines(answer, stash.get("checks"))
+    elif tool == "verify_build" and isinstance(answer.get("lines"), list):
+        out.update(verify_card(answer))
     else:                                            # n227: every other answer, in one form
         try:
             out.update(summary_card(tool, answer, call))

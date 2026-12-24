@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:03.010
+Want to see how your
+lakehouse tables connect,
+
+00:00:03.030 --> 00:00:05.730
+without leaving Fabric? Here's how.
+
+00:00:05.750 --> 00:00:08.790
+In your workspace, click + New item,
+
+00:00:08.810 --> 00:00:10.500
+and pick Krusgraph.
+
+00:00:10.520 --> 00:00:12.200
+Click Choose a source,
+
+00:00:12.220 --> 00:00:14.970
+and pick your lakehouse and its schema.
+
+00:00:14.990 --> 00:00:18.000
+Click Find keys and relationships.
+
+00:00:18.020 --> 00:00:19.780
+The check runs on its own,
+
+00:00:19.800 --> 00:00:23.170
+and counts every key
+and link on your rows.
+
+00:00:23.190 --> 00:00:27.210
+On the sample shop: 6 of 6 keys unique,
+
+00:00:27.230 --> 00:00:29.650
+7 of 7 links hold.
+
+00:00:29.670 --> 00:00:33.060
+It only reads; nothing is created.
+
+00:00:33.080 --> 00:00:36.160
+Krusgraph for Fabric is in public preview.
+
+00:00:36.180 --> 00:00:40.930
+Ask at krusgraph.com,
+or your Microsoft sales representative.

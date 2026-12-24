@@ -50,7 +50,9 @@ def test_mcp_json_points_at_the_hosted_server_without_secrets():
     server = cfg["mcpServers"]["krusgraph"]
     assert server == {"type": "http", "url": "https://krusgraph.com/mcp"}
     registry = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
-    assert server["url"] == registry["remotes"][0]["url"]                      # one URL: plugin and connector share the tools
+    # one server: plugin and registry entry share the tools. SE1: the registry names /mcp/connect, where clients that
+    # register themselves sign in; the plugin keeps /mcp, the address of the Claude connector, until it is tried there.
+    assert registry["remotes"][0]["url"] == server["url"] + "/connect"
     assert "headers" not in server and "env" not in server
 
 

@@ -10,11 +10,15 @@ import subprocess
 import pytest
 from conftest import docs_all
 from fabric_backend.pages import docs_pages
+from fabric_backend import pages   # BLOG1: the blog posts in PUBLIC
 
 from starlette.testclient import TestClient
 
 from fabric_backend import infer, server
 from fabric_backend.pages import PAGES
+
+
+REPLAY_PAGE = "/docs/get-started/what-you-can-ask"     # YT1: the replay of Krusgraph's answers moved here from the home page
 
 
 @pytest.fixture
@@ -45,7 +49,7 @@ def test_every_page_renders_with_title_description_and_footer(client, path):
     assert 'href="/static/site.css?v=' in html and "fonts/fredoka-var.woff2" in html
     assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
     for m in re.finditer(r'<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"', html):     # no external resources at runtime
-        if m.group(0).startswith('<link rel="canonical"'):                               # a URL, not something loaded
+        if m.group(0).startswith(('<link rel="canonical"', '<link rel="alternate" hreflang=')):   # a URL, not something loaded (LANG1: hreflang)
             continue
         assert not m.group(1).startswith(("http://", "https://", "//")), m.group(0)
     # the visible off switch, where the page has mascots: test_the_mascot_toggle_is_only_on_pages_with_mascots (n36)
@@ -69,9 +73,9 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
     assert "Good things happen when data connects." not in html
     h1 = re.search(r"<h1>(.*?)</h1>", html).group(1)
     # n149 (the UX review of 7 November 2026): the hero leads with the problem; the n39 promise follows above the points
-    assert h1 == "Why is your total twice what finance says?" and "MCP" not in h1 and "GraphQL" not in h1
+    assert h1 == "Loose notes in. Checked connections out." and "MCP" not in h1          # HERO1 (MSG1 5.1) and "GraphQL" not in h1
     lede = re.search(r'<p class="lede">(.*?)</p>', html).group(1)
-    assert lede == "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link."
+    assert lede == "Krusgraph works out how your Fabric tables belong together, and counts it against your rows before anything is built."
     # n196: the USP sentence and its points moved to the top of /docs ("What Krusgraph does")
     docs = client.get("/docs").text
     first = re.search(r"<p>(See how your tables connect:.*?)</p>", docs).group(1)
@@ -93,10 +97,10 @@ def test_home_says_what_it_helps_with_before_how_it_connects(client):
 
 def test_home_introduces_the_developer_without_a_story(client):
     html = client.get("/").text
-    assert "Work through one schema with Gustav" in html and "I’m Gustav, the developer behind Krusgraph at Kruse Consulting AB" in html
+    assert "One schema, with the founder" in html and "I’m the developer behind Krusgraph." in html      # HC1: shorter
     note = html[html.index('id="developer"'):html.index("</section>", html.index('id="developer"'))]
     assert 'href="/partners">Try a pilot' in note and 'href="/support">Get help' in note
-    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email Gustav</a>' in note and "/issues" in note   # feedback: the other ways
+    assert 'href="mailto:hello@krusgraph.test?subject=Krusgraph">email the founder</a>' in note and "/issues" in note   # feedback: the other ways
     for word in ("price", "kr", "SEK", "response time", "within", "customers"):                       # no prices, terms or customers (n36)
         assert not re.search(rf"\b{word}\b", note, re.I), word
     html = _without_agreed_facts(html)                    # n53: the maintainer's facts line is the one place for it
@@ -112,10 +116,11 @@ def test_start_page_has_real_instructions_and_no_fake_sign_in(client):
     assert "Continue with Microsoft" not in html
     assert "not registered on the Entra app yet" in html                                   # no claim that Claude Code sign-in works today
     assert "can’t sign in to krusgraph.test today" in html                                 # nor Cursor
-    for step in ("Get admin approval", "Choose a Fabric workspace", "Add the connector in Claude"):
+    # CN1: the three panes became the step-by-step guide (start_guide.py): before you start, one tab per client, the IT box
+    for step in ("Choose your AI client", "Add Krusgraph to Claude", "For your IT admin", "If something goes wrong"):
         assert step in html
     assert "The first goal is a plan you have read and checked" in html and "check the plan against the data" in html
-    assert html.count('class="start-step"') == 3 and 'data-pane="3"' in html and "Explore a sample first" in html
+    assert html.count('role="tab"') == 3 and 'id="claude"' in html and "Explore a sample first" in html
     # n146: every scope with what the tools use it for and whether anything runs, from access.py (the same table as /it)
     from fabric_backend import access
     assert all(f"<code>{x}</code>" in html for x in access.scopes()) and "Runs or schedules anything?" in html
@@ -132,7 +137,7 @@ def test_docs_have_the_first_questions_and_the_first_time_errors(client):
     assert '<h1 id="first-time-errors">' in docs
     for kind in ("sign_in", "consent", "no_access", "capacity", "schema_not_found"):
         assert f"<code>{kind}</code>" in docs
-    assert "Workspace settings → License info" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
+    assert "Workspace settings → Workspace type → Edit" in docs and "Customize → Connectors → Yours → Reconnect" in docs   # n90: Claude moved Connectors to Customize
     from fabric_backend import errors
     assert errors.docs_url("first-time-errors").endswith("/docs#first-time-errors")
     for kind in errors.FIRST_TIME:
@@ -204,7 +209,7 @@ def test_privacy_shows_org_nr_only_when_configured(client, monkeypatch):
 
 def test_docs_describe_the_data_path(client):
     html = docs_all(client)
-    assert 'id="what-it-accesses"' in html and "From Claude, your tokens" in html and "held in memory only" in html and "no database" in html
+    assert 'id="what-it-accesses"' in html and "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf" in html and "held in memory only" in html and "no database" in html
     assert "https://krusgraph.test/mcp" in html and "client_id=cid-123" in html
     assert "<td><code>create_backend</code></td>" in html
     for code, text in infer.RULES.items():                                                 # the rules table comes from the engine
@@ -302,22 +307,25 @@ def test_home_hero_and_trust_row(client):
 
 # ------------------------------------------------------------------ SEO and agent discovery ---------------------
 
-PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
-          "/blog", "/blog/fabric-totals-double-after-join",                                                  # n145
-          "/blog/sap-sales-tables-in-fabric", "/blog/sap-tables-to-power-bi-report"]                          # D2
+PUBLIC = ["/", "/check", "/start", "/getting-started", "/choose", "/ways", "/sap", "/sources", "/sources/salesforce", "/sources/dynamics365", "/sources/sap", "/sources/m3", "/docs", "/lovable", "/local", "/use-cases", "/use-cases/build", "/scores", "/privacy", "/trust", "/security", "/it", "/support", "/partners", "/partners/workspace", "/pricing", "/terms", "/cookies", "/accessibility",   # G1
+          "/blog", *["/blog/" + x["slug"] for x in pages.BLOG_POSTS],                                     # n145, D2; BLOG1: the folder
+          "/de", "/ch", "/dk", "/sv"]                                                                         # LANG1
+LANGS = {"/de": "de", "/ch": "de-CH", "/dk": "da", "/sv": "sv"}                                               # LANG1: the pages not in English
 
 
 def test_every_public_page_has_canonical_open_graph_and_twitter_tags(client):
     titles = set()
     for path in PUBLIC:
         html = client.get(path).text
-        assert '<html lang="en">' in html
+        assert f'<html lang="{LANGS.get(path, "en")}">' in html
         canonical = "https://krusgraph.test" + path
         assert f'<link rel="canonical" href="{canonical}">' in html, path
         assert f'<meta property="og:url" content="{canonical}">' in html, path
-        assert '<meta property="og:image" content="https://krusgraph.test/static/og.png">' in html
+        own = next((x["image"] for x in pages.BLOG_POSTS if path == "/blog/" + x["slug"] and x["image"].endswith((".webp", ".png"))), "")
+        img = "https://krusgraph.test" + (own or "/static/og.png")              # BLOG1: a post with a raster image shares it
+        assert f'<meta property="og:image" content="{img}">' in html
         assert '<meta name="twitter:card" content="summary_large_image">' in html
-        assert '<meta name="twitter:image" content="https://krusgraph.test/static/og.png">' in html
+        assert f'<meta name="twitter:image" content="{img}">' in html
         assert re.search(r'<meta name="twitter:title" content="[^"]{5,}">', html)
         assert 'content="noindex' not in html, path
         titles.add(re.search(r"<title>([^<]+)</title>", html).group(1))
@@ -336,7 +344,9 @@ def test_json_ld_on_home_only_and_only_facts(client):
     text = json.dumps(blocks).lower()
     for banned in ("aggregaterating", "ratingvalue", "review", "downloads", "interactioncount"):
         assert banned not in text, banned
-    assert "application/ld+json" not in docs_all(client)
+    # AI1: of the docs pages, only the Answers pages carry structured data (TechArticle, FAQPage; tests/test_ai1_ai_readable.py)
+    from fabric_backend.pages import docs_pages
+    assert not [x["path"] for x in docs_pages() if x["group"] != "Answers" and "application/ld+json" in client.get(x["path"]).text]
 
 
 def test_sitemap_lists_public_pages_only(client):
@@ -453,18 +463,20 @@ def test_server_json_matches_the_package_and_the_card():
     assert sj["name"] == "com.krusgraph/krusgraph" and sj["version"] == version and len(sj["description"]) <= 100
     import fabric_backend
     assert fabric_backend.__version__ == version                                          # the card and serverInfo read this
-    assert sj["remotes"] == [{"type": "streamable-http", "url": "https://krusgraph.com/mcp"}]
+    assert sj["remotes"] == [{"type": "streamable-http", "url": "https://krusgraph.com/mcp/connect"}]   # SE1: clients register there
     from fabric_backend.discovery import DESCRIPTION
     assert sj["description"] == DESCRIPTION
 
 
 def test_ai_crawlers_are_named_in_robots_and_the_full_text_is_one_fetch(client):
     t = client.get("/robots.txt").text
-    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User"):    # n212: answer fetchers read the site
-        assert f"User-agent: {bot}\nDisallow: /mascots\n" in t and t.split(f"User-agent: {bot}\n")[1].split("\n\n")[0].endswith("Allow: /"), bot
-    for bot in ("GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):                       # n212: training crawlers asked out
-        assert f"User-agent: {bot}\n" in t and "Allow: /\n" not in t.split(f"User-agent: {bot}\n")[1].split("\n\n")[0], bot
-    assert t.count("Disallow: /mcp\n") >= 5 and t.strip().endswith("sitemap.xml")
+    from urllib.robotparser import RobotFileParser                                      # SE1: one named group, read as a parser does
+    rp = RobotFileParser()
+    rp.parse(t.splitlines())
+    for bot in ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "GPTBot", "ClaudeBot", "Google-Extended", "CCBot"):
+        assert f"User-agent: {bot}\n" in t and rp.can_fetch(bot, "https://krusgraph.test/docs"), bot
+        assert not rp.can_fetch(bot, "https://krusgraph.test/mascots") and not rp.can_fetch(bot, "https://krusgraph.test/mcp"), bot
+    assert t.count("Disallow: /mcp\n") == 2 and t.strip().endswith("sitemap.xml")
     full = client.get("/llms-full.txt")
     assert full.status_code == 200 and full.headers["content-type"].startswith("text/plain")
     for marker in ("/docs.md -->", "/start.md -->", "/lovable.md -->", "/privacy.md -->", "## How relationships are inferred", "Snowflake"):
@@ -512,10 +524,11 @@ def test_docs_list_every_tool_the_server_defines_and_home_states_the_verificatio
     assert "never a cold start" not in docs and "well under a second" not in docs
     home = client.get("/").text
     from fabric_backend import tool_status as ts
-    assert "Check the plan against the data" in home and "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
+    assert "Check the plan against the data" in client.get(REPLAY_PAGE).text   # YT1: the replay's question, on its docs page now
+    assert "last tried live" not in docs and "docs/LIVE-TEST.md" not in docs   # n234
     llms = client.get("/llms.txt").text
     assert "`validate_plan`" in llms and "`describe_backend`" in llms and "/demo/validation.json" in llms
-    assert "Forty-nine tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
+    assert "Fifty tools" in llms and "K0–K5 for keys, R0–R4 for relationships" in llms and "Eleven" not in llms
     assert not re.search(r"\b[KR]0–[KR]\d", home) and "K0–K3" not in docs              # no rule ranges in the marketing text
 
 
@@ -550,6 +563,11 @@ def test_local_page_registry_line_and_plugin_coming_soon(client):
 STATUS_WORDS = ("Tested end to end", "Tried live", "Experimental", "Draft only", "Available when enabled by the operator", "Planned")
 
 
+def _match_on() -> int:
+    from fabric_backend.record_match import on
+    return int(on())
+
+
 def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     """n146: the status word, then the fields: the last operation tried live (date, what, result) and what is still open.
     Experimental only for a tool never tried live; no tool needs a permission the hosted app lacks (access.GRANTED)."""
@@ -557,7 +575,7 @@ def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     rows = [r for r in md.splitlines() if r.startswith("| `") and r.count("|") >= 6]
     assert "| Tool | Status | What it changes | Does | Arguments |" in md                      # status visible without scrolling
     shown = {r.split("|")[1].strip().strip("`"): r.split("|")[2].strip() for r in rows}
-    assert len(shown) == 49, sorted(shown)        # n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft
+    assert len(shown) == 50 + _match_on(), sorted(shown)        # MR1: match_records when KRUSGRAPH_MATCH_RECORDS is on; n219: start; n229: verify_build; CA1: publish_catalog; Q2: the three Qlik tools; AP2: the analysis pack; RQ1: requirements_draft; BL64: semantic_view_draft; MIGDL1: directlake_move_draft
     # n234 (the founder, 12 November 2026): the docs page says plain words only; the record below stays in tool_status,
     # docs/LIVE-TEST.md and these tests
     for tool, status in shown.items():
@@ -576,8 +594,10 @@ def test_docs_give_every_tool_a_status_in_the_shared_words(client):
     assert "HTTP 403 FeatureNotAvailable" in tools["create_ontology"] and "cause unknown" not in md + tools["create_ontology"]
     assert ts.LIVE_RUN_BUILD == "src-df29c45febaec4b0 (main 5adace8)" and ts.FIRST_RUN_DATE == "26 October 2026"
     assert "22 tools" not in md and "for real" not in md
-    assert tools["create_backend"].startswith("Tested end to end as an update in place; last tried live 30 October 2026")
-    assert tools["create_backend"].endswith("still open: creating a new API is unit-tested only")
+    assert tools["create_backend"].startswith("Tested end to end as an update in place; last tried live 26 November 2026: "
+                                              "created shop_api_2 as a new item")                                   # LV1
+    assert tools["create_backend"].endswith("still open: no query has been run against the new API created live on 26 "
+                                            "November 2026 (shop_api_2)")
     assert tools["create_report"].startswith("Tried live; last tried live 7 November 2026: created shop_report_visuals on shop_model")   # n151
     assert tools["create_views"].startswith("Tested end to end as a dry run; last tried live 27 October 2026")
     assert tools["create_views"].endswith("still open: creating them: Experimental; creating has no recorded live run")
@@ -620,7 +640,7 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
     usage records and logs exist). Cursor is named as working only where the hosted service signs it in: with client
     registration off, only as a client that cannot sign in; with it on (live test of 27 October 2026), in a sentence
     that sends it to /mcp/connect, gives the date it was tested, says what Krusgraph does not accept, or in the hub.
-    n82: Cursor is Tested end to end (Gustav's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
+    n82: Cursor is Tested end to end (the founder's decision of 2 November 2026), and the Connect menu's "Add to Cursor" item,
     shown only once tool_status records Cursor as signed in, no longer needs "Experimental:" before it; nor does the home
     page's "connects Claude, VS Code and Cursor to Microsoft Fabric through MCP" (pages._clients_sentence, the same rule)."""
     from fabric_backend.discovery import PUBLIC_PAGES
@@ -629,6 +649,16 @@ def test_no_page_claims_every_tool_nothing_stored_or_cursor_as_a_working_client(
                             "/llms.txt", "/llms-full.txt", "/mcp/server-card"]
     for path in paths:
         text = client.get(path).text
+        if path == "/start":            # CN1: the picker's tab label and the Cursor tab (its steps only with registration on,
+            text = re.sub(r'<div class="cg-picker".*?</div>|<div class="cg-panel" role="tabpanel" id="cursor".*?</ol></div>|'
+                          r'<div class="cg-panel" role="tabpanel" id="cursor".*?</p></div>', " ", text, flags=re.S)   # else why not; tests/test_cn1_start_guide.py)
+        if path in ("/start.md", "/llms-full.txt"):     # CN1: the same Cursor tab, as Markdown
+            text = re.sub(r"### Add \w+ to Cursor.*?(?=### Add \w+ to VS Code)", " ", text, flags=re.S)
+        if registration:                # AGT1: the "Connect an AI tool" pages (only with registration on) give Cursor's steps;
+            # Cursor is Tested end to end in tool_status.CLIENTS, and tests/test_agt1_connect_agents.py checks those pages
+            text = re.sub(r"## Connect an AI tool\n.*?(?=\n## Tutorials\n)", " ", text, flags=re.S)
+            text = re.sub(r"\[Connect Krusgraph to Cursor\]\([^)]*\)|Connect Krusgraph to Cursor|connect-krusgraph-to-cursor|/docs/connect/cursor",
+                          " ", text)
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
         low = plain.lower()
         for banned in ("every tool", "nothing stored", "stores nothing", "never data", "stays in your tenant"):   # n66: the last one
@@ -729,7 +759,13 @@ def test_docs_are_grouped_and_every_old_section_anchor_still_resolves(client):
     docs = docs_all(client)
     groups = re.findall(r'<h[12] id="([^"]+)">', "".join(client.get(x["path"]).text for x in __import__("fabric_backend.pages").pages.docs_pages() if x["depth"] < 2))
     assert groups[0].startswith("why-")                    # n23: "Why <product>" ahead of the five parts
-    assert groups[1:] == ["why-choose-krusgraph", "get-started", "concepts", "explore-and-check", "build-from-a-plan", "krusgraph-for-fabric", "tool-reference", "hosting-and-permissions"]  # n86b: Concepts; W8: why-choose
+    # n86b: Concepts; W8: why-choose; MF1: /docs/why; DS1: six menu groups (Why, Get started, How it works, Check, Build,
+    # Run and reference, the last made of the five sections from krusgraph-for-fabric on); W8's eight points are a page of "Why"
+    # TT1: Tutorials after Get started
+    assert groups[1:] == ["why-krusgraph", "get-started", "connect-an-ai-tool", "tutorials",   # AGT1: Connect an AI tool
+                          "how-it-works", "check", "build", "krusgraph-for-fabric",
+                          "hosting-and-permissions", "tool-reference", "support", "troubleshooting",
+                          "answers"]   # AI1: the Answers part comes last
     for anchor in ("connect", "what-it-accesses", "what-you-can-ask", "review-check-then-create", "test-status", "tools",
                    "how-relationships-are-inferred", "cold-start-and-min-replicas-if-you-run-it-yourself", "one-plan-five-fabric-pieces",
                    "with-microsoft-s-fabric-mcp-servers", "fabric-iq-the-same-graph-as-an-ontology", "sources",
@@ -866,7 +902,7 @@ def _note(row):
 
 
 def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses_from_tool_status(client):
-    """Gustav's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
+    """The founder's brief of 27 October 2026: under the hero a hub, "Your data in Fabric" and "What Krusgraph builds in
     Fabric" on the left, Krusgraph in the middle ("one plan, the rule behind every relationship"), "Where you build" on
     the right, joined by lines as in the graph; text names only, no third-party logos; the disclaimer word for word. A
     built part says "creates" only when tool_status records it created live on the hosted service (in the live run or after it),
@@ -907,7 +943,7 @@ def test_home_hub_shows_the_data_what_is_built_and_where_you_build_with_statuses
 
 @pytest.mark.parametrize("registration", ["", "1"])
 def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, monkeypatch, registration):
-    """n91 (Gustav's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
+    """n91 (the founder's decision of 2 November 2026): no Connect button in the hub's "Your data in Fabric" card; the hero's
     chooser (#connect) stays, and so do the links to /#connect. The node in the middle (the mark and the word) is a link to
     /start, the whole node is the link, it is named for where it leads, and it is the hub's one stop on the keyboard: no
     aria-hidden around it, no tabindex taking it out. The inline mode's CSS is gone; the node looks the same at rest."""
@@ -917,8 +953,8 @@ def test_the_hub_has_no_connect_button_and_its_node_links_to_the_guide(client, m
     assert "<details" not in row and "data-connect" not in row and "<summary" not in row and ">Connect<" not in row
     assert "connect-inline" not in html and 'connect_menu_html("inline")' not in (Path(__file__).resolve().parents[1] / "fabric_backend/pages.py").read_text()
     hero = html.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    # n149: the hero's secondary way in is a plain link to /start; the client chooser is on /start
-    assert "<details" not in hero and '<a class="btn secondary" href="/start">Connect to my Fabric</a>' in hero
+    # n149: the client chooser is on /start; HERO1: the hero's one button is /check, the way to /start is further down
+    assert "<details" not in hero and 'href="/start"' not in hero and '<a class="btn primary" href="/check">' in hero
     focusable = re.findall(r"<(a|button|summary|input|select|textarea)\b([^>]*)>", visual)
     assert len(focusable) == 1 and focusable[0][0] == "a", focusable                 # the node, and nothing else in the hub
     node = re.search(r'<span class="hub-node">(.*?)</span><span class="hub-sub"', visual, re.S).group(1)
@@ -944,7 +980,7 @@ def test_home_hub_names_vs_code_and_cursor_once_the_hosted_service_signs_them_in
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", "1")
     row, visual, groups, said = _hub(client)
     assert [n for n, _ in groups["Where you build"]] == ["Claude", "VS Code", "Cursor", "Lovable"]
-    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: Gustav's decision of 2 November 2026
+    assert "Claude, VS Code and Cursor connect to Krusgraph through MCP" in said        # n82: the founder's decision of 2 November 2026
     for name in ("Claude", "VS Code", "Cursor", "Lovable"):                             # no Experimental tag on any of them
         assert "experimental" not in dict(groups["Where you build"])[name], name
     assert "Independent product, not made by Microsoft, Anthropic, Anysphere or Lovable.</p>" in row
@@ -1080,9 +1116,9 @@ def test_the_home_page_shows_the_total_that_doubles_first_and_the_map_later(clie
     from fabric_backend.seed import AMOUNT_DEMO
     text = client.get("/").text
     amount = AMOUNT_DEMO["orders"][1][0][2]
-    assert text.index('id="example"') < text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
-    example = text[text.index('id="example"'):text.index("</section>", text.index('id="example"'))]
-    assert f"{amount * 2:,.0f}".replace(",", " ") in example and f"{amount:,.0f}".replace(",", " ") in example
+    assert text.index('id="offering"') < text.index('id="faq"')   # n196: no #data; n206: the hub left, the diagram stays
+    # HOME2: the before and after card left the home page
+    assert 'id="example"' not in text and "The order total, doubled" not in text and f"{amount * 2:,.0f}".replace(",", " ") not in text
     docs = docs_all(client)                                   # n183: the status sentence moved to the docs' test status
     words = re.sub(r"\?v=[0-9a-f]+", "", text)              # SRC2: the asset hash (06dc67403b) is not a status
     assert "403" not in words and "cause unknown" not in text and "not yet reviewed" not in text
@@ -1110,13 +1146,15 @@ def test_the_same_promise_on_the_site_docs_llms_and_readme(client):
 
 def test_the_hero_plays_a_session_of_real_runs_with_where_and_when(client):
     """n47: the box under the heading shows real questions and shortened answers and says where and when they ran.
-    n49: two of them now create (an ontology, a semantic model), and the caption says which and when."""
-    html = client.get("/").text
+    n49: two of them now create (an ontology, a semantic model), and the caption says which and when.
+    YT1: the box moved, unchanged, from the home page's hero to the docs page "What you can ask"."""
+    home = client.get("/").text
+    assert '<figure class="session"' not in home and "session-turn" not in home
+    # n196: the film sits between the buttons and (YT1) the YouTube film, in the replay's former place
+    assert home.index("<h1") < home.index("hero-ctas") < home.index('id="film"') < home.index('id="demo-film"') < home.index('id="offering"')
+    html = client.get(REPLAY_PAGE).text
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
-    # n154: back in the hero, under the buttons (n149 had moved it after the steps); n165: turn 1 plays from 0 s like the
-    # others (tests/test_n165_replay_progress.py)
-    # n196: the film sits between the buttons and the replay; the points left for /docs
-    assert html.index("<h1") < html.index("hero-ctas") < html.index('id="film"') < html.index('<figure class="session"') < html.index('id="example"')
+    assert html.index('<h1 id="what-you-can-ask">') < html.index('<figure class="session"') < html.index("<code>list_workspaces</code>")
     assert 'class="session-pause" aria-pressed="false"' in box and "<input" not in box and "<textarea" not in box
     assert re.findall(r'class="session-tool">(\w+)<', box) == ["plan_backend", "validate_plan", "create_ontology", "create_semantic_model"]
     assert "synthetic" in box and "8 November 2026" in box and "29 October 2026" in box and "read only" in box and "created" in box
@@ -1127,7 +1165,7 @@ def test_the_played_session_pauses_only_by_its_button_and_says_it_is_a_replay(cl
     carries two links shown by a tap, with no input field."""
     css = client.get("/static/site.css").text
     assert not re.search(r"\.session[^{,]*:hover[^{]*\{[^}]*animation-play-state", css)
-    html = client.get("/").text
+    html = client.get(REPLAY_PAGE).text                               # YT1: the replay's page now
     box = html[html.index('<figure class="session"'):html.index("</figure>", html.index('<figure class="session"'))]
     assert "A replay of Krusgraph's answers" in box and "You type in Claude" not in box     # n165: no Claude session claimed for 1 and 2
     assert '<a href="/check">Check my tables</a>' in box and '<a href="/start">Connect to my Fabric</a>' in box
@@ -1138,8 +1176,8 @@ def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_sta
     """n49: the questions a non-technical user would ask, each answered by a real run; the creating turns carry the
     status from tool_status, never a hand-written one, and no turn claims a report."""
     from fabric_backend import tool_status as ts
+    box = re.search(r'<figure class="session".*?</figure>', client.get(REPLAY_PAGE).text, re.S).group(0)   # YT1
     html = client.get("/").text
-    box = re.search(r'<figure class="session".*?</figure>', html, re.S).group(0)
     sent = re.findall(r'<p class="session-sent">(.*?)</p>', box)
     assert sent == ["How are the tables in my lakehouse connected?", "Check the plan against the data.",
                     "Create an ontology from my shop data.", "Build a Power BI model from my lakehouse."]
@@ -1153,7 +1191,7 @@ def test_the_played_session_has_four_real_turns_and_renders_status_from_tool_sta
     assert "report" not in box.lower() and "visual" not in box.lower()
     cap = re.search(r"<figcaption.*?</figcaption>", box, re.S).group(0)
     # n165: questions 1 and 2 are the engine's answers on the synthetic shop data, run on 8 November 2026
-    assert "plan_backend and validate_plan run read only on that data (8 November 2026)" in cap
+    assert "Questions 1 and 2: plan_backend and validate_plan, read only (8 November 2026)" in cap      # HC1: shorter
     assert "ontology (28 October 2026)" in cap and "semantic model (29 October 2026)" in cap
 
 
@@ -1189,12 +1227,18 @@ def test_one_name_for_each_way_in_across_the_site(client):
 # what is checkable. No "Microsoft partner", "certified", "endorsed" or "offices" anywhere else on the site.
 ROOT = Path(__file__).resolve().parents[1]
 BEHIND_TEXT = "Member of the Microsoft AI Cloud Partner Program"
+# DOC-BPS (3 December 2026): the one sentence that may say "endorsed", as a denial, on "Business Process Solutions and
+# Krusgraph" (the founder asked for this disclosure on that page)
+NOT_ENDORSED = "is independent and not affiliated with, endorsed by or sponsored by microsoft or sap."
 
 
 @pytest.mark.parametrize("path", CLAIM_PAGES + ["/it"])
 def test_who_stands_behind_it_uses_only_the_agreed_words(client, path):
     low = client.get(path).text.lower()
     assert "microsoft partner" not in low.replace(BEHIND_TEXT.lower(), ""), path
+    low = re.sub(r"\s+", " ", low).replace(NOT_ENDORSED, "")
+    # the independence line ("not affiliated with, endorsed by or sponsored by ...") denies an endorsement
+    low = low.replace("not affiliated with, endorsed by or sponsored by", "")
     for word in ("certified", "endorsed", "offices", "solutions partner"):
         assert word not in low, (path, word)
     assert "microsoft-logo" not in low and "partner-badge" not in low
@@ -1207,8 +1251,8 @@ def test_the_facts_are_in_the_footer_on_the_home_page_and_on_it(client):
     home, it = client.get("/").text, client.get("/it").text
     footer = home[home.index('<footer'):]
     assert " · ".join(BEHIND) in footer and " · ".join(BUILT) in footer and 'href="/it"' in footer
-    gustav = home[home.index('id="developer"'):home.index('id="faq"')]
-    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in gustav
+    developer = home[home.index('id="developer"'):home.index('id="faq"')]
+    assert "Kruse Consulting AB · " + " · ".join(BEHIND) in developer
     for fact in BEHIND + BUILT:
         assert f"<li>{fact}</li>" in it, fact
 
@@ -1267,7 +1311,7 @@ def test_the_old_demo_addresses_redirect_to_check(client):
     hero = re.search(r'<section class="hero">.*?</section>', home, re.S).group(0)
     assert 'href="/check?example=sample&amp;guide=1"' not in hero                      # n149: one demo button, after the example
     buttons = re.findall(r'<a class="btn [^"]*" href="/check\?example=sample&amp;guide=1">Try the guided demo</a>', home)
-    assert len(buttons) == 1 and home.index('id="example"') < home.index(buttons[0])
+    assert buttons == [] and 'id="demo"' not in home                     # HOME2: the demo's card left the home page; the footer links it
     js = client.get("/static/check.js").text
     assert 'guided = query.get("guide") === "1"' in js and '["sample", "sap", "crm", "billing", "mill", "sap_sd", "sap_mm"].includes(query.get("example"))' in js   # n192: mill, n202: SAP-shaped
     for step in ("How the tables connect", "Here the total doubles", "A suggestion to decide on", "On to Power BI or an app"):
@@ -1284,13 +1328,99 @@ DATA_STAYS = ("Krusgraph stores no table contents. Names, counts and the sample 
               "passes through Kruse Consulting. Either way, your AI client and its AI provider receive the tools’ answers.")
 
 
-def test_pricing_has_three_columns_without_amounts(client):
+def test_pricing_shows_the_marketplace_plans_and_no_prices(client, monkeypatch):
+    """PT1: Check, Team and Business in three columns and a one-month free trial in Microsoft Marketplace. The founder,
+    8 December 2026: "Vi har inga priser på hemsidan, utan länka till marketplace." So no amount, no currency table
+    and no list-price note; the page says Marketplace shows the prices and links the listing even without
+    KRUSGRAPH_MARKETPLACE_OFFER_URL (offering.MARKETPLACE_LISTING_URL)."""
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
     html = client.get("/pricing").text
-    for h in ('id="plan-check">Check', 'id="plan-pilot">Pilot', 'id="plan-team">Team'):
+    for h in ('id="plan-check">Check', 'id="plan-team">Team', 'id="plan-business">Business', 'id="plan-pilot">Pilot'):
         assert h in html
-    assert "Krusgraph in Claude (MCP): Free, open source (MIT)" in html and html.count("Contact us</p>") == 2
-    assert "Azure Marketplace: planned." in html and "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html
-    assert not re.search(r"(€|\$|\bSEK\s*\d|\d\s*(SEK|EUR|kr)\b|per month|/month|response time)", html, re.I)
+    assert "Krusgraph in Claude (MCP) and in Microsoft Fabric: reading, checks, drafts and dry runs without a plan" in html
+    for line in ("1 to 5 users, one organisation. One-month free trial.", "6 to 25 users, one organisation. One-month free trial.",
+                 "Prices and plans are shown in Microsoft Marketplace."):
+        assert line in html, line
+    assert "Every plan starts with a one-month free trial in Microsoft Marketplace" in html
+    assert "More than 25 users: <a href=\"mailto:" in html and "for%20more%20than%2025%20users\">contact us</a>" in html
+    for gone in ("USD", "EUR 590", "SEK 6,300", "6,300", "7,600", "12,900", "15,500", "690", "830", "1,390", "1,670", "590",
+                 "1,190", "1,430", "a month.", "List prices", "price-notes", "1-year term", "1-month term"):
+        assert gone not in html, gone
+    assert "Planned: a 30-day trial" not in html and "No prices yet" not in html and "Azure Marketplace: planned." not in html
+    assert "https://learn.microsoft.com/en-us/legal/marketplace/standard-contract" in html and 'href="/terms#marketplace"' in html
+    assert "SOC 2" in html and 'href="/terms"' in html and 'href="/partners"' in html and html.count("Contact us</p>") == 2
+    low = html.lower()
+    for word in ("discount", "40%", "40 %", "measure killer", "3 months free", "three months free", "launch offer", "certified", "endorsed"):
+        assert word not in low, word
+    assert MARKETPLACE_LISTING_URL == "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
+    assert f'<a class="btn primary" href="{MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+    assert html.count(f'href="{MARKETPLACE_LISTING_URL}"') == 2
+
+
+def test_pricing_links_the_offer_from_the_setting(monkeypatch):
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    offer = "https://marketplace.microsoft.com/en-us/product/saas/krusconsultingab.krusgraph-example"
+    monkeypatch.setenv("PRODUCT_NAME", "Krusgraph")
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", offer)
+    from fabric_backend import pages
+    html = pages.render("/pricing")
+    assert f'<a class="btn primary" href="{offer}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+    assert html.count(f'href="{offer}"') == 2 and MARKETPLACE_LISTING_URL not in html
+    monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", "javascript:alert(1)")
+    html = pages.render("/pricing")
+    assert "javascript:" not in html
+    assert f'<a class="btn primary" href="{MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in html
+
+
+# PT1 (the founder, 8 December 2026): no prices on the website. An amount with a currency, either way round.
+_PRICE = re.compile(r"\b\d{1,3}(?:[ ,.\u00a0\u202f]\d{3})+(?:[.,]\d+)?\s?(?:SEK|kr|USD|EUR|CHF|DKK|€|\$)"
+                    r"|(?:\b(?:SEK|USD|EUR|CHF|DKK)|€|\$)\s?\d[\d ,.]*\d?"
+                    r"|\b\d+(?:[.,]\d+)?\s?(?:SEK|kr|USD|EUR|CHF|DKK|€)(?![A-Za-z])", re.I)
+
+
+def _price_hits(text: str) -> list[str]:
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text).replace("&nbsp;", " ")
+    return [m.group(0) for m in _PRICE.finditer(text)]
+
+
+def test_no_prices_on_the_public_pages(client, monkeypatch):
+    """No amount with a currency on any page in the sitemap (the locale pages and the docs included), on llms.txt and
+    llms-full.txt; /pricing links Microsoft Marketplace instead, so prices cannot come back by accident."""
+    from fabric_backend import pages
+    monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
+    locs = [re.sub(r"^https?://[^/]+", "", u) for u in re.findall(r"<loc>([^<]+)</loc>", client.get("/sitemap.xml").text)]
+    paths = sorted(set(locs) | {p for p in pages.PAGES if not p.startswith("/demo")} | {"/llms.txt", "/llms-full.txt"})
+    assert len(paths) > 50 and "/pricing" in paths and "/sv" in paths
+    found = {}
+    for path in paths:
+        r = client.get(path)
+        if r.status_code == 200 and (hits := _price_hits(r.text)):
+            found[path] = hits[:5]
+    assert not found, found
+
+
+@pytest.mark.parametrize("env_offer", [None, "https://marketplace.microsoft.com/en-us/product/saas/krusconsultingab.krusgraph-example"])
+def test_pricing_and_llms_show_no_prices_with_or_without_the_offer_setting(client, monkeypatch, env_offer):
+    from fabric_backend.offering import MARKETPLACE_LISTING_URL
+    if env_offer:
+        monkeypatch.setenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", env_offer)
+    else:
+        monkeypatch.delenv("KRUSGRAPH_MARKETPLACE_OFFER_URL", raising=False)
+    for path in ("/pricing", "/it", "/terms", "/llms.txt", "/llms-full.txt"):
+        assert not _price_hits(client.get(path).text), path
+    pricing = client.get("/pricing").text
+    assert "Prices and plans are shown in Microsoft Marketplace." in pricing
+    assert f'href="{env_offer or MARKETPLACE_LISTING_URL}" rel="noopener">See Krusgraph in Microsoft Marketplace</a>' in pricing
+    assert "Prices and plans are shown in Microsoft Marketplace" in client.get("/llms.txt").text
+
+
+def test_the_price_pattern_catches_the_old_list_prices():
+    for s in ("USD 690 a month", "SEK 6,300 a month", "6 300 kr", "EUR 1,190", "$690", "€590", "12,900 SEK", "690 USD"):
+        assert _PRICE.search(s), s
+    for s in ("Team and Business", "one-month free trial", "1 to 5 users", "6 to 25 users", "a 30-minute scoping call"):
+        assert not _PRICE.search(s), s
 
 
 @pytest.mark.parametrize("path", ["/docs", "/pricing", "/it"])        # n196: the home page's data line moved to /docs
@@ -1300,7 +1430,7 @@ def test_the_data_line_is_said_the_same_way(client, path):
 
 def test_pricing_and_terms_are_linked_and_listed(client):
     html = client.get("/").text
-    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Preview terms</a>' in html
+    assert 'href="/pricing">Pricing</a>' in html and 'href="/terms">Terms</a>' in html
     sitemap, llms = client.get("/sitemap.xml").text, client.get("/llms.txt").text
     assert "/pricing</loc>" in sitemap and "/terms</loc>" in sitemap and "/pricing)" in llms and "/terms)" in llms
 
@@ -1311,14 +1441,14 @@ def test_it_says_where_the_data_goes_and_who_publishes_the_app(client):
     assert "deploy/krusgraph.sh" in html and "Krusgraph does not host your data or apps" in html
     assert "Verified publisher: Kruse Consulting AB (Microsoft Entra publisher verification)" in html
     assert "nothing about its security" in html and "admin consent" in html
-    assert "7183870" not in html and 'id="unavailable">If Gustav is unavailable' in html and 'href="/docs#test-status"' in html
+    assert "7183870" not in html and 'id="unavailable">If the founder is unavailable' in html and 'href="/docs#test-status"' in html
     assert 'href="/terms"' in html
 
 
 def test_terms_are_marked_as_a_preview_and_invent_nothing(client):
     from fabric_backend.pages import TERMS_UPDATED
     html = client.get("/terms").text
-    assert f"Preview terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
+    assert f"Terms, last updated {TERMS_UPDATED}" in html and "dry_run=false" in html
     assert 'href="/privacy"' in html and 'href="/it"' in html and "MIT licence" in html
     for word in ("liability", "governing law", "jurisdiction", "notice period", "SLA", "uptime", "warranty"):
         assert word.lower() not in html.lower(), word
@@ -1358,9 +1488,9 @@ def test_the_home_page_offers_two_paths_after_the_demo(client):
     (/partners), one sentence each, with the site's one name per target. n206: "Try it yourself" links the two in its
     sentence; the button pair stays in the hero and the final call to action."""
     html = client.get("/").text
-    assert html.index('id="demo"') < html.index('id="paths"') < html.index('id="how"')
+    assert 'id="demo"' not in html and html.index('id="offering"') < html.index('id="paths"') < html.index('id="how"')   # HOME2
     paths = html[html.index('id="paths"'):html.index("</section>", html.index('id="paths"'))]
-    assert "<h3>Try it yourself</h3>" in paths and "<h3>Get help with one number</h3>" in paths
+    assert "<h3>Try it yourself</h3>" in paths and "<h3>Help with one number</h3>" in paths
     assert '<a href="/check">the check page</a>' in paths and '<a href="/start">connect Krusgraph to your AI client</a>' in paths and 'href="/partners">Try a pilot</a>' in paths
     assert "Check my tables" not in paths and "Connect to my Fabric" not in paths
     for card in re.findall(r'<div class="card soft">(.*?)</div>', paths, re.S):
@@ -1430,9 +1560,13 @@ def test_it_and_docs_say_where_tokens_are_kept_as_exactly_as_privacy(client, mon
     for the times /privacy gives, and /it and /docs say so in the same words and link there."""
     monkeypatch.setenv("KRUSGRAPH_CLIENT_REGISTRATION", registration)
     it, docs, privacy = client.get("/it").text, docs_all(client), client.get("/privacy").text
-    assert "From Claude, tokens are exchanged on the person’s behalf (OAuth 2.0 on-behalf-of) and held in memory only, never written to disk or logs." in it
-    assert "From Claude, your tokens are exchanged on your behalf and held in memory only, never written to disk or logs." in docs
-    for text in (" are kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
+    assert ("Access tokens, and the Fabric and SQL tokens exchanged on the person’s behalf (OAuth 2.0 on-behalf-of), are "
+            "held in memory only, never written to disk or logs.") in it
+    assert "Your access tokens, and the Fabric and SQL tokens exchanged on your behalf, are held in memory only," in docs
+    # TXT1: Claude's connector dialog signs in at /mcp/connect, so no page says that Claude's sign-in keeps nothing
+    for page in (it, docs):
+        assert "From Claude, tokens are exchanged" not in page and "From Claude, your tokens" not in page
+    for text in (" kept encrypted in ", "at most 60 seconds", "at most 90 days", "never given to the client",
                  'href="/privacy#sign-in-from-mcp-clients-other-than-claude"'):
         assert (text in it) == bool(registration) and (text in docs) == bool(registration), (text, registration)
     if registration:
@@ -1486,12 +1620,14 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     home = client.get("/").text
     assert "data-connect" not in home and "connect-inline" not in home
     hero = home.split('class="ctas hero-ctas" id="connect"', 1)[1].split("</div>", 1)[0]
-    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start">Connect to my Fabric</a>' in hero
+    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and "<summary" not in hero and 'href="/start"' not in hero   # HERO1
     assert 'class="hub' not in home                                                     # n206: the hub left the home page
-    html = client.get("/start").text
+    # CN1: /start's client picker took the chooser's place (tests/test_cn1_start_guide.py); the chooser itself is checked as made
+    from fabric_backend import pages
+    assert "data-connect" not in client.get("/start").text
+    html = pages.connect_menu_html("start")
     assert html.count('<details class="connect connect-start" data-connect id="connect">') == 1 and html.count("data-connect") == 1
-    step3 = html.split('data-pane="3" id="step-3"', 1)[1].split('data-pane=', 1)[0]
-    assert "connect-start" in step3 and '<summary class="btn secondary">Choose your client' in step3
+    assert '<summary class="btn secondary">Choose your client' in html
     pop = html.split("connect-start", 1)[1].split("</div>\n</details>", 1)[0]          # the panel (it holds a <details> of its own)
     claude_url = "https://krusgraph.test/mcp/connect" if registration else "https://krusgraph.test/mcp"   # n169
     assert f'data-copy-text="{claude_url}"' in pop and 'href="https://claude.ai/customize/connectors" rel="noopener"' in pop
@@ -1528,7 +1664,7 @@ def test_the_connect_chooser_offers_one_click_per_client_only_where_the_address_
     assert ("One address for every client: Claude and the clients that register themselves (VS Code, Cursor, Lovable and other "
             "MCP clients) all use <code>https://krusgraph.test/mcp/connect</code>") in start                     # n169
     assert "added earlier with <code>https://krusgraph.test/mcp</code> keep working" in start
-    assert 'href="/#connect"' not in start and "under “Choose your client” above" in start
+    assert 'href="/#connect"' not in start and "Claude Code, Lovable and Glama included" in start     # CN1
 
 
 def test_the_first_question_only_reads_and_needs_no_workspace_name():

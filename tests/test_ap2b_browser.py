@@ -4,8 +4,8 @@
 Checked: one greeting; the header says nothing is written until a Create is confirmed; the build target's schema list
 puts dbo first (suggested) and labels gold, krusgraph and silver as Krusgraph's own, with no combined chip; "Shop" typed
 there says it is a schema in demo › demo_lh and its chip goes there; the check's tiles, its sentence and the map count
-the same 18 tables, and the first line names the one without a key; the closing line says nothing was written in this
-session; nothing scrolls sideways and every button is at least 44 px high.
+the same 18 tables, and the first line names the one without a key; the closing line says what comes next (APPOL4 (3): what was
+written is said once something was); nothing scrolls sideways and every button is at least 44 px high.
 
 Screenshots: set AP2B_SHOTS to a folder to keep them."""
 from __future__ import annotations
@@ -13,10 +13,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import socket
 import subprocess
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -28,6 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 import ap1_support as s  # noqa: E402
 import ap2b_support as b  # noqa: E402
 from fabric_backend import guided_app  # noqa: E402
+from live_server import ThreadServer  # noqa: E402
 
 TESTS = Path(__file__).parent
 
@@ -46,7 +44,6 @@ def served():
         if os.environ.get("CI"):
             pytest.fail("AP2b: Chromium did not start in CI")
         pytest.skip("Chromium (playwright) is not available here; CI runs this test")
-    import uvicorn
     mp = pytest.MonkeyPatch()
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     app, auth, fake = s.entra_app(mp, (priv, priv.public_key()))
@@ -58,21 +55,17 @@ def served():
         fake.codes[data.get("code")] = token
         return s.FakeEntra.post(fake, url, data)
     mp.setattr(guided_app.App, "_entra_post", lambda self, data: redeem(None, data))
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
-    t = threading.Thread(target=srv.run, daemon=True)
-    t.start()
-    for _ in range(200):
-        if srv.started:
-            break
-        time.sleep(0.05)
+    # FLAKE2: a port held from bind to stop, a start that is waited for or fails with why (tests/live_server.py)
+    srv = ThreadServer(app, log_level="warning", lifespan="on")
+    try:
+        port = srv.start()
+    except BaseException:
+        mp.undo()                 # a server that did not start leaves no double behind
+        raise
     try:
         yield {"origin": f"http://localhost:{port}", "token": token}
     finally:
-        srv.should_exit = True
-        t.join(timeout=10)
+        srv.stop()
         mp.undo()
         guided_app.SESSIONS.clear()
 
@@ -113,7 +106,8 @@ def test_the_check_counts_the_same_tables_everywhere(run):
     assert run["kpis"][0].split() == ["18", "tables", "read"]
     assert run["mapSummary"] == "The map: 18 tables, 24 links"
     assert run["firstLine"].startswith("17 of the 18 tables have a key") and "sap_notes" in run["firstLine"]
-    assert guided_app.NOTHING_WRITTEN in run["closing"]
+    # APPOL4 (3): while the session wrote nothing the Builder says what comes next and no more; the head says when /app writes
+    assert guided_app.NEXT_LINE in run["closing"] and "Nothing has been written" not in run["closing"]
 
 
 def test_it_fits_a_phone(run):
