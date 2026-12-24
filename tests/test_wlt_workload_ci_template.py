@@ -99,7 +99,9 @@ def test_no_guid_other_than_placeholders():
 
 def test_mit_header_and_license():
     lic = (TEMPLATE / "LICENSE").read_text(encoding="utf-8")
-    assert lic == (ROOT / "LICENSE").read_text(encoding="utf-8")
+    # LIC1: the root LICENSE is the BSL; the template stays MIT, word for word the MIT text the repository had up to the
+    # cutoff commit LICENSE names, kept in LICENSES/ (NOTICE lists the template as MIT).
+    assert lic == (ROOT / "LICENSES" / "MIT-before-2026-12-24.txt").read_text(encoding="utf-8")
     assert lic.startswith("MIT License")
     for p in _files():
         if p.name != "LICENSE":

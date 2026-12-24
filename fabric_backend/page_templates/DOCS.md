@@ -12,7 +12,14 @@ See how your tables connect: the rule behind every proposed link, and the row co
 
 **The same plan in every way in.** Krusgraph for Fabric, an item in your workspace, and the MCP server for AI assistants use the same rules, the same plan and the same checks: [Two ways in, one plan](/docs/get-started/two-ways-in-one-plan). The Krusgraph app, a guided chat in the browser, is the third way in: [Three ways in](/ways).
 
-**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse.
+**To start in Fabric:** in your workspace, choose **+ New item → Krusgraph** and pick a lakehouse. The item is in public preview and is there once it has been published to your organisation's tenant: [Add it to your Fabric](/docs/krusgraph-for-fabric/add-it-to-your-fabric).
+
+**Try it first: pick what you have**
+
+- **No account and no Fabric.** [The guided demo](/check?example=sample&guide=1) runs on a synthetic shop in your browser, with no sign-in.
+- **Your own tables, nothing connected.** On [/check](/check), paste a list of columns (`orders.customer_id`, one per line) or drop CSV or Excel exports. They are read in your browser and are not uploaded. You get the proposed keys and links with the rule behind each.
+- **A Microsoft work account and an AI assistant.** [Connect](/docs/get-started/connect) it ([pick your tool](/docs/connect)), then type *start Krusgraph*. Your tables are in a lakehouse, warehouse, SQL database or mirrored database in Fabric; with none yet, type *start Krusgraph with the sample*.
+- **Something stopped you.** [First-time errors](/docs/get-started/first-time-errors) has each one with what to do, and who does it.
 
 **Start here: pick your role**
 
@@ -56,7 +63,7 @@ Three short ways into these docs. Read each list in order; each line says what t
 <!-- /figure -->
 
 Connect {{PRODUCT}} to Claude to inspect a Fabric schema, review the suggested relationships, check them against your
-data and build from the plan. Start with the connection guide, or try the [guided demo](/check?example=sample&guide=1) and
+data and build from the plan. Start with [the connection guide](/start), or try the [guided demo](/check?example=sample&guide=1) and
 [the example's map](/check?example=sample#check-map) without an account. The tool reference explains what each tool reads, returns or changes, and
 how far it has been tested.
 
@@ -681,7 +688,7 @@ You can try today's version: [use it in Claude](#connect), or start with the [gu
 
 New to a Fabric lakehouse? Start with how its tables fit together. Connect the hosted server to Claude, then ask a first question. The [guided demo](/check?example=sample&guide=1) runs the engine on a synthetic shop in your browser. It needs no account. Onto leads four steps over its map. The first three show how the tables connect, the total that doubles and a suggestion to decide on. The fourth leads on to Power BI or an app.
 
-The start card's five steps are today's path; [Where Krusgraph is heading](#where-krusgraph-is-heading) sketches where it is going.
+The start card is what *start Krusgraph* answers with in your assistant. Its five steps are today's path; [Where Krusgraph is heading](#where-krusgraph-is-heading) sketches where it is going.
 
 **Bought {{PRODUCT}} in Microsoft Marketplace?** The page Microsoft opens after the purchase (**Configure Account**)
 shows a getting-started list for your organisation, with one button per step: approve the app for your organisation
@@ -735,12 +742,14 @@ subscription is about, and who each way suits: [Three ways in](/ways).
 
 ### Connect
 
-The [step-by-step guide on /start](/start) shows each step in Claude with a picture, the steps for the other clients that sign in on their own, a box for your IT admin and what to do when something goes wrong. In short:
+The [step-by-step guide on /start](/start) shows each step in Claude with a picture, the steps for the other clients that sign in on their own, a box for your IT admin and what to do when something goes wrong. Another assistant than Claude? [Pick your tool](/docs/connect). In short:
 
 1. **Your Entra admin grants consent once** for your organization:
    [grant admin consent](https://login.microsoftonline.com/organizations/adminconsent?client_id={{CLIENT_ID}}&redirect_uri={{CONSENT_URL_ENC}}).
    This lets the connector call Fabric and SQL as each signed-in user. It allows nothing more. Microsoft then sends the
    admin to [{{DOMAIN}}/consent/done](/consent/done). That page says whether the consent was granted, and what to do next if it was not.
+   **Not an admin?** Go on to step 2. If the consent is missing, Microsoft's sign-in says an administrator's approval
+   is needed. Then send your admin the e-mail to copy under [For your IT admin](/start#it-admin).
 2. **In Claude:** {{#IF CLAUDE_DIRECTORY}}{{PRODUCT}} is listed in Claude's connector directory as a community connector.
    The easiest way: open [{{PRODUCT}}'s listing in Claude's connector directory]({{CLAUDE_DIRECTORY}}), choose **Connect**
    and sign in with your Microsoft work account. The listing's server address is `{{CLAUDE_DIRECTORY_SERVER}}`.
@@ -750,14 +759,28 @@ The [step-by-step guide on /start](/start) shows each step in Claude with a pict
    their own use the same `{{CONNECT_URL}}` ([below](#other-mcp-clients)).{{/IF}}{{#IF NO_CLIENT_REGISTRATION}}Sign in with your Microsoft work account. {{/IF}}{{#IF NO_CLIENT_REGISTRATION}}The hosted service supports Claude, and Claude is the client
    it has been tested with. Claude Code and Cursor sign in through a local redirect that is not registered on the Entra
    app yet. So they can't sign in to {{DOMAIN}} today. Other MCP clients should work when you host {{PRODUCT}} yourself. This is not tested yet.{{/IF}}
-3. **In Fabric:** you need access to the workspace you want to use. You also need a Fabric capacity. A trial is fine.
+3. **In Fabric:** you need access to the workspace you want to use: **Viewer** is enough to read and plan,
+   **Contributor** to create. The tables are in a lakehouse, warehouse, SQL database or mirrored database; a semantic
+   model alone is not a source. You also need a Fabric capacity. A trial is fine. A workspace on no capacity, or on a
+   paused one, answers `capacity`: [First-time errors](/docs/get-started/first-time-errors).
 4. **In a new chat, type `start Krusgraph`.** Claude leads you one step at a time: the workspace, the lakehouse,
    warehouse or mirrored database, the schema, the map of keys and links with the rule behind each, the check against
    your rows, what needs your decision, where a total doubles, and a dry run of what would be built. Up to the dry run
    every step only reads and answers with counts, not row values. Nothing is created until you have seen the dry run and
-   said yes to the names. No Fabric data yet? Type *Show me on the synthetic shop sample*. The same path is the
+   said yes to the names. No Fabric data yet? Type *start Krusgraph with the sample*: the same path on a synthetic
+   shop, where no Fabric is read and nothing is created. The sample runs in the connector, so steps 1 and 2 come
+   first; with no work account, [the guided demo](/check?example=sample&guide=1) needs no sign-in. The same path is the
    connector's prompt **Start Krusgraph**, where your client lists a connector's prompts (in Claude Code:
    `/<the name you gave the server>:start`).
+
+**If you see this on the way in:**
+
+| You see | What to do |
+| --- | --- |
+| Microsoft says an administrator's approval is needed | Your Entra admin grants consent once (step 1). The e-mail to send is under [For your IT admin](/start#it-admin). After they accept, disconnect and reconnect the connector. |
+| The browser says the sign-in page "uses an unsupported protocol" | A web filter on the company network stops it. Sign in from another network, or ask IT to allow {{DOMAIN}}. |
+| Your workspace is not in the list | Check that you signed in with your work account, then ask the workspace owner for a role on the workspace. |
+| A tool answers with a `kind`, such as `consent`, `no_access` or `capacity` | [First-time errors](/docs/get-started/first-time-errors) has each `kind` with what to do, and who does it. |
 
 Every call runs with your own Fabric permissions. The step-by-step version is on [/start](/start). The server is
 published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph%2Fkrusgraph) as `com.krusgraph/krusgraph` (verified 26 October 2026), and listed on Glama as a
@@ -810,7 +833,7 @@ asking a person first. For such an agent {{PRODUCT}} has a second address, `{{RE
 - **What it serves.** The tools that read names and counts or write drafts: workspaces, sources and tables, the plan,
   the check against the rows, join paths, the drafts and `verify_build`. Which tools those are is read from each tool's
   own status in the code, so a new tool is left out until it is classified.
-- **What it leaves out.** The tools that create or changes something in Fabric (the `create_` tools and
+- **What it leaves out.** The tools that create or change something in Fabric (the `create_` tools and
   `publish_catalog`), `sample_rows` and `query_graphql`, which return row values, and the `show_personal_data` option.
   Row values are taken out of the other answers as `KRUSGRAPH_NO_ROW_VALUES=1` does: a list of rows becomes its count.
 - **Asking it to create.** A creating tool called by name answers with `kind` `not_available_here` and, where this
@@ -1463,19 +1486,24 @@ Microsoft Fabric and Power BI are trademarks of the Microsoft group of companies
 ### First-time errors
 
 These are the errors a new user usually meets first. The table gives the `kind` the tool answers with and exactly
-what to do. Every such answer carries a link to this section in its `hint`.
+what to do. Every such answer carries a link to this section in its `hint`. An answer has three fields: `error`
+(what happened, in plain words), `kind` (the code in the table) and `hint` (what fixes it). Stopped before any tool
+answered, at the sign-in itself? See the box under [Connect](/docs/get-started/connect).
 
 | `kind` | What happened | What to do, in order |
 | --- | --- | --- |
-| `sign_in` | The connector has no valid sign-in for this request (expired, revoked, or never completed) | In Claude: **Customize → Connectors → Yours → Reconnect** on {{PRODUCT}}, and finish the Microsoft sign-in with your work account. If it loops, your organisation requires multi-factor authentication for new apps. Complete it when asked. |
+| `sign_in` | The connector has no valid sign-in for this request (expired, revoked, or never completed) | In Claude: **Customize → Connectors → Yours → Reconnect** on {{PRODUCT}}, and finish the Microsoft sign-in with your work account. In another MCP client, sign in again there. If it loops, your organisation requires multi-factor authentication for new apps. Complete it when asked. |
+| `mfa` | Your organisation's sign-in policy (multi-factor authentication or Conditional Access) stopped the sign-in for this app | Sign in again in your MCP client (in Claude: **Reconnect**, as for `sign_in`) and complete the extra step when Microsoft asks. Still stopped? Your Entra admin can see in the Entra sign-in logs which policy applied ([Learn](https://learn.microsoft.com/entra/identity/conditional-access/troubleshoot-conditional-access)). |
 | `consent` | Your Microsoft Entra organisation has not consented to the app (Entra AADSTS65001), or the tool needs a permission the app has not been granted | Send your Entra admin the consent link on [/start](/start). It opens Microsoft's own page. After they click **Accept**, disconnect and reconnect the connector. For `create_semantic_model`, `create_ontology`, `create_data_agent`, `create_silver_notebook` and `create_drift_monitor` the answer names the missing scope (such as `Item.ReadWrite.All` or `SemanticModel.ReadWrite.All`). The operator adds that permission to the app. The dry runs work meanwhile. |
-| `no_access` | You can sign in, but this workspace or item is not shared with you (HTTP 403) | Ask the workspace owner for a role on the workspace. **Viewer** is enough for everything that reads and plans. **Contributor** is needed for `create_backend`, `create_views` and the other creating tools. Then run the same request again. `list_workspaces` shows what you can see. |
+| `no_access` | You can sign in, but this workspace or item is not shared with you (HTTP 403) | Ask the workspace owner for a role on the workspace. **Viewer** is enough for everything that reads and plans. **Contributor** is needed for `create_backend`, `create_views` and the other creating tools. Then run the same request again. `list_workspaces` shows what you can see. Not your workspace to ask about? *start Krusgraph with the sample* shows the path meanwhile. |
 | `capacity` | The workspace has no active Fabric capacity. The answer's `capacity_case` says which: `not_active` (the workspace is on a capacity that is paused or suspended; another capacity may well be active) or `no_capacity` (it is on none) | Two fixes, in the answer's `fixes` with who does each. **Resume that capacity**: its administrator, in the Azure portal, **Microsoft Fabric → the capacity → Resume** (this restarts its billing; [Learn](https://learn.microsoft.com/fabric/enterprise/pause-resume)). Or **assign the workspace to an active capacity**: a workspace admin who is also admin or contributor on that capacity, **Workspace settings → Workspace type → Edit** ([Learn](https://learn.microsoft.com/fabric/fundamentals/create-workspaces#reassign-a-workspace-to-a-different-capacity)), or the call to copy, `POST /v1/workspaces/{id}/assignToCapacity` with `{"capacityId": "…"}` ([Learn](https://learn.microsoft.com/rest/api/fabric/core/workspaces/assign-to-capacity)), sent by that person with their own sign-in. A trial capacity is enough. {{PRODUCT}} never resumes or assigns a capacity. Lakehouse SQL endpoints answer again a minute after the capacity is up. |
 | `schema_not_found` | The schema has no tables for this sign-in | A lakehouse without "Lakehouse schemas" has everything in `dbo`. One created with schemas has them by name (`list_tables` with another schema). Tables created minutes ago are not in the SQL analytics endpoint yet. Open the endpoint in Fabric, refresh its metadata, then try again. |
 | `sql_sign_in` | The SQL analytics endpoint refused the token | Reconnect the connector. If it persists, the account lacks access to the item itself. Share the lakehouse or warehouse, not only the workspace. |
 
 Other kinds (`not_found`, `timeout`, `throttled`, `bad_input`, …) are explained in the answer itself. Their answers use
-the same three fields.
+the same three fields. Two that a first session can meet: `source_not_ready` (Fabric is still provisioning the SQL
+analytics endpoint of a new source; wait a minute and try again) and `unsupported` (the item is not a lakehouse,
+warehouse, SQL database or mirrored database; choose one of those as the source).
 
 **What is missing?** Before the guided path (`start`) reads any table, its answer carries a block `missing`: one row
 per need (a capacity for the workspace, whether it is active, a lakehouse, warehouse or mirrored database, lakehouse
@@ -1616,8 +1644,13 @@ in with the work account you use for Fabric. The first sign-in in an organisatio
 given once ([for your IT admin](/start#it-admin)). {{PRODUCT}} asks for no API key, client ID or secret.
 
 **What you need in Fabric.** Access to the workspace you want to use (**Viewer** is enough to read and plan,
-**Contributor** to create) and a Fabric capacity; a trial is fine. No Fabric data yet? Type *start Krusgraph with the
-sample* to see the path on a synthetic shop.
+**Contributor** to create), tables in a lakehouse, warehouse, SQL database or mirrored database, and a Fabric
+capacity; a trial is fine. No Fabric data yet? Type *start Krusgraph with the sample* to see the path on a synthetic
+shop; the sign-in above comes first. With no work account, [the guided demo](/check?example=sample&guide=1) needs no
+sign-in.
+
+**If something stops.** A tool that cannot complete a call answers with a `kind` and a `hint`:
+[First-time errors](/docs/get-started/first-time-errors) has each one with what to do, and who does it.
 
 Each page gives the steps as the tool's own documentation describes them, with the pages and the date they were read.
 A tool's menus can change between versions; when a menu has moved, the tool's own page has the current name.

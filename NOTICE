@@ -1,0 +1,112 @@
+Krusgraph (fabric-backend) - licence notice
+
+1. Which licence applies to which code
+
+   - Code published up to and including commit
+     1046e2e723ca726dfd7c2c0571dcfcdb72d3db31 (24 December 2026) stays under
+     the MIT licence, forever. Its text, as it was in LICENSE at that commit,
+     is in LICENSES/MIT-before-2026-12-24.txt. Anyone who received that code
+     under MIT keeps every right MIT gave them, for that code.
+
+   - Changes made after that commit are licensed under the Business Source
+     License 1.1 (BSL), in LICENSE, with the parameters stated there. The BSL
+     is source-available, not an open source licence. For each version, four
+     years after it is first published, it changes to the Apache License,
+     Version 2.0.
+
+   - Third-party code keeps its own licence (section 2). The BSL does not
+     apply to it.
+
+   To see whether a given line is MIT or BSL, check whether it is in the tree
+   of that commit:
+
+       git show <that commit>:<path>
+
+   What customers may do, in plain words: docs/LICENSING.md.
+
+2. Code that keeps its own licence
+
+   These files and folders are not covered by the BSL. Their licence files and
+   source headers stay as they are. THIRD_PARTY_NOTICES.md has the commits,
+   versions and copyright lines.
+
+   - workload/ : a fork of Microsoft's Fabric Extensibility Toolkit (starter
+     kit for Fabric workloads), commit
+     dacab1b391d03010ba61a0446126d05515c487f0, MIT, Copyright (c) Microsoft
+     Corporation; licence in workload/LICENSE, Microsoft's README in
+     workload/README.starter-kit.md. The kit's own code stays MIT. Krusgraph's
+     changes to it (marked "Krusgraph:" in comments, and the rewritten Model
+     item editor) follow section 1.
+
+   - templates/fabric-workload-ci/ : the Fabric workload CI template, offered
+     under the MIT licence in templates/fabric-workload-ci/LICENSE and an
+     SPDX-License-Identifier: MIT header in each file, so that anyone may copy
+     it into their own repository. It stays MIT.
+
+   - contrib/ossie-converters/ : prepared for contribution to the Apache
+     Software Foundation, Apache License 2.0
+     (contrib/ossie-converters/NOTICE.md).
+
+   - fabric_backend/static/pyodide/ : Pyodide 0.27.7, unmodified, Mozilla
+     Public License 2.0 (fabric_backend/static/pyodide/README.txt).
+
+   - fabric_backend/static/fonts/ : Fredoka and Nunito, and the Alex Brush
+     outlines in the signature SVG on /docs/why; SIL Open Font License 1.1
+     (OFL-Fredoka.txt, OFL-Nunito.txt, OFL-AlexBrush.txt). The same two font
+     files are also copied, unmodified, into social/films/pipeline-tt/common/
+     fonts/ for the films made there; the same licence applies to them.
+
+   - fabric_backend/static/katex/ : KaTeX 0.16.47 (its stylesheet and its 20
+     fonts, from the npm package katex@0.16.47; no KaTeX script), MIT,
+     Copyright (c) 2013-2020 Khan Academy and other contributors
+     (fabric_backend/static/katex/LICENSE.txt and README.txt).
+
+   - fabric_backend/static/tool-logos/ : four tool logos from the npm package
+     simple-icons@16.41.0, CC0 1.0 (LICENSE-simple-icons.txt), except
+     githubcopilot.svg, which is from Primer Octicons, MIT, Copyright (c) 2026
+     GitHub Inc. (LICENSE-primer-octicons.txt); LOGOS.md there lists each file.
+     The marks are their owners' trademarks.
+
+   - Parts written from or copied out of MIT-licensed Microsoft and other
+     projects, each with its licence reference in a comment at the copied text:
+       fabric_backend/ontology.py (ontology_rdfxml) and tests/playground_rdf.py
+         - microsoft/Ontology-Playground, MIT;
+       fabric_backend/deploy.py and fabric_backend/limits.py (ONTOLOGY_LIMITS)
+         - microsoft/mcp, MIT;
+       fabric_backend/rayfin.py (RAYFIN_TSCONFIG)
+         - @microsoft/rayfin-cli 1.36.2, MIT;
+       fabric_backend/run_results.py (CATALOG, classify)
+         - FreelexHo/power-bi-mcp, MIT.
+     The copied or adapted parts keep their MIT terms; the rest of those
+     files follows section 1.
+
+   - Microsoft Fabric item icons from @fabric-msft/svg-icons 12.0.0 in the
+     workload editor, in docs sketches under fabric_backend/static/ and in
+     social/films/2026-12-05-vis1-source/icons/; the nine item icons from
+     @fabric-msft/svg-icons 13.0.0 in fabric_backend/static/fabric-icons/
+     (the docs architecture diagram; manifest.json and README.md there); and
+     the Fabric icon in social/films/pipeline-tt/common/fabric.svg :
+     Microsoft's terms on Microsoft Learn, as THIRD_PARTY_NOTICES.md quotes
+     them.
+
+   - Test fixtures under tests/fixtures/ that come from other projects, each
+     with its licence file beside it:
+       tests/fixtures/rdf/ (LICENSE-Ontology-Playground.txt, MIT)
+       tests/fixtures/ontology_windfarm/ (LICENSE-microsoft-mcp.txt, MIT)
+       tests/fixtures/pbir_schemas/ (LICENSE-microsoft-json-schemas.txt, MIT)
+       tests/fixtures/qlik/ (four LICENSE-*.txt files, MIT)
+       tests/fixtures/openlineage/ (LICENSE-OpenLineage.txt, Apache 2.0)
+       tests/fixtures/odcs/ (LICENSE-open-data-contract-standard.txt,
+         Apache 2.0)
+       tests/fixtures/csn/ (LICENSE-datasphere-content.txt and
+         LICENSE-csn-interop-specification.txt, Apache 2.0)
+       tests/fixtures/ossie/ (LICENSE-apache-ossie.txt and
+         NOTICE-apache-ossie.txt, Apache 2.0)
+
+   - Packages Krusgraph depends on (pip and npm) are not part of this
+     repository; each comes with its own licence. THIRD_PARTY_NOTICES.md lists
+     them.
+
+3. Contact
+
+   Commercial licences and questions about this notice: hello@krusgraph.com.
