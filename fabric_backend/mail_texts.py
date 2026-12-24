@@ -172,7 +172,7 @@ def sample_values() -> dict:
             "first_question": "List my Fabric workspaces, then map how the tables in the lakehouse I choose connect, "
                               "and check the links against the rows.",
             "contact": "hello@krusgraph.com", "trial_ends": "15 March 2027", "offer_url": "",
-            "company_line": "Kruse Consulting AB · Org. no. 559174-8719 · Svartmangatan 4 D, 753 12 Uppsala"}
+            "company_line": "Kruse Consulting AB · Org. no. 559174-8719 · Uppsala and Bern"}
 
 
 if __name__ == "__main__":          # python -m fabric_backend.mail_texts: every text with invented values, for review
