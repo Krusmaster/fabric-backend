@@ -145,7 +145,7 @@ To load it into a lakehouse (nothing in `dbo`, `sap_silver` or `sap_gold` is tou
 
 ## 7. In the Fabric item
 
-Round WB4 (20 November 2026) brings the plan into the Krusgraph Model item in Fabric. Under **Next, with other Fabric
+Round WB4 (20 November 2026) brings the plan into the Krusgraph item in Fabric. Under **Next, with other Fabric
 workloads** (after a Create, and on the Data product page) the item shows **Recommended analyses**, once a key or link
 has passed **Check against the rows**:
 

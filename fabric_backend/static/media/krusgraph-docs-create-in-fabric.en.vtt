@@ -1,0 +1,35 @@
+WEBVTT
+
+00:00:00.820 --> 00:00:03.990
+One plan, five Fabric pieces.
+
+00:00:04.140 --> 00:00:06.640
+Everything comes from one plan:
+
+00:00:06.660 --> 00:00:12.090
+keys and relationships, each with
+its rule, checked against the rows.
+
+00:00:12.240 --> 00:00:17.360
+An API for GraphQL, T-SQL views,
+
+00:00:17.380 --> 00:00:22.030
+a semantic model,
+an ontology and a data agent.
+
+00:00:22.160 --> 00:00:26.950
+Each starts with a dry run,
+and writes only after your yes.
+
+00:00:27.060 --> 00:00:31.630
+Change the plan once,
+and every piece is rebuilt from it.
+
+00:00:31.760 --> 00:00:34.180
+Then Krusgraph reads it all back,
+
+00:00:34.200 --> 00:00:36.610
+and compares it with the dry run.
+
+00:00:36.820 --> 00:00:39.650
+Krusgraph. Count first.

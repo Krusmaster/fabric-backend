@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 954" width="1600" height="954" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="From SAP to what Krusgraph builds, left to right. 1: SAP systems, the source: SAP S/4HANA and SAP ECC. 2: Business Process Solutions in Fabric, Microsoft's, as Microsoft Learn describes it: extraction and transformation into bronze, silver and gold layers in OneLake; data models, and for its standard areas semantic models and Power BI reports. 3: the tables it lands in Fabric: star schemas of facts and dimensions in the gold layer. 4: Krusgraph reads those tables with the user's own permissions, proposes keys and links by rule with its SAP pack, counts them on the rows, shows a dry run and creates only after a yes; not yet run on Business Process Solutions output, and the SAP pack is tested on synthetic SAP-shaped data. 5: what Krusgraph builds, for what you add beyond the standard areas: a semantic model, a report, a data agent, an ontology, an API for GraphQL, notebooks and a pipeline. For its standard areas, start with what it ships.">
+<title>From SAP to what Krusgraph builds</title>
+<defs><marker id="m-src" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#616161"/></marker><marker id="m-ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="954" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">From SAP to what Krusgraph builds</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or SAP</text>
+<rect x="48" y="150" width="256" height="476" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="48" y="150" width="8" height="476" rx="3" fill="#616161"/>
+<circle cx="86" cy="186" r="14" fill="#616161"/><text x="86" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="72" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">SAP systems</text>
+<text x="72" y="264" font-size="15" font-weight="700" fill="#616161" text-anchor="start">The source</text>
+<text x="72" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">SAP S/4HANA and SAP ECC,</text>
+<text x="72" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">the systems Business</text>
+<text x="72" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Process Solutions brings</text>
+<text x="72" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">data from.</text>
+<rect x="364" y="150" width="256" height="476" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="364" y="150" width="8" height="476" rx="3" fill="#424242"/>
+<circle cx="402" cy="186" r="14" fill="#424242"/><text x="402" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="388" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Business Process</text>
+<text x="388" y="262" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Solutions in Fabric</text>
+<text x="388" y="290" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft's · per</text>
+<text x="388" y="310" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft Learn</text>
+<text x="388" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Extraction and</text>
+<text x="388" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">transformation into</text>
+<text x="388" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">bronze, silver and gold</text>
+<text x="388" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">layers in OneLake. Data</text>
+<text x="388" y="436" font-size="16" font-weight="400" fill="#424242" text-anchor="start">models, and for its</text>
+<text x="388" y="459" font-size="16" font-weight="400" fill="#424242" text-anchor="start">standard areas semantic</text>
+<text x="388" y="482" font-size="16" font-weight="400" fill="#424242" text-anchor="start">models and Power BI</text>
+<text x="388" y="505" font-size="16" font-weight="400" fill="#424242" text-anchor="start">reports.</text>
+<rect x="680" y="150" width="256" height="476" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="680" y="150" width="8" height="476" rx="3" fill="#424242"/>
+<circle cx="718" cy="186" r="14" fill="#424242"/><text x="718" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="704" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">The tables it lands in</text>
+<text x="704" y="262" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Fabric</text>
+<text x="704" y="290" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft's · per</text>
+<text x="704" y="310" font-size="15" font-weight="700" fill="#424242" text-anchor="start">Microsoft Learn</text>
+<text x="704" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">In the gold layer,</text>
+<text x="704" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">business-ready models:</text>
+<text x="704" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">star schemas of facts and</text>
+<text x="704" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">dimensions.</text>
+<rect x="996" y="150" width="256" height="476" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="996" y="150" width="8" height="476" rx="3" fill="#117865"/>
+<circle cx="1034" cy="186" r="14" fill="#117865"/><text x="1034" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<line x1="1078.0" y1="174.7" x2="1065.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1078.0" y1="174.7" x2="1091.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1065.0" y1="196.4" x2="1091.0" y2="196.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="1078.0" cy="174.7" r="8" fill="#F2735C"/>
+<circle cx="1065.0" cy="196.4" r="8" fill="#9DB8A0"/>
+<circle cx="1091.0" cy="196.4" r="8" fill="#A99AD8"/>
+<text x="1020" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="1020" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">Krusgraph's part</text>
+<text x="1020" y="298" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Reads those tables with</text>
+<text x="1020" y="321" font-size="16" font-weight="400" fill="#424242" text-anchor="start">the user's own</text>
+<text x="1020" y="344" font-size="16" font-weight="400" fill="#424242" text-anchor="start">permissions. Proposes</text>
+<text x="1020" y="367" font-size="16" font-weight="400" fill="#424242" text-anchor="start">keys and links by rule</text>
+<text x="1020" y="390" font-size="16" font-weight="400" fill="#424242" text-anchor="start">(the SAP pack), counts</text>
+<text x="1020" y="413" font-size="16" font-weight="400" fill="#424242" text-anchor="start">them on the rows, shows a</text>
+<text x="1020" y="436" font-size="16" font-weight="400" fill="#424242" text-anchor="start">dry run, and creates only</text>
+<text x="1020" y="459" font-size="16" font-weight="400" fill="#424242" text-anchor="start">after a yes.</text>
+<rect x="1014" y="492" width="222" height="54" rx="6" fill="#FBF5D9" stroke="#8A6A00" stroke-width="1.2" stroke-dasharray="2 4"/>
+<text x="1024" y="516" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Not yet run on Business</text>
+<text x="1024" y="536" font-size="14" font-weight="700" fill="#8A6A00" text-anchor="start">Process Solutions output</text>
+<rect x="1014" y="556" width="222" height="54" rx="6" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="1024" y="580" font-size="14" font-weight="400" fill="#117865" text-anchor="start">SAP pack: tested on</text>
+<text x="1024" y="600" font-size="14" font-weight="400" fill="#117865" text-anchor="start">synthetic SAP-shaped data</text>
+<rect x="1312" y="150" width="256" height="476" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="1312" y="150" width="8" height="476" rx="3" fill="#117865"/>
+<circle cx="1350" cy="186" r="14" fill="#117865"/><text x="1350" y="192" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1336" y="236" font-size="20" font-weight="700" fill="#242424" text-anchor="start">What Krusgraph builds</text>
+<text x="1336" y="264" font-size="15" font-weight="700" fill="#117865" text-anchor="start">For what you add beyond</text>
+<text x="1336" y="284" font-size="15" font-weight="700" fill="#117865" text-anchor="start">the standard areas</text>
+<text x="1336" y="318" font-size="16" font-weight="400" fill="#424242" text-anchor="start">A semantic model, a</text>
+<text x="1336" y="341" font-size="16" font-weight="400" fill="#424242" text-anchor="start">report, a data agent, an</text>
+<text x="1336" y="364" font-size="16" font-weight="400" fill="#424242" text-anchor="start">ontology, an API for</text>
+<text x="1336" y="387" font-size="16" font-weight="400" fill="#424242" text-anchor="start">GraphQL, notebooks and a</text>
+<text x="1336" y="410" font-size="16" font-weight="400" fill="#424242" text-anchor="start">pipeline.</text>
+<path d="M312,388 L354,388" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" marker-end="url(#m-src)"/>
+<path d="M628,388 L670,388" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" marker-end="url(#m-ms)"/>
+<path d="M944,388 L986,388" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<path d="M1260,388 L1302,388" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" marker-end="url(#m-kg)"/>
+<rect x="364" y="656" width="572" height="86" rx="8" fill="#EBEBEB" stroke="#424242" stroke-width="1.2"/>
+<text x="384" y="690" font-size="17" font-weight="400" fill="#242424" text-anchor="start">For its standard areas, start with what it ships: its semantic</text>
+<text x="384" y="714" font-size="17" font-weight="400" fill="#242424" text-anchor="start">models and Power BI reports.</text>
+<rect x="996" y="656" width="572" height="86" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.2"/>
+<text x="1016" y="690" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Krusgraph adds checks against the rows, an ontology, customer-</text>
+<text x="1016" y="714" font-size="17" font-weight="400" fill="#242424" text-anchor="start">specific tables and links to other systems.</text>
+<text x="48" y="792" font-size="19" font-weight="700" fill="#242424" text-anchor="start">Whose part is each step, and what is tried?</text>
+<line x1="48" y1="822" x2="112" y2="822" stroke="#424242" stroke-width="4" stroke-linecap="round"/>
+<text x="126" y="828" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Microsoft's part: Business Process Solutions, as Microsoft Learn describes it</text>
+<line x1="48" y1="854" x2="112" y2="854" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="126" y="860" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Krusgraph's part</text>
+<line x1="48" y1="886" x2="112" y2="886" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="126" y="892" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Not yet tried: Krusgraph has not yet run on Business Process Solutions output</text>
+<text x="1552" y="938" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Microsoft or SAP. No Microsoft or SAP logos are used.</text>
+</svg>

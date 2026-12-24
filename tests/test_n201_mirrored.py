@@ -1,4 +1,4 @@
-"""Round n201: the Krusgraph Model reads mirrored databases, SAP mirrored through SAP Datasphere among them.
+"""Round n201: the Krusgraph item reads mirrored databases, SAP mirrored through SAP Datasphere among them.
 
 A fake mirrored database: Fabric's Get Mirrored Database answer (properties.oneLakeTablesPath, sqlEndpointProperties, the
 shape Learn's REST page shows) and a SQL analytics endpoint backed by SQLite. Two of them:
@@ -340,7 +340,7 @@ def test_bad_targets_are_refused_before_anything_is_read(make):
 
 
 def test_the_mcp_tools_still_refuse_a_mirrored_database_without_a_target():
-    """WRITE_TARGET is set by the Krusgraph Model's build only; an MCP tool on a read-only source refuses as before."""
+    """WRITE_TARGET is set by the Krusgraph item's build only; an MCP tool on a read-only source refuses as before."""
     info, refusal = server._write_info({"item_kind": "MirroredDatabase", "item_name": "sap_mirror"}, "The silver notebook")
     assert info is None and json.loads(refusal)["kind"] == "unsupported" and "needs a lakehouse" in json.loads(refusal)["error"]
     info = {"item_kind": "Lakehouse", "item_name": "demo_lh"}

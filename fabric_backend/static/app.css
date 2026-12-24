@@ -1,0 +1,444 @@
+/* AP1: the guided chat at /app (guided_app.py, app.js); AP2 adds the decision cards, the dry run's items, the confirm
+   dialog, Create's progress and the verify card (guided_build.py). Only the site's tokens (site.css), so light and dark follow the
+   theme and the mascots keep their colours: Onto green, the Thinker violet, the Builder coral. One column, 16 px from the
+   edge on a phone; buttons are at least 44 px high; prefers-reduced-motion turns the small rise off. */
+.app-wrap { padding-top: 18px; padding-bottom: 40px }
+.app-chat {
+  max-width: 760px; margin: 0 auto; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); display: grid; grid-template-rows: auto auto auto;
+  overflow: hidden;
+}
+.app-note { padding: 24px }
+/* APCONS1: the page after Entra stopped a sign-in to /app for want of approval: the note for the admin as plain text to
+   select (oauth.css styles the same note on the MCP sign-in's page) */
+.app-consent .oauth-note { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; line-height: 1.45; padding: .75rem;
+  border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical }
+.app-consent code { overflow-wrap: anywhere }
+.app-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card-2);
+}
+.app-head h1 { font-size: 22px; line-height: 1.2; margin: 0; max-width: none }
+.app-head p { margin: 0 }
+/* APPAR1: the status pill under the title; the words carry the state, the colour only repeats them */
+.app-head .app-phase-row { margin: 2px 0 4px }
+.app-phase, .app-mode {
+  display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; padding: 2px 10px; border-radius: 999px;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line);
+}
+.app-phase[data-phase="dry_run"] { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-phase[data-phase="built"], .app-phase[data-phase="read_back"] { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+/* APSAMPLE1: the mode pill beside the status, in the status pill's shape: "Your Fabric" plain, "Sample shop" mustard */
+.app-head .app-phase-row { display: flex; flex-wrap: wrap; gap: 6px }
+.app-mode[data-mode="sample"] { background: var(--mustard-soft); color: var(--mustard-ink); border-color: transparent }
+.app-sample-note { font-weight: 700 }
+.app-phase[data-phase="stopped"], .app-phase[data-phase="differs"], .app-phase[data-phase="not_built"] { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
+.app-fig { display: inline-block; width: 48px; height: 48px; flex: none }
+.app-fig svg, .app-msg .app-face svg { width: 100%; height: 100% }
+.app-out { margin: 0 }
+.app-out .btn { min-height: 44px }            /* APPOL1: Sign out is a 44 px target like every other button here */
+
+.app-log { list-style: none; margin: 0; padding: 16px; display: grid; gap: 12px; align-content: start; min-height: 200px }
+.app-log > li { min-width: 0 }
+.app-you {
+  justify-self: end; max-width: 85%; background: var(--lav-soft); color: var(--lav-ink); font-weight: 700;
+  padding: 7px 14px; border-radius: 16px 16px 4px 16px; overflow-wrap: anywhere;
+}
+.app-msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 8px; animation: app-rise .25s ease-out }
+@keyframes app-rise { from { transform: translateY(6px); opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .app-msg { animation: none } }
+.app-face { width: 44px; height: 44px }
+html[data-mascots="off"] .app-face, html[data-mascots="off"] .app-fig { visibility: hidden }
+.app-bub {
+  min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px;
+  padding: 9px 13px; display: grid; gap: 8px;
+}
+.app-bub > * { margin: 0; min-width: 0 }
+.app-who { font-family: var(--font-head); font-weight: 600; font-size: 13px }
+.app-msg.onto .app-who { color: var(--onto-ink) }
+.app-msg.thinker .app-who { color: var(--thinker-ink) }
+.app-msg.builder .app-who { color: var(--builder-ink) }
+.app-msg.onto .app-bub { border-color: var(--onto) }
+.app-msg.thinker .app-bub { border-color: var(--thinker) }
+.app-msg.builder .app-bub { border-color: var(--builder) }
+.app-line { font-weight: 800; overflow-wrap: anywhere }
+.app-bub ul { margin: 0; padding-left: 20px }
+.app-bub .check-kpis { margin: 0; padding-left: 0; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) }
+.app-bub .check-kpi-v { font-family: var(--font-head); font-weight: 600; font-size: 22px; line-height: 1.1 }
+.app-bub .check-kpi-l { font-size: 13px; color: var(--muted) }
+/* APPOL3: a disclosure in a bubble is a row of the bubble, not a card inside it (the site's <details> is a card with
+   its own border, 12 px of padding and an 18 px heading; inside a bubble, and again inside each item of a dry run, that
+   was a box in a box in a box and made six items fill two screens). The row keeps its 44 px target and the marker. */
+.app-bub details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+.app-bub details > summary {
+  cursor: pointer; font: 700 15px/1.35 var(--font-body); color: var(--ink); min-height: 44px; padding: 12px 0; box-sizing: border-box;
+}
+.app-bub details[open] > summary { margin-bottom: 0 }
+.app-bub details > summary:hover { text-decoration: underline; text-underline-offset: 3px }
+.app-table { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch }
+.app-table:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-table .check-list td, .app-table .check-list th { font-size: 13px }
+.app-table .bad { color: var(--coral-ink); font-weight: 700 }
+.app-table .ok { color: var(--sage-ink); font-weight: 700 }
+.app-busy::after { content: "…"; display: inline-block; animation: app-dots 1.2s steps(3, end) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom }
+@keyframes app-dots { from { width: 0 } to { width: 1.2em } }
+@media (prefers-reduced-motion: reduce) { .app-busy::after { animation: none } }
+/* APPOL4: after Start over the earlier conversation is one closed row of the log (app.js foldEarlier): a 44 px target
+   with the path it was on and how many messages; open, the earlier bubbles are drawn as they were, without the rise */
+.app-earlier > details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 }
+.app-earlier > details > summary {
+  cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 10px 12px; margin: 0; border: 1px dashed var(--line-strong); border-radius: 12px;
+  font: 700 15px/1.35 var(--font-body); color: var(--ink); overflow-wrap: anywhere;
+}
+.app-earlier > details > summary small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 8px }
+.app-earlier > details > summary:hover { border-color: var(--onto-d) }
+.app-earlier > details > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-earlier-log { list-style: none; margin: 12px 0 0; padding: 0 0 12px; display: grid; gap: 12px; border-bottom: 1px dashed var(--line-strong) }
+.app-earlier-log > li { min-width: 0 }
+.app-earlier-log .app-msg { animation: none }
+
+.app-input { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; background: var(--card-2) }
+.app-input:empty { display: none }
+.app-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; align-items: center }   /* APPOL4 (3): a one-line chip keeps its 44 px next to one with a hint (it was stretched to the tallest in its row) */
+.app-chips legend { font-size: 13px; font-weight: 700; color: var(--muted); padding: 0; margin-bottom: 6px }
+.app-chip {
+  font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: var(--card);
+  border: 1.5px solid var(--line-strong); border-radius: 22px; padding: 8px 16px; min-height: 44px; cursor: pointer;
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left;
+  max-width: 100%; overflow-wrap: anywhere;
+}
+.app-chip small { font-weight: 600; font-size: 12.5px; color: var(--muted) }
+.app-chip:hover { border-color: var(--onto-d) }
+.app-chip.primary { background: var(--onto-soft); border-color: var(--onto-d); color: var(--onto-ink) }
+.app-chip.suggested { border-color: var(--onto-d) }
+.app-chip[disabled] { cursor: not-allowed; opacity: .55 }
+.app-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 22px }
+/* APPOL3: 22 px is half of a one-line chip's 44 px, so that chip is the pill it was; a chip whose name takes two or
+   three lines (a long workspace or table name on a phone) is a rounded box, not a blob whose text meets the curve */
+/* APFEAT1: a chip with an icon (app.js, by fixed rules on its label): the icon before the label, in the chip's text colour,
+   the hint under the label; the icon is decoration (aria-hidden) and the label stays the button's name */
+.app-chip.has-icon { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; justify-items: start }
+.app-chip.has-icon small { grid-column: 2 }
+.app-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (forced-colors: active) { .app-icon { stroke: ButtonText } }
+/* APPAR2: question chips under an answer (app.js asks()): each opens the disclosure that answers it and moves the focus
+   there; quieter than the path's buttons (a dashed border, the muted ink), 44 px high, wrapping on a phone */
+.app-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px }
+.app-ask-q {
+  font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1.5px dashed var(--line-strong); border-radius: 999px; padding: 8px 14px; min-height: 44px; max-width: 100%;
+  text-align: left; overflow-wrap: anywhere;
+}
+.app-ask-q:hover { border-color: var(--onto-d); border-style: solid }
+.app-ask-q[aria-expanded="true"] { border-style: solid; border-color: var(--onto-d) }
+.app-ask-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-bub [tabindex="-1"]:focus { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px }
+@media (forced-colors: active) { .app-ask-q { border-color: ButtonText } }
+.app-type { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.app-type label { font-size: 13px; font-weight: 700; color: var(--muted); flex-basis: 100% }
+.app-type input {
+  font: inherit; flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.app-type input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+/* APPAR1: the box for a typed choice, under the buttons (app_say.js) */
+.app-say { padding: 0 16px 14px; background: var(--card-2); display: grid; gap: 6px; margin: 0 }
+.app-say[hidden] { display: none }
+.app-say label { font-size: 13px; font-weight: 700; color: var(--muted) }
+.app-say-row { display: flex; gap: 8px; align-items: center; min-width: 0 }
+.app-say-row .app-chip { flex: none }    /* APPOL3: at 360 px "Send" broke into "Sen" and "d" */
+.app-say input {
+  font: inherit; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.app-say input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+.app-say-note { margin: 0 }
+.app-say-note:empty { display: none }
+.kg-split > .app-chat > .app-say { flex: none }
+/* APFEAT2 (2): "Your choices so far", folded, between the chat and its buttons (app.js): each choice in a row with its
+   Change button (44 px); the name wraps, so a long one never pushes the page sideways */
+.app-sofar { border-top: 1px solid var(--line); background: var(--card-2); padding: 0 16px; margin: 0 }
+.app-sofar[hidden] { display: none }
+.app-sofar > summary { cursor: pointer; font-weight: 700; font-size: 14px; min-height: 44px; padding: 12px 0; box-sizing: border-box }
+.app-sofar > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sofar-l { list-style: none; margin: 0; padding: 0 0 12px; display: grid; gap: 6px }
+.app-sofar-l li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: 0 }
+.app-sofar-k { font-size: 13px; font-weight: 700 }
+.app-sofar-v { overflow-wrap: anywhere; min-width: 0 }
+.app-sofar-c {
+  font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); background: var(--card); cursor: pointer;
+  border: 1.5px solid var(--line-strong); border-radius: 999px; padding: 6px 14px; min-height: 44px
+}
+.app-sofar-c:hover { border-color: var(--onto-d) }
+.app-sofar-c:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sofar-c[disabled] { cursor: not-allowed; opacity: .55 }
+.kg-split > .app-chat > .app-sofar { flex: none }
+/* APSAMPLE1 with APPOL4 (4): in the split view's column, as on a phone, "Your Fabric" is read out but not drawn, so a long
+   status keeps the head on one row; "Sample shop", the case to notice, stays on screen */
+.kg-split .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+/* AP2 */
+.app-badge {
+  display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
+  background: var(--card-2); color: var(--ink); border: 1px solid var(--line); white-space: nowrap; justify-self: start;
+}
+.app-badge.create, .app-badge.mine, .app-badge.update { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.app-badge.skip, .app-badge.wait, .app-badge.busy { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-badge.choose, .app-badge.refuse, .app-badge.error, .app-badge.started, .app-badge.capacity {
+  background: var(--coral-soft); color: var(--coral-ink); border-color: transparent
+}
+.app-dec { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; background: var(--card) }
+.app-dec > * { margin: 0 }
+.app-dec.decided { border-color: var(--sage-d) }
+.app-dec-q { font-weight: 700; overflow-wrap: anywhere }
+.app-dec-opts { display: flex; flex-wrap: wrap; gap: 8px }
+.app-dec-opts .app-chip { border-radius: 14px }
+.app-dec-opts .app-chip[aria-pressed="true"] { opacity: 1; background: var(--sage-soft); border-color: var(--sage-d); color: var(--sage-ink) }
+.app-decided { font-size: 14px }
+/* APDL1: the links between two systems' documents on Check, read-only (app.js docLinks); no button on them */
+.app-dlinks { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px }
+.app-dlinks > * { margin: 0; min-width: 0 }
+.app-dlink code { overflow-wrap: anywhere; white-space: normal }
+.app-dlink-more > .app-dlink-list, .app-dlink details li { min-width: 0; overflow-wrap: anywhere }
+.app-dlink details li { font-size: 13px }
+.app-dlink-where { font-weight: 700; overflow-wrap: anywhere }
+.app-bub .app-dlink-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0 }
+.app-dlink { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; background: var(--card); min-width: 0 }
+.app-dlink > * { margin: 0; overflow-wrap: anywhere }
+.app-dlink[data-offer="accept"] { border-color: var(--sage-d) }
+.app-dlink-head .app-badge { white-space: normal; vertical-align: 1px }
+.app-bub .app-dlink-cos { margin: 0; padding-left: 18px; font-size: 13px }
+.app-dlink-cos li[data-below="yes"] { font-weight: 700 }
+.app-dlink-more > summary { font-weight: 700 }
+.app-bub .app-dlink-more > .app-dlink-list { margin-top: 8px }
+/* APPOL4: an answered or earlier decision card is one row (app.js foldCard): what it is about and the answer's badge,
+   44 px high, opening to the whole card */
+.app-dec.folded { padding: 0 12px; display: block }
+.app-dec-fold > summary { font-weight: 700; overflow-wrap: anywhere }
+.app-dec-fold > summary .app-badge { margin-left: 6px; white-space: normal; vertical-align: 1px }
+.app-badge.said { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-dec-fold > :not(summary) { margin: 0 0 8px }
+.app-dec-fold[open] { padding-bottom: 4px }
+.app-dec-fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-target { overflow-wrap: anywhere }
+.app-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.app-bub .app-items { padding-left: 0 }      /* APPOL3: the dry run's list (a ul) starts at the bubble's edge, as Create's (an ol) */
+.app-item > details:last-child { margin-bottom: -6px }
+.app-item { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: grid; gap: 4px; background: var(--card); min-width: 0 }
+.app-item > * { margin: 0; min-width: 0 }
+.app-item-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
+.app-item-h strong { overflow-wrap: anywhere }
+.app-item .warn { color: var(--coral-ink); font-weight: 700 }
+.app-item a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; overflow-wrap: anywhere }
+.app-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
+.app-def {
+  max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; font: 12px/1.45 var(--mono, ui-monospace, monospace);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.app-def:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+/* APFEAT2 (3): "Copy definition" above the text, its status beside it */
+.app-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px }
+.app-copy { font-size: 14px; padding: 6px 14px }
+.app-copy-s:empty { display: none }
+.app-status { font-weight: 700 }
+/* APFEAT2: the review file's two save links, drawn as chips (44 px), the file name their words */
+.app-saves { display: flex; flex-wrap: wrap; gap: 8px }
+a.app-chip.app-save { text-decoration: none; border-radius: 14px }
+a.app-chip.app-save:focus-visible { border-radius: 14px }
+.app-verify-h { margin: 0; font-size: 17px; font-family: var(--font-head) }
+.app-msg.verify .app-bub { border-width: 2px }
+/* APPOL3: verify's four tiles share one row where the bubble has room for four (they were three and one alone), and a
+   next step is its name with the reason on the line under it */
+.app-bub .check-kpis.app-kpis-4 { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)) }
+.app-next { display: grid; gap: 6px }
+.app-next strong, .app-next span { display: block }
+.app-next span { color: var(--muted); font-size: 15px }
+.app-dialog {
+  max-width: min(560px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); padding: 18px; box-shadow: var(--shadow);
+}
+.app-dialog::backdrop { background: rgba(0, 0, 0, .45) }
+.app-dialog h2 { font-size: 20px; margin: 0 0 8px; max-width: none }
+.app-dialog h2:focus { outline: none }
+.app-dialog p { margin: 0 0 10px }
+.app-confirm-list { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 6px }
+.app-confirm-list li { overflow-wrap: anywhere }
+.app-dialog-b { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end }
+
+@media (max-width: 480px) {
+  .app-wrap { padding-top: 10px }
+  /* APPOL3: the head is sticky on a phone (APFEAT1), so every pixel of it is taken from the chat for good. It was 170 px
+     high (the figure, the title, the status, two lines of text, then Sign out on a row of its own); now the title and
+     the status share their rows with Sign out, the line under them runs the full width, and the figure is 32 px. The
+     title's box (.app-title) lends its three children to the head's grid; the reading order is unchanged. */
+  .app-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 12px }
+  .app-title { display: contents }
+  .app-fig { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px }
+  .app-head h1 { grid-column: 2; grid-row: 1; font-size: 17px; align-self: end }
+  .app-head .app-phase-row { grid-column: 2; grid-row: 2; margin: 0; align-self: start }
+  /* APSAMPLE1 (2): beside a long status ("Checking against the rows") the mode pill wrapped to a second row, 29 px more of
+     the sticky head. "Your Fabric" is the usual case, so on a phone it is still read out but not drawn; "Sample shop",
+     the case to notice, stays on screen. */
+  .app-mode[data-mode="fabric"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .app-out { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center }
+  .app-head .app-title > p { grid-column: 1 / -1; grid-row: 3; font-size: 12px; line-height: 1.4 }
+  /* and a bubble's figure is 32 px, so the text of a card gets 14 px more of a 360 px screen */
+  .app-msg { grid-template-columns: 32px minmax(0, 1fr); gap: 4px 6px }
+  .app-face { width: 32px; height: 32px }
+  .app-log { padding: 12px; font-size: 16px }     /* APPOL3: the site's 17 px body text is for reading pages; a chat on a phone reads at 16 px */
+  .app-input { padding: 10px 12px 12px }
+  .app-sofar { padding: 0 12px }
+  .app-sofar-l li { grid-template-columns: minmax(0, 1fr) auto }
+  .app-sofar-k { grid-column: 1 / -1 }
+  .app-bub .check-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 379px) {            /* APPOL3: under 380 px the title needs the figure's column to stay on one line */
+  .app-head { grid-template-columns: minmax(0, 1fr) auto }
+  .app-head .app-fig { display: none }
+  .app-head h1, .app-head .app-phase-row { grid-column: 1 }
+  .app-out { grid-column: 2 }
+}
+/* APFEAT1: below the split width the chat's head (the title, the status, who is signed in, Sign out) stays in view while
+   a long chat scrolls: sticky at the top, and on a phone under the site's own sticky header (80 px, site.css n148). The
+   chat clips its corners instead of hiding its overflow, so it is no scroll container and the head sticks to the page.
+   The page's scroll padding is the head's height (--app-head-h, measured by app.js), so a bubble or a focused button
+   never lands under it. From 1100 px with the split view (studio.css, .kg-split) the log scrolls in its own column. */
+@media (max-width: 1099px) {
+  .app-chat:not(.app-note) { overflow: clip }
+  .app-chat > .app-head { position: sticky; top: 0; z-index: 3 }
+  html:has(.app-chat > .app-head) { scroll-padding-top: var(--app-head-h, 0px) }
+}
+@media (max-width: 760px) {
+  .app-chat > .app-head { top: 80px }
+  html:has(.app-chat > .app-head) { scroll-padding-top: calc(80px + var(--app-head-h, 0px)) }
+}
+/* AP3: the caretaker's "Since last time" report (guided_care.py) */
+/* AP3b (the founder's live run, 25 November 2026: a long "What was built, read back" ran over the next section): the
+   report and its sections are plain block flow, not grid rows, so a section is exactly as tall as its text, at any width,
+   on screen and when the page is printed or saved as a PDF; long words and ids wrap. */
+.care-card { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.care-card > * { margin: 0 0 8px; min-width: 0 }
+.care-card > :last-child { margin-bottom: 0 }
+.care-name { font-size: 17px; font-family: var(--font-head); overflow-wrap: anywhere }
+.care-sec {
+  display: block; position: static; height: auto; min-height: 0; max-height: none; overflow: visible;
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.care-sec > * { margin: 0 0 4px; min-width: 0 }
+.care-sec > :last-child { margin-bottom: 0 }
+.care-sec ul { margin: 0 0 4px; padding-left: 20px }
+.care-sec li { overflow-wrap: anywhere; word-break: break-word }
+.care-again { margin-top: 4px }
+.care-reading { display: block }
+.care-reading > * { margin: 0 0 4px }
+.care-parts { list-style: none; padding-left: 0; margin: 0; font-size: 14px; color: var(--muted) }
+.care-parts li.done { color: var(--sage-ink) }
+@media print {
+  .app-chat, .app-log, .app-msg, .app-bub { display: block; overflow: visible }
+  .app-msg .app-face { display: none }
+  .app-log > li { margin-bottom: 12px }
+  .care-sec { break-inside: auto }
+}
+.care-sec.s-bad { border-color: var(--coral) }
+.care-sec.s-ok { border-color: var(--sage-d) }
+.care-sec-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
+.care-sec-h h4 { margin: 0; font-size: 15px; font-family: var(--font-head) }
+.care-sec a, .app-bub > a, .app-bub > p > a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0 }
+.app-badge.care-ok { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.app-badge.care-warn, .app-badge.care-none, .app-badge.care-unknown { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-badge.care-bad { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
+.care-acts { margin: 0; padding-left: 22px; display: grid; gap: 4px }
+/* LC1: the report's "Pipeline code" card and the dry run's change against Fabric now */
+.care-code {
+  display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.care-code > * { margin: 0 0 4px; min-width: 0 }
+.care-code > :last-child { margin-bottom: 0 }
+.care-code.s-bad { border-color: var(--coral) }
+.care-code.s-ok { border-color: var(--sage-d) }
+.care-issues, .care-held { margin: 0 0 4px; padding-left: 22px; display: grid; gap: 6px }
+.care-issues p { margin: 0 }
+.care-quote { font-family: var(--mono, ui-monospace, monospace); font-size: 13px }
+.app-change summary, .app-care-fix, .app-keep-fresh { overflow-wrap: anywhere }
+.app-change-w { margin: 4px 0 0 }
+.app-care-fix ul, .app-keep-fresh ul { margin: 0 0 4px; padding-left: 20px }
+@media print { .care-code { break-inside: auto } }
+/* FIX1: guided fixes (care_fix.py): the cards in the report and the column choices */
+.care-fixes { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; background: var(--card); min-width: 0 }
+.care-fixes > * { margin: 0 0 4px; min-width: 0 }
+.fix-card { overflow-wrap: anywhere }
+.fix-joins, .fix-opts { margin: 2px 0; padding-left: 18px }
+.fix-cols { border: 0; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 14em; overflow: auto }
+.fix-cols legend { padding: 0; margin-bottom: 4px; font-weight: 600 }
+.fix-col { display: flex; align-items: center; gap: 4px; min-height: 24px }
+.fix-col input { margin: 0; width: 18px; height: 18px }
+.care-acts li { overflow-wrap: anywhere }
+/* LC2: the Lifecycle view (guided_care.lifecycle_view): proposals over time, versions, the audit log; its dialogs */
+.life-card { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.life-card > * { margin: 0 0 8px; min-width: 0 }
+.life-card > :last-child { margin-bottom: 0 }
+.life-card section {
+  display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.life-card section > * { margin: 0 0 4px; min-width: 0 }
+.life-card section > :last-child { margin-bottom: 0 }
+.life-card h4 { margin: 0 0 4px; font-size: 15px; font-family: var(--font-head) }
+.life-where.s-session { border-color: var(--mustard-d) }
+.life-where .warn, .life-reason-s.warn, .life-log .warn { color: var(--coral-ink); font-weight: 700 }
+.life-props, .life-log { margin: 0; padding-left: 22px; display: grid; gap: 10px }
+.life-props p, .life-log p { margin: 0 0 2px }
+.life-prop-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline }
+.life-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px }
+.app-badge.life-open { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }
+.app-badge.life-approved { background: var(--sage-soft); color: var(--sage-ink); border-color: transparent }
+.app-badge.life-rejected, .app-badge.life-undone { background: var(--coral-soft); color: var(--coral-ink); border-color: transparent }
+.life-pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end }
+.life-pick > div { display: grid; gap: 2px; min-width: 0; max-width: 100%; flex: 1 1 260px }
+.life-pick select { width: 100% }
+.life-pick label, .life-reason-w label { font-size: 13px; font-weight: 700; color: var(--muted) }
+.life-pick select, .life-reason {
+  font: inherit; font-size: 15px; min-height: 44px; box-sizing: border-box; max-width: 100%; border-radius: 10px; padding: 8px 10px;
+  border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink);
+}
+.life-pick select:focus-visible, .life-reason:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
+.life-reason-w { display: grid; gap: 4px; margin: 8px 0 }
+.life-reason { width: 100% }
+.life-reason-s:empty { display: none }
+.care-open, .life-open { margin-top: 4px }
+.care-rejected { margin: 0 0 4px; padding-left: 22px }
+@media print { .life-card section { break-inside: auto } }
+/* MLAPP1: tick several schemas or several lakehouses (app.js ticks()): one fieldset, each box a 44 px row with its name
+   and hint, the button under them counting what is ticked; consent said in the words' own colour, never colour alone */
+.app-several { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px dashed var(--line-strong); min-width: 0; display: grid; gap: 8px }
+.app-several legend { font-size: 13px; font-weight: 700; color: var(--muted); padding: 12px 0 0; margin: 0; float: left; width: 100% }
+.app-several > p { margin: 0; clear: both }
+.app-ticks { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
+.app-tick {
+  display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; cursor: pointer;
+  min-height: 44px; box-sizing: border-box; padding: 6px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px;
+  background: var(--card); color: var(--ink); font-weight: 700; font-size: 15px; max-width: 100%; overflow-wrap: anywhere;
+}
+.app-tick small { grid-column: 2; font-weight: 600; font-size: 12.5px; color: var(--muted) }
+.app-tick input { width: 20px; height: 20px; margin: 0; grid-row: span 2; accent-color: var(--onto-d) }
+.app-tick:has(input:checked) { border-color: var(--onto-d); background: var(--onto-soft); color: var(--onto-ink) }
+.app-tick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.app-sev-go { justify-self: start }
+.app-consent { font-weight: 700 }
+.app-refused { margin: 0; padding-left: 20px }
+/* FD1: "Use it in Foundry" after the read-back, the server's text in one card; links are 44 px targets as the items' */
+.app-fdy { display: grid; gap: 6px; min-width: 0 }
+/* APBUY1: the step to the free month when Create is refused for want of a plan */
+.app-subscribe { display: grid; gap: 6px; min-width: 0 }
+.app-subscribe > * { margin: 0; min-width: 0 }
+.app-subscribe h4 { margin: 8px 0 0; font-size: 15px }
+.app-subscribe .app-buy { min-height: 44px; display: inline-flex; align-items: center }
+.app-subscribe .app-note { white-space: pre-wrap }
+.app-fdy > * { margin: 0; min-width: 0 }
+.app-fdy h4 { margin: 8px 0 0; font-size: 15px }
+.app-fdy .app-item-h h3 { margin: 0 }
+.app-fdy-items { margin: 0; padding-left: 20px }
+.app-fdy .app-links a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; overflow-wrap: anywhere }
+.app-fdy li { overflow-wrap: anywhere }
+.app-badge.fdy { background: var(--lav-soft); color: var(--lav-ink); border-color: transparent }

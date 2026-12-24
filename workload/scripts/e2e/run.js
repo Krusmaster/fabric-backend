@@ -1,5 +1,5 @@
 /**
- * W13: the Krusgraph Model editor end to end, in Chromium, on the Fabric and SQL doubles.
+ * W13: the Krusgraph editor end to end, in Chromium, on the Fabric and SQL doubles.
  *
  * Bundles harness.tsx (the real ModelItemEditor with a stand-in Fabric host), serves it with engine.py (the real
  * /workload/v1 routes on tests/golden_support.py's doubles), walks every flow a person takes, and writes what it saw:
@@ -29,13 +29,44 @@ function record(flow, ok, evidence) {
   results.push({ flow, result: ok ? "pass" : "fail", evidence });
   console.log(`${ok ? "PASS" : "FAIL"}  ${flow}: ${evidence}`);
 }
+// WB8 (requirement 2.9): axe-core over every step. After each step, every open page is scanned against WCAG 2.1 A and
+// AA; each violation is kept once (rule and element), with the step it first appeared in. Serious and critical ones
+// fail the accessibility record at the end; moderate and minor are listed in results.json (a11y).
+const AXE = (() => { try { return fs.readFileSync(require.resolve("axe-core/axe.min.js", { paths: [path.resolve(__dirname, "../../Workload")] }), "utf8"); } catch { return null; } })();
+// Fluent UI's focus manager (Tabster) puts <i data-tabster-dummy tabindex=0 aria-hidden role=none> guards at the edges
+// of tab lists and toolbars on purpose, for arrow-key navigation; axe reports them as aria-hidden-focus. They are
+// left out of the scan and counted on their own (results.json a11y_excluded), not hidden.
+const AXE_EXCLUDE = "[data-tabster-dummy]";
+const livePages = new Set();
+const a11y = new Map();
+let currentFlow = "";
+let excluded = 0;
+async function scan(flow) {
+  if (!AXE || BEFORE) return;
+  for (const pg of [...livePages]) {
+    if (pg.isClosed()) { livePages.delete(pg); continue; }
+    try {
+      if (!(await pg.evaluate(() => !!window.axe))) await pg.addScriptTag({ content: AXE });
+      excluded = Math.max(excluded, await pg.evaluate((sel) => document.querySelectorAll(sel).length, AXE_EXCLUDE));
+      const found = await pg.evaluate(async (sel) => (await window.axe.run({ exclude: [[sel]] }, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }))
+        .violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, targets: v.nodes.map((n) => n.target.join(" ")).slice(0, 5) })), AXE_EXCLUDE);
+      const dark = await pg.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+      for (const v of found) for (const t of v.targets) {
+        const key = `${v.id} ${t}`;
+        if (!a11y.has(key)) a11y.set(key, { rule: v.id, impact: v.impact, help: v.help, target: t, step: flow, theme: dark ? "dark" : "light" });
+      }
+    } catch { /* a page mid-navigation: scanned again after the next step */ }
+  }
+}
 async function step(flow, fn) {
+  currentFlow = flow;
   try {
     const ev = await fn();
     record(flow, true, ev || "");
   } catch (e) {
     record(flow, false, String(e && e.message ? e.message : e).split("\n")[0]);
   }
+  await scan(flow);
 }
 const expectTrue = (cond, what) => { if (!cond) throw new Error(what); };
 
@@ -52,6 +83,18 @@ async function main() {
   }
   const scenario = (name) => fetch(`${BASE}/e2e/scenario`, { method: "POST", body: JSON.stringify({ name }) });
   const browser = await chromium.launch();
+  {
+    // every page any flow opens is scanned too, also one closed inside its step (the phone, dark and frame flows)
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (o) => {
+      const c = await newContext(o);
+      const newPage = c.newPage.bind(c);
+      c.newPage = async () => { const pg = await newPage(); livePages.add(pg); return pg; };
+      const close = c.close.bind(c);
+      c.close = async () => { await scan(currentFlow); return close(); };
+      return c;
+    };
+  }
   const errors = [];
   let mainCtx;
   async function open(opts = {}) {
@@ -60,6 +103,7 @@ async function main() {
     if (!opts.keep && !mainCtx) mainCtx = ctx;
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
+    livePages.add(p);
     await p.goto(`${BASE}/index.html${opts.keep ? "" : "?fresh=1"}`);
     await p.waitForTimeout(1200);
     return p;
@@ -90,38 +134,98 @@ async function main() {
   await step("3 Find keys and relationships (review)", async () => {
     const t0 = Date.now();
     await button(p, "Find keys and relationships").click();
-    await button(p, /Check against the rows/).waitFor({ timeout: 30000 });
+    // SM3: the check against the rows runs on its own after Find keys (the button then says "again"). U2: Find keys
+    // lands on the map (step 2, Check), whose one primary is then Next: Decide
+    await button(p, BEFORE ? /Check against the rows/ : "Next: Decide").waitFor({ timeout: 30000 });
     const t = await text(p);
     expectTrue(/7 tables, 6 with a key, and 7 links/.test(t), "unexpected review summary");
+    if (!BEFORE) expectTrue((await p.getByRole("button", { name: "Accept", exact: true }).count()) === 0, "Accept on the map (U2: it is on Decide)");
     return `${await shot(p, "03-review")}; 7 tables, 6 keys, 7 links in ${Date.now() - t0} ms`;
   });
   await step("4 Check against the rows (evidence)", async () => {
-    await button(p, "Check against the rows").click(); await settle(p, 2500);
+    if (BEFORE) { await button(p, "Check against the rows").click(); await settle(p, 2500); }   // SM3: it ran on its own
+    else { await button(p, "Next: Decide").click(); await settle(p, 600); }   // U2: the evidence is on Decide (step 3)
     const t = await text(p);
     expectTrue(t.includes("6 of 6 keys are unique in the rows") && t.includes("7 of 7 links hold"), "check result missing");
     if (!BEFORE) {
-      for (const w of ["rows counted", "keys unique", "links holding", "orphans", "duplicate keys", "2.2×"]) expectTrue(t.includes(w), `proof tile missing: ${w}`);
+      for (const w of ["rows counted", "keys unique", "links holding", "orphans", "duplicate keys", "about 2 times"]) expectTrue(t.includes(w), `proof tile missing: ${w}`);
     }
-    return `${await shot(p, "04-check", true)}; 13 passed, 0 failed` + (BEFORE ? "" : "; tiles: 232 rows counted, 6 of 6 keys, 7 of 7 links, 0 orphans, 0 duplicate keys; 134 order_items over 60 orders = 2.2×");
+    return `${await shot(p, "04-check", true)}; 13 passed, 0 failed` + (BEFORE ? "" : "; tiles: 232 rows counted, 6 of 6 keys, 7 of 7 links, 0 orphans, 0 duplicate keys; order items over orders: about 2 times");
   });
-  await step("5 Accept what passed, go on to Choose what to build", async () => {
-    await button(p, /Accept all that passed/).click(); await settle(p, 600);
-    await (BEFORE ? button(p, "Next", true) : button(p, "Next: choose what to build")).click(); await settle(p);
-    expectTrue((await text(p)).includes("Choose what to build"), "not on Choose");
-    const names = await p.getByRole("checkbox").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") || (e.labels && e.labels[0] ? e.labels[0].innerText : "")));
-    for (const n of ["Semantic model", "Data agent"]) await p.getByRole("checkbox", { name: n }).first().check();
-    const snap = await p.locator("body").ariaSnapshot();
-    const dup = /checkbox "Semantic model Semantic model"/.test(snap);
-    if (!BEFORE) expectTrue(!dup, "checkbox name repeats the item type");
-    return `${await shot(p, "05-outputs")}; checkbox names read by a screen reader: ${snap.split("\n").filter((l) => l.includes("checkbox")).slice(0, 4).map((l) => l.trim()).join(" | ")}`;
+  await step(BEFORE ? "5 Accept what passed, go on to Choose what to build" : "5 Accept what passed, Next is the dry run; Change opens Choose what to build in a drawer", async () => {
+    if (!BEFORE) expectTrue((await p.getByRole("button", { name: /^Accept all \(\d+\)$/ }).count()) === 0, "a second accept-all next to Accept all that passed");
+    await button(p, BEFORE ? /Accept all that passed/ : "Accept all 13 that passed").click(); await settle(p, 600);
+    if (BEFORE) {
+      await button(p, "Next", true).click(); await settle(p);
+      expectTrue((await text(p)).includes("Choose what to build"), "not on Choose");
+      for (const n of ["Semantic model", "Data agent"]) await p.getByRole("checkbox", { name: n }).first().check();
+      return `${await shot(p, "05-outputs")}`;
+    }
+    // U1: the dry run of the suggested set; Change on its summary card opens the choices. U2: Accept all 13 that passed
+    // starts it (one click where U1 had Next: Dry run, which went past Accept)
+    await p.locator("[aria-label='What Create would make']").waitFor({ timeout: 30000 }); await settle(p, 800);
+    const change = p.locator("[data-u1='change']");
+    await change.click(); await settle(p, 800);
+    const drawer = p.getByRole("dialog");
+    expectTrue(await drawer.count() === 1 && (await drawer.innerText()).includes("Choose what to build"), "no Change drawer");
+    // the suggested set is ticked: the chat's three in front, the other five under More outputs, the App not
+    const ticked = await drawer.getByRole("checkbox", { checked: true, includeHidden: true }).evaluateAll((els) => els.map((e) => (e.closest("section") || e).getAttribute("aria-label")));
+    for (const n of ["Pipeline", "Semantic model", "Data agent", "Silver notebook", "Gold views", "Report", "API for GraphQL", "Ontology"]) expectTrue(ticked.includes(n), `${n} not ticked: ${ticked.join(", ")}`);
+    expectTrue(!ticked.includes("App (Rayfin, preview)"), "the App is preticked");
+    const fold = drawer.locator("details.kg-more-outputs");
+    expectTrue(!(await fold.evaluate((d) => d.open)), "More outputs is open");
+    expectTrue((await fold.locator(":scope > summary").innerText()).trim() === "More outputs (5 ticked)", `fold says ${await fold.locator(":scope > summary").innerText()}`);
+    const shown = await drawer.locator(".krusgraph-outputs > section.krusgraph-output:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    expectTrue(JSON.stringify(shown) === JSON.stringify(["Pipeline", "Semantic model", "Data agent"]), `shown in Change: ${shown.join(", ")}`);
+    // W1 (the founder, 23 November 2026): the Suggested data products block, each part on its own line and as wide as the
+    // output cards above it
+    await fold.locator(":scope > summary").click(); await settle(p, 400);
+    const panel = drawer.locator("section.krusgraph-suggested[aria-label='Suggested data products']");
+    await panel.scrollIntoViewIfNeeded();
+    const said = await panel.innerText();
+    for (const bad of [/products\d/, /[a-z]Grouped by/, /\)\.Suggestions/, /domain_draft|propose_plan|Leiden/]) expectTrue(!bad.test(said), `run-together or developer words: ${bad}`);
+    expectTrue((await panel.locator("h3").innerText()).trim() === "Suggested data products", "no heading");
+    const wide = await p.evaluate(() => ({
+      panel: Math.round(document.querySelector("section.krusgraph-suggested").getBoundingClientRect().width),
+      cards: Math.round(document.querySelector(".krusgraph-outputs").getBoundingClientRect().width),
+    }));
+    expectTrue(wide.panel <= wide.cards + 1, `the block (${wide.panel} px) is wider than the cards (${wide.cards} px)`);
+    await shot(p, "05b-suggested");
+    await fold.locator(":scope > summary").click(); await settle(p, 300);
+    const snap = await drawer.ariaSnapshot();
+    expectTrue(!/checkbox "Semantic model Semantic model"/.test(snap), "checkbox name repeats the item type");
+    await shot(p, "05-change-drawer");
+    // Escape closes the drawer and the focus is back on Change (docs/WORKLOAD-UX-DESIGN.md section 9)
+    await p.keyboard.press("Escape"); await settle(p, 800);
+    const back = await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-u1"));
+    expectTrue(await p.getByRole("dialog").count() === 0, "Escape did not close the drawer");
+    expectTrue(back === "change", `the focus went to ${back}, not Change`);
+    return `05-change-drawer.png; Change drawer with ${ticked.length} ticked (${ticked.join(", ")}), More outputs (5 ticked) folded; Escape closed it and the focus is on Change; ` +
+      `Suggested data products ${wide.panel} px beside cards ${wide.cards} px, first lines: ${said.split("\n").filter(Boolean).slice(0, 3).join(" | ")}`;
   });
-  await step("6 Preview (dry run of each output)", async () => {
-    await button(p, "Preview", true).click(); await settle(p, 4000);
+  await step(BEFORE ? "6 Preview (dry run of each output)" : "6 Dry run as summary cards (the suggested set)", async () => {
+    if (BEFORE) { await button(p, "Preview", true).click(); await settle(p, 4000); }
     const t = await text(p);
     expectTrue(t.includes("Nothing was created or changed in Fabric"), "no dry-run sentence");
-    return `${await shot(p, "06-preview")}; three outputs previewed, nothing written`;
+    if (BEFORE) return `${await shot(p, "06-preview")}; three outputs previewed, nothing written`;
+    // W1: BL54's line on the workspace roles, and the data agent's box agrees with its card
+    expectTrue(t.includes("Workspace roles proposed:") && t.includes("Nothing is written."), "no workspace roles line");
+    // U1: one summary card per output: its state in a word, its name and one sentence; the full card behind Show details
+    const cards = await p.locator("section.kg-summary-card").evaluateAll((els) => els.map((e) => ({
+      output: e.getAttribute("data-output"), state: (e.querySelector("[data-u1='state']") || {}).textContent,
+      sentence: (e.querySelector("[data-u1='sentence']") || {}).textContent || "", open: !!e.querySelector("details[open]") })));
+    expectTrue(cards.length === 8, `${cards.length} summary cards`);
+    for (const c of cards) expectTrue(/^[A-Z].*\.$/.test(c.sentence), `${c.output}: no sentence (${c.sentence})`);
+    const tall = await p.evaluate(() => document.documentElement.scrollHeight);
+    const show = p.locator("section.kg-summary-card[data-output='semantic_model'] details.kg-card-details > summary");
+    await show.click(); await settle(p, 400);
+    const details = await p.locator("section.kg-summary-card[data-output='semantic_model'] details.kg-card-details").innerText();
+    expectTrue(/relationship/.test(details) && details.includes("Permissions"), "Show details does not open the full card");
+    expectTrue(!/once\.Krusgraph/.test(await text(p)), "the data agent card's sentences run together");
+    await show.click(); await settle(p, 300);
+    return `${await shot(p, "06-preview", true)}; ${cards.length} summary cards (${cards.map((c) => `${c.output}: ${c.state}${c.open ? ", open" : ""}`).join("; ")}); page ${tall} px tall; nothing written`;
   });
-  await step("7 Create (semantic model, API for GraphQL, data agent)", async () => {
+  await step(BEFORE ? "7 Create (semantic model, API for GraphQL, data agent)" : "7 Create (the suggested set: 8 items)", async () => {
     await button(p, /^Create/).click(); await settle(p, 7000);
     const t = await text(p);
     const log = await (await fetch(`${BASE}/e2e/log`)).json();
@@ -154,18 +258,39 @@ async function main() {
       await card.getByRole("button", { name: /^Dry run/ }).click(); await settle(p, 2500);
       const dry = await card.locator(".kg-next-starter-said").innerText();
       const before = (await (await fetch(`${BASE}/e2e/log`)).json()).created.filter((c) => c === "notebooks").length;
-      expectTrue(dry.includes("Would create the notebook") && dry.includes("trains no model"), `dry run said: ${dry}`);
+      // ED3: the dry run says what would be created and that it runs only on Run now; the card says Krusgraph trains no model
+      const note = await card.innerText();
+      expectTrue(dry.includes("Would create the notebook") && dry.includes("runs it only when you choose Run now"), `dry run said: ${dry}`);
+      expectTrue(note.includes("Krusgraph trains no model"), "the card does not say Krusgraph trains no model");
+      const name = (dry.match(/Would create the notebook (\S+)/) || [])[1];
       await card.getByRole("button", { name: /^Create / }).click(); await settle(p, 4000);
-      const said = await card.locator(".kg-next-starter-said").innerText();
       const after = (await (await fetch(`${BASE}/e2e/log`)).json()).created.filter((c) => c === "notebooks").length;
-      expectTrue(after === before + 1 && said.startsWith("Created the notebook"), `notebooks ${before} -> ${after}; said: ${said}`);
-      return `${await shot(p, "21-starter-created")}; dry run: ${dry.slice(0, 90)}…; then ${said.slice(0, 80)}; the doubles received one notebook`;
+      // ED3: once created, the card shows the notebook (Open in Fabric, Run now) and one line, instead of a "Created" sentence
+      const said = (await card.innerText()).replace(/\s+/g, " ");
+      const runNow = await card.getByRole("button", { name: `Run now: ${name}` }).count();
+      const open = await card.getByRole("link", { name: /Open in Fabric/ }).count();
+      expectTrue(after === before + 1 && runNow === 1 && open === 1 && said.includes("The notebook is in this item's workspace") &&
+        said.includes("Krusgraph runs it only when you choose Run now") && (await card.getByRole("button", { name: /^Dry run/ }).count()) === 0,
+        `notebooks ${before} -> ${after}; Run now: ${name} x${runNow}; Open in Fabric x${open}; card: ${said.slice(0, 300)}`);
+      // never run: Create starts no job (Run now would call Fabric's jobs/instances)
+      const jobs = (await (await fetch(`${BASE}/e2e/log`)).json()).fabric_calls.filter((c) => /\/jobs\/(\w+\/)?instances/.test(c));
+      expectTrue(jobs.length === 0, `a job was started: ${jobs.join(", ")}`);
+      return `${await shot(p, "21-starter-created")}; dry run: ${dry.slice(0, 90)}…; then the card shows ${name} with Open in Fabric and Run now; the doubles received one notebook and no job`;
     });
-    await step("9 A next step's Dry run ticks only its outputs", async () => {
-      await p.locator(".kg-next-card[data-step='iq'] button").first().click(); await settle(p);
-      const checked = await p.getByRole("checkbox", { checked: true }).evaluateAll((els) => els.map((e) => (e.closest("section") || e).getAttribute("aria-label")));
-      expectTrue(checked.includes("Ontology") && !checked.includes("Semantic model"), `ticked: ${checked.join(", ")}`);
-      return `on Choose what to build with ${checked.filter(Boolean).join(", ")} ticked`;
+    await step("9 A next step's Dry run ticks only its outputs, and shows their dry run", async () => {
+      // U1: the suggested set built the ontology, so its card is gone; the App's card is the one still to build
+      await p.locator(".kg-next-card[data-step='app'] button").first().click();
+      await p.locator("section.kg-summary-card[data-output='rayfin_app']").waitFor({ timeout: 30000 }); await settle(p, 800);
+      // U1: straight to the dry run of those outputs; Change shows the ticks
+      const cards = await p.locator("section.kg-summary-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-output")));
+      expectTrue(JSON.stringify(cards) === JSON.stringify(["rayfin_app"]), `dry run of ${cards.join(", ")}`);
+      const summary = await p.locator("[aria-label='What Create would make']").innerText();
+      expectTrue(summary.includes("1 output") && summary.includes("Your choice."), `summary card: ${summary}`);
+      await p.locator("[data-u1='change']").click(); await settle(p, 800);
+      const checked = await p.getByRole("dialog").getByRole("checkbox", { checked: true }).evaluateAll((els) => els.map((e) => (e.closest("section") || e).getAttribute("aria-label")));
+      expectTrue(checked.includes("App (Rayfin, preview)") && !checked.includes("Semantic model"), `ticked: ${checked.join(", ")}`);
+      await p.keyboard.press("Escape"); await settle(p, 500);
+      return `the dry run of ${cards.join(", ")} (${summary.split("\n")[0]}); Change shows ${checked.filter(Boolean).join(", ")} ticked`;
     });
     await step("22 WB11: the Fabric item icons on Choose and the next steps at 390 px, light and dark", async () => {
       // Choose what to build: every output's icon is loaded, 20 px, at the left of its name; nothing moves as they load
@@ -197,11 +322,16 @@ async function main() {
         await next.scrollIntoViewIfNeeded();
         await next.screenshot({ path: path.join(OUT, `22-next-steps-phone-${mode}.png`) });
         let seen = await icons(r);
-        // a next step's Dry run opens Choose what to build: every output with its icon
-        await r.locator(".kg-next-card[data-step='iq'] button").first().click(); await settle(r);
-        expectTrue((await text(r)).includes("Choose what to build"), "not on Choose");
-        await shot(r, `22-choose-phone-${mode}`, true);
+        // a next step's Dry run shows the dry run (U1); its Change opens Choose what to build: every output with its icon
+        await r.locator(".kg-next-card[data-step='app'] button").first().click();
+        await r.locator("section.kg-summary-card[data-output='rayfin_app']").waitFor({ timeout: 30000 }); await settle(r, 800);
         seen = seen.concat(await icons(r));
+        await r.locator("[data-u1='change']").click(); await settle(r, 800);
+        expectTrue((await text(r)).includes("Choose what to build"), "Change did not open Choose what to build");
+        await shot(r, `22-choose-phone-${mode}`, true);
+        seen = seen.concat(await r.getByRole("dialog").locator("img.krusgraph-item-icon").evaluateAll((els) => els.map((i) => ({
+          src: i.getAttribute("src"), alt: i.getAttribute("alt"), w: i.naturalWidth, box: Math.round(i.getBoundingClientRect().width),
+          label: ((i.closest("button, .krusgraph-item-title") || i.parentElement).textContent || "").trim().slice(0, 40) }))));
         const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expectTrue(seen.length >= 5, `only ${seen.length} icons`);
         for (const i of seen) expectTrue(i.w > 0 && i.box === 20 && /_24_item\.svg$/.test(i.src), `icon not loaded or resized: ${JSON.stringify(i)}`);
@@ -231,7 +361,7 @@ async function main() {
     expectTrue(/Data product/.test(t), "no data product page");
     await shot(r, "11-product", false);
     const said = [];
-    for (const name of ["Read Fabric again", "Check against the rows again", "Look for leftovers"]) {
+    for (const name of ["Refresh, read Fabric again", "Check against the rows again", "Look for leftovers"]) {
       const b = r.getByRole("button", { name, exact: true }).first();
       if (!(await b.count())) { said.push(`${name}: not shown`); continue; }
       const before = await text(r);
@@ -241,8 +371,36 @@ async function main() {
     }
     await shot(r, "11b-product-health", true);
     const health = said.join("; ");
+    // W3 (the founder, 23 November 2026): Publish to OneLake catalog: after Prepare, the box and Write sit under Prepare again,
+    // after a summary and "See the N changes", before the list; the words beside Write say what is missing
+    let catalog = "";
+    const prep = r.getByRole("button", { name: "Prepare (nothing is written)", exact: true }).first();
+    if (await prep.count()) {
+      await prep.click();
+      await r.getByRole("button", { name: "Prepare again", exact: true }).first().waitFor({ timeout: 60000 });
+      await settle(r, 1000);
+      if (!BEFORE) {
+        const order = await r.evaluate(() => {
+          const all = Array.from(document.querySelectorAll("*"));
+          const at = (el) => all.indexOf(el);
+          const prepare = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === "Prepare again");
+          const gate = document.querySelector("[data-w3=write-gate]");
+          const write = gate && Array.from(gate.querySelectorAll("button")).find((b) => /^Write \d+ changes? as me$/.test(b.textContent.trim()));
+          const list = document.getElementById("kg-catalog-diff");
+          const why = document.getElementById("kg-catalog-why");
+          return { gate: !!gate, write: !!write, before: !!(prepare && write && list && at(prepare) < at(write) && at(write) < at(list)),
+            link: gate && gate.querySelector("a.kg-catalog-see") ? gate.querySelector("a.kg-catalog-see").textContent : "",
+            why: why ? why.textContent : "", model: document.body.innerText.includes("This Krusgraph item") };
+        });
+        expectTrue(order.gate && order.write, "no box and Write beside Prepare again");
+        expectTrue(order.before, "Write is not between Prepare again and the list of changes");
+        catalog = `; catalog: Write beside Prepare again, link "${order.link || "none (nothing to write)"}", beside Write: "${order.why}"` +
+          (order.model ? ", the Krusgraph item's own description listed" : "");
+      }
+      await shot(r, "11c-catalog", true);
+    }
     await r.close();
-    return `11-product.png; ${health}`;
+    return `11-product.png; ${health}${catalog}`;
   });
   await p.close();
 
@@ -293,12 +451,29 @@ async function main() {
   await step("15 Phone width (390 px): review and next steps", async () => {
     const r = await open({ viewport: { width: 390, height: 844 } });
     await button(r, "Choose a source").click(); await settle(r);
-    await button(r, "Find keys and relationships").click(); await button(r, /Check against the rows/).waitFor();
-    await button(r, "Check against the rows").click(); await settle(r, 2500);
+    // U2: the check runs on its own after Find keys; the map's one primary is then Next: Decide (at 390 px the ribbon's
+    // Check may be in its More menu)
+    await button(r, "Find keys and relationships").click(); await button(r, "Next: Decide").waitFor({ timeout: 30000 }); await settle(r, 1000);
     const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // U2 (backlog U-02): the ribbon keeps its labels at 390 px; what does not fit is in More, with its label
+    const ribbon = await r.evaluate(() => [...document.querySelectorAll(".ribbon-container .toolbarContainer button")]
+      .filter((b) => b.offsetParent !== null).map((b) => {
+        const l = b.querySelector(".ribbon-action-label");
+        return { name: b.getAttribute("aria-label") || b.innerText, label: l ? l.innerText : "", cut: l ? l.scrollWidth > l.clientWidth + 1 : false };
+      }));
+    expectTrue(ribbon.filter((b) => b.name !== "Save").every((b) => b.label && !b.cut), `ribbon at 390 px: ${JSON.stringify(ribbon)}`);
+    const more = r.getByTestId("ribbon-more-btn");
+    let inMore = [];
+    if (await more.count()) {
+      await more.click(); await settle(r, 400);
+      inMore = await r.getByRole("menuitem").allInnerTexts();
+      await r.keyboard.press("Escape");
+    }
+    const primaries = await r.locator(".krusgraph-view .fui-Button").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector(".kg-foot .fui-Button:last-child")).backgroundColor).length);
     await shot(r, "15-phone-review");
     await r.close();
-    return `15-phone-review.png; horizontal overflow ${overflow} px`;
+    expectTrue(inMore.length > 0 || ribbon.length >= 4, "nothing in More and not every action shown");
+    return `15-phone-review.png; horizontal overflow ${overflow} px; ribbon shows ${ribbon.map((b) => b.label || b.name).join(", ")}; More holds ${inMore.join(", ") || "nothing"}; buttons coloured as the primary: ${primaries}`;
   });
   await step("16 Keyboard: the first-run path without a mouse", async () => {
     const r = await open();
@@ -352,10 +527,12 @@ async function main() {
     await step("18 Autosave: a decision is saved without Save (phone width)", async () => {
       await button(a, "Choose a source").click(); await settle(a);
       await button(a, "Find keys and relationships").click();
-      await button(a, /Check against the rows/).waitFor({ timeout: 30000 });
+      await button(a, "Next: Decide").waitFor({ timeout: 30000 });
       await settle(a, 2500);                                     // the review itself is autosaved first
       const before = await a.evaluate(() => window.__host.saves);
-      await a.getByRole("tab", { name: "List" }).click(); await settle(a, 300);
+      // U2: Accept and Reject are on Decide, next to the evidence, behind "Show the 13, one by one"
+      await button(a, "Next: Decide").click(); await settle(a, 300);
+      await a.locator(".kg-decide-list > summary").click(); await settle(a, 300);
       await a.getByRole("button", { name: "Accept", exact: true }).first().click();
       const pending = await a.locator(".kg-autosave-line").innerText();
       await settle(a, 2500);
@@ -373,10 +550,11 @@ async function main() {
     await step("19 Closed before the save: the decision comes back on reopening", async () => {
       await a.close();
       const b = await firstPage("?slowsave=60000");              // this tab's save never finishes before it is closed
-      await b.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      // U2: an item reopened with a review lands on Decide, where its decisions are
+      await b.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(b, 2500);
       const was = await decisions(b);
-      await b.getByRole("tab", { name: "List" }).click(); await settle(b, 300);
+      await b.locator(".kg-decide-list > summary").click(); await settle(b, 300);
       await b.getByRole("button", { name: "Reject", exact: true }).first().click();
       await b.waitForTimeout(150);
       await b.close();                                           // closed at once: Fabric never got the decision
@@ -391,18 +569,19 @@ async function main() {
       return r;
     });
     // WB3 (F6, the founder's yes of 18 Nov 2026): Accept all, the line says Saved, the item is closed without Save and
-    // with no draft left in this browser; reopening shows every decision from Fabric's copy. No engine route is called
-    // for the decisions, so nothing is created
+    // with no draft left in this browser; reopening shows every decision from Fabric's copy. Nothing is created. U2
+    // (backlog U-04): Accept all that passed also starts the dry run, so the only engine calls are the dry run's (reads)
     await step("23 Close without Save, reopen: every decision is there (phone width)", async () => {
       const d = await firstPage("");
-      await d.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      await d.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(d, 2500);                                     // the review read again on opening is saved first
       const createdBefore = (await (await fetch(`${BASE}/e2e/log`)).json()).created.length;
       const engineCalls = [];
       d.on("request", (q) => { if (q.url().includes("/workload/v1/")) engineCalls.push(`${q.method()} ${new URL(q.url()).pathname}`); });
       const savesBefore = await d.evaluate(() => window.__host.saves);
-      await d.getByRole("button", { name: /^Accept all \(\d+\)$/ }).first().click();
+      await d.getByRole("button", { name: /^Accept (all \d+|the one) that passed$/ }).first().click();   // SM3, U2: the only accept-all
       const quick = (await d.locator(".kg-autosave-line").innerText()).trim();
+      await d.locator("[aria-label='What Create would make']").waitFor({ timeout: 30000 });   // U2: the dry run it starts
       await d.locator(".kg-autosave-line", { hasText: /Saved/ }).waitFor({ timeout: 10000 });
       const line = (await d.locator(".kg-autosave-line").innerText()).trim();
       const savesAfter = await d.evaluate(() => window.__host.saves);
@@ -410,22 +589,25 @@ async function main() {
       const overflow = await d.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       await d.close();                                           // closed: Save was never chosen
       const e = await firstPage("");
-      await e.getByRole("button", { name: /Check against the rows/ }).first().waitFor({ timeout: 30000 });
+      await e.locator(".kg-decide-list > summary").waitFor({ timeout: 30000 });
       await settle(e, 2500);
       const now = await decisions(e);
-      const allLeft = await e.getByRole("button", { name: /^Accept all \(\d+\)$/ }).first().innerText();
+      // ED1: with every passed item accepted there is nothing left to accept, so the accept-all is hidden (it read "(0)");
+      // U2: Decide's primary is then Next: Dry run
+      const left = e.getByRole("button", { name: /^Accept (all \d+|the one) that passed$/ });
+      const allLeft = (await left.count()) ? await left.first().innerText() : `Accept all that passed: hidden (0); the primary is ${await e.locator("[data-foot='dry_run']").innerText()}`;
       const recovered = await e.getByText(/Recovered changes from/).count();
       const createdAfter = (await (await fetch(`${BASE}/e2e/log`)).json()).created.length;
-      expectTrue(savesAfter === savesBefore + 1, `saves ${savesBefore} -> ${savesAfter}, expected one more`);
+      expectTrue(savesAfter >= savesBefore + 1, `saves ${savesBefore} -> ${savesAfter}, expected at least one more`);
       expectTrue(/^\S\s*Saving…$/.test(quick) || /Saved/.test(quick), `line right after Accept all: ${quick}`);
       expectTrue(drafts === 0, `${drafts} drafts left in this browser: reopening would be a recovery`);
-      expectTrue(engineCalls.length === 0, `engine calls for the decisions: ${engineCalls.join(", ")}`);
+      expectTrue(engineCalls.every((c) => /^POST \/workload\/v1\/(build|operation)$/.test(c)), `engine calls other than the dry run: ${engineCalls.join(", ")}`);
       expectTrue(createdAfter === createdBefore, `created ${createdBefore} -> ${createdAfter}`);
       expectTrue(!now.proposed && !now.open && (now.accepted || 0) > 0, `Fabric's copy after reopening: ${JSON.stringify(now)}`);
       expectTrue(/\(0\)/.test(allLeft) && recovered === 0, `reopened: "${allLeft}", recovered notes ${recovered}`);
       expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
       const r = `${await shot(e, "23-reopened-without-save")}; "${quick}" then "${line}"; saves ${savesBefore} -> ${savesAfter}; ` +
-        `no engine call, nothing created; reopened from Fabric's copy ${JSON.stringify(now)}, "${allLeft.trim()}"; overflow ${overflow} px`;
+        `engine calls: ${engineCalls.length} (the dry run's), nothing created; reopened from Fabric's copy ${JSON.stringify(now)}, "${allLeft.trim()}"; overflow ${overflow} px`;
       await e.close();
       return r;
     });
@@ -504,7 +686,7 @@ async function main() {
         await r.goto(`${BASE}/index.html?fresh=1&onelake=1`); await settle(r, 1200);
         await button(r, "Choose a source").click(); await settle(r);
         await button(r, "Find keys and relationships").click();
-        await button(r, /Check against the rows/).waitFor({ timeout: 30000 }); await settle(r);
+        await button(r, "Next: Decide").waitFor({ timeout: 30000 }); await settle(r);   // U2: the map, after the check
         const mode = dark ? "dark" : "light";
         const save = r.getByRole("button", { name: "Save to lakehouse Files" }).first();
         expectTrue(await save.count() > 0, "no Save to lakehouse Files button");
@@ -545,27 +727,53 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
       const r = await ctx.newPage();
       r.on("pageerror", (e) => errors.push(e.message));
+      const routes = [];                                         // SM3: the engine routes in the order the page asked
+      r.on("request", (q) => { if (q.url().includes("/workload/v1/")) routes.push(new URL(q.url()).pathname); });
       await r.goto(`${BASE}/index.html?fresh=1`); await settle(r, 1200);
       const press = async (loc, key = "Enter") => { await loc.scrollIntoViewIfNeeded(); await loc.focus(); await r.keyboard.press(key); };
+      // each wait says what it waited for, so a timeout names the step (not only "locator.waitFor: Timeout")
+      const waitFor = async (loc, what) => { try { await loc.waitFor({ timeout: 30000 }); } catch (e) { throw new Error(`waited 30 s for ${what}: ${String(e.message).split("\n")[0]}`); } };
       await press(button(r, "Choose a source")); await settle(r);
       const sap = r.getByRole("radio", { name: /sap_sd/ });
       expectTrue(await sap.count() === 1, "no sap_sd schema to choose");
       if (!(await sap.isChecked())) await press(sap, "Space");
       await press(button(r, "Find keys and relationships"));
-      await button(r, /Check against the rows/).waitFor({ timeout: 30000 });
-      const before = await (await fetch(`${BASE}/e2e/log`)).json();
-      expectTrue(!before.fabric_calls.some((c) => c.includes("/workload/v1/analysis")) && (await r.locator("section.kg-analysis").count()) === 0,
-        "Recommended analyses before the check");
-      await press(button(r, "Check against the rows")); await settle(r, 3000);
-      await press(button(r, /Accept all that passed/)); await settle(r, 600);
-      await press(button(r, "Next: choose what to build")); await settle(r);
-      for (const box of await r.getByRole("checkbox", { checked: true }).all()) await press(box, "Space");
+      // SM3: the check runs on its own after Find keys; the ranking is still asked only after the check answered
+      await waitFor(button(r, "Next: Decide"), "the check after Find keys (U2: the map's Next: Decide)");
+      await settle(r, 1500);
+      const calls = routes.slice();
+      const firstAnalysis = calls.findIndex((c) => c.includes("/workload/v1/analysis"));
+      const lastCheck = calls.map((c) => c.includes("/workload/v1/check")).lastIndexOf(true);
+      expectTrue(firstAnalysis < 0 || (lastCheck >= 0 && firstAnalysis > lastCheck), `Recommended analyses before the check: ${calls.slice(-6).join(", ")}`);
+      // U2: Next: Decide, then Decide's primary accepts what passed and starts the dry run of the suggested set; Change
+      // opens the choices in a drawer
+      await press(button(r, "Next: Decide")); await settle(r, 600);
+      await press(button(r, /^Accept (all \d+|the one) that passed$/)); await waitFor(r.locator("[data-u1='change']"), "the dry run after Accept"); await settle(r, 800);
+      await press(r.locator("[data-u1='change']")); await settle(r, 800);
+      // SM3: the defaults are ticked; unticking the pipeline unticks its notebooks under More outputs, which opens once
+      // the ticks are no longer the suggested set (all() gives nth locators that are read again, so untick the first
+      // visible ticked box until none is left)
+      for (let i = 0; i < 12; i++) {
+        const on = r.locator(".krusgraph-outputs > section.krusgraph-output:visible").getByRole("checkbox", { checked: true }).first();
+        if (!(await on.count())) break;
+        await press(on, "Space"); await settle(r, 200);
+      }
       await press(r.getByRole("checkbox", { name: "Semantic model" }).first(), "Space");
-      await press(button(r, "Preview", true)); await settle(r, 4000);
+      await press(button(r, "Dry run again", true)); await settle(r, 4000);
       await press(button(r, /^Create/)); await settle(r, 6000);
-      const section = r.locator("section.kg-analysis").first();
-      await section.waitFor({ timeout: 30000 });
-      await section.locator("[data-analysis]").first().waitFor({ timeout: 30000 });
+      // AA1 / ED3: Recommended analyses are in Advanced analytics, one section on the Data product step; after Create the
+      // result's Next has the way there. Enter on it lands the focus on that section's heading (no Tab through the page).
+      await waitFor(button(r, "Go to Advanced analytics on the Data product step"), "Go to Advanced analytics after Create");
+      await press(button(r, "Go to Advanced analytics on the Data product step"));
+      const advanced = r.locator("section#kg-advanced-analytics");
+      await waitFor(advanced, "the Advanced analytics section on the Data product step");
+      await r.waitForFunction(() => document.activeElement && document.activeElement.id === "kg-advanced-title", null, { timeout: 5000 })
+        .catch(() => undefined);
+      const landed = await r.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.tagName));
+      expectTrue(landed === "kg-advanced-title", `Go to Advanced analytics left the focus on ${landed}`);
+      const section = advanced.locator("section.kg-analysis");
+      await waitFor(section, "Recommended analyses in Advanced analytics");
+      await waitFor(section.locator("[data-analysis]").first(), "a ranked analysis card");
       const order = await section.locator(".kg-analysis-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-analysis")));
       expectTrue(order.slice(0, 4).join(",") === "A7,A8,A3,A4" && order.length === 10, `ranked ${order.join(",")}`);
       const word = async (id) => (await section.locator(`[data-analysis=${id}] .fui-Badge`).innerText()).trim();
@@ -589,19 +797,193 @@ async function main() {
       }
       const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
+      // WB4 / SM3: over the whole flow, the ranking was asked, and never before the first check had answered
+      const all = routes.slice();
+      const analyses = all.map((c, i) => (c.includes("/workload/v1/analysis") ? i : -1)).filter((i) => i >= 0);
+      const firstCheck = all.findIndex((c) => c.includes("/workload/v1/check"));
+      expectTrue(analyses.length > 0 && firstCheck >= 0 && analyses[0] > firstCheck, `analysis calls at ${analyses.join(",")}, first check at ${firstCheck}`);
       const log = await (await fetch(`${BASE}/e2e/log`)).json();
       await section.screenshot({ path: path.join(OUT, "25-analyses-phone.png") });
       await ctx.close();
       return `25-analyses-phone.png; ranked ${order.join(", ")}; A7 Ready, A8 Partly ready, A1 Not ready yet; keyboard: Enter on Download gave ${file}, ` +
         `Enter on the summary opened the not-ready list; screen reader: ${snap.split("\n").filter((l) => /heading|group/.test(l)).slice(0, 3).map((l) => l.trim()).join(" | ")}; ` +
+        `Enter on Go to Advanced analytics put the focus on its heading; engine: ${analyses.length} analysis call(s), the first after check #${firstCheck}; ` +
         `items the doubles received: ${log.created.join(", ")}; overflow ${overflow} px`;
+    });
+
+    // BL58: the semantic model's row-level security roles (BL46) on the SAP sample, at 390 px, by keyboard only: the dry
+    // run lists BUKRS and MANDT as tick boxes, unticked, each named by the role and described by its column, rule and
+    // tables; the dry run's request has no roles; Space ticks BUKRS, Dry run again sends roles ["BUKRS"], and so does Create.
+    await step("27 BL58: row-level security roles as ticks on the model's dry run (SAP sample, keyboard, 390 px)", async () => {
+      await scenario("sap");
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+      const r = await ctx.newPage();
+      r.on("pageerror", (e) => errors.push(e.message));
+      const builds = [];                                        // the outputs of every build request, in order
+      r.on("request", (q) => {
+        if (q.url().includes("/workload/v1/build") && q.method() === "POST") {
+          try { const b = JSON.parse(q.postData() || "{}"); builds.push({ dry_run: b.dry_run, outputs: b.outputs }); } catch { /* not JSON */ }
+        }
+      });
+      await r.goto(`${BASE}/index.html?fresh=1`); await settle(r, 1200);
+      const press = async (loc, key = "Enter") => { await loc.scrollIntoViewIfNeeded(); await loc.focus(); await r.keyboard.press(key); };
+      await press(button(r, "Choose a source")); await settle(r);
+      const sap = r.getByRole("radio", { name: /sap_sd/ });
+      if (!(await sap.isChecked())) await press(sap, "Space");
+      await press(button(r, "Find keys and relationships"));
+      await button(r, "Next: Decide").waitFor({ timeout: 30000 });
+      await settle(r, 1500);
+      // U2: Decide's primary accepts what passed and starts the dry run; Change, then only the semantic model, Dry run again
+      await press(button(r, "Next: Decide")); await settle(r, 600);
+      await press(button(r, /^Accept (all \d+|the one) that passed$/)); await r.locator("[data-u1='change']").waitFor({ timeout: 30000 }); await settle(r, 800);
+      await press(r.locator("[data-u1='change']")); await settle(r, 800);
+      for (let i = 0; i < 12; i++) {
+        const on = r.locator(".krusgraph-outputs > section.krusgraph-output:visible").getByRole("checkbox", { checked: true }).first();
+        if (!(await on.count())) break;
+        await press(on, "Space"); await settle(r, 200);
+      }
+      await press(r.getByRole("checkbox", { name: "Semantic model" }).first(), "Space");
+      await press(button(r, "Dry run again", true)); await settle(r, 4000);
+      const roles = r.locator("fieldset.kg-roles");
+      await roles.waitFor({ timeout: 30000 });
+      const first = builds.filter((b) => b.dry_run).slice(1);       // the suggested set's dry run came first
+      expectTrue(first.length === 1 && JSON.stringify(first[0].outputs) === JSON.stringify([{ kind: "semantic_model", name: "demo_lh_model" }]),
+        `the first dry run of the model alone sent ${JSON.stringify(first.map((b) => b.outputs))}`);
+      const bukrs = roles.getByRole("checkbox", { name: "Rows by company code (BUKRS)" });
+      const mandt = roles.getByRole("checkbox", { name: "Rows by client (MANDT)" });
+      expectTrue(await bukrs.count() === 1 && await mandt.count() === 1, "no BUKRS or MANDT tick box");
+      expectTrue(!(await bukrs.isChecked()) && !(await mandt.isChecked()), "a role is ticked by default");
+      const desc = await bukrs.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby") || "")?.textContent || "");
+      expectTrue(/^Filters on BUKRS \(rule S1\) in .*T001.*\. Fits this model's tables\.$/i.test(desc), `BUKRS is described as: ${desc}`);
+      await press(bukrs, "Space"); await settle(r, 800);
+      expectTrue(await bukrs.isChecked(), "Space did not tick BUKRS");
+      const again = button(r, "Dry run again", true);
+      await press(again); await settle(r, 4000);
+      const second = builds.filter((b) => b.dry_run).slice(1);
+      expectTrue(second.length === 2 && JSON.stringify(second[1].outputs) === JSON.stringify([{ kind: "semantic_model", name: "demo_lh_model", roles: ["BUKRS"] }]),
+        `the dry run again sent ${JSON.stringify(second.map((b) => b.outputs))}`);
+      expectTrue(await r.locator("fieldset.kg-roles").getByRole("checkbox", { name: "Rows by company code (BUKRS)" }).isChecked(), "BUKRS unticked after the dry run again");
+      const snap = await r.locator("fieldset.kg-roles").ariaSnapshot();
+      const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
+      await r.locator("fieldset.kg-roles").screenshot({ path: path.join(OUT, "27-roles-phone.png") });
+      await press(button(r, /^Create/)); await settle(r, 6000);
+      const created = builds.filter((b) => b.dry_run === false);
+      expectTrue(created.length >= 1 && created.every((b) => JSON.stringify(b.outputs) === JSON.stringify([{ kind: "semantic_model", name: "demo_lh_model", roles: ["BUKRS"] }])),
+        `Create sent ${JSON.stringify(created.map((b) => b.outputs))}`);
+      await ctx.close();
+      return `27-roles-phone.png; the first dry run sent no roles; BUKRS and MANDT unticked; Space ticked BUKRS; Dry run again and Create sent roles ["BUKRS"]; ` +
+        `screen reader: ${snap.split("\n").filter((l) => l.includes("checkbox")).map((l) => l.trim()).join(" | ")}; overflow ${overflow} px`;
+    });
+  }
+
+  // SM3 (docs/SMOOTH/PLAN.md row 2): the lazy path, counted. A fresh item, from opening it to the dry run of the pipeline,
+  // the semantic model and the data agent, at desktop width and at 390 px; every click the person makes is counted and
+  // the seconds run from the first click to the dry run on the page. --before counts the same goal on the older editor
+  // (it needs Check, Next, three ticks and Preview). Fabric's own OneLake picker is answered at once by the harness.
+  const lazy = [];
+  for (const [label, viewport] of [["desktop", { width: 1280, height: 860 }], ["390 px", { width: 390, height: 844 }]]) {
+    await step(`26 SM3: open to the dry run of pipeline + model + agent, ${label}`, async () => {
+      await scenario("shop");
+      const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+      const r = await ctx.newPage();
+      r.on("pageerror", (e) => errors.push(e.message));
+      await r.goto(`${BASE}/index.html?fresh=1`); await settle(r, 1200);
+      let clicks = 0; let t0 = 0;
+      const click = async (loc) => { if (!clicks) t0 = Date.now(); clicks++; await loc.scrollIntoViewIfNeeded(); await loc.click(); };
+      await click(button(r, "Choose a source")); await button(r, "Find keys and relationships").waitFor({ timeout: 30000 });
+      await click(button(r, "Find keys and relationships"));
+      if (BEFORE) {
+        await button(r, /Check against the rows/).waitFor({ timeout: 30000 });
+        await click(button(r, "Check against the rows")); await button(r, /Check against the rows again/).waitFor({ timeout: 30000 });
+        await click(button(r, "Next", true)); await r.getByText("Choose what to build").first().waitFor();
+        for (const n of ["Pipeline", "Semantic model", "Data agent"]) await click(r.getByRole("checkbox", { name: n }).first());
+        await click(button(r, "Preview", true));
+      } else {
+        // U1: the dry run of the suggested set (Choose what to build is its Change drawer). U2: the map, then Decide, whose
+        // primary accepts what passed and starts the dry run
+        await button(r, "Next: Decide").waitFor({ timeout: 30000 });
+        await click(button(r, "Next: Decide"));
+        await click(button(r, "Accept all 13 that passed"));
+      }
+      await r.getByText(/Nothing was created or changed in Fabric/).first().waitFor({ timeout: 30000 });
+      const ms = Date.now() - t0;
+      const t = await text(r);
+      for (const n of ["demo_lh_pipeline", "demo_lh_model", "demo_lh_agent"]) expectTrue(t.includes(n), `${n} not in the dry run`);
+      const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const name = `26-lazy-${label === "desktop" ? "desktop" : "390"}`;
+      await shot(r, name);
+      await ctx.close();
+      lazy.push({ width: label, clicks, ms });
+      if (!BEFORE) expectTrue(clicks <= 4, `${clicks} clicks, more than 4`);
+      expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
+      return `${name}.png; ${clicks} clicks, ${ms} ms from the first click to the dry run (pipeline, semantic model, data agent); overflow ${overflow} px`;
+    });
+    if (BEFORE) continue;
+    // U1 (backlog U-01): the acceptance test. A first user, on the shop sample, from opening a fresh item to Create of
+    // the suggested set's 8 items, every click counted (the design's path also accepts the 13 that passed). It fails
+    // above 7 clicks. The doubles have no route for a data agent, so its card shows Try again; the count is of clicks.
+    await step(`26b U1: open to Create of the suggested set (8 items), ${label}`, async () => {
+      await scenario("shop");
+      const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+      const r = await ctx.newPage();
+      r.on("pageerror", (e) => errors.push(e.message));
+      const sent = [];
+      r.on("request", (q) => {
+        if (q.url().includes("/workload/v1/build") && q.method() === "POST") {
+          try { const b = JSON.parse(q.postData() || "{}"); if (b.dry_run === false) sent.push(...(b.outputs || []).map((o) => o.kind)); } catch { /* not JSON */ }
+        }
+      });
+      const before = (await (await fetch(`${BASE}/e2e/log`)).json()).created.length;
+      await r.goto(`${BASE}/index.html?fresh=1`); await settle(r, 1200);
+      let clicks = 0;
+      const path_ = [];
+      const click = async (loc, what) => { clicks++; path_.push(what); await loc.scrollIntoViewIfNeeded(); await loc.click(); };
+      await click(button(r, "Choose a source"), "Choose a source");
+      await button(r, "Find keys and relationships").waitFor({ timeout: 30000 });
+      await click(button(r, "Find keys and relationships"), "Find keys and relationships");
+      // U2 (backlog U-04): the map (Check), then Decide, whose primary accepts the 13 that passed and starts the dry run
+      await button(r, "Next: Decide").waitFor({ timeout: 30000 });
+      await click(button(r, "Next: Decide"), "Next: Decide");
+      await click(button(r, "Accept all 13 that passed"), "Accept all 13 that passed");
+      const create = r.getByRole("button", { name: /^Create \d+ items?$/ }).first();
+      await create.waitFor({ timeout: 30000 });
+      const label8 = (await create.innerText()).trim();
+      const cards = await r.locator("section.kg-summary-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-output")));
+      const opened = await r.locator("section.kg-summary-card details[open]").count();
+      expectTrue(label8 === "Create 8 items", `the button says ${label8}`);
+      expectTrue(cards.length === 8 && !cards.includes("rayfin_app"), `summary cards: ${cards.join(", ")}`);
+      const summary = await r.locator("[aria-label='What Create would make']").innerText();
+      expectTrue(summary.includes("8 outputs") && summary.includes("The suggested set. Left out: App (Rayfin, preview)."), `summary card: ${summary}`);
+      const overflow = await r.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const name = `26b-create8-${label === "desktop" ? "desktop" : "390"}`;
+      await shot(r, `${name}-dry-run`, true);
+      await click(create, label8);
+      await r.getByText("Built in Fabric").first().waitFor({ timeout: 60000 });
+      await settle(r, 4000);
+      const log = await (await fetch(`${BASE}/e2e/log`)).json();
+      await shot(r, `${name}-result`);
+      await ctx.close();
+      lazy.push({ width: label, goal: "Create 8 items", clicks, path: path_ });
+      expectTrue(clicks <= 7, `${clicks} clicks to Create 8 items, more than 7`);
+      expectTrue(new Set(sent).size === 8 && !sent.includes("rayfin_app"), `Create sent ${[...new Set(sent)].join(", ")}`);
+      expectTrue(overflow <= 0, `horizontal overflow ${overflow} px`);
+      return `${name}-dry-run.png, ${name}-result.png; ${clicks} clicks (${path_.join(" → ")}); ${cards.length} summary cards, ${opened} opened by itself; ` +
+        `Create sent ${[...new Set(sent)].join(", ")}; the doubles received ${log.created.slice(before).join(", ")}; overflow ${overflow} px`;
     });
   }
 
   await browser.close();
   engine.kill();
   record("No uncaught errors in the page", errors.length === 0, errors.slice(0, 3).join(" | ") || "none");
-  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ before: BEFORE, at: new Date().toISOString(), results }, null, 1));
+  const found = [...a11y.values()];
+  if (!BEFORE) {
+    const bad = found.filter((v) => v.impact === "serious" || v.impact === "critical");
+    record("Accessibility: axe-core, WCAG 2.1 A and AA, every step", AXE !== null && bad.length === 0,
+      AXE === null ? "axe-core is not installed (npm ci in workload/Workload)"
+        : `${found.length} finding(s), ${bad.length} serious or critical${bad.length ? ": " + bad.slice(0, 4).map((v) => `${v.rule} at ${v.target} (${v.step})`).join(" | ") : ""}`);
+  }
+  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ before: BEFORE, at: new Date().toISOString(), lazy, results, a11y: found, a11y_excluded: { selector: AXE_EXCLUDE, why: "Fluent UI Tabster focus guards", most_on_one_page: excluded } }, null, 1));
   fs.rmSync(dist, { recursive: true, force: true });
   if (engineLog.trim()) fs.writeFileSync(path.join(OUT, "engine.log"), engineLog);
   process.exit(results.some((r) => r.result === "fail") ? 1 : 0);

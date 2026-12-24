@@ -341,3 +341,42 @@ def test_the_notebook_installs_the_servers_own_version_unless_main_is_asked_for(
     files = json.loads(server.export_item_definitions("Sales", "shop_lh", schema="shop", items=["create_drift_monitor"]))["files"]
     notebook = next(v for k, v in files.items() if k.endswith("notebook-content.py"))
     assert f'fabric-backend@{tag}" --quiet' in notebook and "@main" not in notebook
+
+
+def test_the_drift_monitors_items_carry_the_plan_marker_and_leftovers_find_them(lakehouse, monkeypatch):
+    """LIVE-A: create_drift_monitor writes Krusgraph's plan marker in the new notebook's and pipeline's descriptions, the
+    form every built item carries, so leftovers (and retire) can tell they are Krusgraph's. An update in place sends only
+    the definition: a monitor made before the marker keeps its description."""
+    from fabric_backend import product_life as life, workload_api
+    calls, made = [], {}
+
+    def post(url, **k):
+        calls.append((url, k.get("json")))
+        if url.endswith("/notebooks"):
+            return Resp(201, {"id": "aaaaaaaa-0000-4000-8000-000000000001"})
+        if url.endswith("/dataPipelines"):
+            return Resp(201, {"id": "aaaaaaaa-0000-4000-8000-000000000002"})
+        return Resp(200, None)
+    monkeypatch.setattr(requests, "get", lambda url, **k: Resp(200, {"value": []}))
+    monkeypatch.setattr(requests, "post", post)
+    out = json.loads(server.create_drift_monitor("Sales", "shop_lh", name="shop_monitor", schema="shop", dry_run=False))
+    assert out["result"]["status"] == "Succeeded"
+    for route, typ, iid in (("/notebooks", "Notebook", "aaaaaaaa-0000-4000-8000-000000000001"),
+                            ("/dataPipelines", "DataPipeline", "aaaaaaaa-0000-4000-8000-000000000002")):
+        body = next(b for u, b in calls if u.endswith(route))
+        mark = workload_api.mark_of_description(body["description"])
+        assert mark and mark["plan_id"].startswith("plan-") and mark["schema"] == "shop", body["description"]
+        assert body["description"].startswith("Krusgraph drift monitor for shop_lh.shop")
+        assert len(body["description"]) <= workload_api.DESCRIPTION_LIMIT
+        made[iid] = {"id": iid, "type": typ, "displayName": body["displayName"], "description": body["description"]}
+
+    def http(method, url, **k):
+        return Resp(200, {"value": list(made.values())})
+    found = life.leftovers(http, WS, {"created": []}, None, None, lambda w, i: [])
+    assert {x["id"] for x in found["leftovers"]} == set(made) and all(x["delete_ok"] for x in found["leftovers"])
+    # updated in place: no description is sent, so an older monitor without the marker stays as it was
+    made_names = [{"id": i, "displayName": x["displayName"], "type": x["type"]} for i, x in made.items()]
+    monkeypatch.setattr(requests, "get", lambda url, **k: Resp(200, {"value": made_names}))
+    calls.clear()
+    server.create_drift_monitor("Sales", "shop_lh", name="shop_monitor", schema="shop", dry_run=False)
+    assert calls and all(set(b) == {"definition"} for _, b in calls)

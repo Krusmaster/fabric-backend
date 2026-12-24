@@ -1,4 +1,4 @@
-// WB13: a card in Chromium under a fake host, in a frame much taller than its content (4000 px) (Gustav's phone test of 19 Nov
+// WB13: a card in Chromium under a fake host, in a frame much taller than its content (4000 px) (the founder's phone test of 19 Nov
 // 2026: a full phone screen of blank space under the cards, issue #89). After the answer is drawn and after each click
 // (a details opened or closed, a button), it records the last height the card reported with
 // ui/notifications/size-changed next to where its content ends (main's bottom edge).

@@ -25,29 +25,34 @@ PlanSchema = Annotated[str | None, _d(
 Keys = Annotated[dict[str, list[str]] | None, _d(
     'Primary keys replacing the inferred ones. Default: inferred. Example: {"order_items": ["order_id", "line_no"]}.')]
 Confirmed = Annotated[list[dict] | None, _d(
-    'Relationships the user confirmed, added to the plan. Default none. Example: [{"source": "orders", "source_cols": '
+    'Relationships the user confirmed, added to the plan. Example: [{"source": "orders", "source_cols": '
     '["ship_to_id"], "target": "addresses", "target_cols": ["address_id"]}].')]
 TablesShown = Annotated[list[str] | None, _d('Table names or globs to show. Default all. Example: ["sales_*"].')]
 TablesOnly = Annotated[list[str] | None, _d('Exact table names to include. Default all.')]
 Detail = Annotated[str, _d('"auto" (default: full up to 60 tables, else summary), "full" or "summary".')]
 ValidateDetail = Annotated[str, _d('"summary" (default) or "full" (every check).')]
 Profile = Annotated[bool | dict, _d('true adds per column of the checked tables: NULL share, distinct count, number '
-                                   'min/max below/above zero; {"numbers": [lo, hi], "dates": [from, to]} states ranges. '
-                                   'One query per table within max_items; never values. Default false.')]
-MaxItems = Annotated[int, _d('Cap on counting queries (one per key and relationship), 1–200. Default 60.')]
+                                   'min/max below/above zero or {"numbers": [lo, hi], "dates": [from, to]}. Never '
+                                   'values. Default false.')]   # RCPT1: shorter, for Receipt
+MaxItems = Annotated[int, _d('Cap on counting queries, 1–200. Default 60.')]   # RCPT1: shorter, for Receipt
 CsnPath = Annotated[str | None, _d('SAP CSN file or folder in Files. Default Files/krusgraph/csn/.')]
 CheckTables = Annotated[list[str] | None, _d('Names or globs: count only their keys and links. Default all.')]
 ResumeFrom = Annotated[int, _d('The resume_from of an answer cut by time or max_items. Default 0.')]
-SqlSums = Annotated[bool, _d('true also reads the SQL views\' definitions (no rows) and lists views that SUM a header '
-                             'amount after joining its line table, and views it could not read. Default false.')]
+SqlSums = Annotated[bool, _d('true: also lists SQL views that SUM a header amount over its line table (definitions '
+                             'only), and views not read. Default false.')]   # AG1: shorter, for CheckQuery
 Fixes = Annotated[bool, _d('true: a fix per finding; applies nothing.')]
+CheckQuery = Annotated[str | None, _d('A SELECT to check against the plan (not run).')]   # AG1: query_check.py
 Review = Annotated[dict | str | None, _d('With fixes: a review_plan file.')]
+Comments = Annotated[bool, _d('true returns a notebook draft that sets empty table and column comments.')]   # DESC1
+Receipt = Annotated[bool, _d('true adds krusgraph-receipt.md: each number with its SQL.')]   # RCPT1
 AcceptedFixes = Annotated[list | None, _d('Ids from validate_plan(fixes=true).')]
 DryRun = Annotated[bool, _d(
     'true (default) returns what would be created and the REST calls, changing nothing; false creates or updates.')]
 RefreshOnce = Annotated[bool, _d('true: refresh the model once (dry_run=false). Default false.')]
+PreviewAnswers = Annotated[bool, _d('true (dry run): each measure counted on the rows now, sums and counts only, no row values.')]
 VerifyItems = Annotated[dict[str, str], _d(
     'Built items by kind (semantic_model, report, ontology, api, pipeline, app). Example: {"report": "shop_report"}.')]
+VerifySourceWorkspace = Annotated[str, _d('Source workspace, if not `workspace`.')]
 CreateCheck = Annotated[str, _d('After a create answered started: its operation id, or "name". Reads how it went; creates nothing.')]
 ShowPersonalData = Annotated[bool, _d(
     'true includes columns named like personal data; false (default) masks or omits them.')]
@@ -57,6 +62,9 @@ Writable = Annotated[bool, _d('true includes create, update and delete mutations
 SilverSchema = Annotated[str, _d('Lakehouse schema with the silver tables create_silver_notebook writes. Default '
                                  '"silver".')]
 GoldSchema = Annotated[str, _d('Lakehouse schema for the gold views. Default "gold". Example: "gold".')]
+# SM6 (G2): one lakehouse per layer in one workspace; empty keeps today's behaviour (a lakehouse source writes into itself)
+TargetLakehouse = Annotated[str, _d('Lakehouse of this workspace for the silver tables. Default "": the source lakehouse.')]
+GoldLakehouse = Annotated[str, _d('Lakehouse of this workspace for the gold views. Default "": where silver goes.')]
 # WB2 (#54): where an output that reads silver or gold reads them; empty means "not given" (layer_schemas.resolve)
 ReadSilverSchema = Annotated[str, _d('Schema of the silver tables read. Default "": the pipeline\'s, else "silver".')]
 ReadGoldSchema = Annotated[str, _d('Schema of the gold views read. Default "": the pipeline\'s, else "gold".')]
@@ -100,10 +108,10 @@ AllowRemovals = Annotated[bool, _d(
 CreateBackendTables = Annotated[list[str] | None, _d(
     'Exact table names the API exposes; the plan is still made from the whole schema. Default: all tables. Example: '
     '["orders", "customers"].')]
-Connector = Annotated[str, _d('Connector name; files go under rayfin/connectors/<connector>/. Default "data". '
-                              'Example: "shop".')]
-RayfinRelationships = Annotated[bool, _d('false leaves the @one/@many relationship fields out. Default true. '
-                                         'Example: false.')]
+Connector = Annotated[str, _d('Connector name. Default "data".')]
+# WS2: short on purpose, paid for by the two texts above and below (the read-only listing's cap)
+RayfinAuth = Annotated[str, _d('"delegated", or "application": every viewer reads as the owner.')]
+RayfinRelationships = Annotated[bool, _d('false leaves out the @one/@many fields. Default true.')]
 CheckRows = Annotated[bool, _d(
     'true: with row counts. Default false.')]
 OntologyDraftName = Annotated[str, _d('Name of the ontology in the draft. Default "ontology". Example: "shop_ontology".')]
@@ -111,6 +119,9 @@ OntologyName = Annotated[str, _name("ontology item", "shop_ontology")]
 ModelDraftName = Annotated[str, _d('Name of the semantic model in the draft. Default "semantic_model". Example: '
                                    '"shop_model".')]
 ModelName = Annotated[str, _name("semantic model item", "shop_model")]
+ModelRoles = Annotated[list[str] | None, _d(
+    'Row-level security roles to add, by the column each filters on, from the dry run\'s role_candidates. Default none: '
+    'the roles are only listed, nothing is added. Example: ["BUKRS"].')]
 ReportModel = Annotated[str, _d('Semantic model the report is bound to, name or id (as create_semantic_model named it). '
                                 'Example: "shop_model".')]
 ReportName = Annotated[str, _d('Display name of the report; a report of this name in the workspace is left alone and the call '
@@ -124,8 +135,11 @@ CheckData = Annotated[bool, _d('true counts the plan\'s keys and relationships a
 Tmdl = Annotated[dict[str, str] | None, _d(
     '{path: text} of the model\'s TMDL files (as in a PBIP folder or Git), read instead of fetching the model. '
     'Default: none. Example: {"definition/relationships.tmdl": "relationship …"}.')]
+MoveModel = Annotated[str, _d('Import semantic model, name or id. Default "" (then tmdl).')]     # MIGDL1: short, for the listing cap
+MoveTmdl = Annotated[dict[str, str] | None, _d('{path: TMDL text}, read instead of the model.')]
 Start = Annotated[str, _d('Table the path starts at. Example: "order_items".')]
 End = Annotated[str, _d('Table the path ends at. Example: "customers".')]
+JoinRole = Annotated[str | None, _d('Your question\'s role: "ship to".')]
 Check = Annotated[int, _d('How many top candidates are counted against the data. Default 15. Example: 5.')]
 SourceName = Annotated[str | None, _d('Name of the dbt source. Default: the schema name. Example: "shop".')]
 ArgumentsBlock = Annotated[bool, _d('true (default) puts test arguments under arguments: (dbt 1.10.5+); false writes '
@@ -150,6 +164,14 @@ MonitorDraftName = Annotated[str, _d('Base name of the notebook and pipeline. De
                                      'Example: "drift_shop".')]
 MonitorName = Annotated[str, _d('Base name of the notebook and pipeline; existing items with these names are updated '
                                 'in place. Example: "drift_shop".')]
+AlertEmail = Annotated[str, _d('Who gets changes; default you, "off" none.')]
+AlertConnection = Annotated[str | None, _d('Office 365 Outlook connection id. Default: choose it on the activity.')]
+HealthModel = Annotated[bool, _d('true builds the health model and report instead of the monitor: a Direct Lake semantic '
+                                 'model <name>_health and a one-page report <name>_health_report on the lakehouse\'s '
+                                 'krusgraph.health table, for one data product. Default false.')]
+HealthProduct = Annotated[str, _d('With health_model: the data product\'s name for titles. Default "" (the schema).')]
+HealthPlanId = Annotated[str, _d('With health_model: the data product\'s plan id, plan-<hex> (create_pipeline\'s '
+                                 'health.plan_id). Default "": the plan of source and schema.')]
 PipelineName = Annotated[str, _d('Display name of the pipeline; its check notebook is <name>_check. Existing items with '
                                  'these names are updated in place. Example: "pipeline_shop".')]
 PipelineSilverName = Annotated[str, _d('Display name of the silver notebook the pipeline runs, updated in place if it exists. '
@@ -170,6 +192,18 @@ PipelineSchedule = Annotated[dict | None, _d(
 ConfirmJobs = Annotated[str, _d(
     'The code the dry run gives in jobs.confirm, passed back only after the person has seen what runs and when and said '
     'yes. Required with dry_run=false when run_once or schedule is set; nothing runs or is scheduled without it.')]
+AgentOntology = Annotated[str, _d('An ontology item of the workspace, name or id, to add as another data source of '
+                                  'the agent (an ontology as a data agent source is a Fabric preview). Default "": none. '
+                                  'Example: "shop_ontology".')]
+# IGF1 (ignite.py): listed only with KRUSGRAPH_IGNITE on; off, they are left out of tools/list and ignored.
+# PERM1: refresh_metadata is never listed (ignite.HIDDEN); plan_backend and validate_plan accept it as an alias of
+# sync_sql_endpoint=true, so that a caller that still sends it does not break.
+RefreshMetadata = Annotated[bool, _d('Alias of sync_sql_endpoint. Default false.')]
+# TBL1 (table_gap.py): always listed; the explicit sync, only when the call sets it
+SyncSqlEndpoint = Annotated[bool, _d('true: sync the SQL endpoint first, when asked.')]
+AgentSemanticModel = Annotated[str, _d('A semantic model of the workspace, name or id, or "built" for the one Krusgraph '
+                                       'built from this source and schema, to add as another data source of the agent '
+                                       '(the agent answers over it with DAX). Default "": none.')]
 AgentLayer = Annotated[str, _d('Which tables the agent reads, one layer only: "source" (default, the source schema), '
                                '"silver" (the silver tables create_silver_notebook writes, else the source), "gold" (the '
                                'gold views, else the source). The plan\'s tables in the other layers are deselected.')]
@@ -226,7 +260,8 @@ SapExport = Annotated[str, _d('"none" (default), or one export of the plan: "kru
 # Short on purpose: the read-only listing has a size cap (tests/test_tool_descriptions.py).
 
 StartPick = Annotated[str, _d('Chosen so far; "" if not yet.')]
-StartStep = Annotated[str, _d('Step to show: map, check, decide, totals, dry_run or create (the answer\'s after names it).')]
+StartStep = Annotated[str, _d('Step to show: data, check, decide, dry_run, create or done (the answer\'s after names it). '
+                              '"latest" is the card\'s own read-only check.')]
 StartPlan = Annotated[dict | None, _d('{keys, confirmed, decisions} so far, as review_plan takes them.')]
 StartCreate = Annotated[list[str] | None, _d('Step create: dry-run item names the user asked to create.')]
 StartConfirm = Annotated[bool, _d('Step create: true only after the user said yes to exactly those names.')]
@@ -251,8 +286,50 @@ Analysis = Annotated[str, _d('A7 (forecasting), A8 (RFM) or A3 (ABC/XYZ).')]
 OutputSchema = Annotated[str, _d('Schema the notebook writes its one result table to.')]
 # RQ1: requirements_draft, a pasted requirements list (for example a Copilot Workspace summary) matched by rules
 Requirements = Annotated[str, _d('Requirements, one per line (pasted). Up to 20.')]
-RequirementsWorkspace = Annotated[str, _d('Fabric workspace; empty with sample=true.')]
-RequirementsSource = Annotated[str, _d('Source; empty with sample=true.')]
-RequirementsValidate = Annotated[bool, _d('Count the joins used. Default true.')]
+RequirementsWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
+RequirementsSource = Annotated[str, _d('Source; empty with sample.')]
+RequirementsValidate = Annotated[bool, _d('Count the joins used.')]
 RequirementsSample = Annotated[bool, _d('true: synthetic SAP demo, offline.')]
+RequirementsSourcePlan = Annotated[bool, _d('true: add the source plan.')]
 AgentRequirements = Annotated[str | None, _d('Requirements list; answerable ones become example queries.')]
+# BL64: semantic_view_draft, the plan as Fabric semantic view YAML
+ViewDraftName = Annotated[str, _d('View and folder name.')]
+ViewValidate = Annotated[bool, _d('Count keys and links.')]
+ViewSilver = Annotated[bool, _d('true: silver\'s combined keys.')]
+# LFD5: propose_change, with KRUSGRAPH_CHANGES=1 only (docs/CHANGES.md). Short: it is listed by default when on.
+Change = Annotated[dict, _d('One change (docs/CHANGES.md). Example: {"type": "filter_rows", "table": "customers"}.')]
+AppliedChanges = Annotated[list[dict] | None, _d('Changes applied so far, in order. Default none.')]
+# LFD6: apply_change, with KRUSGRAPH_CHANGES=1 only.
+ChangeConfirm = Annotated[str, _d('With dry_run=false: the confirm (upd-…) propose_change returned.')]
+# GR1: match_records, the same records in two or three systems, counted on the rows
+MatchSides = Annotated[list[dict] | None, _d(
+    '2-3 sides: {source, schema, table, key, compare?: {field: column}, rules?}. Rules N1-N4; default by name. '
+    'Example: [{"source": "crm_lh", "schema": "crm", "table": "accounts", "key": "org_no", "compare": {"name": '
+    '"account_name"}}, ...]. Default with sample: CRM, ERP, MDM.')]
+MatchWorkspace = Annotated[str, _d('Workspace; empty with sample.')]
+MatchEntity = Annotated[str, _d('What a row is. Default "customer".')]
+MatchSample = Annotated[bool, _d('true: synthetic CRM, ERP, MDM; no Fabric.')]
+# SW2: cost_sweep, who reads a SQL endpoint (Query Insights); SW3: empty for the workspace pass
+SweepSource = Annotated[str, _d('Lakehouse or warehouse, name or id; empty: the whole workspace.')]
+SweepDays = Annotated[int, _d('Days back, 1-30.')]
+# SW5: sweep_apply, with KRUSGRAPH_SWEEP_APPLY=1 only
+SweepSwitchOff = Annotated[list[str] | None, _d('Ids from cost_sweep: "<item id>/<schedule id>" or "<model id>/refresh".')]
+SweepSwitchOn = Annotated[list[dict] | None, _d('Receipts of earlier switch-offs, as given, to switch back on.')]
+SweepConfirmed = Annotated[list[str] | None, _d('With dry_run=false: the confirm code of each item the person said yes to.')]
+
+# ------------------------------------------------------------------ SCAN2: analyze_repo, repo_hints ---------------------
+# Listed only with KRUSGRAPH_REPO_HINTS=1 (repo_hints.on); off, tools/list is as before SCAN2.
+RepoHints = Annotated[dict | None, _d('The hints analyze_repo answered: keys and links the repo declares, '
+                                      'rule "repo declaration". Default none.')]
+RepoFiles = Annotated[dict[str, str] | None, _d('Repository files as {path: text}: dbt YAML, dbt_project.yml, TMDL. '
+                                                'profiles.yml, .env, seeds/, target/ are refused unread.')]
+RepoWorkspace = Annotated[str | None, _d('Fabric workspace, to match the names to a source. Default none.')]
+RepoSource = Annotated[str | None, _d('Lakehouse, warehouse or SQL database whose tables the names are matched to.')]
+RepoSchema = Annotated[str | None, _d('Schema of the source. Default "dbo" when a source is given.')]
+# SRC2: ingest_plan_draft, with KRUSGRAPH_INGEST_PLAN=1 only (docs/INGEST-PLAN.md)
+IngestNeed = Annotated[str, _d('The need in a sentence or a list. Example: "revenue per customer from Fortnox and HubSpot".')]
+IngestSystems = Annotated[list[str] | None, _d('Systems, by name or card id. Default: the ones the need names.')]
+IngestHas = Annotated[list[str] | None, _d(
+    'What the customer has, from a fixed list (docs/INGEST-PLAN.md), e.g. ["sap_datasphere", "bc_on_premises"]; '
+    '"<card>:<word>" for one system. Default none.')]
+IngestLanded = Annotated[list[str] | None, _d('Systems already in the workspace (rule I1). Default none.')]

@@ -1,4 +1,4 @@
-"""Krusgraph Model editor screenshots: the engine's answers on seed.py's synthetic shop schema, as JSON fixtures.
+"""Krusgraph editor screenshots: the engine's answers on seed.py's synthetic shop schema, as JSON fixtures.
 
 The website docs show the Model editor (workload/Workload/app/items/ModelItem/) on the synthetic shop schema. A live
 Fabric capture is not possible, so harness.tsx renders the editor's own view components with the answers this script

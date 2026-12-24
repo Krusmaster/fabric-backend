@@ -1,4 +1,4 @@
-/* Krusgraph chat demo (n92, Gustav's decision of 4 November 2026; on every ordinary page, with pictures and a memory
+/* Krusgraph chat demo (n92, the founder's decision of 4 November 2026; on every ordinary page, with pictures and a memory
    within the tab since n93). Loaded by site.js on a click on "Try a demo", or to restore a chat that was open on the
    previous page; it never opens by itself on a first visit. Buttons only: no free text, no AI, and the only request it
    makes is GET /demo/plan.json, the engine's output on the synthetic shop (fabric_backend/demo.py; n154: on /check,
@@ -51,7 +51,7 @@
   }
 
   /* dbt-flow:start (n177; the dbt_schema card inlines this block, mcp_apps_build.dbt_flow_js) */
-  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph Model
+  // The dbt project's flow (fabric_backend/dbt_flow.py): sources -> staging -> marts -> model, as the Krusgraph item
   // draws its data flow (n174). Every box is folded; a click (or Enter/Space: it is a button) opens its SQL or YAML,
   // one box at a time, with what it reads; the model is dashed: dbt does not make it. Side by side where there is room,
   // one column under the other in a narrow chat.
@@ -720,7 +720,14 @@
         ', your agent drafts these files from your own tables when you ask. Files only; nothing runs: you run dbt when you decide to.';
       done('dbt', html, '', note);
       var slots = log.querySelectorAll('.kgf-slot'), slot = slots[slots.length - 1], f = KGF.build(document, x.flow);
-      if (slot && f) slot.appendChild(f);
+      if (slot && f) {
+        // DBTV1 (the founder, 21 November 2026: see the dbt flow larger, as the data flow): the same "Open larger"
+        var bar = document.createElement('div');
+        bar.className = 'kgd-bar';
+        bar.appendChild(largerButton(function (btn) { openDbtBig(btn, x.flow); }));
+        slot.appendChild(bar);
+        slot.appendChild(f);
+      }
     });
   }
 
@@ -782,10 +789,7 @@
       hint.hidden = true;
       bar.appendChild(hint);
       if (onLarger) {
-        var larger = mk('button', 'kgc-zoom kgd-larger', 'Open larger');
-        larger.type = 'button';
-        larger.addEventListener('click', function () { onLarger(larger); });
-        bar.appendChild(larger);
+        bar.appendChild(largerButton(onLarger));
       }
       root.appendChild(bar);
 
@@ -899,21 +903,31 @@
     return { build: build };
   })();
 
-  // "Open larger": the same diagram over the page, as wide as the window; Back to the chat or Esc returns
-  function openFlowBig(btn, f) {
+  // "Open larger": the same diagram over the page, as wide as the window; Back to the chat or Esc returns.
+  // DBTV1: one overlay and one button for every diagram that opens larger (the data flow, the dbt project's flow).
+  function largerButton(onLarger) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kgc-zoom kgd-larger';
+    b.textContent = 'Open larger';
+    b.addEventListener('click', function () { onLarger(b); });
+    return b;
+  }
+  // title: the overlay's heading; label: what a screen reader calls it; content: the diagram, built for the overlay
+  function openWide(btn, title, label, content) {
     closeBig();
     big = document.createElement('div');
     big.className = 'kgd-big';
     big.setAttribute('role', 'dialog');
     big.setAttribute('aria-modal', 'true');
-    big.setAttribute('aria-label', 'The data flow, larger');
-    var panel = document.createElement('div'), head = document.createElement('div'), title = document.createElement('p');
+    big.setAttribute('aria-label', label);
+    var panel = document.createElement('div'), head = document.createElement('div'), heading = document.createElement('p');
     var back = document.createElement('button'), body = document.createElement('div');
     panel.className = 'kgd-big-panel'; head.className = 'kgc-big-head'; body.className = 'kgd-big-body';
-    title.textContent = 'The data flow';
+    heading.textContent = title;
     back.type = 'button'; back.className = 'kgc-back'; back.textContent = 'Back to the chat';
-    head.appendChild(title); head.appendChild(back);
-    body.appendChild(KGD.build(f, true, null));
+    head.appendChild(heading); head.appendChild(back);
+    body.appendChild(content);
     panel.appendChild(head); panel.appendChild(body); big.appendChild(panel);
     big._from = btn;
     big._inert = Array.prototype.filter.call(document.body.children, function (el) {
@@ -932,13 +946,30 @@
     back.focus({ preventScroll: true });
   }
 
+  function openFlowBig(btn, f) {
+    openWide(btn, 'The data flow', 'The data flow, larger', KGD.build(f, true, null));
+  }
+  // DBTV1: the dbt project's flow, larger: the same boxes (each still opens its SQL or YAML), more room and larger text
+  function openDbtBig(btn, flow) {
+    var f = KGF.build(document, flow);
+    if (!f) return;
+    f.classList.add('kgf-wide');
+    f.setAttribute('aria-label', 'The dbt project\u2019s flow, larger');
+    openWide(btn, 'The dbt project\u2019s flow', 'The dbt project\u2019s flow, larger', f);
+  }
+
   function dataFlow() {
     work('builder', ['Reading the source tables', 'Drafting the silver tables', 'Drafting the gold views'], function () {
       var f = drafts().flow, n = function (c) { return f.nodes.filter(function (x) { return x.column === c; }).length; };
       var model = f.nodes.filter(function (x) { return x.column === 'built'; })[0];
       var html = '<h3>The data flow</h3><p>' + plural(n('bronze'), 'source table') + ' (bronze) become ' +
         plural(n('silver'), 'silver table') + (n('gold') ? ', and ' + plural(n('gold'), 'gold view') + ' join them' : '') + '.' +
-        (model ? ' The semantic model ' + code(model.label) + ' reads the source tables directly.' : '') +
+        // DPM1: the model reads the gold views, grouped by the data products the chat draws (demo.py's flow.model)
+        (model ? ' The semantic model ' + code(model.label) + (f.model && f.model.layer === 'gold'
+          ? ' is built on gold: it reads the gold views as a star schema, grouped into ' +
+            list(f.model.data_products.map(function (g) { return code(g.name); })) + ', the same data products as the picture' +
+            (f.model.left_out.length ? '; ' + list(f.model.left_out.map(function (x) { return code(x.table); })) + ' is in none, so it stays out of the model' : '') + '.'
+          : ' reads the source tables directly.') : '') +
         ' Left to right; choose a box to see its code.</p><div class="kgd-slot"></div>';
       var does = data('flow', 'does');
       var note = 'This is a demo, so nothing was created or run. ' + (does === 'creates'
@@ -1072,13 +1103,14 @@
       begin(steps.slice(), function () { log.scrollTop = log.scrollHeight; save(); });
     },
     // the previous page had the chat open (site.js): open it again as it was, without animation and without taking the
-    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed
-    restore: function (button) {
+    // focus; under 560 px, where it would cover the page, it stays closed until the button is pressed. CL1: done, if
+    // given, is called once the chat is back (or will not come back), so site.js can say when the page's start-up is done
+    restore: function (button, done) {
       ensure(button);
       var st = readState();
-      if (!st || !st.open || narrow.matches || S) return;
+      if (!st || !st.open || narrow.matches || S) { if (done) done(); return; }
       steps = st.steps;
-      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); });
+      begin(st.steps.slice(), function () { setOpen(true, 'quiet'); if (done) done(); });
     }
   };
 })();

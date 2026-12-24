@@ -1,4 +1,4 @@
-"""Round n173: the Krusgraph Model editor checks the review against the rows (POST /workload/v1/check).
+"""Round n173: the Krusgraph editor checks the review against the rows (POST /workload/v1/check).
 
 The founder's ask, 8 November 2026: after the review, "Check against the rows" inside the editor, which runs validate_plan's
 counting queries, shows each key and relationship as passed, failed (orphans, duplicates) or not checked, and lets the dry

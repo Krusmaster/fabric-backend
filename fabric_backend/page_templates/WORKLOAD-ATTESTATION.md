@@ -1,8 +1,8 @@
 # Vendor attestation: Krusgraph.Modeler
 
-**Draft.** Not yet signed, sent to Microsoft or accepted by anyone. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Kruse Consulting AB removes this paragraph when the document is final.
+Last updated 9 December 2026. Every point that says **Not yet** or **To confirm** is open, and the page says so instead of claiming it. Not yet done: a run of Microsoft's validator with the Preview stage from a second tenant (planned before 15 December 2026), Microsoft's Preview review of the workload, and a public listing in Workload Hub.
 
-This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph Model**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 10 November 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
+This page is Section III of Microsoft's "Fabric Extensibility toolkit vendor attestation template" for the Microsoft Fabric workload **Krusgraph.Modeler** (the item **Krusgraph**), filled in by its publisher, Kruse Consulting AB. Microsoft's template asks for Section III to be hosted on the publisher's website for customers; Sections I and II go to Microsoft with the publishing request. It describes what the workload does as of 3 December 2026, read from its public source code at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report, and this page claims none.
 
 ## Publish Workload Requirements Attestation Checklist
 
@@ -12,11 +12,11 @@ We, the vendor, Kruse Consulting AB, have reviewed the Publish Workload Requirem
 
 | Description | Value |
 | --- | --- |
-| Workload Version | 1.0.937 (the package built for the first upload; the version in the publishing request is the one uploaded) |
-| Workload Name | Krusgraph.Modeler |
-| Release Date | Not yet released. To confirm at the publishing request. |
+| Workload Version | 1.0.1987 (uploaded on 3 December 2026 and active in the publishing tenant; published to selected pilot tenants and to Microsoft's Fabric test tenant) |
+| Workload Name | Krusgraph.Modeler (registered on 3 December 2026, with the upload of version 1.0.1987, and active in the publishing tenant; shown in Workload Hub as "Krusgraph (preview)") |
+| Release Date | Not yet publicly released. Published to selected pilot tenants and Microsoft's Fabric test tenant; not yet reviewed by Microsoft for Preview, and not yet listed publicly in Workload Hub. |
 | Publisher | Kruse Consulting AB, Sweden |
-| Item | Krusgraph Model (item type `Krusgraph.Modeler.Model`) |
+| Item | Krusgraph item (item type `Krusgraph.Modeler.Model`) |
 
 ## Business Requirements
 
@@ -31,17 +31,17 @@ The workload provides the following value to customers:
 
 ### Trial
 
-- [ ] Yes
+- [x] Yes
 - [ ] No
 
-Not yet decided. Today reading, the review, the check against the rows and every dry run cost nothing. A paid gate on creating items is built but switched off; it is not a time-limited trial. To confirm by Kruse Consulting AB.
+Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. The trial is the free trial of the plan in the Microsoft Marketplace offer: an administrator or purchaser subscribes once for the organisation, and the first month is not charged. Without an active plan, Create answers with a link to the offer and nothing is created or changed in Fabric; reading, the check against the rows, the drafts and every dry run keep working.
 
 ### Monetization
 
-- [ ] Yes
-- [x] No
+- [x] Yes
+- [ ] No
 
-Not yet. There is no live Microsoft Marketplace offer for Krusgraph. The workload charges nothing today. The Marketplace link goes here once an offer is live.
+Krusgraph for Fabric is sold through a transactable Microsoft Marketplace SaaS offer, `krusgraph`, published by Kruse Consulting AB under Microsoft's Standard Contract, with two plans, Team and Business, each with a one-month free trial and two terms: one year, paid monthly (the usual choice, a 12-month commitment), and one month. The offer has been live since 8 December 2026, and a purchase is activated automatically. Marketplace listing: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph.
 
 ## Technical Requirements
 
@@ -54,8 +54,8 @@ The editor gets every token from the Fabric host through the JavaScript APIs of 
 
 - Entra app (multitenant): application (client) ID `853a0cf0-7d35-42b7-b384-26178755a72a`, registered in tenant `d2fcf72a-9b80-451d-868b-8d47af30d8ae`.
 - Engine endpoint: `https://workload.krusgraph.com/workload/v1/`, scope `https://krusgraph.com/workload/workload/Krusgraph.Modeler/user_impersonation`.
-- Delegated permissions only; the app has no application permissions. Power BI Service (Fabric): `Fabric.Extend`; `Workspace.Read.All` and `Lakehouse.Read.All` for reading; `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All` and `DataAgent.ReadWrite.All`, for creating the items the person chooses. Optional, each only if the customer's administrator wants that choice: `Dataset.ReadWrite.All` (one refresh of the new semantic model), `DataPipeline.Execute.All` (Run once or Schedule for the new pipeline), `Tenant.Read.All` (a preflight read of tenant settings; see Admin REST API), `Capacity.Read.All` (a preflight read of the capacity's SKU before publishing a data agent). Azure SQL Database: `user_impersonation`, for reading column metadata and the counts of the check from the SQL analytics endpoint.
-- Not yet: publisher verification of the Entra app, and its name matching the workload. To confirm before the publishing request.
+- Delegated permissions only; the app has no application permissions. Power BI Service (Fabric): `Fabric.Extend`; `Workspace.Read.All` and `Lakehouse.Read.All` for reading; `Item.ReadWrite.All`, or the narrower `Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All`, `SemanticModel.ReadWrite.All`, `Report.ReadWrite.All`, `GraphQLApi.ReadWrite.All` and `DataAgent.ReadWrite.All`, for creating the items the person chooses; `Workspace.ReadWrite.All` (since 18 December 2026), only to create the workspace folder the Krusgraph item's outputs go in and, when Archive is switched on, to move Krusgraph's own items into the folder `_Archive` and back (nothing is deleted; Krusgraph never renames, changes settings of or deletes a workspace, though the permission allows changing workspaces). Optional, each only if the customer's administrator wants that choice: `Dataset.ReadWrite.All` (one refresh of the new semantic model), `DataPipeline.Execute.All` (Run once or Schedule for the new pipeline), `Tenant.Read.All` (a preflight read of tenant settings; see Admin REST API), `Capacity.Read.All` (a preflight read of the capacity's SKU before publishing a data agent). Azure SQL Database: `user_impersonation`, for reading column metadata and the counts of the check from the SQL analytics endpoint.
+- The Entra app's publisher verification: done. To confirm: the app's name matching the workload.
 
 ### OneLake
 
@@ -70,7 +70,9 @@ The item's state is its own Fabric item definition (`review.json`, `source.json`
 - [ ] The service works with limitations if customers enable this functionality
 - [ ] The service doesn't work with Microsoft Entra Conditional Access
 
-Not yet tested. Tokens come only from the Fabric host and the on-behalf-of exchange is Microsoft Entra's own, so a Conditional Access policy applies when the person signs in. What the editor shows when the on-behalf-of exchange returns a claims challenge has not been tried. To confirm after a test with a Conditional Access policy.
+Not yet tested with a Conditional Access policy, in the publisher's tenant or any other, so no box above is ticked. What the code does: the editor obtains every token from the Fabric host, and the engine exchanges it with Microsoft Entra's on-behalf-of flow, so a Conditional Access policy is evaluated by Microsoft Entra at the sign-in to Fabric and at the exchange. When Microsoft Entra refuses the exchange because of a multifactor or Conditional Access policy, the engine does not go on with the step that needed the token; it does not retry and does not work around the policy. The editor then shows an error of the kind "mfa" that names the organisation's sign-in policy as the cause, asks the person to sign out of Fabric, sign in again and complete every step Microsoft asks for, and, if it repeats, to ask their Microsoft Entra administrator, with the Reference for support.
+
+Limitation: the engine does not hand Microsoft Entra's claims challenge back to the editor, and the editor does not ask Fabric for a new token with it. A policy that asks for more than the person's sign-in to Fabric already gave cannot be met from inside the editor; signing in to Fabric again helps only when that sign-in meets the policy. This behaviour is covered by automated tests only. What a user sees in the editor under a real policy has not been tried. Planned test: in a second tenant with a Conditional Access policy; no date fixed yet. This point will be updated with the result.
 
 ### Admin REST API
 
@@ -84,7 +86,11 @@ One read-only call, and only as a preflight: List Tenant Settings (`GET /v1/admi
 - [ ] Minimum 30 days requirement is adhered to
 - [ ] Vendor stores the data for __ days beyond the minimum requirement
 
-Not yet. Log retention is a deployment setting (`log_retention_days`, 30 to 730 days); https://krusgraph.com/it shows the live value. The logs do not yet carry the Fabric activity ID, so a support case cannot yet be matched to a log line by that ID. Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
+Not yet: log retention in the running service is not yet confirmed at 30 days or more. Health and telemetry logs are kept for the deployment's `log_retention_days` (30 to 730 days); https://krusgraph.com/it shows the live value. The logs hold no table names, column names, rows, queries or results.
+
+Activity ID: every request from the editor to the Krusgraph engine carries one correlation ID. The engine writes it on every log line of that request, also on the lines written while the request's work goes on in the background, and returns it in every error, including a refusal of the on-behalf-of exchange. The editor shows it as "Reference for support" in its error bar and on each card of a Create. With that reference, support finds the request's log lines within the retention period; the steps are written down in the public source (`docs/OPERATIONS.md`, section 4.1). Not yet confirmed: whether Microsoft accepts this correlation ID as the activity ID. In the Fabric Extensibility Toolkit the editor calls the engine directly, so those calls carry no Fabric activity ID; when Fabric itself calls the engine and sends its ActivityId and RequestId, they are logged beside the correlation ID. This is covered by automated tests and has not yet been observed in a published version of the workload, in the publisher's tenant or any other.
+
+Diagnostic for the customer: each error in the editor names its kind (for example sign-in, consent, no access, already exists) and the step that fixes it.
 
 ### B2B
 
@@ -95,7 +101,7 @@ Not yet tested. The engine answers only the tenants on its allow-list; how a B2B
 
 ### Business Continuity and disaster recovery
 
-Not yet: there is no written business continuity and disaster recovery plan, recovery time objective or recovery point objective. What exists: the service is one Azure Container App in Sweden Central, rebuilt from the public repository with one script. The workload keeps no customer state of its own (the item's state is in the customer's Fabric workspace), so a rebuild restores the service. Terms: https://krusgraph.com/terms.
+A written business continuity and disaster recovery plan exists in the public source (`docs/BCDR.md`, 4 December 2026): what runs where, what state exists, the redeploy steps, and recovery time and recovery point objectives stated as targets. Not yet: no step of the plan has been rehearsed as a recovery, and the targets are not measurements. The service is one Azure Container App in Sweden Central, rebuilt from the public repository with one script. The workload keeps no customer state of its own (the item's state is in the customer's Fabric workspace), so a rebuild restores the service. Terms: https://krusgraph.com/terms.
 
 ### Performance
 
@@ -141,23 +147,23 @@ Fabric's own create dialog (`createItemDialogConfig`), offered on Home, in the C
 - [ ] Yes
 - [x] No
 
-The Krusgraph Model item does not report to the Monitoring hub (`supportedInMonitoringHub: false`). Builds run during the call. A pipeline the person chooses to run once or schedule is a Fabric pipeline, and its runs show in the Monitoring hub as that pipeline's runs.
+The Krusgraph item does not report to the Monitoring hub (`supportedInMonitoringHub: false`). Builds run during the call. A pipeline the person chooses to run once or schedule is a Fabric pipeline, and its runs show in the Monitoring hub as that pipeline's runs.
 
 ### Trial Experience
 
-- [ ] Trial Supported
+- [x] Trial Supported
 - [ ] Trial Not Supported
 
-Not yet decided; see Trial.
+Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. See Trial.
 
 ### Monetization Experience
 
-- [ ] The monetization experience is integrated with the market place
+- [x] The monetization experience is integrated with the market place
 - [ ] Bring Your Own License (BYOL)
 - [ ] Free / Freemium
 - [ ] Other
 
-Not yet decided. The workload charges nothing today. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
+Marketplace: Krusgraph for Fabric is in Preview. Reading, checks, drafts and dry runs are free. Creating items needs a Team or Business plan; each plan starts with a one-month free trial. Microsoft handles the purchase and the billing; the offer has been live in Microsoft Marketplace since 8 December 2026: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph. Terms: https://krusgraph.com/terms (preview terms). Pricing: https://krusgraph.com/pricing.
 
 ### Accessibility
 
@@ -202,7 +208,11 @@ A synthetic sample dataset can be loaded with a notebook described in the docume
 
 ### Security general
 
-Not yet: no independent security assessment and no penetration test has been done. To confirm by Kruse Consulting AB who performs one, and when. What exists, all in the public repository: a security policy with how to report a vulnerability (`SECURITY.md`); a self-assessment against ISO 27001 controls that is not a certification and claims none; a dependency audit and a software bill of materials on every change; the editor's host sends a Content-Security-Policy whose `frame-ancestors` allows only `*.fabric.microsoft.com` and `*.powerbi.com`, CORS only for those origins, HSTS, and sets no cookie; automated tests of token validation.
+Variance: the security review completed so far is the publisher's own, not an independent one. No external security assessment and no penetration test has been done.
+
+What has been done: a review by the publisher of the sign-in and token handling, with each case tied to an automated test (`docs/SECURITY.md`); a code review by the publisher dated 8 November 2026, whose stated gaps are listed in the public repository; a weekly dependency audit, and a software bill of materials on every change to the main branch; the editor's host sends a Content-Security-Policy whose `frame-ancestors` allows only `*.fabric.microsoft.com` and `*.powerbi.com`, CORS only for those origins, HSTS, and sets no cookie; the engine accepts only Microsoft Entra version 2 access tokens for its own audience and calls Fabric with the signed-in user's own permissions. A self-assessment against ISO 27001 controls exists; it is not a certification and claims none. The source is public at https://github.com/Krusmaster/fabric-backend. Krusgraph holds no certification and no audit report.
+
+What is planned: an external penetration test of the engine, the sign-in layer and the MCP endpoint; planned, no date fixed yet. The publisher's own review is repeated before each release that changes sign-in, token handling or what is stored. Vulnerabilities can be reported as described at https://krusgraph.com/security; customers affected by a security issue are told without a fixed time limit.
 
 Security contact: hello@krusgraph.com (also in https://krusgraph.com/.well-known/security.txt).
 
@@ -212,7 +222,13 @@ Security contact: hello@krusgraph.com (also in https://krusgraph.com/.well-known
 - [x] Publisher attests that it's not using or relying on third-party cookies as part of their solution.
 - [x] Publisher attests that it's obtaining any Microsoft Entra token using the JavaScript APIs provided by the Fabric Workload Client SDK.
 
-Privacy policy: https://krusgraph.com/privacy. Not yet: no independent privacy review has been done. To confirm by Kruse Consulting AB.
+Variance: the privacy assessment completed so far is the publisher's own. No review by a person independent of the author, and no review by a lawyer or a data protection specialist, has been done.
+
+What has been done: the publisher has written down what the workload receives, what passes through memory and what is stored, and checked it against the code (https://krusgraph.com/privacy and https://krusgraph.com/it). Table rows, query results and metadata are not stored by the workload; the item's state stays in the customer's own Fabric workspace. The workload's route logs and the usage records hold no user ID, IP address, table, column or item names, queries or results. A draft data processing agreement exists and is not yet legal text.
+
+What is planned: a review of the privacy page, the record of processing and the data processing agreement by a lawyer; planned, no date fixed yet. The publisher's own assessment is repeated before each release that changes what is received or stored.
+
+Privacy policy: https://krusgraph.com/privacy.
 
 ### Data Residency
 
@@ -243,7 +259,7 @@ Microsoft direct vendor outreach:
 
 - [ ] Vendor attests that support information is published to the marketplace offering and available to user/customers directly via the workload
 
-Not yet: there is no service level agreement and no Marketplace offer. The workload page links help (https://krusgraph.com/support) and documentation (https://krusgraph.com/docs). Support is by email, best effort, from one person; no fixed response time.
+Not yet: there is no service level agreement during Preview. The workload page links help (https://krusgraph.com/support) and documentation (https://krusgraph.com/docs). Support is by email, best effort, from one person; no fixed response time.
 
 ### Service Health and Availability
 
@@ -282,7 +298,7 @@ The editor and the engine are on the public internet at workload.krusgraph.com.
 - [ ] Supported
 - [x] Not Supported
 
-The Krusgraph Model is not a data item. The items it builds are Fabric's own and appear in the OneLake catalog as usual.
+The Krusgraph item is not a data item. The items it builds are Fabric's own and appear in the OneLake catalog as usual.
 
 ### Data Lineage
 
@@ -296,7 +312,7 @@ Not in Fabric's lineage view. The item draws its own data flow from bronze to go
 - [ ] Supported
 - [x] Not Supported
 
-The item exports no data; its Copy button copies generated code, never row values. Not yet tested: Sensitivity Labels on the Krusgraph Model item.
+The item exports no data; its Copy button copies generated code, never row values. Not yet tested: Sensitivity Labels on the Krusgraph item.
 
 ## Extra Notes
 
@@ -311,5 +327,5 @@ The workload is open source under the MIT licence: https://github.com/Krusmaster
 - Privacy policy: https://krusgraph.com/privacy
 - Terms: https://krusgraph.com/terms
 - Source code: https://github.com/Krusmaster/fabric-backend
-- Marketplace offer: not yet
+- Marketplace offer: https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph
 - Service health dashboard: not yet

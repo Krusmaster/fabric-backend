@@ -12,9 +12,9 @@ strong and the biggest obstacle to be trust, not technology).
    `Krusgraph: keys and relationships for Microsoft Fabric tables, checked against the rows`
 2. **Website** (same dialog): `https://krusgraph.com`
 3. **Topics** (same dialog): `microsoft-fabric`, `mcp`, `graphql`, `data-modeling`, `power-bi`, `krusgraph`
-4. **A GitHub Release for the current version**: *Releases* → *Draft a new release* → tag `v0.8.0` on `main` (the
-   version in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json`), title `v0.8.0`, notes from the 0.8.0
-   section of `CHANGELOG.md`. Only the founder publishes releases (`CONTRIBUTING.md`: agents do not publish anywhere).
+4. **A GitHub Release for the current version**: *Releases* → *Draft a new release* → tag `v0.8.1` on `main` (the
+   version in `pyproject.toml`, `fabric_backend/__init__.py` and `server.json`; SE1 raised it from 0.8.0 for the MCP
+   Registry, `docs/INDEXING.md`), title `v0.8.1`, notes from `CHANGELOG.md` since 0.8.0. Only the founder publishes releases (`CONTRIBUTING.md`: agents do not publish anywhere).
 
 ## After this round's push
 

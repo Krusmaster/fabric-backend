@@ -13,7 +13,8 @@ pipeline's table list (exports.py). Nothing here connects to anything.
     match(schema, "sap")           -> which tables of a schema the pack knows, their keys and the relationships it can
                                       apply, with what is missing; None when fewer than two tables match
     match_any(schema)              -> the pack that recognises most tables, of those with a table of their own among
-                                      them (what the engine, infer._pack, reads)
+                                      them or, for dynamics365, with Link to Fabric landing evidence (round DV1); what
+                                      the engine, infer._pack, reads
     match(schema, "sap", mirror=m) -> the same, with the keys and descriptions a mirrored SAP source declares winning over
                                       the pack's (rule "SAP mirror metadata", round n129; m comes from sap_mirror.read)
 
@@ -23,6 +24,10 @@ underscores too, and a table can list `aliases`: a released CDS view is written 
 found as `I_SalesDocument`, `i_salesdocument`, `I_SALES_DOCUMENT`, `cds_i_salesdocument` and, by its alias, as
 `SalesDocument` (pack_table). Columns were always compared that way (`SalesDocumentItem` is `SALES_DOCUMENT_ITEM`). When an extract has dropped the client
 column, the client is left out of keys and relationships on both sides, and the match says so.
+Since round BL8 a known SAP table is also found with landing words before or after its name (`P01_VBAK`, `VBAK_800`,
+`ecc_VBAK`; Match.name_reasons says why), a table under an unknown name with a pack table's key columns is reported as
+a suggestion (recognise, Match.by_key_columns; not applied), and two tables pointing at one pack table are reported in
+Match.ambiguous, never guessed.
 A pack is a suggestion with a source, not evidence: validate_plan checks its relationships against the rows.
 """
 from __future__ import annotations
@@ -35,7 +40,13 @@ from pathlib import Path
 
 PACKS = Path(__file__).parent / "packs"
 RULE = "SAP pack"
+BLANK_RULES = (RULE, "SAP DDIC")          # SR2: rules whose links read SAP's blank as no reference (the pack, the dictionary)
 MIRROR_RULE = "SAP mirror metadata"       # n129: keys (and descriptions) a mirrored source declares; see sap_mirror.py
+LANDING_RULE = "Link to Fabric landing"   # DV1: landing evidence that lights the dynamics365 pack; see landing_evidence
+LANDING_PACK = "dynamics365"               # DV1: the one pack landing evidence can light, through its dataverse module
+LANDING_DELETE = "IsDelete"                # DV1: Link to Fabric's soft-delete column (dataverse_meta.SYSTEM_COLUMNS) ...
+LANDING_SINK = ("SinkCreatedOn", "SinkModifiedOn")   # ... and its lake-write timestamps; a table needs IsDelete and one of these
+LANDING_MIN_TABLES = 2                     # DV1: on at least two of the matched tables, and on at least half of them
 CLIENT_COLUMNS = ("MANDT", "RCLNT", "CLIENT", "COMPANY")   # BUT000 and the CVI link tables name it CLIENT; COMPANY is
 # Business Central's `$Company` column, which an export adds to per-company tables (bc2adls) and a per-company SQL
 # table (`<company>$<table>$<app id>`) does not have: like SAP's client it is left out of keys and relationships on both
@@ -46,7 +57,25 @@ _LEADING = ("sap", "raw", "stg", "src", "bronze", "landing", "mirror", "mirrored
 
 
 def available() -> list[str]:
-    return sorted(p.name for p in PACKS.iterdir() if p.is_dir())
+    """The packs this build has: the ones in packs/ and, since round SEAM1, the ones an installed private package adds
+    (private_ext.py; without one, exactly the ones in packs/)."""
+    from . import private_ext
+    return sorted({p.name for p in PACKS.iterdir() if p.is_dir()} | set(private_ext.plugin_packs()))
+
+
+def pack_dir(pack: str) -> Path:
+    """The directory a pack's files are read from (round SEAM1): a private package's pack of that name when one is
+    installed (it wins over the public one, private_ext.py), else packs/<pack>."""
+    from . import private_ext
+    return private_ext.plugin_packs().get(pack) or PACKS / pack
+
+
+def module_path(file: str) -> Path:
+    """The file a merged pack's `modules[].file` ("packs/<pack>/<name>") names, wherever that pack is read from."""
+    parts = Path(file).parts
+    if len(parts) == 3 and parts[0] == "packs":
+        return pack_dir(parts[1]) / parts[2]
+    return PACKS.parent / file
 
 
 INCLUDE = ".include"      # PK1: packs/<pack>/<module>.include names a module of another pack to read, not copy
@@ -58,7 +87,7 @@ def _included(spec_file: Path) -> tuple[dict, str]:
     sources; relationships are taken where both tables are named, traps by id, sources where a kept claim cites them.
     The including pack's own modules set the rule, so the engine's label of the including pack does not change."""
     spec = json.loads(spec_file.read_text(encoding="utf-8"))
-    src = PACKS / spec["pack"] / f"{spec['module']}.json"
+    src = pack_dir(spec["pack"]) / f"{spec['module']}.json"
     m = json.loads(src.read_text(encoding="utf-8"))
     keep = set(spec["tables"])
     unknown = keep - {t["name"] for t in m["tables"]}
@@ -74,7 +103,8 @@ def _included(spec_file: Path) -> tuple[dict, str]:
 
 @lru_cache(maxsize=None)
 def _load(pack: str) -> str:
-    files = sorted(list((PACKS / pack).glob("*.json")) + list((PACKS / pack).glob("*" + INCLUDE)), key=lambda f: f.stem)
+    d = pack_dir(pack)
+    files = sorted(list(d.glob("*.json")) + list(d.glob("*" + INCLUDE)), key=lambda f: f.stem)
     if not files:
         raise KeyError(f"no pack named {pack!r}; available: {', '.join(available())}")
     merged: dict = {"pack": pack, "modules": [], "variants": {}, "sources": {}, "tables": {}, "relationships": [], "traps": []}
@@ -222,7 +252,148 @@ def pack_table(name: str, pack: str = "sap") -> str | None:
     """The pack table a schema table's name means, or None: `bronze.SAP_VBAK` -> `VBAK`, `I_SalesDocument` and
     `SalesDocument` -> `I_SALES_DOCUMENT` (round n230: without underscores, and by the aliases a table lists)."""
     found = _names(pack).get(_norm(table_name(name)))
-    return found[0] if found else None
+    if found:
+        return found[0]
+    affixed = _affixed(name, pack)            # round BL8: `P01_VBAK`, `VBAK_800`, `ecc-VBAK` -> VBAK (the SAP pack only)
+    return affixed[0] if affixed else None
+
+
+# ---------------------------------------------------------------- round BL8: names with a prefix or suffix, key columns
+# A landed SAP table often carries the system id (`P01_VBAK`, SAP's SID: three characters, a letter first), the client
+# (`VBAK_800`), a landing word (`ecc_VBAK`, `bronze.sap_VBAK_prd`) or a date or version (`VBAK_20261121`, `VBAK_v2`).
+# Such a word is stripped from either end when what is left is a pack table's own name (never an alias: `dim_Customer`
+# is not I_CUSTOMER) and the table then needs the pack's key columns, as every match does. The SAP pack only: the other
+# packs' tables have ordinary names (Account, Contact) a prefix rule would find everywhere.
+AFFIX_PACKS = ("sap",)
+_AFFIX_WORDS = frozenset(_LEADING) | frozenset(("ecc", "erp", "r3", "bw", "prd", "prod", "dev", "qas", "qa", "tst", "test",
+                                                "hist", "history", "copy", "full", "delta", "current", "snapshot"))
+_SID = re.compile(r"[A-Za-z][A-Za-z0-9]{2}")       # an SAP system id: P01, PRD, ECC, S4H
+_VERSION = re.compile(r"[vV]\d+")
+KEY_RULE = "key columns"                            # how a table under an unknown name is recognised (reported only)
+
+
+def _affix_word(word: str) -> bool:
+    """A word a landing puts before or after an SAP table's name: a client or a date (digits), a system id, a version,
+    or a landing word."""
+    return word.isdigit() or bool(_SID.fullmatch(word) or _VERSION.fullmatch(word)) or word.lower() in _AFFIX_WORDS
+
+
+@lru_cache(maxsize=None)
+def _own_names(pack: str) -> dict[str, str]:
+    return {_norm(n): n for n in load(pack)["tables"]}
+
+
+def _affixed(name: str, pack: str = "sap") -> tuple[str, str, str] | None:
+    """(pack table, prefix, suffix) when name is a pack table's own name with landing words before or after it, the
+    separators `_`, `.` and `-` kept in prefix and suffix: `P01_VBAK` -> ("VBAK", "P01_", ""), `vbak_800` ->
+    ("VBAK", "", "_800"). The longest name wins (`VBAK_800` is VBAK, not a table called 800). None otherwise."""
+    if pack not in AFFIX_PACKS:
+        return None
+    spans = [(m.start(), m.end()) for m in re.finditer(r"[A-Za-z0-9]+", name)]
+    words = [name[a:b] for a, b in spans]
+    own = _own_names(pack)
+    for size in range(len(words) - 1, 0, -1):
+        for i in range(0, len(words) - size + 1):
+            j = i + size
+            if not all(_affix_word(w) for w in words[:i] + words[j:]):
+                continue
+            core = own.get(_norm("".join(words[i:j])))
+            if core:
+                return core, name[:spans[i][0]], name[spans[j - 1][1]:]
+    return None
+
+
+def _affix_reason(table: str, pack_name: str, prefix: str, suffix: str) -> str:
+    parts = ([f"prefix {prefix}"] if prefix else []) + ([f"suffix {suffix}"] if suffix else [])
+    return f"{pack_name} matched as {table}, {' and '.join(parts)}"
+
+
+def _known_columns(pt: dict) -> set[str]:
+    """The columns a pack table names besides its key: number, date, amount, currency, quantity and unit columns."""
+    out = set(pt.get("number_columns", [])) | set(pt.get("delta", [])) | set(pt.get("currency_columns", [])) \
+        | set(pt.get("unit_columns", [])) | {c for u in pt.get("unique_keys", []) for c in u}
+    for a in pt.get("amounts", []) + pt.get("quantities", []):
+        out |= {a[k] for k in ("column", "currency", "unit") if a.get(k)}
+    return {_norm(c) for c in out} - {_norm(c) for c in pt["key"]}
+
+
+def _by_key(table, pack: str, variant: str | None = None) -> dict:
+    """What a table under a name the pack does not know is by its columns: the pack tables whose whole key, the client
+    first, the table carries (MANDT + VBELN, MANDT + KUNNR), the longest key first, then the one with most of its other
+    known columns there. {"pack_table": name, "reason": ...} when one table is left, {"candidates": [...]} when several
+    are (reported, not guessed), {} when none."""
+    if pack not in AFFIX_PACKS:
+        return {}
+    have = _cols(table)
+    tables = load(pack)["tables"]
+    fits = [n for n, t in tables.items() if len(t["key"]) >= 2 and t["key"][0] in _BLANK_EXEMPT
+            and all(_norm(c) in have for c in t["key"])
+            and not (variant and t.get("variants") and variant not in t["variants"])]
+    if not fits:
+        return {}
+    longest = max(len(tables[n]["key"]) for n in fits)
+    fits = [n for n in fits if len(tables[n]["key"]) == longest]
+    score = {n: len(_known_columns(tables[n]) & set(have)) for n in fits}
+    best = max(score.values())
+    fits = sorted(n for n in fits if score[n] == best)
+    if len(fits) > 1:
+        return {"candidates": fits}
+    n = fits[0]
+    known = sorted(have[c] for c in _known_columns(tables[n]) & set(have))
+    return {"pack_table": n, "reason": f"{KEY_RULE}: {table.name} carries {n}'s key {' + '.join(tables[n]['key'])}"
+                                       + (f" and its columns {', '.join(known)}" if known else "")}
+
+
+def recognise(schema, pack: str = "sap", variant: str | None = None) -> list[dict]:
+    """Round BL8: per schema table, which pack table it is and why, in the schema's order. `how` is "name" (as since the
+    pack began), "alias" (n230), "prefix or suffix", "key columns" (a suggestion: the name says nothing, so match does
+    not apply it), "ambiguous" (two or more tables point at one pack table, or one table's key fits several: reported,
+    never guessed; `candidates` lists them) or None. A table matched by name still needs its key columns to be taken
+    by match; this answers what its name or columns say."""
+    out: list[dict] = []
+    names = _names(pack)
+    for t in schema:
+        hit = names.get(_norm(table_name(t.name)))
+        if hit:
+            out.append({"table": t.name, "pack_table": hit[0], "how": "alias" if hit[1] else "name",
+                        "reason": f"{hit[0]} by its {'alias' if hit[1] else 'name'}"})
+            continue
+        affixed = _affixed(t.name, pack)
+        if affixed:
+            out.append({"table": t.name, "pack_table": affixed[0], "how": "prefix or suffix",
+                        "reason": _affix_reason(t.name, *affixed)})
+            continue
+        k = _by_key(t, pack, variant)
+        if "candidates" in k:
+            out.append({"table": t.name, "pack_table": None, "how": "ambiguous", "candidates": k["candidates"],
+                        "reason": f"{KEY_RULE}: {t.name} carries the key of {', '.join(k['candidates'])}; not guessed"})
+        elif k:
+            out.append({"table": t.name, "pack_table": k["pack_table"], "how": KEY_RULE, "reason": k["reason"]})
+        else:
+            out.append({"table": t.name, "pack_table": None, "how": None, "reason": ""})
+    by: dict[str, list[dict]] = {}
+    for r in out:
+        if r["pack_table"]:
+            by.setdefault(r["pack_table"], []).append(r)
+    tier = {"name": 0, "alias": 0, "prefix or suffix": 1, KEY_RULE: 2}
+    for pt, rs in by.items():
+        top = min(tier[r["how"]] for r in rs)
+        first = [r for r in rs if tier[r["how"]] == top]
+        if top == 0:                       # its own name wins (several by name: match takes the first, as before BL8)
+            for r in rs:
+                if tier[r["how"]] > 0:
+                    r.update(how="ambiguous", candidates=[pt], pack_table=None,
+                             reason=f"{pt} is there by its name ({first[0]['table']}); {r['table']} also points at it and "
+                                    f"is not used")
+            continue
+        for r in rs:
+            if r not in first:             # a name with a prefix wins over key columns
+                r.update(how="ambiguous", candidates=[pt], pack_table=None,
+                         reason=f"{pt} is there as {first[0]['table']}; {r['table']} also points at it and is not used")
+            elif len(first) > 1:           # two landings of one table: not guessed
+                r.update(how="ambiguous", candidates=[pt], pack_table=None,
+                         reason=f"{', '.join(x['table'] for x in first)} all point at {pt}; not guessed")
+    return out
 
 
 _BLANK_EXEMPT = ("MANDT", "RCLNT", "CLIENT")   # the client: validate_plan never counted its blank as no reference
@@ -240,15 +411,21 @@ def initial_columns(source: str, source_cols: list[str], target: str, pack: str 
     The client column is left out. [] when the pack does not mark the relationship (or does not know the tables): then
     only NULL and blank count as no reference, and a value of zeros is a value that must find its row."""
     s, t = pack_table(source, pack), pack_table(target, pack)
-    if not s or not t or (s, tuple(_norm(c) for c in source_cols), t) not in _optional_links(pack):
+    from .prefixed_names import plain                # TB3: VBPA~KUNNR in VBPA is KUNNR
+    if not s or not t or (s, tuple(_norm(plain(source, c)) for c in source_cols), t) not in _optional_links(pack):
         return []
-    return [c for c in source_cols if c.upper() not in _BLANK_EXEMPT]
+    return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
 
 
 def blank_columns(source_cols: list[str]) -> list[str]:
     """AP2: the columns of a reference whose blank ('' or spaces, SAP's initial value) means no reference, as validate_plan
-    has counted SAP pack links since it began: every column but the client."""
-    return [c for c in source_cols if c.upper() not in _BLANK_EXEMPT]
+    has counted SAP pack links since it began: every column but the client (TB3: `VBAK~MANDT` is the client too)."""
+    return [c for c in source_cols if _field(c).upper() not in _BLANK_EXEMPT]
+
+
+def _field(column: str) -> str:
+    """TB3: the field of a TABLE~FIELD name (`VBAK~MANDT` -> MANDT), the name itself otherwise; for the client test only."""
+    return column.split("~", 1)[1] if column.count("~") == 1 else column
 
 
 @dataclass
@@ -268,6 +445,10 @@ class Match:
     mirror_problems: list[dict] = field(default_factory=list)   # mirror metadata that could not be used, with why (n129)
     columns: dict[str, dict[str, str]] = field(default_factory=dict)   # schema table -> normalised column -> the schema's spelling (n230)
     by_alias: list[str] = field(default_factory=list)           # schema tables recognised by an alias, not the pack's own name (n230)
+    name_reasons: dict[str, str] = field(default_factory=dict)  # schema table -> why its name is a pack table, when it carries a prefix or suffix (BL8)
+    by_key_columns: list[dict] = field(default_factory=list)    # tables whose unknown name hides a pack table by its key columns: suggested, not applied (BL8)
+    ambiguous: list[dict] = field(default_factory=list)         # tables pointing at one pack table, or a key fitting several: reported, not guessed (BL8)
+    lit_by: dict = field(default_factory=dict)                  # DV1: landing evidence that let common_name tables count (match_any only)
 
     def source_of(self, ids: list[str]) -> list[dict]:
         pack = load(self.pack)
@@ -301,6 +482,12 @@ def _cols(table) -> dict[str, str]:
         bc = _BC_SUFFIX.match(c)                     # bc2adls fields: `No-3` is No.
         for other in ((lookup.group(1),) if lookup else ()) + ((bc.group(1),) if bc else ()):
             out.setdefault(_norm(other), c)
+    if any("~" in c for c in table.column_names):  # round TB3: the table's own TABLE~FIELD is matched as FIELD (VBAK~VBELN
+        from .prefixed_names import own_field       # in VBAK); a foreign X~Y keeps its full name (prefixed_names)
+        for c in table.column_names:
+            f = own_field(table.name, c)
+            if f:
+                out.setdefault(_norm(f), c)
     return out
 
 
@@ -332,8 +519,25 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
     taken: set[str] = set()
     names = _names(pack)
     by_alias: list[str] = []
+    recognised = recognise(schema, pack, variant)                          # BL8: prefix or suffix, key columns, ambiguity
+    affix = {r["table"]: r for r in recognised if r["how"] == "prefix or suffix"}
+    reasons: dict[str, str] = {}
+    by_name: dict[str, list[str]] = {}
+    for r in recognised:
+        if r["how"] in ("name", "alias"):
+            by_name.setdefault(r["pack_table"], []).append(r["table"])
+    grouped: dict[str, dict] = {}                                          # one entry per reason: two landings of VBAK are one
+    for r in recognised:
+        if r["how"] == "ambiguous":
+            grouped.setdefault(r["reason"], {"tables": [], "candidates": r["candidates"], "why": r["reason"]})["tables"].append(r["table"])
+    ambiguous = list(grouped.values())
+    ambiguous += [{"tables": ts, "candidates": [n], "why": f"{', '.join(ts)} all point at {n} by name; the first with its key "
+                                                         f"columns is used, as before round BL8"} for n, ts in by_name.items() if len(ts) > 1]
     for t in schema:
         name, alias = names.get(_norm(table_name(t.name)), (None, False))
+        if name is None and t.name in affix:
+            name = affix[t.name]["pack_table"]
+            reasons[t.name] = affix[t.name]["reason"]
         pt = p["tables"].get(name)
         if pt is None or name in taken:
             continue
@@ -370,6 +574,9 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
         by_alias += [t.name] if alias else []
     if len(found) < 2:
         return None
+    reasons = {t: r for t, r in reasons.items() if t in found}
+    by_key = [{"table": r["table"], "pack_table": r["pack_table"], "reason": r["reason"]} for r in recognised
+              if r["how"] == KEY_RULE and r["pack_table"] not in found.values()]
     by_pack = {v: k for k, v in found.items()}
     applied, not_applied, missing_cols = [], [], []
     missing_tables: set[str] = set()
@@ -448,7 +655,8 @@ def match(schema, pack: str = "sap", variant: str | None = None, mirror: dict | 
     if seen:                                                              # BSEG is not missing from an S/4HANA schema
         missing_tables = {n for n in missing_tables if not p["tables"][n].get("variants") or seen in p["tables"][n]["variants"]}
     return Match(pack, found, keys, applied, not_applied, sorted(missing_tables), missing_cols, dropped, hint, keyless,
-                 key_rules, {t: e for t, e in entries.items() if t in found}, mirror_problems, cols, by_alias)
+                 key_rules, {t: e for t, e in entries.items() if t in found}, mirror_problems, cols, by_alias,
+                 reasons, by_key, ambiguous)
 
 
 def match_any(schema, variant: str | None = None) -> Match | None:
@@ -459,15 +667,65 @@ def match_any(schema, variant: str | None = None) -> Match | None:
     `common_name` (ACCOUNTS, PRODUCTS, INVOICES, PAYMENTS, Salesforce's Account, Contact, Opportunity) is an ordinary word
     another schema's table can carry with an `id` key, so tables of that kind alone never make a schema Younium or
     Salesforce. Every SAP table name is SAP's own (none is marked), so a schema the SAP pack recognises is read as before.
-    match(schema, pack) asked for by name is not filtered."""
-    best = None
+    match(schema, pack) asked for by name is not filtered.
+
+    Since round DV1 one exception, rule LANDING_RULE ("Link to Fabric landing"): the dynamics365 pack also counts when its
+    tables are all ordinary words (account, contact, salesorder) but the landing says they came from Dataverse through
+    Link to Microsoft Fabric (landing_evidence: the columns Link to Fabric adds, on at least two of the matched Dataverse
+    tables and on at least half of the matched tables). Such a match never wins over a pack that counts by its own
+    names: it has to recognise more tables than that pack, and a tie goes to the other pack. The match says why in
+    Match.lit_by. The landing's item name (the lakehouse Link to Fabric creates) is never read: Microsoft says not to
+    depend on it."""
+    best, rank = None, None
     for name in available():
         m = match(schema, name, variant if name == "sap" else None)
-        if m is None or not distinctive(m):
+        if m is None:
             continue
-        if best is None or len(m.tables) > len(best.tables):
-            best = m
+        if distinctive(m):
+            this = (len(m.tables), 1)
+        else:
+            evidence = landing_evidence(schema, m)
+            if evidence is None:
+                continue
+            m.lit_by = evidence
+            this = (len(m.tables), 0)                   # a tie goes to the pack that counts by its own names
+        if best is None or this > rank:
+            best, rank = m, this
     return best
+
+
+def landing_evidence(schema, m: Match) -> dict | None:
+    """Rule LANDING_RULE (round DV1): whether the landing shows that a dynamics365 match's tables came from Dataverse
+    through Link to Microsoft Fabric, read from the column names alone (no rows, no call, never the item's name).
+
+    A matched table of the pack's dataverse module carries the evidence when it has IsDelete and SinkCreatedOn or
+    SinkModifiedOn, the system columns Link to Fabric (and Azure Synapse Link for Dataverse) adds to every table
+    (dataverse_meta.SYSTEM_COLUMNS; packs/dynamics365 source synapse_link_columns). `Id` and `versionnumber` are not
+    enough alone: other landings and the Dataverse Web API carry them too. The evidence counts when at least
+    LANDING_MIN_TABLES matched tables carry it and they are at least half of the matched tables. A shortcut's target
+    type is not read: what Fabric's shortcuts API reports for a Dataverse-linked table has not been seen on a real
+    landing (Unverified), so this rule stands on the columns alone wherever it runs. None when the evidence is not there."""
+    if m.pack != LANDING_PACK:
+        return None
+    tables = load(m.pack)["tables"]
+    by_name = {t.name: t for t in schema}
+    sink = {_norm(c) for c in LANDING_SINK}
+    with_cols = []
+    for t, pt in sorted(m.tables.items()):
+        if tables[pt].get("module") != "dataverse" or t not in by_name:
+            continue
+        have = {_norm(c.name) for c in by_name[t].columns}
+        if _norm(LANDING_DELETE) in have and have & sink:
+            with_cols.append(t)
+    n = len(m.tables)
+    if len(with_cols) < LANDING_MIN_TABLES or len(with_cols) * 2 < n:
+        return None
+    return {"rule": LANDING_RULE, "signal": "system columns", "columns": [LANDING_DELETE, *LANDING_SINK],
+            "tables": with_cols, "of": n,
+            "words": f"{m.pack} pack: {n} tables, by Link to Fabric landing evidence (system columns on {len(with_cols)} of {n} "
+                     "tables)",
+            "why": "Their names are ordinary words (account, contact) that do not make them Dataverse tables alone; the "
+                   "columns Link to Microsoft Fabric adds (IsDelete, SinkCreatedOn or SinkModifiedOn) do."}
 
 
 def distinctive(m: Match) -> list[str]:
@@ -528,7 +786,9 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
     m = match(plan.schema, "sap", variant, mirror=mirror)
     if m is None:
         near = [t.name for t in plan.schema if pack_table(t.name)]
-        return {"summary": "no SAP tables recognised (the pack needs two or more of its tables with their key columns); the plan "
+        from . import ddic
+        declared = ddic.digest(plan)                       # SR2: a dictionary can describe tables the pack does not know
+        return {**({"ddic": declared} if declared else {}),"summary": "no SAP tables recognised (the pack needs two or more of its tables with their key columns); the plan "
                            "is the name rules' alone" + (f". Names the pack knows but without their key columns: {', '.join(near)}" if near else ""),
                 "pack_tables": sorted(p["tables"]), "modules": p["modules"], "pack_manifest": pack_manifest.header("sap")}
     srcs = lambda ids: [{"title": p["sources"][i]["title"], "url": p["sources"][i]["url"], "fetched": p["sources"][i]["fetched"]} for i in ids]
@@ -563,6 +823,14 @@ def draft(plan, source_name: str = "sap", export: str = "none", variant: str | N
                "mirror_rule": f"{MIRROR_RULE}: keys and descriptions the mirrored source declares win over the pack and the name rules; "
                               "see each table's key_rule and description_rule and each relationship's decided_by"} if mirror is not None else {}),
            "pack_manifest": pack_manifest.header("sap")}          # n77: id, version and review status of packs/sap/manifest.yaml
+    from . import ddic                                     # SR2: the SAP Data Dictionary's keys and links, and D7 against the pack
+    declared = ddic.digest(plan)
+    if declared:
+        out["ddic"] = declared
+    from .prefixed_names import report                     # TB3: TABLE~FIELD columns read as FIELD; foreign X~Y reported
+    tilde = report(plan.schema)
+    if tilde:
+        out["prefixed_names"] = tilde
     if export != "none":
         from . import exports
         if export == "krusgraph":
@@ -666,7 +934,7 @@ def write_verified(report: dict, pack: str = "sap") -> list[str]:
         if x["proposal"] == "verified":
             by_module.setdefault(x["module"], []).append(x)
     for module, items in by_module.items():
-        path = PACKS.parent / next(x["file"] for x in p["modules"] if x["module"] == module)   # PK1: an included module's own file
+        path = module_path(next(x["file"] for x in p["modules"] if x["module"] == module))   # PK1: an included module's own file
         lines = path.read_text(encoding="utf-8").split("\n")
         for x in items:
             r = {k: v for k, v in p["relationships"][x["index"]].items() if k != "module"}

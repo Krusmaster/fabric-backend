@@ -49,7 +49,10 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--font-body);overflow-x:hidden;position:relative;min-height:100vh}
+/* W7: clip, not hidden, at every width (n148 did it under 760 px): hidden makes body a scroll container that never
+   scrolls, so the docs menu and "On this page" (position:sticky) scrolled away with the page. hidden stays as the
+   fallback for a browser without clip. */
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--font-body);overflow-x:hidden;overflow-x:clip;position:relative;min-height:100vh}
 h1,h2,h3,h4,.wordmark,.btn,.g-node-name,.step-n{font-family:var(--font-head);font-weight:600;letter-spacing:-.005em}
 h1{font-size:clamp(38px,6vw,66px);line-height:1.02;margin:0 0 18px;max-width:16ch;text-wrap:balance}
 h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
@@ -60,6 +63,7 @@ a{color:inherit;text-decoration-thickness:1.5px;text-underline-offset:3px}
 a:hover{color:var(--coral-ink)}
 code,pre,.mono{font-family:var(--mono);font-size:.9em}
 code{background:var(--card-2);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+:not(pre)>code{overflow-wrap:break-word}   /* MB2: a long address in running text wraps on a phone instead of running off the page */
 pre{background:var(--card);border:1px solid var(--line);padding:14px 16px;border-radius:var(--radius-s);overflow-x:auto}
 pre code{background:none;border:0;padding:0}
 .muted{color:var(--muted)}
@@ -173,6 +177,7 @@ section{padding-top:40px;padding-bottom:40px}
 .usp li{padding-left:22px;position:relative;line-height:1.45}
 .usp li::before{content:"";position:absolute;left:4px;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--coral,#e8735a)}
 .hero-copy .lede{margin-left:auto;margin-right:auto;margin-bottom:12px}
+.hero-many{margin:0 auto 18px;max-width:46ch;font-size:16px;line-height:1.45}  /* HERO1: the line about many tables */
 .hero-copy .intro{margin-left:auto;margin-right:auto;max-width:58ch}
 .hero-copy .ctas{justify-content:center}
 .hero-panel{margin-top:36px}
@@ -332,6 +337,9 @@ details[open] summary{margin-bottom:8px}
 .flow .f.coral{border-color:var(--coral)}.flow .f.sage{border-color:var(--sage)}.flow .f.lav{border-color:var(--lav)}.flow .f.ink{border-color:var(--ink)}
 .flow .fs{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 .flow .arrow{color:var(--muted)}
+/* MB2: on a phone the steps go top to bottom with the arrows turned to point down, instead of wrapping mid-flow */
+@media (max-width:560px){.flow{flex-direction:column;align-items:flex-start;gap:4px}.flow .fs{flex-direction:column;align-items:flex-start;gap:4px}
+  .flow .arrow{display:inline-block;transform:rotate(90deg);margin-left:30px;line-height:1}}
 
 /* support */
 .amounts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
@@ -376,6 +384,10 @@ tr:last-child td{border-bottom:0}
 .footer-links a{text-decoration:none;color:var(--ink)}
 .footer-links a:hover{color:var(--coral-ink);text-decoration:underline}
 .footer-controls{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.footer-social{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 10px}
+.footer-social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:600}
+.footer-social a:hover{color:var(--coral-ink)}
+.footer-social a:hover span{text-decoration:underline}
 
 /* mascots */
 .mascot{display:inline-block;overflow:visible;vertical-align:middle;--gx:var(--gaze-x,1.2px);--gy:-.6px}
@@ -427,7 +439,7 @@ tr:last-child td{border-bottom:0}
 .motion .mascot[data-idle=nod] .m-figure{animation:m-nod 5s ease-in-out infinite}
 .motion .mascot[data-idle=bounce] .m-figure{animation:m-bounce 3.6s ease-in-out infinite}
 .motion .mascot[data-pose=celebrate] .m-figure{animation:m-bounce .9s ease-in-out 2}
-.motion .mascot[data-pose=working] .m-arm-r{animation:m-hammer .5s ease-in-out infinite}
+.motion .mascot[data-pose=working] .m-arm-r{animation:m-hammer .5s ease-in-out 6}   /* a few strokes, then still */
 .motion .mascot[data-pose=celebrate] .m-confetti{transform-box:view-box;transform-origin:60px 30px;animation:m-pop .5s ease-out}
 .motion .mascot .m-heart{transform-box:view-box;transform-origin:60px 86px}
 .motion .mascot[data-pose=heart] .m-heart{animation:m-pop .45s ease-out}
@@ -568,28 +580,96 @@ section.uc+section.uc{border-top:1px solid var(--line)}
 .uc-t-multi code{font-size:11.5px;background:none;border:0;padding:0;color:var(--ink)}
 .uc-t-multi .uc-c-link{margin-left:0}
 
-/* ---------- /start: the three steps beside the current step ---------- */
-.start-card{display:grid;grid-template-columns:minmax(0,1fr);background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
-@media (min-width:860px){.start-card{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}}
-.start-steps{list-style:none;margin:0;padding:22px 18px;display:grid;gap:10px;align-content:start;background:var(--coral-soft)}
-.start-step{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;width:100%;text-align:left;background:transparent;border:1.5px solid transparent;border-radius:16px;padding:12px;cursor:pointer;font:inherit;color:inherit}
-.start-step .step-n{margin:0;width:36px;height:36px;font-size:17px}
-.start-step strong{display:block;font-family:var(--font-head);font-size:17px}
-.start-step .muted{display:block;font-size:14px;margin-top:2px}
-.start-step[aria-pressed=true]{background:var(--card);border-color:var(--line)}
-.js .start-step:hover{border-color:var(--line-strong)}
+/* ---------- /start: the card under the guide ("After the start card", the permissions) ---------- */
+.start-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
 .start-panes{padding:26px 28px 22px;min-width:0}
-.start-pane{display:grid;gap:10px}
-.start-pane+.start-pane{margin-top:28px;padding-top:22px;border-top:1px dashed var(--line)}
-.js .start-pane[hidden]{display:none}
-.js .start-pane+.start-pane{margin-top:0;padding-top:0;border-top:0}
-.start-pane-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
-.start-pane-head h2{margin:0 0 8px}
-.start-figure .mascot{width:88px;height:88px}
-@media (max-width:600px){.start-pane-head{grid-template-columns:1fr}.start-figure{display:none}}
+@media (max-width:600px){.start-panes{padding:20px 18px 18px}}
+.start-panes h2{margin:0 0 8px}
 .start-sample{margin:18px 0 6px;font-weight:700}
 .start-sample a{color:var(--coral-ink)}
 .start-panes details{margin:12px 0 0}
+
+/* ---------- CN1: /start, the step-by-step connect guide (start_guide.py) ---------- */
+.cg{padding-top:0;scroll-margin-top:80px}
+.cg>h2{margin:0 0 14px;text-align:center}
+.cg-alias{display:block;position:relative;top:-90px;height:0}
+.cg-pick-h{margin:0 0 10px;text-align:center}
+.cg-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 auto 22px;padding:5px;width:max-content;max-width:100%;background:var(--card);border:1px solid var(--line-strong);border-radius:999px}
+.cg-tab{display:inline-block;padding:9px 20px;border-radius:999px;font-family:var(--font-head);font-weight:600;font-size:16px;color:var(--ink);text-decoration:none;border:1.5px solid transparent}
+.cg-tab:hover{border-color:var(--line-strong)}
+.cg-tab[aria-selected=true]{background:var(--coral);color:#1B1B1F}
+.cg-tab:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (max-width:420px){.cg-tab{padding:8px 14px;font-size:15px}}
+.cg-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 26px;margin:0 0 22px;min-width:0;scroll-margin-top:80px}
+@media (max-width:600px){.cg-panel{padding:18px 16px}}
+.js .cg-panel[hidden]{display:none}
+.cg-panel-h{margin:0 0 14px}
+.cg-film{margin:0 0 20px}
+.cg-steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.cg-step{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px dashed var(--line);min-width:0}
+.cg-step:first-child{border-top:0;padding-top:6px}
+@media (min-width:900px){.cg-step-pic{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.cg-step-text{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.cg-step-text .step-n{margin:0;width:36px;height:36px;font-size:17px;background:var(--coral-soft);color:var(--coral-ink)}
+.cg-step-h{margin:4px 0 6px;font-size:19px}
+.cg-step-body p{margin:0 0 8px}
+.cg-step-body .copy-row{margin:4px 0 10px}
+.cg-see{background:var(--sage-soft);border-radius:var(--radius-s);padding:8px 12px;font-size:15px}
+.cg-shot{margin:0;min-width:0;grid-column:1/-1}
+.cg-shots{display:grid;gap:14px;min-width:0;grid-column:1/-1}
+@media (min-width:900px){.cg-step-pic .cg-shot,.cg-step-pic .cg-shots{grid-column:auto}}
+.cg-shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line-strong);border-radius:var(--radius-s);box-shadow:var(--shadow);background:#fff}
+.cg-code{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:4px 0 10px;min-width:0}
+.cg-code pre{margin:0;flex:1 1 260px;min-width:0;overflow-x:auto;font-size:13.5px}
+.cg-code-inline{margin:0 0 8px}
+.cg-note{background:var(--mustard-soft);border-radius:var(--radius-s);padding:12px 14px;margin:0}
+.cg-it{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0;margin:0 0 22px;scroll-margin-top:80px}
+.cg-it>summary{cursor:pointer;padding:18px 24px;list-style-position:inside}
+.cg-it-h{font-family:var(--font-head);font-weight:600;font-size:19px}
+.cg-it>summary .muted{font-family:var(--font-body);font-weight:400;font-size:15px}
+.cg-it-body{padding:0 24px 20px;min-width:0}
+.cg-it-body h3{margin:18px 0 6px}
+.cg-it-body .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cg-perms{margin:0 0 8px;padding-left:20px;columns:2 220px}
+.cg-mail-label{margin:10px 0 2px}
+.cg-troubles{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin:0 0 22px;scroll-margin-top:80px}
+.cg-troubles h2{margin:0 0 10px}
+.cg-trouble-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:12px}
+.cg-trouble{border-left:4px solid var(--coral);padding:4px 0 4px 14px}
+.cg-trouble p{margin:0 0 4px}
+@media (max-width:600px){.cg-it>summary,.cg-troubles{padding-left:16px;padding-right:16px}.cg-it-body{padding:0 16px 16px}}
+/* ONB1: /start, three steps for an organisation (start_guide.org_steps_html) */
+.onb{padding-top:0;padding-bottom:20px;min-width:0}
+.onb>h2{margin:0 0 6px}
+.onb-steps{list-style:none;margin:12px 0 0;padding:20px 26px;display:grid;gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+@media (max-width:600px){.onb-steps{padding:14px 16px}}
+.onb-step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:20px 0;border-top:1px dashed var(--line);min-width:0;scroll-margin-top:80px}
+.onb-step:first-child{border-top:0;padding-top:6px}
+.onb-step .step-n{margin:0;width:36px;height:36px;font-size:17px;background:var(--coral-soft);color:var(--coral-ink)}
+.onb-step-h{margin:4px 0 6px;font-size:19px}
+.onb-step-body{min-width:0}
+.onb-step-body p{margin:0 0 8px}
+.onb-step-body .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---------- CG1: /mcp/connect, "Connect an app or agent" (connect_guide.py): the clients on the left, three steps on the right ---------- */
+.cc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+@media (min-width:900px){.cc-layout{grid-template-columns:250px minmax(0,1fr);align-items:start}}
+.cc-picker{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+@media (min-width:900px){.cc-picker{flex-direction:column;flex-wrap:nowrap;position:sticky;top:90px}}
+.cc-tab{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:var(--radius-s);border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-width:0;flex:1 1 150px}
+@media (min-width:900px){.cc-tab{flex:none}}
+.cc-tab:hover{border-color:var(--line-strong)}
+.cc-tab[aria-selected=true]{border-color:var(--coral);background:var(--coral-soft)}
+.cc-tab:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-tab-name{font-family:var(--font-head);font-weight:600;font-size:16px}
+.cc-tab-how{font-size:13.5px;color:var(--muted)}
+.cc-panels{min-width:0}
+.cc-panel:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cc-panel .copy-row pre{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.cc-panel .cg-code pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cc-chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0}
+.cc-panel .chip{vertical-align:middle;margin-left:6px}
+.cc-foot{text-align:center;margin-top:8px}
 
 /* ---------- the local demo page (fabric-backend demo) ---------- */
 .page-demo-local .site-header .brand{cursor:default}
@@ -829,11 +909,10 @@ td.num,.sp-table td.num{text-align:right;font-variant-numeric:tabular-nums;white
 .page-demo .home-demo .hero-panel{margin-top:0}
 .graph-panel .panel-head h1{margin:0;font-size:clamp(28px,3.4vw,38px);line-height:1.1;max-width:none}
 .demo-next{padding-top:0}
-.demo-next .card,.demo-entry .card{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
-.demo-next h2,.demo-entry h2{font-size:28px;margin:0 0 6px}
-.demo-next p,.demo-entry p{margin:0;max-width:60ch;color:var(--muted)}
-.demo-entry{padding-top:12px;padding-bottom:8px}
-@media (max-width:719px){.demo-entry .card,.demo-next .card{padding:18px 20px;gap:14px}}
+.demo-next .card{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+.demo-next h2{font-size:28px;margin:0 0 6px}
+.demo-next p{margin:0;max-width:60ch;color:var(--muted)}
+@media (max-width:719px){.demo-next .card{padding:18px 20px;gap:14px}}
 
 /* the start page's hub (brief of 27 October 2026): your data and what is built in Fabric on the left, the product in the
    middle, where you build on the right, joined by lines as in the graph (2.2px, round ends, a dot where a line meets a
@@ -948,16 +1027,6 @@ a.hub-go:focus-visible{border-radius:999px;outline-offset:4px}
 .rule-list div{display:flex;gap:10px}.rule-list dt{flex:0 0 3em}.rule-list dd{margin:0}
 @media (prefers-reduced-motion:reduce){.build-card,.build-card *,.path-steps,.path-steps *{transition:none;animation:none}}
 /* the home page's before and after (n36): the total that doubles on the synthetic order of seed.AMOUNT_DEMO */
-.before-after .ba-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
-.before-after .ba-head h2{margin-top:4px}
-.before-after .ba-figure .mascot{width:72px;height:72px}
-.before-after .ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 12px}
-.before-after .ba>div{border-radius:var(--radius-s);padding:12px 16px;border:1px solid var(--line)}
-.before-after .ba dt{font-size:15px;color:var(--muted)}
-.before-after .ba dd{margin:2px 0 0;font:600 32px/1.2 var(--font-head)}
-.before-after .ba-before{background:var(--coral-soft)}.before-after .ba-before dd{color:var(--coral-ink)}
-.before-after .ba-after{background:var(--sage-soft)}.before-after .ba-after dd{color:var(--sage-ink)}
-@media (max-width:600px){.before-after .ba{grid-template-columns:minmax(0,1fr)}.before-after .ba-figure .mascot{width:56px;height:56px}}
 /* /start hides its figures on a phone, so the toggle goes with them there (n93: unless the chat's button shows Onto) */
 @media (max-width:600px){body:has([data-page=start]):not(.has-kgc) .footer-controls [data-mascot-toggle],body:has([data-page=start]):not(.has-kgc) #mascot-toggle-note{display:none}}
 
@@ -988,6 +1057,16 @@ a.hub-go:focus-visible{border-radius:999px;outline-offset:4px}
 .check-engine-size{max-width:68ch;margin:6px auto 0;font-size:14px;text-align:left}
 .check-engine-size summary{cursor:pointer}
 .hero-ctas{justify-content:center;margin:18px 0 26px}
+/* W6, back in HOME2: the connector address under the hero's buttons, with a Copy button (the same copy row as on
+   /start); the address scrolls inside its field on a narrow phone, never the page */
+.hero-ctas:has(+.hero-connect){margin:12px 0 8px}
+.hero-connect{width:100%;max-width:720px;margin:0 auto 10px}
+.hero-connect .copy-row{flex-wrap:nowrap;gap:6px;width:min(100%,460px);margin:0 auto;padding:4px 4px 4px 0;background:var(--card);border:1px solid var(--line-strong);border-radius:999px}
+.hero-connect .copy-row pre{flex:1 1 auto;min-width:0;overflow-x:auto;padding:6px 16px;font-size:15px;text-align:left;white-space:nowrap;background:none;border:0;border-radius:0}
+.hero-connect .copy-row .btn{flex:0 0 auto;border-radius:999px}
+.hero-connect p{margin:4px 0 0;line-height:1.35}
+.hero-connect p a{white-space:nowrap}
+@media (max-width:420px){.hero-connect .copy-row pre{padding:7px 12px;font-size:14px}}
 @media (min-width:1000px){.check-examples{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .check-ex-h{grid-column:1/-1;margin:0;font-weight:700}
 .check-ex-wide{grid-column:1/-1}                /* n192: the fifth example, the manufacturing sample, on a row of its own */
@@ -1240,6 +1319,7 @@ html[data-mascots=off] .check-guide-figure{display:none}
 .pricing-cols .card h2{margin-top:0}
 .pricing-price{font:600 22px var(--font-head,inherit);margin:0 0 10px}
 .pricing-blocks{margin-top:24px}
+.pricing-marketplace{font:600 18px var(--font-head,inherit);margin:24px 0 0}
 .data-stays{border-left:4px solid var(--line);padding:4px 0 4px 14px;max-width:70ch}
 .check-pilot{margin:18px 0 0;max-width:70ch}
 .pilot-example th{text-align:left;white-space:nowrap;padding-right:16px;vertical-align:top}
@@ -1251,8 +1331,7 @@ html[data-mascots=off] .check-guide-figure{display:none}
 .uc-ex h3{margin:6px 0 2px}
 .uc-ex:nth-child(1){border-top:4px solid var(--coral)}.uc-ex:nth-child(2){border-top:4px solid var(--lav)}.uc-ex:nth-child(3){border-top:4px solid var(--sage)}
 .uc-map{margin:6px 0 0;width:100%;max-width:820px;min-width:0}
-.uc-map .check-map{overflow-x:auto}
-.uc-map .check-map svg{min-width:560px}
+/* MB2: on a phone map.js draws the ring tall (svg.m-tall) at the box's width, so the map neither scrolls sideways nor shrinks */
 .uc-map figcaption{margin-top:6px}
 .uc-ex-h{margin:8px 0 0}
 .uc-ex-finds{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
@@ -1321,7 +1400,7 @@ body.nav-open .kgc-launch{visibility:hidden}
 .docs-tree a:hover{color:var(--coral-ink);text-decoration:underline}
 .docs-tree a[aria-current=page]{background:var(--coral-soft);color:var(--ink);font-weight:700}
 .docs-more{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.docs-first{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.docs-part-h{display:block;padding:4px 8px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}  /* DS1: "Run and reference" */
 .docs-menu{display:none}
 .docs-menu-m{border:1px solid var(--line);border-radius:var(--radius-s);background:var(--card)}
 .docs-menu-m>summary{cursor:pointer;padding:12px 16px;min-height:44px;box-sizing:border-box;font-weight:600}
@@ -1344,6 +1423,7 @@ body.nav-open .kgc-launch{visibility:hidden}
   .docs-layout{grid-template-columns:230px minmax(0,1fr);gap:32px}
   .docs-menu{display:block;position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;padding-bottom:16px}
   .docs-menu-m{display:none}
+  .docs-children[aria-label="All docs pages"]{display:none}   /* /docs: the menu on the left already lists every page */
 }
 @media (min-width:1240px){
   .docs-layout{grid-template-columns:230px minmax(0,1fr) 180px}
@@ -1352,6 +1432,33 @@ body.nav-open .kgc-launch{visibility:hidden}
 .wrap.docs-layout{max-width:1320px}
 
 /* n86b: the Concepts pages' figures (concepts.py): HTML and inline SVG in the site's tokens, so dark mode follows */
+/* ARCH1 (2): the docs diagram "What the app reads and builds" (fabric_diagram.py): lanes of HTML in the site's tokens.
+   The Fabric item icons are Microsoft's files, shown as <img> at an even scale and never restyled here. */
+.fa-fig{margin:22px 0 18px;padding:0}
+.fa-flow{display:flex;flex-direction:column;max-width:760px}
+.fa-lane{background:var(--card);border:1.6px solid var(--line-strong);border-radius:var(--radius-s);padding:14px 16px 16px;min-width:0}
+.fa-kg{border-color:var(--sage-d);background:var(--card-2)}
+.prose .fa-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;font-family:var(--font-head);font-weight:600;font-size:18px;line-height:1.25}
+.prose .fa-sub{margin:12px 0 8px;font-size:15px;font-weight:700;color:var(--muted)}
+.fa-h+.fa-sub{margin-top:0}
+.fa-mark{width:44px;height:44px;flex:none;border-radius:10px}
+.prose .fa-items,.prose .fa-uses{list-style:none;margin:0;padding:0}
+.fa-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.prose .fa-item{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.fa-ic{width:40px;height:40px;flex:none}
+.fa-noic{border:1.6px dashed var(--line-strong);border-radius:8px}
+.fa-txt{display:flex;flex-direction:column;min-width:0}
+.fa-name{font-weight:800;font-size:16px;line-height:1.25}
+.fa-role{font-family:var(--font-body);font-weight:400;font-size:14px;line-height:1.3;color:var(--muted)}
+.fa-tag{align-self:flex-start;margin-top:3px;padding:1px 8px;border-radius:999px;background:var(--mustard-soft);color:var(--mustard-ink);font-size:14px;font-weight:700;line-height:1.4}
+.prose .fa-steps{margin:0;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 34px}
+.prose .fa-steps li,.prose .fa-uses li{margin:0;font-size:16px;line-height:1.35}
+.fa-uses{display:grid;gap:6px}
+.prose .fa-uses li{padding-left:14px;border-left:3px solid var(--line-strong)}
+.prose .fa-go{position:relative;margin:0;padding:11px 0 15px 58px;min-height:46px;font-size:14px;line-height:1.3;color:var(--muted)}
+.fa-go::before{content:"";position:absolute;left:33px;top:4px;bottom:9px;width:2px;background:var(--muted)}
+.fa-go::after{content:"";position:absolute;left:29px;bottom:8px;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+@media (max-width:599px){.fa-lane{padding:12px 12px 14px}.fa-items{grid-template-columns:1fr;gap:8px}}
 .cx-fig{margin:22px 0 18px;padding:0}
 .cx-fig figcaption{margin-top:10px}
 .cx-arrow-svg{width:44px;height:16px;flex:none}
@@ -1410,6 +1517,19 @@ body.nav-open .kgc-launch{visibility:hidden}
 .cx-svg{display:block;max-width:100%;height:auto;margin:0 auto}
 .cx-narrow{display:none}
 @media (max-width:599px){.cx-wide{display:none}.cx-narrow{display:block}.cx-narrow .cx-svg{max-width:360px}}
+/* SR1: "Krusgraph as a tree" (tree_figure.py): roots, trunk, leaves and sunlight in the site's tokens, so dark mode follows */
+.kt-svg text{text-anchor:middle}
+.kt-svg text.kt-left{text-anchor:start}
+.kt-svg .kt-n{font-family:var(--font-head);font-weight:700}
+.kt-svg .kt-s{fill:var(--muted)}
+.kt-leaf rect{fill:var(--sage-soft);stroke:var(--sage-d);stroke-width:1.6}
+.kt-root rect{fill:var(--lav-soft);stroke:var(--lav-d);stroke-width:1.6}
+.kt-trunk rect{fill:var(--card);stroke:var(--ink);stroke-width:2.2}
+.kt-sun circle{fill:var(--mustard);stroke:var(--mustard-d);stroke-width:1.6}
+.kt-ray{fill:none;stroke:var(--mustard-d);stroke-width:1.6;stroke-dasharray:3 5;stroke-linecap:round}
+.kt-branch{fill:none;stroke:var(--sage-d);stroke-width:2}
+.kt-rootline{fill:none;stroke:var(--lav-d);stroke-width:2}
+.kt-ground{fill:none;stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:6 6}
 .check-dl-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .kgc .kg-tip-q,.check-domains .kg-tip-q{border-radius:50%;box-shadow:none;transform:none}
 .kgc .kg-tip-body{margin:4px 0 10px}
@@ -1470,16 +1590,17 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .blog .blog-foot{margin-top:40px}
 .blog table{min-width:0}
 .blog table:has(th:nth-child(4)){min-width:520px}
+/* BLOG1: a post's images, its tags and the list's thumbnails; our own screenshots, framed so they sit on light and dark */
+.blog .blog-figure{margin:8px 0 28px}
+.blog .blog-figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.blog .blog-tags{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.blog .blog-tags li{margin:0;padding:3px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+.blog-list .blog-item.has-thumb{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+.blog-list .blog-thumb img{display:block;width:100%;height:auto;aspect-ratio:40/21;object-fit:cover;object-position:top left;border:1px solid var(--line);border-radius:10px;background:#fff}
+@media (max-width:640px){.blog-list .blog-item.has-thumb{grid-template-columns:1fr;gap:12px}.blog-list .blog-thumb{max-width:420px}}
 @media (max-width:520px){.blog th,.blog td{padding:8px 10px;font-size:15px}.blog td code,.blog th code{font-size:13px}.blog pre{font-size:13px;padding:12px}}
 
 /* n149: the hero's small before and after (n154: under the replay), the status line by the tools list */
-.ba-mini{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 10px;margin:-10px auto 22px;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);font-size:15px}
-.ba-mini-what{color:var(--muted)}
-.ba-mini-before,.ba-mini-after{font:600 20px/1.2 var(--font-head)}
-.ba-mini-before{color:var(--coral-ink);text-decoration:line-through;text-decoration-thickness:2px}
-.ba-mini-after{color:var(--sage-ink)}
-.ba-mini a{font-weight:700}
-.before-after .ba-more{margin:8px 0 0;font-weight:700}
 .build-status{margin:14px 6px 0}
 /* n149: on a phone, /check shows the drop area and the privacy line first, the examples under them */
 @media (max-width:759px){.check-start-inner{display:flex;flex-direction:column}.check-start-inner>.check-examples{order:1;margin-top:18px}.check-start-inner>.check-ex-more{order:1}
@@ -1499,9 +1620,16 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .session-turn{justify-content:flex-start}
 .session-thread{justify-content:flex-start}
 .session-ask{margin-top:auto}
-.hero .ba-mini{margin:0 auto 22px}
-/* n154: the chat's button steps aside while it would cover /check's drop area (site.js, data-kgc-avoid) */
-.kgc-launch.kgc-aside{visibility:hidden;opacity:0;pointer-events:none}
+/* n154: the chat's button steps aside while it would cover /check's drop area (site.js, data-kgc-avoid). DEMOBTN1: under
+   720 px also while it would cover a heading, a line of text, a picture or a control. Stepped aside it is transparent
+   and lets taps through, but stays in the tab order and for a screen reader; with the focus it shows again. */
+.kgc-launch.kgc-aside{opacity:0;pointer-events:none}
+.kgc-launch.kgc-aside:focus-visible{opacity:1;pointer-events:auto}
+/* DEMOBTN1: under 720 px the button is the mascot alone (the words stay its accessible name), so it needs less room
+   and finds a free spot more often; with the mascots off it keeps its words */
+@media (max-width:719px){
+  html:not([data-mascots=off]) .kgc-launch{gap:0;padding:4px;font-size:0;line-height:0}
+}
 
 /* n157: the overview film directly after the hero; a native video, nothing loads before play (preload=none) */
 .film{padding-top:8px}
@@ -1510,6 +1638,97 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .film-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--card-2)}
 .film-docs{margin:4px 0 28px}
 .film-docs .film-frame{border-radius:var(--radius-s)}
+/* W7: the SAP film of /sap on the docs' "SAP on Fabric" page; 16:9 at every width (it has no 4:5 version) */
+.sap-film-docs{margin:4px 0 24px}
+.sap-film-docs .sap-film-frame{margin:0;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--shadow);overflow:hidden}
+.sap-film-docs .sap-film-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--card-2)}
+.sap-film-docs .sap-film-frame video:fullscreen{aspect-ratio:auto;object-fit:contain;background:#000}
+.sap-film-docs .sap-film-note{margin:8px 0 0;font-size:14px;line-height:1.5}
+/* ON3: the shared-ontology film on the docs' "Shared ontology" page; 16:9 at every width, the note a figcaption */
+.so-film{margin:4px 0 24px}
+.so-film-frame{max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--shadow);overflow:hidden}
+.so-film-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--card-2)}
+.so-film-frame video:fullscreen{aspect-ratio:auto;object-fit:contain;background:#000}
+.so-film .so-film-note{margin:8px 0 0;font-size:14px;line-height:1.5}
+/* ON3: the shared gold as a figure: two sources, the gold, the ontology; real text in the theme's colours, stacked */
+.so-fig{margin:18px 0 26px;display:flex;flex-direction:column;gap:0;max-width:100%}
+.so-srcs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.so-box{min-width:0;border:1.5px solid var(--line-strong);border-radius:var(--radius-s);padding:12px 14px;background:var(--card);font-size:15px;line-height:1.45}
+.so-box ul{margin:6px 0 0;padding-left:18px}
+.so-box li{margin:2px 0;overflow-wrap:anywhere}
+.so-box code{font-size:.92em}
+.so-h{margin:0;font-family:var(--font-head);font-weight:600;font-size:17px;line-height:1.25}
+.so-h span{display:block;font-family:var(--font-body);font-weight:400;font-size:13px;color:var(--muted)}
+.so-foot{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.so-sap{border-color:var(--lav);background:var(--lav-soft)} .so-sap .so-h{color:var(--lav-ink)}
+.so-d365{border-color:var(--sage);background:var(--sage-soft)} .so-d365 .so-h{color:var(--sage-ink)}
+.so-gold{border-color:var(--mustard);background:var(--mustard-soft)} .so-gold .so-h{color:var(--mustard-ink)}
+.so-ont{border-color:var(--coral);background:var(--coral-soft)} .so-ont .so-h{color:var(--coral-ink)}
+.so-step{margin:0;padding:6px 0 6px 22px;position:relative;font-size:13px;color:var(--muted);min-height:34px;display:flex;align-items:center}
+.so-step::before{content:"";position:absolute;left:10px;top:0;bottom:8px;border-left:2px solid var(--line-strong)}
+.so-step::after{content:"";position:absolute;left:5px;bottom:2px;border:6px solid transparent;border-top:7px solid var(--line-strong);border-bottom:0}
+.so-fig figcaption{margin-top:10px}
+@media (max-width:560px){.so-srcs{grid-template-columns:1fr}.so-box{font-size:14px;padding:10px 12px}}
+/* MF1: "Why Krusgraph" (/docs/why), the manifesto: short lines, generous space, the belief line large; the theme's tokens,
+   so it reads in light and dark; one small mark at the end */
+.mf-film{margin:4px 0 32px}
+/* VS1: the four vision films on /docs/why/vision, one column at every width (in a 2x2 grid in the docs column each player
+   would be about 340 px wide, too small for the burned-in captions) */
+.vs-films{margin:28px 0 40px;padding:0}
+.vs-films>h2{margin-top:20px}
+.vs-film{margin:0 0 28px}
+.vs-film .vs-film-h{margin:0 0 4px;font-size:18px}
+.vs-film .vs-film-line{margin:0 0 10px;color:var(--muted)}
+.vs-film .so-film{margin:0}
+/* DS1: /docs/why in six sections: the belief, the problem and its turn, five numbered cards, a quiet pair of beliefs,
+   the values as two sides (what we value in ink, what it comes before muted), and the close */
+.mf-sec{margin:0 0 56px;padding:0;max-width:44em}
+.prose h1:has(~ .mf-hero){position:absolute!important;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}  /* the belief line comes first; the h1 stays for screen readers */
+.mf-sec p{font-size:18px;line-height:1.7;margin:0 0 18px;max-width:34em}
+.mf-hero{margin:20px 0 56px}
+.mf-sec.mf-hero p{font-family:var(--font-head);font-weight:600;font-size:clamp(30px,5vw,48px);line-height:1.16;letter-spacing:-.015em;max-width:16em;margin:0;text-wrap:balance}
+.mf-hero p strong{font-weight:inherit}
+.mf-problem .mf-turn{margin-top:28px;padding-left:18px;border-left:4px solid var(--coral);font-family:var(--font-head);font-weight:600;font-size:clamp(22px,3vw,28px);line-height:1.3;color:var(--ink)}
+.prose .mf-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:14px}
+.prose .mf-card{margin:0;padding:20px 22px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.mf-num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--coral-soft);color:var(--coral-ink);font-family:var(--font-head);font-weight:600;font-size:17px;margin-bottom:10px}
+.mf-card p{margin:0;font-size:17px;line-height:1.6}
+.mf-card .mf-card-h{font-family:var(--font-head);font-size:20px;line-height:1.3;margin-bottom:4px}
+.mf-card .mf-card-h strong{font-weight:600}
+.mf-quotes{display:grid;gap:14px;padding:6px 0}
+.mf-quotes .mf-quote{margin:0;padding:4px 0 4px 18px;border-left:2px solid var(--line-strong);font-family:var(--font-head);font-weight:500;font-size:clamp(20px,2.6vw,24px);line-height:1.4;color:var(--muted)}
+.prose .mf-h{margin:0 0 14px;font-size:14px;font-family:var(--font-body);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--coral-ink)}
+.mf-eng .mf-lead{font-family:var(--font-head);font-weight:600;font-size:clamp(22px,3vw,28px);line-height:1.3;margin-bottom:18px}
+.mf-eng .mf-lead strong{font-weight:inherit}
+.prose .mf-values{list-style:none;margin:26px 0 22px;padding:0;border-top:1px solid var(--line)}
+.prose .mf-values li{margin:0;padding:16px 0;border-bottom:1px solid var(--line)}
+.mf-values .mf-pair{margin:0 0 4px;font-family:var(--font-head);font-size:21px;line-height:1.3;max-width:none}
+.mf-values .mf-left{font-weight:600;color:var(--ink)}
+.mf-values .mf-right{font-weight:500;color:var(--muted)}
+.mf-values .mf-because{margin:0;font-size:17px;color:var(--ink);max-width:none}
+.mf-eng .mf-coda{color:var(--muted);font-style:italic}
+.mf-close{margin-bottom:40px;padding-top:36px;border-top:1px solid var(--line)}
+.mf-close .mf-close-big{font-family:var(--font-head);font-weight:600;font-size:clamp(28px,4.4vw,42px);line-height:1.18;letter-spacing:-.01em;max-width:14em;margin:0 0 18px;text-wrap:balance}
+.mf-close .mf-close-big strong{font-weight:inherit}
+.mf-close .mf-close-sub{color:var(--muted);margin-bottom:28px}
+.mf-close .mf-sign{margin:0;font-family:var(--font-head);font-size:clamp(22px,3vw,28px);line-height:1.3}
+.mf-close .mf-sign strong{font-weight:600}
+.mf-mark{margin:14px 0 0;width:32px;height:32px}
+.mf-mark .logo-mark{display:block;width:32px;height:32px}
+.mf-sig{margin:-8px 0 40px;color:var(--ink)}
+.mf-sig .mf-sig-svg{display:block;width:200px;height:auto;color:var(--ink)}
+.mf-sig .mf-sig-cap{margin:4px 0 0;font-size:15px;color:var(--muted)}
+@media (max-width:560px){.mf-sig .mf-sig-svg{width:160px}}
+@media (min-width:760px){.prose .mf-cards{grid-template-columns:1fr 1fr}
+  .mf-values .mf-pair{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:18px}
+  .mf-values .mf-because{padding-left:calc(10em*21/17 + 18px)}
+  .mf-values .mf-pair.mf-whole{display:block}.mf-values .mf-pair.mf-whole+.mf-because{padding-left:0}}
+.mf-see{margin:0 0 36px;padding:20px 0 0;border-top:1px solid var(--line)}
+.mf-see .mf-see-h{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.mf-see ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px}
+.mf-see li{margin:0;font-size:17px}
+@media (max-width:560px){.mf-sec p{font-size:17px}.mf-sec{margin-bottom:44px}.mf-values .mf-pair{font-size:19px}
+  .mf-see ul{flex-direction:column;gap:10px}}
 /* n161: on phones the 4:5 version plays (the first <source>, media="(max-width: 640px)"); the frame takes its shape, and
    the one poster (16:9; a poster cannot be swapped without script) is shown cropped to the frame instead of letterboxed */
 @media (max-width:640px){.film-frame video{aspect-ratio:4/5;object-fit:cover}}
@@ -1531,7 +1750,6 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
 .film-toggle[hidden]{display:none}
 .film-toggle-icon{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
 .film-toggle.is-playing .film-toggle-icon{width:10px;height:12px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
-.hero .film-hero + .session{margin-top:0}
 /* n203: a bigger film. The film's frame and the replay card under it share one width and the same left and right edges:
    the content width on a desktop (1084 px from 1140 px up, instead of n196's 960 px film and 760 px card), still bounded
    by the window's height so the headline, the buttons and the film's top half fit on 1280 x 720 (n196's rule), and the
@@ -1543,12 +1761,30 @@ table.wr-table{min-width:0;width:100%;border-collapse:collapse;font-size:14.5px;
    question and answer stay above the field while the next question is typed, and give way when it is sent (5.25 % of
    the turn's 24 s cycle): a turn stays shown until 30.25 % and the current turn is drawn on top (its field covers the
    previous one's, which is empty by then). Under reduced motion all four turns show at once, as before. */
-@media (prefers-reduced-motion:no-preference){.hero .session-turn{animation-name:session-turn-held}}
+/* YT1: the replay moved from the hero to the docs page "What you can ask"; these two rules follow it there */
+@media (prefers-reduced-motion:no-preference){.session-turn{animation-name:session-turn-held}}
 @keyframes session-turn-held{0%{opacity:0;z-index:2}1.5%,24.9%{opacity:1;z-index:2}25%,30.25%{opacity:1;z-index:1}30.5%,100%{opacity:0;z-index:1}}
 .hero{--hero-media-w:max(560px,calc((100vh - 500px) * 32 / 9))}
-.film-hero,.hero .session{width:100%;max-width:var(--hero-media-w)}
-@media (max-width:640px){.film-hero,.hero .session{max-width:none}}
-.hero .session-thread{min-height:0}
+.film-hero,.hero .demo-yt{width:100%;max-width:var(--hero-media-w)}
+@media (max-width:640px){.film-hero,.hero .demo-yt{max-width:none}}
+.session-thread{min-height:0}
+/* YT1: the YouTube demo film under the hero film, in the replay's former place and width: a local poster with a play
+   button and the title (a link to youtube.com without JavaScript); a click puts the youtube-nocookie.com player in the
+   same 16:9 frame (site.js). On a phone the bar keeps the button and the length; the poster shows the title. */
+.demo-yt{margin:0 auto 26px;text-align:left}
+.demo-yt-facade,.demo-yt-player{position:relative;display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;background:#fff}
+.demo-yt-player{border:0}
+.demo-yt-facade img{display:block;width:100%;height:100%;object-fit:cover}
+.demo-yt-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(20,20,24,.8);color:#fff}
+.demo-yt-play{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:var(--coral)}
+.demo-yt-play::after{content:"";position:absolute;left:17px;top:13px;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent #fff}
+.demo-yt-facade:hover .demo-yt-play{filter:brightness(1.1)}
+.demo-yt-facade:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.demo-yt-title{font:600 15px/1.35 var(--font-head)}
+.demo-yt-len{font:600 12px/1 var(--mono);margin-left:6px;padding:2px 6px;border:1px solid rgba(255,255,255,.6);border-radius:999px;white-space:nowrap}
+@media (max-width:640px){.demo-yt-bar{gap:8px;padding:6px 8px}.demo-yt-play{width:34px;height:34px}.demo-yt-play::after{left:13px;top:10px;border-width:7px 0 7px 11px}.demo-yt-name{display:none}.demo-yt-len{margin-left:0}}
+.demo-yt figcaption{margin-top:8px;text-align:center}
 /* n170: Try in Claude (the home page's "Try it yourself" card, step 3 of /start) */
 .try-claude{display:grid;gap:6px;justify-items:start;margin:12px 0 0}
 .try-claude .try-claude-row{margin:0;justify-content:flex-start}
@@ -1694,3 +1930,113 @@ a.chip:hover{text-decoration:underline}
   .footer-links{row-gap:0}
   .site-footer p.muted{font-size:14px}
 }
+/* DOCV1: the hand-drawn sketch on /docs/concepts/where-krusgraph-is-heading (heading_sketch.py). The colours are the
+   palette's, so dark mode follows; on a phone its tall variant is shown instead (MB2). */
+.hs-figure{margin:20px 0 24px}
+.hs-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--radius-s);background:var(--card);padding:8px;-webkit-overflow-scrolling:touch}
+.hs-scroll:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hs-svg{display:block;width:100%;min-width:720px;height:auto}
+/* MB2: on a phone the tall variant of each sketch (heading_sketch.PORTRAITS) takes the wide one's place: the same boxes,
+   fills and order top to bottom with the arrows pointing down, at the box's width, so nothing scrolls sideways */
+.hs-svg.hs-svg-p{display:none;min-width:0;max-width:440px;margin:0 auto}
+@media (max-width:640px){.hs-scroll>.hs-svg:not(.hs-svg-p){display:none}.hs-scroll>.hs-svg.hs-svg-p{display:block}}
+.hs-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hs-svg .hs-ink{stroke:var(--ink);stroke-width:1.6}
+.hs-svg .hs-strong{stroke-width:2.2}
+.hs-svg .hs-dash{stroke-dasharray:10 9;stroke-width:2}
+.hs-svg .hs-faint{stroke:var(--line-strong);stroke-width:1.4}
+.hs-svg .hs-under{stroke:var(--coral);stroke-width:3}
+.hs-svg .hs-h-sage{stroke:var(--sage);stroke-width:1.5;opacity:.75}
+.hs-svg .hs-h-lav{stroke:var(--lav);stroke-width:2}
+.hs-svg .hs-h-mustard{stroke:var(--mustard);stroke-width:2}
+.hs-svg .hs-h-gray{stroke:var(--muted);stroke-width:1.5;opacity:.55}
+/* DOCV2: the two more sketches' raw (coral) and what-people-use (teal) fills; the teal is the sketches' own, lighter in dark mode */
+.hs-svg{--hs-teal:#2F8F8A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hs-svg{--hs-teal:#7CCBC4}}
+:root[data-theme="dark"] .hs-svg{--hs-teal:#7CCBC4}
+.hs-svg .hs-h-coral{stroke:var(--coral);stroke-width:1.6;opacity:.8}
+.hs-svg .hs-h-teal{stroke:var(--hs-teal);stroke-width:1.6;opacity:.8}
+.hs-svg .hs-halo{paint-order:stroke;stroke:var(--card);stroke-width:6px;stroke-linejoin:round}
+.hs-svg .hs-dot-coral{fill:var(--coral)}.hs-svg .hs-dot-mustard{fill:var(--mustard)}.hs-svg .hs-dot-sage{fill:var(--sage)}
+.hs-svg text{font-family:var(--font-head);font-size:19px;fill:var(--ink)}
+.hs-svg .hs-b{font-weight:600}
+.hs-svg .hs-h{font-size:21px;font-weight:600}
+.hs-svg .hs-title{font-size:24px;font-weight:600}
+.hs-svg .hs-label{font-size:21px;fill:var(--muted)}
+.hs-svg .hs-big{font-size:23px}
+.hs-svg .hs-small{font-size:18px}
+.hs-svg .hs-q{font-size:19px;font-style:italic}
+.hs-svg .hs-note{font-size:17px;fill:var(--muted);font-style:italic}
+.hs-svg .hs-muted{fill:var(--muted)}
+.hs-svg .hs-ok{fill:var(--sage-ink)}
+.hs-svg .hs-miss{fill:var(--coral-ink)}
+.hs-cap{margin-top:10px}
+.hs-cap summary{cursor:pointer;font-weight:700}
+/* W8: "Why Krusgraph" on the home page, eight points with one evidence link each (why.py) */
+.why-lede{margin:0 0 18px;max-width:60ch}
+.why-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.why-list li{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-s);padding:18px;display:flex;flex-direction:column;min-width:0}
+.why-list h3{font-size:17px;margin:0 0 6px}
+.why-list p{margin:0 0 10px;font-size:15px}
+.why-list .why-ev{margin:auto 0 0}
+.why-more{margin:16px 0 0;font-weight:600}
+@media (max-width:1000px){.why-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.why-list{grid-template-columns:1fr}}
+/* DW1: the docs explainer films: one short line over each player, a heading over a page's second or third film */
+.dw-film{margin:4px 0 28px}
+.dw-film .dw-film-h{margin:28px 0 4px;font-size:18px}
+.dw-film .dw-film-line{margin:0 0 10px;color:var(--muted)}
+.dw-film .so-film{margin:0}
+/* DV1: the tutorials and the Krusgraph for Fabric films, in DW1's pattern; on Videos with a transcript */
+.dv-film{margin:4px 0 32px}
+.dv-film .dv-film-h{margin:28px 0 4px;font-size:18px}
+.dv-film .dv-film-line{margin:0 0 10px;color:var(--muted)}
+.dv-film .so-film{margin:0}
+.dv-film .dv-film-meta{margin:8px 0 0}
+.dv-film .dv-film-tr{margin:8px 0 0}
+.dv-film .dv-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.dv-film .dv-film-tr p{margin:4px 0 0}
+/* MIGDOCS1: the two films on "Krusgraph for migration", DV1's look */
+.mig-film{margin:4px 0 32px}
+.mig-film .mig-film-h{margin:28px 0 4px;font-size:18px}
+.mig-film .mig-film-line{margin:0 0 10px;color:var(--muted)}
+.mig-film .so-film{margin:0}
+.mig-film .mig-film-meta{margin:8px 0 0}
+.mig-film .mig-film-tr{margin:8px 0 0}
+.mig-film .mig-film-tr summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.mig-film .mig-film-tr p{margin:4px 0 0}
+
+/* DOC-BPS5: the offer box on "Business Process Solutions and Krusgraph" */
+.bps-offer{margin:18px 0 26px;padding:20px 22px;background:var(--mustard-soft);border:2px solid var(--mustard);border-radius:var(--radius-s);box-shadow:var(--shadow)}
+.bps-offer p{margin:0 0 10px}.bps-offer p:last-child{margin:0;color:var(--muted);font-size:.95em}
+.bps-offer-label{display:inline-block;font-family:var(--font-head);font-size:.8em;letter-spacing:.06em;text-transform:uppercase;color:var(--mustard-ink);background:var(--card);border:1px solid var(--mustard);border-radius:999px;padding:2px 12px}
+.bps-offer .bps-offer-head{font-family:var(--font-head);font-size:1.3em;line-height:1.3;color:var(--ink);margin-top:10px}
+.bps-offer-head strong{font-weight:600}
+.bps-offer a.bps-offer-cta{display:inline-block;background:var(--ink);color:var(--card);text-decoration:none;font-weight:700;border-radius:999px;padding:8px 18px;margin-right:6px}
+.bps-offer a.bps-offer-cta:hover,.bps-offer a.bps-offer-cta:focus-visible{background:var(--mustard-ink);color:var(--card)}
+/* DOC-BF: the three helpers at the top of the docs page "Business first" */
+.bf-helpers{margin:18px 0 22px}
+.bf-helpers ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bf-helpers li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.bf-helpers .mascot{width:88px;height:88px}
+.bf-helpers figcaption{text-align:center;margin-top:10px}
+@media (max-width:640px){.bf-helpers ul{grid-template-columns:1fr}.bf-helpers li{flex-direction:row;text-align:left}.bf-helpers .mascot{width:64px;height:64px;flex:none}}
+
+/* HOME2: the home page's headings, eyebrows and text centered, paragraphs at a readable width; the diagram's boxes, the
+   FAQ answers and lists keep their own alignment */
+[data-page="home"] section>:is(h1,h2,h3,p),[data-page="home"] .card :is(h2,h3,p),[data-page="home"] :is(.steps,.why-list) :is(h3,p),
+[data-page="home"] .eyebrow,[data-page="home"] .demo-yt figcaption{text-align:center}
+[data-page="home"] section>p,[data-page="home"] .card p:not(.ctas){margin-inline:auto;max-width:62ch}
+[data-page="home"] .ctas,[data-page="home"] .try-claude .try-claude-row{justify-content:center}
+[data-page="home"] .try-claude{justify-items:center}
+[data-page="home"] .ctas .btn{text-align:center}
+[data-page="home"] .why-list li{align-items:center}
+[data-page="home"] .steps li{text-align:center}
+[data-page="home"] .faq details{max-width:760px;margin-inline:auto}
+[data-page="home"] .home-final{display:flex;flex-direction:column;align-items:center;gap:20px}
+
+/* WAYS1: /ways, three cards and the shared steps */
+.way-card .way-label{font-size:15px;margin:14px 0 4px}
+.way-card .ctas{flex-wrap:wrap}
+.ways-same{max-width:74ch;margin:0 0 14px;padding-left:22px;line-height:1.6;text-align:left}
+.ways-same li{margin-bottom:6px}

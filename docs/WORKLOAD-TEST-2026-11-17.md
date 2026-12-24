@@ -1,12 +1,12 @@
 # The Model workload, tested on 17 November 2026 (round W13)
 
-Gustav, 16 November 2026: *"vi behöver testa workloaden och bygga vidare på den. Vi behöver göra den bättre, testa och
+The founder, 16 November 2026: *"vi behöver testa workloaden och bygga vidare på den. Vi behöver göra den bättre, testa och
 utveckla den. Kanske även UI:t."* This page covers what was run, what failed, what was fixed and what changed in the
-UI. It also has the next steps with other Fabric workloads, the Workload Hub page, and the ten minutes that only Gustav
+UI. It also has the next steps with other Fabric workloads, the Workload Hub page, and the ten minutes that only the founder
 can click through in the Fabric portal.
 
 **Where this ran.** In a cloud session with no Fabric credentials, so **nothing ran against the demo Fabric
-workspace**. The writes Gustav allowed there were not used. Everything below ran locally:
+workspace**. The writes the founder allowed there were not used. Everything below ran locally:
 
 - the real editor (`ModelItemEditor`), bundled from this branch and opened in Chromium;
 - a stand-in for the Fabric host (`workload/scripts/e2e/harness.tsx`);
@@ -101,7 +101,7 @@ test keeps it so. Delta and Fabric's MLflow tracking were not run here.
 | Loading | Onto's wait (n223) | unchanged; it was already a step, then a slow line, then Cancel |
 | Errors | The engine's sentence | unchanged except no access (F3) |
 | Accessibility | Duplicate names (F1) | Fixed. The keyboard path was checked. States carry a word and a mark, never colour alone (✓ on done steps, status words on the cards). Colours are Fluent tokens only |
-| Dark mode | The editor wraps itself in Fabric's light theme (`index.ui.tsx`, `fabricLightTheme`); a dark browser shows the same light editor (`17-dark.png`) | unchanged. Whether Fabric's frame offers a dark theme to workloads (`workloadClient.theme`) is item 9 of Gustav's checklist. The new styles use tokens only, so a dark theme would carry through |
+| Dark mode | The editor wraps itself in Fabric's light theme (`index.ui.tsx`, `fabricLightTheme`); a dark browser shows the same light editor (`17-dark.png`) | unchanged. Whether Fabric's frame offers a dark theme to workloads (`workloadClient.theme`) is item 9 of the founder's checklist. The new styles use tokens only, so a dark theme would carry through |
 
 **Before and after** (`docs/workload-test-2026-11-17/`):
 
@@ -171,12 +171,12 @@ the identity, the publisher, pricing or licence links.
 3. **The Get started description:** a fourth step, "4. Use the next steps: each says why it fits what was proven." Also
    in that PR.
 4. **`compatibleItemTypes`:** the description names SQL databases and mirrored databases; the list has only Lakehouse
-   and Warehouse. Whether adding `SQLDatabase` and `MirroredDatabase` is valid there is for Gustav to check against
+   and Warehouse. Whether adding `SQLDatabase` and `MirroredDatabase` is valid there is for the founder to check against
    the manifest schema (`WorkloadDefinition.xsd` does not constrain the values). It is not changed.
 5. **At a glance:** a second image showing the proof tiles and the next-steps cards (`after-04-check.png`,
    `after-08-next-steps.png` as a start, on synthetic data).
 
-## 6. Gustav's ten minutes in the Fabric portal
+## 6. The founder's ten minutes in the Fabric portal
 
 These are what the doubles cannot show. Use the demo workspace, synthetic shop data, and the dev workload
 (`docs/WORKLOAD-DEV.md`):
@@ -209,16 +209,16 @@ These are what the doubles cannot show. Use the demo workspace, synthetic shop d
 - **Fluent 2 site:** not reachable from this session.
 - **F5 and F6:** left as findings. F5 is in a file CSN2 holds; F6 is a behaviour decision. Both fixed later by round WB3 (PR #99).
 
-## 8. Gustav's live test, 18 Nov
+## 8. The founder's live test, 18 Nov
 
-Gustav used the Model item in the real Fabric portal on 18 November 2026 (workspace *Test*, lakehouse `shop_lh`, schema
+The founder used the Model item in the real Fabric portal on 18 November 2026 (workspace *Test*, lakehouse `shop_lh`, schema
 `shop`; a silver notebook `shop_lh_silver` and an API for GraphQL `shop_lh_api` built). Round WB10 opened one issue per
 finding and fixed them with tests. No Fabric credentials were used: what was verified ran in unit tests (pytest, vitest)
 and in the end-to-end harness on the doubles, not in Fabric.
 
 | # | Finding | Issue | Fix | Test |
 | --- | --- | --- | --- | --- |
-| 1 | *Download as draw.io* and *Save shop_lh.shop-map.drawio* did nothing; the same held for every download in the editor | #57 | Every download (draw.io under the map and the data flow, the Data Science notebook, the catalog's handover files and `contracts/*.odcs.yaml`, the App package, `EDIT-WITH-AI.md`) goes to `POST /workload/v1/file` (`fabric_backend/file_links.py`). The engine keeps the file ten minutes in the shared store and answers a signed, single-use path with no file data in it. The editor asks the Fabric host to open it in a new tab (`workloadClient.navigation.openBrowserTab`), and `GET` serves it once with `Content-Disposition: attachment`; a second `GET` answers 410. The log has sizes and outcomes only. **Copy** falls back to a visible, selected text area, and Microsoft Learn links open through the host. Saving into the lakehouse's Files (OneLake) was not built: it needs the storage scope for the workload's Entra app, a permission change for Gustav | `tests/test_wb10_file_links.py`, `fileOffer.test.tsx`, `drawioDownload.test.tsx`, e2e flow 20 (an iframe sandboxed as Fabric's: a `data:` download saves nothing, Download as draw.io saves the file) |
+| 1 | *Download as draw.io* and *Save shop_lh.shop-map.drawio* did nothing; the same held for every download in the editor | #57 | Every download (draw.io under the map and the data flow, the Data Science notebook, the catalog's handover files and `contracts/*.odcs.yaml`, the App package, `EDIT-WITH-AI.md`) goes to `POST /workload/v1/file` (`fabric_backend/file_links.py`). The engine keeps the file ten minutes in the shared store and answers a signed, single-use path with no file data in it. The editor asks the Fabric host to open it in a new tab (`workloadClient.navigation.openBrowserTab`), and `GET` serves it once with `Content-Disposition: attachment`; a second `GET` answers 410. The log has sizes and outcomes only. **Copy** falls back to a visible, selected text area, and Microsoft Learn links open through the host. Saving into the lakehouse's Files (OneLake) was not built: it needs the storage scope for the workload's Entra app, a permission change for the founder | `tests/test_wb10_file_links.py`, `fileOffer.test.tsx`, `drawioDownload.test.tsx`, e2e flow 20 (an iframe sandboxed as Fabric's: a `data:` download saves nothing, Download as draw.io saves the file) |
 | 2 | *Owner of the data products* showed `demo_lh_api9`, an API for GraphQL item, and the cards said *Owner: demo_lh_api9* | #58 | The field had no `autocomplete` and Fluent's generated id, so the browser could fill it with a value typed in another field (most likely the output name field); nothing in the code prefilled it from an output. It now has `autocomplete="off"`, the name `kg-catalog-owner`, the Data product page's people list and a **Me** button. An item's name is refused in the editor and by the engine (`catalog_publish/owner.py`); where the workspace's role assignments are readable, so is anyone who is not a person or group in them. A saved owner that is an item's name is not prefilled | `wb10Catalog.test.tsx`, `tests/test_wb10_catalog.py` |
 | 3 | Counts disagreed: cards 6 keys and 5 links, the lakehouse's description 6 links, the silver notebook, next steps and Thinker 7 links | #59 | One source: the check recorded in the item's `review.json`, the set the Thinker line counts. Every link is counted once, as inside one data product, between two (stated separately: *1 link between customers and products*) or to a table in no data product; the totals equal the Thinker's. The cards and the written descriptions use the same counts (`catalog_publish/cards.py`, `link_split`, `page_evidence`) | `tests/test_wb10_catalog.py` (the route's totals against the review's) |
 | 4 | Two dates: Thinker *checked 2026-11-14 14:54 UTC*, cards *checked 18 Nov 2026* | #60 | The catalog no longer dates its own count "today": it states the latest check recorded in this item, with the time, written as the Thinker writes it (`2026-11-14 14:54 UTC`). Only when the item holds no check does it count and state that time | `tests/test_wb10_catalog.py`, `wb10Catalog.test.tsx` |
@@ -238,7 +238,7 @@ document mentions the clipboard in the frame, hence the text-area fallback. *How
 (`learn.microsoft.com/fabric/onelake/onelake-access-api`, ms.date 05/18/2026) documents writing files with a token in the
 Storage audience, the route for a later "save to the lakehouse".
 
-**What Gustav can click in Fabric to confirm:** on the review, **Download as draw.io** opens a tab and saves
+**What the founder can click in Fabric to confirm:** on the review, **Download as draw.io** opens a tab and saves
 `shop_lh.shop-map.drawio`; on Next steps, **Download notebook (.ipynb)** saves it, and **Dry run → Create** puts
 `shop_lh_orders_features` in the workspace; on the Data product page, **Publish to OneLake catalog**: the owner field
 offers the workspace's people and **Me**, counts and the check time match the Thinker line, `shop_lh_silver` keeps its

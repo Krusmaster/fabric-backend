@@ -10,7 +10,7 @@ page (`short_html`), and the Markdown twin (/choose.md). Status lines are built 
 server's note) and say no more than it and docs/LIVE-TEST.md; prices say only what /pricing says. The workload uses no
 AI model: it is said plainly, here and in the docs.
 
-The founder, 9 November 2026 (evening): four products, named Krusgraph for Fabric (the Krusgraph Model item), Krusgraph
+The founder, 9 November 2026 (evening): four products, named Krusgraph for Fabric (the Krusgraph item), Krusgraph
 for Claude (the MCP connector; other MCP clients sign in only where /mcp/connect is switched on), Krusgraph for Lovable and Krusgraph Open Source;
 one Krusgraph logo everywhere, no product logos. n183 (the founder's decision, 9 November 2026): each product card has
 its mascot hugging a symbol we draw ourselves (PICTURES); still no product logo and no partner logo. The chat on krusgraph.com and /check are ways
@@ -24,8 +24,15 @@ import html
 
 # Where the docs of each product are. /docs/krusgraph-for-fabric is the DOCS.md group "Krusgraph for Fabric".
 FABRIC_DOCS = "/docs/krusgraph-for-fabric"
-PILOT_PAGE = "/pilot/fabric"           # n176: what a pilot organisation's administrator does
+PILOT_PAGE = "/pilot/fabric"           # n176: what an organisation's administrator does (PP1: no longer the main call to action)
 CHOOSE = "/choose"
+# PP1 (2 December 2026, the founder: "ja till public preview"): the label and the call to action the films and posts use.
+PREVIEW = "Krusgraph for Fabric is in public preview."
+CTA = "Ask at krusgraph.com, or your Microsoft sales representative."
+# PT1 (the founder, 8 December 2026: no prices on the website, link to Marketplace): Krusgraph's listing in Microsoft
+# Marketplace, where the plans and their prices are shown (confirmed by the founder, 8 December 2026). Env
+# KRUSGRAPH_MARKETPLACE_OFFER_URL overrides (pages.marketplace_url).
+MARKETPLACE_LISTING_URL = "https://marketplace.microsoft.com/en-us/product/kruseconsultingab1793351674921.krusgraph"
 
 
 def _mcp_clients() -> list[str]:
@@ -48,14 +55,17 @@ def _or(names: list[str]) -> str:
 # n216: what the Claude card says about other MCP clients follows one fact, whether client registration (/mcp/connect)
 # is switched on on this server (pages._registration_on, the same switch /start, /docs and tool_status read). Off: only
 # Claude signs in to the hosted service. On: the clients tool_status records as tested there are named, and nothing is
-# said about "any MCP client".
+# said about "any MCP client". CH2 (8 December 2026): the switch belongs to the server that renders the page, so the off
+# text says "this server", not "the hosted service" (krusgraph.com has it on since 27 October 2026, docs/OPERATIONS.md
+# section 6); with it on, VS Code is named with GitHub Copilot in agent mode, as the docs say since PR #330.
 def _claude_who() -> str:
     names = _mcp_clients()
     if names:
+        copilot = "; in VS Code, GitHub Copilot in agent mode" if "VS Code" in names else ""
         return (f"People who use Claude, or {_or(names)} (they sign in at /mcp/connect, which is switched on on this "
-                "service), and want to ask about their Fabric tables in a chat.")
+                f"service{copilot}), and want to ask about their Fabric tables in a chat.")
     return ("People who use Claude and want to ask about their Fabric tables in a chat. Other MCP clients cannot sign in "
-            "to the hosted service today; they work when you host Krusgraph yourself (not tested).")
+            "to this server: its client registration is switched off.")
 
 
 def _claude_short() -> str:
@@ -66,14 +76,14 @@ def _claude_short() -> str:
 def _claude_needs() -> list[str]:
     names = _mcp_clients()
     first = (f"Claude with a custom connector, or {_or(names)} signing in at /mcp/connect" if names else
-             "Claude with a custom connector (other MCP clients cannot sign in to the hosted service today)")
+             "Claude with a custom connector (other MCP clients cannot sign in to this server: client registration is off)")
     return [first, "A Microsoft work account and a Fabric workspace on a capacity",
             "Your Entra admin's consent for the Krusgraph app, once"]
 
 
 def _claude_how() -> str:
     names = _mcp_clients()
-    return ("Chat. In Claude the answers come as text, and as cards with the map and buttons (MCP Apps) where the service "
+    return ("Chat. In Claude: text answers, and cards with the map and buttons (MCP Apps) where the service "
             "has them turned on" + (f"; in {_or(names).replace(' or ', ' and ')}, signed in at /mcp/connect, as text." if names else "."))
 
 
@@ -110,31 +120,35 @@ def _status_self() -> str:
 
 
 def _status_fabric() -> str:
-    return "A pilot (preview), on request, for up to 20 selected organisations. Workload Hub listing: planned, not available."
+    return ("Public preview. " + CTA + " The name Krusgraph.Modeler is registered with Microsoft, and "
+            "we publish it to each organisation's tenant on request (up to 20 tenants while it is not listed in the "
+            "Workload Hub). Workload Hub listing: planned, not available.")
 
 
 # The four products, in the founder's order. `colour` is a site token (n183: the colour of the product's mascot, mustard
 # for Open Source), used for a border only: no product logo. `data` says where the data passes.
 WAYS = (
-    {"key": "fabric", "name": "Krusgraph for Fabric", "short": "The Krusgraph Model item in Fabric", "colour": "sage",
+    {"key": "fabric", "name": "Krusgraph for Fabric", "short": "The Krusgraph item in Fabric", "colour": "sage",
      "docs": FABRIC_DOCS,
      "who": "Teams that work in Microsoft Fabric and do not want an AI chat.",
      "needs": ["A Fabric workspace on a capacity (Power BI Pro alone is not enough)",
-               "Your organisation in the pilot, and the tenant setting for workloads not validated by Microsoft",
+               "The workload published to your organisation's tenant (it is not yet in the "
+               "Workload Hub), and the tenant setting for workloads not validated by Microsoft",
                "Your Entra admin's consent for the workload app, once"],
-     "how": "The Krusgraph Model item, which you click through in Fabric: choose a lakehouse and a schema, review the keys "
+     "how": "The Krusgraph item, clicked through in Fabric: choose a lakehouse and a schema, review the keys "
             "and links, check them against the rows, choose outputs, see the dry run, then Create. No AI.",
      "builds": "Silver notebook, gold views, pipeline, semantic model, report, API for GraphQL, ontology, data agent and an "
                "App (Rayfin, preview), with a data product over them and the data flow drawn.",
      "data": "Krusgraph's engine (Azure, Sweden Central) and your Fabric. It uses no AI model, so nothing goes to an AI "
              "provider.",
      "data_short": "Krusgraph (Sweden Central) only; no AI",
-     "price": "Not on /pricing yet: the pilot is on request.",
+     "price": "Reading, checks and dry runs are free; creating needs a Team or Business plan through Microsoft Marketplace, with a one-month free trial (/pricing).",
      "status": lambda: _status_fabric(),
-     "lacks": ["No questions in your own words: there is no chat",
-               "Pilot only; not in Fabric's Workload Hub",
+     "lacks": ["No chat: no questions in your own words",
+               "Public preview; published to an organisation's tenant on request, and not yet listed in Fabric's "
+               "Workload Hub",
                "Runs or schedules the pipeline only when you tick Run once or Schedule and your admin has granted "
-               "DataPipeline.Execute.All (n185)"]},
+               "DataPipeline.Execute.All"]},
     {"key": "claude", "name": "Krusgraph for Claude", "short": _claude_short,
      "colour": "lav", "docs": "/start",
      "who": _claude_who,
@@ -146,7 +160,7 @@ WAYS = (
      "data": "Krusgraph's service (Azure, Sweden Central), then your client and its AI provider (Anthropic for Claude): "
              "names, counts and the rows you ask for.",
      "data_short": "Krusgraph (Sweden Central) and your client's AI provider",
-     "price": "Free; open source (MIT), as /pricing says.",
+     "price": "Free for reading, checks, drafts and dry runs; open source (MIT). Creating needs a Team or Business plan, as /pricing says.",
      "status": _status_claude,
      "lacks": ["Needs an AI chat licence and your admin's consent",
                "Cannot run or schedule a notebook or pipeline on the hosted service"]},
@@ -162,7 +176,7 @@ WAYS = (
      "data": "Krusgraph's service (Azure, Sweden Central), then Lovable and its AI provider; your app reads the API in "
              "Fabric.",
      "data_short": "Krusgraph (Sweden Central) and Lovable's AI provider",
-     "price": "/pricing names the connector in Claude as free; Lovable reaches the same hosted service.",
+     "price": "The same as the connector in Claude on /pricing; Lovable reaches the same hosted service.",
      "status": _status_lovable,
      "lacks": ["No cards: text answers in Lovable's chat",
                "Three settings in Entra and the Fabric portal stay manual (introspection and permissions have no API)"]},
@@ -178,18 +192,18 @@ WAYS = (
      "data": "Only your environment: your Azure or your machine. An AI agent you connect still gets the answers; the "
              "command line and Python use no AI.",
      "data_short": "Only your environment, and the AI provider of an agent you connect",
-     "price": "The code is free under the MIT licence; your Azure costs are yours. Help with running it is the Team offer on /pricing (contact us).",
+     "price": "The code is free under the MIT licence; your Azure costs are yours. Help with running it is on /pricing (contact us).",
      "status": _status_self,
      "lacks": ["You install, update and watch it yourself",
                "Krusgraph for Fabric is not part of it"]},
 )
 
-# What is built in Fabric, the diagram's right-hand column. n183: the App (Rayfin, preview), which only the Krusgraph Model
+# What is built in Fabric, the diagram's right-hand column. n183: the App (Rayfin, preview), which only the Krusgraph
 # item creates (APP_NOTE; docs/RAYFIN-APP.md).
 BUILT = ("Semantic model", "Report", "Ontology", "API for GraphQL", "Pipeline and notebooks", "Data agent", "App (Rayfin, preview)",
          "Data product")
 # n224 (S1 section 4 #5): each item with its status, the chips of claims.py (derived from tool_status), so the list does
-# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (a pilot).
+# not read as one evidence class. The data product, like the App, is made by Krusgraph for Fabric only (in public preview).
 BUILT_CLAIM = {"Semantic model": "semantic_model", "Report": "report", "Ontology": "ontology", "API for GraphQL": "graphql",
                "Pipeline and notebooks": "pipeline", "Data agent": "data_agent", "App (Rayfin, preview)": "app"}
 
@@ -203,9 +217,8 @@ def built_status(item: str) -> str:
 APP_NOTE = ("The App (Rayfin, preview) is built by Krusgraph for Fabric only: Create makes the empty App item, and its pages "
             "and read-only connector come as a package you publish (no App item definition is documented).")
 
-NO_AI = ("Krusgraph for Fabric (the Krusgraph Model item) uses no AI model: the keys and links come from the engine's named rules and "
-         "the checks count your rows. A data agent it creates is Fabric's own item, and Fabric's AI answers there when "
-         "someone asks it.")
+NO_AI = ("Krusgraph for Fabric (the Krusgraph item) uses no AI model: keys and links come from the engine's named rules, and "
+         "the checks count your rows. A data agent it creates is Fabric's own item; Fabric's AI answers there.")
 
 # The decision guide, in the founder's words (9 November 2026), each to a product. "Code in VS Code" goes to Krusgraph for
 # Claude: the connector works in other MCP clients too (the founder, 9 November 2026, evening). n183: the row reads "We code
@@ -219,18 +232,37 @@ DECIDE = (("I already use Claude", "claude"),
 
 def decide_suffix(q: str) -> str:
     """What follows the product's name in a row of the guide. VS Code and Cursor sign in to the hosted service only through
-    client registration (/mcp/connect), so the row says so, or that the hosted service cannot sign them in today."""
+    client registration (/mcp/connect), so the row says so, or that this server cannot sign them in (CH2: the switch is
+    this server's, so the text speaks of this server, not of the hosted service)."""
     if q != "We code in VS Code or Cursor":
         return ""
     names = [n for n in _mcp_clients() if n in ("VS Code", "Cursor")]
     if names:                                          # client registration on (n216: named, not "any MCP client")
         return f" ({' and '.join(names)} sign in at /mcp/connect)"
-    return " (the hosted service cannot sign VS Code or Cursor in today: host your own Krusgraph)"
+    return " (VS Code and Cursor cannot sign in to this server: its client registration is switched off)"
 
 # Not products: how to try it, the features, and where to buy (the founder, 9 November 2026, evening).
 NOT_PRODUCTS = ("The chat demo on this site and Check my tables (/check) are ways to try Krusgraph, not products. The drift "
-                "monitor, the SAP pack and the dbt export are features of the products. Buying through Microsoft "
-                "Marketplace is planned (/pricing).")
+                "monitor, the SAP pack and the dbt export are features of the products. You buy through Microsoft "
+                "Marketplace (/pricing).")
+
+
+# APP2 (22 December 2026): the Krusgraph app, the guided chat in the browser, is a way in to the same engine (/ways), not
+# a fifth product. /choose says what it is and whether it is open from ways_in (APMKT1's switch); on, it links /app.
+APP_WAY = "The Krusgraph app, the guided chat in the browser, is a third way in to the same engine, with the same rules."
+
+
+def app_html() -> str:
+    from . import ways_in
+    return (f'<p class="muted tiny choose-app" id="app">{_e(APP_WAY)} {ways_in.app_line_html()} '
+            f'<a href="{ways_in.PATH}">{_e(ways_in.LINK)}</a>.</p>')
+
+
+def app_md(o: str) -> str:
+    from . import ways_in
+    from .guided_app import PATH as APP
+    link = f" [{ways_in.OPEN_LINK}]({o}{APP})." if ways_in.app_linked() else ""
+    return f"{APP_WAY} {ways_in.app_line()}{link} [{ways_in.LINK}]({o}{ways_in.PATH})."
 
 
 def val(w: dict, key: str):
@@ -325,8 +357,7 @@ def picture_figure(key: str) -> str:
 
 def picture_html(key: str) -> str:
     _kind, _sym, _what, label = PICTURES[key]
-    return (f'<span class="off-pic mascot-only">{picture_figure(key)}'
-            f'<span class="off-pic-for" aria-hidden="true">{_e(label)}</span></span>')
+    return f'<span class="off-pic mascot-only">{picture_figure(key)}</span>'     # TRIM1: no small caption under the figure
 
 
 def sources() -> list[tuple[str, str]]:
@@ -340,20 +371,27 @@ def sources() -> list[tuple[str, str]]:
 ENGINE_SUB = "Keys and links, checked against your rows"
 
 
-def diagram_html(heading: str = "One engine, four products", level: int = 2, hid: str = "offering-h") -> str:
+DIAGRAM_INTRO = ("Your tables in Fabric go into one Krusgraph engine, which proposes keys and links with the rule behind each "
+                 "and checks them against your rows. What it builds lands in Fabric. Four products are the ways to drive it.")
+
+
+def diagram_html(heading: str = "One engine, four products", level: int = 2, hid: str = "offering-h",
+                 intro: str = DIAGRAM_INTRO, who: bool = True) -> str:
     """The product offering as a data flow: your tables in Fabric -> one Krusgraph engine -> built in Fabric, the four
     products above the engine as the ways to drive it. Each product is a link to its docs (keyboard focus, a visible ring).
-    The words under it, in a collapsed <details>, say the same for screen readers and anyone who prefers text."""
+    The words under it, in a collapsed <details>, say the same for screen readers and anyone who prefers text.
+    HC1: `intro` is the line over the diagram; the home page passes a shorter one (pages.HOME_DIAGRAM_INTRO) and
+    who=False: its cards name the product and where the data passes, and "who it is for" stays in the words under it."""
     ways = "".join(
         f'<li class="off-way {w["colour"]}" data-way="{w["key"]}"><a href="{val(w, "docs")}" class="off-way-a">'
         f'{picture_html(w["key"])}'
         f'<span class="off-way-h"><span class="off-way-n">{_e(w["name"])}</span></span>'
-        f'<span class="off-way-who">{_e(val(w, "who"))}</span>'
-        f'<span class="off-way-data"><span class="off-k">Data passes:</span> {_e(w["data_short"])}</span></a></li>'
+        + (f'<span class="off-way-who">{_e(val(w, "who"))}</span>' if who else "") +
+        f'</a></li>'
         for w in WAYS)
-    built = "".join(f'<li>{_e(b)} <span class="off-src-st">{_e(built_status(b))}</span></li>' for b in BUILT)
+    built = "".join(f'<li>{_e(b)}</li>' for b in BUILT)          # TRIM1: the status words stay in "The diagram in words"
     src = sources()
-    source_items = "".join(f'<li>{_e(n)} <span class="off-src-st">{_e(w)}</span></li>' for n, w in src)
+    source_items = "".join(f'<li>{_e(n)}</li>' for n, w in src)
     source_words = ", ".join(f"{n[0].lower() + n[1:] if n != 'SQL database' else n} ({w})" for n, w in src)
     words = "".join(
         f'<li><a href="{val(w, "docs")}">{_e(w["name"])}</a>: for {_e(val(w, "who")[0].lower() + val(w, "who")[1:])} '
@@ -361,7 +399,7 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
     built_words = ", ".join((b if b.startswith(("API", "App")) else b.lower()) + f" ({built_status(b).lower()})" for b in BUILT)
     return f"""<section class="wrap offering" id="offering" aria-labelledby="{hid}">
   <h{level} id="{hid}">{_e(heading)}</h{level}>
-  <p class="intro">Your tables in Fabric go into one Krusgraph engine, which proposes keys and links with the rule behind each and checks them against your rows. What it builds lands in Fabric. Four products are the ways to drive it.</p>
+  <p class="intro">{_e(intro)}</p>
   <figure class="off-fig" aria-describedby="offering-words">
     <div class="off-flow">
       <div class="off-in"><p class="off-in-h">Choose how you work</p>
@@ -369,7 +407,7 @@ def diagram_html(heading: str = "One engine, four products", level: int = 2, hid
       {_arrow("off-a0", down_only=True)}
       <div class="off-src"><p class="off-col-h">Your tables in Fabric</p><ul>{source_items}</ul></div>
       {_arrow("off-a1")}
-      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p><p class="off-engine-s">{_e(ENGINE_SUB)}</p></div></div>
+      <div class="off-engine"><div class="off-engine-box">{_logo()}<p class="off-engine-n">One Krusgraph engine</p></div></div>
       {_arrow("off-a2")}
       <div class="off-built"><p class="off-col-h off-built-h">Built in Fabric</p><ul>{built}</ul></div>
     </div>
@@ -391,6 +429,11 @@ ROWS = (("who", "Who it is for"), ("needs", "What you need"), ("how", "How you w
         ("data", "Where data passes"), ("price", "Free or paid"), ("status", "Status"), ("lacks", "What it lacks today"))
 
 
+# HC2: the table on /choose starts at "What you need": "who it is for" is on the diagram's cards right above it and in the
+# diagram's words, the same sentences. /choose.md has no diagram and keeps every row.
+TABLE_ROWS = ROWS[1:]
+
+
 def _cell(w: dict, key: str) -> str:
     v = val(w, key)
     if isinstance(v, (list, tuple)):
@@ -401,7 +444,7 @@ def _cell(w: dict, key: str) -> str:
 def compare_html() -> str:
     head = "".join(f'<th scope="col" class="cmp-{w["colour"]}"><a href="{val(w, "docs")}">{_e(w["name"])}</a></th>' for w in WAYS)
     body = "".join(f'<tr><th scope="row">{_e(label)}</th>' + "".join(f"<td>{_cell(w, key)}</td>" for w in WAYS) + "</tr>"
-                   for key, label in ROWS)
+                   for key, label in TABLE_ROWS)
     return (f'<div class="table-wrap choose-table" tabindex="0" role="region" aria-labelledby="compare-h"><table>'
             f'<thead><tr><th scope="col"><span class="visually-hidden">Question</span></th>{head}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
@@ -428,8 +471,9 @@ def short_html(where: str) -> str:
 
 
 def choose_vars() -> dict[str, str]:
-    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four ways in", 2, "choose-offering-h"),
-            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS),
+    from .pages import HOME_DIAGRAM_INTRO            # HC2: MP-1's breadth line over the diagram here too; the cards keep "who"
+    return {"CHOOSE_DIAGRAM": diagram_html("The products: one engine, four products", 2, "choose-offering-h", intro=HOME_DIAGRAM_INTRO),
+            "CHOOSE_NOT_PRODUCTS": _e(NOT_PRODUCTS), "CHOOSE_APP": app_html(),
             "CHOOSE_COMPARE": compare_html(), "CHOOSE_DECIDE": decide_html(), "CHOOSE_NO_AI": _e(NO_AI),
             "CHOOSE_SHORT_START": short_html("start"), "CHOOSE_ALTERNATIVES": alternatives_html()}
 
@@ -451,7 +495,7 @@ def choose_md() -> str:
             out.append(f"- **{label}:** " + ("; ".join(v) if isinstance(v, (list, tuple)) else v))
         out += [f"- **Docs:** {o}{val(w, 'docs')}", ""]
     out += alternatives_md()
-    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "",
+    out += ["## Built in Microsoft Fabric", "", ", ".join(f"{b} ({built_status(b).lower()})" for b in BUILT) + ".", "", APP_NOTE, "", NOT_PRODUCTS, "", app_md(o), "",
             f"Security, data and what is in place: {o}/trust.md", ""]
     return "\n".join(out)
 
@@ -461,12 +505,12 @@ def choose_md() -> str:
 # quote them, and what Krusgraph adds; nothing about what they cannot do, no measurement (none exists), nothing non-public.
 ALTERNATIVES_H = "Why not just Microsoft's tools?"
 ALTERNATIVES_ID = "why-not-microsoft"
-ALTERNATIVES_INTRO = ("Krusgraph works beside these tools, not instead of them. What it adds in each case is the same: keys and "
+ALTERNATIVES_INTRO = ("Krusgraph works beside these tools, not instead of them. It adds the same each time: keys and "
                       "relationships with the rule behind each, checked against your rows before anything is built.")
 ALTERNATIVES = (
     ("Fabric API for GraphQL, set up by hand",
      "You create the API item in Fabric, pick the tables and define the relationships between them yourself.",
-     "Proposes the keys and relationships with the rule for each, checks them against the rows (duplicate keys, references "
+     "Proposes keys and relationships with the rule for each, checks them against the rows (duplicate keys, references "
      "with no match), and creates or updates the API from the plan you reviewed, keeping its existing field names."),
     ("GraphQL MCP and Lovable's Fabric connector",
      "Let an AI agent or an app query an existing Fabric API for GraphQL.",
@@ -520,7 +564,8 @@ def permissions_table(_rendered: str = "") -> str:
 SHOTS = (("model-review", "The review: the proposed keys and links with the rule behind each, checked against the rows, and the map."),
          ("model-outputs", "Choose what to build: each output with its name and the permission it needs."),
          ("model-preview-cards", "The dry run: one card per output, saying what it would create. Nothing is written yet."),
-         ("model-flow", "The data flow: source tables, silver, gold and what is built on them; a box opens to show its code."))
+         ("model-flow", "The data flow: source tables, silver, gold and what is built on them; a box opens to show its code."),
+         ("model-next-steps", "Next, with other Fabric workloads: one card per workload, each with one line on why it fits what was proven."))
 
 
 def shot(name: str) -> str:

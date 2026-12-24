@@ -38,22 +38,22 @@ function card(kind: OutputKind, extra: Partial<BuildCard> = {}): BuildCard {
   };
 }
 
-describe("off by default", () => {
-  it("sends no jobs and no agent options until ticked, and the choices start unticked", () => {
-    expect(jobsOf(undefined)).toEqual(NO_JOBS);
+describe("defaults: Run once on, no schedule, the agent unpublished (ED2)", () => {
+  it("sends Run once by default, no schedule and no agent options until ticked", () => {
+    expect(jobsOf(undefined)).toEqual({ run_once: true, schedule: null });   // ED2: the first Create gives filled tables
     expect(NO_JOBS).toEqual({ run_once: false, schedule: null });
     expect(agentOf(undefined)).toEqual({ layer: "silver", publish: false, copilot: false });
     expect(toRequests([{ type: "pipeline", name: "p", enabled: true }, { type: "data_agent", name: "a", enabled: true }]))
-      .toEqual([{ kind: "pipeline", name: "p" }, { kind: "data_agent", name: "a" }]);
+      .toEqual([{ kind: "pipeline", name: "p", jobs: { run_once: true, schedule: null } }, { kind: "data_agent", name: "a" }]);
     const html = renderToStaticMarkup(
       React.createElement(OutputsView, { choices: [{ type: "pipeline", name: "demo_lh_pipeline", enabled: true }, { type: "data_agent", name: "demo_lh_agent", enabled: true }],
-        onChange: () => {}, created: [], product: { on: false, name: "" }, onProduct: () => {}, onOpen: () => {}, onPreview: () => {} })
+        onChange: () => {}, created: [], product: { on: false, name: "" }, onProduct: () => {}, onOpen: () => {}, onPreview: () => {}, changeOpen: true })
     );
     expect(html).toContain("Run once after Create (silver, then gold, then the check)");
     expect(html).toContain("Publish the agent in Fabric");
     expect(html).toContain("Also make it available in Microsoft 365 Copilot");
     const part = (label: string) => html.slice(html.indexOf(`aria-label="${label}"`), html.indexOf("</fieldset>", html.indexOf(`aria-label="${label}"`)));
-    expect(part("Run and schedule")).not.toMatch(/checked=""/);           // Run once and Schedule: unticked
+    expect(part("Run and schedule").match(/checked=""/g)).toHaveLength(1);   // ED2: Run once ticked, Schedule not
     expect(part("Data agent: layer and publishing").match(/checked=""/g)).toHaveLength(1);   // only the layer (silver); Publish, Copilot unticked
     expect(part("Data agent: layer and publishing")).toMatch(/disabled=""/);                 // Copilot needs Publish
   });
@@ -99,7 +99,7 @@ describe("without DataPipeline.Execute.All", () => {
     expect(blocked?.granted).toBe(false);
     const html = renderToStaticMarkup(
       React.createElement(OutputsView, { choices: [{ type: "pipeline", name: "demo_lh_pipeline", enabled: true }], onChange: () => {}, created: [],
-        product: { on: false, name: "" }, onProduct: () => {}, onOpen: () => {}, onPreview: () => {}, jobsBlocked: blocked })
+        product: { on: false, name: "" }, onProduct: () => {}, onOpen: () => {}, onPreview: () => {}, jobsBlocked: blocked, changeOpen: true })
     );
     expect(html.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).toContain("az ad app permission add");
@@ -143,7 +143,7 @@ describe("the run on the card", () => {
 describe("the Next list and Keep it up to date", () => {
   const finish = (pipeRun?: string, published?: boolean, schedule = false) => {
     const lc = lastCreateOf([card("pipeline", { jobs: { run_once: !!pipeRun, schedule: schedule ? defaultSchedule() : null, permission: GRANTED, words: [],
-      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"] } } : {}),
+      ...(pipeRun ? { run: { status: pipeRun as PipelineRun["status"], run_id: "run-1" } } : {}),
       ...(schedule ? { schedule_result: { status: "Succeeded", id: "s" } } : {}) } }),
       card("data_agent", published ? { agent: { layer: "silver", publish: true, copilot: false, where_examples: "", published: true } } : {})],
       "demo", "2026-11-09T20:00:00Z");
@@ -152,7 +152,9 @@ describe("the Next list and Keep it up to date", () => {
 
   it("drops 'run the pipeline' when the run succeeded, and follows a running one", () => {
     expect(nextSteps(finish()).join(" ")).toContain("Run the pipeline demo_lh_pipeline once");
-    expect(nextSteps(finish("Running"))[0]).toBe("Follow the run of demo_lh_pipeline in Fabric (the link on its card); Krusgraph started it.");
+    // W1: a started run is followed, and what comes after it says "when the run has succeeded"
+    expect(nextSteps(finish("Running"))[0]).toBe("Follow the run of demo_lh_pipeline in Fabric (the link on its card); Krusgraph started it. " +
+      "When it has succeeded, the silver and gold tables are filled and the steps below read them.");
     const done = withRunEnd(finish("Running"), "Succeeded", true)!;
     expect(nextSteps(done).join(" ")).not.toContain("Run the pipeline");
     expect(nextSteps(done).join(" ")).toContain("it is published, so people with access to the workspace can use it");
@@ -163,7 +165,7 @@ describe("the Next list and Keep it up to date", () => {
     const k = keepUpToDate(finish(undefined, false, true));
     expect(k[0]).toContain("runs on its schedule, daily at 06:00 Europe/Stockholm");
     expect(keepUpToDate(finish())[0]).toContain("the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric)");
-    expect(k[1]).toContain("open this Krusgraph Model item again and choose “Check against the rows again”");
+    expect(k[1]).toContain("open this Krusgraph item again and choose “Check against the rows again”");
     expect(k[1]).toContain("Update or a new name");
   });
 });

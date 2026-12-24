@@ -8,7 +8,7 @@ Rules that keep it safe:
 - A dry run by default. A write needs dry_run=false, the `confirm` the dry run returned (a hash of exactly the writes
   shown), and a workspace listed in KRUSGRAPH_CATALOG_WRITE_WORKSPACES (comma-separated ids; empty: no workspace). The
   list is the maintainer's: Kruse Consulting's demo workspace while this is tested.
-- WB10 (Gustav's live test, 18 Nov 2026): a description is never replaced. The item's own first sentence is kept and
+- WB10 (the founder's live test, 18 Nov 2026): a description is never replaced. The item's own first sentence is kept and
   the data-product sentence appended (the plan marker stays at the end); an earlier data-product sentence of
   Krusgraph's is replaced, so a second run does not repeat it. Items Krusgraph did not build (the source lakehouse)
   are not written to by default: they are offered unticked (`optional`), with one line why.
@@ -46,7 +46,7 @@ def ours(item: dict, created_ids: set[str]) -> bool:
 
 
 _ours = ours
-OURS_START = ("Data product ", "Data products ")
+OURS_START = ("Data product ", "Data products ", "Krusgraph data product ", "Krusgraph data products ")   # W3: the Krusgraph item's own sentence
 NOT_OURS_WHY = ("Krusgraph did not build {name}: its description and tags are its owner's, so nothing is written to it "
                 "unless you tick it")
 
@@ -62,13 +62,25 @@ def own_first_sentence(description: str | None) -> str:
     return first if first.endswith((".", "!", "?")) else first + "."
 
 
-def new_description(item: dict, texts) -> str:
-    """The item's own first sentence, then the data-product sentence (the longest of `texts` that fits), then
-    Krusgraph's plan marker if the item has one: 256 characters in all."""
+TYPE_WORDS = {"Notebook": "notebook", "DataPipeline": "pipeline", "SemanticModel": "semantic model", "Report": "report",
+              "GraphQLApi": "API for GraphQL", "Lakehouse": "lakehouse", "Ontology": "ontology", "DataAgent": "data agent",
+              "Warehouse": "warehouse", "SQLEndpoint": "SQL analytics endpoint", "AppBackend": "app"}
+
+
+def built_first_sentence(item: dict) -> str:
+    """ED3 (the founder: the notebook's 'After' appended the data-product sentence to its starter text): one template for
+    every item Krusgraph built, whatever its description said before: 'Krusgraph <type> <name>.'"""
+    t = TYPE_WORDS.get(str(item.get("type") or ""), "item")
+    return f"Krusgraph {t} {item.get('displayName') or item.get('id')}."
+
+
+def new_description(item: dict, texts, built: bool = False) -> str:
+    """The item's first sentence (its own; ED3: for an item Krusgraph built, the one template), then the data-product
+    sentence (the longest of `texts` that fits), then Krusgraph's plan marker if the item has one: 256 characters."""
     _, with_mark, of = _mark_tools()
     texts = [texts] if isinstance(texts, str) else list(texts)
     m = of(item.get("description"))
-    first = own_first_sentence(item.get("description"))
+    first = built_first_sentence(item) if built else own_first_sentence(item.get("description"))
     room = DESCRIPTION_MAX - (len(_mark_text(m)) + 1 if m else 0)
     body = ""
     for t in texts:
@@ -85,21 +97,28 @@ def _mark_text(m: dict) -> str:
     return mark_text(m)
 
 
-def offer(item: dict, writes: list[dict]) -> dict:
-    """WB10: an item Krusgraph did not build, offered unticked: what would be written if the person ticks it."""
+SOURCE_WHY = "{name} belongs to its own workspace; tick to describe it too"
+
+
+def offer(item: dict, writes: list[dict], source: bool = False, other_workspace: bool = False) -> dict:
+    """WB10: an item Krusgraph did not build, offered unticked: what would be written if the person ticks it. ED3: the
+    source lakehouse in another workspace says so in one line."""
     name = item.get("displayName") or item["id"]
-    return {"item": name, "item_id": item["id"], "type": item.get("type"), "why": NOT_OURS_WHY.format(name=name),
+    why = SOURCE_WHY.format(name=name) if (source and other_workspace) else NOT_OURS_WHY.format(name=name)
+    return {"item": name, "item_id": item["id"], "type": item.get("type"), "why": why,
             "fields": [w["field"] for w in writes], "writes": [{k: w[k] for k in ("field", "before", "after")} for w in writes]}
 
 
 def item_writes(workspace_id: str, item: dict, text, tag_names: list[str], tenant_tags: list[dict] | None,
-                created_ids: set[str]) -> tuple[list[dict], list[dict], list[dict]]:
-    """(writes, kept, missing_tags) for one item {id, displayName, type, description, tags: [{id, displayName}]}."""
+                created_ids: set[str], built: bool | None = None) -> tuple[list[dict], list[dict], list[dict]]:
+    """(writes, kept, missing_tags) for one item {id, displayName, type, description, tags: [{id, displayName}]}.
+    ED3: `workspace_id` is the item's own workspace (a source lakehouse may live in another); `built`: whether this
+    data product built it (default: ours())."""
     writes, kept, missing = [], [], []
-    url = f"{FABRIC}/v1/workspaces/{workspace_id}/items/{item['id']}"
+    url = f"{FABRIC}/v1/workspaces/{item.get('workspace') or workspace_id}/items/{item['id']}"
     name = item.get("displayName") or item["id"]
     before = item.get("description") or ""
-    after = new_description(item, text)
+    after = new_description(item, text, ours(item, created_ids) if built is None else built)
     if after != before:
         writes.append({"operation": "Items_UpdateItem", "method": "PATCH", "url": url, "body": {"description": after},
                        "item": name, "item_id": item["id"], "type": item.get("type"), "field": "description",
@@ -133,6 +152,23 @@ def item_writes(workspace_id: str, item: dict, text, tag_names: list[str], tenan
     return writes, kept, missing
 
 
+def model_writes(workspace_id: str, item: dict, texts) -> list[dict]:
+    """W3 (the founder's run of 23 November 2026: the Krusgraph item kept Fabric's "Make this item more discoverable by
+    adding a description"): the Krusgraph item's own description, the data product it holds, with the same call as every
+    other description (Items - Update Item, PATCH .../items/{id}, which Item.ReadWrite.All covers for any item type the
+    workspace lists, the workload's own included). A description only: no tags. A person's own first sentence is kept;
+    Krusgraph's earlier sentence is replaced. Shown in the diff, written only with the dry run's confirm."""
+    url = f"{FABRIC}/v1/workspaces/{item.get('workspace') or workspace_id}/items/{item['id']}"
+    before = item.get("description") or ""
+    after = new_description(item, texts, built=False)
+    if after == before:
+        return []
+    return [{"operation": "Items_UpdateItem", "method": "PATCH", "url": url, "body": {"description": after},
+             "item": item.get("displayName") or item["id"], "item_id": item["id"], "type": item.get("type"),
+             "field": "description", "before": before, "after": after, "model_item": True,
+             "undo": {"operation": "Items_UpdateItem", "method": "PATCH", "url": url, "body": {"description": before}}}]
+
+
 def confirm_of(workspace_id: str, writes: list[dict]) -> str:
     """A hash of exactly the writes shown: the write call must send it back, so what is written is what was seen."""
     core = [[w["method"], w["url"], w["body"], w["before"]] for w in writes]
@@ -144,8 +180,8 @@ def diff(writes: list[dict], kept: list[dict], optional: list[dict] | None = Non
     """One row per item and field, in the order the items were listed: what is there now and what would be there; then
     (WB10) one row per item Krusgraph did not build, unticked, with what would be written if it is ticked."""
     # WB11: each row says its item's Fabric type, so the editor shows that item type's icon beside the name
-    rows = [{"item": w["item"], "type": w.get("type"), "field": w["field"], "before": w["before"], "after": w["after"], "action": "write"}
-            for w in writes]
+    rows = [{"item": w["item"], "type": w.get("type"), "field": w["field"], "before": w["before"], "after": w["after"], "action": "write",
+             **({"model_item": True} if w.get("model_item") else {})} for w in writes]
     rows += [{"item": k["item"], "type": k.get("type"), "field": k["field"], "before": None, "after": k.get("suggested"), "action": "kept",
               "why": k["why"]} for k in kept]
     rows += [{"item": o["item"], "item_id": o["item_id"], "type": o.get("type"), "field": " and ".join(o["fields"]), "action": "optional",
@@ -165,6 +201,12 @@ def check_write(workspace_id: str, writes: list[dict], confirm: str | None) -> N
         raise NotAllowed(f"writing to the catalog is switched on only for the workspaces in {ALLOW_ENV} "
                          "(Kruse Consulting's demo workspace while it is tested); this one is not listed. "
                          "The dry run's writes and the handover files are yours to use.")
+    # ED3: a ticked item in another workspace (the source lakehouse) is written only where writing is on there too
+    other = sorted({w["url"].split("/workspaces/", 1)[1].split("/", 1)[0].lower() for w in writes if "/workspaces/" in w["url"]}
+                   - allowed)
+    if other:
+        raise NotAllowed(f"writing to the catalog is not switched on in the workspace of a ticked item ({', '.join(other)}); "
+                         "untick it, or use the handover files")
     want = confirm_of(workspace_id, writes)
     if not confirm:
         raise NotAllowed("send back the confirm value of the dry run, so what is written is what you saw")

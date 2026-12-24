@@ -1,4 +1,4 @@
-// WB11 (Gustav, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?"): the Fabric
+// WB11 (the founder, 18 Nov 2026: "kan vi lägga in fler Microsoft-loggor för de items man kan välja att skapa?"): the Fabric
 // item icons of n184, from the same Microsoft package, beside every Fabric item type the editor names: the next steps'
 // cards, Choose what to build, the dry run's cards, the data product's list, Retire, the catalog's "What would be written
 // as you" and the source. Every type maps to an icon or the documented fallback; the icon always stands next to the
@@ -36,6 +36,7 @@ describe("WB11: every Fabric item type the editor names has its icon", () => {
       ...SOURCE_TYPES,                                    // the source
       ...PICKER_TYPES.map((t) => restType(t)!).filter((t) => SOURCE_TYPES.includes(t)),
       ...nextSteps({ review: REVIEW, created: [], source: SOURCE }).steps.flatMap((s) => s.items),
+      "Reflex",                                           // SM3: the drift monitor's card is hidden; its icon is kept
     ]);
     for (const t of named) expect(typeIcon(t), t).toBeTruthy();
     expect(ICON_TYPES.sort()).toEqual([...named].sort());
@@ -83,7 +84,6 @@ describe("WB11: the next steps' cards", () => {
       ["factory", "Data Factory · Pipeline, Notebook"],
       ["api", "Data Engineering · API for GraphQL"],
       ["iq", "Fabric IQ · Ontology"],
-      ["drift", "Real-Time Intelligence · Activator"],
       ["app", "Apps · App"],
     ]);
     for (const s of steps) {

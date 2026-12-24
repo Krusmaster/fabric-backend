@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.330 --> 00:00:04.770
+Want a Fabric data agent that knows
+how your tables connect? Here's how.
+
+00:00:04.790 --> 00:00:10.760
+Open Claude. Click +, Plugins,
+Add, Add custom connector.
+
+00:00:10.780 --> 00:00:17.270
+Name it Krusgraph,
+and paste krusgraph.com/mcp/connect
+
+00:00:17.290 --> 00:00:20.350
+Allow, and sign in with Microsoft.
+
+00:00:20.370 --> 00:00:23.180
+Then type: Start Krusgraph
+
+00:00:23.200 --> 00:00:27.180
+Pick your lakehouse.
+After the check, the dry run:
+
+00:00:27.200 --> 00:00:30.760
+a data agent with your checked
+plan as its instructions.
+
+00:00:30.780 --> 00:00:34.650
+Say yes,
+and the data agent is created in Fabric.
+
+00:00:35.780 --> 00:00:38.480
+Try it at krusgraph.com

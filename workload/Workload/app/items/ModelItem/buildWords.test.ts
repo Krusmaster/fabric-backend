@@ -1,4 +1,4 @@
-// n174: what the Krusgraph Model builds. The kinds mirror fabric_backend/workload_api.KINDS (tests/test_workload_build.py
+// n174: what the Krusgraph item builds. The kinds mirror fabric_backend/workload_api.KINDS (tests/test_workload_build.py
 // checks the copy); here: the order (model before report), Update or a new name on re-open, outputs.json after a Create
 // with the data product, Open in Fabric per created item, and the card's words.
 import { describe, expect, it } from "vitest";
@@ -20,6 +20,7 @@ import {
 } from "./buildWords";
 import { BuildCard, ManyAnswer } from "./engineClient";
 import { CreatedItem, OutputChoice, emptyDefinition, fromParts, toParts } from "./ModelItemDefinition";
+import { DEFAULT_BUILD, PIPELINE_PARTS, SUGGESTED_SET } from "./stepWords";
 
 const WS = "11111111-2222-3333-4444-555555555555";
 
@@ -77,9 +78,15 @@ describe("the outputs", () => {
     expect(toRequests([{ type: "report", name: "r", enabled: true, model: "existing" }])).toEqual([{ kind: "report", name: "r", model: "existing" }]);
   });
 
-  it("start from what the item saved, else the API for GraphQL as in phase 1", () => {
+  it("start from what the item saved, else the suggested set (U1: every output but the App)", () => {
     const fresh = choicesFor([], "demo lh");
-    expect(fresh.filter((c) => c.enabled).map((c) => c.type)).toEqual(["graphql"]);
+    expect(fresh.filter((c) => c.enabled).map((c) => c.type)).toEqual([...SUGGESTED_SET]);
+    expect(fresh.filter((c) => c.enabled).map((c) => c.type)).toEqual(
+      ["silver_notebook", "gold_views", "pipeline", "semantic_model", "report", "graphql", "ontology", "data_agent"]);
+    expect(fresh.find((c) => c.type === "rayfin_app").enabled).toBe(false);
+    // the suggested set holds the chat's default build (SM3) and ticks nothing to run on a schedule or to publish
+    for (const k of [...DEFAULT_BUILD, ...PIPELINE_PARTS]) expect(fresh.find((c) => c.type === k).enabled).toBe(true);
+    expect(fresh.every((c) => c.jobs === undefined && c.agent === undefined)).toBe(true);
     expect(fresh.find((c) => c.type === "graphql").name).toBe("demo_lh_api");
     expect(defaultName("silver_notebook", "demo_lh")).toBe("demo_lh_silver");
     const saved = choicesFor([{ type: "graphql", name: "shop_api", enabled: true, writable: false }], "demo_lh");

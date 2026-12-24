@@ -1,4 +1,4 @@
-"""Round n179: Create from the Krusgraph Model editor, made robust after the founder's live Create of 9 November 2026.
+"""Round n179: Create from the Krusgraph editor, made robust after the founder's live Create of 9 November 2026.
 
 That Create (eight outputs, one request, schema typed "Shop") ended in the browser with only "Failed to fetch" after
 about 60 s, while the server went on and created six of the eight items; the report and the API failed and nobody saw
@@ -6,7 +6,7 @@ why. Now the editor sends one /workload/v1/build per output (createEach in build
 with a slow and a failing fetch), and the engine:
 
 - answers every error on the workload routes as JSON with the CORS headers, and logs the cause (one JSON line);
-- with skip_built, shows an output whose items are already in the workspace (built by this Model, or carrying
+- with skip_built, shows an output whose items are already in the workspace (built by this Krusgraph item, or carrying
   Krusgraph's description from a Create whose answer was lost) as already built, and writes nothing for it (n180: only
   when built from this plan; otherwise a card with Update or a new name, tests/test_workload_plans.py);
 - builds the report on the model created by the previous request (its id), and tries a new model's definition again
@@ -174,7 +174,7 @@ def test_a_report_whose_model_stays_unreadable_says_why_on_its_own_card(make):
     a = r.json()["outputs"][0]["answer"]
     assert a["kind"] == "source_not_ready"
     assert "OperationNotSupportedForItem" in a["error"] and "4 tries" in a["error"]
-    assert "Create again in a minute" in a["hint"]
+    assert "Try again on the report in a minute" in a["hint"]          # ED2: only the report is sent again
     assert not [i for i in fake.items if i["type"] == "Report"]
 
 
@@ -222,8 +222,10 @@ def test_finish_gives_the_product_and_the_flow_from_the_created_ids_and_calls_no
     assert {i["id"] for i in out["product"]["items"]} == {c["id"] for c in created}
     assert out["flow"]["nodes"] and out["refused"] == 0
     model = next(n for n in out["flow"]["nodes"] if n["id"] == "item:semantic_model")
-    assert model["lines"] == ["reads the source tables in shop (bronze) directly, not the gold views built in this run"]
-    assert any("later option" in n for n in out["flow"]["notes"])
+    # DPM1: the build has gold views, so the model reads them, also when finish draws the flow without calling a tool
+    assert model["lines"][0].startswith("Built on gold: reads the gold views in schema gold")
+    assert not any("later option" in n for n in out["flow"]["notes"])
+    assert {e["from"] for e in out["flow"]["edges"] if e["to"] == "item:semantic_model"} >= {"gold:gold.orders", "gold:gold.customers"}
 
 
 def test_finish_needs_dry_run_false(make):

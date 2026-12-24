@@ -2,20 +2,16 @@
 reduced motion); three blocks leave the home page for /docs and the footer; a customer quote on /docs only.
 The browser half runs tests/n196_browser.js."""
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, offering, pages, server
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,17 +53,22 @@ def test_the_film_is_directly_under_the_headline_and_buttons(client):
     h1, ctas, film = hero.index("<h1>"), hero.index('class="ctas hero-ctas"'), hero.index('<div class="film film-hero" id="film">')
     assert h1 < ctas < film
     between = hero[ctas:film]
-    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", between)) == 'class="ctashero-ctas"id="connect"></div>'   # only the buttons
-    assert hero.index('id="film"') < hero.index('<figure class="session"')                                            # the replay follows
+    # the buttons, then (W6, back in HOME2) the connector address with its Copy button and one line of how
+    buttons, address = between.split('<div class="hero-connect" id="connect-address">', 1)
+    assert re.sub(r"\s+", "", re.sub(r"<a [^>]*>.*?</a>", "", buttons)) == 'class="ctashero-ctas"id="connect"></div>'
+    assert 'data-copy="#connect-url"' in address and "<video" not in between and "<img" not in between
+    assert hero.index('id="film"') < hero.index('id="demo-film"')                                    # YT1: the YouTube film follows, where the replay was
     # the headline, the sentence and the buttons from n188/n194, unchanged
-    assert "<h1>Why is your total twice what finance says?</h1>" in hero
-    assert "Krusgraph checks keys and joins in your Fabric tables, and shows the rule and the row counts behind every link." in hero
-    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and '<a class="btn secondary" href="/start">Connect to my Fabric</a>' in hero
+    # HERO1: the headline and sentence of MSG1, one primary button
+    assert "<h1>Loose notes in. Checked connections out.</h1>" in hero
+    assert "Krusgraph works out how your Fabric tables belong together, and counts it against your rows before anything is built." in hero
+    assert '<a class="btn primary" href="/check">Check my tables</a>' in hero and 'href="/start"' not in hero
 
 
 def test_the_film_is_once_on_the_page_and_still_on_docs(client):
     html = client.get("/").text
-    assert html.count("<video") == 1 and html.count('id="film"') == 1
+    # APFILM1: the app film under the flow diagram is the page's second <video> (tests/test_apfilm1_site.py)
+    assert html.count("<video") == 2 and html.count('id="film"') == 1 and html.count('id="app-film"') == 1
     assert '<section class="wrap film"' not in html and "See how it works" not in html      # the old section below the hero is gone
     docs = client.get("/docs").text
     assert docs.count("<video") == 1 and '<div class="film film-docs" id="film">' in docs
@@ -123,11 +124,12 @@ def test_the_home_page_still_leads_to_check_choose_and_docs(client):
 
 def test_the_home_page_keeps_its_other_sections_in_order(client):
     main = _main(client.get("/").text)
-    order = ['<section class="hero">', 'id="example"', 'id="demo"', 'class="wrap offering"', 'id="paths"', 'id="how"',
-             'id="developer"', 'id="faq"', 'class="card ready"']        # n206: the hub left the home page
+    order = ['<section class="hero">', 'class="wrap offering"', 'id="paths"', 'id="how"',
+             'id="developer"', 'id="faq"', 'class="card ready']        # n206: the hub left the home page
     at = [main.index(x) for x in order]
     assert at == sorted(at), dict(zip(order, at))
     assert 'class="hub' not in main
+    assert 'id="example"' not in main and 'id="demo"' not in main      # HOME2: both boxes left the home page
 
 
 def test_docs_starts_with_what_krusgraph_does_then_which_krusgraph(client):
@@ -213,60 +215,49 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n196_browser.js"), base], capture_output=True, text=True, timeout=600)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_film_in_the_first_viewport_under_the_buttons(browser):
     assert browser["errors"] == []
     assert len(browser["sizes"]) == 8
     for key, s in browser["sizes"].items():
-        assert s["h1InView"] and s["ctasInView"], key
-        assert s["filmAfterButtons"] and s["gapAfterButtons"] < 48, key                  # directly under the buttons
+        assert s["h1InView"] and s["ctasInView"] and s["addressInView"], key
+        assert s["filmAfterButtons"] and s["gapAfterButtons"] < 48, key                  # directly under the buttons and (W6) the address
         assert s["filmTop"] < s["vh"] - 100 and s["visibleFraction"] > 0.2, key       # the film starts in the first screen
         assert s["filmCentre"] < 2, key
         assert not s["overflow"], key
-        assert s["films"] == 1, key
+        assert s["films"] == 2, key                                                    # APFILM1: the app film under the flow diagram
         assert s["muted"] and s["loop"] and s["playsinline"] and s["preload"] == "metadata" and not s["autoplayAttr"], key
         assert not s["paused"] and s["button"] == "Pause the film" and s["buttonVisible"], key
     for scheme in ("light", "dark"):
-        for w in ("1280", "1440"):                                                       # at least the top half without scrolling
-            assert browser["sizes"][f"{scheme} {w}"]["visibleFraction"] >= 0.5, (scheme, w)
+        # at least the top half without scrolling at 1440; W6 (the connector address under the buttons, about 65 px) leaves
+        # a little less than half at 1280 x 720
+        assert browser["sizes"][f"{scheme} 1440"]["visibleFraction"] >= 0.5, scheme
+        assert browser["sizes"][f"{scheme} 1280"]["visibleFraction"] >= 0.35, scheme
         assert browser["sizes"][f"{scheme} 1440"]["filmWidth"] > 1000                    # n203: wider than n196's 960 px
         assert browser["sizes"][f"{scheme} 375"]["filmWidth"] >= 330                     # the content width on a phone
     assert browser["sizes"]["light 1440"]["theme"] != browser["sizes"]["dark 1440"]["theme"]
 
 
-def test_browser_the_film_is_as_wide_as_the_replay_card(browser):
-    # n203: the film's frame and the replay card under it share one width and the same left and right edges, at every size
+def test_browser_the_film_is_as_wide_as_the_card_under_it(browser):
+    # n203: the film's frame and the card under it share one width and the same left and right edges, at every size
+    # (YT1: the YouTube film's card, in the replay's former place)
     for key, s in browser["sizes"].items():
         assert abs(s["frameWidth"] - s["cardWidth"]) <= 2, (key, s["frameWidth"], s["cardWidth"])
         assert abs(s["frameLeft"] - s["cardLeft"]) <= 2 and abs(s["frameRight"] - s["cardRight"]) <= 2, key
-        assert s["cardAfterFilm"], key                                                    # the order: film, then the replay
+        assert s["cardAfterFilm"], key                                                    # the order: film, then the YouTube film
     for scheme in ("light", "dark"):
         assert browser["sizes"][f"{scheme} 1440"]["cardWidth"] > 1000, scheme             # the card grows with the film
         assert browser["sizes"][f"{scheme} 375"]["cardWidth"] >= 330, scheme
 
 
 def test_browser_the_replay_card_has_no_blank_band_and_does_not_jump(browser):
-    # n203: no fixed floor under the thread; the card keeps the longest turn's height through all four turns; and while a
+    # n203 (YT1: on the docs page "What you can ask"): no fixed floor under the thread; the card keeps the longest turn's height through all four turns; and while a
     # question is typed the previous question and answer stay above the field, so the room the card reserves is not an
     # empty band (before n203 it was empty for the whole typing: 317 px on a phone, 187 px on a desktop)
     for key, s in browser["sizes"].items():
@@ -280,7 +271,7 @@ def test_browser_the_replay_card_has_no_blank_band_and_does_not_jump(browser):
 
 def test_the_previous_answer_stays_while_the_next_question_is_typed():
     css = (ROOT / "fabric_backend/static/site.css").read_text()
-    assert "@media (prefers-reduced-motion:no-preference){.hero .session-turn{animation-name:session-turn-held}}" in css
+    assert "@media (prefers-reduced-motion:no-preference){.session-turn{animation-name:session-turn-held}}" in css   # YT1: not only in .hero
     held = re.search(r"@keyframes session-turn-held\{(.*?\})\}", css).group(1)
     # shown from 1.5 %, on top during its own turn, kept under the next turn until that question is sent (5.25 % of the
     # next turn = 30.25 %), then gone; the 24 s cycle and the 6 s delays are n165's

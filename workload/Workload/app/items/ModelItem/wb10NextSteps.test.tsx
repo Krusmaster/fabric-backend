@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// WB10 (Gustav's live test in Fabric, 18 Nov 2026): the Data product page's pipeline line when no pipeline was built
+// WB10 (the founder's live test in Fabric, 18 Nov 2026): the Data product page's pipeline line when no pipeline was built
 // (#62), the Data Factory card when the silver notebook is built (#63), and the Data Science starter's Dry run then
 // Create (#64). The review is the engine's own answer on the synthetic shop schema (w13Review.fixture.json).
 import React from "react";
@@ -87,6 +87,6 @@ describe("#64: the Data Science starter, created in the workspace", () => {
 
   it("says the notebook is in the workspace once it was created", () => {
     const n = nextSteps({ review: REVIEW, created: [{ type: "Notebook", name: "x", output: "ds_features" }], source: SOURCE });
-    expect(n.steps.find((s) => s.id === "ds-features")!.note).toContain("The notebook is in your workspace");
+    expect(n.steps.find((s) => s.id === "ds-features")!.note).toContain("The notebook is in this item's workspace");
   });
 });

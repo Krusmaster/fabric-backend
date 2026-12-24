@@ -1,7 +1,7 @@
 """Round n209, item 6: n198 (the Data product page), n200 (health) and n201 (mirrored sources) were built in parallel;
 this runs the editor's flow end to end through the workload routes with the test doubles on the shop sample, in the order
 the editor sends it: the review, the dry run, Create one output at a time (the pipeline with Run once ticked), the Data
-product page (status, and the health word after two pipeline runs, read from the Model item's own definition as n198's
+product page (status, and the health word after two pipeline runs, read from the Krusgraph item's own definition as n198's
 page asks it), Update's dry run, and Retire's dry run. It checks that what one round writes is what the next reads: the
 plan id Create records in outputs.json is the plan the pipeline's health rows carry and the page's health request finds;
 every item Create records is 'built' on the page; Update's dry run gives its confirm and writes nothing; Retire's dry run
@@ -22,7 +22,7 @@ from test_workload_create import _post, _review, make  # noqa: E402,F401
 from test_workload_plans import Defined  # noqa: E402
 from fabric_backend import lineage, server  # noqa: E402
 
-ITEM = "22222222-3333-4444-5555-666666666666"                       # the Krusgraph Model item
+ITEM = "22222222-3333-4444-5555-666666666666"                       # the Krusgraph item
 OUTPUTS = [
     {"kind": "silver_notebook", "name": "shop_silver"},
     {"kind": "gold_views", "name": "shop_gold"},

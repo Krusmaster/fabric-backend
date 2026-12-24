@@ -368,7 +368,7 @@ def run_manifest_tests(runner: Callable[[list[str]], int] | None = None, *, full
 
 # ------------------------------------------------------------------ the upload -----------------------------------------
 
-# The Workloads page in Gustav's tenant (seen 17 November 2026): a plain portal page link, opened by a person; never
+# The Workloads page in the founder's tenant (seen 17 November 2026): a plain portal page link, opened by a person; never
 # called by this tool or the workflow.
 PORTAL_URL = "https://app.fabric.microsoft.com/onelake/govern/org-config/workloads/publish?experience=fabric-developer"
 # How the uploaded Org.Krusgraph shows on that page (17 November 2026)
@@ -529,7 +529,7 @@ def main(argv=None, *, build=None, test_runner=None, test_find=None, test_probe=
             out(f"  - {line}")
         if diff.identity:
             out("  ! The workload name or an item type changed. Fabric keeps a name for good once uploaded; this needs "
-                "Gustav's yes (label needs-gustav).")
+                "the founder's yes (label needs-gustav).")
         out("")
         if a.summary_json:
             a.summary_json.write_text(json.dumps({

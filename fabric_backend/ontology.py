@@ -26,7 +26,10 @@ import json
 import re
 import uuid
 
-from .infer import Plan, check_tables
+from . import multi_schema as _multi
+from . import sap_terms as _sap_terms
+from .infer import Plan, Relationship, check_tables
+from .prefixed_names import in_schema, safe_plan
 
 _BARE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _LINEAGE_NS = uuid.UUID("6f1c6a5e-7b1e-5d3a-9c2b-0a0b0c0d0e0f")      # fixed namespace: same plan, same lineage tags
@@ -80,7 +83,8 @@ def _entity_relationship_name(r, plan: Plan | None = None) -> str:
     """`OrdersHasCustomers`; when a source points at the same target through two columns, the column disambiguates."""
     twice = plan is not None and sum(1 for x in plan.relationships if x.source == r.source and x.target == r.target) > 1
     if twice:
-        return f"{entity_name(r.source)}_{_ident('_'.join(r.source_cols))}_{entity_name(r.target)}"
+        cols = [in_schema(plan.schema, r.source, c) for c in r.source_cols]       # TB3: MANDT_KUNNR, not LIKP~MANDT
+        return f"{entity_name(r.source)}_{_ident('_'.join(cols))}_{entity_name(r.target)}"
     return f"{entity_name(r.source)}Has{entity_name(r.target)}"
 
 
@@ -89,18 +93,32 @@ def _ident(s: str) -> str:
     return s if s[0].isalpha() else "x_" + s
 
 
-def _carry(plan: Plan, tables: list[str] | None, schema: str = "dbo", item_kind: str = "Lakehouse", silver_schema: str | None = None):
+def _carry(plan: Plan, tables: list[str] | None, schema: str = "dbo", item_kind: str = "Lakehouse", silver_schema: str | None = None,
+           schemas_enabled: bool | None = None):
     """n226: (plan, layer, schema, prefix) as the ontology reads it. When a relationship needs a composite key
     (combined_keys.py), the plan with one combined key column per composite key and link, read from the silver layer
     the silver step writes them into (silver_schema, WB2: the pipeline's, else "silver"); otherwise the plan itself, the
-    source schema and no prefix, exactly as before."""
+    source schema and no prefix, exactly as before. LS1: `schemas_enabled` (the source's REST flag) decides whether
+    the silver layer is a schema or a prefix; None guesses it as the semantic model draft does."""
     from . import combined_keys as _combined
     carried, combined = _combined.carry(plan, tables)
-    lay = _combined.layer({"schema": schema, "item_kind": item_kind, "silver_schema": silver_schema}, combined)
+    lay = _combined.layer({"schema": schema, "item_kind": item_kind, "silver_schema": silver_schema,
+                           "schemas_enabled": schemas_enabled}, combined)
     if not lay:
         return plan, None, schema, ""
     lay["columns"] = _combined.describe(combined)
     return carried, lay, lay["schema"] or schema, lay["prefix"]
+
+
+def with_schema_name(schema: str, item_kind: str = "Lakehouse", schemas_enabled: bool | None = None, lay: dict | None = None) -> bool:
+    """LS1 (B-12): whether a Direct Lake partition names its schema. A lakehouse created without schemas keeps its tables
+    directly under Tables/, so the partition has entityName only; one created with schemas (REST: defaultSchema present)
+    names it, dbo included. Without the flag, a lakehouse's dbo is taken as "no schemas" (semantic_model.draft's rule)."""
+    if lay:
+        return bool(lay["schemas_enabled"])
+    if schemas_enabled is not None:
+        return bool(schemas_enabled)
+    return not (item_kind == "Lakehouse" and (schema or "dbo").lower() == "dbo")
 
 
 def _model(plan: Plan, tables: set[str] | None):
@@ -122,9 +140,12 @@ def _type_of(t, col: str) -> str:
     return "string"
 
 
-def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = None, silver_schema: str | None = None) -> dict:
+def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = None, silver_schema: str | None = None,
+            schemas_enabled: bool | None = None) -> dict:
     """What the ontology will contain and what needs a hand in the portal."""
-    plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema)
+    plan, _ = safe_plan(plan)                                  # TB3: property names without `~`
+    plan, lay, _, _ = _carry(plan, tables, schema or plan.schema.schema or "dbo", silver_schema=silver_schema,
+                             schemas_enabled=schemas_enabled)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
@@ -155,18 +176,21 @@ def summary(plan: Plan, tables: list[str] | None = None, schema: str | None = No
 
 
 def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str] | None = None,
-             silver_schema: str | None = None) -> list[dict]:
-    """The checklist for binding in the portal (or for reading the definition): one entry per entity type."""
-    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema)
+             silver_schema: str | None = None, schemas_enabled: bool | None = None) -> list[dict]:
+    """The checklist for binding in the portal (or for reading the definition): one entry per entity type. LS1: on a
+    lakehouse without schemas the table is named without a schema, as the lakehouse lists it."""
+    plan, source_of = safe_plan(plan)                          # TB3: property VBELN, column VBAK~VBELN
+    plan, lay, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
+    at = f"{schema}." if with_schema_name(schema, "Lakehouse", schemas_enabled, lay) else ""
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
     out = []
     for t, key, cols, rule in model:
         out.append({
-            "entity_type": entity_name(t.name), "table": f"{schema}.{prefix}{t.name}", "source": source_name,
+            "entity_type": entity_name(t.name), "table": f"{at}{prefix}{t.name}", "source": source_name,
             "key": key, "key_rule": rule or "K3", "key_columns": cols,
-            "properties": [{"name": c.name, "column": c.name, "type": prop_type(c.data_type)[1], "source_type": c.data_type} for c in t.columns],
+            "properties": [{"name": c.name, "column": source_of.get((t.name, c.name), c.name), "type": prop_type(c.data_type)[1], "source_type": c.data_type} for c in t.columns],
             "relationships": [{"name": _entity_relationship_name(r, plan), "to": entity_name(r.target), "from_columns": r.source_cols,
                                "to_columns": r.target_cols, "rule": r.rule}
                               for r in plan.relationships if r.source == t.name and r.target in names],
@@ -174,17 +198,66 @@ def bindings(plan: Plan, source_name: str, schema: str = "dbo", tables: list[str
     return out
 
 
+def with_shared(plan: Plan, shared: dict) -> tuple[Plan, dict[str, tuple[str, str, list]]]:
+    """MLC2: the plan with the customer shared across the systems (cross_match.build_spec's `shared`): an entity type
+    Customer bound to gold's dim_customer (key customer_key), and each order header and line table bound to its re-keyed
+    gold table, with customer_key, related to Customer. The systems' own customer tables stay entity types of their
+    own. Returns (plan, {table: (gold schema, gold table, columns)})."""
+    from dataclasses import replace
+    from . import cross_match as _X
+    from .multi_schema import flat
+    from .schema import Column, Schema as _Schema, Table
+    gold = shared.get("gold_schema") or "gold"
+    acc = [{"from": {"schema": x}, "to": {"schema": x}} for x in shared.get("systems", [])]
+    made = _X.conformed_tables(acc, _X.dotted(plan.schema))
+    s = _Schema(schema=plan.schema.schema, asked=getattr(plan.schema, "asked", None))
+    bound: dict[str, tuple[str, str, list]] = {}
+    by_flat = {flat(f["table"]): n for n, f in shared.get("facts", {}).items()}
+    for t in plan.schema:
+        if t.name in by_flat:
+            cols = [Column(c, ty) for c, ty in made[by_flat[t.name]][0]]
+            s.tables[t.name] = Table(t.name, cols, list(t.keys), list(t.foreign_keys), schema=t.schema, tags=dict(t.tags))
+            bound[t.name] = (gold, by_flat[t.name], cols)
+        else:
+            s.tables[t.name] = t
+    dim_cols = [Column(c, ty) for c, ty in made["dim_customer"][0]]
+    s.tables[SHARED_ENTITY] = Table(SHARED_ENTITY, dim_cols, ["customer_key"], [], schema=gold)
+    bound[SHARED_ENTITY] = (gold, "dim_customer", dim_cols)
+    rels = list(plan.relationships) + [Relationship(t, ["customer_key"], SHARED_ENTITY, ["customer_key"], "MLC2",
+                                                    note="the shared customer key, from the links the person accepted")
+                                       for t in by_flat if t in s.tables]
+    return replace(plan, schema=s, keys={**plan.keys, SHARED_ENTITY: (["customer_key"], "MLC2")}, relationships=rels), bound
+
+
+SHARED_ENTITY = "Customer"
+
+
 def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
                    schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None, namespace: str = "default",
-                   silver_schema: str | None = None) -> dict[str, str]:
-    """The item definition as {part path: text}. Generation 2 (TMDL)."""
+                   silver_schema: str | None = None, schemas_enabled: bool | None = None, shared: dict | None = None) -> dict[str, str]:
+    """The item definition as {part path: text}. Generation 2 (TMDL). LS1: a partition names its schema only on a source
+    with schemas (with_schema_name). MLC2: `shared` (cross_match.build_spec) adds the Customer shared across the
+    systems and binds the order tables to their re-keyed gold tables (with_shared); None: exactly as before."""
     if namespace != "default":
         # B2: Learn's ontology definition (read 15 November 2026) says namespaces/default.tmdl is required and referenced
         # by `ref namespace default`, and an unqualified entities/{name}.tmdl is an entity in the default namespace,
         # which is what this writer makes. Another namespace would need `{namespace}#{name}` paths; not written yet.
         raise ValueError(f"only the default namespace is written (asked: {namespace!r})")
     check_tables(plan.schema, tables)
-    plan, _, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema)
+    plan, source_of = safe_plan(plan)                          # TB3: property VBELN, sourceColumn VBAK~VBELN
+    bound: dict = {}
+    if shared:
+        plan, bound = with_shared(plan, shared)
+        tables = [*tables, SHARED_ENTITY] if tables else tables
+    plan, lay, schema, prefix = _carry(plan, tables, schema, item_kind, silver_schema, schemas_enabled)
+    if bound:                                                  # MLC2: a gold table has its own columns, never silver's
+        from dataclasses import replace as _replace
+        from .schema import Table as _Table
+        plan.schema.tables.update({t: _Table(t, list(cols), schema=g) for t, (g, _, cols) in bound.items()})
+        plan = _replace(plan, relationships=[r for r in plan.relationships if all(
+            r2 not in bound or all(c in {x.name for x in bound[r2][2]} for c in cs)
+            for r2, cs in ((r.source, r.source_cols), (r.target, r.target_cols)))])
+    schema_line = [f"\t\t\tschemaName: {schema}"] if with_schema_name(schema, item_kind, schemas_enabled, lay) else []
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     if not model:
@@ -220,9 +293,13 @@ def ontology_parts(plan: Plan, name: str, *, workspace_id: str, item_id: str, it
         lines = [f"table {_tmdl(e)}", f"\tlineageTag: {_tag(name, 'table', e)}", ""]
         for c in t.columns:
             lines += [f"\tcolumn {_tmdl(c.name)}", f"\t\tdataType: {prop_type(c.data_type)[0]}",
-                      f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {c.name}", ""]
-        lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {prefix}{t.name}",
-                  f"\t\t\tschemaName: {schema}", f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
+                      f"\t\tlineageTag: {_tag(name, 'column', e, c.name)}", f"\t\tsourceColumn: {source_of.get((t.name, c.name), c.name)}", ""]
+        # MLA: a combined plan's source table sits in its own schema (sap_KNA1 is KNA1 in sap)
+        in_schema, entity = _multi.unflat(schema, t.name) if _multi.is_multi(schema) else (schema, f"{prefix}{t.name}")
+        if t.name in bound:                                    # MLC2: bound to the conformed gold
+            in_schema, entity = bound[t.name][0], bound[t.name][1]
+        lines += [f"\tpartition {_tmdl(e)} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {entity}",
+                  *([f"\t\t\tschemaName: {in_schema}"] if schema_line else []), f"\t\t\texpressionSource: {_tmdl(expr)}", ""]
         for k, v in (("ONT_WorkspaceId", workspace_id), ("ONT_ItemId", item_id), ("ONT_ItemKind", item_kind), ("ONT_ItemName", item_name),
                      ("ONT_SqlEndpoint", sql_endpoint), ("ONT_SqlDatabase", item_name)):
             if v:
@@ -271,11 +348,12 @@ _XSD = {"int64": "xsd:integer", "double": "xsd:double", "dateTime": "xsd:dateTim
 
 
 def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] | None = None, base: str = "",
-                 silver_schema: str | None = None) -> str:
+                 silver_schema: str | None = None, schemas_enabled: bool | None = None) -> str:
     """Turtle for the portal's Import ontology (an empty item): classes, datatype properties, object properties, with
     the rule in every description and the table in the class description. Bindings are not part of a TTL import."""
     check_tables(plan.schema, tables)
-    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema)
+    plan, _ = safe_plan(plan)
+    plan, _, schema, prefix = _carry(plan, tables, schema, silver_schema=silver_schema, schemas_enabled=schemas_enabled)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
     names = {t.name for t, *_ in model}
@@ -292,8 +370,12 @@ def ontology_ttl(plan: Plan, name: str, schema: str = "dbo", tables: list[str] |
                 f"    rdfs:comment {_ttl_str(f'Table {schema}.{prefix}{t.name}; {keytxt}.')} .", ""]
         for c in t.columns:
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
+            said = _sap_terms.describe(plan, t.name, c.name)     # SR4: declared texts only
+            alt = _sap_terms.alt_label(plan, t.name, c.name)
             out += [f":{e}__{_ident(c.name)} a owl:DatatypeProperty ;", f"    rdfs:label {_ttl_str(c.name)} ;", f"    rdfs:domain :{e} ;",
-                    f"    rdfs:range {_XSD[prop_type(c.data_type)[0]]} ;", f"    rdfs:comment {_ttl_str(comment)} .", ""]
+                    f"    rdfs:range {_XSD[prop_type(c.data_type)[0]]} ;"]
+            out += [f"    skos:altLabel {_ttl_str(alt)} ;"] if alt else []
+            out += [f"    rdfs:comment {_ttl_str(comment + (' ' + said + '.' if said else ''))} .", ""]
     for r in plan.relationships:
         if r.source not in names or r.target not in names:
             continue
@@ -338,6 +420,7 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
     IRIs only. Ids are made unique after the Playground's own rule (first letter lower-cased), across classes and
     relationships, so its importer never has to number them. Schema only: no rows, no bindings."""
     check_tables(plan.schema, tables)
+    plan, _ = safe_plan(plan)
     plan, _, schema, _prefix = _carry(plan, tables, schema)
     wanted = {x.lower() for x in tables} if tables else None
     model = _model(plan, wanted)
@@ -383,6 +466,8 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
         for c in t.columns:
             iri = mint(f"{cls[len(ns):]}__{_ident(c.name)}", False)
             comment = f"Column {c.name} ({c.data_type})" + ("; key." if c.name in cols else ".")
+            said = _sap_terms.describe(plan, t.name, c.name)     # SR4: declared texts only
+            comment += f" {said}." if said else ""
             out += [f'    <owl:DatatypeProperty rdf:about="{_xml(iri)}">',
                     f"        <rdfs:label>{_xml(c.name)}</rdfs:label>",
                     f'        <rdfs:domain rdf:resource="{_xml(cls)}"/>',
@@ -415,16 +500,17 @@ def ontology_rdfxml(plan: Plan, name: str, schema: str = "dbo", tables: list[str
 
 
 def ontology_files(plan: Plan, name: str, *, workspace_id: str, item_id: str, item_name: str, item_kind: str = "Lakehouse",
-                   schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None) -> dict[str, str]:
+                   schema: str = "dbo", sql_endpoint: str = "", tables: list[str] | None = None,
+                   schemas_enabled: bool | None = None) -> dict[str, str]:
     """Everything as files under ontology/<name>/: the definition parts, the TTL, the bindings and a README."""
     parts = ontology_parts(plan, name, workspace_id=workspace_id, item_id=item_id, item_name=item_name, item_kind=item_kind,
-                           schema=schema, sql_endpoint=sql_endpoint, tables=tables)
+                           schema=schema, sql_endpoint=sql_endpoint, tables=tables, schemas_enabled=schemas_enabled)
     folder = f"ontology/{_ident(name)}"
     files = {f"{folder}/definition/{p}": text for p, text in parts.items()}
-    files[f"{folder}/{_ident(name)}.ttl"] = ontology_ttl(plan, name, schema, tables)
+    files[f"{folder}/{_ident(name)}.ttl"] = ontology_ttl(plan, name, schema, tables, schemas_enabled=schemas_enabled)
     files[f"{folder}/{_ident(name)}.rdf"] = ontology_rdfxml(plan, name, schema, tables)
-    files[f"{folder}/bindings.json"] = json.dumps(bindings(plan, item_name, schema, tables), indent=2) + "\n"
-    files[f"{folder}/README.generated.md"] = _readme(name, summary(plan, tables, schema), workspace_id)
+    files[f"{folder}/bindings.json"] = json.dumps(bindings(plan, item_name, schema, tables, schemas_enabled=schemas_enabled), indent=2) + "\n"
+    files[f"{folder}/README.generated.md"] = _readme(name, summary(plan, tables, schema, schemas_enabled=schemas_enabled), workspace_id)
     return files
 
 

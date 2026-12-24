@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:04.500
+You know the business, not SQL.
+
+00:00:04.520 --> 00:00:08.550
+Mapping how tables connect
+used to take a data engineer.
+
+00:00:08.660 --> 00:00:12.000
+Krusgraph reads your
+tables and draws the map:
+
+00:00:12.020 --> 00:00:15.920
+each order has one customer,
+each line one order,
+
+00:00:15.940 --> 00:00:18.390
+and every link shows its rule.
+
+00:00:18.500 --> 00:00:20.600
+Then it counts in your rows:
+
+00:00:20.620 --> 00:00:23.980
+a key that repeats, a total that doubles.
+
+00:00:24.000 --> 00:00:27.540
+One order of a thousand with two lines,
+joined,
+
+00:00:27.560 --> 00:00:29.410
+reads two thousand.
+
+00:00:29.520 --> 00:00:32.780
+What the rows can't prove, it asks you.
+
+00:00:32.800 --> 00:00:34.740
+After your yes,
+it builds a semantic model,
+
+00:00:34.760 --> 00:00:39.790
+an ontology and an API in Fabric.
+
+00:00:39.900 --> 00:00:42.020
+It won't make you an engineer.
+
+00:00:42.040 --> 00:00:47.430
+But keys, joins and doubled
+totals stop being just words.
+
+00:00:48.140 --> 00:00:50.950
+Krusgraph. Count first.

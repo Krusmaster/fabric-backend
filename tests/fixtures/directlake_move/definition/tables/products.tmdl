@@ -1,0 +1,43 @@
+table products
+
+	column product_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Product name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product name
+
+	column category_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: category_id
+
+	column list_price
+		dataType: decimal
+		summarizeBy: sum
+		sourceColumn: list_price
+
+	column 'Price band' = IF(products[list_price] > 100, "High", "Low")
+		dataType: string
+		summarizeBy: none
+
+	hierarchy 'Product hierarchy'
+
+		level 'Price band'
+			column: 'Price band'
+
+		level 'Product name'
+			column: 'Product name'
+
+	partition products = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("example.datawarehouse.fabric.microsoft.com", "shop_lh"),
+				    nav = Source{[Schema="shop",Item="products"]}[Data],
+				    renamed = Table.RenameColumns(nav, {{"name", "Product name"}})
+				in
+				    renamed

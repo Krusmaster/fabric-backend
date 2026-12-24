@@ -1,6 +1,7 @@
 """The nightly drift monitor: a Fabric notebook and a pipeline that, every night, read the lakehouse's schema, compare
 today's plan with the one saved last time, save today's, and send a short summary of what changed and what it
-reaches to a Teams (or Power Automate) webhook the user sets on the pipeline in Fabric.
+reaches by e-mail (the pipeline's Office 365 Outlook activity, sent by the customer's own Fabric; ALERT1) and, optionally,
+to a Teams (or Power Automate) webhook the user sets on the pipeline in Fabric.
 
 The notebook is thin: each cell calls a function in this module, so the logic is the library's (the same plan
 inference, plan_drift's comparison with each GraphQL API's definition, lineage's reading of the workspace) and the
@@ -11,6 +12,7 @@ tests run it without Spark or Fabric. Nothing here talks to Fabric unless a note
   affected(...)             the objects that use the changed tables (lineage edges) and, per GraphQL API on the
                             source, what a re-run of create_backend would drop (drift.compare)
   summary_text / teams_message   the message; webhook_url is a notebook parameter, never in the code
+  alert_recipients / email_condition   the default alert: an e-mail the pipeline sends, no Key Vault and no webhook
   load_last / save          the snapshots, one row per run, in krusgraph.plans (krusgraph_plans without schemas)
   notebook_cells / pipeline_content   the items create_drift_monitor creates
 
@@ -152,6 +154,126 @@ def send(webhook_url: str, message: dict, post=None) -> int:
     return status
 
 
+# ------------------------------------------------------------------ ALERT1: the e-mail the pipeline sends ----------
+#
+# The default alert needs no Key Vault and no webhook: the pipeline gets an Office 365 Outlook activity (type
+# Office365Email) inside an If Condition on the notebook's exit value. Krusgraph never sends it: the customer's own
+# Fabric does, from the account of the Outlook connection chosen on the activity, only when a run found changes (or
+# every night with notify = "always"). Nothing is sent when the items are created.
+#
+# Sources (Microsoft Learn, read 22 December 2026): "DataPipeline definition - Microsoft Fabric REST APIs" (activity
+# types Office365Email and IfCondition; Office365Email typeProperties to, subject, body; externalReferences.connection;
+# the activity fields state and onInactiveMarkAs; policy secureInput); "Office 365 Outlook activity - Microsoft
+# Fabric" (a connection is chosen on the activity: user sign-in, workspace identity or service principal; "the
+# content being sent from the email will be sent from your account"); "Expression language" (@activity('name').output,
+# json()). Unverified: the notebook's exit value at output.result.exitValue (the Notebook activity page does not name
+# it), and whether Fabric accepts an Office365Email activity without externalReferences when it is created Inactive.
+
+EMAIL_OFF = ("off", "none", "no", "false")
+EMAIL_ACTIVITY = "E-mail the summary"
+EMAIL_CONDITION = "If the run found changes"
+NOTEBOOK_ACTIVITY = "Check drift"
+_ADDRESS = __import__("re").compile(r"^[^@\s;,<>\"']+@[^@\s;,<>\"']+\.[^@\s;,<>\"']+$")
+_GUID = __import__("re").compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def is_address(value: str) -> bool:
+    return bool(_ADDRESS.match(value or "")) and len(value) <= 254
+
+
+def signed_in_address(claims: dict | None) -> str:
+    """The signed-in user's own address from the checked token: preferred_username, else upn; "" when neither looks
+    like an address (a guest's upn in the #EXT# form is not one)."""
+    for key in ("preferred_username", "upn"):
+        value = str((claims or {}).get(key) or "").strip()
+        if is_address(value) and "#EXT#" not in value.upper():
+            return value
+    return ""
+
+
+def alert_recipients(given: str | None, signed_in: str) -> tuple[str, str]:
+    """(to, where) for the e-mail activity. given None or "": the signed-in user's own address (where "signed_in"; ""
+    and where "none" when the token has none); one of EMAIL_OFF: no e-mail (where "off"); else one to five addresses
+    separated by ";" (where "given"). Raises PlanInputError on anything else."""
+    text = (given or "").strip()
+    if not text:
+        return (signed_in, "signed_in") if signed_in else ("", "none")
+    if text.lower() in EMAIL_OFF:
+        return "", "off"
+    parts = [p.strip() for p in text.replace(",", ";").split(";") if p.strip()]
+    if not 1 <= len(parts) <= 5 or not all(is_address(p) for p in parts):
+        from .infer import PlanInputError
+        raise PlanInputError('alert_email: one to five e-mail addresses separated by ";", or "off" for no e-mail')
+    return ";".join(parts), "given"
+
+
+def check_connection(connection_id: str | None) -> str:
+    value = (connection_id or "").strip()
+    if value and not _GUID.match(value):
+        from .infer import PlanInputError
+        raise PlanInputError("alert_connection: the id (a GUID) of an Office 365 Outlook connection in Fabric (Settings, "
+                             "Manage connections and gateways), or leave it out and choose the connection on the activity")
+    return value
+
+
+def _exit(field: str) -> str:
+    return f"json(activity('{NOTEBOOK_ACTIVITY}').output.result.exitValue).{field}"
+
+
+def email_activity(connection_id: str = "") -> dict:
+    """The Office365Email activity: to is the pipeline parameter alert_email, subject and body the notebook's exit
+    value. Without a connection it is created Inactive (marked Succeeded, so the run is not affected) until the owner
+    chooses the Outlook connection on the activity and sets it Active."""
+    act = {"name": EMAIL_ACTIVITY, "type": "Office365Email", "dependsOn": [],
+           "policy": {"timeout": "0.00:10:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": False, "secureInput": True},
+           "typeProperties": {"to": "@pipeline().parameters.alert_email",
+                              "subject": "@" + _exit("title"),
+                              "body": "@" + _exit("body")}}
+    if connection_id:
+        act["externalReferences"] = {"connection": connection_id}
+    else:
+        act["state"] = "Inactive"
+        act["onInactiveMarkAs"] = "Succeeded"
+    return act
+
+
+def email_condition(connection_id: str = "") -> dict:
+    """The If Condition after the notebook: true when the address is set and the notebook said alert (something
+    changed, or notify = "always"); its one activity is email_activity."""
+    return {"name": EMAIL_CONDITION, "type": "IfCondition",
+            "dependsOn": [{"activity": NOTEBOOK_ACTIVITY, "dependencyConditions": ["Succeeded"]}],
+            "typeProperties": {"expression": {"value": "@and(not(empty(pipeline().parameters.alert_email)), bool(" + _exit("alert") + "))",
+                                              "type": "Expression"},
+                               "ifTrueActivities": [email_activity(connection_id)], "ifFalseActivities": []}}
+
+
+def email_body(lines: list[str]) -> str:
+    """The e-mail's body as the notebook writes it into its exit value (the same expression, inline there so the
+    notebook needs nothing new from the library): the summary's first 30 lines."""
+    return "\n".join("- " + line for line in lines[:30])
+
+
+def alert_setup(to: str, where: str, connection_id: str = "") -> dict:
+    """The dry run's alert block: who gets the e-mail, the exact activity, and what is left to do in Fabric."""
+    if where == "off":
+        return {"kind": "off", "summary": "No e-mail activity (alert_email=\"off\"); webhook_url on the pipeline still works as before."}
+    if not to:
+        return {"kind": "off", "summary": "No e-mail activity: the sign-in has no address (preferred_username or upn). "
+                                          "Pass alert_email to add one; webhook_url on the pipeline still works as before."}
+    steps = [] if connection_id else [
+        f"Open the pipeline, then the activity {EMAIL_ACTIVITY!r} inside {EMAIL_CONDITION!r}: under Settings choose or create "
+        "an Office 365 Outlook connection (your own sign-in), then set the activity to Active. Until then it is Inactive "
+        "and the run is not affected."]
+    return {"kind": "email", "to": to, "to_from": {"signed_in": "your sign-in (preferred_username or upn)", "given": "alert_email"}[where],
+            "edit": "Pass alert_email to change it, or alert_email=\"off\" for none; in Fabric it is the pipeline parameter alert_email.",
+            "when": "Only when a run finds changes (or every night with notify = \"always\"); nothing is sent when the items are created.",
+            "sent_by": "Your own Fabric sends it, from the account of the Outlook connection on the activity. Krusgraph never sends e-mail.",
+            "connection": connection_id or "not set: choose it on the activity",
+            "activity": email_condition(connection_id),
+            "set_up_in_fabric": steps,
+            "also": "webhook_url on the pipeline (a Teams workflow or Power Automate trigger) still works and can be set as well."}
+
+
 # ------------------------------------------------------------------ in the notebook ------------------------------
 
 def plans_table(schemas_enabled: bool) -> str:
@@ -285,26 +407,42 @@ def notebook_cells(source: dict, library_ref: str | None = None) -> list[tuple[s
             "#    stops the run before the plan is saved, so tomorrow's run reports the same changes again.\n"
             "title, lines = monitor.summary_text(LABEL, changes, impact, since)\n"
             "print(title)\nfor line in lines:\n    print('-', line)\n"
-            "if webhook_url and (changes['changed'] or notify == 'always'):\n"
-            "    monitor.send(webhook_url, monitor.teams_message(title, lines))")
+            "alert = bool(changes['changed'] or notify == 'always')\n"
+            "if webhook_url and alert:\n"
+            "    monitor.send(webhook_url, monitor.teams_message(title, lines))\n"
+            "# The e-mail (alert_email on the pipeline) is sent by the pipeline's Office 365 Outlook activity after this\n"
+            "# notebook, from this run's exit value; no address is in this notebook.")
     keep = ("# 5. Save today's plan (one row per run in the plans table; nothing is deleted) and hand the summary to the pipeline.\n"
             "monitor.save(spark, PLANS_TABLE, SOURCE_KEY, today, changes, RUN_AT)\n"
-            "result = {'changed': changes['changed'], 'first_run': changes['first_run'], 'title': title, 'lines': lines}\n"
+            "result = {'changed': changes['changed'], 'first_run': changes['first_run'], 'title': title, 'lines': lines,\n"
+            "          'alert': alert, 'body': '\\n'.join('- ' + line for line in lines[:30])}\n"
             "try:\n    notebookutils.notebook.exit(json.dumps(result))\nexcept NameError:\n    print(json.dumps(result))")
     return [("markdown", intro), ("code", pip), ("parameters", params), ("code", setup), ("code", read), ("code", compare),
             ("code", reach), ("code", tell), ("code", keep)]
 
 
-def pipeline_content(notebook_id: str, workspace_id: str, label: str) -> dict:
+def pipeline_content(notebook_id: str, workspace_id: str, label: str, alert_email: str = "", alert_connection: str = "") -> dict:
     """pipeline-content.json: one Notebook activity that runs the monitor with the pipeline's parameters. The webhook
     address is a pipeline parameter with an empty default that the user sets in Fabric; secureInput keeps it out of
-    the run history."""
+    the run history. With alert_email (ALERT1) the pipeline also gets the parameter alert_email (that address as its
+    default) and email_condition after the notebook; without it the content is exactly what it was before ALERT1."""
+    content = _pipeline_content(notebook_id, workspace_id, label)
+    if alert_email:
+        props = content["properties"]
+        props["description"] = (f"Krusgraph drift monitor for {label}: runs the monitor notebook and, when it finds changes, "
+                                 "e-mails alert_email through the Office 365 Outlook activity; webhook_url is optional.")
+        props["activities"].append(email_condition(alert_connection))
+        props["parameters"]["alert_email"] = {"type": "string", "defaultValue": alert_email}
+    return content
+
+
+def _pipeline_content(notebook_id: str, workspace_id: str, label: str) -> dict:
     def param(name):
         return {"value": {"value": f"@pipeline().parameters.{name}", "type": "Expression"}, "type": "string"}
     return {"properties": {
         "description": f"Krusgraph drift monitor for {label}: runs the monitor notebook; set webhook_url under Parameters.",
         "activities": [{
-            "name": "Check drift", "type": "TridentNotebook", "dependsOn": [],
+            "name": NOTEBOOK_ACTIVITY, "type": "TridentNotebook", "dependsOn": [],
             # no retry: a run that sent its message and then failed to save would send it again; the next night reports anyway
             "policy": {"timeout": "0.01:00:00", "retry": 0, "retryIntervalInSeconds": 300, "secureOutput": False, "secureInput": True},
             "typeProperties": {"notebookId": notebook_id, "workspaceId": workspace_id,
@@ -332,3 +470,45 @@ def library_note(library_ref: str | None = None) -> str:
     if library_ref == "main":
         return f"{where} from main, which moves with every push: each night installs what was pushed last. The default is the tag {DEFAULT_REF}."
     return f"{where} at {library_ref}. The default is the tag {DEFAULT_REF}, this server's version."
+
+
+# ------------------------------------------------------------------ BL14: the proven rules, every night ------------
+
+def daily_rules_cells(rule_set: dict, label: str) -> list[tuple[str, str]]:
+    """BL14 (P-27): the nightly rules notebook. Plain Python on spark, no %pip and no import of this library: the code
+    (health.ALERT_CODE and health.RULES_CODE) and the rule set (health.daily_rules) are written into it verbatim. Each
+    run appends one row per rule to `krusgraph`.`health` (check "proven": the rule id, pass or fail, the count, the
+    time; never a row value), says per rule what changed against the last run, and, when a rule broke, posts which rule
+    and since when to the owner's webhook (its address a Key Vault secret, as the pipeline's alert). Nothing here runs
+    in Fabric unless the owner imports and schedules the notebook."""
+    from . import health
+    rules = rule_set["rules"]
+    intro = (f"# Daily rules for {label}\n\n"
+             "Generated by Krusgraph from a validated plan. Every run checks the rules that plan proved against the rows: "
+             f"{len(rules)} rule(s) (keys that stay unique, links whose orphans stay at or below what was counted, header amounts "
+             "that stay at their level). One row per rule goes to the health table, with the last run's count beside it; a "
+             "rule that breaks is sent to the webhook with since when. Plain Python, no %pip. No secret is stored here."
+             + ("\n\nNot checked, because nothing proved them: " + "; ".join(f"{n['id']} ({n['why']})" for n in rule_set["not_rules"])
+                if rule_set.get("not_rules") else ""))
+    params = health.ALERT_PARAMS_TEXT + '\nTABLE_FORMAT = "delta"   # the health table is a Delta table; leave as it is'
+    code = ("# BL14: the rule runner, the health table's write and the alert (no library, the standard library only).\n"
+            + health.ALERT_CODE + "\n" + health.RULES_CODE)
+    data = (f"HEALTH = {health._py({k: rule_set[k] for k in ('table', 'plan_id', 'schema_fingerprint')})}\n"
+            f"RULES = {health._py(rules)}\n"
+            f"LABEL = {_py_literal(label)}")
+    run = ("# Run every rule, keep one row per rule, say what changed, and alert on a break with since when.\n"
+           + health.RUN_CONTEXT + "\n\n"
+           "def execute(sql):\n    return [r.asDict() for r in spark.sql(sql).collect()]\n\n"
+           "last = last_rules_run(execute, spark.catalog.tableExists, HEALTH['table'], HEALTH['plan_id'], HEALTH_CTX['run_id'])\n"
+           "rows = run_rules(RULES, execute, HEALTH_CTX, last)\n"
+           "since = {r['rule']: broken_since(execute, spark.catalog.tableExists, HEALTH['table'], HEALTH['plan_id'], r['rule'],\n"
+           "                                 HEALTH_CTX['checked_at']) for r in rows if r['status'] == 'fail'}\n"
+           "write_health(spark, HEALTH['table'], rows, TABLE_FORMAT)\n"
+           "for r in rows:\n"
+           "    print(f\"{r['status'].upper():4} {r['rule']}: {r['count']} (last run {r['baseline']}); {change(r, last)}\")\n"
+           "lines = rule_lines(RULES, rows, last, since)\n"
+           "title = rules_title(LABEL, rows)\n"
+           "print(title)\n"
+           "for line in lines:\n    print(line)\n"
+           "print(alert(title, rows, ALERT_KEY_VAULT, ALERT_SECRET_NAME, ALERT_ON, _get_secret, lines=lines))")
+    return [("markdown", intro), ("parameters", params), ("code", code), ("code", data), ("code", run)]

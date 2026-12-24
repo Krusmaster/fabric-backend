@@ -10,14 +10,10 @@ the step is offered as a clickable suggestion, and that the card is back to its 
 tests/n224_chat_flow_browser.js at 375, 768, 1280 and 1440 px, light and dark, with and without reduced motion.
 """
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -25,6 +21,7 @@ from starlette.testclient import TestClient
 
 from fabric_backend import data_flow, demo, pages, seed, semantic_model, server
 from fabric_backend.infer import plan
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "fabric_backend" / "static"
@@ -51,13 +48,17 @@ def _engine(confirmed=None) -> dict:
     sys.path.insert(0, str(ROOT / "workload" / "scripts"))
     import build_flow_fixture
     info = build_flow_fixture.INFO                                     # the editor's fixture describes the same lakehouse
+    from dataclasses import replace
+    from fabric_backend import gold
     p = plan(seed.schema("shop"), keys=demo.DEMO_KEYS, confirmed=confirmed)
-    parts = semantic_model.draft(p, info, "shop_model")["parts"]
-    items = [{"output": "semantic_model", "label": "Semantic model", "name": "shop_model",
-              "reads": "reads the source tables in shop (bronze) directly, not the gold views built in this run",
-              "code": data_flow.tmdl_excerpt(parts), "language": "tmdl", "code_title": "shop_model: relationships and measures"}]
+    p = replace(p, checked_keys=demo.demo_checked_keys(p))           # DPM1: the demo's row check, as the editor passes it
+    gspec = gold.spec(p, info, "silver", "gold", dimensions=True)    # DPM1: the model reads the gold views
+    d = semantic_model.draft_on_gold(p, info, gspec, "shop_model", validation=demo.demo_validation())
+    items = [{"output": "semantic_model", "label": "Semantic model", "name": "shop_model", "reads": d["summary"]["reads"]["said"],
+              "on_gold": [f"gold.{t}" for t in d["summary"]["roles"] if t != (d["summary"].get("date_table") or {}).get("name")],
+              "code": data_flow.tmdl_excerpt(d["parts"]), "language": "tmdl", "code_title": "shop_model: relationships and measures"}]
     return data_flow.flow(p, info, {"silver_notebook": "silver_shop", "gold_views": "gold_shop", "semantic_model": "shop_model"},
-                          items=items)
+                          items=items, dimensions=True)
 
 
 def _confirmed():
@@ -67,7 +68,7 @@ def _confirmed():
 # ------------------------------------------------------------------ the replay card: turns only ---------------------
 
 def test_the_replay_card_has_no_data_flow_and_keeps_its_four_turns(client):
-    session = _session(client.get("/").text)
+    session = _session(client.get("/docs/get-started/what-you-can-ask").text)          # YT1: the replay's page now
     assert re.findall(r'<p class="session-sent">([^<]+)</p>', session) == QUESTIONS
     for gone in ("session-flow", "kgr", "bronze", "Bronze", "silver", "Silver", "gold view", "Gold:", "<svg"):
         assert gone not in session, gone
@@ -94,7 +95,8 @@ def test_the_stages_of_the_chat_s_build():
     f = demo.demo_drafts()["as_is"]["flow"]
     cols = {c: [n for n in f["nodes"] if n["column"] == c] for c in ("bronze", "silver", "gold", "built")}
     assert len(cols["bronze"]) == 7 and len(cols["silver"]) == 7 and all(n["built"] for n in f["nodes"])
-    assert [n["label"] for n in cols["gold"]] == ["gold.audit_log", "gold.order_items", "gold.orders"]
+    assert [n["label"] for n in cols["gold"]] == ["gold.audit_log", "gold.order_items", "gold.orders",    # DPM1: and the dimensions
+                                                  "gold.addresses", "gold.categories", "gold.customers", "gold.products"]
     assert [(n["kind_label"], n["label"]) for n in cols["built"]] == [("Semantic model", "shop_model")]
     assert all(n["code"] for n in cols["silver"] + cols["gold"] + cols["built"]) and not any(n["code"] for n in cols["bronze"])
     assert not any(n["column"] == "pipeline" for n in f["nodes"])     # no pipeline in this build
@@ -156,25 +158,11 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n224_chat_flow_browser.js"), base], capture_output=True, text=True, timeout=900)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 KEYS = sorted(f"{w}-{s}-{m}" for w in (375, 768, 1280, 1440) for s in ("light", "dark") for m in ("reduce", "no-preference"))

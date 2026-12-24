@@ -62,7 +62,7 @@ def _rel_id(source: str, cols, target: str) -> str:
 
 def key_rule_state(rule: str) -> str:
     """A key's state from its rule alone, before anything is counted in this call."""
-    if rule == "K0":
+    if rule in ("K0", "SAP DDIC"):          # SR2: a key the SAP Data Dictionary declares
         return DECLARED
     if rule in ("K1", "decided"):            # L1: "decided", a key your team accepted earlier (decisions.py)
         return GIVEN
@@ -75,9 +75,9 @@ def key_rule_state(rule: str) -> str:
 
 def rel_rule_state(r) -> str:
     rule = r.rule
-    if rule == "R0":
+    if rule in ("R0", "SAP DDIC"):          # SR2: a foreign key the SAP Data Dictionary declares
         return DECLARED
-    if rule in ("confirmed", "decided"):
+    if rule in ("confirmed", "decided", "X3", "X4"):               # MLD/MLE: X3 and X4 are built only once a person accepted them
         return GIVEN
     if rule == PACK_RULE:
         return PACK
@@ -169,6 +169,10 @@ def unlinked_references(plan: Plan) -> list[str]:
     """table.column for every column that looks like a reference and is neither part of its table's key nor the source
     of a relationship (relationships, extended ones, and the ambiguous columns counted apart by the caller)."""
     linked = {(r.source, c.lower()) for r in list(plan.relationships) + list(getattr(plan, "extended", [])) for c in r.source_cols}
+    for table, cols in (getattr(plan, "combined_read", None) or {}).items():   # FIX1: the parts of a combined key column
+        for x in cols:                                                          # that is a key or a link are covered by it
+            if (table, x["column"].lower()) in linked or [c.lower() for c in plan.keys.get(table, ([], ""))[0]] == [x["column"].lower()]:
+                linked |= {(table, c.lower()) for c in x["combines"]}
     out = []
     for t in plan.schema:
         own = {c.lower() for c in plan.keys.get(t.name, ([], ""))[0]}
@@ -309,7 +313,7 @@ PLAN_TOOLS = frozenset({
     "create_data_agent", "silver_notebook_draft", "create_silver_notebook", "gold_views_draft", "create_gold_views",
     "drift_monitor_draft", "create_drift_monitor", "create_pipeline", "export_item_definitions", "answer_query_draft",
     "lineage", "databricks_constraints_draft", "create_databricks_constraints", "databricks_pipeline_draft",
-    "create_databricks_pipeline", "databricks_metric_view_draft", "export_databricks_bundle",
+    "create_databricks_pipeline", "databricks_metric_view_draft", "export_databricks_bundle", "snowflake_semantic_view_draft",
 })
 
 

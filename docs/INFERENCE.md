@@ -22,7 +22,7 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | northwind | 13 | 13 | 11 | 0 | 2 | 13 | 10 | 3 | 0 | 0 |
 | chinook | 11 | 11 | 11 | 0 | 0 | 11 | 9 | 2 | 0 | 0 |
 | tpch | 8 | 8 | 8 | 0 | 0 | 8 | 8 | 0 | 2 | 0 |
-| adventureworks | 71 | 71 | 47 | 4 | 20 | 90 | 62 | 28 | 17 | 0 |
+| adventureworks | 71 | 71 | 48 | 4 | 19 | 90 | 67 | 23 | 17 | 0 |
 | sakila | 16 | 16 | 15 | 0 | 1 | 22 | 22 | 0 | 1 | 0 |
 | wideworldimporters | 33 | 31 | 30 | 0 | 1 | 98 | 65 | 33 | 0 | 0 |
 | wideworldimportersdw | 14 | 13 | 8 | 5 | 0 | 29 | 26 | 3 | 0 | 0 |
@@ -31,8 +31,80 @@ Method: each schema is loaded with columns and types only, as a lakehouse SQL an
 | dw_names (synthetic) | 4 | 4 | 4 | 0 | 0 | 3 | 3 | 0 | 0 | 0 |
 | app_names (synthetic) | 7 | 7 | 7 | 0 | 0 | 8 | 6 | 2 | 0 | 0 |
 
+The AdventureWorks row is the one of round LINK1 (22 December 2026; below); until then it was 47 / 4 / 20 keys and
+62 found, 28 missed, 17 wrong links. Every other row is as on 26 October.
+
 The synthetic shop schema (`fabric_backend/seed.py`) is unchanged: 7 tables, 6 with keys, 6 relationships, `audit_log`
 keyless, `orders.ship_to_id` unlinked, no ambiguity; every field name of an existing API stays the same.
+
+## A column named after the table, and a key named after the last word (round LINK1, 22 December 2026; unit tests only)
+
+An independent audit found that a column without a reference suffix was missed silently: on /check, `invoices.Customer`
+next to `customers.CustomerNo` gave no link, the orphan planted in it was not found, and the page still said "Enough to
+start" (with `customer_id` it found both). Two shapes were added to the existing rules, so the name rules are still K0–K5,
+R0–R4 (the rule ranges the site quotes stay true); each is named in `infer.RULES` and in the module docstring, and a
+relationship it makes says so in its note. Pinned in `tests/test_link1_unnamed_links.py` on synthetic schemas.
+
+| Shape | Rule | What it links | What it never links |
+| --- | --- | --- | --- |
+| **Table name**: the column is B's name alone or B plus `number`, singular or plural, any case (`Customer`, `customers`, `CustomerNumber`) | R4 | B when B's single key is named after B (`CustomerNo`, `CustomerID`, `CustomerCode`, `CustomerNumber`) and the two types are of the same kind (whole numbers, text, guid). The note: "named after customers without a key suffix, and customers is keyed by CustomerNo, the same kind of type: by name only until the rows are counted (validate_plan)" | Another kind of type: Northwind's `Customers.Region` (text, the region's name) does not point at `Region` keyed by `RegionID` (int); AdventureWorks' `SalesOrderHeader.PurchaseOrderNumber` (the alias type `OrderNumber`) does not point at `PurchaseOrderHeader`. A date or an alias type is never compared as equal. A key not named after B (`id`). Two tables that both answer (`customers` and `dim_customer`): ambiguous, nothing picked. A columns list without types is not compared, and the note says so |
+| `<table>_number` as a key | K2 | `customers.CustomerNumber` when no other K2 name fits | A table with `id` or `CustomerID` keeps that key |
+| **Last word**: a table name of two or more words keyed by a column named after its last word with a key suffix | K2 | `SalesTerritory.TerritoryID`; the `TerritoryID` columns elsewhere then point at it by R2 | When a table is named after that word (`territories`) or after the words before it (`order_items.item_id`: `orders` is a table), when the column is a line number (`order_lines.line_no`), or when more than one column fits |
+| A table that another table names by one column (`Store.SalesPersonID` for `SalesPerson`) is not a junction | K4 | nothing new: it keeps `SalesPerson` from being keyed by its two leading references once `TerritoryID` became one | |
+
+Measured with the rules before and after on the same fixtures (`tests/test_inference_quality.py`, names only):
+
+| Schema | Keys hit / wrong / missed before → after | Rels hit / missed / wrong before → after |
+| --- | --- | --- |
+| adventureworks | 47 / 4 / 20 → 48 / 4 / 19 | 62 / 28 / 17 → 67 / 23 / 17 |
+| northwind, chinook, tpch, sakila, wideworldimporters, wideworldimportersdw, nordic_sv, nordic_de, dw_names, app_names | unchanged | unchanged |
+
+What moved on AdventureWorks, each one: `SalesTerritory` is keyed by `TerritoryID` (right), and the five declared links
+`Customer`, `SalesOrderHeader`, `SalesPerson`, `SalesTerritoryHistory` and `StateProvince`.`TerritoryID` →
+`SalesTerritory` are found (R2). Nothing new is wrong: `SalesPerson` (`BusinessEntityID`, `TerritoryID`) now starts
+with two reference columns, but `Store.SalesPersonID` and `SalesOrderHeader.SalesPersonID` name it, so it is not read as
+a junction (K4) and stays without a key, as before. The history-key suggestion of
+`SalesTerritoryHistory` names `TerritoryID + StartDate` instead of `BusinessEntityID + StartDate` (both are part of the
+declared key; validate_plan counts either). The table-name shape adds nothing on these fixtures: every column there
+that is named after a table is of another type than the table's key.
+
+With the row profile (`docs/SCORES.md`, synthetic rows) AdventureWorks is unchanged at 62 / 6 / 3 keys and 87 found, 6
+wrong links: what the names now give, the profile found before. The shop, the SAP-shaped samples, the Nordic-ERP-like,
+Business-Central-like, Dynamics 365 and Salesforce corpora are unchanged by names, before and after; so are the plans (keys,
+links, notes, ambiguous, proposed) of all seven examples of /check, compared before and after; the shop's golden answer
+(`tests/golden/demo.json`) changes only in its verdict, AdventureWorks' (`tests/golden/engine_adventureworks.json`) by
+the links above, and every golden data dictionary by the longer K2 and R4 rule texts it quotes.
+
+**"Enough to start" now needs the links.** /check and the local demo said "Enough to start" whenever two tables and
+one relationship were there. Now (`demo_app.verdict`) it is shown only when every table is linked to another and no
+column that looks like a reference is left unlinked or ambiguous (`graphs.unlinked_references`: a reference suffix and
+a name that resembles a table with a single key, a name that is a table's name, or a link in `plan.proposed`).
+Otherwise the headline is "We need your knowledge about" and says what is not linked, for example on the shop sample:
+"7 tables and 6 relationships so far, with rows to count, but not everything is linked: 1 column(s) that look like
+references not linked (orders.ship_to_id)." The item under it names the candidate suggest_relationships counted, as a
+candidate for the person to decide on, never as a link: "orders.ship_to_id (addresses?; candidate from the values:
+addresses.address_id, 60 of 60 rows with a value found, for you to decide)". On the examples of /check: the shop
+(`orders.ship_to_id`), SAP (`sap_vbfa`, `sap_adrc`, `sap_adr6` linked to no table), Salesforce + ERP
+(`Account.ERP_Customer_No__c`) and the SAP-shaped order-to-invoice sample (`ZSD_KAM_ASSIGN`) now say what is open; billing,
+manufacturing and purchase-to-pay still say "Enough to start".
+
+## Star schemas and landing words (round NAMES1, 18 December 2026; unit tests only, synthetic schemas)
+
+A ten-table lakehouse got a key on every table and no relationship. The cases are pinned in `tests/test_names1_rules.py`
+on synthetic schemas with invented names; nothing here was measured on customer data.
+
+| Change | Rule | Before → after on the synthetic schema |
+| --- | --- | --- |
+| `dimension_` is a kind word like `dim_` | K2, R1, R4 | A star in the shape of Microsoft's public lakehouse tutorial (`dimension_city`, `dimension_customer`, `dimension_date`, `dimension_employee`, `dimension_stock_item`, `fact_sale`; `CustomerKey` or `Customer Key`): 1 → 6 keys, 0 → 6 relationships, `fact_sale` a fact table with a gold view |
+| A date table (`date`, `dates`, `calendar`) without a key column by name is keyed by its column `Date` when it has a date type | K2 | `InvoiceDateKey` and `DeliveryDateKey` point at `dimension_date` (R4: a role before the table's name) |
+| A leading word every table name shares, or all but one from four tables up, is not part of a table's name (`bronze_`, `src_`, `saleslt_`); not a kind word, and not when it is itself what a table holds (`order` next to `orders`). Reported on `plan.name_prefix`, in the summary and on each relationship's note | K2, R1, R4 | `saleslt_`-prefixed AdventureWorksLT-like tables: 0 → 8 keys, 0 → 9 relationships (the same plan as under a `SalesLT` schema); `bronze_`/`src_` tables keyed by `id`: 0 → 3 relationships |
+
+Unchanged, and pinned: a column two tables answer to stays ambiguous (`CustomerKey` with both `dimension_customer` and
+`dim_customer`); a source-system id (`WWIInvoiceID`) is not a reference; `SalespersonKey` is not linked to
+`dimension_employee`, since no name says so. R1 already links `customer_id` to a table keyed by `customer_key` (the
+stem is the table's name), so no change was needed there. A column named only `customer` (no suffix) was not linked by
+name, and the row rule R6 does not take it either, because the name is not shaped like an identifier; since round LINK1
+(below) R4 links it when the table's key is named after the table and the types are of the same kind.
 
 ## The naming rules of 26 October: before and after
 
@@ -123,9 +195,10 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 - **History tables** keyed by a reference plus a date (`ProductCostHistory`, `EmployeePayHistory`,
   `SalesTerritoryHistory`): not guessed; `plan_backend` suggests `reference + start_date` under `suggested_keys`
   where a start column exists, and `validate_plan` checks the suggestion for uniqueness.
-- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `SalesTerritory.TerritoryID`,
-  `TransactionHistory.TransactionID`, `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred; a rule
-  that strips words from table names would mis-key tables such as `order_items` (`item_id`) and was not added.
+- **Keys named after something else** (`CustomerDemographics.CustomerTypeID`, `TransactionHistory.TransactionID`,
+  `Document.DocumentNode`, `StockItemHoldings.StockItemID`): not inferred. Since round LINK1 a key named after the last
+  word of the table's name (`SalesTerritory.TerritoryID`) is, but only when no table is named after that word or the
+  words before it, so `order_items` (`item_id`, next to `orders`) is not mis-keyed.
 - **Composite primary keys that include a surrogate** (`SalesOrderDetail`: `SalesOrderID + SalesOrderDetailID`): the
   rules take the `<table>ID` column alone, which is unique on its own. Counted as "wrong" here.
 - **A part of a compound word** (`StockItems.OuterPackageID` → `PackageTypes`): `package` is a prefix of
@@ -139,6 +212,149 @@ in `tests/test_inference_quality.py` (no data) and changes none of the figures a
 The synonym table is a list of assumptions, not knowledge of the schema: `land` means country in both Swedish and
 German and is mapped so; a schema that uses `land` for something else gets a wrong suggestion, which the `note` on the
 relationship and `plan.synonyms` make visible and `validate_plan` would count against the rows.
+
+## One count: holds, fails, no rows to check, not counted (round BL3, 21 November 2026; unit tests only)
+
+F1 (`docs/FINDINGS-13NOV.md` B5, B6, B10, B14, A4) found one plan giving four different counts of its links, and a
+review file that said "Nothing open" when every counting query had failed. `fabric_backend/counts.py` gives the plan's
+one count: `counts.summary(plan, validation)` puts every key and link in exactly one of four states, from
+`validate_plan`'s answer and nothing else.
+
+| State | Means |
+| --- | --- |
+| holds | counted, and the rows agree: a key unique in all its rows; a link whose every value is found in a target with a unique key |
+| fails | counted, and the rows disagree: duplicates or NULLs in a key; rows pointing at nothing; a target whose key is not unique; a join that repeats rows |
+| no rows to check | counted, with nothing to check: an empty table, a link column with no value in any row |
+| not counted | not counted in this answer: no check was run, a query failed, the time ran out, `max_items` or the scope left it out, or the check went stale |
+
+Only "holds" passes; the other three are open. "Not counted" is never folded into "holds", and a link to a non-unique
+target is never "holds", whatever its own verdict says. The links are the plan's relationships plus the joins the pack
+lists with a condition (`plan.extended`), said apart: on the SAP demo, "Keys: 17 of 17 hold. Links: 32 of 34 hold, 1
+fails, 1 has no rows to check (24 in the plan, 10 the SAP pack lists with a condition)." The plan's own open questions
+(a table without a key, a column that could point at several tables) are counted apart from the checks: on the shop,
+"Keys: 6 of 6 hold. Links: 6 of 6 hold. The plan also asks 1 open question."
+
+`review.py` now writes its check totals, each item's check status and its "Needs attention" list from this count, and
+keeps the count in the file (`counts`). A check that was not counted is listed with its reason ("3 checks were not
+counted: key:customers, ... Why: the counting query failed (PermissionError: ...)"); a check nobody asked for says to run `review_plan` with
+`validate=true`; a check with no rows to check is listed too. The report can only say "Nothing open" when every key and
+link holds and the plan asks no question (`tests/test_bl3_counts.py` asserts this, and that the count equals what
+`evidence_report.report`, `validate_plan`'s summary and the review say on the shop and the SAP demo).
+
+Not yet switched (the chain's files today, for a round after it): `validate_plan`'s summary line in `evidence.py`
+("32 of 34 relationships hold without orphans"), the check card's own tallies (`mcp_apps_next.check_rows`,
+`mcp_apps_words`, `mcp_apps_pictures`, `mcp_apps.py`), the start card's proof tiles (`mcp_apps_start.py`,
+`start_flow.py`), `fix_plan.py`'s finding count (B14), and the Model editor's review view (`workload_api.py`).
+
+## The counts decide which relationships are active (round BL51, 23 November 2026; unit tests only, not run in Fabric)
+
+F1 (`docs/FINDINGS-13NOV.md` B7, `docs/FINDINGS-13NOV-ADDENDUM.md` XA2 and XB1): in the semantic model draft of the
+SAP-shaped sample `sap_sd`, the order header was cut off from its items and its customer (`VBAP -> VBAK` and
+`VBAK -> KNA1` inactive), and `ZSD_ORDER_EXT -> LIKP`, a guess by R3 that `validate_plan` counts as 301 of 301 rows
+pointing at nothing, was active. The active set was a spanning forest ranked by the rule's certainty only: a pack's
+link had the same 0.5 as R3, and a forest leaves one link of every cycle out, even where Power BI would not.
+
+When `validate_plan`'s answer (`evidence.validate`) is passed and has counted at least one of the model's links, the
+active set follows the counts (`graphs.counted_active_set`, called by `semantic_model.active_set`; the state of each
+link is BL3's, from `counts.summary`):
+
+| Rule | What it does |
+| --- | --- |
+| 1 | A link counted with no match (every row with a value points at nothing) is never active. |
+| 2 | Columns that point at several tables are ambiguous. The links the count refuted drop out; one left with matches is the one; two or more with matches: none is active and a person chooses with `confirmed`. A declared or confirmed link of the group is the one. |
+| 3a | Evidence: declared or confirmed, then counted with matches (holds, or some rows point at nothing), then not counted or no rows to check. |
+| 3b | Origin: declared or confirmed, then a pack or published metadata (SAP pack, CSN), then R1, R2, then R3, R4 and the rest. |
+| 3c | Shape: an item's link to its header (the link's columns are part of its own key), then a link to a dimension, then a link between two other tables. |
+| 3d | The share of rows with a value that match. |
+| 3e | The forest's own tie-breaks: references leaving the source, then names. |
+
+Links are taken in that order, and each is active unless it would let a filter reach a table by a second route (or come
+back to where it started). That is Power BI's rule for single-direction relationships, which the draft writes: at most
+one active filter path between two tables. Two facts sharing two dimensions (orders and invoices, both on customer and
+material) are not ambiguous, and both stay active; a forest would cut one. Each inactive link says which two routes it
+would open. The calendar's date relationships follow the same rule in this mode, so orders, deliveries and invoices
+each relate to it by their own date and the line tables reach it through their header.
+
+What it gives on the synthetic samples (`tests/test_bl51_active_relationships.py`):
+
+| Sample | Without counts | With counts |
+| --- | --- | --- |
+| `sap_sd` (plan) | 10 active; `VBAP -> VBAK`, `VBAK -> KNA1` inactive; `ZSD_ORDER_EXT -> LIKP` active | 12 active; header, items, customer and material connected; the two R3 links with 0 of 301 matches never active; date on `VBAK`, `LIKP`, `VBRK` |
+| `shop_faults` | `newsletter_signups -> customers` active (0 of 8 rows match) | inactive: "counted with no match: 8 of 8 rows with a value point at nothing in customers" |
+| `shop` | all 6 active | the same 6, and the same relationships file byte for byte |
+
+The summary of `semantic_model_draft` and `create_semantic_model` then carries `active_by_counts`: the rule in one
+paragraph and, per relationship, whether it is active, the counted state, rows with a value, orphans, matched (counts
+only, never a row value) and why; the README has the same table under "What the counts decided". On the silver layer
+(n226) the counts are read on the source plan's columns and the entry names them (`counted_columns`).
+
+Unchanged: without counts, or with an answer that counted none of the model's links, the forest by certainty decides
+exactly as before, byte for byte. Where the counts agree with the forest, the relationships are written in the same order.
+
+### Follow-ups decided on 23 November 2026 (round BL63; unit tests only, not run in Fabric)
+
+The founder decided BL51's open questions:
+
+1. **A confirmed link with no match stays inactive, with a warning.** A declared or confirmed link (R0, `confirmed`,
+   `decided`) that `validate_plan` counts with no match at all is not made active. It carries a warning in words with the
+   counts (`graphs.confirmed_without_match`): in the model's summary (`active_by_counts.confirmed_without_match`, and
+   `warning` on its row), in the README under "What the counts decided", in `analyze_schema`'s answer and in
+   `validate_plan`'s answer (`confirmed_without_match`). It is warned about even when the link cannot be a relationship of
+   the model (on `shop_faults` the customers key is not unique in the rows). Counts only, never a row value.
+2. **No threshold.** One matching row is "counted with matches"; the share of matching rows only breaks ties after
+   evidence, origin and shape.
+3. **The model on gold, `analyze_schema` and `join_path` follow the same counted active set.** The model on the gold
+   views (DPM1) counts each gold relationship as the source link it was made from (`gold_model`'s `made_from`: a line
+   view's customer column is its header's link to the customer; the summary entry names it as `counted_link`), so on
+   `sap_sd` every item view keeps both its customer and its material, where the forest cut one. `graphs.analyze` (behind
+   `analyze_schema` and the data dictionary) uses the same active set when it is given counts, and says so in its
+   summary. `paths.join_path` with counts marks every step `active` (with `inactive_why`), and its `safest` path goes
+   over the active relationships where they connect the two tables (on `sap_sd`, `ZSD_ORDER_EXT` to `LIKP` goes through
+   `VBAK` and `KNA1`, not over the R3 guess with 0 of 301 matches); where only an inactive link connects them, it says
+   that the model needs USERELATIONSHIP there.
+
+Changed answers with counts (intended, in the golden files): the shop's model on gold (`demo.json`,
+`dpm1_shop_model_on_gold.json`: `order_items -> customers` and `orders`' date are active, `addresses -> customers` is
+not) and the data dictionary with `validate=true` (`hosted_tools.json`, `local_tools.json`: the summary line and, on
+the hosted shop, which link of the one cycle is inactive). Without counts every answer is as before.
+
+Not yet: the hosted `analyze_schema` and `join_path` tools take no counts themselves, so the counted set applies where an
+answer of `validate_plan` is passed to the functions (the model, the data dictionary, the demo). R3's several targets:
+see the next section.
+
+### R3 with several targets: the counts decide (round E5, 23 November 2026; unit tests only, not run in Fabric)
+
+R3 links a table to every table whose composite key it holds, so the same columns can point at several tables (XB1:
+`ZSD_ORDER_EXT.MANDT+VBELN` holds the key of `VBAK`, `LIKP` and `VBRK`, since VBELN is the document number in all
+three). The founder chose option (b): the counts decide, instead of listing every R3 target under `ambiguous`. `ambiguous`
+means "not applied", and the plan is left as it was: `plan_backend` still applies every R3 target and lists none of
+them as ambiguous, so a plan, a model and every answer without counts are byte for byte as before.
+
+With counts:
+
+- `validate_plan` counts every target of such a group in the same answer. `evidence.check_order` puts a group's keys
+  and links next to each other, at the place of its first link, and a `max_items` cut that would fall inside a group
+  ends after it (`evidence.r3_groups`). A plan without a group keeps its check order exactly.
+- `graphs.r3_targets` applies BL51's rule 2 to each group: exactly one target counted with matches is the one
+  (`counts_pick`); every target counted with no match refutes the R3 link (`refuted`, none active); two or more with
+  matches are not guessed, and a person chooses with `confirmed` (`person_chooses`, with `candidates`); a declared or
+  confirmed link of the group is the one (`declared`); none with matches and some not counted is `not_decided`.
+- The decision is in `validate_plan`'s answer (`r3_targets`: the rule and one entry per group, with each target's
+  rows with a value, orphans and matched) and in the model summary's `active_by_counts.r3_targets`, with one line per
+  group in the README under "What the counts decided". The model's active set already follows the same rule (BL51), so
+  the two agree. Counts only, never a row value.
+
+On the synthetic samples (`tests/test_e5_r3_counted_targets.py`):
+
+| Sample | Group | Counted (matched of rows with a value) | Decision |
+| --- | --- | --- | --- |
+| `sap_sd` | `ZSD_ORDER_EXT.MANDT+VBELN` -> `VBAK`, `LIKP`, `VBRK` | `VBAK` 300 of 301, `LIKP` 0 of 301, `VBRK` 0 of 301 | `counts_pick`: `VBAK`; `LIKP` and `VBRK` refuted |
+| `sap_renamed` (corpus) | `order_extension.MANDT+VBELN` -> three headers | as `sap_sd` | the order header, as `sap_sd` |
+| `sap_mm` | none: `ZMM_PO_CONF` has two R3 links on different columns (`MANDT+EBELN` -> `EKKO`, `MANDT+EBELN+EBELP` -> `EKPO`) | | not a group |
+| `sap_demo`, `shop`, `shop_faults` | none | | nothing added to any answer |
+
+A small synthetic schema in the test covers the other outcomes: one target of three matching (picked), none matching
+(refuted), two matching (a person chooses, none active), and a confirmation that settles a group.
 
 ## Large schemas: time and answer size
 
@@ -223,7 +439,11 @@ is a count; none returns a row value.
   neither (`rowguid`) is listed, not taken. When no single column is taken, the first two, three and four columns are
   counted together and the shortest unique combination is the key; never every column of the table (that says only
   that no row repeats) and never a combination with a column that is unique alone. A client column that leads the
-  table is part of the key.
+  table is part of the key, and so is a company column (`CONO` in Infor M3, `DATAAREAID` in Dynamics 365 Finance and
+  Operations; from general knowledge) that leads the table, is never NULL and repeats in the rows (round CK1): M3's
+  `OOHEAD` is keyed by `CONO` + `ORNO` even where `ORNO` alone is unique. A company column unique alone (the company
+  table itself) is the key alone, as before. R6 then links on the company column and the number on both sides, as it
+  does with the client column. No name rule reads a company column: a plan without rows is unchanged. (Infor M3 and Dynamics 365 are trademarks of their owners; Krusgraph is independent.)
 - **R6, a link from the rows.** For a column the names left ambiguous, an unlinked column named like a reference, a
   table's own key column that another key is named as (a subtype), a link by name whose column another key is also
   named as, and then other unlinked text columns: the values are looked up in the single-column keys of the same type

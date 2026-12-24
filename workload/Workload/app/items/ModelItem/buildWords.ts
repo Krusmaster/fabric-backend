@@ -1,5 +1,5 @@
 /**
- * n174: what the Krusgraph Model builds, in words and as data the views read. Pure functions, no React, no Fabric client,
+ * n174: what the Krusgraph item builds, in words and as data the views read. Pure functions, no React, no Fabric client,
  * so they run in unit tests (buildWords.test.ts).
  *
  * Every output the MCP tools build: the silver notebook, the gold views and the pipeline (the data flow), the semantic
@@ -7,9 +7,13 @@
  * permissions mirror fabric_backend/workload_api.KINDS (tests/test_workload_build.py checks the copy). Nothing here runs
  * or schedules a notebook or a pipeline, so no Execute permission is ever listed.
  */
-import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition } from "./ModelItemDefinition";
+import { blockedBy, dependsOn, inSentence, waitingCard } from "./ed2Create";
+import { jobsOf } from "./jobsWords";
+import { cleanRoles, modelOnGold } from "./roleWords";
+import { SUGGESTED_SET } from "./stepWords";
+import { CreatedItem, OutputChoice, OutputsDefinition, ProductDefinition, SCHEMA_SEP, schemaParts } from "./ModelItemDefinition";
 import {
-  BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, OutputKind, OutputRequest,
+  BuildCard, CreatedRef, DataProduct, EngineCallError, EngineError, ExistingCounts, ManyAnswer, NoFact, OutputKind, OutputRequest,
 } from "./engineClient";
 import { appFacts, itemTypeLabel, progressLine, reportFacts, running, visualCount } from "./createWords";
 
@@ -32,10 +36,10 @@ export const KINDS: KindInfo[] = [
   { kind: "silver_notebook", label: "Silver notebook", type: "Notebook", suffix: "silver", updates: true, needs: [NOTEBOOK],
     what: "A notebook that writes a clean copy of each table: one row per key, every link checked, broken rows set aside." },
   { kind: "gold_views", label: "Gold views", type: "Notebook", suffix: "gold", updates: true, needs: [NOTEBOOK],
-    what: "A notebook that creates one wide view per fact table over the silver tables, with the keys and links as rules." },
+    what: "A notebook that creates one wide view per fact table over the silver tables, with the keys and links as rules; with no fact table, one view per table with a key." },
   { kind: "pipeline", label: "Pipeline", type: "DataPipeline", suffix: "pipeline", updates: true,
     needs: [NOTEBOOK, "DataPipeline.ReadWrite.All or Item.ReadWrite.All"],
-    what: "A pipeline that runs the silver notebook, then the gold views, then a check. It is not run or scheduled." },
+    what: "A pipeline that runs the silver notebook, then the gold views, then a check. Create runs it once unless you untick Run once; it is scheduled only if you tick Schedule." },
   { kind: "semantic_model", label: "Semantic model", type: "SemanticModel", suffix: "model", updates: true,
     needs: ["SemanticModel.ReadWrite.All or Item.ReadWrite.All"],
     what: "A Power BI semantic model (Direct Lake) with the keys, links and suggested measures." },
@@ -82,7 +86,12 @@ export function defaultName(kind: OutputKind, displayName: string): string {
 }
 
 /** The outputs as the engine takes them: the enabled ones, in the build's order (the model before its report). */
-export function toRequests(choices: OutputChoice[]): OutputRequest[] {
+export function toRequests(choices: OutputChoice[], created: CreatedItem[] = []): OutputRequest[] {
+  // ED1: a report with no model of its own and no semantic model ticked is built on the model this item built before
+  const modelOn = choices.some((c) => c.type === "semantic_model" && c.enabled);
+  const before = modelOn ? undefined : [...created].reverse().find((c) => c.output === "semantic_model" || c.type === "SemanticModel")?.name;
+  choices = choices.map((c) => (c.type === "report" && !c.model && before ? { ...c, model: before } : c));
+  const onGold = modelOnGold(choices);
   return choices
     .filter((c) => c.enabled && kindInfo(c.type))
     .sort((a, b) => ORDER.indexOf(a.type as OutputKind) - ORDER.indexOf(b.type as OutputKind))
@@ -91,22 +100,25 @@ export function toRequests(choices: OutputChoice[]): OutputRequest[] {
       name: c.name,
       ...(c.type === "report" && c.model ? { model: c.model } : {}),
       ...(c.type === "rayfin_app" && c.app ? { app: c.app } : {}),       // n181: the ticked key figures, pages, charts
-      ...(c.type === "pipeline" && c.jobs ? { jobs: c.jobs } : {}),        // n185: Run once and Schedule
+      ...(c.type === "pipeline" ? { jobs: jobsOf(c) } : {}),               // n185: Run once and Schedule; ED2: Run once by default
       ...(c.type === "data_agent" && c.agent ? { agent: c.agent } : {}),   // n185: the layer, Publish and Copilot
+      // BL58: only ticked roles, and only on a model that reads the source or silver (one on gold takes no role yet)
+      ...(c.type === "semantic_model" && !onGold && cleanRoles(c.roles) ? { roles: cleanRoles(c.roles) } : {}),
     }));
 }
 
 /** What a chosen output's problems are before any call: a bad name, two notebooks of one name, a report with no model. */
-export function choiceProblems(choices: OutputChoice[]): string[] {
+export function choiceProblems(choices: OutputChoice[], created: CreatedItem[] = []): string[] {
   const on = choices.filter((c) => c.enabled);
+  const builtBefore = created.some((c) => c.output === "semantic_model" || c.type === "SemanticModel");
   const out: string[] = [];
   if (!on.length) out.push("Choose at least one thing to build.");
   for (const c of on) {
     if (!validName(c.name)) out.push(`${kindInfo(c.type)?.label ?? c.type}: letters, digits and underscores only.`);
   }
   const report = on.find((c) => c.type === "report");
-  if (report && !report.model && !on.some((c) => c.type === "semantic_model")) {
-    out.push("A report needs a semantic model: choose Semantic model too, or name an existing model.");
+  if (report && !report.model && !builtBefore && !on.some((c) => c.type === "semantic_model")) {
+    out.push("A report needs a semantic model: tick Semantic model, or choose one under Change.");
   }
   const s = on.find((c) => c.type === "silver_notebook");
   const g = on.find((c) => c.type === "gold_views");
@@ -135,7 +147,7 @@ export interface NameAction {
   reason?: string;
 }
 
-/** Re-opening the item: an output this Model already built is offered as Update where its tool updates in place, else
+/** Re-opening the item: an output this Krusgraph item already built is offered as Update where its tool updates in place, else
  * with a new name (a report is never updated in place). */
 export function nameAction(kind: OutputKind, name: string, created: CreatedItem[]): NameAction {
   const built = created.find((c) => outputOf(c) === kind && c.name.toLowerCase() === name.toLowerCase());
@@ -146,7 +158,7 @@ export function nameAction(kind: OutputKind, name: string, created: CreatedItem[
     action: "new_name",
     button: "Create with a new name",
     suggestion: nextFreeName(name, created.map((c) => c.name)),
-    reason: `A ${info?.label.toLowerCase() ?? kind} is never updated in place; ${name} stays as it is.`,
+    reason: `A ${info ? inSentence(info.label) : kind} is never updated in place; ${name} stays as it is.`,
   };
 }
 
@@ -239,14 +251,22 @@ export function cardTitle(c: BuildCard): string {
   if (c.refusal) return `${c.label} ${c.name}: not built`;
   if (c.answer?.error) return `${c.label} ${c.name}: ${c.dry_run ? "the dry run stopped" : "not built"}`;
   if (!c.dry_run) return `${c.label} ${c.name}: ${c.would === "update" ? "updated" : "created"}`;
-  return `${c.would === "update" ? "Update" : "Create"} ${c.label.toLowerCase()} ${c.name}`;
+  return `${c.would === "update" ? "Update" : "Create"} ${inSentence(c.label)} ${c.name}`;   // ED2: "Create API for GraphQL ..."
 }
 
 /** The problem of a card in one line: the refusal, the tool's error, or the consent the dry run sees. */
-export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[] } | undefined {
+export function cardProblem(c: BuildCard): { error: string; kind: string; hint?: string; steps?: string[]; reference?: string } | undefined {
   const r = c.refusal ?? (c.answer?.error ? (c.answer as BuildCard["refusal"]) : undefined) ?? c.consent;
   if (!r) return undefined;
-  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps };
+  // AT1 (2.4): the request's correlation id, shown as Reference for support (the card's own, else the whole answer's)
+  const reference = r.correlation_id || c.answer?.correlation_id;
+  return { error: r.error, kind: r.kind, hint: r.hint, steps: r.entra_steps, ...(reference ? { reference } : {}) };
+}
+
+/** GOLD2: why the plan has no fact table (gold.no_fact_reason), from the gold views' answer, else the pipeline's. */
+export function noFactOf(cards: BuildCard[]): NoFact | undefined {
+  const of = (k: OutputKind) => cards.find((c) => c.output === k && !c.answer?.error)?.answer?.no_fact as NoFact | undefined;
+  return of("gold_views") ?? of("pipeline");
 }
 
 /** A few facts from the tool's own dry run, per kind, in plain words (counts only; nothing invented). */
@@ -258,8 +278,12 @@ export function cardFacts(c: BuildCard): string[] {
   switch (c.output) {
     case "silver_notebook":
       return [`${n(a.steps)} silver table(s)`, ...(n(a.not_checked) ? [`${n(a.not_checked)} column(s) not checked: ambiguous`] : [])];
-    case "gold_views":
-      return [`${n(a.views)} gold view(s)`];
+    case "gold_views": {
+      const entity = n(a.no_fact?.entity_views);
+      // BIN2: the image columns the gold views add next to binary columns (only with KRUSGRAPH_BIN2 on, and only when there are any)
+      const images = typeof a.image_columns?.said === "string" && a.image_columns.said ? [a.image_columns.said as string] : [];
+      return [`${n(a.views)} gold view(s)` + (entity ? `, ${entity} of them entity views (no fact table found)` : ""), ...images];
+    }
     case "pipeline":
       return (a.steps as string[]) ?? [];
     case "semantic_model":
@@ -352,6 +376,14 @@ export function modelFacts(summary: unknown): string[] {
   const inact = Number(m.relationships_inactive ?? 0);
   out.push(`${plural(act, "relationship")} active` + (inact ? `, ${inact} inactive (another path joins the same tables)` : ""));
   if (Number(m.relationships_not_expressible ?? 0)) out.push(`${plural(Number(m.relationships_not_expressible), "link")} over several columns left out (a model relationship has one column)`);
+  // BIN1: Direct Lake refuses binary columns, so the engine leaves them out and says which (only when there are any)
+  if (typeof m.binary_columns_left_out?.said === "string") out.push(m.binary_columns_left_out.said);
+  // BIN2: the text columns the model shows as pictures (Data category Image URL; only with KRUSGRAPH_BIN2 on)
+  if (typeof m.image_columns?.said === "string" && m.image_columns.said) out.push(m.image_columns.said);
+  // GUID1: Direct Lake takes no GUID column, so the engine leaves uniqueidentifier columns out and says which; with
+  // KRUSGRAPH_GUID1 on and a model on the silver tables or gold views they stay as text, and the engine says that instead
+  if (typeof m.guid_columns_left_out?.said === "string" && m.guid_columns_left_out.said) out.push(m.guid_columns_left_out.said);
+  if (typeof m.guid_columns_as_text?.said === "string" && m.guid_columns_as_text.said) out.push(m.guid_columns_as_text.said);
   const measures = Array.isArray(m.measures) ? m.measures.length : 0;
   const orderMeasures = Array.isArray(m.order_amount?.measures) ? m.order_amount.measures.length : 0;
   out.push(measures + orderMeasures ? plural(measures + orderMeasures, "measure") : "No measures");
@@ -372,12 +404,22 @@ export function schemaToUse(
   list: { schemas: { schema: string; tables: number }[]; preselect: string | null },
   saved?: string
 ): string | undefined {
-  if (saved) {
-    const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
-    if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
-    if (exact && exact.schema === saved) return saved;
+  const several = schemaParts(saved);
+  if (several.length > 1) {
+    // MLA: each saved schema as the list spells it; one the list no longer holds is left out. None held: the preselection.
+    const kept = several.map((p) => spelled(list, p)).filter((x): x is string => !!x);
+    const unique = kept.filter((x, i) => kept.indexOf(x) === i);
+    return unique.length ? unique.join(SCHEMA_SEP) : list.preselect ?? undefined;
   }
-  return list.preselect ?? undefined;
+  return (saved ? spelled(list, saved) : undefined) ?? list.preselect ?? undefined;
+}
+
+/** n175: the saved schema as the list spells it ("Shop" saved, "shop" listed), when that is one schema; else undefined. */
+function spelled(list: { schemas: { schema: string; tables: number }[] }, saved: string): string | undefined {
+  const exact = list.schemas.find((x) => x.schema === saved) ?? list.schemas.find((x) => x.schema.toLowerCase() === saved.toLowerCase());
+  if (exact && list.schemas.filter((x) => x.schema.toLowerCase() === saved.toLowerCase()).length === 1) return exact.schema;
+  if (exact && exact.schema === saved) return saved;
+  return undefined;
 }
 
 // ------------------------------------------------------------------ n179: Create one output per request ------------
@@ -434,22 +476,10 @@ export function dryRunRefused(said: BuildCard | undefined, o: OutputRequest): Bu
 /** Create, one output after another (n179): each its own request, so a slow output or a closed connection costs only
  * that output, never the answers of the others. `send` is the engine call; `onCard` shows each card as it changes.
  * `created` starts with outputs.json's list, so a re-run skips what is built and retries the rest. */
-/** n222: what each output waits for before its step is sent (the founder's live test of 11 November 2026: Create built
- * six outputs strictly one after another). The report is drawn on its semantic model, the pipeline runs its notebooks,
- * the data agent kept its place after the pipeline and the App after the API; everything else is sent at once, at most
- * CREATE_AT_ONCE steps at a time. A step waits for its outputs' answers, whatever they are, as it did in the old order. */
+/** n222: steps that do not depend on each other are sent at once, at most CREATE_AT_ONCE at a time. ED2: what waits
+ * for what is ed2Create.BUILT_ON (silver, then gold, then the pipeline, then the model and its report), and an output
+ * whose base failed is not sent: its card says once what it waits for. */
 export const CREATE_AT_ONCE = 4;
-
-export function waitsFor(o: OutputRequest, all: OutputRequest[]): OutputKind[] {
-  const has = (k: OutputKind) => all.some((x) => x.kind === k);
-  const need: OutputKind[] =
-    o.kind === "report" ? (o.model ? [] : ["semantic_model"])
-    : o.kind === "pipeline" ? ["silver_notebook", "gold_views"]
-    : o.kind === "data_agent" ? ["pipeline"]
-    : o.kind === "rayfin_app" ? ["graphql"]
-    : [];
-  return need.filter(has);
-}
 
 export async function createEach(
   outputs: OutputRequest[],
@@ -476,9 +506,15 @@ export async function createEach(
     const o = requestFor(order[i], order, made);
     const refused = dryRunRefused(before(o.kind), o);
     if (refused) {
-      // n207: the dry run refused this output (an item of its name that this Model did not build): it is never sent, so
+      // n207: the dry run refused this output (an item of its name that this Krusgraph item did not build): it is never sent, so
       // its names are never recorded as pending and nothing of someone else's is adopted or overwritten
       set(i, refused);
+      return;
+    }
+    // ED2: what this output is built on failed in this Create (or was not built): it is not sent, and says once what it waits for
+    const dep = blockedBy(order[i], order, (k) => cards[order.findIndex((x) => x.kind === k)]);
+    if (dep) {
+      set(i, waitingCard(pendingCard(o, "waiting", before(o.kind)), dep));
       return;
     }
     set(i, pendingCard(o, "running", before(o.kind)));
@@ -499,7 +535,7 @@ export async function createEach(
   while (started.size < order.length || inFlight.size) {
     const ready = order
       .map((o, i) => ({ o, i }))
-      .filter(({ o, i }) => !started.has(i) && waitsFor(o, order).every((k) => done.has(k)));
+      .filter(({ o, i }) => !started.has(i) && dependsOn(o, order).every((k) => done.has(k)));   // ED2: the build order
     for (const { o, i } of ready) {
       if (inFlight.size >= Math.max(1, atOnce)) break;
       started.add(i);
@@ -520,7 +556,7 @@ export function previewLine(a: ManyAnswer): string {
   // n209: a card built from another plan waits for a choice in Create (nothing written): never "updated in place" here
   const waits = verbs.filter((c) => !c.already_built && c.built_from && c.choices?.length).length;
   const upd = verbs.filter((c) => c.would === "update" && !c.already_built && !(c.built_from && c.choices?.length)).length;
-  const place = a.build_in ? `${a.build_in.words} ` : "";      // n221: the first line says where the outputs go
+  const place = (a.build_in ? `${a.build_in.words} ` : "") + folderWords(a);   // n221, FOLDER1: where the outputs go
   if (!ok) return `${place}Nothing can be built as it stands: each card below says why.`;
   const jobs = a.outputs.find((c) => c.output === "pipeline")?.jobs;
   const runs = jobs && jobs.permission?.granted !== false
@@ -534,6 +570,13 @@ export function previewLine(a: ManyAnswer): string {
     (waits ? `; ${waits} built from another plan, Create will ask: Update or a new name` : "") +
     (runs.length ? `, then ${runs.join(" and ")}.` : ". Nothing is run or scheduled.")
   );
+}
+
+/** FOLDER1: the folder line of a dry run or a Create ("Create makes the folder Krusgraph1 ..."), with a trailing space. */
+export function folderWords(a: Pick<ManyAnswer, "folder">): string {
+  const f = a.folder;
+  if (!f?.words) return "";
+  return f.action === "root" && f.hint ? `${f.words} ${f.hint} ` : `${f.words} `;
 }
 
 export function resultLine(a: ManyAnswer): string {
@@ -550,25 +593,28 @@ export function resultLine(a: ManyAnswer): string {
       "Choose Update (a dry run first) or a new name on each card."
     );
   return made
-    ? `${made} item(s) are in Fabric now. Open each one there; what is still to do is listed under it.`
+    ? `${made} item(s) are in Fabric now. ${folderWords(a)}Open each one there; what is still to do is listed under it.`
     : "Nothing was created: each card below says why.";
 }
 
 /** The choices the outputs view starts from: what outputs.json saved (phase 1 saved the API for GraphQL), the rest off
- * with a default name. A new item starts with the API for GraphQL on, as before. */
+ * with a default name. U1: a new item starts with the suggested set on (stepWords.SUGGESTED_SET: every output but the
+ * App), which holds the chat's default build (the pipeline with its notebooks, the semantic model and the data agent). */
+const STARTS_ON: string[] = [...SUGGESTED_SET];
+
 export function choicesFor(
   saved: OutputChoice[],
   displayName: string,
   previous?: { displayName?: string; created?: CreatedItem[] }
 ): OutputChoice[] {
   // n184: every default is "<lakehouse>_<suffix>" (demo_lh_silver ... demo_lh_api ... demo_lh_app). A name still at the
-  // default of the name used before (the Model item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
+  // default of the name used before (the Krusgraph item's own, before a lakehouse was chosen: "demo_api"; or the lakehouse
   // chosen before) follows the new lakehouse, unless an item of that name was already built. A name typed by hand stays.
   const built = new Set((previous?.created ?? []).map((c) => c.name.toLowerCase()));
   const old = previous?.displayName;
   return KINDS.map((k) => {
     const c = saved.find((x) => x.type === k.kind);
-    if (!c) return { type: k.kind, name: defaultName(k.kind, displayName), enabled: k.kind === "graphql" && saved.length === 0 };
+    if (!c) return { type: k.kind, name: defaultName(k.kind, displayName), enabled: saved.length === 0 && STARTS_ON.includes(k.kind) };
     const stale = old !== undefined && c.name === defaultName(k.kind, old) && !built.has(c.name.toLowerCase());
     return stale ? { ...c, name: defaultName(k.kind, displayName) } : c;
   });

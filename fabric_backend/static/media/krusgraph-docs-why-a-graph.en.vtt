@@ -1,0 +1,54 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:03.000
+Your data lives in tables.
+
+00:00:03.020 --> 00:00:06.510
+One customer's orders and
+their lines span three.
+
+00:00:06.530 --> 00:00:10.490
+A REST endpoint per table
+means call after call,
+
+00:00:10.510 --> 00:00:12.480
+stitched together by the app.
+
+00:00:12.500 --> 00:00:15.100
+As a graph, tables are nodes
+
+00:00:15.120 --> 00:00:17.450
+and relationships are edges.
+
+00:00:17.470 --> 00:00:22.690
+GraphQL asks for just those fields,
+nested, in one query,
+
+00:00:22.710 --> 00:00:25.120
+and gets JSON in the same shape.
+
+00:00:25.140 --> 00:00:28.280
+But in Fabric's API for GraphQL,
+
+00:00:28.300 --> 00:00:31.180
+each relationship is defined by hand.
+
+00:00:31.200 --> 00:00:33.630
+No relationships, no nesting.
+
+00:00:33.650 --> 00:00:37.950
+Krusgraph infers them by rules,
+counts them against the rows,
+
+00:00:37.970 --> 00:00:41.780
+and writes the definition
+after a dry run and your yes.
+
+00:00:41.800 --> 00:00:45.460
+Creating a new API is experimental.
+
+00:00:45.480 --> 00:00:49.830
+shop_api_2 was created live and verified.
+
+00:00:49.910 --> 00:00:52.740
+Krusgraph. Count first.

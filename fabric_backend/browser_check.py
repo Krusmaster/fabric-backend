@@ -330,7 +330,7 @@ def analyze(kind: str = "sample", files: list | None = None, text: str = "", emi
                 a["example"] = ex
                 f["saw"] += (f" For example {ex['key']} {ex['id']}: {_amount_words(ex['amount'])} on its {a['header']} row; "
                              f"{_rows(ex['lines'], a['line'])} point at it, so the join counts it {_times(ex['lines'])}: {_amount_words(ex['repeated'])}.")
-        out = {"verdict": verdict(src, p, validation),
+        out = {"verdict": verdict(src, p, validation, suggestions=suggestions),
                "source": {"kind": src.kind, "label": src.label, "has_data": src.has_data, "notes": src.notes},
                "summary": p.summary() if hasattr(p, "summary") else "", "tables": tables, "relationships": rels, "ambiguous": p.ambiguous,
                "health": validation["summary"] if validation else "No rows to check: a columns list gives the plan only.",
@@ -583,5 +583,8 @@ def engine_zip() -> bytes:
                 if p.suffix == ".py" or (rel.parts[0] == "packs" and p.suffix in (".json", ".include")):   # PK1: .include
                     z.writestr(zipfile.ZipInfo(f"fabric_backend/{rel.as_posix()}", (2026, 1, 1, 0, 0, 0)), p.read_bytes(),
                                zipfile.ZIP_DEFLATED)
+            from . import private_ext       # SEAM1: only a private package with BROWSER = True; none by default
+            for name, p in private_ext.browser_files():
+                z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), p.read_bytes(), zipfile.ZIP_DEFLATED)
         _ZIP = buf.getvalue()
     return _ZIP

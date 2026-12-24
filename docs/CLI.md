@@ -54,10 +54,14 @@ runtime dependencies; `argparse` does the job), and session files (nothing is st
 | `sap` | `sap_pack.draft` (`sap_pack_draft`) | no |
 | `analysis` | `analysis_plan.recommend` (`analysis_plan`, round AP2) | yes |
 | `skill` | prints SKILL.md | no source |
+| `demo faults` | `shop_faults.check` and `receipt.build`: five planted faults, what was found, the SQL that proves it (round BL21, `docs/demo/PLANTED-FAULTS-WALK.md`) | no source: builds the synthetic sample in memory |
+| `demo change` | `create_pipeline`, `create_semantic_model`, `propose_change` and `apply_change`'s functions: scenario A on shop_lfd (`--sap`: B on sap_lfd) step by step as the chat shows it (round LFD9, `docs/demo/CHANGE-BY-CHAT.md`) | no source: the synthetic sample and an in-memory Fabric (`change_demo.py`); nothing leaves the process |
 
 Sources: `--sample sap|sap36|shop` (in the package), `--folder DIR` (CSV/xlsx, one table each), `--columns FILE`
 (an INFORMATION_SCHEMA.COLUMNS export, names only), `--odbc-from-env` (the connection string in `FABRIC_ODBC`, the
 same one the local MCP server uses; docs/LOCAL.md). `plan --strict` exits 6 when a key or link fails, for CI.
+
+`krusgraph receipt` (round BL1) lists every number `plan` states with the exact SQL that counted it: [RECEIPTS.md](RECEIPTS.md).
 
 Exit codes: 0 ok; 1 a bug in Krusgraph; 2 bad arguments or input; 3 the source could not be opened; 4 the command
 needs rows and the source has none; 5 refused (`--apply`); 6 `plan --strict` found a failing key or link.
