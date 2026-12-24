@@ -13,8 +13,8 @@
   "sha256": "a030f68060776862481808241f798f07ded567e51490deff5cf79076dafd0c62"
  },
  "dictionary": {
-  "bytes": 67207,
-  "sha256": "c4b636177996891cfdcf007460ddd8efe688cf7459cb65e9710634b544ca6293"
+  "bytes": 68553,
+  "sha256": "516d4bc68ab745a6f66333a7c79c02a3e5a6d3b5cead00a75541008fb1bb049b"
  },
  "gold": {
   "raises": "PlanInputError: materialized lake views need a lakehouse created with schemas (Lakehouse schemas); this one has none. Create a lakehouse with schemas and add the tables as shortcuts, or T-SQL views with create_views."
@@ -24,8 +24,8 @@
   "sha256": "f5e9976aac556365a80a0721df33ef48fbe17140f5c8303b4c9f16c43a16283a"
  },
  "join_paths": {
-  "bytes": 370096,
-  "sha256": "b82e044a5023950f0b0b9d26321ac55497fc95c13c458daf5cf41a48090e5fb0"
+  "bytes": 419942,
+  "sha256": "21b1b0a8bc0930f66f6c2b2d87e2bebfae731861708c065e8fef7f86b3acde4a"
  },
  "key_sql": {
   "BuyingGroups": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [BuyingGroupID] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [BuyingGroupID] FROM [dbo].[BuyingGroups] WHERE [BuyingGroupID] IS NOT NULL) AS d) AS distinct_keys FROM [dbo].[BuyingGroups]",
@@ -174,8 +174,8 @@
   "VehicleTemperatures": "SELECT TOP (10) [VehicleTemperatureID], [VehicleRegistration], [ChillerSensorNumber], [RecordedWhen], [Temperature], [FullSensorData], [IsCompressed], DATALENGTH([CompressedSensorData]) AS [CompressedSensorData (bytes)] FROM [dbo].[VehicleTemperatures]"
  },
  "semantic_model": {
-  "bytes": 273109,
-  "sha256": "a64f106702e5e263cc1a01219e0e40d60435c442a70ae2a348415b6112006cd3"
+  "bytes": 267130,
+  "sha256": "d4bda24d0abbacec8d8769dc593c773b9f386cb844a89bb9c42998aeca704184"
  },
  "silver": {
   "bytes": 85183,

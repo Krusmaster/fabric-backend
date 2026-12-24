@@ -1,5 +1,5 @@
 /**
- * WB10 (Gustav's live test in Fabric, 18 Nov 2026, issue #57): every download in the Model editor, made to work inside
+ * WB10 (the founder's live test in Fabric, 18 Nov 2026, issue #57): every download in the Model editor, made to work inside
  * Fabric's frame.
  *
  * Fabric's iframe sandbox is `allow-same-origin allow-scripts` unless the workload manifest asks for relaxation

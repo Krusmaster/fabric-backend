@@ -103,7 +103,7 @@ describe("default output names (n184)", () => {
     expect(KINDS.map((k) => defaultName(k.kind, "demo_lh"))).toEqual(PATTERN);
   });
 
-  it("follow the lakehouse once it is chosen, when the name was the Model item's default (demo_api)", () => {
+  it("follow the lakehouse once it is chosen, when the name was the Krusgraph item's default (demo_api)", () => {
     const before = choicesFor([], "demo");                                     // no lakehouse yet: the item's name
     expect(before.find((c) => c.type === "semantic_model")).toMatchObject({ name: "demo_model", enabled: true });   // SM3: the default build
     const after = choicesFor(before.filter((c) => c.enabled), "demo_lh", { displayName: "demo" });

@@ -9,7 +9,7 @@
  * Krusgraph logo or a mascot. The package has no item icon for an API for GraphQL; that card shows the package's
  * generic item placeholder, with "API for GraphQL" as its text.
  *
- * WB11 (Gustav, 18 Nov 2026: more Microsoft icons for the items you can choose to create): the same icons, from the same
+ * WB11 (the founder, 18 Nov 2026: more Microsoft icons for the items you can choose to create): the same icons, from the same
  * package, beside every Fabric item type the editor names: the next steps' cards, the data product's list, Retire, the
  * catalog's "What would be written as you" and the source. `types` maps Fabric's REST item type to its icon; a type
  * without an icon in the package (API for GraphQL, Activator) shows the generic item icon (`fallback`), and a type not
@@ -23,12 +23,31 @@ export interface ItemIcon {
 }
 
 export const ICON_PACKAGE = `${ICONS.package}@${ICONS.version}`;
+
+/** ED1 (the founder's editor test, 21 November 2026: a broken image beside every output card's title): the production build
+ * carries each icon file, byte for byte, as a data: URL (webpack.config.js, KRUSGRAPH_FABRIC_ICONS), so the icon shows
+ * without a second request to the host; img-src allows data: (fabric_backend/workload_host.py). Without the build (unit
+ * tests, the dev server) the served copy under /assets/fabric-icons/ is used, as before. */
+function inlined(): Record<string, string> {
+  try {
+    const raw = process.env.KRUSGRAPH_FABRIC_ICONS;
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+const INLINE = inlined();
+
+/** Where the editor loads an icon file from: the bundle's own copy, else the served one. */
+export function iconSrc(file: string): string {
+  return INLINE[file] ?? `${ICONS.servedAt}/${file}`;
+}
 export const ICON_SIZE = 20;
 
 /** The icon of an output kind (silver_notebook, graphql, ...), or undefined for a kind without one. */
 export function itemIcon(kind: string | undefined): ItemIcon | undefined {
   const k = (ICONS.kinds as Record<string, { file: string; alt: string }>)[kind ?? ""];
-  return k ? { src: `${ICONS.servedAt}/${k.file}`, alt: k.alt } : undefined;
+  return k ? { src: iconSrc(k.file), alt: k.alt } : undefined;
 }
 
 /** W13: the icon's alt text next to a label: empty (decorative) when the label already names the item type, so a screen
@@ -41,7 +60,7 @@ export function altBeside(alt: string, label: string | undefined): string {
 /** WB11: the icon of a Fabric item type as the REST API names it (Lakehouse, Notebook, GraphQLApi, ...), or undefined. */
 export function typeIcon(type: string | undefined): ItemIcon | undefined {
   const k = (ICONS.types as Record<string, { file: string; alt: string }>)[type ?? ""];
-  return k ? { src: `${ICONS.servedAt}/${k.file}`, alt: k.alt } : undefined;
+  return k ? { src: iconSrc(k.file), alt: k.alt } : undefined;
 }
 
 /** WB11: every Fabric item type the editor can name, with its icon (or the documented fallback). */
@@ -54,7 +73,8 @@ export function typeWord(type: string | undefined): string | undefined {
 
 /** WB11: Fabric's REST item type of each output kind (what Create makes). */
 export const KIND_TYPE: Record<string, string> = {
-  silver_notebook: "Notebook", gold_views: "Notebook", ds_features: "Notebook", pipeline: "DataPipeline",
+  silver_notebook: "Notebook", gold_views: "Notebook", ds_features: "Notebook", ds_model: "Notebook", ds_predictions: "Notebook",
+  pipeline: "DataPipeline",
   semantic_model: "SemanticModel", report: "Report", graphql: "GraphQLApi", ontology: "Ontology", data_agent: "DataAgent",
   rayfin_app: "AppBackend",
 };

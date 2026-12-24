@@ -56,9 +56,9 @@ describe("(a) while Create runs", () => {
     const seen: string[] = [];
     await createEach(outputs, [], async (o) => ({ outputs: [card(o.kind)], created: [] } as unknown as ManyAnswer),
       (cs) => seen.push(progressLine(cs)));
-    // n222: the silver and the gold notebook are made at once; the pipeline waits for both
+    // ED2: silver, then gold, then the pipeline over both (the build order)
     expect(seen).toEqual([
-      "0 of 3 created, 3 waiting.", "0 of 3 created, 1 creating, 2 waiting.", "0 of 3 created, 2 creating, 1 waiting.",
+      "0 of 3 created, 3 waiting.", "0 of 3 created, 1 creating, 2 waiting.", "1 of 3 created, 2 waiting.",
       "1 of 3 created, 1 creating, 1 waiting.", "2 of 3 created, 1 waiting.", "2 of 3 created, 1 creating.", "3 of 3 created.",
     ]);
   });
@@ -196,7 +196,7 @@ describe("Addition 2: the finish", () => {
   it("says how to keep it up to date", () => {
     expect(KEEP_UP_TO_DATE[0]).toContain("the pipeline's schedule runs it (tick Schedule on the pipeline card, or add one in Fabric)");
     expect(KEEP_UP_TO_DATE[0]).toContain("Direct Lake");
-    expect(KEEP_UP_TO_DATE[1]).toContain("open this Krusgraph Model item again and choose “Check against the rows again”");
+    expect(KEEP_UP_TO_DATE[1]).toContain("open this Krusgraph item again and choose “Check against the rows again”");
     expect(KEEP_UP_TO_DATE[1]).toContain("Update or a new name");
   });
 

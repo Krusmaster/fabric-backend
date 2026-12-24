@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="One request, end to end: 1, the user asks in SAP Joule or Microsoft 365 Copilot. 2, the request reaches an agent built in Copilot Studio: not confirmed for this route. 3, the agent calls the Krusgraph MCP server over Streamable transport, with OAuth 2.0 and the user's own sign-in: supported by Copilot Studio, not yet tried with Krusgraph. 4, Krusgraph reads the tables in Microsoft Fabric with that user's own permissions: plan, check against the rows, dry run. 5, only after the user says yes, it creates the items the user approved in Fabric; nothing is deleted. 6, the answer goes back the same way.">
+<title>One request, end to end</title>
+<defs><marker id="m-ask" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-test" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#8A6A00"/></marker><marker id="m-untried" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#424242"/></marker><marker id="m-kg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#117865"/></marker><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".14"/></filter></defs>
+<rect width="1600" height="1080" fill="#F5F5F5"/>
+<text x="48" y="64" font-size="34" font-weight="700" fill="#242424" text-anchor="start">One request, end to end</text>
+<text x="48" y="100" font-size="18" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">an illustration, not a product diagram from Microsoft or SAP</text>
+<line x1="176" y1="216" x2="176" y2="900" stroke="#D1D1D1" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="38.0" y="132" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="60.0" y="169" font-size="20" font-weight="700" fill="#242424" text-anchor="start">The user</text>
+<text x="60.0" y="196" font-size="16" font-weight="400" fill="#616161" text-anchor="start">asks in plain words</text>
+<line x1="488" y1="216" x2="488" y2="900" stroke="#D1D1D1" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="350.0" y="132" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="372.0" y="167" font-size="20" font-weight="700" fill="#242424" text-anchor="start">SAP Joule or</text>
+<text x="372.0" y="194" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Microsoft 365 Copilot</text>
+<line x1="800" y1="216" x2="800" y2="900" stroke="#D1D1D1" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="662.0" y="132" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="684.0" y="169" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Copilot Studio agent</text>
+<text x="684.0" y="196" font-size="16" font-weight="400" fill="#616161" text-anchor="start">built in Copilot Studio</text>
+<line x1="1112" y1="216" x2="1112" y2="900" stroke="#D1D1D1" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="974.0" y="132" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="974.0" y="132" width="7" height="84" rx="3" fill="#117865"/>
+<line x1="1016.0" y1="162.7" x2="1003.0" y2="184.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1016.0" y1="162.7" x2="1029.0" y2="184.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<line x1="1003.0" y1="184.4" x2="1029.0" y2="184.4" stroke="#1B1B1F" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="1016.0" cy="162.7" r="8" fill="#F2735C"/>
+<circle cx="1003.0" cy="184.4" r="8" fill="#9DB8A0"/>
+<circle cx="1029.0" cy="184.4" r="8" fill="#A99AD8"/>
+<text x="1046.0" y="169" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Krusgraph</text>
+<text x="1046.0" y="196" font-size="16" font-weight="400" fill="#616161" text-anchor="start">MCP server · the bridge</text>
+<line x1="1424" y1="216" x2="1424" y2="900" stroke="#D1D1D1" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="1286.0" y="132" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#D1D1D1" stroke-width="1.5" filter="url(#sh)"/>
+<text x="1308.0" y="169" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Microsoft Fabric</text>
+<text x="1308.0" y="196" font-size="16" font-weight="400" fill="#616161" text-anchor="start">your workspace</text>
+<circle cx="202" cy="256" r="14" fill="#424242"/><text x="202" y="262" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="226" y="262" font-size="16" font-weight="700" fill="#424242" text-anchor="start">You ask a question</text>
+<path d="M182,292 L480,292" fill="none" stroke="#424242" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ask)"/>
+<circle cx="514" cy="256" r="14" fill="#8A6A00"/><text x="514" y="262" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="538" y="262" font-size="16" font-weight="700" fill="#8A6A00" text-anchor="start">Not confirmed</text>
+<text x="538" y="284" font-size="16" font-weight="400" fill="#616161" text-anchor="start">for this route (see the</text>
+<text x="538" y="306" font-size="16" font-weight="400" fill="#616161" text-anchor="start">table above)</text>
+<path d="M494,342 L792,342" fill="none" stroke="#8A6A00" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m-test)"/>
+<circle cx="826" cy="374" r="14" fill="#424242"/><text x="826" y="380" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="850" y="380" font-size="16" font-weight="700" fill="#424242" text-anchor="start">Calls Krusgraph over MCP</text>
+<text x="850" y="402" font-size="16" font-weight="400" fill="#616161" text-anchor="start">Streamable transport · OAuth 2.0,</text>
+<text x="850" y="424" font-size="16" font-weight="400" fill="#616161" text-anchor="start">the user's own sign-in</text>
+<path d="M806,460 L1104,460" fill="none" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 9" marker-end="url(#m-untried)"/>
+<text x="812" y="488" font-size="15" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">supported by Copilot Studio ·</text>
+<text x="812" y="507" font-size="15" font-weight="400" fill="#616161" text-anchor="start" font-style="italic">not yet tried with Krusgraph</text>
+<circle cx="1138" cy="374" r="14" fill="#117865"/><text x="1138" y="380" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1162" y="380" font-size="16" font-weight="700" fill="#117865" text-anchor="start">Plan, check, dry run</text>
+<text x="1162" y="402" font-size="16" font-weight="400" fill="#616161" text-anchor="start">keys and links by rule, counted</text>
+<text x="1162" y="424" font-size="16" font-weight="400" fill="#616161" text-anchor="start">on the rows, with the user's own</text>
+<text x="1162" y="446" font-size="16" font-weight="400" fill="#616161" text-anchor="start">Fabric permissions</text>
+<path d="M1118,478 L1416,478" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-kg)"/>
+<path d="M1418,518 L1122,518" fill="none" stroke="#117865" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-kg)"/>
+<text x="1268.0" y="548" font-size="15" font-weight="400" fill="#616161" text-anchor="middle" font-style="italic">the counts come back</text>
+<rect x="40" y="584" width="1520" height="50" rx="8" fill="#E3F1EE" stroke="#117865" stroke-width="1.5"/>
+<text x="800.0" y="616" font-size="19" font-weight="700" fill="#117865" text-anchor="middle">Only after the user has seen the dry run and said yes:</text>
+<circle cx="1138" cy="680" r="14" fill="#117865"/><text x="1138" y="686" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1162" y="686" font-size="16" font-weight="700" fill="#117865" text-anchor="start">Creates the items approved</text>
+<text x="1162" y="708" font-size="16" font-weight="400" fill="#616161" text-anchor="start">notebooks and a pipeline, a semantic</text>
+<text x="1162" y="730" font-size="16" font-weight="400" fill="#616161" text-anchor="start">model, a report, a data agent, …</text>
+<text x="1162" y="752" font-size="16" font-weight="400" fill="#616161" text-anchor="start">Nothing is deleted.</text>
+<path d="M1118,782 L1416,782" fill="none" stroke="#117865" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-kg)"/>
+<circle cx="202" cy="830" r="14" fill="#424242"/><text x="202" y="836" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="226" y="836" font-size="16" font-weight="700" fill="#424242" text-anchor="start">The answer goes back the same way</text>
+<path d="M1106,866 L184,866" fill="none" stroke="#424242" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ask)"/>
+<text x="48" y="948" font-size="19" font-weight="700" fill="#242424" text-anchor="start">How sure is each step?</text>
+<line x1="48" y1="978" x2="112" y2="978" stroke="#424242" stroke-width="3" stroke-linecap="round"/>
+<text x="126" y="984" font-size="17" font-weight="400" fill="#424242" text-anchor="start">The user's question and the answer</text>
+<line x1="768" y1="978" x2="832" y2="978" stroke="#8A6A00" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="11 7"/>
+<text x="846" y="984" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Not confirmed for this route</text>
+<line x1="48" y1="1010" x2="112" y2="1010" stroke="#424242" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+<text x="126" y="1016" font-size="17" font-weight="400" fill="#424242" text-anchor="start">Supported by Copilot Studio · not yet tried with Krusgraph</text>
+<line x1="768" y1="1010" x2="832" y2="1010" stroke="#117865" stroke-width="6" stroke-linecap="round"/>
+<text x="846" y="1016" font-size="17" font-weight="400" fill="#424242" text-anchor="start">What Krusgraph does</text>
+<text x="1552" y="1064" font-size="13" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent. Not affiliated with Microsoft or SAP. No Microsoft or SAP logos are used.</text>
+</svg>

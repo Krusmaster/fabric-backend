@@ -5,16 +5,13 @@ PLAYWRIGHT_CHROMIUM points at a browser. Skipped otherwise, so CI stays green wi
 import json
 import os
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 
 from fabric_backend import pages
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 CHROMIUM = os.environ.get("PLAYWRIGHT_CHROMIUM") or ("/opt/pw-browsers/chromium" if Path("/opt/pw-browsers/chromium").exists() else "")
@@ -32,24 +29,9 @@ pytestmark = pytest.mark.skipif(not _playwright_available(), reason="node + play
 
 @pytest.fixture(scope="module")
 def site():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only", "COMPANY_ORGNR": "123456-7890",
-                        "KRUSGRAPH_PREVIEW": "1"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server({"COMPANY_ORGNR": "123456-7890", "KRUSGRAPH_PREVIEW": "1"}) as base:
         yield base
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 @pytest.fixture(scope="module")
@@ -84,13 +66,12 @@ def test_the_theme_button_switches_and_the_choice_survives_a_reload(report):
 def test_the_home_buttons_and_a_visible_focus_ring(report):
     f = report["facts"]
     for v in ("1440-light", "1440-dark", "768-light", "375-light"):
-        assert f[f"homeCtas@{v}"] == ["/check", "/start"], v              # n149: "Check my tables", then "Connect to my Fabric"
-        for where in ('.start-pane[data-pane="3"]',):                    # n149: the chooser is on /start, step 3
-            c = f[f"connect@{v}"][where]
-            assert c["open"] and c["inside"] and c["wide"] <= int(v.split("-")[0]), (v, where, c)
-            assert c["links"] == ["https://claude.ai/customize/connectors"], (v, where, c)   # this server: no client registration
-            assert c["copies"][:2] == ["https://krusgraph.test/mcp", pages.FIRST_QUESTION] and len(c["copies"]) == 3 and "/it" in c["copies"][2], (v, where, c)   # n80
-            assert c["afterEscape"] == {"open": False, "focus": True}, (v, where, c)
+        assert f[f"homeCtas@{v}"] == ["/check", pages.marketplace_url()], v   # n149; HERO1: one primary button; HOME2: the listing beside it
+        g = f[f"guide@{v}"]                                                # CN1: the guide's client picker on /start
+        w = int(v.split("-")[0])
+        assert g["first"]["selected"] == ["cursor"] and g["first"]["shown"] == ["cursor"] and g["first"]["wide"] <= w, (v, g)
+        assert g["afterArrow"]["selected"] == ["vscode"] and g["afterArrow"]["shown"] == ["vscode"] and g["afterArrow"]["hash"] == "#vscode", (v, g)
+        assert g["focus"] == "tab-vscode" and g["step3"]["selected"] == ["claude"] and g["step3"]["shown"] == ["claude"], (v, g)
     assert f["ctaFocusOutline"] not in ("none", "")
 
 
@@ -131,7 +112,7 @@ def test_home_entry_and_old_anchors(report):
     left the home page (one diagram, the four products), and its checks with it; tests/test_n206_home_tidy.py checks
     the page at four widths in both themes."""
     f = report["facts"]
-    assert f["homeEntry@375x667"] <= 0.5 and f["homeEntry@1280x800"] <= 0.5
+    assert f["homeEntry@375x667"] is None and f["homeEntry@1280x800"] is None     # HOME2: the demo's card left the home page
     for h in ("#guide", "#demo", "#guide-h3"):
         assert f[f"oldAnchor{h}"] == "/check?example=sample&guide=1", h          # n55: the guided demo is on /check
     for v in ("1440-light", "1440-dark", "1280-light", "768-light", "375-light"):
@@ -174,7 +155,7 @@ def test_the_start_page_hero_buttons_are_above_the_fold(first_visit):
     second is the Connect chooser's button (one click per client; /start is the long guide, linked from the chooser)."""
     for v, ctas in ((k.split("@")[1], c) for k, c in first_visit.items() if k.startswith("hero@")):
         height = int(v.split("-")[0].split("x")[1])
-        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables"), ("/start", "Connect to my Fabric")], v   # n149
+        assert [(c["href"], c["text"]) for c in ctas] == [("/check", "Check my tables"), (pages.marketplace_url(), "Krusgraph on Microsoft Marketplace")], v   # HOME2
         assert all(c["bottom"] <= height for c in ctas), (v, ctas)
 
 
@@ -182,7 +163,7 @@ def test_the_hero_buttons_come_early_on_the_keyboard(first_visit):
     """n73: the hero's two ways in come early on the keyboard (n149: "Check my tables", then "Connect to my Fabric")."""
     for w in (1280, 375):
         seen = first_visit[f"tab@{w}"]
-        assert "/check" in seen and "/start" in seen and seen.index("/check") < seen.index("/start"), (w, seen)
+        assert "/check" in seen, (w, seen)                                 # HERO1: the hero has one way in, /check
 
 
 def test_the_check_drop_area_comes_first_on_a_phone(first_visit):
@@ -555,7 +536,7 @@ def test_docs_menu_by_width_mouse_keyboard_and_without_javascript(docs_run):
         assert r["menuWide"] is wide and r["menuPhone"] is not wide, key
         assert r["otp"] in (None, wide), key
         if not wide:
-            assert r["closedLinkVisible"] is False and r["openByKey"] is True and r["focusAfter"] == "/choose"   # n188: Which Krusgraph first
+            assert r["closedLinkVisible"] is False and r["openByKey"] is True and r["focusAfter"] == "/docs"   # n188: Which Krusgraph first; DS1: now in Get started, the Overview opens the menu
             assert r["openOverflow"] is False and r["closedByClick"] is True
     assert docs_run["runs"]["1280-light"]["bg"] != docs_run["runs"]["1280-dark"]["bg"]
     assert docs_run["noJs"]["url"] == "/docs#test-status" and docs_run["noJs"]["links"] > 25 and docs_run["noJs"]["opens"] is True

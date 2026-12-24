@@ -1,4 +1,4 @@
-"""WB10 (Gustav's live test in Fabric, 18 Nov 2026, #64): the Data Science starter is created in the workspace like the
+"""WB10 (the founder's live test in Fabric, 18 Nov 2026, #64): the Data Science starter is created in the workspace like the
 other next steps: a dry run first that creates nothing, then Create with the dry run's confirm. Krusgraph never runs the
 notebook, trains no model and never overwrites an item of the same name. Synthetic shop schema and Fabric doubles."""
 import base64
@@ -20,7 +20,7 @@ def test_the_dry_run_says_what_would_be_created_and_creates_nothing(api):
     fake.calls.clear()
     out = _post(client, "/starter", BODY, tok(priv)).json()
     assert out["would"] == "create" and out["runs"] is False and out["confirm"].startswith("starter-")
-    assert "trains no model" in out["words"] and "attached to demo_lh" in out["words"] and out["cells"] == 2
+    assert "runs it only when you choose Run now" in out["words"] and "attached to demo_lh" in out["words"] and out["cells"] == 2
     assert _writes(fake) == [] and not fake.created
 
 

@@ -1,0 +1,89 @@
+/* VL6 (15 December 2026, experimental): the agent pane in /app's chat column (agent.js), loaded only while
+   KRUSGRAPH_AGENT_PANE is on. Only VL5's --studio-* tokens from studio.css (sage primary, Thinker's lavender for the
+   Experimental badge and the answer's edge, the 22 px radius) and the site's coral for errors, Fredoka and Nunito by the
+   site's own font tokens; no colour of its own; targets are at least 44 px high; nothing scrolls sideways at 320 px. */
+.agent-tabs { display: flex; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--card-2); flex-wrap: wrap }
+.agent-tab {
+  min-height: 44px; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
+  background: transparent; color: inherit; font: 600 15px var(--font-head); cursor: pointer;
+}
+.agent-tab[aria-pressed="true"] { background: var(--studio-accent); color: var(--studio-accent-fg); border-color: var(--studio-primary); font-weight: 700 }
+.agent-tab:focus-visible, .agent-q:focus-visible, .agent-select:focus-visible, .agent-pane .btn:focus-visible {
+  outline: 3px solid var(--studio-ring); outline-offset: 2px;
+}
+.agent-pane { padding: 14px 16px 16px; display: grid; gap: 10px; align-content: start; min-width: 0; color: var(--studio-fg) }
+.agent-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.agent-top h2 { margin: 0; font-size: 19px }
+.agent-badge { font-size: 12px; font-weight: 800; padding: 1px 10px; border-radius: var(--studio-chip-radius);
+  background: var(--studio-thinker); color: var(--studio-on-mascot) }
+.agent-lede, .agent-status p { margin: 0 }
+.agent-status { display: grid; gap: 8px; justify-items: start; font-size: 15px }
+.agent-answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; align-content: start }
+.agent-turn { display: grid; gap: 6px; min-width: 0; align-content: start }
+.agent-you { margin: 0; justify-self: end; max-width: 92%; padding: 8px 12px; border-radius: var(--studio-radius) var(--studio-radius) 6px var(--studio-radius);
+  background: var(--studio-accent); color: var(--studio-accent-fg); overflow-wrap: anywhere }
+.agent-label { font-weight: 800 }
+.agent-answer { padding: 10px 14px; border-radius: var(--studio-radius); background: var(--studio-card); border: 1px solid var(--studio-border);
+  border-left: 6px solid var(--studio-thinker-ink); min-width: 0 }
+.agent-by { margin: 0 0 6px; font-size: 13px; color: var(--studio-muted); font-weight: 700; overflow-wrap: anywhere }
+.agent-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.agent-wait { margin: 0 }
+/* APPAR2: a table in the data agent's answer (agent.js parts()): its own scroll region, so the pane never scrolls sideways */
+.agent-answer > * + * { margin-top: 8px }
+.agent-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--studio-border); border-radius: 10px }
+.agent-table-wrap:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.agent-table { border-collapse: collapse; font-size: 14px; min-width: 100% }
+.agent-table th, .agent-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--studio-border); vertical-align: top }
+.agent-table th { font-weight: 800; white-space: nowrap }
+.agent-table tbody tr:last-child td { border-bottom: 0 }
+/* an error is coral, as the view's failed stages (VL5: coral for errors; no colour of the pane's own) */
+.agent-problem { padding: 10px 14px; border-radius: var(--studio-radius); background: var(--studio-card); color: var(--studio-fg);
+  border: 1px solid var(--studio-border); border-left: 6px solid var(--coral-d); display: grid; gap: 4px; overflow-wrap: anywhere }
+.agent-problem p { margin: 0 }
+.agent-problem-h { font-weight: 800; color: var(--coral-ink) }
+.agent-form { display: grid; gap: 6px; min-width: 0; border-top: 1px solid var(--line); padding-top: 10px }
+.agent-form label { font-weight: 700 }
+.agent-pick { display: grid; gap: 4px }
+.agent-who { margin: 0; font-weight: 700; overflow-wrap: anywhere }
+.agent-select { min-height: 44px; max-width: 100%; font: inherit; border-radius: var(--studio-chip-radius); padding: 0 10px }
+.agent-q { width: 100%; box-sizing: border-box; min-height: 72px; font: inherit; padding: 8px 10px; color: inherit; background: var(--studio-card);
+  border: 1px solid var(--line-strong); border-radius: var(--studio-chip-radius); resize: vertical }
+.agent-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+.agent-row p { margin: 0 }
+.agent-pane .btn { min-height: 44px }
+.agent-pane .btn.agent-send, .agent-pane .btn.agent-go { background: var(--studio-primary); color: var(--studio-on-primary); border-color: var(--studio-primary) }
+/* APFEAT1: the suggested questions, as the chat's chips: a 44 px target each, the label wraps, nothing scrolls sideways.
+   APFIX2: they share a row: each starts at 200 px and grows to fill it, so the split view's column (about 470 px) holds
+   two to a row with each label wrapping inside its chip (they took one row each); a phone's column keeps one */
+.agent-suggest { display: grid; gap: 6px; min-width: 0 }
+.agent-suggest p { margin: 0 }
+.agent-suggest-h { font-weight: 700 }
+.agent-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
+.agent-chip {
+  flex: 1 1 200px; min-height: 44px; max-width: 100%; padding: 6px 14px; border-radius: var(--studio-chip-radius, 12px); border: 1px solid var(--line-strong);
+  background: var(--studio-card); color: inherit; font: 600 15px var(--font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.agent-chip:hover { border-color: var(--studio-primary) }
+.agent-chip:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px }
+.agent-pane[hidden], .agent-form[hidden], .agent-suggest[hidden], .app-log[hidden], .app-input[hidden], .agent-root[hidden], .agent-tabs[hidden] { display: none }
+
+/* in the split view (studio.css) the pane fills the chat column, scrolls on its own and keeps the question at the bottom */
+.kg-split > .app-chat > .agent-tabs { flex: none }
+.kg-split > .app-chat > .agent-pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; grid-template-rows: auto auto auto 1fr auto }
+/* APPOL3: the answers scroll in their own row and the question stays under them. The form was sticky at the bottom of
+   the pane; with the suggested questions (APFEAT1) it is taller than the room above it, so it lay over the answers and
+   an answer could not be read at 1280 x 900. Once a question is asked the "Questions to start with" step aside here
+   (the column has a fixed height; below 1100 px the pane is as long as its content and keeps them). */
+.kg-split > .app-chat > .agent-pane > .agent-answers { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px }
+.kg-split > .app-chat > .agent-pane > .agent-answers:not(:empty) { min-height: 200px }
+.kg-split > .app-chat > .agent-pane > .agent-answers:not(:empty) ~ .agent-form .agent-suggest { display: none }
+.agent-answers:focus-visible { outline: 3px solid var(--studio-ring); outline-offset: 2px; border-radius: 8px }
+
+@media (prefers-reduced-motion: reduce) { .agent-pane *, .agent-tabs * { transition: none !important; animation: none !important } }
+@media (forced-colors: active) {
+  .agent-tab[aria-pressed="true"] { border: 2px solid Highlight }
+  .agent-answer, .agent-problem, .agent-badge { border: 1px solid CanvasText }
+  .agent-tab:focus-visible, .agent-q:focus-visible, .agent-select:focus-visible, .agent-pane .btn:focus-visible { outline: 3px solid Highlight }
+  .agent-chip { border: 1px solid ButtonText }
+  .agent-chip:focus-visible { outline: 3px solid Highlight }
+}

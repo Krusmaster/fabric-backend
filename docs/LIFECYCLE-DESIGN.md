@@ -4,6 +4,7 @@ Round n191. A design text, docs only, nothing implemented here. Written 10 Novem
 9 November 2026. It builds on `docs/FABRIC-IQ-AT-SCALE.md` section 8 (data products, health per product, the overview).
 `docs/DATA-PRODUCTS-DESIGN.md` does not exist; section 8 of that file holds the data-product design instead.
 The step before Create, getting a source system into a lakehouse with Fabric's own tools, is [CONNECT-DESIGN.md](CONNECT-DESIGN.md) (n193).
+Section 7's facts were read again on 20 December 2026, with the other ways the app could meet Microsoft Foundry, in [FOUNDRY-DESIGN.md](FOUNDRY-DESIGN.md) (FDY1).
 
 The goal in one line: **a self-playing piano.** After Create, the data product watches itself, says when something is
 wrong, proposes the fix, and shows all of it in one place. A person stays in charge. Nothing changes without a reason
@@ -23,7 +24,7 @@ How to read this text:
 
 ## 0. What exists today
 
-From one checked plan, the Krusgraph Model item creates silver and gold, a pipeline (with optional Run once and
+From one checked plan, the Krusgraph item creates silver and gold, a pipeline (with optional Run once and
 Schedule), a semantic model (refreshed), a report, an API for GraphQL, an ontology, a data agent (one layer, optional
 publish) and an App (Rayfin, preview). These are the parts the Lifecycle builds on:
 
@@ -56,7 +57,7 @@ flowchart LR
     P -->|on failure| N[Teams webhook / Fabric failure e-mail]
     J[Job history] 
   end
-  subgraph Krusgraph Model item
+  subgraph Krusgraph item
     V[Lifecycle view]
   end
   V -->|reads, as the user| H
@@ -64,6 +65,51 @@ flowchart LR
   V -->|reads, as the user| J
   V -->|proposal, dry run, approval, Update| P
 ```
+
+---
+
+## Status (21 December 2026)
+
+Round LC1 read the code against sections 2 and 8; round LC2 built the Lifecycle view in /app; round LC3 gave the
+item the same view as its Lifecycle tab. **Built** names the
+file; **partly** says what is missing; **missing** is work for a later round. "/app" is the guided chat's caretaker
+(`guided_care.py`); "the item" is the Fabric workload.
+
+The build rounds of section 8:
+
+| Round item | State | Where |
+|---|---|---|
+| 1. `krusgraph.health` written by the check notebook (keys, orphans, sums as pass or fail, row counts, freshness) | built | `health.py` (`HEALTH_CODE`), `pipeline.py` |
+| 1. Snapshot and drift as the pipeline's first cell | built | `health.py` (`DRIFT_CODE`, the silver notebook's first cell) |
+| 1. Adaptive Card to the owner's webhook on a failed check | built | `health.py` (`ALERT_CODE`, the address from Key Vault) |
+| 1. The steps for Fabric's free failure e-mail | built | `docs/HEALTH.md` |
+| 1. The item reads the table on open, one health word per product | built | `workload_api.run_health`, `DataProductView.tsx`; in /app the report's health section |
+| 2. The issue catalogue as data | built, not used by a screen | `issue_catalogue.py` (all fifteen classes, B3) |
+| 2. Proposals for `failed_run`, `capacity_limit` | built in /app | `guided_care.py` (Run the pipeline once); LC1: a capacity limit is said as needing no code change (`care_code.py`, CC9) |
+| 2. Proposal for `orphan_spike` | partly | /app re-checks the links (counts only); no quarantine-and-alert proposal |
+| 2. Proposals for `added_column`, `new_table` | partly | /app: Update the build in place on drift; LC1 adds the per-class words and each notebook's change (`added_column`); `new_table` has no words of its own |
+| 2. The Lifecycle view with Approve (with a reason), Reject and Undo, versions and the audit log | built in /app (LC2) and in the item (LC3) | `lifecycle.py`, `guided_care.py` (`lifecycle_view`, `reject`, `undo_preview`, `undo_confirm`, `versions_diff`), `guided_build.py` (the approval at Create); the record in the lakehouse's Files, section 5.5. The item: `workload_api.run_lifecycle` (`/workload/v1/lifecycle`), `LifecycleView.tsx`, `lifecycleWords.ts`. Undo covers notebooks only; no timeline of runs and health yet; Approve in the item does not yet update the item's own `outputs.json` |
+| 3. Retry once on the Notebook activities | missing | `pipeline.py` writes `retry: 0` |
+| 3. Quarantine and alert on `orphan_spike`, a notification per automatic action, the level switch | missing | — |
+
+The issue classes of section 2 (detected where, and what /app proposes for them):
+
+| Class | Detected | Fix proposed in /app |
+|---|---|---|
+| `schema_drift.added_column` | built: `drift.snapshot_diff`, `DRIFT_CODE` | LC1: CC3, update in place with each notebook's change |
+| `schema_drift.dropped_column` | built: the same | LC1: CC1 (and CC2, a likely rename), update in place with the change, Fabric's text quoted |
+| `schema_drift.retyped_column` | built: the same | LC1: CC4 (widening or not, by a fixed table), update in place with the change |
+| `schema_drift.new_table` | built: the same | partly: update in place on drift, no words of its own |
+| `schema_drift.dropped_table` | built: the same | LC1: CC5, update in place with the change |
+| `orphan_spike` | built: `issue_catalogue.from_health` | partly: Re-check the links |
+| `duplicate_keys`, `sums_mismatch` | built: health rows | missing in /app (the MCP tools have `fixes.py`, `fix_plan.py`) |
+| `row_drop`, `stale_data` | built: health rows | inform only, as the health section's words |
+| `failed_run` | built: `run_results.classify` | Run the pipeline once; LC1: an import error (CC7), a table (CC6) or column (CC6) not found and the drift step's stop (CC8) put the update first |
+| `capacity_limit` | built: the same | Run the pipeline once; LC1: CC9 says no code change mends it |
+| `permission_lost` | built: the same | the catalogue's next step in words; no action |
+| `item_deleted`, `item_changed_outside` | built: `product_life.status` | /app says a pipeline no longer listed; the item's Data product view has the rest |
+
+LC1's own text is `docs/PIPELINE-CARE.md`.
 
 ---
 
@@ -263,7 +309,7 @@ Level 2 changes item definitions, which needs a token with write rights. Two way
 - A quarantine change is undone by restoring the silver notebook's previous version and re-running.
 - Nothing changes without a recorded reason: the class, the evidence, the level or the approver, the plan version.
 
-Where versions live: a part in the Krusgraph Model item's own definition (`lifecycle/versions/<item>/<n>.json`), next to
+Where versions live: a part in the Krusgraph item's own definition (`lifecycle/versions/<item>/<n>.json`), next to
 `outputs.json`. Unverified: the size limit of a workload item's definition. If it is too small, the versions go to the
 lakehouse (`Files/krusgraph/versions/`), written by the pipeline.
 
@@ -305,6 +351,8 @@ Detections are written by the pipeline into `krusgraph.health`. Proposals, decis
 item into a part of its own definition (`lifecycle/log.json`), the way it saves `outputs.json` today. Long logs roll over
 to the lakehouse. The log holds no row values and no tokens, like every Krusgraph answer.
 
+Round LC2 keeps /app's log in the lakehouse instead, not in a part of the item's definition: see section 5.5.
+
 ### 5.3 Notifications
 
 Krusgraph sends no e-mail of its own. It uses what Fabric and Teams document:
@@ -332,13 +380,72 @@ No documented API to create the schedule failure e-mail was found. Unverified; t
 - **Domains, endorsement, Purview**: as in `FABRIC-IQ-AT-SCALE.md` section 8, Krusgraph aligns and does not duplicate.
   It never sets endorsement.
 
+### 5.5 Where the Lifecycle record is kept (round LC2)
+
+The choice: **in the customer's own Fabric, not on Krusgraph's server.** /app keeps the record as JSON files in the
+Files area of the lakehouse that holds the product's `krusgraph.health` table, under
+`Files/krusgraph/lifecycle/<product key>/`: `log/` has one file per entry (approve, reject, undo), `versions/` one file
+per version of a notebook's code (before and after each approval). The product key is a digest of the workspace, source
+and schema the product was built from, so the same product finds its record in every session. The code is
+`fabric_backend/lifecycle.py`.
+
+| Question | Answer |
+|---|---|
+| Written by | The signed-in person, with their own on-behalf-of token for OneLake (the Azure Storage audience, as `csn_onelake.py` reads CSN files). Krusgraph's server keeps no copy and no token |
+| Written when | Only after a confirm: the Create dialog (an approval), the Reject dialog or the Undo dialog. Reading a report or the Lifecycle view writes nothing |
+| Written how | OneLake's DFS calls (ADLS Gen2 Path - Create with If-None-Match: \*, then append and flush). A file is created once and never overwritten; nothing is deleted |
+| Holds | Who (display name and Entra object id, as the session has them), when (UTC), the kind, each proposal's rule, class, object and evidence fingerprint, the reason, the version ids; the versions hold notebook code. No row values and no tokens |
+| Permissions | The app's delegated permission **Azure Storage: user_impersonation** (admin consent; it is not in the list the app asks for at sign-in today) and, for the person, write access to the lakehouse's Files (Contributor on the workspace, or more) |
+| Without them | The record is kept in the server's memory for this session only (two hours at most), and the view says so with the reason. When the permission is missing it shows the consent card the app shows for kind consent elsewhere: the permission, and that an administrator grants it once |
+| Read by | Anyone who can read the lakehouse's Files in Fabric; the view reads the newest 100 entries |
+
+"Did the fix hold" is not written: the view reads it each time from the approval's time and Fabric's run history of
+the pipeline, so it outlives the session with the approval and is never said before a later run shows it.
+
+Where this differs from sections 4 to 6, and why:
+
+- Sections 5.2 and 6 put the log and the versions in parts of the item's definition (`lifecycle/log.json`). /app
+  builds products in a session that may have no Krusgraph item, while every pipeline it builds has the lakehouse of the
+  health table. The item's Lifecycle tab (LC3) reads and writes the same files.
+- Section 6 makes Approve's reason required. In the Lifecycle view it is required; Update in place, chosen in the
+  report itself, asks for it and records the approval without one when left empty, as LC1 did.
+- Only decisions are written. A proposal is derived again from each report by rules CC1 to CC9, so the view's open
+  proposals are those of the report just read.
+
+**One key for /app and the item (round LC3).** The product key is a digest of the workspace's **id**, the source and
+the schema. /app names a workspace by its name, so before the key is made the name is resolved to its id from the
+workspace list the person can see (`lifecycle.resolve_workspace`); the item already has the id. When the name cannot be
+resolved (the list cannot be read, or no workspace has that name) the name is used, as before. Records written before
+LC3 under the name's key are still read: the view merges those entries with the ones under the id's key, gives each
+proposal the id it has under the new key (so Reject and Undo keep working on it), and says "Also read: … kept under the
+earlier key". New entries go under the id's key only; nothing under the earlier key is changed or moved. Versions are
+looked up under both keys.
+
+**The item's Lifecycle tab (round LC3).** The item calls `/workload/v1/lifecycle` on Krusgraph's server, which reuses
+`lifecycle.py` and `guided_care.py` with the person's on-behalf-of tokens. The person is taken from the sign-in token,
+never from the request; their state is kept per person and per item, so another person or another item sees a stale
+answer, not someone else's dry run. The item's product is read from the item's definition as the person, so a person
+who cannot read the item gets not found. The workload app asks for Azure Storage's on-behalf-of token already (WB14,
+`docs/ONELAKE-SAVE-SETUP.md`); without consent the tab shows the consent message with the steps in Entra and says the
+record is kept in Krusgraph's server memory for that person and item, for two hours at most.
+
+Added after LC3 (21 December 2026, approved by the owner in chat): `fabric_backend/access.py`'s `WORKLOAD_ONLY` names Azure Storage `user_impersonation` for the workload app, so `/it`, `docs/SCOPES.md` and the admin steps list it. No sign-in scope changes in `entra.py`: the server asks Entra for the OneLake token on behalf of the person (`https://storage.azure.com/.default`), which carries the permission once the app registration has it with admin consent.
+
+Limits: not run against OneLake in rounds LC2 and LC3 (tests use an in-memory OneLake); OneLake's handling of the
+folders a first write creates is taken from the ADLS Gen2 documentation, not tried. Undo writes back notebooks only, never the
+pipeline's activities, the semantic model or the plan, and never deletes an item.
+
 Effort: approvals **S**, audit log **M**, notification wiring **S** (it exists), Learn-linked manual steps **S**.
 
 ---
 
 ## 6. The Lifecycle view in the item
 
-A new tab in the Krusgraph Model item, next to the plan map, the flow and the code (layers b, c, d of section 8.2 in
+Round LC3 built the tab's first five parts: where the record is kept, proposals over time, Approve, Reject and Undo,
+versions and the audit log. It reads the Lifecycle record of section 5.5, not `lifecycle/log.json`. The plan versions,
+runs and health timeline in the sketch below are not built yet.
+
+A new tab in the Krusgraph item, next to the plan map, the flow and the code (layers b, c, d of section 8.2 in
 `FABRIC-IQ-AT-SCALE.md`). It reads `outputs.json`, `lifecycle/log.json`, `krusgraph.health`, `krusgraph.plans` and the
 job history, as the signed-in user.
 
@@ -383,6 +490,69 @@ How it connects:
 
 Effort: **L** (timeline, proposal list, dry run panel, Undo). Risk: too much on one screen. The first version shows
 Open and Done only; the timeline comes second.
+
+---
+
+## 6a. Archive: between Turn off and Delete from Fabric (round ARCH1)
+
+The data product page's Retire section has had two steps: **Turn off** (remove the schedules Krusgraph made) and
+**Delete from Fabric** (a soft delete). Round ARCH1 adds a third step between them, so that cleaning up does not have to
+mean deleting. It is behind the server switch `KRUSGRAPH_ARCHIVE`, **off by default**: with it off, the page shows the
+two steps as before and the route answers `feature_disabled`.
+
+**What Archive does**, per chosen item, as the signed-in user (`fabric_backend/archive.py`, POST /workload/v1/product
+with `action: archive`):
+
+1. saves the item's definition (Get Item Definition) into the receipt. If the definition cannot be read, nothing else is
+   done to that item;
+2. moves the item into the folder `_Archive` at the top of the same workspace: Create Folder once, when there is no such
+   folder, then Move Item;
+3. switches off its enabled schedules. The configuration of each schedule is kept, as `sweep_apply` does;
+4. answers a receipt: the item, the folder it was in, each schedule as it was, the saved definition, when, by whom, and a
+   digest of the receipt's own fields. The editor keeps the receipts in `outputs.json` under `archived[]`. A definition
+   larger than 256 KB is not kept there; only its digest is.
+
+**Restore** (`action: restore`) takes a receipt back. It moves the item to the folder it was in, or to the top of the
+workspace when it was there or when that folder no longer exists. It switches the schedules that Archive switched off
+back on, with the configuration from the receipt. Then it reads Fabric again (Get Item, List Item Schedules) and says, per
+item, whether Fabric now matches the receipt. A receipt whose fields were changed is refused.
+
+**Which items.** An item is archived only when it is in this Krusgraph item's `outputs.json` and its Fabric
+description carries Krusgraph's plan marker (`[Krusgraph plan …]`), the same rule as Retire. It must also be of a type
+Krusgraph makes. The data items (`product_life.NEVER`: lakehouse, warehouse, SQL database, mirrored database, eventhouse
+and the rest) are never archived. At most ten items go in one call. An item already in `_Archive` is not moved again.
+Nothing is deleted in this step.
+
+**How it is confirmed.** The dry run comes first, and it only reads: List Items, Get Item, List Folders and List Item
+Schedules. It lists, per item, every request the real call would send. The real call needs the dry run's confirm code
+and the data product's name, typed. The code is bound to the items, their folders and their schedules as they were
+read. The real call reads everything again and refuses when anything changed since the dry run.
+
+**What it needs.** No new Entra permission is asked for.
+
+- Create Folder and Move Item need `Workspace.ReadWrite.All` and the Contributor role on the workspace. Only the
+  workload's own app asks for that permission (FOLDER1); the hosted MCP app does not, and no MCP tool archives.
+- Switching a schedule needs the permissions `sweep_apply` names: `DataPipeline.Execute.All` (opt-in) for a pipeline,
+  `Item.Execute.All` (not requested) for a notebook.
+
+Without one of these, the dry run names the missing permission. An item whose schedule is on and cannot be switched off is
+left alone: archiving it would leave it running inside `_Archive`.
+
+**Folders are a preview.** Microsoft Learn's "Folders - Create Folder" says: "This API is part of a Preview release and
+is provided for evaluation and development purposes only. It may change based on feedback and is not recommended for
+production use." "Folders - List Folders" is the same preview. "Items - Move Item" carries no preview note of its own,
+but it moves items into folders. When the folders API does not answer (for example `WorkspaceNotSupported`), Archive
+says so plainly (`folders_unavailable`), changes nothing, and points to Turn off, which still works. A folder is in
+the same workspace ("Moves the specified item to a folder within the same workspace"), so the archive lowers no cost by
+itself. The schedules that are switched off do that; the folder makes the state visible and easy to undo.
+
+Microsoft Learn pages (read 22 December 2026): "Folders - Create Folder", "Folders - List Folders", "Items - Move Item",
+"Items - Get Item", "Items - Get Item Definition", "Job Scheduler - List Item Schedules", "Job Scheduler - Update Item
+Schedule". Not run against a live workspace yet: unit-tested with a fake Fabric (`tests/test_arch1_archive.py`,
+`workload/Workload/app/items/ModelItem/arch1Archive.test.tsx`).
+
+Not in this round: the step in `tools/live_a.py` (round LIVE-A's live-test kit, not merged yet), and keeping the saved
+definition as a file in a lakehouse's Files.
 
 ---
 

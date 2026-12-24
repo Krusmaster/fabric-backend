@@ -1,4 +1,4 @@
-"""n210: a Microsoft Entra B2B guest in the publisher's tenant (docs/GUEST-TRIAL.md) uses the Krusgraph Model like a member.
+"""n210: a Microsoft Entra B2B guest in the publisher's tenant (docs/GUEST-TRIAL.md) uses the Krusgraph item like a member.
 
 A guest's access token for the publisher's workload app is issued by the publisher's tenant: `tid` and `iss` name the
 publisher (the resource tenant), not the guest's home tenant. Its other claims can differ from a member's: `idp` names the

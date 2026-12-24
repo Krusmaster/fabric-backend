@@ -1,4 +1,4 @@
-# The data agent the Krusgraph Model makes: one layer, its examples, publishing
+# The data agent the Krusgraph item makes: one layer, its examples, publishing
 
 Round n185, the founder's additions 1 to 4 of 9 November 2026 (demo_lh_agent, after the pipeline had run). Everything
 below was read on 9 November 2026. Nothing in this round ran against Fabric; it is covered by `tests/test_n185_agent.py`

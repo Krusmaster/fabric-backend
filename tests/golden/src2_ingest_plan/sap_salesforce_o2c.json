@@ -1,0 +1,1088 @@
+{
+  "approval": "A person decides: the systems, the objects to land, the route, and every key. The plan is a proposal; the facts marked unverified are to be read on the vendor's page before anything is built on them.",
+  "cross_system": {
+    "after_landing": "plan_backend over the landed schemas together names the same candidates on the real column names, and validate_plan counts each on the rows. A key candidate (M0-M2) is offered for a person to accept only when its values are found; M5 and M6 always go to a person.",
+    "candidates": [
+      {
+        "class": "key",
+        "compared_after": "trimmed, upper case, leading zeros removed",
+        "from": "Salesforce: Account.AccountNumber",
+        "rule": "M2",
+        "rule_name": "key-shaped",
+        "to": "SAP S/4HANA or SAP ECC: KNA1.KUNNR",
+        "why": "AccountNumber is key-shaped; compared with SAP S/4HANA or SAP ECC's customer number"
+      },
+      {
+        "class": "review",
+        "compared_after": "lower case, punctuation and the legal form (AB, Ltd, Limited, Oy, AS, GmbH, ...) removed",
+        "from": "SAP S/4HANA or SAP ECC: KNA1.NAME1",
+        "rule": "M5",
+        "rule_name": "same name",
+        "to": "Salesforce: Account.Name",
+        "why": "both are the customer's name"
+      }
+    ],
+    "questions": [],
+    "rules": "cross_match M0-M6, on the column names the source cards give; nothing is counted before landing",
+    "without_a_customer_master": []
+  },
+  "dry_run": {
+    "after_landing": [
+      "plan_backend on the landed tables, one schema per system (sap, salesforce), read together as one plan",
+      "validate_plan: each key and link counted on the rows",
+      "the customer candidates above, counted on the rows before a person accepts one"
+    ],
+    "said": "Krusgraph would create nothing: this is a draft. No connection, shortcut, mirrored database, Copy job, dataflow or notebook is created, and no new permission is asked for.",
+    "would_create": []
+  },
+  "ingest_plan_version": "SRC2-1 (22 December 2026)",
+  "kind": "draft",
+  "need": {
+    "dims": [
+      "customer"
+    ],
+    "grain": "month",
+    "measures": [],
+    "phrases": [
+      "order to cash"
+    ],
+    "questions": [],
+    "roles": [
+      "customer",
+      "order",
+      "order_line",
+      "delivery",
+      "invoice",
+      "invoice_line",
+      "receivable"
+    ],
+    "text": "Order-to-cash per customer and month on SAP plus Salesforce",
+    "traps": []
+  },
+  "never": "Krusgraph creates nothing here and never takes a password, token or secret: every credential below is created by the customer and kept in the customer's own Fabric connection or Azure Key Vault.",
+  "questions": [],
+  "said": [],
+  "systems": [
+    {
+      "card": "sources/sap.json",
+      "category": "ERP",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "an SAP user that may read the tables (or, in S/4HANA Cloud, a communication arrangement with its own user)",
+          "where": "in a Fabric connection or in SAP Datasphere, created by the customer",
+          "who": "SAP administrator"
+        }
+      ],
+      "facts": {
+        "copy_job": {
+          "read": "learn",
+          "says": "Copy job copies from a connector's source to a target; an incremental copy needs a key and a change column",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/what-is-copy-job"
+        },
+        "copy_sap": {
+          "read": "learn",
+          "says": "Copy job and pipelines have SAP Table and SAP HANA as sources",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview"
+        },
+        "gateway": {
+          "read": "learn",
+          "says": "a source on premises is reached through an on-premises data gateway",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/data-source-management"
+        },
+        "pack": {
+          "read": "repo",
+          "says": "the SAP pack: keys with MANDT, the order-to-cash links, each citing a public SAP page",
+          "unverified": false
+        },
+        "sap_terms": {
+          "read": "general",
+          "says": "SAP's terms of use decide which extraction routes a licence allows",
+          "unverified": true
+        },
+        "sap_user": {
+          "read": "search_summary",
+          "says": "S/4HANA Cloud exposes OData through a communication arrangement with a communication user",
+          "unverified": true,
+          "url": "https://help.sap.com"
+        }
+      },
+      "id": "sap",
+      "left_out": [],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "check that the route your tool reads SAP by is allowed under SAP's terms for your licence"
+        }
+      ],
+      "links": [
+        {
+          "from": "VBAP",
+          "on": [
+            "MANDT",
+            "VBELN"
+          ],
+          "rule": "SAP pack",
+          "to": "VBAK",
+          "to_columns": [
+            "MANDT",
+            "VBELN"
+          ]
+        },
+        {
+          "from": "VBEP",
+          "on": [
+            "MANDT",
+            "VBELN",
+            "POSNR"
+          ],
+          "rule": "SAP pack",
+          "to": "VBAP",
+          "to_columns": [
+            "MANDT",
+            "VBELN",
+            "POSNR"
+          ]
+        },
+        {
+          "from": "LIPS",
+          "on": [
+            "MANDT",
+            "VBELN"
+          ],
+          "rule": "SAP pack",
+          "to": "LIKP",
+          "to_columns": [
+            "MANDT",
+            "VBELN"
+          ]
+        },
+        {
+          "from": "LIPS",
+          "on": [
+            "MANDT",
+            "VGBEL",
+            "VGPOS"
+          ],
+          "rule": "SAP pack",
+          "to": "VBAP",
+          "to_columns": [
+            "MANDT",
+            "VBELN",
+            "POSNR"
+          ]
+        },
+        {
+          "from": "BSID",
+          "on": [
+            "MANDT",
+            "KUNNR"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        },
+        {
+          "from": "VBAK",
+          "on": [
+            "MANDT",
+            "KUNNR"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        },
+        {
+          "from": "LIKP",
+          "on": [
+            "MANDT",
+            "KUNNR"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        },
+        {
+          "from": "LIKP",
+          "on": [
+            "MANDT",
+            "KUNAG"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        },
+        {
+          "from": "VBRK",
+          "on": [
+            "MANDT",
+            "KUNAG"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        },
+        {
+          "from": "VBRK",
+          "on": [
+            "MANDT",
+            "KUNRG"
+          ],
+          "rule": "SAP pack",
+          "to": "KNA1",
+          "to_columns": [
+            "MANDT",
+            "KUNNR"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "change_columns": [
+            "ERDAT",
+            "AEDAT"
+          ],
+          "columns": [
+            "WAERK",
+            "NETWR",
+            "KUNAG",
+            "FKDAT"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Revenue per customer per month"
+          ],
+          "object": "VBRK",
+          "pack_table": "VBRK",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Billing document, header"
+        },
+        {
+          "change_columns": [
+            "ERDAT",
+            "AEDAT"
+          ],
+          "columns": [
+            "WAERK",
+            "NETWR",
+            "KUNNR",
+            "ERDAT"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Order value per customer per month"
+          ],
+          "object": "VBAK",
+          "pack_table": "VBAK",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Sales document, header"
+        },
+        {
+          "change_columns": [
+            "ERDAT",
+            "AEDAT"
+          ],
+          "columns": [
+            "WADAT_IST",
+            "KUNAG"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Late deliveries per customer per month"
+          ],
+          "object": "LIKP",
+          "pack_table": "LIKP",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Delivery, header"
+        },
+        {
+          "change_columns": [
+            "ERDAT",
+            "AEDAT"
+          ],
+          "columns": [
+            "VGBEL",
+            "VGPOS"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN",
+            "POSNR"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Late deliveries per customer per month"
+          ],
+          "object": "LIPS",
+          "pack_table": "LIPS",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Delivery, items"
+        },
+        {
+          "change_columns": [],
+          "columns": [
+            "EDATU"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN",
+            "POSNR",
+            "ETENR"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Late deliveries per customer per month"
+          ],
+          "object": "VBEP",
+          "pack_table": "VBEP",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Sales document, schedule lines"
+        },
+        {
+          "change_columns": [
+            "ERDAT",
+            "AEDAT"
+          ],
+          "columns": [],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "VBELN",
+            "POSNR"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Late deliveries per customer per month"
+          ],
+          "object": "VBAP",
+          "pack_table": "VBAP",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Sales document, items"
+        },
+        {
+          "change_columns": [
+            "CPUDT"
+          ],
+          "columns": [
+            "ZFBDT"
+          ],
+          "covers": [],
+          "key": [
+            "MANDT",
+            "BUKRS",
+            "KUNNR",
+            "UMSKS",
+            "UMSKZ",
+            "AUGDT",
+            "AUGBL",
+            "ZUONR",
+            "GJAHR",
+            "BELNR",
+            "BUZEI"
+          ],
+          "key_from": "SAP pack (source_plan)",
+          "needed_by": [
+            "Unpaid invoices per customer per month"
+          ],
+          "object": "BSID",
+          "pack_table": "BSID",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Customer open items"
+        },
+        {
+          "change_columns": [
+            "ERDAT"
+          ],
+          "covers": [
+            "customer"
+          ],
+          "key": [
+            "MANDT",
+            "KUNNR"
+          ],
+          "key_from": "SAP pack",
+          "object": "KNA1",
+          "pack_table": "KNA1",
+          "personal_columns": [
+            "NAME1",
+            "NAME2",
+            "STRAS",
+            "PSTLZ",
+            "ORT01",
+            "TELF1",
+            "TELFX"
+          ],
+          "unverified": false,
+          "what": "Customer master, general data"
+        }
+      ],
+      "pack": "sap",
+      "questions": [
+        "Is the source SAP S/4HANA or SAP ECC? The plan does not guess it.",
+        "Tables or CDS views? Both forms are listed where the SAP pack names a view; nothing is proposed until you say.",
+        "Do you have SAP Datasphere with Premium Outbound Integration? Mirroring for SAP needs it; without it the plan uses Copy job."
+      ],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "mirroring",
+            "rule": "I4",
+            "status": "listed",
+            "what": "Mirroring for SAP through SAP Datasphere",
+            "why_not": "needs you to say: SAP Datasphere with Premium Outbound Integration"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I5)"
+          }
+        ],
+        "cost_notes": [
+          "Every run draws on the customer's Fabric capacity.",
+          "A gateway is a machine the customer runs and looks after.",
+          "SAP Datasphere and its outbound integration are licensed by SAP; SAP's own terms apply."
+        ],
+        "fact": "copy_sap",
+        "first": [
+          {
+            "fact": "gateway",
+            "what": "an on-premises data gateway that reaches the SAP system",
+            "who": "Fabric administrator"
+          },
+          {
+            "fact": "copy_sap",
+            "what": "an SAP user for reading the tables",
+            "who": "SAP administrator"
+          },
+          {
+            "fact": "copy_job",
+            "what": "a key and a change column per table for an incremental copy",
+            "who": ""
+          }
+        ],
+        "label": "Copy job",
+        "route": "copy_job",
+        "rule": "I5",
+        "status": "listed",
+        "what": "Copy job with SAP Table or SAP HANA as the source",
+        "who_does_what": [
+          {
+            "does": "creates a read sign-in for the source",
+            "who": "source administrator"
+          },
+          {
+            "does": "creates the connections to the source and the target, and a gateway for a source on premises",
+            "who": "Fabric administrator"
+          },
+          {
+            "does": "creates the Copy job with the table list below and runs or schedules it",
+            "who": "workspace member"
+          },
+          {
+            "does": "plans the copied tables once they have landed",
+            "who": "Krusgraph"
+          }
+        ],
+        "why": "I5: Fabric has a connector that is a source in Copy job"
+      },
+      "system": "SAP S/4HANA or SAP ECC",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "WAERK",
+              "NETWR",
+              "KUNAG",
+              "FKDAT",
+              "ERDAT",
+              "AEDAT"
+            ],
+            "delta_columns": [
+              "ERDAT",
+              "AEDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "VBELN"
+            ],
+            "load": "initial_and_delta",
+            "object": "VBRK",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Revenue per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "WAERK",
+              "NETWR",
+              "KUNNR",
+              "ERDAT",
+              "AEDAT"
+            ],
+            "delta_columns": [
+              "ERDAT",
+              "AEDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "VBELN"
+            ],
+            "load": "initial_and_delta",
+            "object": "VBAK",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Order value per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "WADAT_IST",
+              "KUNAG",
+              "ERDAT",
+              "AEDAT"
+            ],
+            "delta_columns": [
+              "ERDAT",
+              "AEDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "VBELN"
+            ],
+            "load": "initial_and_delta",
+            "object": "LIKP",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Late deliveries per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "POSNR",
+              "VGBEL",
+              "VGPOS",
+              "ERDAT",
+              "AEDAT"
+            ],
+            "delta_columns": [
+              "ERDAT",
+              "AEDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "VBELN",
+              "POSNR"
+            ],
+            "load": "initial_and_delta",
+            "object": "LIPS",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Late deliveries per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "POSNR",
+              "ETENR",
+              "EDATU"
+            ],
+            "delta_columns": [],
+            "keyColumns": [
+              "MANDT",
+              "VBELN",
+              "POSNR",
+              "ETENR"
+            ],
+            "load": "initial",
+            "object": "VBEP",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Late deliveries per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "VBELN",
+              "POSNR",
+              "ERDAT",
+              "AEDAT"
+            ],
+            "delta_columns": [
+              "ERDAT",
+              "AEDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "VBELN",
+              "POSNR"
+            ],
+            "load": "initial_and_delta",
+            "object": "VBAP",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Late deliveries per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "BUKRS",
+              "KUNNR",
+              "UMSKS",
+              "UMSKZ",
+              "AUGDT",
+              "AUGBL",
+              "ZUONR",
+              "GJAHR",
+              "BELNR",
+              "BUZEI",
+              "ZFBDT",
+              "CPUDT"
+            ],
+            "delta_columns": [
+              "CPUDT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "BUKRS",
+              "KUNNR",
+              "UMSKS",
+              "UMSKZ",
+              "AUGDT",
+              "AUGBL",
+              "ZUONR",
+              "GJAHR",
+              "BELNR",
+              "BUZEI"
+            ],
+            "load": "initial_and_delta",
+            "object": "BSID",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by Unpaid invoices per customer per month"
+          },
+          {
+            "columns": [
+              "MANDT",
+              "KUNNR",
+              "ERDAT"
+            ],
+            "delta_columns": [
+              "ERDAT"
+            ],
+            "keyColumns": [
+              "MANDT",
+              "KUNNR"
+            ],
+            "load": "initial_and_delta",
+            "object": "KNA1",
+            "optional": false,
+            "personal_columns": {
+              "NAME1": "named in the pack or card",
+              "NAME2": "named in the pack or card",
+              "ORT01": "named in the pack or card",
+              "PSTLZ": "named in the pack or card",
+              "STRAS": "named in the pack or card",
+              "TELF1": "named in the pack or card",
+              "TELFX": "named in the pack or card"
+            },
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": false,
+          "what": "every SAP key starts with the client (MANDT); a key without it doubles rows across clients"
+        }
+      ]
+    },
+    {
+      "card": "sources/salesforce.json",
+      "category": "CRM",
+      "credentials": [
+        {
+          "to_krusgraph": "never",
+          "unverified": true,
+          "what": "a Salesforce sign-in for the connection (OAuth with a user that may read the objects)",
+          "where": "in a Fabric connection created by the customer",
+          "who": "Salesforce administrator"
+        }
+      ],
+      "facts": {
+        "copy_job": {
+          "read": "learn",
+          "says": "Copy job copies from a connector's source to a target; an incremental copy needs a key and a change column",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/what-is-copy-job"
+        },
+        "copy_sf": {
+          "read": "learn",
+          "says": "Copy job and pipelines have \"Salesforce objects\" as source and target",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-overview"
+        },
+        "no_mirror_sf": {
+          "read": "learn",
+          "says": "Salesforce is not on the mirroring list",
+          "unverified": false,
+          "url": "https://learn.microsoft.com/en-us/fabric/mirroring/overview"
+        },
+        "pack": {
+          "read": "repo",
+          "says": "the Salesforce pack: 21 standard objects with their keys and links",
+          "unverified": false
+        },
+        "sf_api": {
+          "read": "search_summary",
+          "says": "reading objects through the API needs a user with API access",
+          "unverified": true,
+          "url": "https://developer.salesforce.com/docs/platform/salesforce-app-limits-cheatsheet/"
+        },
+        "sf_limits": {
+          "read": "search_summary",
+          "says": "Bulk API 2.0 allows 10,000 query jobs and 1 TB of results per 24 hours, as CSV",
+          "unverified": true,
+          "url": "https://developer.salesforce.com/docs/platform/salesforce-app-limits-cheatsheet/"
+        }
+      },
+      "id": "salesforce",
+      "left_out": [
+        {
+          "object": "Contact",
+          "why": "personal data: the need does not read it, so it is not landed"
+        }
+      ],
+      "limits": [
+        {
+          "unverified": true,
+          "what": "Bulk API 2.0: a daily number of query jobs and a daily result size per org"
+        },
+        {
+          "unverified": false,
+          "what": "Fabric has no mirroring for Salesforce"
+        }
+      ],
+      "links": [
+        {
+          "from": "Order",
+          "on": [
+            "ACCOUNT_ID"
+          ],
+          "rule": "Salesforce pack",
+          "to": "Account",
+          "to_columns": [
+            "ID"
+          ]
+        },
+        {
+          "from": "OrderItem",
+          "on": [
+            "ORDER_ID"
+          ],
+          "rule": "Salesforce pack",
+          "to": "Order",
+          "to_columns": [
+            "ID"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "change_columns": [
+            "SYSTEM_MODSTAMP"
+          ],
+          "covers": [
+            "customer"
+          ],
+          "key": [
+            "ID"
+          ],
+          "key_from": "Salesforce pack",
+          "object": "Account",
+          "pack_table": "ACCOUNT",
+          "personal_columns": [
+            "NAME",
+            "PHONE",
+            "BILLING_STREET",
+            "SHIPPING_STREET"
+          ],
+          "unverified": false,
+          "what": "Salesforce Account (a company, or a person in orgs with person accounts)"
+        },
+        {
+          "change_columns": [
+            "SYSTEM_MODSTAMP"
+          ],
+          "covers": [
+            "order"
+          ],
+          "key": [
+            "ID"
+          ],
+          "key_from": "Salesforce pack",
+          "object": "Order",
+          "pack_table": "ORDER",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Order (an agreement to provide products or services; may come from an opportunity or a quote and sit under a contract)"
+        },
+        {
+          "change_columns": [
+            "SYSTEM_MODSTAMP"
+          ],
+          "covers": [
+            "order_line"
+          ],
+          "key": [
+            "ID"
+          ],
+          "key_from": "Salesforce pack",
+          "object": "OrderItem",
+          "pack_table": "ORDERITEM",
+          "personal_columns": [],
+          "unverified": false,
+          "what": "Order product (a line of an order)"
+        }
+      ],
+      "pack": "salesforce",
+      "questions": [],
+      "route": {
+        "alternatives": [
+          {
+            "route": "shortcut",
+            "rule": "I2",
+            "status": "listed",
+            "what": "A shortcut to where the data already lies as Delta or Parquet",
+            "why_not": "needs you to say one of: the data already lies as Delta or Parquet in ADLS Gen2, S3, Google Cloud Storage or another workspace"
+          },
+          {
+            "route": "dataflow",
+            "rule": "I6",
+            "status": "listed",
+            "what": "Dataflow Gen2 with the Salesforce connector",
+            "why_not": "a rule before it fits (I5)"
+          },
+          {
+            "route": "file_export",
+            "rule": "I8",
+            "status": "listed",
+            "what": "A file export for a first try, uploaded or put in a lakehouse's Files",
+            "why_not": "a rule before it fits (I5)"
+          }
+        ],
+        "cost_notes": [
+          "Every run draws on the customer's Fabric capacity.",
+          "A gateway is a machine the customer runs and looks after."
+        ],
+        "fact": "copy_sf",
+        "first": [
+          {
+            "fact": "sf_api",
+            "what": "a Salesforce user with API access and read rights on the objects",
+            "who": "Salesforce administrator"
+          },
+          {
+            "fact": "copy_job",
+            "what": "a key and a change column per table for an incremental copy",
+            "who": ""
+          }
+        ],
+        "label": "Copy job",
+        "route": "copy_job",
+        "rule": "I5",
+        "status": "listed",
+        "what": "Copy job or a pipeline with \"Salesforce objects\" as the source",
+        "who_does_what": [
+          {
+            "does": "creates a read sign-in for the source",
+            "who": "source administrator"
+          },
+          {
+            "does": "creates the connections to the source and the target, and a gateway for a source on premises",
+            "who": "Fabric administrator"
+          },
+          {
+            "does": "creates the Copy job with the table list below and runs or schedules it",
+            "who": "workspace member"
+          },
+          {
+            "does": "plans the copied tables once they have landed",
+            "who": "Krusgraph"
+          }
+        ],
+        "why": "I5: Fabric has a connector that is a source in Copy job"
+      },
+      "system": "Salesforce",
+      "table_list": {
+        "format": "krusgraph.table_list/1",
+        "note": "keyColumns is what the table's _metadata.json holds in an open mirroring landing zone; a tool or notebook takes the same list. Personal-data columns are listed so they can be left out.",
+        "state": "draft, not run",
+        "tables": [
+          {
+            "columns": [
+              "ID",
+              "SYSTEM_MODSTAMP"
+            ],
+            "delta_columns": [
+              "SYSTEM_MODSTAMP"
+            ],
+            "keyColumns": [
+              "ID"
+            ],
+            "load": "initial_and_delta",
+            "object": "Account",
+            "optional": false,
+            "personal_columns": {
+              "BILLING_STREET": "named in the pack or card",
+              "NAME": "named in the pack or card",
+              "PHONE": "named in the pack or card",
+              "SHIPPING_STREET": "named in the pack or card"
+            },
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by customer"
+          },
+          {
+            "columns": [
+              "ID",
+              "SYSTEM_MODSTAMP"
+            ],
+            "delta_columns": [
+              "SYSTEM_MODSTAMP"
+            ],
+            "keyColumns": [
+              "ID"
+            ],
+            "load": "initial_and_delta",
+            "object": "Order",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by order"
+          },
+          {
+            "columns": [
+              "ID",
+              "SYSTEM_MODSTAMP"
+            ],
+            "delta_columns": [
+              "SYSTEM_MODSTAMP"
+            ],
+            "keyColumns": [
+              "ID"
+            ],
+            "load": "initial_and_delta",
+            "object": "OrderItem",
+            "optional": false,
+            "personal_columns": {},
+            "role": "required",
+            "rule_columns": [],
+            "status": "missing",
+            "why": "needed by order_line"
+          }
+        ]
+      },
+      "traps": [
+        {
+          "unverified": false,
+          "what": "an opportunity is a forecast, not an invoice: the pipeline and the invoiced amount are two measures, never summed"
+        }
+      ]
+    }
+  ],
+  "unverified": [
+    "SAP S/4HANA or SAP ECC: S/4HANA Cloud exposes OData through a communication arrangement with a communication user",
+    "SAP S/4HANA or SAP ECC: SAP's terms of use decide which extraction routes a licence allows",
+    "Salesforce: Bulk API 2.0 allows 10,000 query jobs and 1 TB of results per 24 hours, as CSV",
+    "Salesforce: reading objects through the API needs a user with API access"
+  ]
+}

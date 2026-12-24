@@ -10,7 +10,7 @@ read: the logs are the maintainer's to read (the commands are at the end).
 
 Glama's connection test for `https://krusgraph.com/mcp/connect` was Healthy from 27 October 2026 (`docs/LIVE-TEST.md`,
 section 4). On 2 November 2026, around 07:16 UTC, it changed to "Missing credentials: No OAuth access token" and "The
-server ended this connection" (reported by Gustav). Glama's first message is Glama's own: it holds no usable access
+server ended this connection" (reported by the founder). Glama's first message is Glama's own: it holds no usable access
 token, which is what a client says when a refresh was refused and it dropped its credentials.
 
 ## How the rotation works (n83)
@@ -161,7 +161,7 @@ in the row, encrypted, until the next refresh overwrites it or the line ends (at
 a refresh token sent twice, how Table Storage behaves under two replicas racing, and whether Glama's sign-out had the
 cause the window addresses are not verified; nothing was deployed.
 
-## For Gustav: reading the logs (by hand; nothing here was run)
+## For the founder: reading the logs (by hand; nothing here was run)
 
 ```bash
 az containerapp revision list -n krusgraph -g rg-krusgraph --query "[].{name:name, created:properties.createdTime, active:properties.active}" -o table

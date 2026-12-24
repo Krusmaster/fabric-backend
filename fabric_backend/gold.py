@@ -45,7 +45,8 @@ from . import notebook as _nb
 from .codegen import comment as _comment, one_line as _one_line, py_literal as _py_literal, sql_comment as _sql_comment
 from . import privacy as _privacy
 from .graphs import certainty
-from .infer import Plan, PlanInputError, RULES
+from .infer import CROSS_RULES, Plan, PlanInputError, RULES
+from .prefixed_names import in_schema
 
 DEFAULT_SCHEMA = "gold"
 GOLD_TOKEN, SILVER_TOKEN = "{GOLD_SCHEMA}", "{SILVER_SCHEMA}"      # in the notebook's SQL, replaced by the parameters' values
@@ -59,7 +60,7 @@ def q(name: str) -> str:
 
 
 def _rule_text(rule: str) -> str:
-    return RULES.get(rule, rule).split(";")[0].split(" — ")[0]
+    return (RULES.get(rule) or CROSS_RULES.get(rule, rule)).split(";")[0].split(" — ")[0]
 
 
 def _constraint_name(*parts: str) -> str:
@@ -102,9 +103,12 @@ def _unique(names: list[str]) -> list[str]:
 
 
 def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str = DEFAULT_SCHEMA, tables: list[str] | None = None,
-         show_personal_data: bool = False, within: list[str] | None = None) -> dict:
+         show_personal_data: bool = False, within: list[str] | None = None, dimensions: bool = False,
+         changes: dict | None = None) -> dict:
     """The views as data. Raises PlanInputError when the lakehouse has no schemas (MLV needs them), a schema name will
-    not do, or a target would be a source or silver table."""
+    not do, or a target would be a source or silver table. DPM1: `dimensions` adds one view per dimension table with a
+    key (`dimension_views`), so a semantic model can read a star schema from gold alone. LFD3: `changes` (changes.apply's
+    ok answer) puts its add_column changes in (apply_changes); without it, or with an empty list, the spec is as it was."""
     from . import graphs
     schema = info.get("schema") or plan.schema.schema
     gold_schema, silver_schema = (gold_schema or "").strip(), (silver_schema or "").strip()
@@ -119,8 +123,10 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
     # materialized lake view names "are case-insensitive and stored in lowercase" (create-materialized-lake-view.md): one
     # spelling everywhere, so the notebook's guard checks exactly the name its CREATE statement writes
     gold_schema, silver_schema = gold_schema.lower(), silver_schema.lower()
-    if gold_schema.lower() in (schema.lower(), silver_schema.lower()):
-        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() == schema.lower() else 'silver'} schema; "
+    from . import multi_schema
+    own = {x.lower() for x in [schema, *multi_schema.parts(schema)]}          # MLA: each schema of a combined plan
+    if gold_schema.lower() in own | {silver_schema.lower()}:
+        raise PlanInputError(f"gold_schema {gold_schema!r} is the {'source' if gold_schema.lower() in own else 'silver'} schema; "
                              "the gold views need a schema of their own")
     roles = graphs.analyze(plan)["roles"]
     facts = [t.name for t in plan.schema if roles[t.name]["role"] == "fact"]
@@ -141,11 +147,12 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
         inside = {names[t.lower()] for t in within if t.lower() in names}
         facts = [f for f in facts if f in inside]
     flagged = _privacy.personal_columns(plan.schema)
-    sources = {f"{schema}.{t.name}".lower() for t in plan.schema}
+    sources = {multi_schema.source_object(schema, t.name).lower() for t in plan.schema}
     silver = {f"{silver_schema}.{t.name}".lower() for t in plan.schema}
     views, omitted, kept, levels = [], [], [], []
-    from . import amounts as _amounts
+    from . import amounts as _amounts, combined_keys as _combined
     header_amounts = _amounts.columns(plan)
+    comb = _combined.columns(plan, within) if dimensions else {}      # DPM1: what the model relates on for composite keys
     for fact in sorted(facts, key=str.lower):
         target = f"{gold_schema}.{fact}".lower()
         if target in sources or target in silver:
@@ -186,7 +193,14 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                 if f and not show_personal_data:
                     kept.append({"view": target, "table": t, "column": c, **f, "why_kept": "a key or join column of this view"})
                 columns.append({"table": t, "column": c, "alias": alias[t], "personal": f})
-                out_names.append(c if t == fact else f"{t}_{c}")
+                sc = in_schema(plan.schema, t, c)                   # TB3: VBAK~VBELN is selected AS VBELN
+                out_names.append(sc if t == fact else f"{t}_{sc}")
+        for t in ([fact] + [s["to"] for s in steps]) if comb else []:   # DPM1: the combined key columns silver wrote (n226)
+            for c in comb.get(t, []):
+                if t != fact and c.name == _combined.key_column(plan, t, comb):
+                    continue                                    # equals the reference that joined it, as a key column does
+                columns.append({"table": t, "column": c.name, "alias": alias[t], "personal": None, "combined": list(c.columns)})
+                out_names.append(c.name if t == fact else f"{t}_{c.name}")
         for col, name in zip(columns, _unique(out_names)):
             col["as"] = name
         out_of = {(c["table"], c["column"].lower()): c["as"] for c in columns}
@@ -206,7 +220,8 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
             # same predicate as before, `(ref IS NULL) OR (found IS NOT NULL)`, now on the joined tables' columns in the
             # SELECT's WHERE: a CHECK constraint sees only the view's output columns, and the found key column is no longer
             # one of them. The check notebook still compares the rows before and after the join.
-            fl = {"name": _constraint_name(fact, *([] if s["from"] == fact else [s["from"]]), *r.source_cols, "in", s["to"]),
+            fl = {"name": _constraint_name(fact, *([] if s["from"] == fact else [s["from"]]),
+                                           *[in_schema(plan.schema, s["from"], c) for c in r.source_cols], "in", s["to"]),
                   "ref": [[alias[s["from"]], c] for c in r.source_cols], "found": [[alias[s["to"]], c] for c in r.target_cols],
                   "why": f"{s['from']}.{'+'.join(r.source_cols)} points at {s['to']}.{'+'.join(r.target_cols)} (rule {r.rule}: "
                          f"{_rule_text(r.rule)}" + (f"; {r.note}" if r.note else "") + "); a row whose reference finds no "
@@ -227,13 +242,230 @@ def spec(plan: Plan, info: dict, silver_schema: str = "silver", gold_schema: str
                                  "source_cols": list(s["rel"].source_cols), "target_cols": list(s["rel"].target_cols)} for s in steps],
                       "columns": columns, "constraints": constraints, "filters": filters, "keys_once": keys_once,
                       "tables": [fact] + [s["to"] for s in steps]})
+    dims = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted, comb) if dimensions else []
+    # GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, an empty gold schema and nothing said): with no
+    # fact table, one entity view per table with a key (the dimension views' shape, any role), and the reason in words.
+    # Not when `tables` names fact tables (refused above); an explicit list never gets views it did not ask for.
+    entity, no_fact = [], None
+    if not facts and not tables:
+        have = {v["fact"] for v in dims}
+        entity = _dimension_views(plan, roles, gold_schema, sources | silver, inside, flagged, show_personal_data, omitted,
+                                  comb or _combined.columns(plan, within), any_role=True, skip=have)
+        no_fact = no_fact_reason(plan, roles, inside, [v["fact"] for v in entity], [v["fact"] for v in dims])
     owner = f"{info.get('item_id') or info.get('item_name') or 'lakehouse'}/{schema}"
-    return {"source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
+    flow = _flow_view(plan, facts, gold_schema, silver_schema, info, sources | silver)   # SR3: the SAP process flow
+    out = {**({"dimension_views": dims} if dimensions else {}), **({"entity_views": entity} if entity else {}),
+           **({"no_fact": no_fact} if no_fact else {}), **({"sap_flow": flow} if flow else {}), "source": {"item": info.get("item_name") or "", "item_id": info.get("item_id") or "", "workspace_id": info.get("workspace_id") or "",
                        "schema": schema, "tables": sorted(t.name for t in plan.schema)},
             "silver_schema": silver_schema, "gold_schema": gold_schema, "owner": owner, "views": views,
+            **({"silver_lakehouse": info["silver_from"]["lakehouse"]} if info.get("silver_from") else {}),   # SM6
             "header_amounts_left_out": levels,
             "personal_data": {"shown": bool(show_personal_data), "omitted": omitted, "kept_for_joins": kept,
-                              "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views for t in v["tables"]}})}}
+                              "flagged": _privacy.findings({k: v for k, v in flagged.items() if k[0] in {t for v in views + dims for t in v["tables"]}})}}
+    out = apply_changes(out, changes) if changes else out
+    from . import image_columns as _images
+    return _images.apply_to_gold(out, plan) if _images.on() else out     # BIN2: off by default, the spec as before
+
+
+def no_fact_reason(plan: Plan, roles: dict, inside: set[str] | None = None, entity: list[str] | None = None,
+                   dims: list[str] | None = None) -> dict:
+    """GOLD2: why a plan has no fact table, in words a person can act on: {kind: "no_fact", words, why: [...], fix: [...],
+    tables, keyed, links, entity_views}. From the plan itself (its keys, its relationships, graphs.roles' own reasons);
+    with no link at all, which name rules found nothing and why (R0 declared keys, R2's bare `id`, R3's composite keys),
+    and the links the rows proposed but did not apply (plan.proposed, R5/R6)."""
+    names = [t.name for t in plan.schema if inside is None or t.name in inside]
+    keyed = [t for t in names if plan.keys.get(t, ([], ""))[0]]
+    links = [r for r in plan.relationships if r.source in names and r.target in names and r.source != r.target]
+    entity, dims = list(entity or []), list(dims or [])
+    why, fix = [], []
+    if not links:
+        head = (f"No links between these tables were found, so no table is a fact table: gold holds no fact view, and there are no "
+                "data product suggestions")
+        why.append(f"{len(keyed)} of {len(names)} table(s) have a key, and no rule found a column in one table that points at another's key.")
+        why.append("R0: the source declares no foreign keys (a lakehouse table has none).")
+        bare = sorted(t for t in keyed if [c.lower() for c in plan.keys[t][0]] == ["id"])
+        if bare:
+            why.append(f"R2 does not link on a key named just `id`, and {len(bare)} table(s) are keyed by `id` ({', '.join(bare[:6])}"
+                       + (", ..." if len(bare) > 6 else "") + "); R1 needs a column named after the table, such as `customer_id` for customers.")
+        else:
+            why.append("R1, R2 and R4: no column is named after another table (such as `customer_id` for customers) or after "
+                       "another table's key column.")
+        if any(len(plan.keys[t][0]) > 1 for t in keyed):
+            why.append("R3: no table holds every column of another table's composite key.")
+        props = [x for x in getattr(plan, "proposed", []) or [] if x.get("rule") == "R6" or str(x.get("reason", "")).startswith("the rows fit")]
+        if props:
+            why.append(f"The rows proposed {len(props)} link(s) that were not applied (R5/R6: the name gives no support, or the rows fit "
+                       "several tables): " + "; ".join(f"{x['source']}.{'+'.join(x['source_cols'])} -> {x['target']}" for x in props[:5])
+                       + (" ..." if len(props) > 5 else "") + ".")
+            fix.append("Accept a proposed link on Decide (It points to ...); gold, the fact tables and the suggestions follow the links you accept.")
+        else:
+            fix.append("Choose Check against the rows: it counts code and reference columns in the rows (R5, R6) and proposes the links it finds.")
+        fix.append("Or rename the reference columns after the table they point at (`customer_id` for customers) and read the "
+                   "tables again.")
+    else:
+        head = "No table in this plan was found to be a fact table, so gold holds no fact view"
+        why.append("A fact table is one nothing points at, with at least one reference out and either two references out or "
+                   "mostly numbers and dates among its other columns.")
+        for t in names[:8]:
+            why.append(f"{t}: {roles[t]['role']} ({roles[t]['why']}).")
+        fix.append("Check the links on Decide: a table of events (orders, lines, bookings) becomes a fact table once it points at two "
+                   "tables, or at one with mostly numbers and dates; numbers loaded as text count as text.")
+    if entity:
+        words = (f"{head}. Gold holds {len(entity) + len(dims)} entity or dimension view(s) instead, one per table with a key, "
+                 "each table's own columns with nothing joined.")
+    elif dims:
+        words = f"{head}. Gold holds only the {len(dims)} dimension view(s)."
+    else:
+        words = f"{head}. Gold will hold 0 views: no table has a key Krusgraph can use."
+        fix.insert(0, "Give a key on Decide for the tables you want in gold.")
+    return {"kind": "no_fact", "words": words, "why": why, "fix": fix, "tables": len(names), "keyed": len(keyed),
+            "links": len(links), "entity_views": entity}
+
+
+def _flow_view(plan: Plan, facts: list[str], gold_schema: str, silver_schema: str, info: dict, taken: set[str]) -> dict | None:
+    """Round SR3: the gold view of the SAP process flow (sap_flow.view), one row per order item with the flow's flags,
+    when VBAP is one of the fact tables this spec covers and VBFA is in the plan. None otherwise, and the spec is as it was."""
+    from . import sap_flow
+    if not sap_flow.applies(plan) or sap_flow._T(plan).name.get("VBAP") not in facts:
+        return None
+    lh = (info.get("silver_from") or {}).get("lakehouse")
+    at = f"{q(lh)}.{q(silver_schema)}" if lh else q(silver_schema)
+    v = sap_flow.view(plan, lambda t: f"{at}.{q(t)}", q)
+    target = f"{gold_schema}.{sap_flow.VIEW}"
+    if v is None or target in taken:
+        return None
+    return {**v, "name": target}
+
+
+def flow_sql(s: dict) -> str:
+    """Round SR3: the CREATE of the flow view, after the rule that motivates it."""
+    v = s["sap_flow"]
+    gold, name = v["name"].split(".", 1)
+    lines = [_sql_comment(f"{v['why']}.")] + [_sql_comment(f"{f['column']}: {f['why']}") for f in v["flags"]]
+    lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
+    lines.append('COMMENT "' + _one_line(f"Krusgraph gold view of the SAP process flow from {s['silver_schema']}, rule "
+                                         f"{v['rule']}; one row per order item").replace('"', "'") + '"')
+    lines.append(f'TBLPROPERTIES ("{PROPERTY}"="' + s["owner"].replace("\\", "\\\\").replace('"', "'") + '")')
+    lines.append("AS")
+    lines.append(v["select"])
+    return "\n".join(lines)
+
+
+def apply_changes(s: dict, applied: dict | None) -> dict:
+    """LFD3: the views with the change list's add_column changes in them, as a new dict (changes.apply's ok answer). The
+    view of the change's table (its fact view, or its dimension view) joins the tables of the change's `via` path, step by
+    step, and selects the columns as `<from>_<column>`. A step the view already joins (the same link from the same table)
+    is reused, so a column the view already carries is not repeated; a new step is a LEFT JOIN with no rule in the WHERE,
+    so no row is left out, and every step is many-to-one (or a one-to-one link), which validate checked, so no row is
+    repeated. A name another column already has gets `_via_<the first link's columns>`. Without add_column the spec is
+    returned as it is. LFD7: the add_column changes are also kept as `change_list`, which the parameters cell carries as
+    CHANGE_LIST and read_changes reads back."""
+    import copy
+    from . import changes as _changes
+    adds = _changes.of_type(applied, "add_column")
+    if not adds:
+        return s
+    out = copy.deepcopy(s)
+    listed = []
+    for a in adds:
+        c, cid, steps = a["change"], a["id"], a["resolved"]["steps"]
+        entry = {"id": cid, "table": c["table"], "from": c["from"], "columns": list(c["columns"]), "path": a["resolved"]["path"], "views": []}
+        for view in [v for v in all_views(out) if v["fact"] == c["table"]]:
+            alias, used = "f", [j["alias"] for j in view["joins"]]
+            for st in steps:
+                same = next((j for j in view["joins"] if j["from_alias"] == alias and j["to"] == st["to"]
+                             and [x.lower() for x in j["source_cols"]] == [x.lower() for x in st["columns"]]
+                             and [x.lower() for x in j["target_cols"]] == [x.lower() for x in st["to_columns"]]), None)
+                if same is not None:
+                    alias = same["alias"]
+                    continue
+                new = f"c{sum(1 for x in used if re.fullmatch(r'c[0-9]+', x)) + 1}"
+                used.append(new)
+                view["joins"].append({"from": st["from"], "to": st["to"], "on": [f"{x} = {y}" for x, y in zip(st["columns"], st["to_columns"])],
+                                      "rule": st["rule"], "certainty": None, "alias": new, "from_alias": alias,
+                                      "source_cols": list(st["columns"]), "target_cols": list(st["to_columns"]), "change": cid})
+                if st["to"] not in view["tables"]:
+                    view["tables"].append(st["to"])
+                alias = new
+            names = {x["as"].lower() for x in view["columns"]}
+            added, present = [], []
+            for col in c["columns"]:
+                have = next((x for x in view["columns"] if x["alias"] == alias and x["column"].lower() == col.lower()), None)
+                if have is not None:
+                    have.setdefault("changes", []).append(cid)
+                    present.append(have["as"])
+                    continue
+                name = f"{c['from']}_{col}"
+                if name.lower() in names:
+                    name = f"{name}_via_{'_'.join(steps[0]['columns'])}"
+                name = _unique([*[x['as'] for x in view["columns"]], name])[-1]
+                names.add(name.lower())
+                view["columns"].append({"table": c["from"], "column": col, "alias": alias, "personal": None, "as": name, "changes": [cid]})
+                added.append(name)
+            entry["views"].append({"view": view["name"], "added": added, **({"already_in_view": present} if present else {})})
+        if not entry["views"]:
+            entry["not_applied"] = f"{c['table']} has no gold view here (a fact table gets one; a dimension table with dimensions=true)"
+        listed.append(entry)
+    out["changes"] = listed
+    out["change_list"] = [{"id": a["id"], "change": a["change"]} for a in adds]
+    return out
+
+
+def read_changes(definition) -> list[dict]:
+    """LFD7: the add_column changes a gold views notebook applies, read back from the CHANGE_LIST line of its parameters
+    cell (silver.read_notebook_list). [{"id", "change"}] in order; [] for a notebook without one."""
+    from .silver import read_notebook_list
+    return read_notebook_list(definition)
+
+
+def _dimension_views(plan: Plan, roles: dict, gold_schema: str, taken: set[str], inside: set[str] | None, flagged: dict,
+                     show_personal_data: bool, omitted: list[dict], comb: dict | None = None, any_role: bool = False,
+                     skip: set[str] | frozenset = frozenset()) -> list[dict]:
+    """DPM1 (the founder, 21 November 2026: "should we not use the data products for the semantic model?"): one view per
+    dimension table (graphs' role) whose key is one column, over its silver table, with its own columns only (personal
+    data left out as in the fact views, its key kept) and the key-present rule. The fact views already carry the
+    dimensions' columns they join; these views are the dimension side of the star schema the model reads, so the model
+    reads gold alone. A composite key (SAP's MANDT + KUNNR) counts as one column when silver writes its combined key
+    column (combined_keys.py, n226), which the view then carries. A table without such a key is no one side of a
+    relationship and gets no view. GOLD2: `any_role` (a plan with no fact table) takes every table with such a key,
+    whatever its role, a composite key too (its rule holds every key column), as an entity view (kind "entity"); `skip` leaves out tables that already have a view."""
+    from . import combined_keys as _combined
+    comb = comb or {}
+    out = []
+    for t in sorted(plan.schema, key=lambda x: x.name.lower()):
+        key, key_rule = plan.keys.get(t.name, ([], None))
+        one = len(key) == 1 or (len(key) > 1 and (any_role or _combined.key_column(plan, t.name, comb) is not None))
+        if (not any_role and roles[t.name]["role"] != "dimension") or not one or (inside is not None and t.name not in inside) \
+                or t.name in skip:
+            continue
+        target = f"{gold_schema}.{t.name}".lower()
+        if target in taken:
+            raise PlanInputError(f"the gold view for {t.name} would be {target}, which is a source or silver table; choose another gold_schema")
+        columns = []
+        for c in t.column_names:
+            f = flagged.get((t.name, c))
+            if f and not show_personal_data and c.lower() not in {k.lower() for k in key}:
+                omitted.append({"view": target, "table": t.name, "column": c, **f})
+                continue
+            columns.append({"table": t.name, "column": c, "alias": "f", "personal": f, "as": in_schema(plan.schema, t.name, c)})
+        columns += [{"table": t.name, "column": c.name, "alias": "f", "personal": None, "as": c.name, "combined": list(c.columns)}
+                    for c in comb.get(t.name, [])]
+        why = (f"{t.name} has a key and this plan has no fact table ({roles[t.name]['role']}: {roles[t.name]['why'].split(';')[0]}); "
+               f"an entity view (no fact table found): one row per {t.name} row, its own columns, nothing joined" if any_role else
+               f"{t.name} is a dimension table ({roles[t.name]['why'].split(';')[0]}); one row per {t.name} row, the "
+               "dimension side of the star schema the semantic model reads")
+        out.append({"kind": "entity" if any_role else "dimension", "fact": t.name, "name": target, "why": why,
+                    "joins": [], "columns": columns, "filters": [], "keys_once": [], "tables": [t.name],
+                    "constraints": [{"name": _constraint_name(t.name, "key", "present"),
+                                     "check": " AND ".join(f"{q(in_schema(plan.schema, t.name, k))} IS NOT NULL" for k in key),
+                                     "why": f"the key of {t.name} is {' + '.join(key)} (rule {key_rule}: {_rule_text(key_rule)}); a row "
+                                            "without it identifies nothing"}]})
+    return out
+
+
+def all_views(s: dict) -> list[dict]:
+    """DPM1: the fact views and, when the spec has them, the dimension views: everything the notebook creates."""
+    return list(s["views"]) + list(s.get("dimension_views") or []) + list(s.get("entity_views") or [])
 
 
 def filter_sql(fl: dict, quote=q) -> str:
@@ -258,20 +490,31 @@ def where_sql(view: dict, quote=q, comments: bool = False) -> str:
     return ("\n" + "\n".join(out)) if out else ""
 
 
-def select_sql(view: dict, silver_schema: str, quote=q, comments: bool = False) -> str:
+def select_sql(view: dict, silver_schema: str, quote=q, comments: bool = False, silver_lakehouse: str | None = None) -> str:
+    """SM6: `silver_lakehouse` (another lakehouse of the workspace) reads the silver tables by their three-part name."""
     cols = ",\n    ".join(f"{c['alias']}.{quote(c['column'])} AS {quote(c['as'])}" for c in view["columns"])
-    joins = "".join(f"\n    LEFT JOIN {quote(silver_schema)}.{quote(j['to'])} AS {j['alias']} ON "
+    if view.get("images"):                                         # BIN2: a data URI per picture in a binary column
+        from .image_columns import spark_sql
+        cols += "".join(f",\n    {spark_sql(i['alias'] + '.' + quote(i['column']))} AS {quote(i['as'])}" for i in view["images"])
+    at = f"{quote(silver_lakehouse)}.{quote(silver_schema)}" if silver_lakehouse else quote(silver_schema)
+    joins = "".join(f"\n    LEFT JOIN {at}.{quote(j['to'])} AS {j['alias']} ON "
                     + " AND ".join(f"{j['from_alias']}.{quote(a)} = {j['alias']}.{quote(b)}" for a, b in zip(j["source_cols"], j["target_cols"]))
                     for j in view["joins"])
-    return f"SELECT\n    {cols}\nFROM {quote(silver_schema)}.{quote(view['fact'])} AS f{joins}{where_sql(view, quote, comments)}"
+    return f"SELECT\n    {cols}\nFROM {at}.{quote(view['fact'])} AS f{joins}{where_sql(view, quote, comments)}"
 
 
 def create_sql(view: dict, s: dict) -> str:
     """CREATE OR REPLACE MATERIALIZED LAKE VIEW with one CONSTRAINT per rule, each preceded by the rule that motivates it."""
     gold, name = view["name"].split(".", 1)
     lines = [_sql_comment(f"{view['why']}.")]
-    lines += [_sql_comment(f"join {j['from']}.{'+'.join(j['source_cols'])} -> {j['to']}.{'+'.join(j['target_cols'])}: rule {j['rule']}")
+    lines += [_sql_comment(f"join {j['from']}.{'+'.join(j['source_cols'])} -> {j['to']}.{'+'.join(j['target_cols'])}: rule {j['rule']}"
+                           + (f"; for change {j['change']} (add_column), a LEFT JOIN that leaves no row out" if j.get("change") else ""))
               for j in view["joins"]]
+    lines += [_sql_comment(f"{c['as']}: {c['table']}.{c['column']}, added by change {', '.join(c['changes'])} (add_column)")
+              for c in view["columns"] if c.get("changes")]
+    lines += [_sql_comment(f"{i['as']}: the picture in {i['table']}.{i['column']} as a data URI for Power BI (JPEG, PNG, GIF or BMP, "
+                           f"read from the first bytes); NULL for anything else or above the length limit (BIN2)")
+              for i in view.get("images") or []]
     lines.append(f"CREATE OR REPLACE MATERIALIZED LAKE VIEW {q(gold)}.{q(name)}")
     if view["constraints"]:
         lines.append("(")
@@ -279,20 +522,26 @@ def create_sql(view: dict, s: dict) -> str:
             lines.append(_sql_comment(c["why"], "    -- "))
             lines.append(f"    CONSTRAINT {c['name']} CHECK ({c['check']}) ON MISMATCH DROP" + ("," if i < len(view["constraints"]) - 1 else ""))
         lines.append(")")
-    comment = f"Krusgraph gold view of {view['fact']} from {s['silver_schema']}, generated from the plan; rules in the constraint and WHERE comments"
+    kind = {"dimension": "dimension ", "entity": "entity "}.get(view.get("kind") or "", "")
+    comment = (f"Krusgraph gold {kind}view of {view['fact']} from {s['silver_schema']}, "
+               "generated from the plan; rules in the constraint and WHERE comments")
     # a backslash would escape the closing quote in Spark SQL; a line break is written as its escape (codegen.one_line)
     lines.append('COMMENT "' + _one_line(comment).replace("\\", "\\\\").replace('"', "'") + '"')
     lines.append(f'TBLPROPERTIES ("{PROPERTY}"="' + s["owner"].replace("\\", "\\\\").replace('"', "'") + '")')
     lines.append("AS")
-    lines.append(select_sql(view, s["silver_schema"], comments=True))
+    lines.append(select_sql(view, s["silver_schema"], comments=True, silver_lakehouse=s.get("silver_lakehouse")))
     return "\n".join(lines)
 
 
 def statements(s: dict) -> list[dict]:
-    return [{"name": v["name"], "sql": create_sql(v, s), "why": v["why"],
-             "rules": [{"constraint": c["name"], "why": c["why"]} for c in v["constraints"]]
-                      + [{"filter": f["name"], "why": f["why"]} for f in v.get("filters", [])]}           # n209: the join rules
-            for v in s["views"]]
+    out = [{"name": v["name"], "sql": create_sql(v, s), "why": v["why"],
+            "rules": [{"constraint": c["name"], "why": c["why"]} for c in v["constraints"]]
+                     + [{"filter": f["name"], "why": f["why"]} for f in v.get("filters", [])]}           # n209: the join rules
+           for v in all_views(s)]
+    if s.get("sap_flow"):                                          # SR3: the SAP process flow, one row per order item
+        out.append({"name": s["sap_flow"]["name"], "sql": flow_sql(s), "why": s["sap_flow"]["why"],
+                    "rules": [{"flag": f["column"], "why": f["why"]} for f in s["sap_flow"]["flags"]]})
+    return out
 
 
 # ------------------------------------------------------------------ the notebook ---------------------------------
@@ -345,31 +594,146 @@ def cells(s: dict) -> list[tuple[str, str]]:
              "kept; the pipeline's check compares the rows before and after. Each join key appears once, under the referencing "
              "column's name. Source and silver tables are only read; the notebook stops before touching a table it did not create. "
              "Schedule the refresh in the lakehouse: Manage materialized lake views -> Manage schedules.")
+    if s.get("dimension_views"):                       # DPM1
+        intro += (f"\n\nAnd {len(s['dimension_views'])} dimension view(s), one per dimension table with a key (one column, or the combined key column silver writes) "
+                  f"({', '.join(v['fact'] for v in s['dimension_views'])}): the dimension side of the star schema the semantic "
+                  "model reads from gold.")
+    if s.get("entity_views"):                          # GOLD2
+        intro += (f"\n\nNo fact table in this plan, so {len(s['entity_views'])} entity view(s) instead, one per table with a key "
+                  f"({', '.join(v['fact'] for v in s['entity_views'])}): each table's own columns, nothing joined. "
+                  + s["no_fact"]["words"])
+    elif s.get("no_fact"):
+        intro += "\n\n" + s["no_fact"]["words"]
+    if (s.get("image_columns") or {}).get("said"):     # BIN2
+        intro += "\n\n" + s["image_columns"]["said"]
     if s["personal_data"]["omitted"]:
         intro += ("\n\nLeft out because the column name looks like personal data: "
                   + ", ".join(f"{o['table']}.{o['column']} ({o['rule']})" for o in s["personal_data"]["omitted"])
                   + f". Generate again with {_privacy.PARAMETER}=true to include them.")
     params = (f"GOLD_SCHEMA = {_py_literal(s['gold_schema'])}     # where the gold views go; never the source or silver schema\n"
               f"SILVER_SCHEMA = {_py_literal(s['silver_schema'])}   # where create_silver_notebook wrote the silver tables")
-    reads = sorted({t for v in s["views"] for t in v["tables"]}, key=str.lower)
+    lh = s.get("silver_lakehouse")                     # SM6: the silver tables are in another lakehouse of this workspace
+    if lh:
+        params += f"\nSILVER_LAKEHOUSE = {_py_literal(lh)}   # the lakehouse of the silver tables; the gold views go to this notebook's"
+    if s.get("change_list"):                           # LFD7: the add_column changes this notebook applies
+        from .silver import notebook_list_params
+        params += "\n" + notebook_list_params(s["change_list"], "gold.read_changes")
+    reads = sorted({t for v in all_views(s) for t in v["tables"]} | set((s.get("sap_flow") or {}).get("tables", [])), key=str.lower)
     setup = SETUP.format(source_schema=_py_literal(s["source"]["schema"]), owner=_py_literal(s["owner"]),
                          source_tables=_py_literal(s["source"]["tables"]), silver_tables=_py_literal(reads),
-                         writes=_py_literal([v["name"].split(".", 1)[1] for v in s["views"]]))
+                         writes=_py_literal([v["name"].split(".", 1)[1] for v in all_views(s)]
+                                            + ([s["sap_flow"]["name"].split(".", 1)[1]] if s.get("sap_flow") else [])
+                                            + [n for n, _ in (s.get("shared_customer") or {}).get("statements", [])]
+                                            + [n for n, _ in (s.get("document_links") or {}).get("statements", [])]))
+    if lh:
+        intro += (f"\n\nThe silver tables are in the lakehouse `{lh}` of this workspace and are read by their three-part name "
+                  f"`{lh}.{s['silver_schema']}.<table>`; the views are created in this notebook's default lakehouse.")
+        setup = setup.replace("spark.catalog.tableExists(q(SILVER_SCHEMA, t))", "spark.catalog.tableExists(q(SILVER_LAKEHOUSE, SILVER_SCHEMA, t))")
     out = [("markdown", intro), ("parameters", params), ("code", setup)]
-    for v in s["views"]:
-        sql = create_sql(v, s)
+    flow = [s["sap_flow"]] if s.get("sap_flow") else []            # SR3: the SAP process flow, after the views
+    for v in all_views(s) + flow:
+        sql = create_sql(v, s) if v not in flow else flow_sql(s)
         # the schema names become the parameters' values at run time; the SQL is a plain (not f-) string with backslashes and
         # triple quotes escaped, so any table or column name survives as it is
-        body = sql.replace(f"{q(s['gold_schema'])}.", f"`{GOLD_TOKEN}`.").replace(f"{q(s['silver_schema'])}.", f"`{SILVER_TOKEN}`.")
+        silver_at = f"{q(lh)}.{q(s['silver_schema'])}." if lh else f"{q(s['silver_schema'])}."
+        body = sql.replace(f"{q(s['gold_schema'])}.", f"`{GOLD_TOKEN}`.").replace(silver_at, f"`{SILVER_TOKEN}`.")
         body = body.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
         name = v["name"].split(".", 1)[1]
-        out.append(("code", "\n".join([_comment(f"---- {v['name']} ----"), *[_comment(f"{c['name']}: {c['why']}") for c in v["constraints"] + v.get("filters", [])],
+        out.append(("code", "\n".join([_comment(f"---- {v['name']} ----"), *[_comment(f"{c['name']}: {c['why']}") for c in v.get("constraints", []) + v.get("filters", [])],
                                        f'spark.sql("""\n{body}\n""".replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))'
-                                       f'.replace("{SILVER_TOKEN}", SILVER_SCHEMA.replace("`", "``")))',
+                                       + (f'.replace("{SILVER_TOKEN}", SILVER_LAKEHOUSE.replace("`", "``") + "`.`" + SILVER_SCHEMA.replace("`", "``")))'
+                                          if lh else f'.replace("{SILVER_TOKEN}", SILVER_SCHEMA.replace("`", "``")))'),
                                        f"created.append({_py_literal(name)})"])))
+    if s.get("shared_customer"):                       # MLC2: the customer shared across the systems, after the views
+        out += shared_cells(s)
+    if s.get("document_links"):                        # DL1: one bridge per accepted document link, last
+        out += link_cells(s)
     out.append(("code", "print(f\"{len(created)} gold view(s) in {GOLD_SCHEMA}: {', '.join(created)}\")\n"
                         "display(spark.sql(f\"SHOW MATERIALIZED LAKE VIEWS IN {q(GOLD_SCHEMA)}\"))"))
     return out
+
+
+SHARED_CODE = r'''
+def _gold_sql(sql):
+    return sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))
+
+
+_owner = OWNER.replace("\\", "\\\\").replace("'", "\\'")
+for _name, _sql in SHARED_STATEMENTS:
+    spark.sql(_gold_sql(_sql))
+    spark.sql(f"ALTER TABLE {q(GOLD_SCHEMA, _name)} SET TBLPROPERTIES ('krusgraph.gold' = '{_owner}')")
+    created.append(_name)
+_broken = []
+for _label, _sql in SHARED_CHECKS:
+    _n = int(spark.sql(_gold_sql(_sql)).collect()[0][0] or 0)
+    if _n:
+        _broken.append(f"{_label} ({_n})")
+if _broken:
+    raise ValueError("The shared customer breaks a rule: " + "; ".join(_broken))
+print(f"Shared customer: {len(SHARED_STATEMENTS)} table(s) in {GOLD_SCHEMA}, every check 0")
+'''.replace("{GOLD_TOKEN}", GOLD_TOKEN)
+
+
+def shared_cells(s: dict) -> list[tuple[str, str]]:
+    """MLC2: the cells that build the shared customer (cross_match.build_spec) as Delta tables in the gold schema, after
+    the views: the crosswalk, the dimension and the re-keyed order tables, each marked as this notebook's (the guard in
+    the setup cell checked their names before anything was created), then the checks; a count above 0 fails the run."""
+    sc = s["shared_customer"]
+    gq = q(s["gold_schema"]) + "."
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    names = sc.get("names") or {}
+    md = (f"## The customer shared across {_and([names.get(x, x) for x in sc['systems']])}\n\n"
+          f"Built from the links you accepted only ({len(sc['links'])}): `xref_customer` (one row per customer row of each "
+          "system, its `source_system` and the shared `customer_key`), `dim_customer` (one row per customer) and each "
+          "system's order headers and lines with `customer_key`. A row that matches several rows is never joined. "
+          f"{sc['survivorship']['line']} The last cell fails the run when a check counts anything.")
+    for w in sc.get("never_joined") or []:
+        md += f"\n\n- {w}"
+    consts = ("SHARED_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in sc["statements"]]) + "\n"
+              + "SHARED_CHECKS = " + _py_literal([[label, tok(x)] for label, x in sc["checks"]]))
+    return [("markdown", md), ("code", consts + "\n" + SHARED_CODE)]
+
+
+LINK_CODE = r'''
+_owner = OWNER.replace("\\", "\\\\").replace("'", "\\'")
+for _name, _sql in LINK_STATEMENTS:
+    spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``")))
+    spark.sql(f"ALTER TABLE {q(GOLD_SCHEMA, _name)} SET TBLPROPERTIES ('krusgraph.gold' = '{_owner}')")
+    created.append(_name)
+_broken = []
+for _label, _sql in LINK_CHECKS:
+    _n = int(spark.sql(_sql.replace("{GOLD_TOKEN}", GOLD_SCHEMA.replace("`", "``"))).collect()[0][0] or 0)
+    if _n:
+        _broken.append(f"{_label} ({_n})")
+if _broken:
+    raise ValueError("A document link breaks a rule: " + "; ".join(_broken))
+print(f"Document links: {len(LINK_STATEMENTS)} bridge table(s) in {GOLD_SCHEMA}, every check 0")
+'''.replace("{GOLD_TOKEN}", GOLD_TOKEN)
+
+
+def link_cells(s: dict) -> list[tuple[str, str]]:
+    """DL1: the cells that build the accepted document links' bridges (document_links.build_spec) as Delta tables in the
+    gold schema, each marked as this notebook's, then the checks; a count above 0 fails the run. A bridge holds keys and
+    names only, never an amount."""
+    dl = s["document_links"]
+    gq = q(s["gold_schema"]) + "."
+
+    def tok(sql: str) -> str:
+        return sql.replace(gq, f"`{GOLD_TOKEN}`.")
+    md = (f"## Document links\n\nBuilt from the document links you accepted only ({len(dl['links'])}): "
+          + ", ".join(f"`{t}`" for t in dl["tables"]) + ". One row per pair of documents, the keys of each side, the rule "
+          "and the column names; a document that finds more than one document is left out. No amount is in a bridge: "
+          "measures stay on their own fact. " + dl["model"]["line"] + " The last cell fails the run when a check counts "
+          "anything.")
+    consts = ("LINK_STATEMENTS = " + _py_literal([[n, tok(x)] for n, x in dl["statements"]]) + "\n"
+              + "LINK_CHECKS = " + _py_literal([[label, tok(x)] for label, x in dl["checks"]]))
+    return [("markdown", md), ("code", consts + "\n" + LINK_CODE)]
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
 def notebook_source(s: dict) -> str:
@@ -380,7 +744,9 @@ def notebook_source(s: dict) -> str:
 
 def written(s: dict) -> list[str]:
     """Every name the notebook creates, lower case, schema-qualified: the test that no target is a source or silver table."""
-    return [v["name"].lower() for v in s["views"]]
+    return [v["name"].lower() for v in all_views(s)] + ([s["sap_flow"]["name"].lower()] if s.get("sap_flow") else []) + [f"{s['gold_schema']}.{n}".lower()
+                                                        for n, _ in (s.get("shared_customer") or {}).get("statements", [])
+                                                        + (s.get("document_links") or {}).get("statements", [])]
 
 
 def run_select(view: dict, s: dict, execute, quote=q) -> list[dict]:

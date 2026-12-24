@@ -1,0 +1,26 @@
+/* CHK1 (15 December 2026, experimental; only while KRUSGRAPH_CHECK_CHIPS is on): the chips under Onto's guided steps
+   on /check and the card "Try this on your own tables". site.css's tokens only, no colour of its own: a chip looks
+   like Ask Onto's choice buttons (coral-soft, ink, the focus token), pill-shaped; the row scrolls sideways on a narrow
+   screen, never the page. */
+/* scroll-margin-bottom: a message or the row brought into view stays clear of the site's fixed Try a demo button */
+.chk-chat{display:grid;gap:10px;margin-top:12px;min-width:0}
+.chk-msg,.chk-chips,.check-own{scroll-margin-bottom:96px;scroll-margin-top:88px}
+.chk-log{display:grid;gap:8px;min-width:0}
+.chk-log:empty{display:none}
+.chk-msg{min-width:0;max-width:100%;border-radius:var(--radius-s);padding:8px 12px;overflow-wrap:anywhere}
+.chk-msg p{margin:0 0 6px}
+.chk-msg p:last-child,.chk-msg ul:last-child{margin-bottom:0}
+.chk-msg ul{margin:0 0 6px;padding-left:20px}
+.chk-you{justify-self:end;background:var(--lav-soft);color:var(--ink)}
+.chk-onto{justify-self:start;background:var(--card-2);color:var(--ink);border:1px solid var(--line)}
+.chk-who{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.chk-chips{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 4px 8px;margin:0 -4px;scrollbar-width:thin;min-width:0}
+.chk-chip{flex:0 0 auto;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink);background:var(--coral-soft);
+  border:1.5px solid transparent;border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;transition:transform .15s ease}
+.chk-chip:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+.chk-chip:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.chk-chips[aria-busy=true] .chk-chip{cursor:progress}
+.check-own-card{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:16px}
+.check-own-card h3{margin:0 0 4px}
+.check-own-card p{margin:0}
+@media (prefers-reduced-motion:reduce){.chk-chip,.chk-chip:hover{transition:none;transform:none}}

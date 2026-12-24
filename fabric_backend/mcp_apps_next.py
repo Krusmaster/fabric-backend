@@ -60,7 +60,7 @@ LABEL = {
     "ontology": "Draft an ontology",
 }
 CHECK_MAX = 200                                                      # rows on the check card
-# WB13 (#92): on Gustav's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
+# WB13 (#92): on the founder's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
 # file behind a closed section; the lead asks the client model not to print it.
 FILE_TOOLS = ("ontology_draft", "create_ontology", "dbt_schema")
 FILES_STAY = (" The card keeps the file contents (the Turtle file, TMDL, SQL or YAML) behind a closed section such as "
@@ -155,6 +155,21 @@ def error_steps(tool: str, args: dict, answer: dict) -> list[dict]:
 
 
 def steps(tool: str, args: dict, answer: dict, checks: dict | None = None) -> list[dict]:
+    """SM4: the steps below under the default listing (tool_listing.default_step): a draft's step becomes its creating
+    tool's dry run, a step for another unlisted tool is left out. With KRUSGRAPH_ADVANCED_TOOLS=1 they are unchanged."""
+    from . import tool_listing
+    out = [tool_listing.default_step(s) for s in _steps(tool, args, answer, checks)]
+    seen, keep = set(), []
+    for s in out:
+        if s is not None and (s.get("label"), s.get("tool")) not in seen:
+            seen.add((s.get("label"), s.get("tool")))
+            keep.append(s)
+    if out and out[0] is not None and out[0].get("primary") and keep and not keep[0].get("primary"):
+        keep[0] = {**keep[0], "primary": True}
+    return keep
+
+
+def _steps(tool: str, args: dict, answer: dict, checks: dict | None = None) -> list[dict]:
     """The card's next steps for one answer (2 to 4; 1 to 3 for an error or a refusal, n220; none for a question back
     to the user). WB13 (#91): after plan_backend the rules below; for every other tool next_rules.steps, the most useful
     step first, from the plan state (`checks`: validate_plan's check rows)."""
@@ -375,7 +390,25 @@ def check_rows(plan, full: dict) -> dict:
     out = {"rows": rows[:CHECK_MAX], "counts": counts}
     if len(rows) > CHECK_MAX:
         out["left_out"] = f"The card lists {CHECK_MAX} of {len(rows)} checks; the answer has them all."
+    _with_receipt(plan, full, out)
     return out
+
+
+def _with_receipt(plan, full: dict, out: dict) -> None:
+    """BL41: every counted number on the card gets its own read-only query (receipt.build, behind "Show the SQL" with a
+    "Select" button). The card cannot save a file or read the clipboard (n119's rules), so the line beside the queries
+    says where the notebook comes from. A row that was not counted keeps no query."""
+    from . import receipt_card
+    try:
+        rc = receipt_card.for_card(plan, full)
+    except Exception:  # noqa: BLE001 — the card still shows its counts; the receipt is extra
+        return
+    for row in out["rows"]:
+        q = rc["sql"].get(row["id"])
+        if q and row["state"] != "not_checked":
+            row["sql"] = q
+    out["sql_for_all"] = True
+    out["sql_beside"] = rc["beside"]
 
 
 # ------------------------------------------------------------------ the cards' script ---------------------------------
@@ -491,7 +524,7 @@ __OPEN_JS__
     var old = document.querySelector(".nx-coach"); if (old) old.remove();
     var box = el("section", null, "nx-coach"); box.setAttribute("aria-label", "Where you are");
     box.setAttribute("data-stage", String(c.stage || ""));
-    box.appendChild(el("p", "Step " + (Number(c.n) || 1) + " of " + (Number(c.of) || 9) + ": " + c.title, "nx-stage"));
+    box.appendChild(el("p", (Number(c.n) > 0 ? "Step " + Number(c.n) + " of " + (Number(c.of) || 5) + ": " : "") + c.title, "nx-stage"));
     var say = el("div", null, "kg-say " + c.who), fig = el("span", null, "kg-fig");
     var src = document.querySelector('#kg-mascots [data-mascot="' + c.who + '"] svg');
     if (src) { var f = src.cloneNode(true); f.setAttribute("data-pose", String(c.pose || "point")); fig.appendChild(f); }
@@ -581,8 +614,14 @@ __OPEN_JS__
       if ((st === "failed" || c.sql_for_all === true) && typeof x.sql === "string" && x.sql) {
         var b = el("button", c.sql_for_all === true ? "Show the SQL" : "Show the SQL that counts it"); b.type = "button"; b.setAttribute("aria-expanded", "false");
         var pre = el("pre", x.sql, "ck-sql"); pre.hidden = true;
-        b.addEventListener("click", function () { pre.hidden = !pre.hidden; b.setAttribute("aria-expanded", String(!pre.hidden)); });
-        counts.appendChild(el("br")); counts.appendChild(b); counts.appendChild(pre);
+        // BL41: "Select" marks the whole query for the person's own copy (the card reads no clipboard: n119)
+        var cp = el("button", "Select", "ck-copy"); cp.type = "button"; cp.hidden = true; cp.setAttribute("aria-label", "Select the SQL to copy");
+        cp.addEventListener("click", function () {
+          try { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); cp.textContent = "Selected: copy it"; }
+          catch (e) { cp.textContent = "Select the text to copy"; }
+        });
+        b.addEventListener("click", function () { pre.hidden = !pre.hidden; cp.hidden = pre.hidden; b.setAttribute("aria-expanded", String(!pre.hidden)); });
+        counts.appendChild(el("br")); counts.appendChild(b); counts.appendChild(cp); counts.appendChild(pre);
       }
       tr.appendChild(what); tr.appendChild(state); tr.appendChild(counts); tb.appendChild(tr);
     });
@@ -598,6 +637,8 @@ __OPEN_JS__
       all.addEventListener("toggle", function () { if (all.open && !allBox.childNodes.length) allBox.appendChild(table(rows)); });
       wrap.appendChild(all);
     } else wrap.appendChild(table(rows));
+    // BL41: one line beside the queries (what they are, and where the notebook comes from)
+    if (c.sql_for_all === true && readable(c.sql_beside)) wrap.appendChild(el("p", c.sql_beside, "muted ck-beside"));
     if (readable(c.left_out)) wrap.appendChild(el("p", c.left_out, "muted"));
     if (isObj(data.coach)) {                                    // CO1: the rows, with their rule names, under Details
       var det = el("details", null, "ck-all ck-details");

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:02.980 --> 00:00:06.640
+A manufacturing company runs Monitor ERP,
+
+00:00:06.660 --> 00:00:10.190
+and wants its data in Microsoft Fabric.
+
+00:00:10.221 --> 00:00:14.161
+There are three ways in,
+with Fabric's own tools.
+
+00:00:14.181 --> 00:00:17.629
+The API,
+through a notebook in your Fabric.
+
+00:00:17.649 --> 00:00:20.297
+The database, through a Copy job.
+
+00:00:20.317 --> 00:00:23.607
+File exports, with a load notebook.
+
+00:00:23.699 --> 00:00:26.799
+Once the tables land, Krusgraph maps them,
+
+00:00:26.819 --> 00:00:30.240
+with general rules and
+Swedish business words.
+
+00:00:30.260 --> 00:00:34.160
+It proposes keys and links,
+counts them on your rows,
+
+00:00:34.180 --> 00:00:38.830
+shows a dry run,
+and builds only after your yes.
+
+00:00:38.863 --> 00:00:40.883
+There is no Monitor pack.
+
+00:00:40.903 --> 00:00:44.523
+One would be built only from
+Monitor's own documentation,
+
+00:00:44.543 --> 00:00:50.033
+a customer's schema export,
+and checks on that customer's own rows.
+
+00:00:50.088 --> 00:00:51.628
+Here is what would help.
+
+00:00:51.648 --> 00:00:57.588
+We would like to ask Monitor ERP
+System AB about API licences,
+
+00:00:57.608 --> 00:01:01.388
+rate limits,
+database reads and field documentation.
+
+00:01:01.408 --> 00:01:03.348
+The answers decide which way fits.
+
+00:01:04.685 --> 00:01:12.015
+Krusgraph is independent. Not affiliated with Monitor ERP System AB or Microsoft.

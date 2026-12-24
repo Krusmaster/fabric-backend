@@ -18,11 +18,14 @@ A verified link (holds, no orphans) is worth 0.9 whatever its rule, but a declar
 from __future__ import annotations
 
 import math
+import re
 from collections import deque
 
-from .infer import Plan, Relationship, _abbreviates, _stem, _singulars, _words
+from .infer import Plan, Relationship, _abbreviates, _bases, _norm, _stem, _singulars, _tn_forms, _words
 
 WEIGHTS = {"R0": 1.0, "confirmed": 1.0, "verified": 0.9, "R1": 0.8, "R2": 0.6, "R3": 0.5, "R4": 0.5}
+CROSS_WEIGHTS = {"X3": 0.9,            # MLD: an accepted link between schemas (MULTI-SOURCE.md); apart, so `weights` reads as before
+                 "X4": 0.7}            # MLE: accepted by a weaker name (R3/R4/R5 shapes), counted: below X3, above R4 inside a schema
 DEFAULT_WEIGHT = 0.5
 PAGERANK_DAMPING = 0.85
 PAGERANK_ROUNDS = 100
@@ -40,7 +43,7 @@ def _verified(validation: dict | None) -> set[tuple]:
 
 
 def certainty(r: Relationship, verified: set[tuple] = frozenset()) -> float:
-    base = WEIGHTS.get(r.rule, DEFAULT_WEIGHT)
+    base = WEIGHTS.get(r.rule, CROSS_WEIGHTS.get(r.rule, DEFAULT_WEIGHT))
     if base < WEIGHTS["verified"] and r.key in verified:
         return WEIGHTS["verified"]
     return base
@@ -255,6 +258,390 @@ def spanning_forest(plan: Plan, es: list[dict]) -> tuple[list[dict], list[dict]]
     return active, inactive
 
 
+# ------------------------------------------------------------------ BL51: the counted evidence decides ---------------
+# Backlog C-33 (FINDINGS-13NOV B7, ADDENDUM XA2 and XB1). On the SAP-shaped sample the forest above, which ranks by the
+# rule's certainty alone, left VBAP -> VBAK and VBAK -> KNA1 inactive and kept ZSD_ORDER_EXT -> LIKP active, a guess
+# by R3 that validate_plan counts as 301 of 301 rows pointing at nothing. When validate_plan's answer has counted at
+# least one of the links, the active set is chosen by the counts instead, by these rules, in this order:
+#
+#   1. A link counted with no match at all (every row with a value points at nothing) is never active. That holds for a
+#      declared or confirmed link too (BL63, the founder's decision on BL51's first question): it stays inactive and carries
+#      a warning (`confirmed_without_match`) in the model's summary, its README and validate_plan's answer, so a
+#      person looks at the columns or the confirmation again. There is no threshold: one matching row is "counted with
+#      matches" (BL63, the second question); the share only breaks ties (3d).
+#   2. Columns that point at more than one table (the same source columns, several targets) are ambiguous. Links of
+#      such a group that the count refuted (rule 1) drop out; when exactly one is left that was counted with matches,
+#      it is the one; when two or more were counted with matches, none of them is active and a person chooses
+#      (`confirmed`), never guessed; a declared or confirmed link of the group is the one whatever the counts.
+#   3. The rest are ranked, and Kruskal keeps one active path between any two tables (a tabular model allows no more):
+#      a. evidence: declared or confirmed, then counted with matches (holds, or some rows point at nothing), then not
+#         counted (no rows to check, or not counted in this answer);
+#      b. origin: declared/confirmed, then a knowledge pack or published metadata (SAP pack, CSN), then R1, R2, then
+#         R3/R4 and the rest: a pack's link ranks above a guess by name;
+#      c. shape: a link whose columns are all part of its own table's key (an item to its header, VBAP -> VBAK), then a
+#         link to a dimension (a header to its master data, VBAK -> KNA1), then the rest (one document to another);
+#      d. the share of rows with a value that match (holds is 1);
+#      e. the forest's own tie-breaks (references leaving the source, then names).
+#
+# Without counts nothing here runs, and the forest above decides exactly as before. Counts only, never a row value.
+
+COUNTED_RULE = ("The active set follows validate_plan's counts (BL51) and keeps one path between any two tables: a link counted "
+                "with no match is never active, even when it is declared or confirmed (then it carries a warning); columns "
+                "that point at several tables are ambiguous, and when the counts do not choose one a person does (`confirmed`); "
+                "then declared or confirmed links rank first, then links counted with matches (one matching row is enough; "
+                "there is no threshold), then links not counted; within that a pack's link ranks above a guess by name (R1, "
+                "R2, then R3/R4), an item's link to its header and a link to a dimension above a link between two other tables, "
+                "and more matching rows above fewer.")
+
+COUNTED_ORIGIN = {"R0": 4, "confirmed": 4, "decided": 4, "SAP pack": 3, "CSN metadata": 3, "R1": 2, "R2": 1}
+DECLARED = ("R0", "confirmed", "decided")
+SHAPES = {2: "an item to its header (the link's columns are part of its own key)", 1: "a link to a dimension",
+          0: "one table to another that is not a dimension"}
+
+
+class FilterPaths:
+    """Power BI's rule for active relationships, as filters travel: a relationship (many side -> one side, single
+    cross-filter direction, as the draft writes them) lets a filter on the one side reach the many side. A model is
+    ambiguous when a filter on one table can reach another by two routes. Two facts sharing two dimensions (orders and
+    invoices both on customer and material) are not: no table filters another two ways, and both stay active, where
+    the undirected forest would cut one. `clash(source, target)` says in words which two routes an extra relationship
+    would open, or "" when it opens none; `add` records it as active."""
+
+    def __init__(self) -> None:
+        self.down: dict[str, list[str]] = {}            # one side -> many sides it filters
+        self.up: dict[str, list[str]] = {}
+
+    def _reach(self, start: str, step: dict[str, list[str]]) -> dict[str, list[str]]:
+        """table -> the route from start to it (start itself included), breadth first in name order."""
+        routes = {start: [start]}
+        q = deque([start])
+        while q:
+            v = q.popleft()
+            for w in sorted(step.get(v, [])):
+                if w not in routes:
+                    routes[w] = routes[v] + [w]
+                    q.append(w)
+        return routes
+
+    def clash(self, source: str, target: str) -> str:
+        if source == target:
+            return f"{source} would filter itself"
+        above = self._reach(target, self.up)            # tables whose filter reaches the one side (target), routes reversed
+        below = self._reach(source, self.down)          # tables the many side (source) filters
+        for x in sorted(above):
+            if x in below:
+                return (f"a filter on {source} already reaches {x} ({' -> '.join(below[x])}), and {x} reaches {target}, so this "
+                        "link would make a loop of filters")
+            reached = self._reach(x, self.down)
+            for y in sorted(below):
+                if y in reached:
+                    new = list(reversed(above[x])) + below[y]
+                    return (f"a filter on {x} would reach {y} two ways: {' -> '.join(reached[y])} (active) and "
+                            f"{' -> '.join(new)} (through this link)")
+        return ""
+
+    def add(self, source: str, target: str) -> None:
+        self.down.setdefault(target, []).append(source)
+        self.up.setdefault(source, []).append(target)
+
+
+DECLARED_WORDS = {"R0": "declared by the source", "confirmed": "confirmed (`confirmed`)", "decided": "decided (`decide`)"}
+
+
+def no_match_warning(source: str, columns: list[str], target: str, rule: str, rows: int, orphans: int) -> str:
+    """BL63: the words for a declared or confirmed link the counts found no match for (counts only, never a value)."""
+    return (f"{source}.{'+'.join(columns)} -> {target} is {DECLARED_WORDS.get(rule, rule)}, but validate_plan counted no match: "
+            f"{orphans} of {rows} rows with a value point at nothing in {target}. It is not made active; check the columns "
+            "and the confirmation (a wrong column, a different code format, or a target that holds other documents)")
+
+
+def confirmed_without_match(plan: Plan, validation: dict | None) -> list[dict]:
+    """BL63: the declared or confirmed links (R0, `confirmed`, `decided`) validate_plan counted with no match at all,
+    each with its counts and a warning in words; [] when there are none or nothing was counted. Counts only."""
+    if not validation or not validation.get("relationships"):
+        return []
+    out = []
+    counts_of = link_counts(plan, validation)
+    for r in plan.relationships:
+        c = counts_of.get(r.key)
+        if r.rule in DECLARED and c and c["state"] == "fails" and c["rows_with_value"] and c["matched"] == 0:
+            out.append({"source": r.source, "columns": list(r.source_cols), "target": r.target, "rule": r.rule,
+                        "rows_with_value": c["rows_with_value"], "orphans": c["orphans"], "active": False,
+                        "warning": no_match_warning(r.source, r.source_cols, r.target, r.rule, c["rows_with_value"], c["orphans"])})
+    return out
+
+
+R3_TARGETS_RULE = ("R3 links a table to every table whose composite key it holds, so the same columns can point at several "
+                   "tables (XB1). validate_plan counts every one of them in the same answer, and the counts decide (BL51 rule 2): "
+                   "the links counted with no match are refuted; when exactly one is left with matches, it is the one; when two "
+                   "or more have matches, none is guessed and a person chooses with `confirmed`; a declared or confirmed link of "
+                   "the group is the one. The plan itself is unchanged: plan_backend still lists every target, and the semantic "
+                   "model with counts makes only the chosen one active.")
+
+
+def r3_targets(plan: Plan, validation: dict | None, tables: set[str] | None = None) -> list[dict]:
+    """E5 (XB1, the founder's option (b)): for every group of the same source columns pointing at several tables, at least one
+    by R3, what validate_plan's counts decide, by BL51's rule 2 (the same rule counted_forest applies to the model):
+    {"source", "columns", "decision", "chosen" (a table or None), "candidates" (a person chooses among them, for
+    `person_chooses`), "targets": [{"target", "rule", "state", "rows_with_value", "orphans", "matched", "said"}], "why"}.
+    decision: "counts_pick" (exactly one counted with matches), "declared" (a declared or confirmed link of the group),
+    "person_chooses" (two or more counted with matches), "refuted" (every one counted with no match) or "not_decided"
+    (none with matches, and some not counted or with no rows to check). [] without counts or without such a group, so
+    an answer without one is as before. `tables`: only groups whose source and targets are all among them. Counts only,
+    never a row value."""
+    if not validation or not validation.get("relationships"):
+        return []
+    groups: dict[tuple, list[Relationship]] = {}
+    for r in plan.relationships:
+        groups.setdefault((r.source, tuple(c.lower() for c in r.source_cols)), []).append(r)
+    counts_of = None
+    out = []
+    for (source, _cols), members in groups.items():
+        if len({m.target for m in members}) < 2 or not any(m.rule == "R3" for m in members):
+            continue
+        if tables is not None and not ({source} | {m.target for m in members}) <= tables:
+            continue
+        counts_of = counts_of if counts_of is not None else link_counts(plan, validation)
+        counted = [(m, counts_of.get(m.key)) for m in members]
+        if not any(c and c["state"] != "not_counted" for _m, c in counted):
+            continue                                       # none of the group counted in this answer: nothing to say
+
+        def matched(c: dict | None) -> bool:
+            if not c or c["state"] not in ("holds", "fails"):
+                return False
+            return c["state"] == "holds" if c["matched"] is None else c["matched"] > 0
+
+        def no_match(c: dict | None) -> bool:
+            return bool(c) and c["state"] == "fails" and bool(c["rows_with_value"]) and c["matched"] == 0
+
+        alive = [(m, c) for m, c in counted if not no_match(c)]
+        declared = [(m, c) for m, c in alive if m.rule in DECLARED]
+        winners = declared or [(m, c) for m, c in alive if matched(c)]
+        what = (f"{source}.{'+'.join(members[0].source_cols)} points at {len({m.target for m in members})} tables "
+                f"({', '.join(sorted({m.target for m in members}))})")
+        refuted = [m.target for m, c in counted if no_match(c)]
+        gone = f"; refuted, counted with no match: {', '.join(refuted)}" if refuted else ""
+        chosen, candidates = None, []
+        if len(winners) == 1:
+            w, c = winners[0]
+            chosen = w.target
+            decision = "declared" if declared else "counts_pick"
+            why = (f"{what}; the link to {w.target} is the one ({DECLARED_WORDS[w.rule] if declared else _count_said(c)})"
+                   f"{gone}; the semantic model with these counts makes only it active (BL51 rule 2)")
+        elif len(winners) > 1:
+            candidates = [m.target for m, _c in winners]
+            decision = "person_chooses"
+            why = (f"{what}, and the counts do not choose: "
+                   + "; ".join(f"{m.target}: {_count_said(c)}" for m, c in winners)
+                   + f"{gone}. Nothing is guessed and none is active: a person chooses one with `confirmed` (BL51 rule 2)")
+        elif len(refuted) == len(counted):
+            decision = "refuted"
+            why = (f"{what}, and every one is counted with no match{gone.replace('; refuted, counted with no match', ':')}; "
+                   "the R3 link is refuted and none is active (BL51 rule 1)")
+        else:
+            decision = "not_decided"
+            why = (f"{what}; none is counted with matches"
+                   + "".join(f"; {m.target}: {_count_said(c)}" for m, c in counted)
+                   + ". Counting the rest (validate_plan with the same tables) or `confirmed` decides")
+        out.append({"source": source, "columns": list(members[0].source_cols), "decision": decision, "chosen": chosen,
+                    **({"candidates": candidates} if candidates else {}),
+                    "targets": [{"target": m.target, "rule": m.rule, "state": (c or {}).get("state", "not_counted"),
+                                 "rows_with_value": (c or {}).get("rows_with_value"), "orphans": (c or {}).get("orphans"),
+                                 "matched": (c or {}).get("matched"), "said": _count_said(c)} for m, c in counted],
+                    "why": why})
+    return out
+
+
+def link_counts(plan: Plan, validation: dict | None) -> dict[tuple, dict]:
+    """Relationship key -> the count of it in validate_plan's answer: {"state", "reason", "rows_with_value", "orphans",
+    "matched"}. The state is counts.summary's (BL33: one count everywhere); the numbers are validate_plan's own."""
+    if not validation:
+        return {}
+    from . import counts
+    summary = counts.summary(plan, validation)
+    entries: dict[tuple, dict] = {}
+    for r in validation.get("relationships") or []:
+        if not r.get("kind"):
+            entries.setdefault((r["source"], tuple(str(c).lower() for c in r["columns"]), r["target"]), r)
+    out = {}
+    for it in summary["items"]:
+        if it["kind"] != "link":
+            continue
+        key = (it["source"], tuple(str(c).lower() for c in it["columns"]), it["target"])
+        e = entries.get(key) or {}
+        if e and "rows_with_value" not in e:             # a verdict without its numbers (an older or hand-made answer):
+            ok = str(e.get("verdict", "")).startswith("holds")      # the verdict alone, as edges() reads it
+            out[key] = {"state": "holds" if ok else "fails", "reason": str(e.get("verdict", "")), "rows_with_value": None,
+                        "orphans": None, "matched": None}
+            continue
+        rows, orphans = int(e.get("rows_with_value") or 0), int(e.get("orphans") or 0)
+        out[key] = {"state": it["state"], "reason": it["reason"], "rows_with_value": rows, "orphans": orphans,
+                    "matched": max(rows - orphans, 0)}
+    return out
+
+
+def _count_said(c: dict | None) -> str:
+    if not c or c["state"] == "not_counted":
+        return "not counted"
+    if c["state"] == "no_rows":
+        return "counted, no rows with a value to check"
+    if c["rows_with_value"] is None:
+        return f"counted: {c['reason']}"
+    return (f"counted, {c['matched']} of {c['rows_with_value']} rows with a value match"
+            + ("" if c["state"] == "holds" else f" ({c['state']}: {c['reason']})"))
+
+
+def counted_forest(plan: Plan, es: list[dict], counted: dict[int, dict], basis: dict[int, Relationship] | None = None,
+                   role_of: dict[str, str] | None = None, keys: dict | None = None) -> tuple[list[dict], list[dict]]:
+    """The active set by the counted rules above. `counted`: id(edge's rel) -> link_counts entry (absent: not counted);
+    `basis`: id(edge's rel) -> the relationship of the plan as validated (the source plan, when the edges are the
+    silver layer's carried ones), for the shape; `role_of`: table -> role (graphs.roles); `keys`: that plan's keys (a
+    carried plan's key is one combined column, so the shape is read on the source plan's key). Returns (active,
+    inactive) edge copies, each with "why" (in words, with the count) and "counted" (the count, or None)."""
+    basis = basis or {}
+    role_of = role_of or {}
+    keys = plan.keys if keys is None else keys
+
+    def count(e: dict) -> dict | None:
+        return counted.get(id(e["rel"]))
+
+    def matched(e: dict) -> bool:
+        c = count(e)
+        if not c or c["state"] not in ("holds", "fails"):
+            return False
+        return c["state"] == "holds" if c["matched"] is None else c["matched"] > 0
+
+    def no_match(e: dict) -> bool:
+        c = count(e)
+        return bool(c) and c["state"] == "fails" and bool(c["rows_with_value"]) and c["matched"] == 0
+
+    def declared(e: dict) -> bool:
+        return e["rule"] in DECLARED
+
+    def shape(e: dict) -> int:
+        r = basis.get(id(e["rel"]), e["rel"])
+        own = {c.lower() for c in keys.get(r.source, ([], ""))[0]}
+        if own and all(c.lower() in own for c in r.source_cols):
+            return 2
+        return 1 if role_of.get(r.target) == "dimension" else 0
+
+    def evidence(e: dict) -> int:
+        return 2 if declared(e) else 1 if matched(e) else 0
+
+    def said(e: dict) -> str:
+        return (f"{_count_said(count(e))}; {plan.label(e['rule'])}; {SHAPES[shape(e)]}")
+
+    inactive: list[dict] = []
+    left: list[dict] = []
+    for e in es:
+        if no_match(e):
+            c = count(e)
+            why = (f"counted with no match: {c['orphans']} of {c['rows_with_value']} rows with a value "
+                   f"point at nothing in {e['target']}, so it is never active (BL51 rule 1)")
+            if declared(e):                              # BL63: not even when declared or confirmed, and said loudly
+                r = basis.get(id(e["rel"]), e["rel"])
+                warning = no_match_warning(r.source, r.source_cols, r.target, e["rule"], c["rows_with_value"], c["orphans"])
+                inactive.append({**e, "counted": c, "warning": warning, "why": f"{why}; warning: {warning}"})
+                continue
+            inactive.append({**e, "counted": c, "why": why})
+        else:
+            left.append(e)
+    groups: dict[tuple, list[dict]] = {}
+    for e in es:
+        groups.setdefault((e["source"], tuple(c.lower() for c in e["columns"])), []).append(e)
+    out_of_group: set[int] = set()
+    kept = {id(e) for e in left}
+    for (source, cols), members in sorted(groups.items()):
+        if len({m["target"] for m in members}) < 2:
+            continue
+        alive = [m for m in members if id(m) in kept]
+        what = f"{source}.{'+'.join(members[0]['columns'])} points at {len({m['target'] for m in members})} tables ({', '.join(sorted({m['target'] for m in members}))})"
+        winners = [m for m in alive if declared(m)] or [m for m in alive if matched(m)]
+        if len(winners) == 1:
+            w = winners[0]
+            for m in alive:
+                if m is not w:
+                    out_of_group.add(id(m))
+                    inactive.append({**m, "counted": count(m), "why": (f"ambiguous: {what}; the link to {w['target']} is the one "
+                                                                        f"({_count_said(count(w))}), this link: {_count_said(count(m))} (BL51 rule 2)")})
+        elif len(winners) > 1:
+            for m in winners:
+                out_of_group.add(id(m))
+                others = "; ".join(f"{x['target']}: {_count_said(count(x))}" for x in winners if x is not m)
+                inactive.append({**m, "counted": count(m), "why": (f"ambiguous: {what}, and the counts do not choose (this link: "
+                                                                    f"{_count_said(count(m))}; {others}); a person chooses one with "
+                                                                    "`confirmed`, and it becomes active (BL51 rule 2)")})
+    left = [e for e in left if id(e) not in out_of_group]
+
+    out_deg: dict[str, int] = {}
+    for e in left:
+        out_deg[e["source"]] = out_deg.get(e["source"], 0) + 1
+
+    def share(e: dict) -> float:
+        c = count(e)
+        if c and c["rows_with_value"] is None:
+            return 1.0 if c["state"] == "holds" else 0.0
+        return c["matched"] / c["rows_with_value"] if c and c["rows_with_value"] else 0.0
+
+    def rank(e: dict) -> tuple:
+        return (evidence(e), COUNTED_ORIGIN.get(e["rule"], 0), shape(e), share(e))
+
+    paths = FilterPaths()
+    active: list[dict] = []
+    ordered = sorted(left, key=lambda e: (tuple(-x for x in rank(e)), -out_deg[e["source"]], e["source"], e["target"], e["columns"]))
+    for e in ordered:
+        same = next((x for x in active if x["source"] == e["source"] and x["target"] == e["target"]), None)
+        clash = paths.clash(e["source"], e["target"])
+        if same is not None:
+            why = (f"a relationship between these two tables is already active ({same['source']}.{'+'.join(same['columns'])}: "
+                   f"{said(same)}); this link: {said(e)} (BL51 rule 3)")
+        elif clash:
+            why = (f"{clash}; every active link there ranks at least as high by the counted rule, this link: {said(e)} (BL51 rule 3)")
+        else:
+            paths.add(e["source"], e["target"])
+            active.append({**e, "counted": count(e), "why": f"active: {said(e)}; first on its path by the counted rule (BL51 rule 3)"})
+            continue
+        inactive.append({**e, "counted": count(e), "why": why})
+    order = {id(e["rel"]): i for i, e in enumerate(es)}
+    inactive.sort(key=lambda e: order[id(e["rel"])])
+    return active, inactive
+
+
+def counted_roles(plan: Plan, validation: dict | None = None) -> dict[str, str]:
+    """table -> role, as analyze() gives it (for the shape rule of counted_forest)."""
+    es = edges(plan, validation)
+    nodes = sorted(t.name for t in plan.schema)
+    _, _, und = _adjacency(plan, es)
+    return {t: r["role"] for t, r in roles(plan, es, betweenness(nodes, und)).items()}
+
+
+def counted_active_set(plan: Plan, es: list[dict], validation: dict | None, basis_plan: Plan | None = None,
+                       basis: dict[int, Relationship] | None = None) -> tuple[list[dict], list[dict]] | None:
+    """BL51's entry point: (active, inactive) by the counted rules when validate_plan's answer counted at least one of
+    the edges' links; None otherwise (the caller keeps spanning_forest, exactly as before). `basis_plan`: the plan the
+    validation was run on, when `plan` is the silver layer's carried copy (same relationships in the same order) or
+    the gold views' plan (BL63). `basis`: id(relationship of `plan`) -> the relationship of `basis_plan` it was made
+    from, for a plan whose relationships are not a copy in the same order (the gold views, DPM1); a relationship
+    without one is not counted."""
+    if not validation or not validation.get("relationships"):
+        return None
+    source = basis_plan or plan
+    counts_of = link_counts(source, validation)
+    basis = dict(basis or {})
+    if not basis and basis_plan is not None and basis_plan is not plan and len(basis_plan.relationships) == len(plan.relationships):
+        for carried, orig in zip(plan.relationships, basis_plan.relationships):
+            basis[id(carried)] = orig
+    counted = {}
+    for e in es:
+        r = basis.get(id(e["rel"]), e["rel"])
+        c = counts_of.get(r.key)
+        if c and c["state"] != "not_counted":
+            counted[id(e["rel"])] = c
+    if not counted:
+        return None
+    return counted_forest(plan, es, counted, basis, counted_roles(source, validation), source.keys)
+
+
 def _forest_path(active: list[dict], a: str, b: str) -> list[str]:
     adj: dict[str, list[str]] = {}
     for e in active:
@@ -306,15 +693,26 @@ def analyze(plan: Plan, validation: dict | None = None) -> dict:
     role = roles(plan, es, bc)
     degree = {v: {"in": len(inn[v]), "out": len(out[v])} for v in nodes}
     central = sorted(nodes, key=lambda v: (-pr[v], -bc[v], -(degree[v]["in"] + degree[v]["out"]), v))[:10]
-    active, inactive = spanning_forest(plan, es)
+    # BL63: with validate_plan's counts the active set is the semantic model's (BL51's counted rules), so
+    # analyze_schema and the model no longer differ; without counts the forest by certainty decides, as before.
+    by_counts = counted_active_set(plan, es, validation)
+    active, inactive = by_counts if by_counts is not None else spanning_forest(plan, es)
     amb = ambiguity(plan, es, active, inactive)
 
     def edge_view(e: dict) -> dict:
         return {k: v for k, v in e.items() if k != "rel"}
+    counted_extra = {}
+    if by_counts is not None:
+        counted_extra["active_by_counts"] = {"rule": COUNTED_RULE, "relationships": len(active) + len(inactive)}
+        if (warned := confirmed_without_match(plan, validation)):
+            counted_extra["confirmed_without_match"] = warned
     return {
         "summary": (f"{len(nodes)} tables, {len(es)} relationships; roles: "
                     + ", ".join(f"{sum(1 for r in role.values() if r['role'] == k)} {k}" for k in ("fact", "dimension", "bridge", "isolated", "other") if any(r["role"] == k for r in role.values()))
-                    + f"; {len(active)} relationships can be active at once, {len(inactive)} would be inactive; {len(amb['cycles'])} cycle(s)"),
+                    + f"; {len(active)} relationships can be active at once, {len(inactive)} would be inactive"
+                    + (" (chosen by validate_plan's counts, as in the semantic model)" if by_counts is not None else "")
+                    + f"; {len(amb['cycles'])} cycle(s)"),
+        **counted_extra,
         "weights": {k: v for k, v in WEIGHTS.items()},
         "roles": {v: role[v] for v in nodes},
         "centrality": {"top": [{"table": v, "pagerank": pr[v], "betweenness": bc[v], **degree[v], "role": role[v]["role"]} for v in central],
@@ -328,9 +726,12 @@ def analyze(plan: Plan, validation: dict | None = None) -> dict:
 
 # ------------------------------------------------------------------ weighted paths ---------------
 
-def safest_path(plan: Plan, start: str, end: str, validation: dict | None = None) -> list[dict] | None:
-    """Dijkstra on cost = 1/certainty over the undirected graph; the steps with rule and certainty, or None."""
+def safest_path(plan: Plan, start: str, end: str, validation: dict | None = None, only: set[int] | None = None) -> list[dict] | None:
+    """Dijkstra on cost = 1/certainty over the undirected graph; the steps with rule and certainty, or None. `only`
+    (BL63): id()s of the relationships the path may use (the counted active set), or None for all."""
     es = edges(plan, validation)
+    if only is not None:
+        es = [e for e in es if id(e["rel"]) in only]
     _, _, und = _adjacency(plan, es)
     dist = {start: 0.0}
     prev: dict[str, tuple[str, dict] | None] = {start: None}
@@ -508,6 +909,42 @@ def candidates(plan: Plan, limit: int = 50) -> list[dict]:
                                       + "".join(f"; but {a}" for a in against))})
     found.sort(key=lambda f: (-f["score"], f["source"], f["source_cols"], f["target"]))
     return found[:limit]
+
+
+REFERENCE_LIKE = 0.5       # LINK1: the name score from which an unlinked column with a reference suffix reads as a reference
+
+
+def unlinked_references(plan: Plan) -> list[dict]:
+    """LINK1: the columns that look like references and are in no relationship, by names only (no rows read):
+    {"table", "column", "targets": [table, ...], "why"}. A column looks like a reference when it carries a reference
+    suffix (`ship_to_id`, `CustomerNo`; a Salesforce `__c` aside) and its name resembles a table with a single key
+    (candidates(): the column's words, an abbreviation or a role word, score REFERENCE_LIKE or more), when its whole name
+    is a table's name, alone or with `number` (`Customer` next to customers), or when plan.proposed holds it (a link the
+    rows proposed, not applied). Ambiguous columns are left out: plan.ambiguous lists them already. Nothing here is a
+    link; it says what is open."""
+    amb = {(a["table"], a["column"].lower()) for a in plan.ambiguous}
+    linked = {(r.source, c.lower()) for r in plan.relationships for c in r.source_cols}
+    out: dict[tuple[str, str], dict] = {}
+
+    def add(table: str, column: str, target: str, why: str) -> None:
+        k = (table, column.lower())
+        if k in amb or k in linked:
+            return
+        e = out.setdefault(k, {"table": table, "column": column, "targets": [], "why": why})
+        if target not in e["targets"]:
+            e["targets"].append(target)
+    for c in candidates(plan, 500):
+        name = re.sub(r"__c$", "", c["source_cols"][0], flags=re.I)       # a Salesforce custom field: ERP_Customer_No__c
+        _, suffix = _stem(name)
+        ns = max(c["name_similarity"], _name_similarity(name, c["target"]))
+        whole = bool(_tn_forms(_norm(name)) & _bases(c["target"]))       # `customer` next to customers
+        if whole or (ns >= REFERENCE_LIKE and suffix):
+            add(c["source"], c["source_cols"][0], c["target"], f"its name is {c['target']}'s name" if whole else
+                f"its name resembles {c['target']} ({c['name_basis']})")
+    for x in plan.proposed or []:
+        if len(x.get("source_cols") or []) == 1:
+            add(x["source"], x["source_cols"][0], x["target"], x.get("reason") or "proposed, not applied")
+    return sorted(out.values(), key=lambda e: (e["table"], e["column"]))
 
 
 def evidence_strength(ev: dict | None) -> float:

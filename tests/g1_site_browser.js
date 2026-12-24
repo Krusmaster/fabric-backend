@@ -7,6 +7,7 @@
 //  - the footer's cookie panel opens from the keyboard, shows a focus outline, and lists what is stored.
 // An equivalent of axe-core's checks for these rules, with no new dependency (axe-core itself ran in the audit).
 const { chromium } = require('playwright');
+const { open } = require('./page_ready');   // CL1: a ready page, not a quiet network
 const base = process.argv[2];
 const pages = JSON.parse(process.argv[3]);
 const executablePath = process.argv[4];
@@ -60,15 +61,15 @@ function inPage() {
 
 (async () => {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
-  const problems = [];
+  const problems = [], jobs = [];
   for (const path of pages) {
     for (const width of [375, 1280]) {
-      for (const scheme of ['light', 'dark']) {
+      for (const scheme of ['light', 'dark']) jobs.push(async () => {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
         const page = await ctx.newPage();
         const where = `${path} @${width} ${scheme}`;
         page.on('request', r => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && !['127.0.0.1', 'localhost'].includes(u.hostname)) problems.push({ rule: 'third-party', where, url: r.url() }); });
-        await page.goto(base + path, { waitUntil: 'networkidle' });
+        await open(page, base + path);
         const stored = await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }));
         const cookies = await ctx.cookies();
         if (stored.local.length || stored.session.length || cookies.length) problems.push({ rule: 'stored-before-consent', where, stored, cookies: cookies.map(c => c.name) });
@@ -85,9 +86,13 @@ function inPage() {
           }
         }
         await ctx.close();
-      }
+      });
     }
   }
+  // WEBT1: each page, width and scheme has a fresh context of its own (nothing stored before consent is per context), so
+  // they run four at a time in one browser, as tests/a11y1_site_axe.js does
+  let next = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (next < jobs.length) await jobs[next++](); }));
   await browser.close();
   console.log(JSON.stringify({ problems, pages: pages.length }));
 })().catch(e => { console.error(e); process.exit(1); });

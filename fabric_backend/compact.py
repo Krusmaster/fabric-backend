@@ -60,7 +60,10 @@ def sub_plan(p: Plan, keep: set[str] | None) -> Plan:
                 [r for r in p.relationships if r.source in keep or r.target in keep],
                 [a for a in p.ambiguous if a["table"] in keep], [t for t in p.keyless if t in keep],
                 [x for x in p.synonyms if x.get("table") in keep], pack=p.pack,
-                extended=[r for r in p.extended if r.source in keep or r.target in keep])
+                extended=[r for r in p.extended if r.source in keep or r.target in keep],
+                sap_terms=getattr(p, "sap_terms", None),                       # SR4: texts keyed by table, read per table
+                declared_rules=getattr(p, "declared_rules", None),             # SR5
+                name_prefix=getattr(p, "name_prefix", None))                   # NAMES1
 
 
 NARROW_HINT = "Narrow the answer with tables=[\"pattern*\"] (names or fnmatch patterns), or ask for one area at a time."
@@ -91,7 +94,17 @@ def plan_summary(p: Plan, suggested_keys: list[dict], scope_note: str = "") -> d
         out["proposed"] = [f"{x['source']}.{'+'.join(x['source_cols'])} -> {x['target']} [{x['rule']}, proposed]: {x['reason']}" for x in p.proposed]
     if p.counted:
         out["counted_in_rows"] = p.counted
+    tilde = _prefixed_report(p.schema)                 # TB3: only when a column is named TABLE~FIELD
+    if tilde:
+        out["prefixed_names"] = tilde
+    if getattr(p, "name_prefix", None):                # NAMES1: only when the table names share a leading word
+        out["name_prefix"] = p.name_prefix
     return out
+
+
+def _prefixed_report(schema):
+    from .prefixed_names import report
+    return report(schema)
 
 
 def _extended(r) -> dict:
@@ -121,6 +134,8 @@ def plan_full(p: Plan, suggested_keys: list[dict], mermaid: bool = True, states:
     }
     if p.synonyms:
         out["synonyms"] = p.synonyms
+    if getattr(p, "name_prefix", None):                # NAMES1: only when the table names share a leading word
+        out["name_prefix"] = p.name_prefix
     if p.proposed:                                     # R5 candidates the rows did not support, or that were not counted: never applied
         out["proposed"] = p.proposed
     if p.counted:
@@ -129,7 +144,10 @@ def plan_full(p: Plan, suggested_keys: list[dict], mermaid: bool = True, states:
         out["extended_relationships"] = [_extended(r) for r in p.extended]
     if p.pack:
         out["pack"] = {k: p.pack[k] for k in ("pack", "rule", "status", "variant_hint", "not_applied", "missing_tables",
-                                               "missing_columns", "client_dropped") if p.pack.get(k)}
+                                               "missing_columns", "client_dropped", "by_schema", "lit_by") if p.pack.get(k)}
+    tilde = _prefixed_report(p.schema)                 # TB3: only when a column is named TABLE~FIELD
+    if tilde:
+        out["prefixed_names"] = tilde
     if mermaid:
         out["mermaid"] = p.mermaid()
     return out
@@ -243,13 +261,27 @@ def bounded(body, limit: int, hint: str = "Ask for fewer fields or page with fir
 
     if not isinstance(body, dict):
         body = {"items": body}
-    keep = longest(body)
-    while keep > 1:
-        keep //= 2
+
+    def try_keep(keep: int) -> str:
         slim = cut(body, keep)
         slim = dict(slim, truncated=f"{omitted}the full result was too large for one answer; every list was cut to its first {keep} items. " + hint)
-        text = json.dumps(slim, indent=2, default=str)
+        return json.dumps(slim, indent=2, default=str)
+    top = longest(body)
+    keep = top
+    while keep > 1:
+        keep //= 2
+        text = try_keep(keep)
         if len(text) <= limit:
+            # JPATH1: the largest number of leading items that still fits, between this halving and the one before it
+            # (the answer grows with every item kept), so a cut answer carries as much as the limit allows
+            lo, hi = keep, min(2 * keep, top) - 1
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                t = try_keep(mid)
+                if len(t) <= limit:
+                    lo, text = mid, t
+                else:
+                    hi = mid - 1
             return text
     if isinstance(body, dict):                                        # a document in one string field: cut the longest string on a line
         strings = [k for k, v in body.items() if isinstance(v, str)]

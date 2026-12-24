@@ -14,9 +14,18 @@
  *   ask      a sentence to ask Krusgraph in Claude, where the tool exists (the drift monitor)
  * and anything else is marked "guide only", with a link to Microsoft's page.
  */
-import type { CreatedItem, ReviewFile, ReviewItem } from "./ModelItemDefinition";
+import type { CreatedItem, ReviewFile } from "./ModelItemDefinition";
+import { schemaParts } from "./ModelItemDefinition";
 import type { OutputKind } from "./engineClient";
 import { KIND_TYPE, typeWord } from "./fabricIcons";
+import { AdvancedPlan, advancedStages, provenLinks } from "./advancedStages";
+import { grainLine, proofOf } from "./proof";
+import type { Grain, Proof } from "./proof";
+
+// PERF1: the proof (proofOf, grainLine) is in proof.ts, so the check's tiles on Decide (proofStrip.tsx) do not load
+// this file and its notebook templates; it is re-exported here as before.
+export { grainLine, proofOf };
+export type { Grain, Proof };
 
 /** Fabric's workloads, as Fabric names them (the Workload hub). */
 export type Workload =
@@ -43,6 +52,9 @@ export interface NextStep {
   /** WB11: the Fabric item types this step makes or names (REST names: Notebook, SemanticModel, ...), each shown with its
    * icon beside the workload's name at the card's top left (fabricIcons.ts) */
   items: string[];
+  /** AA1: the Data Science card's Advanced analytics: per recommended analysis, Feature table -> Model -> Predictions in
+   * gold (advancedStages.ts), and the names of the notebooks this item already created */
+  advanced?: AdvancedPlan & { inWorkspace: string[] };
 }
 
 /** WB11: the item types of the outputs a build step ticks, once each, in the outputs' order. */
@@ -57,85 +69,6 @@ export function workloadLine(step: Pick<NextStep, "workload" | "items">): string
   return words.length ? `${step.workload} · ${words.join(", ")}` : step.workload;
 }
 
-/** A link proven on the rows whose source has more rows than its target: summing over it repeats the target's rows. */
-export interface Grain {
-  child: string;
-  parent: string;
-  childColumns: string[];
-  parentColumns: string[];
-  childKey: string[];
-  /** every column of the child that is a key or a link (never summed: summing ids means nothing) */
-  childIds: string[];
-  childRows: number;
-  parentRows: number;
-  /** childRows / parentRows, rounded to one decimal */
-  ratio: number;
-  /** the child's key holds the link's columns (order_items keyed on order_id + line_no): lines of a header */
-  lines: boolean;
-}
-
-export interface Proof {
-  keysPassed: number;
-  keysChecked: number;
-  linksPassed: number;
-  linksChecked: number;
-  /** rows counted in the tables whose key was checked */
-  rows: number;
-  tables: number;
-  orphans: number;
-  duplicates: number;
-  checkedAt?: string;
-  grains: Grain[];
-}
-
-const num = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? x : 0);
-const passed = (it: ReviewItem) => it.check?.status === "passed";
-const checked = (it: ReviewItem) => it.check?.status === "passed" || it.check?.status === "failed";
-
-/** What the review's check proved, counted from review.json alone. */
-export function proofOf(review: ReviewFile | undefined): Proof {
-  const items = (review?.items ?? []).filter((it) => it.review !== "rejected");
-  const keys = items.filter((it) => it.type === "key");
-  const links = items.filter((it) => it.type === "relationship");
-  const keyOf = new Map(keys.map((k) => [k.table ?? "", k]));
-  let rows = 0, tables = 0, duplicates = 0, orphans = 0;
-  let checkedAt: string | undefined;
-  for (const k of keys.filter(checked)) {
-    const r = k.check?.result ?? {};
-    rows += num(r.rows);
-    tables += 1;
-    duplicates += Math.max(0, num(r.rows) - num(r.nulls) - num(r.distinct));
-  }
-  for (const l of links.filter(checked)) orphans += num(l.check?.result?.orphans);
-  for (const it of items.filter(checked)) {
-    const at = it.check?.checked_at;
-    if (at && (!checkedAt || at > checkedAt)) checkedAt = at;
-  }
-  const grains: Grain[] = [];
-  for (const l of links.filter(passed)) {
-    const parentKey = keyOf.get(l.target ?? "");
-    const childKey = keyOf.get(l.source ?? "");
-    const parentRows = num(parentKey?.check?.result?.rows);
-    const childRows = num(childKey?.check?.result?.rows) || num(l.check?.result?.rows_with_value);
-    if (!parentKey || !passed(parentKey) || parentRows <= 0 || childRows <= parentRows) continue;
-    const childCols = childKey?.columns ?? [];
-    const childIds = [...new Set([...childCols, ...links.filter((x) => x.source === l.source).flatMap((x) => x.columns)])];
-    grains.push({
-      childIds,
-      child: l.source ?? "", parent: l.target ?? "", childColumns: l.columns, parentColumns: l.target_columns?.length ? l.target_columns : parentKey.columns,
-      childKey: childCols, childRows, parentRows, ratio: Math.round((childRows / parentRows) * 10) / 10,
-      lines: childCols.length > l.columns.length && l.columns.every((c) => childCols.includes(c)),
-    });
-  }
-  // header and lines first (the classic doubled total), then the link that repeats its target most
-  grains.sort((a, b) => Number(b.lines) - Number(a.lines) || b.ratio - a.ratio || a.child.localeCompare(b.child));
-  return {
-    keysPassed: keys.filter(passed).length, keysChecked: keys.filter(checked).length,
-    linksPassed: links.filter(passed).length, linksChecked: links.filter(checked).length,
-    rows, tables, orphans, duplicates, checkedAt, grains,
-  };
-}
-
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** The proof in one sentence (Thinker's words): what was counted and what held. */
@@ -147,21 +80,28 @@ export function proofLine(p: Proof): string {
     `${plural(p.orphans, "orphan")}, ${plural(p.duplicates, "duplicate key")}.`;
 }
 
-/** The doubled total the proven grain prevents, in one sentence; empty when no link repeats its target. */
-export function grainLine(g: Grain | undefined): string {
-  if (!g) return "";
-  return `${plural(g.childRows, `${g.child} row`)} over ${plural(g.parentRows, `${g.parent} row`)}: an amount on ${g.parent} summed over ` +
-    `${g.child} would count each ${g.parent} row ${g.ratio}× on average. Sum ${g.child} per ${g.parent} row first.`;
+/** ED3 (the founder: "checked 2026-11-11 20:23 UTC" on 21 November): when the newest check is more than a day old, one line
+ * that says how old and what refreshes it; nothing when it is from today. */
+export function staleCheckLine(checkedAt: string | undefined, now: Date = new Date()): string | undefined {
+  if (!checkedAt) return undefined;
+  const t = Date.parse(checkedAt);
+  if (Number.isNaN(t)) return undefined;
+  const days = Math.floor((now.getTime() - t) / 86_400_000);
+  if (days < 1) return undefined;
+  return `That check is ${days === 1 ? "1 day" : `${days} days`} old: Check against the rows again to prove it on today's rows.`;
 }
 
 // ------------------------------------------------------------------ the Data Science starter -------------------------
 
 const py = (s: string) => JSON.stringify(s);
-const ident = (s: string) => s.replace(/[^A-Za-z0-9_]+/g, "_").replace(/^(\d)/, "_$1").toLowerCase();
+export const ident = (s: string) => s.replace(/[^A-Za-z0-9_]+/g, "_").replace(/^(\d)/, "_$1").toLowerCase();
 
 /** The notebook's cells (Python, PySpark): a feature table one row per parent, the grain proven, and an Experiment. */
 export function featureCells(g: Grain, source: { name: string; schema: string; checkedAt?: string }): string[] {
-  const t = (name: string) => py(source.schema ? `\`${source.schema}\`.\`${name}\`` : `\`${name}\``);
+  // MLA: a plan over several schemas names its tables sap.KNA1: each is read in its own schema (`sap`.`KNA1`)
+  const at = (name: string): [string, string] => (schemaParts(source.schema).length > 1 && name.includes(".")
+    ? [name.slice(0, name.indexOf(".")), name.slice(name.indexOf(".") + 1)] : [source.schema, name]);
+  const t = (name: string) => { const [s, n] = at(name); return py(s ? `\`${s}\`.\`${n}\`` : `\`${n}\``); };
   const table = ident(`${g.parent}_features`);
   const experiment = ident(`${g.parent}_experiment`);
   const skip = [...new Set([...g.childColumns, ...g.childKey, ...(g.childIds ?? [])])];
@@ -232,11 +172,14 @@ export function builtKinds(created: NextInput["created"]): Set<string> {
   const out = new Set<string>();
   for (const c of created) {
     if (c.output) out.add(c.output);
-    else if (c.type === "Notebook") {
+    if (c.type === "Notebook" && c.output !== "silver_notebook" && c.output !== "gold_views") {
+      // W1 (the founder's Create of 23 November 2026): the pipeline writes its silver and gold notebooks itself and records
+      // them with output "pipeline" (workload_api._names: "<name>_silver" from the editor, "silver_<schema>" by default),
+      // so the Data Factory card said they were still to build. They are told by their names, as WB10 does.
       const n = (c.name ?? "").toLowerCase();
-      if (n.endsWith("_silver")) out.add("silver_notebook");
-      else if (n.endsWith("_gold")) out.add("gold_views");
-    } else for (const [k, t] of Object.entries(BUILT_TYPE)) if (t === c.type && t !== "Notebook") out.add(k);
+      if (n.endsWith("_silver") || n.startsWith("silver_")) out.add("silver_notebook");
+      else if (n.endsWith("_gold") || n.startsWith("gold_")) out.add("gold_views");
+    } else if (!c.output) for (const [k, t] of Object.entries(BUILT_TYPE)) if (t === c.type && t !== "Notebook") out.add(k);
   }
   return out;
 }
@@ -252,6 +195,12 @@ export function factoryTitle(left: OutputKind[], done: OutputKind[]): string {
     ks.map((k, i) => FACTORY_WORDS[k][first && i === 0 ? 0 : 1]).join(ks.length > 2 ? ", " : " and ").replace(/, ([^,]+)$/, " and $1");
   const head = say(left, true);
   if (!done.length) return head;
+  // ED3 (the founder: "the pipeline is built" while silver failed): a pipeline runs silver and gold; without them it waits
+  if (done.includes("pipeline") && left.some((k) => k === "silver_notebook" || k === "gold_views")) {
+    const rest = done.filter((k) => k !== "pipeline");
+    return `${head}; the pipeline exists but has nothing to run until ${left.length > 1 ? "they are" : "it is"} built` +
+      (rest.length ? `, and the ${say(rest, false).replace(/^a /, "")} ${rest.length > 1 ? "are" : "is"} built` : "");
+  }
   return `${head}; the ${say(done, false).replace(/^a /, "")} ${done.length > 1 ? "are" : "is"} built`;
 }
 
@@ -290,9 +239,12 @@ export function nextSteps(input: NextInput): { proof: Proof; steps: NextStep[]; 
       how: { kind: "starter", label: "Download notebook (.ipynb)", filename: `${ident(g.parent)}_features.ipynb`, mime: "application/x-ipynb+json",
         content: toIpynb(cells), code: cells.join("\n\n# ----\n\n"), name: nbName, cells },
       status: "starter", items: ["Notebook", "MLExperiment"],
+      // ED3 (the founder: the card said it twice): one line; Open in Fabric and Run now are the card's buttons
+      advanced: { ...advancedStages(g, { name: src.displayName, schema: src.schema }, provenLinks(input.review)),
+        inWorkspace: input.created.filter((c) => c.type === "Notebook").map((c) => c.name ?? "") },
       note: nbBuilt
-        ? `The notebook is in your workspace: open it and run it. Krusgraph does not run it and trains no model.`
-        : "Dry run, then Create puts the notebook in your workspace, attached to the lakehouse; or download it. Krusgraph never runs it and trains no model.",
+        ? "The notebook is in this item's workspace, attached to the data product's lakehouse."
+        : "Dry run, then Create puts the notebook in this item's workspace, attached to the data product's lakehouse; or download it. Krusgraph trains no model.",
     });
   }
   if (!has("semantic_model", "report")) {

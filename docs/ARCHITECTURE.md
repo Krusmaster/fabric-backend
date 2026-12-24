@@ -8,9 +8,10 @@ front ends      server.py (hosted, Fabric only)   mcp_server.py (local stdio)   
                         │                                   │                       │            │
 adapters        platforms/fabric.py               platforms/local.py  (ODBC string, SQLite, files, columns list)
                                                   platforms/databricks.py  (Unity Catalog, SQL warehouse; Draft only)
+                                                  platforms/snowflake.py  (INFORMATION_SCHEMA, SQL API v2; Draft only)
                         │   read a schema · run SQL in a dialect · build objects from a plan
 engine          schema · infer · evidence · paths · graphs · drift · dictionary · dbt · privacy · answers ·
-                silver · gold · compact · dialects · review · planning
+                silver · gold · compact · dialects · review · planning · changes
 ```
 
 ## The engine
@@ -20,7 +21,7 @@ Platform-neutral and without I/O: inference (K0–K5, R0–R4), validation as co
 data dictionary, the dbt tests, the personal-data rules, the question-to-SQL drafts, the silver and gold logic, the
 review file (`review.py`: decisions and checks kept apart, read back against a changed schema, on the plan snapshot
 `drift.py` keeps), the weekly sales view with its tested forecast (`planning.py`, the first customer demonstration; see
-[DEMO-SALES-PLANNING.md](DEMO-SALES-PLANNING.md)), and the SQL dialects the engine writes its own queries in (`dialects.py`: T-SQL by default; SQLite reads the T-SQL through
+[DEMO-SALES-PLANNING.md](DEMO-SALES-PLANNING.md)), the change contract (`changes.py`: a change to a data product as a small JSON request, its canonical form and id, and its check against the plan; [CHANGES.md](CHANGES.md); no tool uses it yet), and the SQL dialects the engine writes its own queries in (`dialects.py`: T-SQL by default; SQLite reads the T-SQL through
 `sqlite_sql`). `tests/test_architecture.py` checks on the source that no engine module imports a network, driver or
 subprocess library, an adapter, a server or a front end. Four engine modules borrow from Fabric's pure format modules
 (GraphQL field names, the TMDL type families, the notebook file format); the test lists those five imports, so a new one
@@ -50,6 +51,14 @@ Statement Execution API, `read_schema()` from Unity Catalog's `information_schem
 tags for the personal-data rules), `unsupported()` for the Fabric-only tools, and its builders in
 `databricks_drafts.py`. The engine did not change for it beyond what the dialect needed (`views.py` takes a dialect for
 the CREATE VIEW). [DATABRICKS.md](DATABRICKS.md) has the tools and their status.
+
+## The third adapter: Snowflake (round PLAT1, Draft only)
+
+`platforms/snowflake.py`: `SNOWFLAKE` in `dialects.py` (double quotes, `COMMENT = '...'` on a view), `connect()` over the
+SQL API v2 with key-pair JWT or OAuth, `read_schema()` from `INFORMATION_SCHEMA.COLUMNS` with the declared, not enforced,
+keys from `SHOW PRIMARY KEYS` / `SHOW IMPORTED KEYS`, `unsupported()` for the Fabric-only tools, and the semantic view
+draft in `snowflake_drafts.py`. The engine did not change for it; the dialect gained one field (`comment_equals`).
+[SNOWFLAKE.md](SNOWFLAKE.md) has the tools and their status, [PLATFORMS.md](PLATFORMS.md) every platform side by side.
 
 ## Adding a platform
 

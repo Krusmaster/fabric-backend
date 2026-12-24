@@ -118,3 +118,32 @@ export async function callDatahubOpen(
         description: ui?.description
     };
 }
+/**
+ * Krusgraph MLB1: the same dialog with several items selectable and workspace navigation on (any workspace the person
+ * can read), every selected item returned. callDatahubOpen above returns only the first.
+ */
+export async function callDatahubOpenMany(
+    workloadClient: WorkloadClientAPI,
+    supportedTypes: ExtendedItemTypeV2[],
+    dialogDescription: string): Promise<(Item & { workspaceName?: string })[]> {
+    const result: DatahubSelectorDialogResult = await workloadClient.datahub.openDialog({
+        supportedTypes,
+        multiSelectionEnabled: true,
+        dialogDescription,
+        workspaceNavigationEnabled: true,
+        hostDetails: { experience: 'sample experience 3rd party', scenario: 'sample scenario 3rd party' },
+    } as DatahubSelectorDialogConfig);
+    return (result?.selectedDatahubItem ?? []).filter((x) => !!x).map((selectedItem) => {
+        const ui = selectedItem.datahubItemUI;
+        const named = [ui?.fabricItemType, ui?.itemType].find((t) => typeof t === "string" && t.trim() !== "");
+        return {
+            id: selectedItem.itemObjectId,
+            workspaceId: selectedItem.workspaceObjectId,
+            type: named as string | undefined,
+            displayName: ui?.displayName ?? "",
+            description: ui?.description,
+            // FIX1: the workspace's name, so the engine can look there first and the editor can name it
+            workspaceName: typeof ui?.workspaceName === "string" && ui.workspaceName.trim() ? ui.workspaceName : undefined,
+        };
+    });
+}

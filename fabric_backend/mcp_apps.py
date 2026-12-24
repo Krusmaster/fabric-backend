@@ -48,6 +48,7 @@ import os
 
 from . import mcp_apps_mascots as mascots
 from . import mcp_apps_result as _result
+from . import mcp_apps_verify as _verify_card
 from .evidence import NEXT_STEP_TOOLS
 
 FLAG = "KRUSGRAPH_MCP_APPS"
@@ -115,6 +116,10 @@ def call_result(text: str, extra: dict | None = None, lead: str | None = None, c
     return CallToolResult(content=content, structured_content=data if isinstance(data, dict) else None)
 
 
+LATEST_LEAD = ("Start Krusgraph: the card's own check whether a newer card has moved the path on. Nothing was recorded, "
+               "and there is nothing to tell the user.")
+
+
 def structured(fn, name: str | None = None):
     """n137: the registered form of a tool in STRUCTURED when the flag is on: the tool's own function, its answer
     wrapped by call_result. The module's function stays the one that returns text. n170: for a tool with a picture
@@ -140,6 +145,9 @@ def structured(fn, name: str | None = None):
             answer = json.loads(out)
         except ValueError:
             return call_result(out)
+        if name == "start" and isinstance(answer, dict) and "latest" in answer and "step" not in answer:
+            # BL47 (#104): the card's own read-only "still the latest?" check: no coach, no step, no next steps
+            return call_result(out, None, LATEST_LEAD)
         if name in pictures.PICTURE_TOOLS:
             try:
                 extra.update(pictures.extras(name, answer, stash))
@@ -163,6 +171,13 @@ def structured(fn, name: str | None = None):
             extra.update(words.extras(name, answer, stash, call))
         except Exception:                                            # noqa: BLE001 - the card falls back to the answer's text
             pass
+        if name == "propose_change" and isinstance(answer, dict):      # LFD8: the diff card (mcp_apps_change)
+            from . import mcp_apps_change
+            try:
+                extra.update(mcp_apps_change.extras(answer, call))
+            except Exception:                                        # noqa: BLE001 - the answer stands without the card's part
+                pass
+            return call_result(out, extra or None)
         lead = ctext = None
         if isinstance(answer, dict) and name not in STRUCTURED:      # n227: every other tool gets its kg_card, nothing else
             from . import mcp_apps_next as _nxt, next_rules          # WB13 (#91): a draft on the path gets its next steps
@@ -208,12 +223,22 @@ def _coach(name: str, call: dict, answer: dict, checks, todo, extra: dict) -> st
     if name == "requirements_draft":                         # RQ1: its own steps stay, each with its requirement ids
         todo = extra.get("next") or []
         return _c.text(c, todo[0], todo[1:1 + _c.SECONDARY]) if todo else c["text"]
-    if name == "start" or "next" not in extra:              # start draws its own buttons; a listing gets no buttons
+    if name == "start":                                     # start draws its own buttons
+        return c["text"]
+    if "next" not in extra:                                 # SM4: never a dead end: a card without steps hands back to Start
+        from . import tool_listing
+        if "meta" in registration(name, on=True) and not tool_listing.forward(
+                [a for a in answer.get("actions") or [] if isinstance(a, dict)]):
+            extra["next"] = [tool_listing.hand_back(name, call, answer)]
         return c["text"]
     if _c.own_action(name, answer) is not None:              # the card's own action (Check, Create) is the primary
         extra["next"] = list(c["secondary"]) if not answer.get("error") else []
     else:
         extra["next"] = _c.next_steps(c)
+    from . import tool_listing                              # SM4: a card whose steps lead nowhere listed hands back to Start
+    acts = [a for a in answer.get("actions") or [] if isinstance(a, dict)]
+    if "meta" in registration(name, on=True) and not tool_listing.forward(list(extra["next"]) + acts):
+        extra["next"] = list(extra["next"]) + [tool_listing.hand_back(name, call, answer)]
     return c["text"]
 
 
@@ -222,6 +247,10 @@ def registration(name: str, on: bool | None = None) -> dict:
     structured_output=False (no derived {"result": string} output schema, which would not describe the answer)."""
     if not (enabled() if on is None else on):
         return {}
+    if name == "propose_change":                             # LFD8: the diff card, with KRUSGRAPH_CHANGES on too
+        from . import mcp_apps_change, tool_listing
+        meta = mcp_apps_change.tool_meta(on=tool_listing.changes_on())
+        return {"structured_output": False, **({"meta": meta} if meta else {})}
     if name not in STRUCTURED:                               # n227: every tool's answer carries kg_card for a card that ran it
         return {"structured_output": False}
     if name == "start":                                      # n219: its own card, mcp_apps_start
@@ -250,6 +279,8 @@ def extensions(on: bool | None = None) -> list:
     mcp_apps_build.add_to(apps)
     from . import mcp_apps_start                             # n219: Start Krusgraph's card, same flag
     mcp_apps_start.add_to(apps)
+    from . import mcp_apps_change                            # LFD8: the diff card, only with KRUSGRAPH_CHANGES on too
+    mcp_apps_change.add_to(apps)
     return [apps]
 
 
@@ -314,6 +345,8 @@ READ_JS = r"""
 """
 
 
+# SC2: each call carries _meta {"io.krusgraph/from": "card"}, so the server can tell Claude afterwards what a button did
+# (server._card_events); the host may drop it, and then nothing is said.
 # n138: how both cards ask the host to run a tool, checked against the specification read above. The request is the
 # standard MCP `tools/call` (JSON-RPC 2.0: jsonrpc, id, method, params {name, arguments}); the host says in its
 # `ui/initialize` answer whether it runs such calls for the view (`hostCapabilities.serverTools`, "Host can proxy tool
@@ -326,7 +359,7 @@ CALL_JS = r"""
   function callTool(name, args, onWait) {
     if (!canCallTools()) return Promise.reject({ kind: "unsupported" });
     var timer = setTimeout(onWait, WAIT_MS);
-    return request("tools/call", { name: name, arguments: args }).then(function (r) {
+    return request("tools/call", { name: name, arguments: args, _meta: { "io.krusgraph/from": "card" } }).then(function (r) {
       clearTimeout(timer);
       if (isObj(r) && r.isError === true) throw { kind: "tool", text: resultText(r) };
       return r;
@@ -353,7 +386,7 @@ CALL_JS = r"""
 """
 
 
-# n138 (Gustav, live in the Claude desktop app): a button's tool answer was shown as one large JSON block. RESULT_JS
+# n138 (the founder, live in the Claude desktop app): a button's tool answer was shown as one large JSON block. RESULT_JS
 # gives a short summary per tool, read only from names and counts in the answer (never a row value), with the whole
 # answer behind a collapsed "Show details": semantic_model_draft its tables, relationships, measures and notes;
 # ontology_draft its entity types with their keys, its relationship types and its notes as questions to the user;
@@ -400,6 +433,13 @@ RESULT_JS = r"""
   function summaryOf(tool, d) {
     var lines = [], questions = [], s = isObj(d.summary) ? d.summary : null;
     if (readable(d.error)) { lines.push(["Error", d.error + (readable(d.hint) ? " " + d.hint : "")]); return { lines: lines, questions: questions }; }
+    if (Array.isArray(d.lines) && Array.isArray(d.result_lines)) {   // SC1
+      var W = { "differs": "Differs", "not checked": "Not checked", "verified": "Verified" }, R = ["differs", "not checked", "verified"];
+      R.forEach(function (st) { d.lines.forEach(function (x) { if (isObj(x) && x.state === st && readable(x.said)) lines.push([W[st], String(x.said).slice(0, 400)]); }); });
+      arr(d.fixes).filter(isObj).forEach(function (f) { lines.push(["Fix", (name(f.item) ? f.item + ": " : "") + (f.label || f.said || f.ask || "")]); });
+      if (readable(d.note)) lines.push(["Note", d.note]);
+      return { lines: lines, questions: questions };
+    }
     if (s && isObj(s.roles) && "relationships_active" in s) {          // a semantic model draft
       var roles = isObj(s.roles) ? s.roles : {}, by = {};
       Object.keys(roles).forEach(function (t) { (by[roles[t]] = by[roles[t]] || []).push(t); });
@@ -459,7 +499,9 @@ RESULT_JS = r"""
   function resultView(tool, r, skipResult) {
     var box = el("div", null, "res-box"), d = answerOf(r), text = resultText(r), w = cardWords(d);
     var done = isObj(d) && d.dry_run === false && isObj(d.result) && d.result.status === "Succeeded";
-    if (w) {
+    if (w && isObj(w.verify)) {                                    // SC2: the verify card's picture
+      box.appendChild(verifyView(w.verify, w.result));
+    } else if (w) {
       box.appendChild(wordsView(w, skipResult, done));
     } else if (d) {
       var sm = summaryOf(tool, d), shown = sm.lines.filter(function (ln) { return ln[0] !== "Note"; });
@@ -497,6 +539,8 @@ RESULT_JS = r"""
 
 RESULT_JS += _result.js()                                  # n227: kg_card first, the progress state, the ontology picture
 RESULT_CSS += _result.CSS
+RESULT_JS += _verify_card.JS                               # SC2: verify_build's card as a picture (kg_card.verify)
+RESULT_CSS += _verify_card.CSS
 
 _HTML = """<!DOCTYPE html>
 <html lang="en">

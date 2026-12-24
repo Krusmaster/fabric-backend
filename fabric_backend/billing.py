@@ -6,7 +6,7 @@ Off unless KRUSGRAPH_TRIAL=1. With the switch off nothing here runs, no row is w
 The organisation is the Microsoft Entra tenant id (`tid`) of the signed-in user's token, on both products:
 
   the hosted MCP server   server._instrumented: every tool call with a valid token
-  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph Model
+  the Fabric workload     workload_api.routes: every /workload/v1 call with a valid token (opening the Krusgraph
                           item calls /workload/v1/access, so opening the item is enough)
 
 The first authenticated call from a tenant starts its trial: one row in the same table the Marketplace subscriptions
@@ -429,9 +429,16 @@ def route_writes(where: str, req: dict) -> bool:
         return req.get("dry_run") is False
     if where == "product":
         return req.get("action") == "retire" and req.get("dry_run") is False
-    if where == "starter":                          # WB10: the Data Science starter's Create
+    if where in CREATE_ROUTES:                      # WB10 starter, WB5 SAP demo notebook, the catalog's write (WB7)
         return req.get("dry_run") is False
     return False
+
+
+# WB7: the workload routes whose dry_run=false creates or changes items in Fabric, besides /build and /product retire.
+# Running an item Krusgraph made (/run) and reading (/check, /analysis, /verify) stay free: the licence is for creating.
+CREATE_ROUTES = ("starter", "sap-demo", "multi-demo", "catalog", "agent-publish",   # W3: publishing the data agent
+                 "shortcuts-create",                                              # MLB2: the schema shortcuts
+                 "lifecycle")                 # LC3: Approve's update in place (approve_confirm, approve_item)
 
 
 def with_notice(text: str, notice: str | None) -> str:

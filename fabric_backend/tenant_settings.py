@@ -11,6 +11,10 @@ Krusgraph never changes a tenant setting.
 
 Deterministic: fixed tables, no model call. `getting_started_md()` is docs/GETTING-STARTED.md and `page_html()` the
 body of /getting-started; tests/test_bl2_tenant_settings.py keeps the three equal.
+
+BL53 (23 November 2026, backlog C-28): the same page opens with the steps for a first pilot tenant, in order (`STEPS`):
+who does each, what it needs and the error `kind` a missing step answers with; the two ways to run Krusgraph today,
+and what it never does. tests/test_bl53_pilot_getting_started.py keeps those tied to the code they describe.
 Regenerate the doc with `python -m fabric_backend.tenant_settings --write`.
 """
 from __future__ import annotations
@@ -170,6 +174,25 @@ def for_outputs(outputs) -> list[dict]:
     return list(seen.values())
 
 
+# BL40: the short names the dry run's one line uses (the full names are in SETTINGS and the admin request).
+SHORT = {"fabric_items": "Fabric items", "ontology": "Ontology (preview)", "copilot": "Copilot",
+         "copilot_capacity": "Copilot capacities", "aoai_process": "Azure OpenAI processing",
+         "aoai_store": "Azure OpenAI storage"}
+# BL40: the outputs each creating tool of the guided path builds (start_flow.BUILDS)
+TOOL_OUTPUTS = {"create_pipeline": ["notebook", "pipeline"], "create_semantic_model": ["semantic_model"],
+                "create_report": ["report"], "create_backend": ["graphql_api"], "create_ontology": ["ontology"],
+                "create_data_agent": ["data_agent"]}
+
+
+def dry_run_line(outputs) -> str:
+    """BL40 (C-29): the dry run's one line on tenant settings, at most 25 words: which settings the outputs need, and
+    that their live value could not be read (it takes a Fabric admin). It never blocks the dry run."""
+    names = [SHORT.get(r["setting_id"], r["setting"]) for r in for_outputs(outputs)]
+    if not names:
+        return "Needs no tenant setting."
+    return f"Needs tenant settings: {', '.join(names)}. Not checked; ask your admin if Create fails."
+
+
 def no_setting(outputs) -> list[str]:
     """The labels of the given outputs that need no tenant setting."""
     return [OUTPUTS[o] for o in _check_outputs(outputs) if all(sid is None for sid, _, _ in REQUIRED[o])]
@@ -202,60 +225,163 @@ def _limits() -> dict[str, str]:
 def _sections() -> list[tuple[str, str, list[str]]]:
     """(id, heading, paragraphs in Markdown-lite: `code`, **bold**, [text](url)). The table is inserted by id."""
     lim = _limits()
-    return [
+    return [                                         # HC2 (11 December 2026): the same facts in fewer words
         ("before", "Before you start", [
-            "A Microsoft work account, a workspace on a Fabric capacity (an F SKU, a P SKU or a trial capacity; "
+            "A Microsoft work account, a workspace on a Fabric capacity (F SKU, P SKU or trial; "
             "Learn: per-user licences such as Power BI Pro and PPU don't provide Fabric capacity), and an "
             "administrator who approves the Krusgraph app in Microsoft Entra ID once (admin consent). "
-            "The connection itself is on [the set-up guide](/start).",
+            "To connect: [the set-up guide](/start).",
+        ]),
+        ("paths", "Two ways to run it", [
+            "**The hosted MCP server, available now.** Your AI client (Claude, or another MCP client) connects to "
+            "Krusgraph and you work in chat: [the set-up guide](/start). Everything on this page works on this path.",
+            "**The Krusgraph item inside Fabric.** The same engine as an item type in your workspace "
+            "(+ New item → Krusgraph), in public preview. Its listing in Fabric's Workload Hub is pending, so it cannot "
+            "yet be added from the Hub; the name Krusgraph.Modeler is registered with Microsoft, and we publish it to "
+            "your organisation's tenant on request. "
+            "Ask at krusgraph.com, or your "
+            "Microsoft sales representative. What your administrator does: "
+            "[Krusgraph in Microsoft Fabric](/pilot/fabric).",
+        ]),
+        ("steps", "Steps for a first pilot, in order", [
+            "Who does what, from \"we have Fabric\" to the first items built. Each step names the error `kind` a "
+            "missing step answers with; every error also has a `hint` that says what fixes it.",
+        ]),
+        ("never", "What Krusgraph never does", [
+            "**Shows no row values unless you ask.** The guided path and the check return counts. "
+            "Rows come only from `sample_rows` (up to 20 rows of one table, columns "
+            "that look like personal data masked by name) or `query_graphql` (the query you ask for).",
+            "**Deletes nothing.** No MCP tool deletes an item in Fabric, and the creating tools never write over the "
+            "tables they read. In the Fabric item, only the data product page's Delete from Fabric deletes, after a dry "
+            "run and the data product's name typed.",
+            "**Uses only your permissions.** Every call runs as the signed-in person, with delegated permissions; the "
+            "app has no application permissions, so it reaches nothing that person cannot already reach.",
+            "**Creates nothing on its own.** Every creating tool answers with a dry run first; only `dry_run=false` "
+            "creates, after you confirm the names.",
+            "**Leaves your settings alone.** It never reads or changes tenant, capacity or Entra settings.",
         ]),
         ("reads", "What Krusgraph reads, and with which permission", [
             "Planning reads names and types: the workspace's items, each source's schemas, tables and columns. "
             "Checking runs read-only counting queries (`COUNT`, `GROUP BY`) on the tables you check. "
-            "Every call runs as the signed-in person with delegated permissions, so Krusgraph reaches nothing that "
-            "person cannot already reach. Nothing is created until a creating tool is called with `dry_run=false`.",
-            "The permissions, what each is used for and why, are listed for your IT department on [/it](/it#permissions).",
+            "Each permission and what it is used for: [/it](/it#permissions).",
         ]),
         ("settings", "Tenant settings per output", [
-            "What your Fabric administrator must turn on before you build each output. Krusgraph does not read the "
+            "What your Fabric administrator turns on before you build each output. Krusgraph does not read the "
             "current value: that needs the Fabric Admin API and a Fabric administrator's permission, which the app does "
-            "not ask for. Every row therefore says: " + LIVE + ". Krusgraph never changes a tenant setting. "
+            "not ask for. Every row therefore says: " + LIVE + ". "
             "\"Unverified\" means the Learn page does not say it in so many words. Settings can take up to an hour to "
-            "take effect after they are turned on (Learn, data agent tenant settings).",
+            "take effect (Learn, data agent tenant settings).",
         ]),
         ("schemas", "Every schema is listed", [
-            "When `plan_backend` is called without a schema and the source has more than one, it lists every schema "
-            "with its tables and plans nothing until you choose one.",
+            "Called without a schema on a source with more than one, `plan_backend` lists every schema "
+            "with its tables and plans nothing until you choose.",
+        ]),
+        ("missing", "A table is missing from the list", [   # TBL1/SEE1 (table_gap.py)
+            "Krusgraph reads a lakehouse's tables through its SQL analytics endpoint, whose metadata sync finds a new "
+            "Delta table some time after it is written (Microsoft Learn, \"SQL analytics endpoint metadata sync\"). For a "
+            "lakehouse without schemas, Krusgraph compares what the endpoint shows with Fabric's own table list (Learn, "
+            "\"Tables - List Tables\") and names each cause: a Delta table not synced yet, a shortcut under `Tables/` whose "
+            "target cannot be read, a folder or a Parquet or CSV file under `Tables/` without a Delta log (not a table in "
+            "Fabric; a sync does not change that). In a lakehouse with schemas Fabric's list does not apply, so the "
+            "comparison is skipped and the answer names the tables in its other schemas.",
+            "**Sync SQL endpoint** (a button in the Krusgraph item and in /app; `sync_sql_endpoint=true` on `list_tables` "
+            "and `start`) asks Fabric once to sync the endpoint (Learn, \"Items - Refresh Sql Endpoint Metadata\"; it needs "
+            "`Item.ReadWrite.All` and Contributor on the workspace), waits a bounded time, then reads again. It runs only "
+            "when you ask, with your own sign-in, and says plainly when it was refused or did not finish in time.",
+            # SEE2 (endpoint_cases.py): the four cases behind KRUSGRAPH_SEE2
+            "With the operator setting `KRUSGRAPH_SEE2=1` (round SEE2, off by default; off, every answer is as above) four "
+            "more cases are named, the same in the MCP tools and /app: a table written by path outside `Tables/` (an "
+            "external table: the lakehouse lists it, the endpoint does not; Learn, \"What is the SQL analytics endpoint for "
+            "a lakehouse?\", Limitations), with a shortcut under `Tables/` or writing it again as a table as the ways out; "
+            "after a sync with a table still missing, a line with the click path to check the OneLake security roles, since "
+            "a role that names a renamed or dropped table or column stops the whole sync (Learn, \"Troubleshoot OneLake "
+            "security for SQL analytics endpoints\"; Krusgraph does not read the roles, which needs `OneLake.Read.All`); "
+            "for a Fabric SQL database, the tables mirroring does not copy to OneLake although replication says Running, "
+            "read from `sp_help_change_feed` on the same read (beyond the 1,000-table limit, Not supported, or not active; "
+            "Learn, \"Limitations of Mirroring for SQL database\"; without db_owner the answer gives the click path, "
+            "Replication > Monitor replication); and Sync SQL endpoint is sent once more after a short pause when Fabric "
+            "answers 429 or 5xx or the request could not be sent, with one clear message when the second try fails too. "
+            "The Learn pages differ on tables written by path (one says a lakehouse supports only managed tables, while "
+            "Fabric's table list returns external ones) and on a mirrored table missing from the endpoint (a metadata "
+            "delay, or a limit no Refresh changes); `fabric_backend/endpoint_cases.py` cites each page and says where they "
+            "differ.",
         ]),
         ("limits", "Limits", [
             f"`validate_plan` counts up to {lim['VALIDATE_MAX_ITEMS']} keys and links per call by default (200 at most), "
-            "keys first, and lists what it did not count; call it again with `resume_from` for the rest.",
-            f"Rule R5 in `plan_backend` reads the first {lim['R5_SAMPLE']} distinct values of a candidate column with at "
+            "keys first, and lists what it did not count; `resume_from` continues.",
+            f"Rule R5 in `plan_backend` reads the first {lim['R5_SAMPLE']} distinct values of a candidate column, with at "
             f"most {lim['R5_MAX_QUERIES']} counting queries.",
-            "`plan_backend` answers in full up to 60 tables and as a summary above that (`detail`).",
+            "`plan_backend` answers in full up to 60 tables, as a summary above that (`detail`).",
         ]),
         ("not-supported", "What is not supported", [
-            "Reading or changing tenant settings, capacity settings or Entra settings. Application permissions "
-            "(every call is a person's). Writing to a source table: the creating tools add new items and never write "
-            "over the tables they read.",
+            "Reading or changing tenant, capacity or Entra settings. Application permissions "
+            "(every call is a person's). Writing to a source table.",
         ]),
         ("scope", "How to scope to 20 tables", [
-            "Name the tables, or a glob such as `sales_*`, in `tables`: `plan_backend` then shows only those, and "
+            "Name the tables, or a glob such as `sales_*`, in `tables`: `plan_backend` shows only those, and "
             "`validate_plan` counts only their keys and links. Planning still reads the names and types of the whole "
             "schema, so a link to a table outside the 20 is not lost.",
             "Example: \"Plan the 20 tables `sales_*` and `customer` in the schema `dbo`, then check them.\"",
         ]),
-        ("next", "Next step", [
-            "Showing these settings in the dry-run card before Create, with the outputs that card would build, comes "
-            "after the start card's current work (docs/SMOOTH/PLAN.md); until then this page and "
-            "`fabric_backend.tenant_settings.markdown(outputs)` say it.",
+        ("next", "In the dry run", [
+            "The guided path's dry run names, in one line, the tenant settings its outputs need, and says their "
+            "value was not checked. `fabric_backend.tenant_settings.markdown(outputs)` "
+            "writes the request to your administrator, in order.",
         ]),
     ]
 
 
+# BL53 (C-28): the steps for a first pilot tenant, in order: who, what, the text, and the error kinds a missing step
+# answers with. Every kind is a key of errors.HINTS; every tool named is an MCP tool (tests/test_bl53_pilot_getting_started.py).
+FIRST_OUTPUTS = ["graphql_api", "semantic_model", "report"]
+
+
+def _scopes_text() -> str:
+    """The app's delegated permissions, from fabric_backend/access.py (read here, never changed)."""
+    from . import access
+    by: dict[str, list[str]] = {}
+    for g in access.GRANTED:
+        by.setdefault(g.resource, []).append(f"`{g.scope}`")
+    return "; ".join(f"{r}: {', '.join(v)}" for r, v in by.items())
+
+
+def steps() -> list[dict]:
+    first = ", ".join(f"**{a['setting']}**" for a in for_outputs(FIRST_OUTPUTS)) or "none"
+    return [
+        {"who": "Entra administrator", "title": "Approve the app once (admin consent)", "kinds": ["consent"],
+         "text": "A Global Administrator or Privileged Role Administrator grants admin consent for the Krusgraph app "
+                 "in Microsoft Entra ID, once for the organisation. The permissions, all delegated: "
+                 + _scopes_text() + ". Why each is needed, and how to revoke: [For your IT department](/it#permissions)."},
+        {"who": "Fabric administrator", "title": "A capacity, a workspace and a role", "kinds": ["capacity", "no_access"],
+         "text": "A workspace on a Fabric capacity (F SKU, P SKU or trial), with a lakehouse or warehouse holding test "
+                 "or sample tables. Viewer is enough to plan; creating items needs Contributor."},
+        {"who": "Fabric administrator", "title": "Turn on the tenant settings for the outputs you want",
+         "kinds": ["feature_disabled", "fabric_refused"],
+         "text": "Admin portal → Tenant settings, from \"Tenant settings per output\" below. For a first "
+                 "API for GraphQL, semantic model and report: " + first + ". Krusgraph cannot read these "
+                 "settings: when one is off, Create is refused (HTTP 403) and the answer quotes Fabric's own error code."},
+        {"who": "Data lead", "title": "Connect, and try the synthetic sample first", "kinds": ["sign_in"],
+         "text": "Add Krusgraph to your AI client ([the set-up guide](/start)) and sign in with your work "
+                 "account. Ask \"Show me on the synthetic shop sample\" (the `start` tool with `sample=true`): "
+                 "the whole path on synthetic data, reading nothing in your Fabric. In the Fabric item, \"Is everything "
+                 "ready? Check this workspace\" reads consent, capacity, workspace and lakehouse, and changes "
+                 "nothing."},
+        {"who": "Data lead", "title": "Choose your data and check it against the rows",
+         "kinds": ["not_found", "schema_not_found"],
+         "text": "Say \"start Krusgraph\". The `start` tool lists your workspaces, sources and schemas "
+                 "(start with about 20 tables; see \"How to scope to 20 tables\"). `plan_backend` proposes keys "
+                 "and relationships, each with its rule; `validate_plan` counts them against the rows: "
+                 "unique keys, empty keys, references that find no row. You decide on each."},
+        {"who": "Data lead", "title": "Dry run, create, then verify", "kinds": ["consent", "feature_disabled"],
+         "text": "The dry run shows every item that would be created and the tenant settings it needs. Nothing is "
+                 "created until you confirm the names (`dry_run=false`). Then `verify_build` reads back what was "
+                 "built and compares it with the dry run, by rules, not by AI."},
+    ]
+
+
 TITLE = "Getting started: what Krusgraph reads and what your admin turns on"
-INTRO = ("Read this before the first build. It says what Krusgraph reads and with which permission, which Fabric "
-         "tenant settings each output needs, the limits, and how to start with a small set of tables.")
+INTRO = ("Read this before the first pilot: who does what, in order; what Krusgraph reads and with which permission; "
+         "the Fabric tenant settings each output needs; the limits; and how to start with a small set of tables.")
 
 
 def _table_md() -> str:
@@ -269,8 +395,17 @@ def _table_md() -> str:
     return "\n".join(out)
 
 
+def _kinds(kinds: list[str]) -> str:
+    return ", ".join(f"`{k}`" for k in kinds)
+
+
+def _steps_md() -> str:
+    return "\n".join(f"{i}. **{x['title']}** ({x['who']}). {x['text']} Errors: {_kinds(x['kinds'])}."
+                      for i, x in enumerate(steps(), 1))
+
+
 def getting_started_md() -> str:
-    parts = [f"> {READ_ON}, round BL2. Generated by `python -m fabric_backend.tenant_settings --write` from "
+    parts = [f"> {READ_ON}, round BL2. Steps for a first pilot added 2026-11-23, round BL53. Generated by `python -m fabric_backend.tenant_settings --write` from "
              "`fabric_backend/tenant_settings.py`; edit the module, not this file.", "", f"# {TITLE}", "", INTRO, ""]
     for sid, heading, paras in _sections():
         parts += [f"## {heading}", ""]
@@ -279,6 +414,8 @@ def getting_started_md() -> str:
         if sid == "settings":
             parts += [_table_md(), "", "For a set of outputs, `tenant_settings.markdown([...])` writes the request in "
                       "order. For all of them:", "", markdown(list(OUTPUTS)), ""]
+        if sid == "steps":
+            parts += [_steps_md(), ""]
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -318,6 +455,13 @@ def _asks_html() -> str:
     return f'<ol class="gs-asks">{"".join(items)}</ol>'
 
 
+def _steps_html() -> str:
+    items = [f'<li id="step-{i}"><strong>{html.escape(x["title"])}</strong> <span class="muted">({html.escape(x["who"])})</span>. '
+             f'{_inline(x["text"])} Errors: {_inline(_kinds(x["kinds"]))}.</li>'
+             for i, x in enumerate(steps(), 1)]
+    return f'<ol class="gs-steps">{"".join(items)}</ol>'
+
+
 def page_html() -> str:
     """The body of /getting-started, from the same sections and rows as the doc."""
     out = []
@@ -325,8 +469,9 @@ def page_html() -> str:
         out.append(f'<h2 id="{sid}">{html.escape(heading)}</h2>')
         out += [f"<p>{_inline(p)}</p>" for p in paras]
         if sid == "settings":
-            out += [_table_html(), "<p>For every output, ask your administrator in this order (Admin portal → Tenant "
-                    "settings):</p>", _asks_html()]
+            out += [_table_html(), "<p>Ask your administrator in this order (Admin portal → Tenant settings):</p>", _asks_html()]
+        if sid == "steps":
+            out.append(_steps_html())
     return "\n  ".join(out)
 
 

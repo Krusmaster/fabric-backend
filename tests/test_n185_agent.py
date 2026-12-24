@@ -1,4 +1,4 @@
-"""n185, the founder's additions of 9 November 2026 for the data agent the Krusgraph Model makes.
+"""n185, the founder's additions of 9 November 2026 for the data agent the Krusgraph item makes.
 
 (a) one layer: with shop and silver copies of the tables in the lakehouse, the agent's data source selects the silver
 tables only (or the gold views, or the source when no silver exists) and deselects the plan's tables in the other layer,
@@ -120,7 +120,7 @@ def test_the_source_layer_deselects_silver_copies_the_founder_saw(shop, two):  #
     assert sel["deselected"] == len(SHOP) and all(f2.state[f"silver.{t}"] is False for t in SHOP)
 
 
-def test_the_dry_run_names_the_layer(shop, monkeypatch):  # noqa: F811
+def test_the_dry_run_names_the_layer(shop, monkeypatch, no_live_model, no_workspace_items):  # noqa: F811
     assert agent(shop)["layer"] == "The agent reads the source tables in shop only."
     assert agent(shop, layer="silver")["layer"].endswith("The silver layer needs a lakehouse with schemas; this one has none.")
     real = server._source_inputs

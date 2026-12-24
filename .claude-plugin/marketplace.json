@@ -1,0 +1,22 @@
+{
+  "name": "krusgraph",
+  "description": "Krusgraph's Claude Code plugins: the Krusgraph connector for Microsoft Fabric with its skills and commands, and the data architecture skill on its own, without a connector.",
+  "owner": {
+    "name": "Kruse Consulting AB",
+    "url": "https://krusgraph.com"
+  },
+  "plugins": [
+    {
+      "name": "krusgraph",
+      "source": "./plugin/krusgraph",
+      "description": "The Krusgraph connector for Microsoft Fabric (keys and relationships with the rule behind each, checked against the rows, and the GraphQL API, semantic model and hand-over documents built from that plan), with the skills fabric-graph-backend and krusgraph-data-architecture and three commands.",
+      "category": "data"
+    },
+    {
+      "name": "krusgraph-data-architecture",
+      "source": "./plugin/krusgraph-data-architecture",
+      "description": "The data architecture skill alone, without a connector: how SAP, Dynamics 365, Salesforce and Younium tables relate, with the source and review status of every claim.",
+      "category": "data"
+    }
+  ]
+}

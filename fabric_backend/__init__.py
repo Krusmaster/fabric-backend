@@ -13,16 +13,23 @@ __all__ = ["Schema", "Table", "Column", "plan", "Plan", "Relationship", "definit
            "valid_item_name", "deploy", "connection_card", "endpoint_url", "create", "plan_from",
            "rayfin_files", "write_rayfin", "ontology_files", "ontology_parts", "ontology_ttl", "ontology_rdfxml",
            "plan_sql_server", "LocalPlan"]
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 
 def plan_from(spark=None, execute=None, schema: str = "dbo", database: str | None = None,
-              keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None) -> Plan:
-    """Read the tables (Spark catalog, or any execute(sql) callable) and infer keys + relationships."""
+              keys: dict[str, list[str]] | None = None, confirmed: list[dict] | None = None, rules_file=None) -> Plan:
+    """Read the tables (Spark catalog, or any execute(sql) callable) and infer keys + relationships. `rules_file` (round
+    SR5): a declared rules file (declared_rules.py; a path, JSON text or a dict), counted over `execute`."""
     if spark is None and execute is None:
         raise ValueError("give spark= (lakehouse notebook) or execute= (SQL endpoint / warehouse / SQL database)")
+    if rules_file is not None and execute is None:
+        raise ValueError("a rules file is counted over execute=; give execute= with rules_file=")
     s = Schema.from_spark(spark, schema, database) if spark is not None else Schema.from_sql(execute, schema)
-    return plan(s, keys, confirmed)
+    p = plan(s, keys, confirmed, declared=execute)              # SR2: the SAP Data Dictionary tables, when they have landed
+    if rules_file is not None:
+        from . import declared_rules
+        declared_rules.apply(p, execute, rules_file)
+    return p
 
 
 def create(workspace: str, source: str, name: str, *, spark=None, execute=None, schema: str = "dbo",

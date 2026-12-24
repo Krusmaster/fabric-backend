@@ -12,6 +12,9 @@ a connection without one speaks T-SQL, which is what every answer was written in
 - DATABRICKS: Databricks SQL on a SQL warehouse (platforms/databricks.py). Backticks, COUNT, LIMIT n, length() for the
   size of a binary value, and three-part names `catalog`.`schema`.`table` (the connection binds the catalog). The
   documentation each piece rests on is cited where DATABRICKS is defined.
+- SNOWFLAKE: Snowflake SQL through the SQL API (platforms/snowflake.py, round PLAT1, Draft only). Double quotes, COUNT,
+  LIMIT n, three-part names "database"."schema"."table", CREATE OR REPLACE VIEW ... COMMENT = '...'. Cited where
+  SNOWFLAKE is defined.
 
 Pure string building; nothing here runs a query.
 """
@@ -31,6 +34,7 @@ class Dialect:
     byte_length: str = "DATALENGTH"  # the size of a binary value in bytes
     create_view: str = "CREATE OR ALTER VIEW"
     comments: bool = False         # whether CREATE VIEW takes COMMENT '<text>' after the name
+    comment_equals: bool = False   # COMMENT = '<text>' (Snowflake) instead of COMMENT '<text>' (Databricks)
     catalog: str | None = None     # three-part names catalog.schema.table when set
 
     def quote(self, name: str) -> str:
@@ -38,6 +42,11 @@ class Dialect:
         return self.open_quote + str(name).replace(self.close_quote, self.close_quote * 2) + self.close_quote
 
     def table(self, schema: str, table: str) -> str:
+        if "+" in str(schema) and "." in str(table):        # SM5: a plan over several schemas keys tables schema.table
+            schema, table = str(table).split(".", 1)
+        elif "+" in str(schema):                            # MLA: the creating tools' plan names it sap_KNA1 (flatten)
+            from .multi_schema import unflat
+            schema, table = unflat(schema, table)
         parts = ([self.catalog] if self.catalog else []) + [schema, table]
         return ".".join(self.quote(p) for p in parts)
 
@@ -50,7 +59,9 @@ class Dialect:
         return "'" + str(text).replace("\\", "").replace("'", "’") + "'"
 
     def view_comment(self, text: str) -> str:
-        return f" COMMENT {self.literal(text)}" if self.comments and text else ""
+        if not (self.comments and text):
+            return ""
+        return f" COMMENT {'= ' if self.comment_equals else ''}{self.literal(text)}"
 
     def select(self, columns: str, rest: str, n: int | None = None, distinct: bool = False) -> str:
         """SELECT [DISTINCT] <columns> <rest>, limited to n rows in this dialect's syntax (T-SQL: SELECT DISTINCT TOP (n))."""
@@ -75,6 +86,18 @@ TSQL = Dialect("tsql", "[", "]", "COUNT_BIG", "top")
 # - Unity Catalog addresses a table as catalog.schema.table (data-governance/unity-catalog).
 # - sql-ref-syntax-ddl-create-view: CREATE OR REPLACE VIEW name [COMMENT view_comment] AS query.
 DATABRICKS = Dialect("databricks", "`", "`", "COUNT", "limit", byte_length="length", create_view="CREATE OR REPLACE VIEW", comments=True)
+
+# Snowflake SQL, read 22 December 2026 (docs.snowflake.com/en/...; docs/SNOWFLAKE.md lists the pages):
+# - sql-reference/identifiers-syntax ("Identifier requirements"): a double-quoted identifier keeps its case; a double
+#   quote inside one is written twice. Unquoted identifiers are stored and resolved in upper case, so the adapter always
+#   quotes the names exactly as INFORMATION_SCHEMA spells them.
+# - sql-reference/functions/count ("COUNT"): the total number of records; Snowflake has no separate 64-bit count.
+# - constructs/limit: SELECT ... LIMIT n.
+# - functions/length: LENGTH of a BINARY value is its number of bytes.
+# - a table is database.schema.table.
+# - sql-reference/sql/create-view ("CREATE VIEW"): CREATE [ OR REPLACE ] VIEW <name> ... [ COMMENT = '<string_literal>' ] AS <select>.
+SNOWFLAKE = Dialect("snowflake", '"', '"', "COUNT", "limit", byte_length="LENGTH", create_view="CREATE OR REPLACE VIEW", comments=True,
+                    comment_equals=True)
 
 
 def of(execute) -> Dialect:

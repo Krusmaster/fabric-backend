@@ -18,7 +18,9 @@ Configuration (environment):
   ENTRA_CLIENT_SECRET   its secret (the same one Anthropic holds; never logged)
   ENTRA_CLIENT_SECRET_KEYVAULT_URI  optional: read the secret from Azure Key Vault with the container app's managed
                         identity instead (keyvault.py); when set, ENTRA_CLIENT_SECRET is not needed and not used
-  ENTRA_ALLOWED_TENANTS optional comma list of tenant ids; empty = any tenant whose admin consented
+  ENTRA_ALLOWED_TENANTS optional comma list of tenant ids; empty = any tenant whose admin consented. When set and
+                        KRUSGRAPH_MARKETPLACE=1, a tenant with an active Marketplace subscription is answered as well
+                        (AU1, tenant_access.py)
   ENTRA_REQUIRED       true on public deployments; missing configuration stops startup
 """
 from __future__ import annotations
@@ -28,6 +30,9 @@ import os
 import time
 from dataclasses import dataclass, field
 
+# `.default`: the exchanged token carries what the app registration holds. An opt-in permission (access.OPT_IN, e.g.
+# DataPipeline.Execute.All, or PERM1's Lakehouse.Read.All and OneLake.Read.All) is never named in a sign-in or consent
+# request; it reaches the token only once an administrator adds it to the app registration and consents.
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 SQL_SCOPE = "https://database.windows.net/.default"
 AUTHORITY = "https://login.microsoftonline.com"
@@ -104,16 +109,20 @@ class TokenError(Exception):
 class TenantNotAllowed(TokenError):
     """A valid token from a tenant outside the allowed list (n176): answered with a plain refusal, not a sign-in loop."""
 
-    def __init__(self, tenant: str) -> None:
+    def __init__(self, tenant: str, reason: str = "", trial_ends: str = "") -> None:
         super().__init__("tenant not allowed on this server")
         self.tenant = tenant
+        self.reason = reason              # TENANT1: why, with KRUSGRAPH_TENANT_ACCESS=table or the block list
+        self.trial_ends = trial_ends
 
 
 class Validator:
     """Validates Entra v2 access tokens issued for this app, from any consenting tenant."""
 
-    def __init__(self, cfg: EntraConfig, jwks_client=None) -> None:
+    def __init__(self, cfg: EntraConfig, jwks_client=None, subscribed=None, admit=None) -> None:
         self.cfg = cfg
+        self._subscribed = subscribed            # AU1: tests pass a double; None = tenant_access.subscribed
+        self._admit = admit                      # TENANT1: tests pass a double; None = tenant_access.admit
         if jwks_client is None:
             import jwt
             jwks_client = jwt.PyJWKClient(f"{AUTHORITY}/common/discovery/v2.0/keys", cache_keys=True, lifespan=3600)
@@ -130,13 +139,36 @@ class Validator:
         tid = str(claims.get("tid", "")).lower()
         if str(claims.get("iss", "")).lower() != f"{AUTHORITY}/{tid}/v2.0":     # GUIDs compare without case
             raise TokenError("issuer does not match the token's tenant")
-        if self.cfg.allowed_tenants and tid not in self.cfg.allowed_tenants:
+        from . import tenant_access
+        if tenant_access.blocked(tid):                  # TENANT1: the emergency block wins over every list and row
+            raise TenantNotAllowed(tid, "blocked")
+        if getattr(self.cfg, "TENANT_TABLE", False) and tenant_access.table_on():
+            got = self.admit(tid)                       # TENANT1: the static list, or the table's trial or subscription
+            if not got.get("allowed"):
+                raise TenantNotAllowed(tid, str(got.get("reason") or ""), str(got.get("trial_ends") or ""))
+        elif self.cfg.allowed_tenants and tid not in self.cfg.allowed_tenants and not self.subscribed(tid):
             raise TenantNotAllowed(tid)
         need = getattr(self.cfg, "required_scope", "user_impersonation")     # the workload app may name its own scope
         scopes = claims.get("scp")
         if not isinstance(scopes, str) or need not in scopes.split():
             raise TokenError(f"{need} delegated permission is required")
         return claims
+
+    def subscribed(self, tid: str) -> bool:
+        """AU1: a tenant outside the static allow-list is also answered while it has an active Microsoft Marketplace
+        subscription (tenant_access.py; only with KRUSGRAPH_MARKETPLACE=1, cached, and closed when the store fails)."""
+        if self._subscribed is not None:
+            return bool(self._subscribed(tid))
+        from .tenant_access import subscribed
+        return subscribed(tid)
+
+    def admit(self, tid: str) -> dict:
+        """TENANT1: with KRUSGRAPH_TENANT_ACCESS=table (the workload's validator only): on the static list, or an
+        active trial or subscription row, and not revoked (tenant_access.admit)."""
+        if self._admit is not None:
+            return dict(self._admit(tid))
+        from .tenant_access import admit
+        return admit(tid, frozenset(self.cfg.allowed_tenants))
 
 
 MAX_CACHED_TOKENS = 5000
@@ -227,7 +259,12 @@ class WorkloadConfig:
                                            https://krusgraph.com/workload/workload/Org.Krusgraph. Tokens for any of them
                                            are accepted; the first is the primary one
       KRUSGRAPH_WORKLOAD_SCOPE             the delegated scope the editor asks for (default user_impersonation)
-      KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS   optional comma list of tenant ids; empty = any tenant whose admin consented
+      KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS   optional comma list of tenant ids; empty = any tenant whose admin consented;
+                                           with KRUSGRAPH_MARKETPLACE=1 a tenant with an active Marketplace
+                                           subscription is answered as well (AU1, tenant_access.py).
+                                           TENANT1: with KRUSGRAPH_TENANT_ACCESS=table, a tenant with an active trial
+                                           or subscription row is answered too, and the list no longer means "any"
+                                           when empty; KRUSGRAPH_BLOCKED_TENANTS refuses a tenant whatever else says
     """
     client_id: str
     client_secret: str = field(repr=False)
@@ -236,6 +273,7 @@ class WorkloadConfig:
     allowed_tenants: set[str] = field(default_factory=set)
     secret_reader: object = field(default=None, repr=False, compare=False)    # same shape as EntraConfig, for OnBehalfOf
     app_id_uris: list[str] = field(default_factory=list)                      # every accepted URI, app_id_uri first
+    TENANT_TABLE = True     # TENANT1: KRUSGRAPH_TENANT_ACCESS=table applies to this validator (not a dataclass field)
 
     def __post_init__(self) -> None:
         uris = list(self.app_id_uris) or split_uris(self.app_id_uri)

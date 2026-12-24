@@ -1,5 +1,5 @@
 """Round n216: one look for the mascots, the glossy 3D figures of the overview film, on the product cards, the Fabric
-workload's page and the Krusgraph Model editor; and the Claude card says exactly which MCP clients sign in today."""
+workload's page and the Krusgraph editor; and the Claude card says exactly which MCP clients sign in today."""
 from __future__ import annotations
 
 import re
@@ -73,9 +73,11 @@ def test_the_editor_draws_the_3d_figures_not_the_flat_svg():
     for kind in KINDS:
         assert f'{kind}: "/assets/mascots/{kind}.png"' in fig
     assert 'alt=""' in fig and 'aria-hidden="true"' in fig and "data-pose" in fig
+    # W3: MascotSays (the bubble with its figure) lives in mascotFigure.tsx, so the cheer line can use it too
+    assert "<MascotFigure " in fig and "export function MascotSays" in fig
     for name in ("ModelItemViews.tsx", "FlowView.tsx"):
         src = (app / name).read_text(encoding="utf-8")
-        assert "MASCOT_SVG" not in src and "<MascotFigure " in src, name
+        assert "MASCOT_SVG" not in src and ("<MascotFigure " in src or "<MascotSays " in src), name
     scss = (app / "ModelItem.scss").read_text(encoding="utf-8")
     assert "prefers-reduced-motion: reduce" in scss and "krusgraph-hop" in scss
     # the on/off switch is the same as before
@@ -110,10 +112,12 @@ def test_the_claude_card_says_exactly_which_clients_sign_in_today(monkeypatch, r
     assert "another MCP client" not in joined and "any MCP client" not in joined and "other MCP clients that" not in joined
     if pages._registration_on():
         assert "VS Code or Cursor (they sign in at /mcp/connect" in offering.val(w, "who")
+        assert "GitHub Copilot in agent mode" in offering.val(w, "who")          # CH2: as the docs say since PR #330
         assert offering.val(w, "needs")[0] == "Claude with a custom connector, or VS Code or Cursor signing in at /mcp/connect"
         assert offering.val(w, "short") == "The MCP connector, in Claude and in VS Code and Cursor"
     else:
-        assert "Other MCP clients cannot sign in to the hosted service today" in offering.val(w, "who")
+        assert "Other MCP clients cannot sign in to this server" in offering.val(w, "who")
+        assert "hosted service" not in joined               # CH2: the switch is this server's, not krusgraph.com's
         assert "/mcp/connect" not in joined and "VS Code" not in joined
         assert offering.val(w, "short") == "The MCP connector, in Claude"
 

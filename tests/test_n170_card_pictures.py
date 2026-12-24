@@ -190,8 +190,10 @@ def test_the_cards_stay_self_contained_and_small():
     for html in (mcp_apps.card_html(), mcp_apps_review.card_html(), build.card_html()):
         # n227: the shared result script (progress, words, the static ontology); WB13: + the content-height reporter, the
         # small map with Show the map, the ontology file behind Show and the next step's reason (#71, #89, #91, #92);
-        # CO1: + the coach's "Step N of 8" and its one mascot line (coachHead, about 2 kB)
-        assert len(html) < 134_000
+        # CO1: + the coach's "Step N of 8" and its one mascot line (coachHead, about 2 kB); SC2: + the verify card's picture
+        # (mcp_apps_verify: its icons, rows and plan-beside-built figure, about 8.7 kB, in the shared result script);
+        # VF1: + the neutral row and icon of an item built by an earlier version (about 0.4 kB)
+        assert len(html) < 143_600
         assert 'id="pictures"' in html and "kgDemoPicture" in html
         for bad in ("fetch(", "XMLHttpRequest", " src=", "@import", "url("):
             assert bad not in html
@@ -277,12 +279,12 @@ def test_try_in_claude_is_on_the_home_page_and_start_with_the_question():
         html = pages.render(path)
         assert 'data-try-claude' in html and 'href="https://claude.ai/new"' in html, path
         assert f'data-question="{pages.FIRST_QUESTION}"' in html
-        assert "copies the first question" in html
-    # n206: /start keeps the long note with the link to step 3; the home page has one short line
+    assert "copies the first question" in pages.render("/start")
+    # n206: /start keeps the long note with the link to step 3; HOME2: the home page has no line under the buttons
     start = pages.render("/start")
-    assert '<a href="#step-3">step 3 of the set-up guide</a>' in start and "no documented way" in start
+    assert '<a href="#step-3">the steps above</a>' in start and "no documented way" in start      # CN1: in the Claude tab
     home = pages.render("/")
-    assert pages.TRY_SHORT_NOTE in home and "step 3 of the set-up guide" not in home and "no documented way" not in home
+    assert "copies the first question" not in home and "the steps above" not in home and "no documented way" not in home
     q = pages.FIRST_QUESTION
     assert q == ("List my Fabric workspaces, then map how the tables in the lakehouse I choose connect, and check the links "
                  "against the rows.")
@@ -305,4 +307,4 @@ def test_try_in_claude_copies_the_question_and_opens_a_new_chat(site):  # noqa: 
         assert "Copied the question" in info["noteAfter"]
         assert info["desktop"].startswith("claude://claude.ai/new?q=") and unquote(info["desktop"].split("q=", 1)[1]) == pages.FIRST_QUESTION
     assert out["/"]["connect"] is None and out["/start#step-3"]["connect"] == "#step-3"     # n206: the home page's note is one line
-    assert out["/"]["noteBefore"] == pages.TRY_SHORT_NOTE
+    assert out["/"]["noteBefore"] == ""                                     # HOME2: no helper line under the buttons

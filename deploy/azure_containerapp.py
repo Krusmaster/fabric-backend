@@ -53,7 +53,9 @@ KRUSGRAPH_WORKLOAD_* variables, and those set by hand on the app are kept, like 
 --doctor reads the running service and prints a table (docs/OPERATIONS.md, section 8): /healthz and its build against
 this checkout, the certificate the domain serves and when it expires, when the Entra app's client secrets expire
 (`az ad app credential list`: dates only), whether the environment's console logs go to Log Analytics, whether a cost
-budget exists on the resource group, and the replicas. Reads only; nothing is changed, no secret is read.
+budget exists on the resource group, and the replicas. DP1: with KRUSGRAPH_MARKETPLACE on in the app, also one
+"Marketplace" row (the switches, the two apps' ids, where each secret is held, the table, the offer URL; by name only)
+and when the fulfilment and sign-in apps' client secrets expire. Reads only; nothing is changed, no secret is read.
 
 --budget creates (or updates) one cost budget on the resource group, budget-<app>, with e-mail to budget_email when the
 month's cost reaches 80 and 100 per cent of budget_amount (in the subscription's currency). Both keys are new in
@@ -72,6 +74,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -234,7 +237,27 @@ REGISTRATION_ENV = ("KRUSGRAPH_CLIENT_REGISTRATION", "KRUSGRAPH_CLIENT_REGISTRAT
 # hand on the app whose key is missing from the config is carried over by the full run (the manifest replaces the whole
 # list) and kept by --update, with one line asking the operator to add the key; an explicit false leaves it out.
 OPERATOR_FLAGS = {"mcp_apps": "KRUSGRAPH_MCP_APPS", "read_only": "KRUSGRAPH_READ_ONLY", "no_row_values": "KRUSGRAPH_NO_ROW_VALUES",
-                  "pipeline_execute": "KRUSGRAPH_PIPELINE_EXECUTE"}     # n220: the app holds DataPipeline.Execute.All
+                  "pipeline_execute": "KRUSGRAPH_PIPELINE_EXECUTE",     # n220: the app holds DataPipeline.Execute.All
+                  "match_records": "KRUSGRAPH_MATCH_RECORDS"}           # MR1: registers match_records (fabric_backend/record_match.py)
+# MR1: switches that "false" in deploy/krusgraph.json switches off on --update (KEY=0), like the Marketplace switches, so
+# the rollback is one edit and one --update. The other operator switches keep n159's rule: false only leaves them out.
+OFF_WHEN_FALSE = ("match_records",)
+# W3: operator settings that hold a value rather than a switch. KRUSGRAPH_CATALOG_WRITE_WORKSPACES is the comma-separated
+# list of workspace ids where "Publish to OneLake catalog" may write (fabric_backend/catalog_publish/writes.py); it is set
+# by hand on the app, so a full run carries it over like a hand-set switch (the manifest replaces the whole list) and
+# --update keeps it. A key in deploy/krusgraph.json sets it; an empty value there leaves it out of a full run.
+# AP1: KRUSGRAPH_APP_TENANTS, the comma-separated tenant ids that may open the guided chat at /app (guided_app.py), is
+# set by hand on the app the same way and carried the same way; empty or missing, /app answers 404 for everyone.
+# CA1: the demo capacity on demand (fabric_backend/demo_capacity.py, docs/DEMO-CAPACITY-ON-DEMAND.md): the capacity's ARM
+# id, its demo workspaces and the idle, wait and keep-awake settings, set by hand on the app and carried the same way.
+# AUTO4: and the optional KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID (AUTO3), the same capacity's Fabric id, carried the same way.
+OPERATOR_VALUES = {"catalog_write_workspaces": "KRUSGRAPH_CATALOG_WRITE_WORKSPACES", "app_tenants": "KRUSGRAPH_APP_TENANTS",
+                   "demo_capacity_id": "KRUSGRAPH_DEMO_CAPACITY_ID",
+                   "demo_capacity_workspaces": "KRUSGRAPH_DEMO_CAPACITY_WORKSPACES",
+                   "demo_capacity_idle_minutes": "KRUSGRAPH_DEMO_CAPACITY_IDLE_MINUTES",
+                   "demo_capacity_wait_seconds": "KRUSGRAPH_DEMO_CAPACITY_WAIT_SECONDS",
+                   "demo_capacity_keep_awake_until": "KRUSGRAPH_DEMO_CAPACITY_KEEP_AWAKE_UNTIL",
+                   "demo_capacity_fabric_id": "KRUSGRAPH_DEMO_CAPACITY_FABRIC_ID"}
 
 
 def flag_on(variable: str, value) -> bool:
@@ -252,6 +275,12 @@ def carried_flags(config, old_env: dict) -> dict:
             carried[variable] = old_env[variable].strip()
             print(f"Behåller {variable}={carried[variable]} som sattes för hand i appen; lägg till \"{key}\": true i deploy/krusgraph.json.",
                   flush=True)
+    for key, variable in OPERATOR_VALUES.items():            # W3: a value set by hand (the catalog's write list)
+        if key not in config and (old_env.get(variable) or "").strip():
+            carried[variable] = old_env[variable].strip()
+            # REV: the name only, never the value: the deploy workflow's log is public (tenant ids, capacity id)
+            print(f"Behåller {variable} som sattes för hand i appen (värdet skrivs inte ut); lägg till \"{key}\" med samma "
+                  "värde i deploy/krusgraph.json.", flush=True)
     return carried
 
 
@@ -516,6 +545,9 @@ def plain_env(config, build=None):
     for key, variable in OPERATOR_FLAGS.items():
         if config.get(key) is True:
             env[variable] = "1"
+    for key, variable in OPERATOR_VALUES.items():   # W3: e.g. catalog_write_workspaces, set only when filled in
+        if str(config.get(key) or "").strip():
+            env[variable] = str(config[key]).strip()
     if config.get("ontology_write"):          # offers create_ontology; only useful once the Entra app holds Item.ReadWrite.All
         env["KRUSGRAPH_ONTOLOGY_WRITE"] = "1"
     env.update(workload_env(config))          # n168: the hosted editor and its engine API (workload_client_id, ...)
@@ -752,6 +784,7 @@ def report(az, config, verify=True, first_run=True, build=None):
         print(f"\nKLART: {url} svarar{served}; domänen {config['domain']} är oförändrad. DNS-värdena finns i azure-result.json.")
         if not build:
             print(build_status(url))
+        print(switches_line(app_env(app)), flush=True)        # MR1: which operator switches the running app has on
     return result
 
 
@@ -869,6 +902,11 @@ def update(az, config, keep_settings=False, workload_host=None, dry_run=False):
         env.update(carried_flags(config, old_env))
         env.update(carried_workload(config, old_env))
         env.update(carried_marketplace(config, old_env))
+        for key in OFF_WHEN_FALSE:                          # MR1: false switches off what the app has on
+            variable = OPERATOR_FLAGS[key]
+            if config.get(key) is False and flag_on(variable, old_env.get(variable)):
+                env[variable] = "0"
+                print(f"Stänger av {variable} (\"{key}\": false i deploy/krusgraph.json).", flush=True)
         for key, variable in MARKETPLACE_FLAGS.items():     # false in the config switches off what the app has on
             if config.get(key) is False and flag_on(variable, old_env.get(variable)):
                 env[variable] = "0"
@@ -1281,11 +1319,25 @@ def config_from_azure(az, app=None, resource_group=None):
     }
 
 
+MASKED = "(satt, visas inte)"
+_GUID_IN = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def shown_config(config) -> dict:
+    """REV (S1): the configuration as it is printed. --from-azure --update runs in the public deploy workflow, so a
+    tenant, subscription or client id, a tenant list and any value holding an id are shown as set, never as the value;
+    the file deploy/krusgraph.json keeps the values."""
+    def hidden(key, value) -> bool:
+        return isinstance(value, str) and bool(value.strip()) and (
+            key.endswith(("_id", "_tenants")) or bool(_GUID_IN.search(value)))
+    return {k: (MASKED if hidden(k, v) else v) for k, v in config.items()}
+
+
 def save_config(path, config, overwrite=False):
     """deploy/krusgraph.json from --from-azure: written when it is missing, or with --overwrite-config. An existing file
     is left byte for byte as it is, and the fields where it differs from the app are named."""
     print(f"\nKonfiguration läst ur container-appen {config['app']} ({config['resource_group']}):")
-    print(json.dumps(config, indent=2, ensure_ascii=False), flush=True)
+    print(json.dumps(shown_config(config), indent=2, ensure_ascii=False), flush=True)
     if path.exists() and not overwrite:
         try:
             old = json.loads(path.read_text(encoding="utf-8"))
@@ -1367,7 +1419,8 @@ def app_env(app: dict) -> dict:
 def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
     """--doctor: the state of the running service as (check, status, detail) rows, from reads only: /healthz over
     HTTPS, the served certificate over TLS, `az ad app credential list` (dates only, never a hint or a value),
-    `az containerapp show`, `az containerapp env show`, `az consumption budget list` and `az containerapp replica list`.
+    `az containerapp show`, `az containerapp env show`, `az consumption budget list`, `az containerapp replica list` and,
+    with Marketplace on, `az ad sp show` for the fulfilment app.
     Every check runs even when an earlier one fails, so the table is complete; a failed check is a FEL row."""
     now = time.time() if now is None else now
     rg, domain = config["resource_group"], config["domain"]
@@ -1405,18 +1458,22 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
         status = "OK" if days > CERT_WARN_DAYS else ("VARNING" if days >= 0 else "FEL")
         row("Certifikat", status, f"https://{domain} går ut {_date(expires)} ({days} dagar kvar)")
 
-    def secret():
-        credentials = az.run("ad", "app", "credential", "list", "--id", config["client_id"]) or []
+    def expiry(check, app_id, missing):
+        """One row for an Entra app's client secrets: dates only, never a hint, an id or a value."""
+        credentials = az.run("ad", "app", "credential", "list", "--id", app_id) or []
         ends = sorted(_parse_iso(c["endDateTime"]) for c in credentials if c.get("endDateTime"))
         if not ends:
-            row("Entra-klienthemlighet", "FEL", "appen har ingen klienthemlighet; inloggningen kan inte fungera")
+            row(check, "FEL", missing)
             return
         latest = ends[-1]
         days = _days_until(latest, now)
         status = "OK" if days > SECRET_WARN_DAYS else ("VARNING" if days >= 0 else "FEL")
         dates = ", ".join(_date(e) for e in ends)
         word = "hemlighet" if len(ends) == 1 else "hemligheter"
-        row("Entra-klienthemlighet", status, f"{len(ends)} {word}, går ut {dates}; den senaste om {days} dagar")
+        row(check, status, f"{len(ends)} {word}, går ut {dates}; den senaste om {days} dagar")
+
+    def secret():
+        expiry("Entra-klienthemlighet", config["client_id"], "appen har ingen klienthemlighet; inloggningen kan inte fungera")
 
     app_holder = {}
 
@@ -1443,6 +1500,10 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
             row("Registreringslager", "OK", f"Table Storage {urlparse(store).hostname} (exporteras med --backup)")
         else:
             row("Registreringslager", "OK", "inget Table Storage (klientregistrering av eller i minnet); inget att säkerhetskopiera")
+        for check, status, detail in marketplace_rows(app):
+            row(check, status, detail)
+        for check, status, detail in switch_rows(config, app_env(app)):
+            row(check, status, detail)
 
     def logs():
         environment = az.run("containerapp", "env", "show", "--name", config["environment"], "--resource-group", rg, missing_ok=True)
@@ -1470,7 +1531,109 @@ def doctor(az, config, now=None) -> list[tuple[str, str, str]]:
     attempt("Repliker", container_app)
     attempt("Log Analytics", logs)
     attempt("Budgetlarm", budget)
+    env = app_env(app_holder.get("app") or {})
+    if flag_on("KRUSGRAPH_MARKETPLACE", env.get("KRUSGRAPH_MARKETPLACE")):     # DP1: the two Marketplace apps' secrets
+        for check, variable, missing in (
+                ("Fulfilment-apphemlighet", "KRUSGRAPH_MARKETPLACE_CLIENT_ID",
+                 "fulfilment-appen har ingen klienthemlighet; landningssidan och webhooken kan inte fungera"),
+                ("Inloggningsapphemlighet", "KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID",
+                 "inloggningsappen har ingen klienthemlighet; köpare kan inte logga in på landningssidan")):
+            if env.get(variable, "").strip():
+                attempt(check, lambda c=check, v=variable, m=missing: expiry(c, env[v].strip(), m))
+        fulfil_id = env.get("KRUSGRAPH_MARKETPLACE_CLIENT_ID", "").strip()
+        if fulfil_id:                                  # DP2: without the app's service principal Entra refuses its token
+            attempt(FULFIL_SP_CHECK, lambda: row(FULFIL_SP_CHECK, *fulfilment_service_principal(az, fulfil_id)))
     return rows
+
+
+def switch_rows(config, env: dict) -> list[tuple[str, str, str]]:
+    """MR1: --doctor's row for each switch in OFF_WHEN_FALSE that is on in the app or true in the config (no row when
+    both are off, so the table stays as it was). OK when the two agree, VARNING when they differ: --update closes it."""
+    rows = []
+    for key in OFF_WHEN_FALSE:
+        variable = OPERATOR_FLAGS[key]
+        live, wanted = flag_on(variable, env.get(variable)), config.get(key) is True
+        if not (live or wanted):
+            continue
+        if live and wanted:
+            rows.append((f"Brytare {key}", "OK", f"{variable}=1 i appen och \"{key}\": true i konfigurationen"))
+        elif live:
+            rows.append((f"Brytare {key}", "VARNING", f"{variable} är på i appen men inte true i konfigurationen; "
+                         f"\"{key}\": false och --update stänger av den, \"{key}\": true behåller den"))
+        else:
+            rows.append((f"Brytare {key}", "VARNING", f"\"{key}\": true i konfigurationen men {variable} är inte på i appen; "
+                         "--update slår på den"))
+    return rows
+
+
+def switches_line(env: dict) -> str:
+    """MR1: --status's line on the operator switches, from the app's environment (names only)."""
+    on = [key for key, variable in OPERATOR_FLAGS.items() if flag_on(variable, env.get(variable))]
+    return "Operatörsbrytare på: " + (", ".join(on) if on else "inga") + "."
+
+
+FULFIL_SP_CHECK = "Fulfilment-appens tjänsthuvudnamn"
+SP_MISSING = ("does not exist", "doesn't exist", "Request_ResourceNotFound", "ResourceNotFound", "was not found")
+
+
+def fulfilment_service_principal(az, app_id: str) -> tuple[str, str]:
+    """DP2: does the fulfilment app have a service principal (enterprise application) in this tenant? Found live on
+    8 December 2026: an app registration without one gets AADSTS7000229 on every client-credentials token request, so the
+    landing page cannot resolve a purchase and the webhook cannot confirm one. Reads only `az ad sp show`; no secret."""
+    try:
+        found = az.run("ad", "sp", "show", "--id", app_id)
+    except DeploymentError as exc:
+        if not any(code in str(exc) for code in SP_MISSING):
+            raise
+        found = None
+    if found and str(found.get("appId", "")).lower() == app_id.lower():
+        return "OK", f"fulfilment-appen {app_id} har ett tjänsthuvudnamn i katalogen"
+    return "FEL", (f"fulfilment-appen {app_id} saknar tjänsthuvudnamn i katalogen: Entra nekar dess token (AADSTS7000229) och "
+                   f"landningssidan och webhooken fungerar inte; rätta med az ad sp create --id {app_id}")
+
+
+def marketplace_rows(app: dict) -> list[tuple[str, str, str]]:
+    """DP1: --doctor's Marketplace rows, from the app's environment only (names and ids, never a secret's value).
+    Nothing while KRUSGRAPH_MARKETPLACE is off. "Marketplace" is FEL when the server would refuse to start or the webhook
+    could not write (an id, the fulfilment secret or the table missing), VARNING when it runs but a buyer would be
+    turned away (no sign-in app: no personal Microsoft accounts) or the licence check has no offer to link to."""
+    env = app_env(app)
+    if not flag_on("KRUSGRAPH_MARKETPLACE", env.get("KRUSGRAPH_MARKETPLACE")):
+        return []
+    containers = ((app.get("properties") or {}).get("template") or {}).get("containers") or [{}]
+    refs = {e["name"] for e in containers[0].get("env") or [] if e.get("secretRef")}
+    entitlements, trial = (flag_on(v, env.get(v)) for v in ("KRUSGRAPH_ENTITLEMENTS", "KRUSGRAPH_TRIAL"))
+
+    def secret_source(vault_variable, ref_variable):
+        return "Key Vault" if env.get(vault_variable, "").strip() else ("container-app" if ref_variable in refs else "")
+
+    fulfilment = secret_source("KRUSGRAPH_MARKETPLACE_CLIENT_SECRET_KEYVAULT_URI", MARKETPLACE_SECRET_ENV)
+    signin_id = env.get("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID", "").strip()
+    signin = secret_source("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_SECRET_KEYVAULT_URI", SIGNIN_SECRET_ENV)
+    table = (env.get("KRUSGRAPH_MARKETPLACE_TABLE", "").strip() or env.get("KRUSGRAPH_ENTITLEMENTS_TABLE", "").strip())
+    offer = bool(env.get("KRUSGRAPH_MARKETPLACE_OFFER_URL", "").strip())
+    missing = [name for name, ok in (
+        ("KRUSGRAPH_MARKETPLACE_TENANT_ID", env.get("KRUSGRAPH_MARKETPLACE_TENANT_ID", "").strip()),
+        ("KRUSGRAPH_MARKETPLACE_CLIENT_ID", env.get("KRUSGRAPH_MARKETPLACE_CLIENT_ID", "").strip()),
+        ("fulfilment-appens hemlighet", fulfilment),
+        ("KRUSGRAPH_ENTITLEMENTS_TABLE", table.startswith("https://")),
+        ("inloggningsappens hemlighet", signin or not signin_id)) if not ok]
+    warnings = []
+    if not signin_id:
+        warnings.append("KRUSGRAPH_MARKETPLACE_SIGNIN_CLIENT_ID saknas: personliga Microsoft-konton kan inte logga in")
+    if entitlements and not offer:
+        warnings.append("licenskontrollen är på men KRUSGRAPH_MARKETPLACE_OFFER_URL saknas: uppgraderingslänken går till /pricing")
+    parts = [f"licenskontroll {'på' if entitlements else 'av'}", f"provperiod {'på' if trial else 'av'}",
+             f"fulfilment-app {env.get('KRUSGRAPH_MARKETPLACE_CLIENT_ID', '').strip() or '-'}"
+             + (f" (hemlighet i {fulfilment})" if fulfilment else ""),
+             f"inloggningsapp {signin_id or '-'}" + (f" (hemlighet i {signin})" if signin else ""),
+             f"tabell {urlparse(table).hostname or '-'}{urlparse(table).path if table else ''}",
+             f"erbjudande-URL {'satt' if offer else 'saknas'}"]
+    if missing:
+        return [("Marketplace", "FEL", "saknas: " + ", ".join(missing) + "; " + "; ".join(parts))]
+    if warnings:
+        return [("Marketplace", "VARNING", "; ".join(warnings + parts))]
+    return [("Marketplace", "OK", "på; " + "; ".join(parts))]
 
 
 def format_rows(rows) -> str:

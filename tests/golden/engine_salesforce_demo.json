@@ -13,8 +13,8 @@
   "sha256": "ebb1eb80eae04ada86e1b77fb6a2d806991846763ba6648e18aacee1cd442341"
  },
  "dictionary": {
-  "bytes": 70265,
-  "sha256": "291c13612e298a74d974faddd2774db6f3bf948e180dbe1fbfb3f96bba72d28b"
+  "bytes": 71086,
+  "sha256": "2c4ead705b0a68c1c15a897e85ca5eafae65ba2a42d315247468870d3fff6139"
  },
  "gold": {
   "bytes": 70994,
@@ -25,8 +25,8 @@
   "sha256": "5c00f1268a157cb1c5abf629b6014338391a74800b386ed773ce5b9e45b98e49"
  },
  "join_paths": {
-  "bytes": 125311,
-  "sha256": "6efd607b190b3e87fd9dbf9ce2cbf3e69eceffd16f009610ed7ef57691160cbf"
+  "bytes": 137137,
+  "sha256": "0ab803df06aba7afd700eebc02aadac9d83a3a787df01e578a4ed32cf4342dee"
  },
  "key_sql": {
   "Account": "SELECT COUNT_BIG(*) AS n, SUM(CASE WHEN [Id] IS NULL THEN 1 ELSE 0 END) AS nulls, (SELECT COUNT_BIG(*) FROM (SELECT DISTINCT [Id] FROM [salesforce].[Account] WHERE [Id] IS NOT NULL) AS d) AS distinct_keys FROM [salesforce].[Account]",
@@ -142,8 +142,8 @@
   "User": "SELECT TOP (10) [Id], [Username], [FirstName], [LastName], [Name], [Email], [IsActive], [ManagerId] FROM [salesforce].[User]"
  },
  "semantic_model": {
-  "bytes": 181195,
-  "sha256": "95aaebed6533168a22928693847695a5d372f8d3ed013a1fe7e78e988dcec9ea"
+  "bytes": 188765,
+  "sha256": "923427e2e46d3dbe8fd01f188da7495029e4d45738ecacf92563f1044e010dc9"
  },
  "silver": {
   "bytes": 52927,

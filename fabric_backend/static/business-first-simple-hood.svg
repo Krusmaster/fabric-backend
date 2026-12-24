@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 814" width="1600" height="814" font-family="'Segoe UI', Selawik, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="You ask, say yes and decide; the rest is done for you. What you do: 1, ask in your own words; 2, say yes after reading what will be built; 3, decide, with every number traceable. Done for you under the Fabric hood: find the tables, check every link on the rows, catch the traps, build and check what was built.">
+<title>You ask, say yes and decide. The rest is done for you</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#0F6CBD"/></marker></defs>
+<rect width="1600" height="814" fill="#FFFFFF"/>
+<text x="48.0" y="66.0" font-size="32" font-weight="700" fill="#242424" text-anchor="start">You ask, say yes and decide. The rest is done for you</text>
+<text x="48.0" y="102.0" font-size="17" font-weight="400" fill="#616161" text-anchor="start">What a business person does, and what Krusgraph does for them under the Fabric hood, by fixed rules and shown as counts.</text>
+<text x="48.0" y="180.0" font-size="22" font-weight="700" fill="#242424" text-anchor="start">What you do</text>
+<circle cx="520.0" cy="174" r="34" fill="#EBF3FC"/><g transform="translate(486.0,140.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24v15H14l-6 6v-6H4z"/><path d="M13 11a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6"/><circle cx="16" cy="18.4" r=".5"/></g>
+<text x="520.0" y="240.0" font-size="24" font-weight="700" fill="#242424" text-anchor="middle">1. Ask</text>
+<text x="520.0" y="272.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">Say what you need to know, in your own</text>
+<text x="520.0" y="295.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">words.</text>
+<text x="520.0" y="324.7" font-size="16" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">“Which customers are we losing money on?”</text>
+<path d="M568.0,174.0 L898.0,174.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<circle cx="946.0" cy="174" r="34" fill="#EBF3FC"/><g transform="translate(912.0,140.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="24" height="24" rx="4"/><path d="M10 16l4 4 8-9"/></g>
+<text x="946.0" y="240.0" font-size="24" font-weight="700" fill="#242424" text-anchor="middle">2. Say yes</text>
+<text x="946.0" y="272.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">Read what will be built and what it stands</text>
+<text x="946.0" y="295.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">on. Nothing is built before your yes.</text>
+<text x="946.0" y="324.7" font-size="16" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">“Build it. Leave credit notes out for now.”</text>
+<path d="M994.0,174.0 L1324.0,174.0" stroke="#0F6CBD" stroke-width="2.4" fill="none" marker-end="url(#ar)"/>
+<circle cx="1372.0" cy="174" r="34" fill="#EBF3FC"/><g transform="translate(1338.0,140.0) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="6"/><circle cx="16" cy="16" r="1.5"/></g>
+<text x="1372.0" y="240.0" font-size="24" font-weight="700" fill="#242424" text-anchor="middle">3. Decide</text>
+<text x="1372.0" y="272.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">Every number comes with the way back to</text>
+<text x="1372.0" y="295.8" font-size="17" font-weight="400" fill="#424242" text-anchor="middle">where it comes from.</text>
+<text x="1372.0" y="324.7" font-size="16" font-weight="400" fill="#0F6CBD" text-anchor="middle" font-style="italic">Four customers below zero margin.</text>
+<rect x="32" y="386.3" width="1536" height="280.7749999999998" rx="14" fill="#EBF3FC" opacity=".55"/>
+<text x="48.0" y="438.3" font-size="22" font-weight="700" fill="#0F6CBD" text-anchor="start">Done for you,</text>
+<text x="48.0" y="466.3" font-size="22" font-weight="700" fill="#0F6CBD" text-anchor="start">under the Fabric hood</text>
+<text x="48.0" y="496.3" font-size="15" font-weight="400" fill="#424242" text-anchor="start">By fixed rules, shown as</text>
+<text x="48.0" y="516.3" font-size="15" font-weight="400" fill="#424242" text-anchor="start">counts. You see every step.</text>
+<text x="685.0" y="426.3" font-size="16" font-weight="700" fill="#616161" text-anchor="middle">Before your yes</text>
+<text x="1250.0" y="426.3" font-size="16" font-weight="700" fill="#616161" text-anchor="middle">After your yes</text>
+<path d="M1048 408.3 L1048 645.0749999999998" stroke="#D1D1D1" stroke-width="1.5" stroke-dasharray="4 5"/>
+<circle cx="445.0" cy="486.3" r="34" fill="#FFFFFF"/><g transform="translate(411.0,452.3) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="8"/><path d="M19 19l9 9"/></g>
+<text x="445.0" y="552.3" font-size="20" font-weight="700" fill="#242424" text-anchor="middle">Find the tables</text>
+<text x="445.0" y="580.3" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">The tables and columns that</text>
+<text x="445.0" y="601.2" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">answer the question.</text>
+<circle cx="685.0" cy="486.3" r="34" fill="#FFFFFF"/><g transform="translate(651.0,452.3) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="8"/><path d="M19 19l9 9"/><path d="M9 13l3 3 5-6"/></g>
+<text x="685.0" y="552.3" font-size="20" font-weight="700" fill="#242424" text-anchor="middle">Check every link</text>
+<text x="685.0" y="580.3" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">Keys and links by fixed</text>
+<text x="685.0" y="601.2" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">rules, counted on your rows.</text>
+<circle cx="925.0" cy="486.3" r="34" fill="#FFFFFF"/><g transform="translate(891.0,452.3) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4l13 23H3z"/><path d="M16 12v7"/><circle cx="16" cy="23" r=".6"/></g>
+<text x="925.0" y="552.3" font-size="20" font-weight="700" fill="#242424" text-anchor="middle">Catch the traps</text>
+<text x="925.0" y="580.3" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">What would make a number</text>
+<text x="925.0" y="601.2" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">wrong, named before anything</text>
+<text x="925.0" y="622.1" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">is built.</text>
+<circle cx="1250.0" cy="486.3" r="34" fill="#FFFFFF"/><g transform="translate(1216.0,452.3) scale(2.125)" fill="none" stroke="#0F6CBD" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="16" width="11" height="11" rx="2"/><rect x="17" y="16" width="11" height="11" rx="2"/><rect x="10.5" y="4" width="11" height="11" rx="2"/></g>
+<text x="1250.0" y="552.3" font-size="20" font-weight="700" fill="#242424" text-anchor="middle">Build and check</text>
+<text x="1250.0" y="580.3" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">Report, model and data agent, then</text>
+<text x="1250.0" y="601.2" font-size="15.5" font-weight="400" fill="#424242" text-anchor="middle">read back and compared.</text>
+<path d="M520.0,350.3 L445.0,448.3" stroke="#0F6CBD" stroke-width="2.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<path d="M925.0,448.3 L926.0,350.3" stroke="#0F6CBD" stroke-width="2.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<path d="M966.0,350.3 L1225.0,448.3" stroke="#0F6CBD" stroke-width="2.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<path d="M1275.0,448.3 L1372.0,350.3" stroke="#0F6CBD" stroke-width="2.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<text x="48.0" y="707.1" font-size="16" font-weight="400" fill="#424242" text-anchor="start">Finding the tables, counting keys and links, naming doubled totals, the dry run, building after your yes and reading back work today and are run live</text>
+<text x="48.0" y="730.1" font-size="16" font-weight="400" fill="#424242" text-anchor="start">on synthetic data; the data agent is experimental. Matching a question in plain words to tables is a draft for SAP order-to-cash. The data must</text>
+<text x="48.0" y="753.1" font-size="16" font-weight="400" fill="#424242" text-anchor="start">already be in Fabric.</text>
+<text x="1552.0" y="790.1" font-size="12.5" font-weight="400" fill="#616161" text-anchor="end">Krusgraph is independent and not affiliated with Microsoft. The icons are our own. Examples use synthetic data.</text>
+</svg>

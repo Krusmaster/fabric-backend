@@ -25,6 +25,15 @@ What it reads: the plan (names, keys, relationships) and, when given, validate_p
 The T-SQL in the answer names columns only; no row value is read here or returned (the leak test is in
 tests/test_rq1_requirements_draft.py). Personal-data columns (privacy rules) are never used: a customer is its number.
 
+General rules (round RQ2, 11 December 2026): on a plan with no SAP order-to-cash table, a requirement is read by
+fixed rules that work on any validated plan. The tables are the ones its words name (the plan's own table and column
+names, through the inference's synonyms) and, for a value, the catalog data product its measure needs
+(data_product_match); answer_query_draft (answers.tsql) writes the T-SQL over the safest join path; a period (per day,
+month or year) groups by the date column the rules find. Rules RQ-G1 (a count), RQ-G2 (a sum or a value), RQ-G3 (an
+average). Words neither set of rules reads are never dropped silently: a fixed list (UNREAD: a budget, an earlier
+period, why, a forecast, a change, a share, a comparison, a date filter) and, on the general rules, every word that no
+rule, table or column reads, each named on a line "not read: ...", and the requirement is then unclear, without a query.
+
 What the answer feeds (`feeds`), each item with its requirement ids: the tables for gold_views_draft and
 semantic_model_draft (their `tables=`), one example query per answerable requirement for create_data_agent (its
 `requirements=` adds them to the agent's example queries, each query starting with "-- R1: ..."), and the measures a
@@ -50,7 +59,14 @@ APPROVAL = ("A person approves: read each requirement's state and evidence, answ
 # the first measure that matches is the requirement's measure; open items and late deliveries come before revenue,
 # because "unpaid invoices" names an invoice and "late deliveries per customer" is not revenue.
 SYNONYMS: dict[str, tuple[str, ...]] = {
-    # measures
+    # measures. SR3: the two flow measures come first, so "not invoiced" is not revenue and "open order items" not unpaid
+    "not_invoiced": ("delivered but not invoiced", "delivered not invoiced", "delivered, not invoiced", "not invoiced",
+                     "not yet invoiced", "not billed", "not yet billed", "unbilled", "uninvoiced",
+                     "levererat men inte fakturerat", "levererat men ej fakturerat", "inte fakturerat", "ej fakturerat",
+                     "ofakturerad"),
+    "open_order_items": ("open order item", "open order line", "open orders", "order backlog", "not delivered",
+                         "not yet delivered", "undelivered", "öppna orderrader", "öppna order", "ej levererad",
+                         "inte levererad", "olevererad"),
     "open_items": ("unpaid", "not paid", "open invoice", "open item", "outstanding", "overdue", "receivable", "dso",
                    "days sales outstanding", "obetal", "förfall", "kundfordring", "utestående", "öppna fakturor",
                    "öppna poster", "ej betal"),
@@ -81,8 +97,34 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "week": ("week", "weekly", "vecka", "veckovis"),
     "day": ("daily", "per day", "dag", "dagligen", "per dag"),
 }
-MEASURES = ("open_items", "late_delivery", "margin", "order_count", "order_value", "revenue", "quantity")
+MEASURES = ("not_invoiced", "open_order_items", "open_items", "late_delivery", "margin", "order_count", "order_value", "revenue", "quantity")
 GRAINS = ("day", "week", "month", "quarter", "year")
+
+# RQ2: what neither the SAP rules nor the general rules read. Each group: the phrases (matched at word starts, in this
+# order, so "vs budget" is a budget and not a comparison, and "last year" is an earlier period and not a grain), what
+# it is, and why no query takes it. A requirement with one of them is unclear: the query would answer another question.
+UNREAD: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("vs budget", "versus budget", "against budget", "compared to budget", "budget", "budgets", "mot budget",
+      "budgeten"), "no rule reads a budget: the query would show the actual figure alone"),
+    (("target", "targets", "goal", "goals", "mål", "målet", "målen"), "no rule reads a target or a goal"),
+    (("last year", "previous year", "prior year", "year over year", "year-over-year", "yoy", "same period",
+      "last month", "previous month", "last quarter", "förra året", "föregående år", "i fjol", "fjolåret",
+      "förra månaden", "föregående månad"),
+     "a comparison with an earlier period is not drafted: per month or per year gives each period"),
+    (("why", "reason", "reasons", "cause", "causes", "varför", "orsak", "orsaker", "orsaken"),
+     "a query gives numbers, not causes"),
+    (("forecast", "forecasts", "predict", "prediction", "predicted", "projection", "projected", "next month",
+      "next year", "next quarter", "prognos", "prognosen", "förutsäg", "nästa månad", "nästa år"),
+     "these rules draft no forecast"),
+    (("trend", "trends", "growth", "increase", "decrease", "change", "changes", "tillväxt", "ökning", "minskning",
+      "förändring", "utveckling"), "a change between periods is not computed: per month or per year gives each period"),
+    (("share", "percentage", "percent", "%", "ratio", "proportion", "andel", "andelen", "procent"),
+     "a share, percentage or ratio is not computed"),
+    (("vs", "versus", "compared", "compare", "comparison", "jämfört", "jämför", "jämförelse"),
+     "a comparison is not drafted"),
+    (("ytd", "year to date", "year-to-date", "mtd", "month to date", "this year", "this month", "today", "yesterday",
+      "hittills i år", "i år", "idag", "i dag", "igår"), "no date filter is applied"),
+)
 
 # A small glossary of the SAP fields the rules use (the SAP pack names the tables; this names the fields).
 FIELDS = {
@@ -106,6 +148,19 @@ def _norm_words(text: str) -> str:
 
 def _has(text: str, key: str) -> bool:
     return any(re.search(r"(?<![0-9a-zåäöéü])" + re.escape(w), text) for w in SYNONYMS[key])
+
+
+def unread(text: str) -> tuple[str, list[str]]:
+    """(the text without the UNREAD phrases, one line "not read: ..." per phrase found), by the fixed list alone."""
+    t = " " + re.sub(r"[^0-9a-zåäöéü\-%]+", " ", str(text).lower().replace("%", " % ")).strip() + " "   # "%" a word
+    lines = []
+    for phrases, why in UNREAD:
+        for w in sorted(phrases, key=len, reverse=True):            # "mot budget" before "budget"
+            pat = r"(?<![0-9a-zåäöéü\-])" + re.escape(w) + r"(?![0-9a-zåäöéü])"
+            if re.search(pat, t):
+                lines.append(f"not read: {w} ({why})")
+                t = re.sub(pat, " ", t)
+    return re.sub(r"\s+", " ", t).strip(), lines
 
 
 # ------------------------------------------------------------------ the input ----------------------------------------
@@ -145,6 +200,12 @@ def understand(text: str) -> dict:
     measures = [m for m in MEASURES if _has(t, m)]
     if "revenue" in measures and "open_items" in measures:            # "unpaid invoices": the invoice is the open item
         measures.remove("revenue")
+    for flow in ("not_invoiced", "open_order_items"):                  # SR3: "not invoiced" names an invoice, not revenue
+        if flow in measures:
+            measures = [m for m in measures if m not in ("revenue", "open_items", "order_count", "order_value")]
+            if flow == "not_invoiced" and "open_order_items" in measures:
+                measures.remove("open_order_items")                    # "delivered but not invoiced" is one measure
+            break
     if "revenue" in measures and "late_delivery" in measures:
         measures.remove("revenue")
     if "order_value" in measures and "order_count" in measures:
@@ -269,7 +330,21 @@ def _said(u: dict) -> str:
     return " ".join(parts)
 
 
+def _unread_question(req: dict, u: dict, lines: list[str], rule: str) -> dict:
+    """RQ2: a line with words the rules do not read is unclear: it gets no query, and each such word is named."""
+    words = "; ".join(x[len("not read: "):].split(" (")[0] for x in lines)
+    rest = (f"Without it the line reads as {_said(u)}: write it so and paste the list again"
+            if u["measure"] or u["dims"] or u["grain"] else
+            "Write what can be counted or summed (a count, a total or an average, per something the data has) as a line "
+            "of its own")
+    return {**req, "state": "unclear", "understood": _said(u), "rule": rule, "not_read": lines,
+            "question": f"These rules do not read: {words}. {rest}, and do the rest by hand."}
+
+
 def _one(req: dict, P: _Plan, schema: str) -> dict:
+    rest, lines = unread(req["text"])
+    if lines:
+        return _unread_question(req, understand(rest), lines, "RQ-U8")
     u = understand(req["text"])
     m = u["measure"]
     if len(u["measures"]) > 1:
@@ -284,6 +359,8 @@ def _one(req: dict, P: _Plan, schema: str) -> dict:
     if m is None:
         return _question(req, u, "Which number should this show (revenue, order value, number of orders, quantity, "
                                  "late deliveries or unpaid invoices), and per what?", "RQ-U4")
+    if m in ("open_order_items", "not_invoiced"):
+        return _flow_items(req, u, P, schema, m)
     if m == "open_items":
         return _open_items(req, u, P)
     if m == "late_delivery":
@@ -294,6 +371,40 @@ def _one(req: dict, P: _Plan, schema: str) -> dict:
                                      "the pricing conditions (PRCD_ELEMENTS or KONV) with their cost condition")],
                 "say": "A margin needs the cost of what was sold; the SAP demo has net values only."}
     return _amounts(req, u, P, schema, m)
+
+
+FLOW_RULES = {"open_order_items": ("RQ-M6", "open", "order items with no delivery item in the document flow (VBFA)"),
+              "not_invoiced": ("RQ-M7", "not_invoiced", "order items with a delivery and no invoice in the document flow (VBFA)")}
+
+
+def _flow_items(req: dict, u: dict, P: _Plan, schema: str, m: str) -> dict:
+    """SR3: open order items (RQ-M6) and delivered, not invoiced (RQ-M7), counted through the document flow as
+    sap_flow reads it: whether a next document exists, never a sum through VBFA."""
+    from . import sap_flow
+    rule, which, what = FLOW_RULES[m]
+    need = [_missing("the order items", "VBAP")] if not P.table("VBAP") else []
+    if not P.table("VBFA"):
+        need.append(_missing("the document flow says which order items have a delivery and an invoice", "VBFA"))
+    if need or not sap_flow.applies(P.plan):
+        return {**req, "state": "missing", "understood": _said(u), "rule": rule,
+                "missing": need or [_missing("the document flow's columns", "VBFA")]}
+    if u["dims"] and set(u["dims"]) - {"customer"}:
+        return _question(req, u, f"This rule counts {what} per customer and per day, month or year. Which of those do "
+                                 "you mean?", "RQ-U7")
+    period = _period(f"i.{qi(P.col('VBAP', 'ERDAT'))}", u["grain"]) if u["grain"] in GRAIN_SQL and P.col("VBAP", "ERDAT") else None
+    sql = sap_flow.open_items_sql(P.plan, schema, which, "customer" in u["dims"], period)
+    cats = sap_flow.categories()
+    notes = [f"Counted per order item (VBAP) through VBFA, which is many to many: whether a next document exists, never a "
+             f"sum through the flow. Document categories as the SAP pack documents them for SAP ECC (delivery "
+             f"{', '.join(cats['delivery'])}; invoice {', '.join(cats['invoice'])}): confirm they are yours.",
+             "What counts as late or overdue is not set here: validate_plan's sap_flow shows these rows by age."]
+    if u["grain"] and not period:
+        notes.append(f"Per {u['grain']} is not drafted here: day, month or year of the order item's creation date (VBAP.ERDAT).")
+    return {**req, "state": "answerable", "understood": _said(u), "rule": rule, "measure": what,
+            "key": P.key_evidence(P.table("VBAP")), "checked": False, "notes": notes,
+            "columns": ["VBFA.VBTYP_V, VBTYP_N (document categories)", "VBAP.MANDT, VBELN, POSNR (the order item)"],
+            "tables": sorted(P.table(x) for x in ("VBAP", "VBFA", "VBAK") if P.table(x)), "query": f"-- {req['id']}: "
+            f"{req['text']}\n-- {what}; rule {rule} ({sap_flow.RULE_VERSION})\n{sql}"}
 
 
 def _open_items(req: dict, u: dict, P: _Plan) -> dict:
@@ -520,6 +631,244 @@ def _t(schema: str, table: str) -> str:
     return f"{qi(schema)}.{qi(table)}" if schema else qi(table)
 
 
+# ------------------------------------------------------------------ the general rules (RQ2) -----------------------------
+# On a plan with no SAP order-to-cash table. answer_query_draft (answers.tsql) writes the query; these rules choose the
+# tables, the period and the date, and name every word nobody reads.
+GENERAL_RULE_VERSION = "RQ2-1 (11 December 2026)"
+GENERAL_RULES = {"count": ("RQ-G1", "number of"), "sum": ("RQ-G2", "sum of"), "avg": ("RQ-G3", "average of")}
+# Words that carry no meaning of their own in a requirement (English and Swedish): read, never named as unread.
+STOP = frozenset("""a an the of for in on at and or by per each every with to from our my we us i you all show list
+see view give get want need needs would like should could can be is are was were do does have has me it its that this
+these those as so then also please report dashboard overview what which how many much who where when
+en ett den det de av för på i och eller med till från vår våra vårt vi oss alla visa lista se ge få vill behöver
+skulle kan ska är var har som så också hur många mycket vem vad vilka vilken vilket där när rapport""".split())
+# The measures the general rules cannot write: their own rule exists for SAP order to cash only (RQ-X0).
+SAP_ONLY = {"open_items": "unpaid or overdue items need a clearing date and payment terms",
+            "late_delivery": "a late delivery compares the requested date with the date the goods left",
+            "margin": "a margin needs the cost of what was sold",
+            "open_order_items": "open order items are read from the SAP document flow (VBFA)",
+            "not_invoiced": "delivered, not invoiced is read from the SAP document flow (VBFA)"}
+
+
+def _marker_patterns() -> list[re.Pattern]:
+    from . import answers
+    words = set()
+    for group in (answers.COUNT, answers.SUM, answers.AVG, answers.VALUE, answers.MOST, answers.LATEST, answers.GROUP):
+        for phrase in group:
+            words |= set(phrase.split())
+    for g in GRAINS:
+        for phrase in SYNONYMS[g]:
+            words |= set(phrase.split())
+    return [re.compile(w) for w in sorted(words)]
+
+
+def _dates(plan: Plan, table: str) -> list[str]:
+    from . import answers
+    return [c for c in plan.schema[table].column_names if answers._type(plan.schema[table], c) in answers.DATES]
+
+
+def _read_words(plan: Plan, text: str) -> tuple[list[str], list[tuple[str, str]], list[str]]:
+    """(the tables the words name, the columns they name, the words nothing reads) by the plan's names and the
+    inference's synonyms (answers' own lookups), the query markers, the grain words and STOP."""
+    from . import answers
+    everything = [t.name for t in plan.schema]
+    ws = answers._words(text)
+    markers = _marker_patterns()
+    tables: list[str] = []
+    columns: list[tuple[str, str]] = []
+    left: list[str] = []
+    i = 0
+    while i < len(ws):
+        w, nxt = ws[i], (ws[i + 1] if i + 1 < len(ws) else None)
+        if nxt:
+            two_t = answers._table_for(w + "_" + nxt, everything) or (
+                answers._phrase_table([w, nxt], everything) if nxt in answers.LINE_WORDS else None)
+            two_c = None if two_t else answers._column_for(w + "_" + nxt, plan, everything)
+            if two_t or two_c:
+                tables.append(two_t or two_c[0])
+                if two_c:
+                    columns.append(two_c)
+                i += 2
+                continue
+        t = answers._table_for(w, everything)
+        c = None if t else answers._column_for(w, plan, everything)
+        if t or c:
+            tables.append(t or c[0])
+            if c:
+                columns.append(c)
+        elif w not in STOP and not w.isdigit() and not any(m.fullmatch(w) for m in markers):
+            left.append(w)
+        elif w.isdigit():
+            left.append(w)                                   # a number: answers names it unless it is a top N
+        i += 1
+    return list(dict.fromkeys(tables)), columns, left
+
+
+def _general_said(a: dict, grain: str | None) -> str:
+    u = a["understood"]
+    what = {"count": f"number of {a['root']}", "sum": "sum", "avg": "average"}.get(u.get("aggregate"), "rows")
+    vc = a.get("value_column") or {}
+    if u.get("aggregate") in ("sum", "avg") and vc.get("found") is False:
+        what += " of " + vc["offered"]
+    elif u.get("aggregate") in ("sum", "avg") and a.get("measure"):
+        what += " of " + ".".join(a["measure"])
+    by = u.get("group_table") or ".".join(u.get("group_column") or []) or ""
+    return what + (f" by {by}" if by else "") + (f" per {grain}" if grain else "")
+
+
+def _with_period(sql: str, schema: str, table: str, column: str, grain: str) -> str | None:
+    """answers' T-SQL with a period column added in front and grouped and ordered by it; None where the query sums
+    once per row in a sub-select (the date would have to enter it) or the date's table is not in the query."""
+    from .multi_schema import qt
+    if "(SELECT DISTINCT" in sql:
+        return None
+    alias = next((a for name, a in re.findall(r"(?:FROM|JOIN) (\S+) AS (t\d+)", sql) if name == qt(schema, table, qi)), None)
+    if alias is None:
+        return None
+    per = _period(f"{alias}.{qi(column)}", grain)
+    lines = sql.split("\n")
+    lines[0] = re.sub(r"^SELECT (TOP \(\d+\) )?", lambda m: f"SELECT {m.group(1) or ''}{per} AS {qi(grain)}, ", lines[0])
+    if any(x.startswith("GROUP BY ") for x in lines):
+        lines = [f"GROUP BY {per}, " + x[len("GROUP BY "):] if x.startswith("GROUP BY ") else x for x in lines]
+    else:
+        at = next((k for k, x in enumerate(lines) if x.startswith("ORDER BY ")), len(lines))
+        lines.insert(at, f"GROUP BY {per}")
+    if any(x.startswith("ORDER BY ") for x in lines):
+        lines = [f"ORDER BY {per}, " + x[len("ORDER BY "):] if x.startswith("ORDER BY ") else x for x in lines]
+    else:
+        lines.append(f"ORDER BY {per}")
+    return "\n".join(lines)
+
+
+def _general(req: dict, plan: Plan, P: _Plan, schema: str, products: dict | None) -> dict:
+    """One requirement on a plan no SAP rule reads: the general rules RQ-G1 to RQ-G3, or the reason there is no query."""
+    from . import answers
+    from . import data_product_match as dpm
+    from .infer import PlanInputError
+    rest, lines = unread(req["text"])
+    u = understand(rest)
+    tables, columns, left = _read_words(plan, rest)
+    if u["measure"] in SAP_ONLY:                              # DP2: the catalog product it needs, and the SAP-only rule
+        x = {**req, "state": "missing", "understood": _said(u), "rule": "RQ-X0",
+             "not_read": lines + [f"not read: {u['measure'].replace('_', ' ')} ({SAP_ONLY[u['measure']]}; that rule "
+                                  "is written for SAP order to cash only)"],
+             "missing": [{"field": "SAP order-to-cash tables (VBRK, VBAK, LIKP ...)",
+                          "what": "this measure's rule knows the SAP pack's order to cash only",
+                          "why": "no table of this schema is one the SAP pack recognises"}]}
+        return _with_catalog(x, u, products)
+    catalog = None
+    pid = dpm.requirement_product(u)
+    if products and pid in products:
+        pr = products[pid]
+        catalog = {"product": pid, "title": pr["title"], "state": pr["state"], "tables": pr["tables"]}
+        if pr["state"] == "present" and u["measure"] in ("revenue", "order_value", "quantity") and tables:
+            for role in ("header", "line"):                   # a value can be on the lines: the product's tables join in
+                tables += [t for t in pr["tables"].get(role) or [] if t not in tables]
+    base = {**req, "not_read": lines + [f"not read: {w} (no rule, table or column of this plan reads it)" for w in left],
+            **({"catalog": catalog} if catalog else {})}
+    if catalog and catalog["state"] != "present" and (u["measure"] in ("revenue", "order_value") or not tables):
+        # revenue is invoiced and order value is ordered (as on SAP): without that product no other amount stands in
+        roles = products[pid].get("missing_roles") or []
+        return {**base, "state": "missing", "understood": _said(u), "rule": "RQ-G0",
+                "missing": [{"field": f"{catalog['title']} (catalog data product {pid})" + (
+                                 f": the {', '.join(roles)} table" if roles else ""),
+                             "what": f"no table of this schema reads as {catalog['title'].lower()} by the catalog's "
+                                     "rules (names, keys, links and counts)" if catalog["state"] == "missing" else
+                                     f"{catalog['title'].lower()} is found only in part",
+                             "why": "the requirement's measure needs it"}]}
+    if not tables:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G0",
+                "question": "No table or column of this plan is named by the words. Name the table to count or the "
+                            "column to sum (for example: number of <table> per <table>)."}
+    if base["not_read"]:
+        return {**_unread_question(req, u, base["not_read"], "RQ-G4"), **base}
+    grain = u["grain"]
+    if grain and grain not in GRAIN_SQL:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G5",
+                "question": f"Per {grain}: these rules group by day, month or year. Which one?"}
+    question = rest
+    for t, c in columns:                                      # "list price" is the column list_price for answers too
+        if "_" in c:
+            question = re.sub(r"(?<![0-9a-zåäöéü])" + r"[ _\-]?".join(re.escape(x) for x in c.lower().split("_"))
+                              + r"(?![0-9a-zåäöéü])", c, question, flags=re.IGNORECASE)
+    date = None
+    if grain:
+        for g in GRAINS:                                      # the period is read here, not by answer_query_draft
+            for w in sorted(SYNONYMS[g], key=len, reverse=True):
+                question = re.sub(r"(?<![0-9a-zåäöéü])" + re.escape(w) + r"[a-zåäö]*", " ", question)
+        named = [c for c in columns if c[1] in _dates(plan, c[0])]
+        if named:
+            date = named[0]
+        else:
+            near = [t for t in tables if _dates(plan, t)]
+            if not near:                                      # one many-to-one step out: a line's date is on its header
+                near = [r.target for t in tables for r in plan.relationships if r.source == t and _dates(plan, r.target)]
+            if not near:
+                return {**base, "state": "missing", "understood": _said(u), "rule": "RQ-G5",
+                        "missing": [{"field": "a date column", "what": f"per {grain} needs a date",
+                                     "why": f"none of {', '.join(tables)} has one, nor a table they point to"}]}
+            cands = _dates(plan, near[0])
+            if len(cands) > 1:
+                return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G5",
+                        "question": f"Per {grain} of which date: {', '.join(near[0] + '.' + c for c in cands)}? Name "
+                                    "the column in the line."}
+            date = (near[0], cands[0])
+        if date[0] not in tables:
+            tables.append(date[0])
+        if not (answers._has(" " + question.lower() + " ", answers.COUNT + answers.SUM + answers.AVG)
+                or (answers._has(" " + question.lower() + " ", answers.VALUE)
+                    and any(answers._has(" " + question.lower() + " ", (m,)) for m in answers.GROUP))):
+            question = ("total " if answers._has(" " + question.lower() + " ", answers.VALUE) else "number of ") + question
+    try:
+        a = answers.tsql(plan, question, tables)
+    except PlanInputError as e:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
+                "question": f"answer_query_draft wrote no query: {e}"}
+    if a["sql"] is None or a["not_understood"]:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
+                "not_read": base["not_read"] + [f"not read: {x}" for x in a["not_understood"]],
+                "question": "answer_query_draft did not read all of it: " + "; ".join(a["not_understood"])}
+    agg = a["understood"].get("aggregate")
+    if agg not in GENERAL_RULES:
+        return {**base, "state": "unclear", "understood": _said(u), "rule": "RQ-G4",
+                "question": "Which number should this show: a count (number of ...), a sum (total ...) or an average, "
+                            "and per what?"}
+    sql = a["sql"]
+    assumptions = list(a["assumptions"])
+    if grain:
+        sql = _with_period(sql, plan.schema.schema, date[0], date[1], grain)
+        if sql is None:
+            return {**base, "state": "unclear", "understood": _general_said(a, grain), "rule": "RQ-G5",
+                    "question": f"Per {grain} and summed once per {a['measure'][0] if a.get('measure') else 'row'}: "
+                                f"name the date column (per {date[0]} {date[1]}) and run answer_query_draft, or write "
+                                "the line without the period."}
+        assumptions = [x for x in assumptions if not x.startswith("no grouping read")]
+        assumptions.append(f"per {grain}: {date[0]}.{date[1]}, the first date column the rules found")
+    rule, word = GENERAL_RULES[agg]
+    said = _general_said(a, grain)
+    ev = [P.link_evidence(st["rel"]) for st in a["_steps"]]
+    failed = [e for e in ev if e["state"] == "failed"]
+    traps = [f"{e['orphans']} row(s) of {e['join']} point at nothing: the join leaves them out." for e in failed]
+    vc = a.get("value_column") or {}
+    if vc.get("found") is False:
+        traps.append(vc["said"])
+        assumptions = [x for x in assumptions if x != vc["said"]]
+    if "(SELECT DISTINCT" in sql:
+        traps += [x for x in assumptions if "different levels" in x]
+        assumptions = [x for x in assumptions if "different levels" not in x]
+    key = P.key_evidence(a["root"])
+    checked = all(e["state"] != "not_checked" for e in ev) and key["state"] != "not_checked"
+    notes = assumptions + ([] if checked else
+                           ["Not counted yet: validate_plan (or this tool with validate=true) counts it against the rows."])
+    query = (f"-- {req['id']}: {req['text']}\n-- {said}; rules {rule} ({GENERAL_RULE_VERSION}), the join path by "
+             f"answer_query_draft; no row value here\n{sql}")
+    cols = [".".join(a["measure"])] if a.get("measure") else []
+    return {**base, "state": "trap" if traps else "answerable", "understood": said, "rule": rule,
+            "measure": said, "joins": ev, "traps": traps, "notes": notes, "key": key, "checked": checked,
+            "columns": cols + ([f"{date[0]}.{date[1]} (per {grain})"] if grain else []),
+            "tables": sorted(set(a["tables"]) | ({date[0]} if date else set())), "query": query}
+
+
 # ------------------------------------------------------------------ the answer ---------------------------------------
 
 def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") -> dict:
@@ -532,15 +881,9 @@ def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") ->
         return {"rule_version": RULE_VERSION, "requirements": [], "counts": {s: 0 for s in STATES},
                 "ask": "Paste the requirements as a list, one per line (for example from a Copilot Workspace summary)."}
     out = []
+    products = _catalog_products(plan, validation) if not sap else None
     for r in reqs:
-        if not sap:
-            u = understand(r["text"])
-            out.append({**r, "state": "missing", "understood": _said(u), "rule": "RQ-X0",
-                        "missing": [{"field": "SAP order-to-cash tables (VBRK, VBAK, LIKP ...)",
-                                     "what": "requirements_draft's rules know the SAP pack's order to cash only",
-                                     "why": "no table of this schema is one the SAP pack recognises"}]})
-            continue
-        out.append(_one(r, P, schema))
+        out.append(_one(r, P, schema) if sap else _general(r, plan, P, schema, products))
     counts = {s: sum(1 for x in out if x["state"] == s) for s in STATES}
     ok = [x for x in out if x["state"] in ("answerable", "trap") and x.get("query")]
     tables = sorted({t for x in ok for t in x.get("tables") or [] if t})
@@ -555,10 +898,53 @@ def draft(plan: Plan, text, validation: dict | None = None, schema: str = "") ->
     }
     questions = [{"requirement": x["id"], "question": x["question"]} for x in out if x["state"] == "unclear"]
     checked = validation is not None
+    if not sap:
+        return {"rule_version": RULE_VERSION, "general_rule_version": GENERAL_RULE_VERSION, "checked": checked,
+                "requirements": out, "counts": counts, "questions": questions, "feeds": feeds, "approval": APPROVAL,
+                "never": "No row value is read or returned: the evidence is counts from validate_plan; the queries name "
+                         "columns only. No AI: fixed word lists, the plan's names and answer_query_draft's rules decide."}
     return {"rule_version": RULE_VERSION, "checked": checked, "requirements": out, "counts": counts,
             "questions": questions, "feeds": feeds, "approval": APPROVAL,
             "never": "No row value is read or returned: the evidence is counts from validate_plan; the queries name "
                      "columns only. No AI: fixed word lists and the SAP pack's names decide."}
+
+
+def _catalog_products(plan: Plan, validation: dict | None) -> dict | None:
+    """DP2: the catalog data products of a schema no pack knows (data_product_match), for RQ-X0. None if it fails."""
+    from . import data_product_match as dpm
+    try:
+        return dpm.suggest(plan, validation)["products"]
+    except Exception:                                                    # noqa: BLE001 - RQ-X0 stands without it
+        return None
+
+
+def _with_catalog(x: dict, u: dict, products: dict | None) -> dict:
+    """DP2: an RQ-X0 requirement says which catalog data product it needs and whether the schema has it: a missing
+    product (or a missing role of it) comes first in `missing`; a present one is named with its tables, and the
+    requirement stays missing because its measure (unpaid items, late deliveries, a margin) has a rule for SAP order to
+    cash only (RQ2)."""
+    from . import data_product_match as dpm
+    pid = dpm.requirement_product(u)
+    if not products or not pid or pid not in products:
+        return x
+    p = products[pid]
+    x["catalog"] = {"product": pid, "title": p["title"], "state": p["state"], "tables": p["tables"],
+                    **({"missing_roles": p["missing_roles"]} if p.get("missing_roles") else {})}
+    if p["state"] == "missing":
+        x["missing"].insert(0, {"field": f"{p['title']} (catalog data product {pid})",
+                                "what": f"no table of this schema reads as {p['title'].lower()} by the catalog's rules "
+                                        "(names, keys, links and counts)",
+                                "why": "the requirement's measure needs it"})
+    elif p["state"] == "partial":
+        x["missing"].insert(0, {"field": f"{p['title']}: the {', '.join(p['missing_roles'])} table",
+                                "what": f"{p['title'].lower()} is found only in part: "
+                                        + ", ".join(f"{r} {', '.join(t)}" for r, t in p["tables"].items()),
+                                "why": "the requirement's measure needs the whole product"})
+    else:
+        x["catalog"]["note"] = (f"The schema has {p['title'].lower()} (" + ", ".join(
+            f"{r} {', '.join(t)}" for r, t in p["tables"].items()) + "); the rule for this measure is written for "
+            "SAP order to cash only, so the requirement waits for it.")
+    return x
 
 
 def example_queries(answer: dict) -> list[dict]:
@@ -597,6 +983,7 @@ def card(answer: dict) -> dict:
                         + [f"Join {j['join']}: {j['state'].replace('_', ' ')}" for j in x.get("joins") or []]
                         + [f"Trap: {t}" for t in x.get("traps") or []]
                         + [f"Missing: {m['field']} ({m['what']})" for m in x.get("missing") or []]
+                        + [n[0].upper() + n[1:] for n in x.get("not_read") or []]
                         + ([f"Question: {x['question']}"] if x.get("question") else []))}
              for x in reqs]
     return {"title": "Requirements", "result": result, "lines": lines, "notes": notes}
@@ -646,3 +1033,110 @@ def next_steps(call: dict, answer: dict) -> list[dict]:
     if out:
         out[0] = {**out[0], "primary": True}
     return out
+
+
+# ------------------------------------------------------------------ IN2: what a requirement needs, without a plan --------
+
+def needs(text: str) -> dict:
+    """What one requirement needs from the SAP order-to-cash tables, read on its words alone (round IN2): the same
+    rules as `draft` (SYNONYMS, DATASETS, FIELDS, FLOW_RULES), without a plan, so it answers before anything has
+    landed. {understood, measure, rule, tables: {pack table: [columns]}, links: [(from, to)], question?, notes?}.
+    The columns are the ones the rule's query reads (keys first); a personal-data column is never needed: a customer
+    is its number. A requirement the rules cannot read gets its question and no tables, as `draft` answers it."""
+    from . import sap_flow
+    rest, lines = unread(text)
+    if lines:
+        q = _unread_question({}, understand(rest), lines, "RQ-U8")
+        return {"understood": q["understood"], "measure": None, "rule": "RQ-U8", "tables": {}, "links": [],
+                "question": q["question"]}
+    u = understand(text)
+    m = u["measure"]
+    base = {"understood": _said(u), "measure": m}
+
+    def ask(question: str, rule: str) -> dict:
+        return {**base, "rule": rule, "tables": {}, "links": [], "question": question}
+
+    if len(u["measures"]) > 1:
+        return ask(f"This line asks for {' and '.join(u['measures'])}. Which one first? Write one measure per line.",
+                   "RQ-U1")
+    if m is None and u["sales_word"]:
+        return ask("Sales as invoiced revenue (billing documents, VBRK) or as order value (sales orders, VBAK)?", "RQ-U2")
+    if m is None and u["vague"]:
+        return ask("Best or top by which measure: revenue, order value, number of orders or quantity? And over which "
+                   "period?", "RQ-U3")
+    if m is None:
+        return ask("Which number should this show (revenue, order value, number of orders, quantity, late deliveries "
+                   "or unpaid invoices), and per what?", "RQ-U4")
+    tables: dict[str, list[str]] = {}
+
+    def need(table: str, *cols: str) -> None:
+        have = tables.setdefault(table, [])
+        have += [c for c in cols if c and c not in have]
+
+    item = ("MANDT", "VBELN", "POSNR")
+    if m in FLOW_RULES:
+        rule = FLOW_RULES[m][0]
+        if u["dims"] and set(u["dims"]) - {"customer"}:
+            return ask(f"This rule counts {FLOW_RULES[m][2]} per customer and per day, month or year. Which of those "
+                       "do you mean?", "RQ-U7")
+        need("VBAP", *item, "ERDAT" if u["grain"] in GRAIN_SQL else "")
+        need("VBFA", *sap_flow.NEEDED["VBFA"])
+        links = [("VBFA", "VBAP")]
+        if "customer" in u["dims"]:
+            need("VBAK", "MANDT", "VBELN", "KUNNR")
+            links.append(("VBAP", "VBAK"))
+        return {**base, "rule": rule, "tables": tables, "links": links}
+    if m == "open_items":
+        need("BSID", "ZFBDT")
+        return {**base, "rule": "RQ-X1", "tables": tables, "links": [],
+                "notes": ["Or BSAD (cleared items) with BSEG.AUGDT, or ACDOCA with its clearing date; in S/4HANA the "
+                          "open items are in ACDOCA."],
+                "question": "Unpaid on which date: today, or at the end of each month? And overdue from the baseline "
+                            "date (ZFBDT) plus the payment terms, or from the invoice date?"}
+    if m == "late_delivery":
+        need("LIKP", "MANDT", "VBELN", "WADAT_IST", "KUNAG" if "customer" in u["dims"] else "")
+        need("LIPS", *item, "VGBEL", "VGPOS")
+        need("VBEP", *item, "ETENR", "EDATU")
+        need("VBAP", *item)
+        return {**base, "rule": "RQ-M5", "tables": tables, "links": [("LIPS", "LIKP"), ("LIPS", "VBAP"), ("VBEP", "VBAP")],
+                "notes": ["LIKP.ERDAT is when the delivery was created, not when it left: the rule needs WADAT_IST."]}
+    if m == "margin":
+        need("VBAP", *item, "WAVWR")
+        return {**base, "rule": "RQ-X3", "tables": tables, "links": [],
+                "notes": ["Or the pricing conditions (PRCD_ELEMENTS or KONV) with their cost condition."]}
+    ds = DATASETS[m]
+    if u["role"] == "ship_to":
+        return ask("The ship-to party is on the delivery (LIKP.KUNNR) and in the partner rows (VBPA, PARVW WE), not on "
+                   "this document's header. Use the sold-to party instead, or the deliveries?", "RQ-U5")
+    cust = ds["customer"].get(u["role"])
+    if "customer" in u["dims"] and not cust:
+        return ask(f"The {u['role'].replace('_', '-')} of a sales order is a partner row (VBPA, PARVW RG), not a header "
+                   "field. Use the sold-to party (VBAK.KUNNR) instead?", "RQ-U6")
+    if u["grain"] and u["grain"] not in GRAIN_SQL:
+        return ask(f"Per {u['grain']}: Krusgraph's rules group by day, month or year. Which one?", "RQ-U7")
+    line_level = "material" in u["dims"] or m == "quantity"
+    h, i = ds["header"], ds["item"]
+    need(h, "MANDT", "VBELN")
+    links = []
+    if m in ("revenue", "order_value"):
+        need(h, ds["currency"])
+        if not line_level:
+            need(h, ds["amount"])
+    if "customer" in u["dims"]:
+        need(h, cust)
+    if "sales_org" in u["dims"]:
+        need(h, "VKORG")
+    if u["grain"]:
+        need(h, ds["date"])
+    if "country" in u["dims"]:
+        need(h, cust or "KUNNR")
+        need("KNA1", "MANDT", "KUNNR", "LAND1")
+        links.append((h, "KNA1"))
+    if line_level:
+        need(i, *item, "MATNR" if "material" in u["dims"] else "")
+        if m in ("revenue", "order_value"):
+            need(i, ds["amount"])
+        if m == "quantity":
+            need(i, ds["quantity"], ds["unit"])
+        links.insert(0, (i, h))
+    return {**base, "rule": ds["rule"], "tables": tables, "links": links}

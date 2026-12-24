@@ -1,8 +1,8 @@
-"""Round n174: the Krusgraph Model builds everything the MCP tools can (fabric_backend/workload_api.py, run_build_many).
+"""Round n174: the Krusgraph item builds everything the MCP tools can (fabric_backend/workload_api.py, run_build_many).
 
 One /workload/v1/build with outputs [{kind, name}] runs each output through its MCP tool on the plan the review left:
 dry run first, one card per output in ORDER (the model before its report), the permissions each needs and kind consent
-when the token lacks one, never writing over an item this Model did not build, a data product only from domain_draft's
+when the token lacks one, never writing over an item this Krusgraph item did not build, a data product only from domain_draft's
 proposal and the build's own answers, and the data flow (bronze -> silver -> gold, the pipeline) whose nodes and edges
 are the engine's silver, gold and pipeline output on seed.py's shop schema, each node's code exactly the dry run's.
 Fabric REST and the SQL endpoint are the doubles of tests/golden_support.py."""
@@ -178,7 +178,7 @@ def test_an_item_of_the_same_name_not_built_by_this_model_is_never_written(make)
         out = _build(client, priv, [{"kind": "semantic_model", "name": "shop_model"}, {"kind": "graphql", "name": "shop_api"}],
                      dry_run=dry)[0].json()
         for card in out["outputs"]:
-            assert card["refusal"]["kind"] == "already_exists" and "not built by this Krusgraph Model" in card["refusal"]["error"]
+            assert card["refusal"]["kind"] == "already_exists" and "not built by this Krusgraph item" in card["refusal"]["error"]
             assert "answer" not in card
     assert _writes(fake) == [] and fake.created == []
 
@@ -243,7 +243,8 @@ def test_create_builds_the_flow_the_model_and_its_report_and_says_what_is_left(m
     # n184: no tool names; the model was not refreshed here (no permission), so the report keeps "refresh it once"
     assert cards["report"]["portal_steps"] == [x for x in server.REPORT_AFTER_CREATION if "export_item_definitions" not in x]
     assert cards["silver_notebook"]["portal_steps"] == cards["silver_notebook"]["answer"]["run"]
-    assert cards["pipeline"]["portal_steps"][0] == pipeline.NOT_RUN and "schedule" in cards["pipeline"]["portal_steps"][1]
+    # ED2: one step to run it and one line on the schedule (no "Krusgraph adds none")
+    assert cards["pipeline"]["portal_steps"] == [workload_api.RUN_STEP, workload_api.NO_SCHEDULE_LINE]
     # nothing ran and nothing was scheduled
     assert not [c for c in fake.calls if "/jobs/" in c[1] or "schedules" in c[1]]
     # the data product: the created items with their ids, the plan's version, the domains domain_draft proposes
@@ -297,10 +298,17 @@ def test_the_flow_is_the_engine_s_silver_gold_and_pipeline_output(make):
     steps_ = [nodes[i] for i in flow["pipeline"]["steps"]]
     assert [json.loads(s["code"]) for s in steps_] == acts
     assert [s["notebook"] for s in steps_] == ["shop_silver", "shop_gold", "shop_flow_check"]
-    # the model reads the source tables, its code its relationships and measures; the report is on the model
+    # DPM1: the model reads the gold views this build writes (a line from each), its code its relationships and measures;
+    # the report is on the model
     model = nodes["item:semantic_model"]
     assert model["code"].startswith("// definition/relationships.tmdl") and "measure 'Rows in orders'" in model["code"]
-    assert {"from": "bronze", "to": "item:semantic_model", "label": "reads the source tables", "built": True} in flow["edges"]
+    assert cards["semantic_model"]["answer"]["summary"]["reads"]["layer"] == "gold"
+    assert model["lines"] == [cards["semantic_model"]["answer"]["summary"]["reads"]["said"]]
+    assert cards["semantic_model"]["reads"] == "Reads: " + model["lines"][0]
+    into = {e["from"] for e in flow["edges"] if e["to"] == "item:semantic_model"}
+    assert into and into <= {f"gold:{v['name']}" for v in views} and "gold:gold.audit_log" not in into
+    assert all(e["label"] == "built on gold" for e in flow["edges"] if e["to"] == "item:semantic_model")
+    assert flow["columns"][-1]["title"] == "Built on gold"
     assert {"from": "item:semantic_model", "to": "item:report", "label": "on the model", "built": True} in flow["edges"]
 
 

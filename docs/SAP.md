@@ -255,7 +255,10 @@ could not be checked against public documentation in this session; its example `
 ## Next modules
 
 The next pack after SAP: the Nordic ERP systems, starting with Business Central; the spike that ranks them and
-says what a pack would hold is [NORDIC-PACK-SPIKE.md](NORDIC-PACK-SPIKE.md) (30 October 2026, nothing built yet).
+says what a pack would hold is [NORDIC-PACK-SPIKE.md](NORDIC-PACK-SPIKE.md) (30 October 2026). Business Central has
+since been built as a module of the `dynamics365` pack ([DYNAMICS365.md](DYNAMICS365.md)); what is built and what is
+not for each Nordic system, how the data lands in Fabric and the steps from landing to create, Monitor included, are
+in [NORDIC-PACK.md](NORDIC-PACK.md).
 
 Not built yet, in this order:
 

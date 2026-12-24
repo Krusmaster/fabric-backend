@@ -36,15 +36,50 @@ data source, the Data Agent automatically retrieves the most relevant examples�
 data-agent-example-queries, ms.date 2025-09-11); neither documents a place for the questions the chat suggests. After
 writing them, apply reads each example's validationStatus (Valid, Invalid, Validating; DataAgentFewshot) back, since
 "queries that don't pass validation aren't sent to the agent".
+
+OC13, an ontology as another data source (create_data_agent's `ontology`; 11 December 2026, public sources only): the
+staging API's FabricItem data source takes an ontology: DataAgentSupportedItemType lists "Ontology" ("An ontology.") and
+the limitations say "Fewshots aren't supported for Semantic Model and Ontology datasources"
+(microsoft/fabric-rest-api-specs f9be01f, dataAgent/definitions.json and swagger.json, commit of 8 December 2026; Learn,
+"Staging - Create Datasource", updated 15 September 2026, lists the same values). Learn, "Use Ontology as context in
+Fabric data agent" (updated 10 December 2026): "This feature is in preview"; the ontology "provides semantic meaning but
+isn't the query execution endpoint"; the preview runtime is recommended; entity selection is not supported. So the
+ontology is added as its own data source (POST .../staging/datasources {type: FabricItem, itemReference}), reused when
+the agent already has it, and given nothing else: no examples, no topics, no selection. A refusal other than a missing
+permission is reported and the rest of the agent stands. Not tried by us.
 """
 from __future__ import annotations
 
+import contextvars
+import time
+
+from .multi_schema import source_object as _so, schema_words as _sw
 from . import privacy
 from .evidence import qi
+from .multi_schema import qt as _qt
 from .infer import Plan, RULES
 from .paths import shortest_paths, sql_for
 
 MAX_FEWSHOTS = 10
+
+# W2 (the founder's Create of 23 November 2026 in another workspace: the agent's data source was the build lakehouse, rightly,
+# yet its card said "selected 0 of 7 tables in silver (silver)" after the pipeline's run had succeeded, Fabric showed "No
+# tables selected yet", and the examples were "Invalid object name 'silver.order_items'"). The data source's schema tree
+# (Staging_ListDatasourceElements) and the examples' validation both go through the lakehouse's SQL analytics endpoint,
+# whose metadata sync finds new Delta tables some time after they are written ("SQL analytics endpoint metadata sync",
+# Learn, data-engineering/sql-analytics-endpoint-metadata-sync.md, ms.date 2026-11-09: "The SQL analytics endpoint
+# automatically detects the change and updates its SQL metadata via a background process"). At Create the tables do not
+# exist yet; right after the run they may not be listed yet. So the Model editor's call after the run (and its "Select
+# tables now") sets TABLE_WAITS: when the chosen layer's tables are not all in the tree, apply asks Fabric once to refresh
+# the endpoint's metadata (the same article: "Refresh with the REST API ... Refresh SQL analytics endpoint metadata",
+# POST /v1/workspaces/{ws}/sqlEndpoints/{id}/refreshMetadata; best effort, its failure is only reported) and reads the
+# tree again after each wait, at most len(TABLE_WAITS) more times. Never a loop without an end.
+TABLE_WAITS: contextvars.ContextVar[tuple] = contextvars.ContextVar("krusgraph_agent_table_waits", default=())
+AFTER_RUN_WAITS = (10, 20, 30)                                    # seconds; one minute in all, then the card says why
+METADATA_DOC = "https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync#manual-refresh"
+# Krusgraph's own tables in a layer's schema (the silver notebook's quarantine; health has a schema of its own): never
+# selected for the agent, and deselected when Fabric shows them selected.
+OWN_TABLE_PREFIX = "krusgraph_"
 
 
 def personal(plan: Plan, show: bool = False) -> dict[tuple[str, str], dict]:
@@ -54,13 +89,13 @@ def personal(plan: Plan, show: bool = False) -> dict[tuple[str, str], dict]:
 
 def instructions(plan: Plan, source_name: str, schema: str, personal_data: dict | None = None) -> str:
     personal_data = personal_data or {}
-    lines = [f"You answer questions about the {source_name} data (schema {schema}) with T-SQL on its SQL analytics endpoint. "
+    lines = [f"You answer questions about the {source_name} data ({_sw(schema)}) with T-SQL on its SQL analytics endpoint. "
              "Use only the tables, keys and relationships below; they were inferred from the names and checked where noted, "
              "and every one carries the rule that produced it.", "", "Tables and keys:"]
     for t in plan.schema:
         key, rule = plan.keys.get(t.name, ([], "K3"))
         cols = [c for c in t.column_names if (t.name, c) not in personal_data or c in key]
-        lines.append(f"- {schema}.{t.name}: columns {', '.join(cols)}; key {'+'.join(key) if key else 'none'} (rule {rule})")
+        lines.append(f"- {_so(schema, t.name)}: columns {', '.join(cols)}; key {'+'.join(key) if key else 'none'} (rule {rule})")
     lines += ["", "Relationships (join conditions):"]
     for r in plan.relationships:
         on = " AND ".join(f"{r.source}.{a} = {r.target}.{b}" for a, b in zip(r.source_cols, r.target_cols))
@@ -88,7 +123,7 @@ def fewshots(plan: Plan, schema: str, limit: int = MAX_FEWSHOTS, personal_data: 
     in_deg = {r.target for r in plan.relationships}
     facts = [t.name for t in plan.schema if t.name not in in_deg and any(r.source == t.name for r in plan.relationships)]
     for f in facts:
-        out.append({"question": f"How many rows are there in {f}?", "query": f"SELECT COUNT_BIG(*) AS row_count FROM {qi(schema)}.{qi(f)}"})
+        out.append({"question": f"How many rows are there in {f}?", "query": f"SELECT COUNT_BIG(*) AS row_count FROM {_qt(schema, f, qi)}"})
     for r in plan.relationships:
         if len(r.source_cols) != 1:
             continue
@@ -96,8 +131,8 @@ def fewshots(plan: Plan, schema: str, limit: int = MAX_FEWSHOTS, personal_data: 
         if (r.target, label) in personal_data:
             label = r.target_cols[0]                                   # the key stands in, as in answer_query_draft
         out.append({"question": f"Which {r.target} have the most rows in {r.source}?",
-                    "query": (f"SELECT TOP (10) t.{qi(label)}, COUNT_BIG(*) AS {qi(r.source + '_count')} FROM {qi(schema)}.{qi(r.source)} AS s "
-                              f"JOIN {qi(schema)}.{qi(r.target)} AS t ON s.{qi(r.source_cols[0])} = t.{qi(r.target_cols[0])} "
+                    "query": (f"SELECT TOP (10) t.{qi(label)}, COUNT_BIG(*) AS {qi(r.source + '_count')} FROM {_qt(schema, r.source, qi)} AS s "
+                              f"JOIN {_qt(schema, r.target, qi)} AS t ON s.{qi(r.source_cols[0])} = t.{qi(r.target_cols[0])} "
                               f"GROUP BY t.{qi(label)} ORDER BY {qi(r.source + '_count')} DESC")})
     # the longest of the shortest paths between two keyed tables, as one worked example
     best: tuple[int, str, str, list] | None = None
@@ -200,6 +235,121 @@ def draft(plan: Plan, info: dict, name: str, schema: str, show_personal_data: bo
     }
 
 
+ONTOLOGY_DOC = {"title": "Use Ontology as context in Fabric data agent",
+                "url": "https://learn.microsoft.com/en-us/fabric/data-science/data-agent-ontology-sources",
+                "date": "10 December 2026"}
+ONTOLOGY_STATUS = (f"Microsoft's status: preview (Learn, {ONTOLOGY_DOC['title']}, {ONTOLOGY_DOC['date']}), best on the "
+                   "agent's preview runtime. Not tried by us.")
+ONTOLOGY_IN_FABRIC = "In Fabric, open the agent → Add sources → Add an ontology, and choose it."
+
+
+def ontology_source(item: dict) -> dict:
+    """OC13: the staging data source for an ontology item ({id, workspaceId}) of the workspace: a FabricItem reference."""
+    return {"type": "FabricItem", "itemReference": {"referenceType": "ById", "itemId": item.get("id"),
+                                                    "workspaceId": item.get("workspaceId")}}
+
+
+def add_ontology(requests, headers: dict, stage: str, source: dict, poll_seconds: int = 3, max_polls: int = 60) -> dict:
+    """OC13: the ontology as one more data source of the agent, reused when the agent already has it. A missing
+    permission raises (kind consent, as every other step); any other refusal is said, and the agent stands."""
+    from .deploy import wait_operation
+    ref = source["itemReference"]
+    url = f"{stage}/datasources"
+
+    def mine(rows):
+        return next((d for d in rows if (d.get("itemReference") or {}).get("itemId") == ref.get("itemId")), None)
+    have = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", []))
+    if have:
+        return {"state": "reused", "datasource_id": have.get("id"), "words": f"ontology data source reused ({have.get('id')})"}
+    r = requests.post(url, headers=headers, json=source, timeout=60)
+    if r.status_code in (401, 403):
+        raise RestError("adding the ontology as a data source", r.status_code, getattr(r, "text", ""))
+    if r.status_code >= 400:
+        return {"state": "refused", "http": r.status_code,
+                "words": f"the ontology was not added as a data source (HTTP {r.status_code}); the agent's other data "
+                         f"source stands. {ONTOLOGY_IN_FABRIC}"}
+    try:
+        body = r.json() if r.text else {}
+    except ValueError:
+        body = {}
+    op = (getattr(r, "headers", None) or {}).get("x-ms-operation-id")
+    if op and not body.get("id"):
+        wait_operation(op, headers, poll_seconds, max_polls)
+        body = mine(_check(requests.get(url, headers=headers, timeout=60), "listing data sources").get("value", [])) or body
+    return {"state": "added", "datasource_id": body.get("id"), "words": f"ontology data source added ({body.get('id')})"}
+
+
+# ------------------------------------------------------------------ Agent Guard (AG2) ---------
+
+GUARD_RULE = ("Agent Guard: every example query and template Krusgraph writes for the agent is read by query_check "
+              "against the plan before it is written. One that sums or averages a header amount over a one-to-many join "
+              "(fan-out), or joins on columns the plan has no relationship for, or on part of a relationship's columns, "
+              "is dropped and named here with the reason; none is rewritten. One the reader cannot read is kept and "
+              "named as not read.")
+
+
+def _guard_reason(r: dict) -> str | None:
+    """Why query_check's answer `r` refuses an example, or None."""
+    if r.get("status") != "read":
+        return None
+    if r.get("fan_out"):
+        w = r["fan_out"][0]
+        return f"fan-out: {w['aggregate']}: {w['warning']}"
+    for j in r.get("joins") or []:
+        if j["status"] in ("not_covered", "partial"):
+            what = "a join the plan does not cover" if j["status"] == "not_covered" else "a join on part of a relationship"
+            return f"{what}: {j['on'] or ', '.join(j['between'])}: {j['why']}"
+    return None
+
+
+def guard(spec: dict, plan: Plan, validation: dict | None = None) -> dict:
+    """AG2: check every example query and template of a draft (and of its source and silver layers) with query_check;
+    drop the refused ones from the spec in place. Returns the report create_data_agent shows. Gold layers name views,
+    which are not tables of the plan: their templates are left as they are and said so."""
+    from . import query_check
+    seen: dict[tuple[str, str], dict] = {}
+    dropped: list[dict] = []
+    not_read: list[dict] = []
+    not_checked: list[str] = []
+
+    def run(p: Plan, items: list[dict], where: str) -> list[dict]:
+        keep = []
+        for x in items or []:
+            k = (p.schema.schema, x["query"])
+            if k not in seen:
+                seen[k] = query_check.check(p, x["query"], validation)
+                r = seen[k]
+                why = _guard_reason(r)
+                if why:
+                    dropped.append({"question": x["question"], "where": where, "why": why})
+                elif r.get("status") == "could_not_read":
+                    not_read.append({"question": x["question"], "where": where, "reason": r["reason"]})
+            if _guard_reason(seen[k]) is None:
+                keep.append(x)
+        return keep
+
+    spec["fewshots"] = run(plan, spec.get("fewshots"), "example queries")
+    spec["templates"] = run(plan, spec.get("templates"), "templates")
+    for lay in spec.get("layers") or []:
+        if lay.get("layer") == "gold":
+            if lay.get("templates"):
+                not_checked.append(f"{len(lay['templates'])} template(s) on the gold views of {lay['schema']}: the views are "
+                                   "not tables of the plan, so query_check cannot read them against it")
+            continue
+        p = plan if lay.get("layer") == "source" else on_schema(plan, lay["schema"])
+        where = "" if lay.get("layer") == "source" else f" ({lay['layer']} layer, schema {lay['schema']})"
+        lay["fewshots"] = run(p, lay.get("fewshots"), "example queries" + where)
+        lay["templates"] = run(p, lay.get("templates"), "templates" + where)
+    out = {"summary": (f"{len(seen)} example query(ies) and template(s) checked against the plan: {len(dropped)} dropped, "
+                       f"{len(not_read)} not read (kept), {len(seen) - len(dropped) - len(not_read)} kept"),
+           "rule": GUARD_RULE, "dropped": dropped, "not_read": not_read}
+    if not_checked:
+        out["not_checked"] = not_checked
+    out["instructions"] = ("The agent instructions list the plan's relationships under Handling common topics and tell the "
+                           "agent to join only on them (Relationships (Agent Guard)).")
+    return out
+
+
 def _check(r, what: str) -> dict:
     if r.status_code >= 400:
         raise RestError(what, r.status_code, getattr(r, "text", ""))
@@ -215,7 +365,8 @@ class RestError(Exception):
         self.what, self.status, self.body = what, status, body
 
 
-def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_seconds: int = 3, max_polls: int = 60) -> dict:
+def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_seconds: int = 3, max_polls: int = 60,
+          sleep=time.sleep) -> dict:
     """Create or update the agent from a draft. Idempotent: the agent, its data source and its few-shots are matched by
     name / item / question and updated in place; nothing is deleted. Returns a step log and the agent id."""
     import requests
@@ -226,7 +377,9 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
     if agent_id:
         log.append(f"reused data agent {spec['name']!r} ({agent_id})")
     else:
-        r = requests.post(base, headers=headers, json={"displayName": spec["name"], "description": "Created by Krusgraph from the inferred plan"}, timeout=60)
+        from .folders import with_folder                    # FOLDER1: the Krusgraph item's folder, during its build only
+        r = requests.post(base, headers=headers, json=with_folder({"displayName": spec["name"], "description": "Created by Krusgraph from the inferred plan"},
+                                                                  "DataAgent"), timeout=60)
         body = _check(r, "creating the data agent")
         op = r.headers.get("x-ms-operation-id")
         if op:
@@ -253,6 +406,10 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
     ds_id = ds.get("id")
     elements_url = f"{stage}/datasources/{ds_id}/elements"
     tree = _tree(requests, headers, elements_url)                    # n185: one walk, every table with its schema
+    waited = None
+    waits = tuple(TABLE_WAITS.get() or ())
+    if waits and tree is not None and missing_tables(preferred_layer(spec), tree):   # W2: the endpoint has not listed them yet
+        tree, waited = wait_for_tables(requests, headers, elements_url, spec, tree, waits, sleep)
     layer = choose_layer(spec, tree)
     use = layer or {"instructions": spec["instructions"], "datasource_instructions": spec["datasource_instructions"],
                     "datasource_description": spec.get("datasource_description"), "fewshots": spec["fewshots"]}
@@ -261,6 +418,12 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
     _check(requests.patch(f"{stage}/datasources/{ds_id}", headers=headers, json={"instructions": use["datasource_instructions"], **({"description": use["datasource_description"]} if use.get("datasource_description") else {})}, timeout=60), "setting data source instructions")
     log.append("data source instructions set")
     selection = select_layer(requests, headers, elements_url, tree, spec, layer)
+    if waited:
+        selection["waited"] = waited
+        if selection.get("missing"):
+            selection["words"] += (f". The lakehouse's SQL analytics endpoint did not list them after {waited['attempts']} reading(s) "
+                                   f"over about {waited['seconds']} s (its metadata sync is behind the run's writes); "
+                                   "choose Select tables now on this card in a minute")
     log.append(selection["words"])
     topics = use.get("topics") if layer else spec.get("topics")
     log.append(write_topics(requests, headers, f"{stage}/datasources/{ds_id}/topics", topics or []))
@@ -280,13 +443,23 @@ def apply(spec: dict, workspace: str, headers: dict, publish: bool = True, poll_
             added += 1
     log.append(f"examples: {added} added, {updated} updated, {len(shots) - added - updated} unchanged")
     examples = example_status(requests, headers, f"{stage}/datasources/{ds_id}/fewshots", [f["question"] for f in shots])
+    onto = None
+    if spec.get("ontology_source"):                                   # OC13: before publishing, so it goes live with the rest
+        onto = add_ontology(requests, headers, stage, spec["ontology_source"], poll_seconds, max_polls)
+        log.append(onto["words"])
+    sm = None
+    if spec.get("semantic_model_source"):                             # IGF1 (ignite.py): only with KRUSGRAPH_IGNITE on
+        from .ignite import add_semantic_model
+        sm = add_semantic_model(requests, headers, stage, spec["semantic_model_source"], _check, RestError, poll_seconds, max_polls)
+        log.append(sm["words"])
     published = False
     if publish:
         _check(requests.post(f"{stage}/publish", headers=headers, json={"publishedDescription": spec.get("published_description") or "Published by Krusgraph from the inferred plan"}, timeout=60), "publishing")
         log.append("published")
         published = True
     return {"status": "Succeeded", "id": agent_id, "datasource_id": ds_id, "log": log, "selection": selection,
-            "examples": examples, "published": published}
+            "examples": examples, "published": published, **({"ontology": onto} if onto else {}),
+            **({"semantic_model": sm} if sm else {})}
 
 
 def write_topics(requests, headers: dict, url: str, topics: list[dict]) -> str:
@@ -338,16 +511,90 @@ def _tree(requests, headers: dict, url: str) -> list[dict] | None:
         return None
 
 
+def preferred_layer(spec: dict) -> dict | None:
+    """The layer the agent is meant to read: the draft's first (silver or gold before the source); None without layers."""
+    layers = spec.get("layers") or []
+    return layers[0] if layers else None
+
+
+def missing_tables(layer: dict | None, tree: list[dict] | None) -> list[str]:
+    """W2: the layer's tables the schema tree does not list (in its schema, of its kinds), in the layer's order."""
+    if not layer or tree is None or layer.get("layer") == "source":
+        return []
+    have = {e.get("displayName", "").lower() for e in tree
+            if e["schema"].lower() == layer["schema"].lower() and e.get("type") in layer["kinds"]}
+    return [t for t in layer["tables"] if t.lower() not in have]
+
+
+def refresh_sql_metadata(requests, headers: dict, spec: dict, poll_seconds: int = 3, max_polls: int = 10) -> dict:
+    """W2: ask Fabric once to sync the SQL analytics endpoint of the agent's lakehouse with its Delta tables (Learn,
+    sql-analytics-endpoint-metadata-sync.md, "Manual refresh"; the endpoint's id is the lakehouse's
+    properties.sqlEndpointProperties.id, deploy.sql_endpoint_id_for_lakehouse). Best effort: {status, ...} says how it
+    went and nothing is raised. Only a LakehouseTables data source has such an endpoint."""
+    from .deploy import FABRIC, wait_operation
+    ref = (spec.get("datasource") or {}).get("lakehouseReference") or {}
+    if (spec.get("datasource") or {}).get("type") != "LakehouseTables" or not ref.get("itemId") or not ref.get("workspaceId"):
+        return {"status": "not_asked", "why": "the data source is not a lakehouse"}
+    ws = ref["workspaceId"]
+    try:
+        r = requests.get(f"{FABRIC}/v1/workspaces/{ws}/lakehouses/{ref['itemId']}", headers=headers, timeout=30)
+        ep = ((_check(r, "reading the lakehouse").get("properties") or {}).get("sqlEndpointProperties") or {}).get("id")
+        if not ep:
+            return {"status": "not_asked", "why": "the lakehouse has no SQL analytics endpoint id yet"}
+        r = requests.post(f"{FABRIC}/v1/workspaces/{ws}/sqlEndpoints/{ep}/refreshMetadata", headers=headers, json={}, timeout=60)
+        if r.status_code >= 400:
+            return {"status": "refused", "http": r.status_code, "doc": METADATA_DOC}
+        op = (getattr(r, "headers", None) or {}).get("x-ms-operation-id")
+        if op and r.status_code == 202:
+            done = wait_operation(op, headers, poll_seconds, max_polls)
+            return {"status": str(done.get("status") or "Unknown").lower(), "doc": METADATA_DOC}
+        return {"status": "succeeded", "doc": METADATA_DOC}
+    except Exception as exc:  # noqa: BLE001 — the waits below still read the tree again
+        return {"status": "failed", "why": type(exc).__name__, "doc": METADATA_DOC}
+
+
+def wait_for_tables(requests, headers: dict, url: str, spec: dict, tree: list[dict], waits: tuple, sleep=time.sleep
+                    ) -> tuple[list[dict] | None, dict]:
+    """W2: the schema tree read again after each of `waits` (seconds) until the preferred layer's tables are all listed;
+    the endpoint's metadata refresh asked for once first. (tree, {attempts, seconds, refresh, missing}). Bounded by
+    `waits`: never more readings than it has entries, plus the first."""
+    want = preferred_layer(spec)
+    refresh = refresh_sql_metadata(requests, headers, spec)
+    attempts, seconds = 1, 0
+    for w in waits:
+        sleep(w)
+        seconds += w
+        attempts += 1
+        again = _tree(requests, headers, url)
+        if again is not None:
+            tree = again
+        if not missing_tables(want, tree):
+            break
+    return tree, {"attempts": attempts, "seconds": seconds, "refresh": refresh, "missing": missing_tables(want, tree)}
+
+
+def _by_schema(schema: str, tables) -> dict[str, set[str]]:
+    """{schema: {table}} (lower case) of a layer's tables: one schema, or MLA's several (a combined plan's source layer
+    names its tables sap_KNA1, which is KNA1 in the schema sap)."""
+    from . import multi_schema
+    out: dict[str, set[str]] = {}
+    for t in tables:
+        s, n = multi_schema.unflat(schema, t)
+        out.setdefault(s.lower(), set()).add(n.lower())
+    return out if multi_schema.is_multi(schema) else {schema.lower(): {t.lower() for t in tables}}
+
+
 def choose_layer(spec: dict, tree: list[dict] | None) -> dict | None:
     """The first of the draft's layers whose tables are all in the tree (silver before the source); None without layers."""
     layers = spec.get("layers") or []
     if not layers or tree is None:
         return layers[-1] if layers else None
     for lay in layers:
-        have = {e.get("displayName", "").lower() for e in tree if e["schema"].lower() == lay["schema"].lower() and e.get("type") in lay["kinds"]}
+        wanted = _by_schema(lay["schema"], lay["tables"])          # MLA: a combined plan's source tables, per schema
         if lay["layer"] == "source" and not any(e["schema"] for e in tree):
             return lay                                             # no Schema nodes: only the source can be told apart
-        if {t.lower() for t in lay["tables"]} <= have:
+        if all(names <= {e.get("displayName", "").lower() for e in tree if e["schema"].lower() == sch and e.get("type") in lay["kinds"]}
+               for sch, names in wanted.items()):
             return lay
     return layers[-1]
 
@@ -361,26 +608,44 @@ def select_layer(requests, headers: dict, url: str, tree: list[dict] | None, spe
                 "deselected": 0, "one_layer": False,
                 "words": "table selection skipped: the schema tree did not have the expected shape; select the tables in the portal"}
     want_schema = (layer or {}).get("schema") or spec.get("schema") or ""
+    wanted = _by_schema(want_schema, (layer or {}).get("tables") or spec["tables_to_select"])   # MLA: per schema
     want = {t.lower() for t in ((layer or {}).get("tables") or spec["tables_to_select"])}
     kinds = (layer or {}).get("kinds") or ("Table",)
-    others = {lay["schema"].lower(): {t.lower() for t in lay["tables"]} for lay in spec.get("layers") or [] if lay["schema"].lower() != want_schema.lower()}
-    selected = deselected = 0
+    others: dict[str, set[str]] = {}
+    for lay in spec.get("layers") or []:
+        if lay["schema"].lower() != want_schema.lower():
+            for sch, names in _by_schema(lay["schema"], lay["tables"]).items():
+                if sch not in wanted:
+                    others.setdefault(sch, set()).update(names)
+    selected = deselected = own_off = 0
+    found: set[str] = set()
+    from .multi_schema import unflat
+    flat = {tuple(x.lower() for x in unflat(want_schema, t)): t.lower() for t in ((layer or {}).get("tables") or spec["tables_to_select"])}
     for el in tree:
         sch, nm = el["schema"].lower(), el.get("displayName", "").lower()
-        mine = sch == want_schema.lower() or not el["schema"]       # a tree without Schema nodes: one schema, matched by name
-        if mine and nm in want and el.get("type") in kinds:
+        mine = sch in wanted or not el["schema"]                    # a tree without Schema nodes: one schema, matched by name
+        if mine and nm in wanted.get(sch, want) and el.get("type") in kinds:
             if not el.get("isSelected"):
                 _check(requests.patch(url, headers=headers, params={"id": el["id"]}, json={"isSelected": True}, timeout=60), "selecting a table")
             selected += 1
+            found.add(flat.get((sch, nm), nm))
+        elif mine and nm.startswith(OWN_TABLE_PREFIX) and el.get("isSelected"):
+            # W2: Krusgraph's own table beside the layer's (silver.krusgraph_quarantine) is never one the agent reads
+            _check(requests.patch(url, headers=headers, params={"id": el["id"]}, json={"isSelected": False}, timeout=60), "deselecting a table")
+            own_off += 1
         elif sch in others and nm in others[sch] and el.get("isSelected"):
             _check(requests.patch(url, headers=headers, params={"id": el["id"]}, json={"isSelected": False}, timeout=60), "deselecting a table")
             deselected += 1
     still = [e for e in tree if e.get("isSelected") and e["schema"].lower() in others and e.get("displayName", "").lower() in others[e["schema"].lower()]]
     name = (layer or {}).get("layer", "source")
-    return {"layer": name, "schema": want_schema, "selected": selected, "deselected": deselected,
+    tables = (layer or {}).get("tables") or spec["tables_to_select"]
+    missing = [t for t in tables if t.lower() not in found]          # W2: not listed by the data source's tree (yet)
+    return {"layer": name, "schema": want_schema, "selected": selected, "deselected": deselected, "total": len(want),
+            "missing": missing, **({"own_deselected": own_off} if own_off else {}),
             "one_layer": selected == len(want) and not (still and deselected < len(still)),
             "words": f"selected {selected} of {len(want)} tables in {want_schema or 'the lakehouse'} ({name})"
-                     + (f"; deselected {deselected} of the same tables in other layers" if deselected else "")}
+                     + (f"; deselected {deselected} of the same tables in other layers" if deselected else "")
+                     + (f"; not listed yet: {', '.join(missing)}" if missing and selected < len(want) else "")}
 
 
 def example_status(requests, headers: dict, url: str, questions: list[str]) -> dict:

@@ -18,10 +18,12 @@ import html
 from dataclasses import dataclass
 
 # The date this table was last read against the code that requests the permissions.
-AS_OF = "7 November 2026"
+AS_OF = "24 November 2026"         # W7: read again when Dataset.Read.All (Power BI Service) was added
 ADDED = "28 October 2026"          # Notebook.ReadWrite.All, DataPipeline.ReadWrite.All, Item.ReadWrite.All (docs/SCOPES.md)
 
 GRAPH, FABRIC, SQL = "Microsoft Graph", "Fabric", "Azure SQL Database"
+POWERBI = "Power BI Service"       # W7: the name Entra's API permissions page shows for Dataset.Read.All
+STORAGE = "Azure Storage"          # LC3: the name Entra's API permissions page shows for OneLake's delegated access
 RESOURCE_IDS = {GRAPH: "00000003-0000-0000-c000-000000000000", FABRIC: "00000009-0000-0000-c000-000000000000",
                 SQL: "022907d3-0f1b-48f7-badc-1ba6abab6d66"}
 
@@ -69,11 +71,39 @@ GRANTED = (
           "CREATE OR ALTER VIEW); nothing is scheduled"),
 )
 
+# W7 (24 November 2026): on the hosted app since W4 (the Power BI reads of verify_build ask for it by name,
+# server.POWERBI_READ_SCOPE), but not part of GRANTED: GRANTED equals the deploy check's REQUIRED_SCOPES
+# (deploy/azure_containerapp.py, a protected path), and demanding it there is the maintainer's choice (docs/SCOPES.md).
+# The permission table on /it, /start, /privacy and docs/SCOPES.md shows it as a row all the same (table_grants()).
+DATASET_READ_SINCE = "24 November 2026"
+BEYOND_DEPLOY_CHECK = (
+    Grant(POWERBI, "Dataset.Read.All", DATASET_READ_SINCE,
+          "`verify_build` reads a semantic model's refresh history and runs its DAX figure queries (one `EVALUATE ROW(...)` "
+          "per report card), read-only; without it those lines say not checked",
+          "no: it only reads; no model is refreshed"),
+)
+RECONSENT = (f"`Dataset.Read.All` was added on {DATASET_READ_SINCE}. An organisation whose administrator gave admin consent "
+             "before that date has to grant admin consent again so that the new permission is included; until then "
+             "`verify_build` says not checked for the refresh history and the DAX figures, and everything else works as before.")
+
+
+def table_grants() -> tuple:
+    """The rows of the permission table: GRANTED, then the permissions beyond the deploy check (W7)."""
+    return GRANTED + BEYOND_DEPLOY_CHECK
+
+
 # n220: opt-in permissions. Not part of GRANTED (which equals the deploy check's REQUIRED_SCOPES): the deploy check demands
 # one only when its switch is on in deploy/krusgraph.json (OPTIONAL_SCOPES in deploy/azure_containerapp.py), and the server
 # reads the same switch. The scope names are cited in fabric_backend/pipeline_jobs.py (SCOPES_READ).
 PIPELINE_EXECUTE_ENV = "KRUSGRAPH_PIPELINE_EXECUTE"
 OPT_IN_SINCE = "11 November 2026"
+# PERM1 (22 December 2026, approved by the owner): round TBL1's table comparison (table_gap.py) reads Fabric's own lists
+# of a lakehouse's tables and shortcuts. Both permissions are opt-in and off by default, behind one switch: no default
+# sign-in asks for more than before (the server asks Entra for `<resource>/.default`, entra.FABRIC_SCOPE, so a token
+# carries what the app registration holds, and nothing here adds a scope to a sign-in or consent request). table_gap
+# sends the reads either way; without the permission Fabric refuses them and the comparison falls back as SCOPES.md says.
+TABLE_COMPARE_ENV = "KRUSGRAPH_TABLE_COMPARE"
+TABLE_COMPARE_SINCE = "22 December 2026"
 
 
 @dataclass(frozen=True)
@@ -85,6 +115,7 @@ class OptIn:
     tools: str
     runs: str
     why: str            # why it is asked for, and why this one and not a wider one
+    since: str = OPT_IN_SINCE
 
 
 OPT_IN = (
@@ -94,6 +125,20 @@ OPT_IN = (
           "yes: one run when you confirm Run once; a schedule when you confirm Schedule; nothing otherwise",
           "Fabric's Job Scheduler runs and schedules a pipeline only with `DataPipeline.Execute.All` or `Item.Execute.All`; "
           "Krusgraph asks for the narrower one, which runs pipelines and no other item type"),
+    OptIn(FABRIC, "Lakehouse.Read.All", "table_compare", TABLE_COMPARE_ENV,
+          "`list_tables`, `plan_backend` and `start` (Check): read Fabric's own list of a lakehouse's tables (Tables - "
+          "List Tables, preview) and name the Delta tables its SQL analytics endpoint does not show yet",
+          "no: it only reads",
+          "Tables - List Tables accepts `Lakehouse.Read.All` or `Lakehouse.ReadWrite.All`; Krusgraph asks for the "
+          "read-only one. Without it the comparison lists the lakehouse's Tables/ folder in OneLake instead, where a "
+          "OneLake sign-in exists, and otherwise says it could not compare", TABLE_COMPARE_SINCE),
+    OptIn(FABRIC, "OneLake.Read.All", "table_compare", TABLE_COMPARE_ENV,
+          "the same table comparison: lists the shortcuts under a lakehouse's Tables/ (OneLake Shortcuts - List Shortcuts) and "
+          "names a shortcut whose target cannot be read as a Delta table",
+          "no: it only reads",
+          "List Shortcuts accepts `OneLake.Read.All` or `OneLake.ReadWrite.All`; Krusgraph asks for the read-only one. "
+          "Without it no shortcut is named as one, and the comparison goes on with the table list or the folder listing",
+          TABLE_COMPARE_SINCE),
 )
 
 
@@ -109,17 +154,57 @@ def pipeline_execute_on() -> bool:
 
 
 def _opt_in_state(o: OptIn) -> str:
-    return (f"opt-in since {OPT_IN_SINCE}; on for this server" if opt_in_on(o) else
-            f"opt-in since {OPT_IN_SINCE}; off for this server until the operator turns on `{o.switch}`")
+    return (f"opt-in since {o.since}; on for this server" if opt_in_on(o) else
+            f"opt-in since {o.since}; off for this server until the operator turns on `{o.switch}`")
 
 
 # Asked about, not requested (docs/SCOPES.md): what the app cannot do because of that.
 NOT_REQUESTED = (
     ("Item.Execute.All", "", "running any item type; for pipelines Krusgraph asks for the narrower `DataPipeline.Execute.All`, "
                              "opt-in"),
-    ("Workspace.ReadWrite.All", "", "changing workspaces"),
+    ("Workspace.ReadWrite.All", "", "changing workspaces; the hosted app does not ask for it, only the workload's own app "
+                                    "does, to create folders and, when Archive is switched on, to move Krusgraph's own "
+                                    "items into `_Archive` and back (below)"),
     ("SensitivityLabel.Read", "", "reading a sensitivity label's name from Microsoft Graph (the label's id comes with the item)"),
 )
+
+
+# FOLDER1 (18 December 2026, approved by the owner in chat): the Krusgraph for Fabric workload signs in through its own
+# Entra app (admin_steps.WORKLOAD_APP_ID), not this hosted app. That app also asks for Workspace.ReadWrite.All, so that
+# Create can make the folder a Krusgraph item's outputs go in (folders.py). The hosted app (GRANTED, the deploy check's
+# REQUIRED_SCOPES) does not ask for it, and no MCP tool uses it. admin_steps.workload_permissions() lists it from here.
+# PERM1 (22 December 2026, approved by the owner): round ARCH1's Archive (archive.py, behind KRUSGRAPH_ARCHIVE, off by
+# default) also uses it, for Folders - Create Folder (the folder _Archive) and Items - Move Item (Krusgraph's own items
+# into _Archive and back); nothing is deleted. The words below say so, "when Archive is switched on".
+WORKLOAD_FOLDER_SINCE = "18 December 2026"
+WORKLOAD_STORAGE_SINCE = "21 December 2026"
+WORKLOAD_ONLY = (
+    Grant(POWERBI, "Workspace.ReadWrite.All", WORKLOAD_FOLDER_SINCE,
+          "creates workspace folders: the one the Krusgraph item's outputs go in and, when Archive is switched on, "
+          "`_Archive`; when Archive is switched on, moves Krusgraph's own items into `_Archive` and back; nothing is "
+          "deleted, and Krusgraph never renames, changes settings of or deletes a workspace", "no"),
+    # LC3 (21 December 2026, approved by the owner in chat): the Lifecycle tab keeps its record in the customer's
+    # lakehouse Files (lifecycle.py) with the person's on-behalf-of token for OneLake (csn_onelake.STORAGE_SCOPE).
+    Grant(STORAGE, "user_impersonation", WORKLOAD_STORAGE_SINCE,
+          "the Lifecycle tab reads and writes its record in a lakehouse's Files as the person (files are created once, "
+          "never overwritten or deleted); Save to lakehouse Files (WB14) writes a file you save there, replacing one only "
+          "when you choose Replace", "no"),
+)
+WORKLOAD_SENTENCE = (
+    "The Krusgraph for Fabric workload (the item inside Fabric) signs in through its own Entra app. Since "
+    f"{WORKLOAD_FOLDER_SINCE} that app also asks for `Workspace.ReadWrite.All` (Power BI Service, delegated): it "
+    "creates workspace folders, the one the Krusgraph item's outputs go in and, when the operator switches Archive on, "
+    "the folder `_Archive`; when Archive is switched on, it also moves Krusgraph's own items into `_Archive` and back. "
+    "Nothing is deleted, and Krusgraph never renames, changes settings of or deletes a workspace. Microsoft's permission "
+    "is broader than that: it allows changing workspaces, as far as the signed-in person's own workspace role allows; "
+    "Krusgraph uses it only to create folders and, with Archive on, to move its own items. An organisation that "
+    "gave admin consent to the workload app before that date grants it again; until then Create puts the items at the "
+    f"top of the workspace and says so. Since {WORKLOAD_STORAGE_SINCE} that app also asks for `user_impersonation` "
+    "(Azure Storage, delegated): the Lifecycle tab reads and writes its record in a lakehouse's Files as the person, "
+    "creating files only, never overwriting or deleting one, and Save to lakehouse Files writes the files you save; "
+    "the person's own workspace role decides what can be written. Without it the tab keeps the record in Krusgraph's "
+    "server memory for two hours at most and says so, and Download stays. "
+    "The hosted app in the table above does not ask for it.")
 
 
 def scopes(resource: str | None = None) -> list[str]:
@@ -164,18 +249,21 @@ def opt_in_md() -> str:
 def table_md() -> str:
     rows = [f"Delegated permissions of the hosted app, read from the code on {AS_OF}.", "",
             "| Permission | Granted | What the tools use it for | Runs or schedules anything? |", "| --- | --- | --- | --- |"]
-    rows += [f"| `{g.scope}` ({g.resource}) | {_since(g)} | {g.tools} | {g.runs} |" for g in GRANTED]
-    return "\n".join(rows) + "\n\n" + opt_in_md() + "\n\n" + not_requested_sentence() + "\n\n" + OFFLINE_ACCESS
+    rows += [f"| `{g.scope}` ({g.resource}) | {_since(g)} | {g.tools} | {g.runs} |" for g in table_grants()]
+    return ("\n".join(rows) + "\n\n" + RECONSENT + "\n\n" + opt_in_md() + "\n\n" + not_requested_sentence() + "\n\n"
+            + WORKLOAD_SENTENCE + "\n\n" + OFFLINE_ACCESS)
 
 
 def table_html() -> str:
     rows = "".join(f"<tr><td><code>{g.scope}</code> ({g.resource})</td><td>{_since(g)}</td><td>{_html(g.tools)}</td>"
-                   f"<td>{_html(g.runs)}</td></tr>" for g in GRANTED)
+                   f"<td>{_html(g.runs)}</td></tr>" for g in table_grants())
     return (f'<p class="muted tiny">Delegated permissions of the hosted app, read from the code on {AS_OF}.</p>'
             '<div class="table-wrap" tabindex="0"><table class="it-scopes"><thead><tr><th>Permission</th><th>Granted</th>'
             '<th>What the tools use it for</th><th>Runs or schedules anything?</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table></div><p class="muted tiny it-opt-in">{_html(opt_in_md())}</p>'
+            f'<tbody>{rows}</tbody></table></div><p class="muted tiny it-reconsent">{_html(RECONSENT)}</p>'
+            f'<p class="muted tiny it-opt-in">{_html(opt_in_md())}</p>'
             f'<p class="muted tiny">{_html(not_requested_sentence())}</p>'
+            f'<p class="muted tiny it-workload-folder" id="workload-folder">{_html(WORKLOAD_SENTENCE)}</p>'
             f'<p class="muted tiny">{_html(OFFLINE_ACCESS)}</p>')
 
 
@@ -189,7 +277,9 @@ def sentence() -> str:
             f"`Notebook.ReadWrite.All`, `DataPipeline.ReadWrite.All` and `Item.ReadWrite.All` were added on {ADDED}; the "
             "creating tools use them only on a call with `dry_run=false`. Nothing is run or scheduled with them. "
             "`DataPipeline.Execute.All` is opt-in (" + _opt_in_state(OPT_IN[0]) + "): with it, `create_pipeline` runs or "
-            "schedules the pipeline it made, only after a dry run and your confirmation. `Item.Execute.All` is not requested.")
+            "schedules the pipeline it made, only after a dry run and your confirmation. `Item.Execute.All` is not requested. "
+            f"Since {DATASET_READ_SINCE} the app also has `Dataset.Read.All` (Power BI Service, read-only), with which "
+            "`verify_build` reads a semantic model's refresh history and runs its DAX figure queries.")
 
 
 # ------------------------------------------------------------------ what is kept of a sign-in -------------------------
