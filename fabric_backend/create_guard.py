@@ -51,6 +51,7 @@ _ON = {"1", "true", "yes", "on"}
 
 _lock = threading.Lock()
 _item_locks: dict[str, threading.Lock] = {}
+_lock_users: dict[str, int] = {}          # SEC4b: admissions holding or waiting on an item's lock
 _claims: dict[str, list[dict]] = {}       # in-flight requests of this process, per sign-in and item
 
 
@@ -172,32 +173,48 @@ class Admission:
 def admit(owner: str, req: dict, now: float | None = None) -> Admission:
     """Check and claim under the item's lock. May set req["create_id"] (continue_create)."""
     item = req["item_id"]
+    key = _key(owner, item)
     with _lock:
-        lock = _item_locks.setdefault(_key(owner, item), threading.Lock())
-    with lock:
-        t = time.time() if now is None else now
-        create, steps = _running(owner, item, t)
-        mine = _outputs_of(req)
-        if steps:
-            same_create = bool(create) and req.get("create_id") == create
-            if not same_create and req.get("continue_create"):
-                if create:
-                    req["create_id"] = create
-                same_create = True
-            clash = [s for s in steps if s.get("output") in mine] if mine else []
-            if not same_create:
-                return Admission(owner, item, refusal(create, steps), 409)
-            if clash:
-                if req.get("continue_create"):
-                    return Admission(owner, item, _continued(clash[0]), 202)
-                return Admission(owner, item, refusal(create, clash), 409)
-        claim = None
-        if mine:
-            claim = {"outputs": mine, "operation_id": None,
-                     "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)), "create": req.get("create_id")}
-            with _lock:
-                _claims.setdefault(_key(owner, item), []).append(claim)
-        return Admission(owner, item, claim=claim)
+        lock = _item_locks.setdefault(key, threading.Lock())
+        _lock_users[key] = _lock_users.get(key, 0) + 1
+    try:
+        with lock:
+            return _admit(owner, item, req, now)
+    finally:
+        with _lock:                               # SEC4b: an item's lock lives while someone uses it, not forever
+            left = _lock_users.get(key, 1) - 1
+            if left > 0:
+                _lock_users[key] = left
+            else:
+                _lock_users.pop(key, None)
+                _item_locks.pop(key, None)        # the claims say what runs; the lock only orders admissions
+
+
+def _admit(owner: str, item: str, req: dict, now: float | None) -> Admission:
+    """admit's check and claim, under the item's lock."""
+    t = time.time() if now is None else now
+    create, steps = _running(owner, item, t)
+    mine = _outputs_of(req)
+    if steps:
+        same_create = bool(create) and req.get("create_id") == create
+        if not same_create and req.get("continue_create"):
+            if create:
+                req["create_id"] = create
+            same_create = True
+        clash = [s for s in steps if s.get("output") in mine] if mine else []
+        if not same_create:
+            return Admission(owner, item, refusal(create, steps), 409)
+        if clash:
+            if req.get("continue_create"):
+                return Admission(owner, item, _continued(clash[0]), 202)
+            return Admission(owner, item, refusal(create, clash), 409)
+    claim = None
+    if mine:
+        claim = {"outputs": mine, "operation_id": None,
+                 "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)), "create": req.get("create_id")}
+        with _lock:
+            _claims.setdefault(_key(owner, item), []).append(claim)
+    return Admission(owner, item, claim=claim)
 
 
 def reset() -> None:
@@ -205,3 +222,4 @@ def reset() -> None:
     with _lock:
         _claims.clear()
         _item_locks.clear()
+        _lock_users.clear()

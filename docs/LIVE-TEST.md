@@ -887,3 +887,5 @@ MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/A
 /docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
 recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
 Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
+
+SEC4b (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with `KRUSGRAPH_READ_NO_SYNC=1`, that `list_tables` at `/mcp/read` lists no `sync_sql_endpoint` and starts no sync when one is sent; with `KRUSGRAPH_NAME_CHECK=1`, that `create_data_agent`'s dry run on a warehouse with a column whose name is a sentence lists it under `names_to_check`; that the hosted editor's start-up error box still shows the error's message (the editor's own build and its vitest suite were not run here).

@@ -8,7 +8,8 @@ Both are off by default; off, nothing changes (the listing and every answer are 
   included, have annotations but no status entry).
 - KRUSGRAPH_NO_ROW_VALUES=1: sample_rows is not registered, and the other answers have their row values taken out,
   keeping names and counts: the data of a GraphQL result becomes its field names with the number of rows per list,
-  a list of rows anywhere in an answer becomes its count, and a value quoted after the word "value" in a message from
+  a list of rows anywhere in an answer becomes its count, a list of found values under `values` (the SAP pack's rule F7)
+  keeps its columns and counts without the values (round SEC4b), and a value quoted after the word "value" in a message from
   the SQL endpoint or Fabric is replaced by "…". Steps that point at a tool this server does not register are dropped
   from next_steps.
 
@@ -128,6 +129,11 @@ def _walk(v, top: bool, keep_tool):
                 out[k] = _shape(x)
             elif k == "rows" and isinstance(x, list):                      # rows of a table, wherever an answer carries them
                 out[k] = {"count": len(x), "values": REMOVED} if x else x
+            elif k == "values" and isinstance(x, list) and any(isinstance(i, dict) and "value" in i for i in x):
+                # SEC4b: a list of found values (SAP pack rule F7: {column, value, rows}) keeps its columns and
+                # counts, not the values
+                out[k] = [({**_walk(i, False, keep_tool), "value": REMOVED} if isinstance(i, dict) and "value" in i
+                           else _walk(i, False, keep_tool)) for i in x]
             elif k == "next_steps" and isinstance(x, list):
                 out[k] = [s for s in x if not (isinstance(s, dict) and not keep_tool(s.get("tool")))]
             elif k in ("error", "hint") and isinstance(x, str):
