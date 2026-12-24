@@ -294,6 +294,9 @@ class Plan:
         if self.decisions and self.decisions.get("rules"):
             from .decisions import summary_line
             lines.append(summary_line(self.decisions))
+        if getattr(self, "guid_keys", None) and (self.guid_keys["keys"] or self.guid_keys["links"]):   # GUID2: switch on, a step ran
+            from .guid_keys import summary_line as _guid_line
+            lines.append(_guid_line(self))
         if getattr(self, "repo_hints", None):                          # SCAN2: set only when a repo's hints were given
             from .repo_hints import summary_line as _repo_line
             lines.append(_repo_line(self))
@@ -1406,6 +1409,10 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
     pack_rels = [r for r in pack_rels if plain(r)]
     notes: list[dict] = []
     k = infer_keys(schema, keys, notes, pack_keys)
+    from . import guid_keys                         # GUID2: GUID keys and references, only with KRUSGRAPH_GUID2 on
+    guid_report = None
+    if guid_keys.enabled():
+        k, guid_report = guid_keys.keys(schema, k)
     # a pack relationship whose target has another key now (K0/K1 given by the caller) is left to the name rules
     pack_rels = [r for r in pack_rels if [c.lower() for c in k.get(r["target"], ([], ""))[0]] == [c.lower() for c in r["target_cols"]]
                  or k.get(r["target"], ([], ""))[1] == PACK_RULE]
@@ -1416,6 +1423,9 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
         k.update(extra)
         rel_notes = []
         rels, amb = infer_relationships(schema, k, confirmed, rel_notes, pack_rels, pack_tables)
+    guid_extended: list = []
+    if guid_report is not None:                     # GUID2: R1 GUID, after the name rules have linked their columns
+        rels, amb, guid_extended = guid_keys.links(schema, k, rels, amb, guid_report)
     from . import combined_keys                     # FIX1: a silver table's own combined key columns, read back
     k, rels, combined_read = combined_keys.read(schema, k, rels)
     proposed: list[dict] = []
@@ -1451,9 +1461,12 @@ def _plan(schema: Schema, keys: dict[str, list[str]] | None = None, confirmed: l
                                      note=r.get("note", ""), kind=r.get("kind", "key"), valid_on=r.get("valid_on"),
                                      cardinality=r.get("cardinality", "many-to-one"), where=list(r.get("where") or []))
                 for r in special if k.get(r["target"], ([], ""))[1] == PACK_RULE]
+    extended += guid_extended
     out = Plan(schema, k, rels, amb, keyless=[t.name for t in schema if t.name not in k], synonyms=notes + rel_notes, pack=summary,
                extended=extended, proposed=proposed, counted=counted, profile=prof.summary(k) if prof is not None else None,
                combined_read=combined_read)
+    if guid_report is not None:                     # GUID2: set only with the switch on, so a plan without it is unchanged
+        out.guid_keys = guid_report
     from . import coverage                                          # n226: the call's answer gets this plan's coverage
     coverage.note(out)
     return out

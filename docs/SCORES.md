@@ -33,6 +33,7 @@ in Fabric: the corpus runs on SQLite with the SQL the engine writes.
 | Business-Central-like shape (`bc_like`) | 10 | 10 | 10 / 0 / 0 / 0 | 10 / 0 / 0 / 0 | 10 / 0 / 0 / 0 |
 | Dynamics 365 demo (Dataverse and Business Central) (`dynamics365`) | 33 | 33 | 33 / 0 / 0 / 0 | 33 / 0 / 0 / 0 | 33 / 0 / 0 / 0 |
 | Salesforce-shaped sample, lead to cash and service (`salesforce`) | 21 | 21 | 21 / 0 / 0 / 0 | 21 / 0 / 0 / 0 | 21 / 0 / 0 / 0 |
+| Trap corpus, ten tables and seven traps (`traps`) | 10 | 10 | 8 / 2 / 0 / 0 | 8 / 2 / 0 / 0 | 9 / 1 / 0 / 0 |
 
 ## Links
 
@@ -47,6 +48,7 @@ in Fabric: the corpus runs on SQLite with the SQL the engine writes.
 | Business-Central-like shape (`bc_like`) | 12 | 10 / 0 | 10 / 0 | 10 / 0 |
 | Dynamics 365 demo (Dataverse and Business Central) (`dynamics365`) | 57 | 57 / 0 | 57 / 0 | 57 / 0 |
 | Salesforce-shaped sample, lead to cash and service (`salesforce`) | 53 | 53 / 0 | 53 / 0 | 53 / 0 |
+| Trap corpus, ten tables and seven traps (`traps`) | 9 | 7 / 1 | 7 / 1 | 7 / 1 |
 
 ## The corpora
 
@@ -155,6 +157,48 @@ Source: fabric_backend/salesforce_demo.py, synthetic rows written from the sales
 Planted on purpose: PricebookEntry.Pricebook2Id -> Pricebook2 has an orphan: a price book deleted while lines used it is archived and not returned; Opportunity.Pricebook2Id -> Pricebook2 has an orphan: a price book deleted while lines used it is archived and not returned.
 
 Row results of the plan after: 21 of 21 keys unique, 51 of 53 relationships hold without orphans.
+
+### Trap corpus, ten tables and seven traps (`traps`)
+
+Source: tests/corpus/traps_corpus.py, synthetic, written for round CORP1 with invented names and values. 1924 rows in 10 tables.
+
+Planted on purpose: order_lines is keyed by order_id + line_no and shipment_lines by shipment_id + order_id + line_no, which points at order_lines with two columns (composite key); shipments.origin_warehouse_id and shipments.dest_warehouse_id both point at warehouses (two roles); 18 of 600 order_lines rows (3.0%) hold a product number that is not in products (orphans); customers is keyed by customer_guid (uniqueidentifier) and orders.customer_guid points at it; customers.customer_no is unique too but is not the key (GUID key); returns.order_id holds the return portal's own numbers, not orders.order_id: no row matches (misleading name); invoices.ref_no holds orders.order_id and every row matches, though the name says nothing (silent name); orders.status_id holds 1 to 4 with no status table; the values happen to be warehouse and category ids (coincidence).
+
+Keys still wrong after (1): `customers`.
+
+Links still missed after (2): `invoices.ref_no -> orders`, `orders.customer_guid -> customers`.
+
+Links still wrong after (1): `returns.order_id -> orders`.
+
+Row results of the plan after: 10 of 10 keys unique, 7 of 9 relationships hold without orphans.
+
+## GUID keys and references, with the switch off and on
+
+The operator switch `KRUSGRAPH_GUID2` (off by default) makes a GUID column named after its table a key candidate
+beside the K2 names, picks between the two by which one other tables point at (the step "K2 GUID tie-break"),
+keeps the other as an alternate key and links GUID references to it (`fabric_backend/guid_keys.py`,
+`docs/INFERENCE.md`). The plan with the row profile, links per corpus; off is the default and the numbers above.
+
+| Corpus | Links expected | Off: found / missed / false | On: found / missed / false | Keys right, off / on |
+| --- | --- | --- | --- | --- |
+| AdventureWorks (OLTP) (`adventureworks`) | 90 | 87 / 3 / 6 | 87 / 3 / 6 | 62 / 62 |
+| Shop sample (`shop`) | 7 | 7 / 0 / 0 | 7 / 0 / 0 | 6 / 6 |
+| SAP-shaped sample, order to invoice (`sap_sd`) | 18 | 17 / 1 / 2 | 17 / 1 / 2 | 12 / 12 |
+| SAP-shaped sample, purchase to pay (`sap_mm`) | 7 | 7 / 0 / 1 | 7 / 0 / 1 | 8 / 8 |
+| SAP-shaped sample, tables renamed (`sap_renamed`) | 18 | 13 / 5 / 2 | 13 / 5 / 2 | 11 / 11 |
+| Nordic-ERP-like shape (`nordic_erp`) | 9 | 5 / 4 / 0 | 5 / 4 / 0 | 8 / 8 |
+| Business-Central-like shape (`bc_like`) | 12 | 10 / 2 / 0 | 10 / 2 / 0 | 10 / 10 |
+| Dynamics 365 demo (Dataverse and Business Central) (`dynamics365`) | 57 | 57 / 0 / 0 | 57 / 0 / 0 | 33 / 33 |
+| Salesforce-shaped sample, lead to cash and service (`salesforce`) | 53 | 53 / 0 / 0 | 53 / 0 / 0 | 21 / 21 |
+| Trap corpus, ten tables and seven traps (`traps`) | 9 | 7 / 2 / 1 | 8 / 1 / 1 | 9 / 10 |
+
+`traps`, K2 GUID tie-break: customers has two key candidates by name, customer_no and the GUID column customer_guid; orders.customer_guid point(s) at customer_guid by name and no column points at customer_no, so customer_guid is the key and customer_no the alternate key.
+
+`traps`, found with the switch on: `orders.customer_guid -> customers`.
+
+`traps`, still missed with the switch on: `invoices.ref_no -> orders`.
+
+`traps`, still false with the switch on: `returns.order_id -> orders`.
 
 ## Not in the corpus
 
