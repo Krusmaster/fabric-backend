@@ -20,6 +20,11 @@ The model's TMDL definition, from one of the two places `compare_semantic_model`
   model, the same permission `compare_semantic_model` already uses; a refusal answers `kind: consent` with the scope and
   the `tmdl` way round. [SCOPES.md](SCOPES.md) explains why no read-only REST path returns a model's definition today.
 
+Either way, at most 2,000,000 characters of TMDL are read in one call (paths and texts together; round SEC4a,
+`linear_text.py`, the same bound as a Qlik load script; `KRUSGRAPH_MAX_TMDL_CHARS` changes it). More answers
+`kind: too_large` with the size, the limit and a hint to pass fewer files in `tmdl`, and nothing is read. Comments and
+function calls in a partition's Power Query text are read in time that grows in step with the text's length.
+
 The plan of `workspace`, `source` and `schema` (inferred keys only) (the lakehouse the model should move onto) says which tables exist
 there. The model is parsed by `model_compare.from_tmdl`; a small line scan in `directlake_move.py` adds what that
 parser does not keep (partition source text, calculation groups, hierarchies, the auto date/time annotation and

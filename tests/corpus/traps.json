@@ -1,0 +1,195 @@
+{
+ "name": "traps",
+ "title": "Trap corpus, ten tables and seven traps",
+ "source": "tests/corpus/traps_corpus.py, synthetic, written for round CORP1 with invented names and values",
+ "rows": 1924,
+ "names": {
+  "tables": 10,
+  "keys_true": 10,
+  "keys_right": 8,
+  "keys_wrong": 2,
+  "keys_missed": 0,
+  "keys_extra": 0,
+  "keys_extra_list": [],
+  "links_true": 9,
+  "links_found": 7,
+  "links_wrong": 1,
+  "keys_wrong_list": [
+   "customers",
+   "shipment_lines"
+  ],
+  "keys_missed_list": [],
+  "links_missed_list": [
+   "invoices.ref_no -> orders",
+   "orders.customer_guid -> customers"
+  ],
+  "links_wrong_list": [
+   "returns.order_id -> orders"
+  ]
+ },
+ "before": {
+  "tables": 10,
+  "keys_true": 10,
+  "keys_right": 8,
+  "keys_wrong": 2,
+  "keys_missed": 0,
+  "keys_extra": 0,
+  "keys_extra_list": [],
+  "links_true": 9,
+  "links_found": 7,
+  "links_wrong": 1,
+  "keys_wrong_list": [
+   "customers",
+   "shipment_lines"
+  ],
+  "keys_missed_list": [],
+  "links_missed_list": [
+   "invoices.ref_no -> orders",
+   "orders.customer_guid -> customers"
+  ],
+  "links_wrong_list": [
+   "returns.order_id -> orders"
+  ]
+ },
+ "after": {
+  "tables": 10,
+  "keys_true": 10,
+  "keys_right": 9,
+  "keys_wrong": 1,
+  "keys_missed": 0,
+  "keys_extra": 0,
+  "keys_extra_list": [],
+  "links_true": 9,
+  "links_found": 7,
+  "links_wrong": 1,
+  "keys_wrong_list": [
+   "customers"
+  ],
+  "keys_missed_list": [],
+  "links_missed_list": [
+   "invoices.ref_no -> orders",
+   "orders.customer_guid -> customers"
+  ],
+  "links_wrong_list": [
+   "returns.order_id -> orders"
+  ]
+ },
+ "plan": {
+  "keys": {
+   "categories": {
+    "columns": [
+     "category_id"
+    ],
+    "rule": "K2"
+   },
+   "customers": {
+    "columns": [
+     "customer_no"
+    ],
+    "rule": "K2"
+   },
+   "invoices": {
+    "columns": [
+     "invoice_id"
+    ],
+    "rule": "K2"
+   },
+   "order_lines": {
+    "columns": [
+     "order_id",
+     "line_no"
+    ],
+    "rule": "K5"
+   },
+   "orders": {
+    "columns": [
+     "order_id"
+    ],
+    "rule": "K2"
+   },
+   "products": {
+    "columns": [
+     "product_id"
+    ],
+    "rule": "K2"
+   },
+   "returns": {
+    "columns": [
+     "return_id"
+    ],
+    "rule": "K2"
+   },
+   "shipment_lines": {
+    "columns": [
+     "shipment_id",
+     "order_id",
+     "line_no"
+    ],
+    "rule": "K6"
+   },
+   "shipments": {
+    "columns": [
+     "shipment_id"
+    ],
+    "rule": "K2"
+   },
+   "warehouses": {
+    "columns": [
+     "warehouse_id"
+    ],
+    "rule": "K2"
+   }
+  },
+  "links": [
+   "order_lines.order_id -> orders.order_id [R1]",
+   "order_lines.product_id -> products.product_id [R1]",
+   "products.category_id -> categories.category_id [R1]",
+   "returns.order_id -> orders.order_id [R1]",
+   "shipment_lines.order_id -> orders.order_id [R1]",
+   "shipment_lines.order_id+line_no -> order_lines.order_id+line_no [R3]",
+   "shipment_lines.shipment_id -> shipments.shipment_id [R1]",
+   "shipments.dest_warehouse_id -> warehouses.warehouse_id [R4]",
+   "shipments.origin_warehouse_id -> warehouses.warehouse_id [R4]"
+  ],
+  "ambiguous": [],
+  "proposed": [],
+  "keys_from_rows": {
+   "shipment_lines": "no single column is taken; the first 3 columns together are unique and never NULL in all 400 rows; the key by name (shipment_id+line_no, K5) is not unique in the rows and gives way"
+  }
+ },
+ "row_results": {
+  "summary": "10 of 10 keys unique, 7 of 9 relationships hold without orphans",
+  "keys": {
+   "customers": "unique in all 120 rows",
+   "categories": "unique in all 8 rows",
+   "products": "unique in all 80 rows",
+   "warehouses": "unique in all 6 rows",
+   "orders": "unique in all 300 rows",
+   "shipments": "unique in all 150 rows",
+   "returns": "unique in all 60 rows",
+   "invoices": "unique in all 200 rows",
+   "order_lines": "unique in all 600 rows",
+   "shipment_lines": "unique in all 400 rows"
+  },
+  "links": {
+   "products.category_id -> categories": "holds for all 80 rows with a value",
+   "order_lines.order_id -> orders": "holds for all 600 rows with a value",
+   "order_lines.product_id -> products": "18 of 600 rows (3.0%) point at nothing | re-count: 582 of 600 rows with a value match as written; trimming spaces, folding case and stripping leading zeros match no more",
+   "shipments.origin_warehouse_id -> warehouses": "holds for all 150 rows with a value",
+   "shipments.dest_warehouse_id -> warehouses": "holds for all 150 rows with a value",
+   "shipment_lines.shipment_id -> shipments": "holds for all 400 rows with a value",
+   "shipment_lines.order_id -> orders": "holds for all 400 rows with a value",
+   "shipment_lines.order_id+line_no -> order_lines": "holds for all 400 rows with a value",
+   "returns.order_id -> orders": "60 of 60 rows (100.0%) point at nothing | re-count: 0 of 60 rows with a value match as written; trimming spaces, folding case and stripping leading zeros match no more"
+  }
+ },
+ "planted": {
+  "T1": "order_lines is keyed by order_id + line_no and shipment_lines by shipment_id + order_id + line_no, which points at order_lines with two columns (composite key)",
+  "T2": "shipments.origin_warehouse_id and shipments.dest_warehouse_id both point at warehouses (two roles)",
+  "T3": "18 of 600 order_lines rows (3.0%) hold a product number that is not in products (orphans)",
+  "T4": "customers is keyed by customer_guid (uniqueidentifier) and orders.customer_guid points at it; customers.customer_no is unique too but is not the key (GUID key)",
+  "T5a": "returns.order_id holds the return portal's own numbers, not orders.order_id: no row matches (misleading name)",
+  "T5b": "invoices.ref_no holds orders.order_id and every row matches, though the name says nothing (silent name)",
+  "T6": "orders.status_id holds 1 to 4 with no status table; the values happen to be warehouse and category ids (coincidence)"
+ }
+}

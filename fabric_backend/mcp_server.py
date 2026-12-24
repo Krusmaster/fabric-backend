@@ -779,9 +779,12 @@ def analyze_schema(schema: str = "dbo", keys: dict[str, list[str]] | None = None
     keep = _compact.match_tables(p.schema, tables)
     out = _graphs.analyze(p)
     out["summary"] = p.summary().splitlines()[0] + "; " + out["summary"]
-    if _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary":
-        return _compact.bounded(_compact.analysis_summary(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
-    return _compact.bounded(_compact.analysis_filtered(out, keep), MAX_RESULT_CHARS, _compact.NARROW_HINT)
+    short = _compact.pick_detail(detail, len(keep) if keep is not None else len(p.schema)) == "summary"
+    body = _compact.analysis_summary(out, keep) if short else _compact.analysis_filtered(out, keep)
+    from . import critical as _critical
+    if _critical.enabled():                                    # GRAPH2d: bearing tables and links (KRUSGRAPH_CRITICAL_TABLES)
+        body["critical"] = _critical.analyze(p, out["roles"], keep=keep, summary=short)
+    return _compact.bounded(body, MAX_RESULT_CHARS, _compact.NARROW_HINT)
 
 
 @_tool("Suggest missing relationships", RO)
