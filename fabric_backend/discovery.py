@@ -68,7 +68,8 @@ def protocol_versions() -> list[str]:
 
 def server_card() -> dict:
     v = _vars()
-    remote = {"type": "streamable-http", "url": v["MCP_URL"]}
+    from .card_remote import card_url                   # REG1: /mcp/connect with KRUSGRAPH_CARD_CONNECT_URL=1
+    remote = {"type": "streamable-http", "url": card_url(v)}
     pv = protocol_versions()
     if pv:
         remote["supportedProtocolVersions"] = pv

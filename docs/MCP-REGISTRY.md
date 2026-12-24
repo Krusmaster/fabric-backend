@@ -4,6 +4,30 @@ Round R1, 12 November 2026; refreshed by round DISC, 4 December 2026 ("State on 
 steps" at the end). Nothing in either round was published, submitted or emailed; every step below is the founder's,
 on his **private laptop** (never the work computer).
 
+## State on 24 December 2026 (round REG1)
+
+- **Official registry, read 24 December 2026** through
+  `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`: still 0.6.0, 0.7.0 and
+  0.8.0 (0.8.0 latest, published 28 October 2026), all with the old description and the remote
+  `https://krusgraph.com/mcp`. 0.8.1 is not there.
+- **Why 0.8.1 is not there.** Publishing is a step by hand (steps 2 and 3 below, [PUBLISHING.md](PUBLISHING.md)):
+  nothing in `.github/workflows/` runs `mcp-publisher`, and no workflow is triggered by a registry change. The
+  workflow runs show no publish job, and the tag `v0.8.1` has not been pushed (the last tag and GitHub Release are
+  `v0.8.0` and `v0.7.0`). The DNS login needs the private key `key.pem`, which only the founder holds. So the version
+  was prepared on 29 November 2026 and the hand step has not been run. Nothing else blocks it: the deployed server
+  card says 0.8.1, and `/mcp/connect` answers with the 401 and challenge a client expects.
+- **`server.json` stays as it is**: 0.8.1, one remote, `https://krusgraph.com/mcp/connect`, and the description of
+  96 characters. Publish it as it stands; do not raise the version before it is published.
+- **`/mcp/read` (round MCPRO1) is not listed**, in `server.json` or in the server card. It is meant for agents a
+  customer builds themselves (Azure AI Foundry, Copilot Studio; untested with either), it does not offer client
+  registration the way `/mcp/connect` does, so a client finding it in a directory could not sign in by itself, and it
+  answered 404 on krusgraph.com on 24 December 2026 because it is not deployed yet. A second `remotes` entry would also
+  leave each client to guess which address is meant for it. The docs page "Read-only address for agents you build
+  yourself" is where it is described.
+- **The server card** at `/mcp/server-card` lists `/mcp`, while `server.json` lists `/mcp/connect`. With the operator
+  switch `KRUSGRAPH_CARD_CONNECT_URL=1` (off by default; off, the card is unchanged), and while client registration is
+  in effect, the card lists `/mcp/connect` too (`fabric_backend/card_remote.py`). Turning it on is the founder's choice.
+
 ## State on 4 December 2026 (round DISC)
 
 - **Official registry.** Read through `https://registry.modelcontextprotocol.io/v0.1/servers?search=com.krusgraph/krusgraph`
