@@ -136,6 +136,8 @@ POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
 
+GRAPH2a (24 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_JOIN_TREE=1` on the server): to confirm from an MCP client against a lakehouse with synthetic data that `join_path` lists `tables` in its parameters only with the switch on, that `join_path` with `start="customers"`, `end="products"` and `tables=["categories"]` answers with the tree, the grain `order_items` and SQL that the SQL analytics endpoint accepts, and that an answer for two tables is the same as with the switch off. Not seen: how the SQL runs on large tables, and the answer size on a source with hundreds of tables.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
