@@ -5011,6 +5011,8 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
            "note": "Unit-tested with the REST calls mocked. " + _tool_status.answer_note("create_data_agent") + " Without the permission the create "
                    "answers kind=consent naming it, see docs/SCOPES.md. The portal shows the agent's data source, "
                    "selected tables and example queries under its staging configuration; publish makes them live."}
+    from . import hardening as _hardening
+    out.update(_hardening.agent_answer(p))                           # SEC4b: KRUSGRAPH_NAME_CHECK, off by default
     onto = _agent_ontology(ontology, _out_ws(info["workspace_id"]), ctx, source, schema, info) if (ontology or "").strip() else None
     if onto:                                                          # OC13: the ontology as another data source
         out["ontology"] = {k: v for k, v in onto.items() if k != "datasource"}
@@ -8443,7 +8445,8 @@ def build_app(host: str = "0.0.0.0"):
             err = "invalid_request"
             if token:
                 try:
-                    auth.validator.validate(token)                       # the same check as /mcp: audience, issuer, scope
+                    from starlette.concurrency import run_in_threadpool
+                    await run_in_threadpool(auth.validator.validate, token)   # the same check as /mcp, off the event loop
                     return await inner({**scope, "path": "/mcp", "raw_path": b"/mcp"}, receive, send)
                 except TokenError:
                     err = "invalid_token"
@@ -8458,7 +8461,8 @@ def build_app(host: str = "0.0.0.0"):
             err = "invalid_request"                                      # no or malformed credentials (RFC 6750 §3.1)
             if token:
                 try:
-                    auth.validator.validate(token)
+                    from starlette.concurrency import run_in_threadpool
+                    await run_in_threadpool(auth.validator.validate, token)   # SEC4b: off the event loop (JWKS, tenant)
                     return await inner(scope, receive, send)
                 except TokenError:
                     err = "invalid_token"

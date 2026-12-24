@@ -33,6 +33,7 @@ import copy
 import gzip
 import hashlib
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -278,11 +279,26 @@ def pool_size() -> int:
 
 # ------------------------------------------------------------------ the plan's reads between requests ---------------
 
+_FROM = re.compile(r"\b(?:FROM|JOIN)\s+(\S+)", re.I)
+_META = re.compile(r"^\[?INFORMATION_SCHEMA\]?\.\[?[A-Z_]+\]?$", re.I)
+
+
+def metadata_only(sql: str) -> bool:
+    """SEC4b: one SELECT whose every FROM and JOIN reads an INFORMATION_SCHEMA view (names and types), and nothing
+    else: not merely a statement that mentions the word."""
+    text = sql.strip().rstrip(";")
+    if not re.match(r"(?is)^select\b", text) or ";" in text:
+        return False
+    sources = _FROM.findall(text)
+    return bool(sources) and all(_META.match(x) for x in sources)
+
+
 def keepable(sql: str, rows) -> bool:
-    """Only metadata (INFORMATION_SCHEMA: names and types) or answers made only of numbers are kept: never a row value."""
+    """Only metadata (metadata_only: INFORMATION_SCHEMA, names and types) or answers made only of numbers are kept:
+    never a row value."""
     if not isinstance(rows, list):
         return False
-    if "INFORMATION_SCHEMA" in sql.upper():
+    if metadata_only(sql):
         return True
     for r in rows:
         if not isinstance(r, dict):

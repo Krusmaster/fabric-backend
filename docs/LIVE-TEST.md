@@ -851,3 +851,5 @@ deleted item's result names Recoverable Items - Recover Item as its undo; `creat
 pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
 `create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
 an older monitor stays without it).
+
+SEC4b (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with `KRUSGRAPH_READ_NO_SYNC=1`, that `list_tables` at `/mcp/read` lists no `sync_sql_endpoint` and starts no sync when one is sent; with `KRUSGRAPH_NAME_CHECK=1`, that `create_data_agent`'s dry run on a warehouse with a column whose name is a sentence lists it under `names_to_check`; that the hosted editor's start-up error box still shows the error's message (the editor's own build and its vitest suite were not run here).

@@ -820,6 +820,8 @@ asking a person first. For such an agent {{PRODUCT}} has a second address, `{{RE
   same rate limits. Every call runs with the signed-in person's own Fabric permissions. The address has no client
   registration of its own: the agent signs in with Microsoft Entra directly.{{#IF CLIENT_REGISTRATION}} The self-registration that
   `/mcp/connect` offers, which the Copilot Studio steps below use, is not offered at this address.{{/IF}}
+- **What protects it.** The address, not the sign-in: the same token also works at `{{MCP_URL}}`, where the creating
+  tools are. Keep the agent's token and its server address where only the agent's owners can change them.
 
 **Untested.** The address is meant for agents built in Azure AI Foundry and Copilot Studio, and it is untested with
 both: no such agent has connected to it yet. Where the agent has its own tool approval, keep it on as a second lock;
