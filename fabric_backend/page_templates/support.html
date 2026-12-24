@@ -4,7 +4,7 @@
     <div>
       <span class="kicker">Support</span>
       <h1>Get help with {{PRODUCT}}</h1>
-      <p class="lede">Having trouble connecting, or found a relationship that looks wrong? Email me with the error or an anonymised example.</p>
+      <p class="lede">Something will not connect, or a relationship looks wrong? Email me with the error or an anonymised example, I read every one myself.</p>
     </div>
     <div class="hero-figure" aria-hidden="true"><span data-mascot="onto" data-pose="listen" data-label=""></span><span data-mascot="thinker" data-pose="rest" data-idle="nod" data-label=""></span></div>
   </div>
@@ -14,18 +14,18 @@
     <div class="card" id="contact">
       <h2 class="h3">Email the founder</h2>
       <p class="muted">Write to {{CONTACT}}. If a tool answered with an error, include the three fields from that answer, <code>error</code>, <code>kind</code> and <code>hint</code>, together with the tool’s name and what you asked Claude. Leave out tokens, passwords and customer data.</p>
-      <p class="muted tiny">Support is provided as available, with no guaranteed response time.</p>
+      <p class="muted tiny">There is one of me. Support is provided as available, with no guaranteed response time.</p>
       <div class="ctas"><a class="btn primary" href="mailto:{{CONTACT}}?subject=Help%20with%20{{PRODUCT_URL}}">Email the founder</a></div>
     </div>
     <div class="card" id="report">
       <h2 class="h3">Report a bug or a schema that came out wrong</h2>
-      <p class="muted">Open an issue on GitHub. For a plan that came out wrong, include the table and column names involved (anonymised if you need to), the key or relationship {{PRODUCT}} proposed or missed, and the rule it gave. Never post customer data or real workspace ids.</p>
+      <p class="muted">Open an issue on GitHub. For a plan that came out wrong, include the table and column names involved (anonymised if you need to), the key or relationship {{PRODUCT}} proposed or missed, and the rule it gave. Never post customer data or real workspace ids. GitHub issues are public.</p>
       <div class="ctas"><a class="btn secondary" href="{{GITHUB}}/issues" rel="noopener">Open a GitHub issue</a></div>
     </div>
   </div>
   <div class="card soft" id="first-errors" style="margin-top:20px">
     <h2 class="h3">The most common first errors</h2>
-    <p class="muted">A tool that cannot finish answers with a <code>kind</code>. These are the ones people meet first:</p>
+    <p class="muted">A tool that cannot finish answers with a <code>kind</code>. These are the usual suspects, the ones people meet first:</p>
     <ul style="margin:0 0 12px;padding-left:20px;line-height:1.7">
       <li><code>sign_in</code>: the connector’s sign-in has expired or was never completed. In Claude, disconnect and reconnect {{PRODUCT}}, then finish the Microsoft sign-in.</li>
       <li><code>consent</code>: your Entra admin hasn’t approved {{PRODUCT}} yet, or the tool needs a permission the hosted app doesn’t have. Send your admin the consent link on <a href="/start">the set-up guide</a>.</li>

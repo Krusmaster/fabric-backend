@@ -23,10 +23,10 @@
 {{WAYS_ENTRY_HOME}}
 
 <section class="wrap two-paths" id="paths" aria-labelledby="paths-h">
-  <h2 id="paths-h">On your own, or with help.</h2>
+  <h2 id="paths-h">Go it alone, or bring me along.</h2>
   <div class="grid-2">
-    <div class="card soft"><h3>Try it yourself</h3><p class="muted">Drop exports on <a href="/check">the check page</a>, no account, or <a href="/start">connect {{PRODUCT}} to your AI client</a>.</p>{{TRY_IN_CLAUDE}}</div>
-    <div class="card soft"><h3>Help with one number</h3><p class="muted">Bring a number your team cannot agree on: a pilot explains it with its counts.</p><p class="ctas"><a class="btn secondary small" href="/partners">Try a pilot</a></p></div>
+    <div class="card soft"><h3>Try it yourself</h3><p class="muted">Drop a few exports on <a href="/check">the check page</a> (no account, I promise), or <a href="/start">connect {{PRODUCT}} to your AI client</a>.</p>{{TRY_IN_CLAUDE}}</div>
+    <div class="card soft"><h3>Help with one number</h3><p class="muted">Bring the number your team keeps arguing about: a pilot explains it, counts included.</p><p class="ctas"><a class="btn secondary small" href="/partners">Try a pilot</a></p></div>
   </div>
 </section>
 
@@ -44,10 +44,10 @@
 <section class="wrap developer-note" id="developer" aria-labelledby="developer-h" style="padding-top:0">
   <div class="card soft">
     <h2 id="developer-h" class="h3">One schema, with the founder</h2>
-    <p>I’m the developer behind {{PRODUCT}}. Bring one schema and one question: we check the links against your data and choose what to build. Column names are enough to start.</p>
+    <p>I’m the developer behind {{PRODUCT}}. Also the support desk and the person who answers the email. I built it because guessing how tables connect is a poor way to start a report. Bring one schema and one question: we check the links against your data and choose what to build. Column names are enough to start. the rest can wait.</p>
     <p class="muted tiny developer-facts">Kruse Consulting AB · {{BEHIND}}.</p>
     <p class="ctas" style="margin:0"><a class="btn secondary small" href="/partners">Try a pilot</a><a class="btn ghost small" href="/support">Get help</a></p>
-    <p class="muted tiny" style="margin:12px auto 0">Wrong or right link? <a href="{{GITHUB}}/issues" rel="noopener">Open a GitHub issue</a> or <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}">email the founder</a>.</p>
+    <p class="muted tiny" style="margin:12px auto 0">Did it get a link wrong? I would rather hear it from you than find out later. <a href="{{GITHUB}}/issues" rel="noopener">Open a GitHub issue</a> or <a href="mailto:{{CONTACT}}?subject={{PRODUCT_URL}}">email the founder</a>.</p>
   </div>
 </section>
 
@@ -56,18 +56,18 @@
   <details><summary>Do you touch my data?</summary>
     <p>Planning reads schema names and types and may run bounded counting queries that return counts only; <a href="/start#access">the limits</a>. Checks count in Fabric and return counts, not row values; <code>sample_rows</code> returns up to 20 rows of one table when you ask. Nothing is kept after the request. On <a href="/check">/check</a> your files are read in your browser, not uploaded. <a href="/privacy">Privacy policy</a>.</p></details>
   <details><summary>What does {{PRODUCT}} create in my Fabric, and when?</summary>
-    <p>Nothing until you ask. Planning, checks and drafts only read. Creating tools show a dry run by default; only <code>dry_run=false</code> creates. <code>create_backend</code> creates or updates only the GraphQL API you name. Nothing is deleted or dropped.</p></details>
+    <p>Nothing until you ask. It is your Fabric, not mine. Planning, checks and drafts only read. Creating tools show a dry run by default; only <code>dry_run=false</code> creates. <code>create_backend</code> creates or updates only the GraphQL API you name. Nothing is deleted or dropped.</p></details>
   <details><summary>What does my IT department need to approve?</summary>
     <p>One admin consent in Microsoft Entra ID. Permissions are delegated: each call runs as the signed-in person, with their Fabric rights. <a href="/it">The page for your IT department</a> lists each permission, what is stored and how to revoke it. <a href="/getting-started">Getting started</a>: the pilot steps.</p></details>
   <details><summary>Can I try it without Fabric?</summary>
-    <p>Yes. <a href="/check">/check</a> runs the same engine in your browser on CSV or Excel exports or a column list, no account. The <a href="/check?example=sample&amp;guide=1">guided demo</a> uses synthetic data.</p></details>
+    <p>Yes, and it is where I would start. <a href="/check">/check</a> runs the same engine in your browser on CSV or Excel exports or a column list, no account. The <a href="/check?example=sample&amp;guide=1">guided demo</a> uses synthetic data.</p></details>
   <details><summary>How is this different from asking a chat assistant directly?</summary>
-    <p>Every key and relationship names its rule or source (an SAP pack link cites a public SAP page; nothing in the pack is verified against an SAP system). The checks count against your rows: unique keys, rows that point at nothing, totals that double in a join. Not covered by a check: <a href="/start#access">set-up guide</a>. Rules: <a href="{{GITHUB}}" rel="noopener">open source code</a>.</p></details>
+    <p>A chat assistant gives you an answer. {{PRODUCT}} has to show its work. Every key and relationship names its rule or source (an SAP pack link cites a public SAP page; nothing in the pack is verified against an SAP system). The checks count against your rows: unique keys, rows that point at nothing, totals that double in a join. Not covered by a check: <a href="/start#access">set-up guide</a>. Rules: <a href="{{GITHUB}}" rel="noopener">open source code</a>.</p></details>
 </section>
 
 <section class="wrap" style="padding-top:0">
   <div class="card ready home-final">
-    <div><h2 style="font-size:28px">Try it on a schema you know.</h2><p class="muted" style="margin:0 auto;max-width:52ch">From your tables to a data product in your own Fabric: one plan, checked against your rows, built after a dry run. <a href="/it">What IT approves</a>.</p></div>
+    <div><h2 style="font-size:28px">Try it on a schema you know.</h2><p class="muted" style="margin:0 auto;max-width:52ch">Pick one where you already know the answers. That is how you catch me being wrong. From your tables to a data product in your own Fabric: one plan, checked against your rows, built after a dry run. <a href="/it">What IT approves</a>.</p></div>
     <div class="ctas"><a class="btn primary" href="/check">{{LABEL_CHECK}}</a><a class="btn secondary" href="/start">{{LABEL_CONNECT}}</a><a class="btn ghost" href="{{MARKETPLACE_OFFER_URL}}" rel="noopener">Krusgraph on Microsoft Marketplace</a></div>
   </div>
   <p class="muted tiny" style="margin:18px auto 0">Also: <a href="/sources">SAP, Salesforce and Dynamics 365 tables</a> · <a href="/docs">docs</a> · <a href="/support">help</a> · <a href="/partners">pilot</a></p>
