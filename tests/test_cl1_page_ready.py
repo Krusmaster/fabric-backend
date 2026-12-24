@@ -11,14 +11,11 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
@@ -76,25 +73,11 @@ const [base, executablePath] = process.argv.slice(1);
 
 @pytest.mark.skipif(not _playwright(), reason="node + playwright not available")
 def test_the_home_page_is_ready_on_a_slow_line_where_the_network_never_goes_quiet():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         out = subprocess.run(["node", "-e", SLOW_LINE_JS, base] + ([CHROMIUM] if CHROMIUM else []), capture_output=True,
                              text=True, timeout=120, cwd=ROOT)
         assert out.returncode == 0, out.stderr[-2000:]
         r = json.loads(out.stdout.strip().splitlines()[-1])
         assert r["drawn"] == {"home": True, "ready": "1", "film": True}, r
         assert r["ready_s"] < 30, r                                     # Playwright's own limit; networkidle missed it here
-    finally:
-        proc.terminate(); proc.wait(timeout=10)

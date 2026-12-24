@@ -99,6 +99,13 @@ def _links() -> dict[str, str]:
     return _cached("links", pages.connect_links)
 
 
+def _docs_link(key: str) -> str:
+    """CG2: the client's step-by-step page under /docs/connect (connect_guide.docs_link, from the docs' own page list);
+    "" while client registration is off, when the docs serve no such page."""
+    from . import connect_guide
+    return connect_guide.docs_link(key, _cached("tool_pages", connect_guide.tool_pages))
+
+
 def _img(key: str) -> str:
     s = SHOTS[key]
     return (f'<figure class="cg-shot"><img src="{IMG_DIR}{s.file}" alt="{_e(s.alt)}" width="{s.width}" height="{s.height}" '
@@ -203,9 +210,25 @@ def claude_panel(markdown: bool = False) -> str:
     film = "" if markdown else film_html()
     return (f'<div class="cg-panel" role="tabpanel" id="claude" aria-labelledby="tab-claude" data-client="claude">'
             f'<span class="cg-alias" id="step-3"></span>'
-            f'<h3 class="cg-panel-h">Add {p} to Claude</h3>{film}'
+            f'<h3 class="cg-panel-h">Add {p} to Claude</h3>{film}{_directory(v)}'
             f'<ol class="cg-steps">{"".join(steps)}</ol>'
             f'{{{{TRY_IN_CLAUDE}}}}</div>')
+
+
+def _directory(v: dict[str, str]) -> str:
+    """DIRLINK1: the first, easiest way in Claude, from Krusgraph's listing in Claude's connector directory (a community
+    connector); empty where pages._vars() has no listing (any host but the hosted krusgraph.com)."""
+    if not v.get("CLAUDE_DIRECTORY"):
+        return ""
+    p = _e(v["PRODUCT"])
+    return (f'<div class="cg-note cg-directory" id="claude-directory"><h4 class="cg-step-h">The easiest way: Claude’s connector directory</h4>'
+            f'<p>{p} is listed in Claude’s connector directory as a community connector. Open '
+            f'<a href="{_e(v["CLAUDE_DIRECTORY"])}" rel="noopener">{p}’s listing in Claude’s connector directory</a>, choose '
+            f'<strong>Connect</strong> and sign in with your <strong>Microsoft work account</strong>. The listing’s server '
+            f'address is <code>{_e(v["CLAUDE_DIRECTORY_SERVER"])}</code>. Your organisation’s Entra admin consent is still '
+            f'needed once: if Microsoft says you need an administrator’s approval, send the '
+            f'<a href="#it-admin">box for your IT admin</a> below.</p>'
+            f'<p class="muted">Or add {p} as a custom connector, step by step:</p></div>')
 
 
 def _no_registration(name: str) -> str:
@@ -244,7 +267,7 @@ def cursor_panel() -> str:
               f"{p}’s tools listed in Cursor’s MCP settings."),
         _check_step(4, "In Cursor’s agent chat", False),
     ]
-    return head + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
+    return head + _docs_link("cursor") + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
 
 
 def vscode_panel() -> str:
@@ -280,7 +303,7 @@ def vscode_panel() -> str:
               f"{p} running in the list of MCP servers."),
         _check_step(4, "In Copilot Chat, in agent mode", False),
     ]
-    return head + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
+    return head + _docs_link("vscode") + f'<ol class="cg-steps">{"".join(steps)}</ol></div>'
 
 
 # ------------------------------------------------------------------ for your IT admin --------------------------------
@@ -306,7 +329,7 @@ def it_email() -> tuple[str, str]:
             f"Admin consent link (sign in with an administrator account): {_consent()}\n\n"
             f"What it asks for: delegated permissions only ({scopes}), plus offline_access to stay signed in. Every call "
             f"runs as the signed-in person, with that person's own Fabric permissions. The app has no application "
-            f"permissions and never deletes an item. The approval can be revoked at any time under Enterprise "
+            f"permissions, and its MCP tools never delete an item. The approval can be revoked at any time under Enterprise "
             f"applications in Entra.\n\n"
             f"Each permission and why, what is stored, and how to revoke it: {site}/it\n"
             f"Security and data: {site}/trust\n\n"
@@ -330,9 +353,8 @@ def it_box() -> str:
     v = _v()
     p, dom = _e(v["PRODUCT"]), _e(v["DOMAIN"])
     perms = "".join(f"<li><code>{_e(s)}</code> <span class=\"muted\">({_e(r)})</span></li>" for s, r in scopes_listed())
-    subject, body = it_email()
     return f"""<details class="cg-it" id="it-admin">
-  <summary><span class="cg-it-h">For your IT admin</span> <span class="muted">admin consent, the permissions, an e-mail to send</span></summary>
+  <summary><span class="cg-it-h">For your IT admin</span> <span class="muted">admin consent and the permissions in detail</span></summary>
   <span class="cg-alias" id="step-1"></span>
   <div class="cg-it-body">
     <h3>What admin consent is</h3>
@@ -347,21 +369,80 @@ def it_box() -> str:
     login. What each permission is for: <a href="#access">the table below</a> and <a href="/it#permissions">the
     page for your IT department</a>.</p>
     <p>{p} creates or updates an item only on a call the person confirms after a dry run (<code>dry_run=false</code>), and only
-    the item named in that call. It never deletes an item. How data and access are handled: <a href="/trust">Security and data</a>.</p>
+    the item named in that call. The MCP tools never delete an item. How data and access are handled: <a href="/trust">Security and data</a>.</p>
     <p><a class="btn secondary" href="{_e(_consent())}">Grant admin consent in Entra</a></p>
     <p class="muted tiny">The link opens Microsoft’s own consent page for the {p} app; there is no sign-in on this site.
     Microsoft then returns to <a href="/consent/done">{dom}/consent/done</a>, which says whether the consent was
     granted and, if not, what to do next. The admin can revoke it at any time under Enterprise applications in Entra.
     <a href="/it">A page to send to your IT department</a>.</p>
     {_admin_steps_line()}
-    <h3>An e-mail to send to IT</h3>
-    <p class="muted">Fill in the parts in brackets. Copying sends nothing.</p>
-    <p class="cg-mail-label"><strong>Subject</strong></p>
-    {_code(subject, "Copy the subject", "it-mail-subject")}
-    <p class="cg-mail-label"><strong>Message</strong></p>
-    {_code(body, "Copy the message", "it-mail-body")}
+    <p>An e-mail to send to IT, ready to copy: <a href="#it-email">step 2 at the top of this page</a>.</p>
   </div>
 </details>"""
+
+
+# ------------------------------------------------------------------ ONB1: three steps for an organisation ----------
+
+ORG_TITLE = "Three steps for your organisation"
+SAMPLE_CHECK = "/check?example=sample&guide=1"
+
+
+def org_steps_html(markdown: bool = False) -> str:
+    """ONB1 (18 December 2026): /start's first section, {{ORG_STEPS}} in page_templates/start.html. One organisation's
+    way in, in order: (1) the IT admin approves the app once (the admin consent link from pages.consent_link(), the
+    permissions from access.py through scopes_listed(), /it); (2) an e-mail to that admin, to copy (the site sends
+    nothing); (3) sign in and run the first check, or the synthetic sample without Fabric data. The client steps
+    stay in the guide below (#guide)."""
+    _CACHE.clear()
+    try:
+        return _org_steps_html(markdown)
+    finally:
+        _CACHE.clear()
+
+
+def _org_step(n: int, sid: str, title: str, body: str) -> str:
+    return (f'<li class="onb-step" id="{sid}" aria-labelledby="{sid}-h"><span class="step-n coral" aria-hidden="true">{n}</span>'
+            f'<div class="onb-step-body"><h3 class="onb-step-h" id="{sid}-h"><span class="visually-hidden">Step {n}: </span>{title}</h3>'
+            f'{body}</div></li>')
+
+
+def _org_steps_html(markdown: bool) -> str:
+    v = _v()
+    p = _e(v["PRODUCT"])
+    consent = _consent()
+    perms = "".join(f'<li><code>{_e(s)}</code> <span class="muted">({_e(r)})</span></li>' for s, r in scopes_listed())
+    subject, body = it_email()
+    one = _org_step(1, "approve", f"Your IT admin approves {p} once",
+        f'<p>A Microsoft Entra administrator of your organisation gives admin consent for the {p} app, once for everyone. '
+        f'After that, each person signs in with their own work account and {p} acts with that person’s own Fabric '
+        'permissions.</p>'
+        f'<p><a class="btn primary" id="consent-link" href="{_e(consent)}">Open the admin consent page</a></p>'
+        f'<p class="muted tiny">The link, to send or paste:</p>{_code(consent, "Copy the link", "consent-url")}'
+        '<p>Delegated permissions it requests, read from the code:</p>'
+        f'<ul class="cg-perms onb-perms">{perms}<li><code>offline_access</code> <span class="muted">(sign-in kept, '
+        'renewed without a new login)</span></li></ul>'
+        '<p class="muted">No application permissions. What each permission is for, what is kept and how to revoke the '
+        'approval: <a href="/it">the page for your IT department</a> (<a href="/it#permissions">permissions</a>, '
+        '<a href="/it#stored">what is stored</a>). More on admin consent: <a href="#it-admin">For your IT admin</a> below.</p>')
+    two = _org_step(2, "it-email", "Send your IT admin this e-mail",
+        '<p>Paste it into your own e-mail and fill in the parts in brackets. This site never sends e-mail: you send it '
+        'yourself, and copying sends nothing.</p>'
+        f'<p class="cg-mail-label"><strong>Subject</strong></p>{_code(subject, "Copy the subject", "it-mail-subject")}'
+        f'<p class="cg-mail-label"><strong>Message</strong></p>{_code(body, "Copy the message", "it-mail-body")}')
+    three = _org_step(3, "first-check", "Sign in and run the first check",
+        f'<p>Once the approval is done, add {p} to your AI client with <a href="#guide">the steps below</a>, sign in with your <strong>Microsoft work account</strong>, and type '
+        f'<strong>{START_PHRASE}</strong>. {p} leads you to a workspace, a source and a plan, then '
+        '<code>validate_plan</code> counts the plan’s keys and links against your rows. Nothing is created until you say '
+        'yes to the names.</p>'
+        f'<div class="cg-code cg-code-inline">{_copy(START_PHRASE, "Copy “" + START_PHRASE + "”")}</div>'
+        '<p><strong>No Fabric data yet?</strong> Type <em>' + SAMPLE_PHRASE + '</em> in your client for the same path on a '
+        f'synthetic shop, or open <a href="{_e(SAMPLE_CHECK)}">the guided demo on sample data</a> in your browser, with no '
+        'account and no sign-in.</p>')
+    return (f'<section class="wrap onb" id="organisation" aria-labelledby="onb-h">\n'
+            f'<h2 id="onb-h">{ORG_TITLE}</h2>\n'
+            f'<p class="muted">The first person in an organisation usually needs these three. After step 1, everyone else '
+            f'only needs step 3.</p>\n'
+            f'<ol class="onb-steps">{one}{two}{three}</ol>\n</section>')
 
 
 # ------------------------------------------------------------------ if something goes wrong -------------------------
@@ -372,7 +453,7 @@ def troubles() -> list[tuple[str, str, str]]:
     p, dom = v["PRODUCT"], v["DOMAIN"]
     return [
         ("consent", "Microsoft says an administrator’s approval is needed (AADSTS65001), or the tool answers <code>consent</code>.",
-         'Send your IT admin the <a href="#it-admin">e-mail above</a> with the consent link. After they click <strong>Accept</strong>, '
+         'Send your IT admin the <a href="#it-email">e-mail in step 2</a> above, with the consent link. After they click <strong>Accept</strong>, '
          "disconnect and reconnect the connector."),
         ("sign_in", "The sign-in loops, or the tool answers <code>sign_in</code> (expired, revoked or never completed).",
          f"In Claude: <strong>Customize → Connectors → Yours → Reconnect</strong> on {p}, and finish the Microsoft sign-in with "

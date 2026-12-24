@@ -21,7 +21,7 @@ schemas, one per system, each with the system's own table and column names:
 | Schema | System | Tables (rows) |
 |---|---|---|
 | `d365` | Dynamics 365 Sales, as Link to Fabric lands Dataverse | `account` (44), `contact` (44), `salesorder` (40), `salesorderdetail` (87) |
-| `sfdc` | Salesforce, objects by API name as a Copy job lands them | `Account` (41), `Contact` (41), `Opportunity` (43), `OpportunityLineItem` (85) |
+| `sfdc` | Salesforce, objects by API name as a Copy job lands them | `Account` (41), `Contact` (41), `Opportunity` (43), `OpportunityLineItem` (85), `Order` (18, round DL1) |
 | `m3` | Infor M3, fields without the two-letter table prefix | `OCUSMA` (49), `OOHEAD` (68), `OOLINE` (146) |
 | `ebs` | Oracle E-Business Suite, TCA and Order Management | `HZ_PARTIES` (32), `HZ_CUST_ACCOUNTS` (33), `OE_ORDER_HEADERS_ALL` (50), `OE_ORDER_LINES_ALL` (95) |
 
@@ -77,6 +77,9 @@ replaces only tables it wrote (table property `krusgraph.demo`). Locally: `pytho
 | Salesforce `Account.Id`, `Name`, `BillingCountry`; `Contact.Id`, `AccountId`, `FirstName`, `LastName`, `Email`; `Opportunity.Id`, `AccountId`, `Name`, `StageName`, `CloseDate`, `Amount`; `OpportunityLineItem.Id`, `OpportunityId`, `Product2Id`, `Quantity`, `UnitPrice`, `TotalPrice` | from the repository's Salesforce pack and demo, which cite Salesforce's Object Reference (read 17 Nov 2026) | `fabric_backend/packs/salesforce/salesforce.json`, `fabric_backend/salesforce_demo.py` |
 | Salesforce `Account.AccountNumber`, `Account.Website` | **unverified in this round**: developer.salesforce.com could not be reached from the sandbox | widely documented standard fields; to check |
 | `VAT_Number__c`, `M3_Customer_No__c` | invented custom fields (`__c`) | not Salesforce fields |
+| Salesforce `Order.Id`, `AccountId`, `OpportunityId`, `OrderNumber`, `OrderReferenceNumber`, `PoNumber`, `Status`, `EffectiveDate`, `TotalAmount` (round DL1) | from the repository's Salesforce pack (round PK1, Salesforce's Object Reference read 17 Nov 2026) | `fabric_backend/packs/salesforce/salesforce.json`, `tests/fixtures/pk1/salesforce_reference.json` |
+| `Opportunity.M3_Order_No__c` (round DL1) | invented custom field (`__c`) | not a Salesforce field |
+| Infor M3 `OOHEAD.CUOR` (the customer's order number; round DL1) | **unverified**: general knowledge, as the other M3 names | to check as above |
 | Infor M3 `OCUSMA` (customer master) and `CUNO` (customer number) | seen in Infor's documentation (search results for docs.infor.com: CRS610 writes OCUSMA; Customer Number CUNO) | pages not opened |
 | Infor M3 `CONO`, `CUNM`, `VRNO`, `CSCD`; `OOHEAD` (`ORNO`, `ORDT`); `OOLINE` (`PONR`, `ITNO`, `ORQT`, `SAPR`, `LNAM`) | **unverified**: widely used M3 field and table names, not confirmed on a public page in this round; the repository had no M3 names before | to check on an M3 data lake export, which also decides whether fields carry the table prefix (`OKCUNO`) |
 | Oracle EBS `HZ_CUST_ACCOUNTS`: `CUST_ACCOUNT_ID` (primary key), `PARTY_ID` (to the party), `ACCOUNT_NUMBER` | seen in Oracle's documentation (search results for docs.oracle.com) | pages not opened (docs.oracle.com unreachable from the sandbox) |
@@ -216,6 +219,47 @@ Measured on the four-system fixture with the 4 links accepted, the gold built on
 | Totals per customer | equal to the sum of the source orders and lines of that customer's rows, per system; the grand totals equal the source tables' |
 | Rows never joined | the one Salesforce account whose VAT id finds two E-Business Suite accounts (one party, two accounts) |
 | Accepting nothing | every output's dry-run answer identical to a review with no links counted |
+
+## Document links (round DL1, 21 December 2026)
+
+Round DL1 added the documents an integration links (`fabric_backend/document_links.py`, rules D0 and D1 of
+[XSYS1-DESIGN.md](XSYS1-DESIGN.md) section 3.4). Planted without a random draw, after every earlier row, so the rows
+above are unchanged:
+
+- `sfdc.Order` (18 rows): the Nordic key accounts order through Salesforce; an integration created each of their 15
+  M3 orders (company 100) from a Salesforce order and wrote the M3 order number back to `OrderReferenceNumber`, some
+  with a stray space or a leading zero; 3 draft orders are not in M3 yet and have no reference. `PoNumber` holds the
+  customer's own purchase order number in 7 rows, never an ERP number. `TotalAmount` is the sum of the M3 order's lines.
+- `m3.OOHEAD.CUOR`: the Salesforce order number on those 15 orders, a customer's own number on 27 others, empty on the
+  rest.
+- `sfdc.Opportunity.M3_Order_No__c`: the M3 order of 4 won opportunities.
+
+Measured by `tests/test_dl1_document_links.py`: six candidates, one offered.
+
+| Candidate | Rule | Distinct values | Found once | Offer |
+|---|---|---|---|---|
+| `sfdc.Order.OrderReferenceNumber` -> `m3.OOHEAD.ORNO` | D1 | 15 | 15 (100 %) | accept; bridge `gold.link_sfdc_order_m3_order` |
+| `sfdc.Opportunity.M3_Order_No__c` -> `m3.OOHEAD.ORNO` | D0 | 4 | 4 (100 %) | finding: fewer than 10 values |
+| `m3.OOHEAD.CUOR` -> `sfdc.Order.OrderNumber` | D1 | 42 | 15 (36 %) | finding |
+| `sfdc.Order.OrderReferenceNumber` -> `ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER` | D1 | 15 | 0 | finding |
+| `sfdc.Order.PoNumber` -> `m3.OOHEAD.ORNO` and -> `ebs.OE_ORDER_HEADERS_ALL.ORDER_NUMBER` | D1 | 7 | 0 | finding |
+
+Accepted, the bridge holds 15 rows, one per linked Salesforce order, and the Salesforce orders' amount summed through
+it equals their own total. The ambiguous case (one number in two M3 companies) and the edges of the bar are planted in
+the test's own small fixtures, not in the demo.
+
+Round XL2 counts the two candidates into `m3.OOHEAD` per company (`CONO`) as well, in one more statement each: the demo's
+M3 orders are all in one company, so the D1 candidate has one company line (15 of 15 values found there find exactly
+one document; holds) and Accept stays offered; the D0 candidate's 4 values are listed as too few to judge alone. A
+company below the bar while the total holds, and SAP's client, are planted in `tests/test_xl2_company_counts.py`.
+
+Round DL2: the semantic model's dry run on the gold views has the bridge as a table with no measure, related
+`link_sfdc_order_m3_order.from_Id` -> `sfdc_Order.Id` (many to one, filter one way, from the order into the bridge).
+Round CK1: with the row profile on, as Check plans, K6 keys `OOHEAD` by `CONO` + `ORNO` (a leading company column that
+repeats is part of the key) and R6 links `OOLINE` to it, so `OOHEAD` is a gold view of the model and the M3 side relates
+too: `link_sfdc_order_m3_order.to_key` -> `m3_OOHEAD.CONO_ORNO_key` (many to one, filter one way). Before CK1 the M3
+side was listed as not related, because `OOHEAD` had no plan key. Every other measure and relationship of the model is
+the same as without the bridge (`tests/test_dl2_bridge_model.py`).
 
 ## Not done in this round
 

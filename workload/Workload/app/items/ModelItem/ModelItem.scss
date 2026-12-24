@@ -846,7 +846,7 @@
 .kg-empty-onto { width: 100%; text-align: left; }
 .kg-empty-onto .krusgraph-mascots { margin: 0 0 8px; padding: 0; }
 
-// W1 (Gustav's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
+// W1 (the founder's test, 23 November 2026): text parts on their own lines, and the Decide step's fold (the data product,
 // the suggested data products) as wide as the output cards above it (.krusgraph-outputs, 880 px)
 .kg-stack {
   display: grid;
@@ -898,7 +898,7 @@
   }
 }
 
-// W1 (Gustav's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
+// W1 (the founder's Data product step, 23 November 2026): "Advanced analyticsNotebooks ..." ran together, and the stages'
 // line ran past the panel's right edge: headings and sentences are blocks, and long words and lines wrap
 .kg-advanced,
 .kg-adv {
@@ -1028,4 +1028,37 @@
   li[data-state="now"] {
     font-weight: 600;
   }
+}
+
+/* LC3: the Lifecycle tab (LifecycleView.tsx): one column, each block on its own; a diff wraps instead of scrolling the page */
+.kg-lifecycle {
+  .kg-lc-part { margin: 16px 0; }
+  .kg-lc-plain { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .kg-lc-proposal, .kg-lc-dialog { border: 1px solid var(--colorNeutralStroke2, #d1d1d1); border-radius: 6px; padding: 8px 12px; }
+  .kg-lc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .kg-lc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .kg-lc-reason { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-width: 640px; }
+  .kg-lc-pick { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  .kg-lc-pick label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+  .kg-lc-pick select { max-width: 100%; }
+  .kg-lc-diff { white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+}
+
+/* SWV1: the Clean up tab (CleanupView.tsx): one column; code and receipts wrap instead of scrolling the page sideways */
+.kg-cleanup {
+  .kg-cu-part { margin: 16px 0; }
+  .kg-cu-plain { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+  .kg-cu-card, .kg-cu-row { border: 1px solid var(--colorNeutralStroke2, #d1d1d1); border-radius: 6px; padding: 8px 12px; min-width: 0; }
+  .kg-cu-card p, .kg-cu-row p { margin: 4px 0; overflow-wrap: anywhere; }
+  .kg-cu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .kg-cu-actions button, .kg-cu-code > summary { min-height: 44px; }
+  .kg-cu-code > summary { display: flex; align-items: center; cursor: pointer; }
+  .kg-cu-code pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; padding: 8px;
+    background: var(--colorNeutralBackground2); border-radius: 4px; }
+  .kg-cu-consent { border-left: 4px solid var(--colorPaletteMarigoldBorderActive, #c19c00); padding: 4px 12px; margin: 8px 0; }
+  .kg-cu-choice .fui-Radio { min-height: 44px; align-items: center; }
+  .kg-cu-typed { margin-top: 12px; max-width: 640px; }
+  .kg-cu-typed input { min-height: 36px; }
+  .kg-cu-status:empty { display: none; }
+  .kg-cu-h { font-size: var(--fontSizeBase400); line-height: var(--lineHeightBase400); font-weight: var(--fontWeightSemibold); margin: 8px 0 4px; }
 }

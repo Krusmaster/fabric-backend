@@ -1,4 +1,4 @@
-2026-12-06, round VIS2-SV. DRAFT for Gustav's review. **Not approved. Nothing is scheduled, posted or published.**
+2026-12-06, round VIS2-SV. DRAFT for the founder's review. **Not approved. Nothing is scheduled, posted or published.**
 
 # VIS2-SV "Open" (Swedish): storyboard, sound and render
 
@@ -54,5 +54,5 @@ Drawn for the film, neutral, not Microsoft's: the link glyph ("Kopplingar"), the
 | Safe area | Text and cards between y 300 and 1500 and x 36 to 1044 |
 | Frames looked at | Seven frames per film, one per scene (3.6, 9.3, 14.8, 21.0, 27.7, 31.9, 36.3 s) of the voiced version; nothing empty, cut off or overlapping, the Swedish texts fit their cards. Not watched on a phone |
 | Voice | Placed by the word times ElevenLabs returned; each sentence starts and ends inside its own scene (asserted in `mix_vo.py`). ffmpeg `silencedetect` (-35 dB, 0.2 s) on the voice track as `mix_vo.py` places it (the sound bed of the mix never drops below -35 dB, so the mix itself cannot show it): speech in every voiced scene (scene 1 0.0-5.7: speech 4.5 s; scene 2 5.7-11.2: speech 3.6 s; scene 3 11.2-17.4: speech 4.6 s; scene 4 17.4-24.1: speech 5.5 s; scene 5 24.1-28.3: speech 1.8 s). Nobody has listened to it |
-| Language | Written in Swedish for Swedish readers, du form; to be read and heard by Gustav |
+| Language | Written in Swedish for Swedish readers, du form; to be read and heard by the founder |
 | Wording | No time, speed, saving, cost or price is claimed; no partnership, certification, "proven", "integrated with" or "together with"; no person or employer is named. The direction film says "planerad, inte byggd än" on every scene. `tools/docs_lint.py` covers the English site and docs, so the Swedish text here was checked by grep for the banned words and their Swedish counterparts |

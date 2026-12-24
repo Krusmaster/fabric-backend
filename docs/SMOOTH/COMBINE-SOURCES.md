@@ -3,7 +3,7 @@
 **Status (SM7, 21 November 2026).** Built in `fabric_backend/combine.py` and on the start card: rules M0, M1 and M2 with
 counts (section 2), the match decision as one tap kept in the flow state (section 3), and the conformed gold
 (`xref_customer`, `dim_customer`, re-keyed facts) as Spark SQL plus one semantic model dry run over it (section 4). Two
-choices differ from the text below and are Gustav's to confirm: the **master** is the side the match points at (SAP's
+choices differ from the text below and are the founder's to confirm: the **master** is the side the match points at (SAP's
 KNA1 for M0), not the side with the most keys, because two CRM accounts may point at one SAP customer and a master per
 account would give that customer two keys and double its SAP totals; and when the side pointed at has a tenant column
 (MANDT) and the other has none, the match runs **within the tenant with the most rows**. Properties are carried per

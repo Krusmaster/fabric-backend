@@ -60,7 +60,7 @@ LABEL = {
     "ontology": "Draft an ontology",
 }
 CHECK_MAX = 200                                                      # rows on the check card
-# WB13 (#92): on Gustav's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
+# WB13 (#92): on the founder's phone the ontology's Turtle was printed in the chat and ran off the screen. The card keeps a
 # file behind a closed section; the lead asks the client model not to print it.
 FILE_TOOLS = ("ontology_draft", "create_ontology", "dbt_schema")
 FILES_STAY = (" The card keeps the file contents (the Turtle file, TMDL, SQL or YAML) behind a closed section such as "

@@ -111,10 +111,10 @@ describe("U2: the steps and the foot bar", () => {
     expect(primaries(html)).toBe(1);
   });
 
-  it("the dry run's Create is in its foot bar, the one primary, with Back to Decide", () => {
+  it("the dry run's Next: Create is in its foot bar, the one primary, with Back to Decide (UX1: it writes nothing)", () => {
     const answer = { dry_run: true, outputs: [] as unknown[], order: [] as string[], refused: 0, left_out_by_review: [] as unknown[], note: "", row_check: { checked: 0 } };
-    const html = renderToStaticMarkup(<PreviewView answer={answer as never} onCreate={noop} mascotsOn={false} createLabel="Create" onBack={noop} />);
-    expect(html).toMatch(/<div class="kg-foot" role="group" aria-label="Next step">[\s\S]*data-foot="back"[\s\S]*data-foot="create"/);
-    expect(primaryLabel(html)).toEqual(["Create"]);
+    const html = renderToStaticMarkup(<PreviewView answer={answer as never} onNext={noop} mascotsOn={false} onBack={noop} />);
+    expect(html).toMatch(/<div class="kg-foot" role="group" aria-label="Next step">[\s\S]*data-foot="back"[\s\S]*data-foot="next"/);
+    expect(primaryLabel(html)).toEqual(["Next: Create"]);
   });
 });

@@ -14,17 +14,14 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, pages, server
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORES = json.loads((ROOT / "docs" / "scores.json").read_text(encoding="utf-8"))
@@ -118,7 +115,7 @@ def test_without_the_file_the_page_says_so_and_shows_no_number(client, monkeypat
     monkeypatch.setattr(pages, "SCORES_JSON", tmp_path / "missing.json")
     page = client.get("/scores").text
     main = re.search(r"<main.*?</main>", page, re.S).group(0)
-    assert "This build does not carry" in main and "/blob/main/docs/scores.json" in main
+    assert "There are no scores on this site yet" in main and "/blob/main/docs/scores.json" in main  # TXT1
     assert "<table" not in main
 
 
@@ -183,20 +180,8 @@ def _playwright() -> bool:
 
 @pytest.mark.skipif(not _playwright(), reason="node + playwright not available")
 def test_fits_a_phone_in_light_and_dark():
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         out = subprocess.run(["node", "-e", PHONE_JS, base] + ([CHROMIUM] if CHROMIUM else []), capture_output=True, text=True,
                              timeout=300, cwd=ROOT)
         assert out.returncode == 0, out.stderr[-2000:]
@@ -205,5 +190,3 @@ def test_fits_a_phone_in_light_and_dark():
             assert r["overflow"] <= 0, r                                   # the wide tables scroll inside their own box
             assert r["tables"] == 2, r
         assert light["bg"] != dark["bg"] and light["ink"] != dark["ink"]
-    finally:
-        proc.terminate(); proc.wait(timeout=10)

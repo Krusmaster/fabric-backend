@@ -1,4 +1,4 @@
-"""DPM1 (Gustav, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den
+"""DPM1 (the founder, 21 November 2026, on the shop sample's data flow: "ska vi inte använda dataprodukterna för den
 semantiska modellen?"). When a build has gold views, the semantic model reads them (a star schema: the fact views and the
 dimension views), grouped by the data products domains.data_products draws (ED2's one grouping): one perspective and one
 display folder per data product, the interface between two data products a relationship, a table in no data product out

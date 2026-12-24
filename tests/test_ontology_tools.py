@@ -70,7 +70,7 @@ def test_create_ontology_dry_run_returns_the_parts_and_the_rest_call_and_creates
     assert bad["kind"] == "bad_input"
 
 
-def test_create_ontology_without_the_permission_answers_consent_naming_the_scope(shop, monkeypatch):
+def test_create_ontology_without_the_permission_answers_consent_naming_the_scope(shop, monkeypatch, no_item_list):
     calls = []
     monkeypatch.setattr(server, "_create_ontology", lambda env, ws, token_provider=None: calls.append(env) or {"status": "Failed", "mode": "created", "http": 403, "body": json.dumps({"errorCode": "InsufficientScopes", "message": "scope"})})
     out = json.loads(server.create_ontology(*shop, name="shop_ontology", schema="shop", dry_run=False))

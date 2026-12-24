@@ -1,4 +1,4 @@
-"""W3 (Gustav's run of 23 November 2026): the data agent card's "Make it available in Copilot" step
+"""W3 (the founder's run of 23 November 2026): the data agent card's "Make it available in Copilot" step
 (POST /workload/v1/agent-publish). It reuses agent_publish.py: a dry run by default that only reads (the agent item and
 the Microsoft 365 Copilot preflight) and says what is needed and what would be done; publishing in Fabric only with the
 dry run's confirm, once; "Publish to Agent Store" stays the person's step in Fabric (no documented API). Fabric doubles

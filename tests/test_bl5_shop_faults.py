@@ -97,7 +97,7 @@ def test_nothing_else_is_flagged(result):
     assert result["other"] == []
     assert set(result["flagged"]) == {f["item"] for f in sf.FAULTS if f["detected"]} | set(sf.CLEAN_FINDINGS)
     assert all(f["as_expected"] for f in result["faults"])
-    assert result["summary"] == "5 of 6 keys unique, 5 of 7 relationships hold without orphans"
+    assert result["summary"] == "6 of 7 keys unique, 5 of 7 relationships hold without orphans"   # LINK1: signup_id keys newsletter_signups (K2, last word)
 
 
 def test_f1_also_adds_a_caveat_to_every_link_into_customers_and_nowhere_else(result):

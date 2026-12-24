@@ -66,12 +66,36 @@ HEURISTIC = ("heuristic: the first catalog entry whose pattern occurs in Fabric'
 # (name, pattern, category, next step). Order matters: the first match wins, so the narrow entries come first and the
 # generic timeout last (a missing module can mention a timeout further down a traceback; the reverse is rarer).
 CATALOG: list[tuple[str, str, str, str]] = [
+    # LC1: the pipeline's own drift step (health.DRIFT_CODE) raises DriftBreaks with this text; first, as its reason can
+    # name a column or a table that is gone
+    ("drift_stopped",
+     r"\bDriftBreaks\b|The source no longer matches the plan this pipeline was built from",
+     "The pipeline's own drift step stopped the run before anything was written: the source no longer matches the plan "
+     "the pipeline was built from.",
+     "Read what changed in the source (plan_drift, or the caretaker's report in /app), then update the pipeline from the "
+     "plan of the source now (the create tool that made it, dry run first) and run it again."),
     ("import_error",
      r"\bModuleNotFoundError\b|\bImportError\b|No module named|cannot import name",
      "A notebook imports a module or a name that its Spark environment does not have.",
      "Compare the notebook's imports with the environment attached to it (or the default runtime). A notebook created "
      "by Krusgraph should need no package of its own: create it again with the current release (the create tool that "
      "made it, dry run first), then run it or its pipeline again in Fabric."),
+    # LC1: Spark's and the SQL endpoint's texts for a column that is not there, and for a value that does not cast; before
+    # table_not_found, whose generic "not found" could otherwise match a column's text
+    ("column_not_found",
+     r"UNRESOLVED_COLUMN|cannot be resolved\. Did you mean|cannot resolve .{0,80}given input columns|"
+     r"\bcolumn\s+\S+\s+does not exist|Invalid column name",
+     "A step reads a column that is not in its table: the source dropped or renamed it, or the notebook was changed or built "
+     "from another plan.",
+     "Compare the source's columns with the plan (plan_drift); update the notebooks from the plan of the source now (the "
+     "create tool that made them, dry run first), then run again in Fabric."),
+    ("cast_failed",
+     r"CAST_INVALID_INPUT|DATATYPE_MISMATCH|cannot be cast to|Cannot safely cast|Conversion failed when converting|"
+     r"Failed to merge incompatible data types",
+     "A value did not convert to the type the step expects: the source changed a column's type, or a row holds a value of "
+     "another kind.",
+     "Compare the source's types with the plan (plan_drift); for a widening change, update the notebooks from the plan of "
+     "the source now; for any other, a person looks at the rows that do not convert first."),
     ("table_not_found",
      r"TABLE_OR_VIEW_NOT_FOUND|Table or view not found|Invalid object name|"
      r"\[(?:TABLE|VIEW)_NOT_FOUND\]|(?:table|view)\s+\S+\s+(?:was\s+)?not\s+found|(?:table|view) does not exist",

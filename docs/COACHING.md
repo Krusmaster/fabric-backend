@@ -1,6 +1,6 @@
 # Coaching: one guided path, said like the home page's demo chat (round CO1)
 
-Gustav, 19 November 2026, after testing Krusgraph in claude.ai on his phone: "vi behöver göra det mer enkelt som
+The founder, 19 November 2026, after testing Krusgraph in claude.ai on his phone: "vi behöver göra det mer enkelt som
 användare. Och jag vill kunna bli coachad precis som i demochatten på hemsidan krusgraph.com" (make it simpler for the
 user, and coach me exactly like the demo chat on the home page). This round builds on round WB13 (PR #94: the next-step
 rules in `next_rules.py`, Accept / Reject / Skip per link, the small map, the folded ontology file) and changes none of
@@ -134,7 +134,7 @@ cards (the check card and the start card) in Chromium under a fake host at 390 p
 
 ## WB15: one numbering (20 November 2026)
 
-Gustav's second phone test of 19 November showed "Step 1 of 8" next to the start card's "Step 2 of 9". The eight stages
+The founder's second phone test of 19 November showed "Step 1 of 8" next to the start card's "Step 2 of 9". The eight stages
 above are kept as the coach's stages, but every card and every Coach block now numbers them on the start path's nine
 steps (`coach.step_of`): Choose data is step 1, 2 or 3, the map 4, the check 5, the decisions 6, the doubled totals 7,
 the dry runs and builds 8 and done 9; the start card says its own step ("Step 7 of 9: Doubled totals"). The examples

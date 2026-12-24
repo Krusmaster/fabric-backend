@@ -7,7 +7,7 @@
  * read from Fabric for it and nothing is written. The editor (ModelItemEditor.tsx) provides the call through
  * DrawioContext; where nothing provides it (a test of the map alone, an older host) the button is not shown.
  *
- * WB10: the `data:` link with `download` did nothing inside Fabric's sandboxed frame (Gustav's live test, 18 Nov 2026);
+ * WB10: the `data:` link with `download` did nothing inside Fabric's sandboxed frame (the founder's live test, 18 Nov 2026);
  * the file now goes through fileOffer.tsx.
  */
 import React, { createContext, useContext } from "react";

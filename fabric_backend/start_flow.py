@@ -124,7 +124,7 @@ RULE_WORDS = {
     "R1": "the column is named after the table it points at",
     "R2": "the column has the same name as the other table's key",
     "R3": "the table holds every column of the other table's composite key",
-    "R4": "a weaker name match, through the synonym table",
+    "R4": "a weaker name match: through the synonym table, a role or an abbreviation, or the table's name alone",
     "R5": "a code column checked against the rows of the table with the same stem",
     "R6": "every value was found in the other table's key, counted in the rows",
     "X3": "a link between two schemas you accepted: its values were found in the other schema's key, counted in the rows",
@@ -439,13 +439,15 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
           create: list | None = None, confirm: bool = False, sample: bool = False, options: dict | None = None,
           review: dict | None = None, picked: list | None = None, suggested: dict | None = None,
           targets: dict | None = None, combine: dict | None = None, taken: list | None = None,
-          taken_error: str | None = None, flat: bool = False, since: dict | None = None) -> dict:
+          taken_error: str | None = None, flat: bool = False, since: dict | None = None,
+          document_links: list | None = None) -> dict:
     """The stepper's answer (see the module docstring). Pure: no Fabric, no SQL. `options` (WB12, #76) is what the
     start tool read for a choosing stage: {step, items: [{name, hint?, tables?}]} or {step, error}. `review` (WB13, #66)
     is review_plan's file with the checks counted, built by the start tool for Check and Decide, or {error}. `picked`
     (SM2) names the stages the start tool chose on its own because each had one usable option. `since` (CS1) is what
     changed since the saved plan (since_last.compare), read by the start tool on Check, with the workspace's item names
-    under `taken` when something changed."""
+    under `taken` when something changed. `document_links` (APDL2) are the links between documents the dry run's line
+    names (the review file's cards or plan_backend's candidates), read-only."""
     c = {"workspace": (workspace or "").strip() or None, "source": (source or "").strip() or None,
          "schema": (schema or "").strip() or None, "keys": keys or None, "confirmed": confirmed or None,
          "decisions": decisions or None, "sample": bool(sample)}
@@ -588,6 +590,10 @@ def guide(workspace: str | None = None, source: str | None = None, schema: str |
         elif isinstance(combine, dict) and combine.get("proposed"):
             out["combined"] = "No match accepted: each source is built apart. Accept the match on Decide to combine them."
         out["would_build"] = [{"tool": t, "name": names[t], "what": w} for t, _, w in builds(c)]
+        from . import document_links as _DL
+        docs = _DL.dry_run_view(document_links)            # APDL2: one line; Accept stays in the item's Decide step
+        if docs:
+            out["document_links"] = docs
         out["data_flow"] = list(FLOW_FLAT if c.get("flat") else FLOW)
         runs = []
         for t, _, w in builds(c):
@@ -708,11 +714,16 @@ def _check(c: dict, review: dict | None) -> dict:
                      "No total counts twice.")
     found = {"tool": "review_plan", "summary": _review_summary(review)}
     lines += products_line(review.get("data_products"), found)
-    return {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
-            "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
-                       "doubled_totals": bad},
-            "found": found,
-            "actions": more}
+    out = {"say": f"{keys} tables, {rels} links, {need}.", "lines": lines,
+           "counts": {"tables": keys, "links": rels, "checks": len(counted), "hold": held, "open_decisions": waiting,
+                      "doubled_totals": bad},
+           "found": found,
+           "actions": more}
+    from . import document_links as _DL
+    docs = _DL.check_view(review.get("document_links"))   # APDL1: links between documents, read-only; Accept is in Decide
+    if docs:
+        out["document_links"] = docs
+    return out
 
 
 # CS1: what changed since the saved plan, on Check. The update is a dry run of the creating tools under the names an
@@ -940,17 +951,18 @@ def _create(c: dict, create: list | None, confirm: bool) -> dict:
 def _decided_line(d: dict, sample: bool = True) -> str:
     item = str(d.get("item") or "")
     if item.startswith(MATCH):                            # SM7: a match of two sources' customers
-        how = {"accepted": "accepted: the next steps combine the sources on it",
-               "rejected": "rejected: the sources stay apart"}.get(str(d.get("review")), "kept open: the sources stay apart")
+        how = {"accepted": "accepted; the next steps combine the sources on it",
+               "rejected": "rejected; the sources stay apart"}.get(str(d.get("review")), "kept open; the sources stay apart")
         return f"Match {item[len(MATCH):].replace('>', f' {ARROW} ')}: {how}."
     m = item[4:] if item.startswith("rel:") else item
     m = m.replace(">", f" {ARROW} ")
     how = {"accepted": "accepted", "rejected": "rejected", "skipped": "skipped for now"}.get(str(d.get("review")), str(d.get("review")))
-    use = {"accepted": ": the next steps use this link", "rejected": ": the next steps leave it out",
-           "skipped": ": the next steps leave it out until you decide"}.get(str(d.get("review")), "")
+    # APPOL2: one colon after the link ("a → b: accepted; the next steps use this link."), not two
+    use = {"accepted": "; the next steps use this link", "rejected": "; the next steps leave it out",
+           "skipped": "; the next steps leave it out until you decide"}.get(str(d.get("review")), "")
     if not sample and d.get("review") == "skipped":
         # WB15 (G): a rejected link is now left out of every dry run and build on the path (flow_state.BUILD_TOOLS)
-        use = ": kept open; decide it before you build"
+        use = "; kept open, decide it before you build"
     return f"{m}: {how}{use}."
 
 
@@ -1141,18 +1153,46 @@ def review_decisions(review: dict, c: dict) -> list[dict]:
 _PROOF: dict = {}
 
 
+_COUNTED: dict = {}
+
+
+def _sample_counted() -> dict:
+    """validate_plan's counts on seed.py's rows of the synthetic shop, once: what sample_proof's tiles and the sample
+    map's links say (APFIX1: one count for both)."""
+    if not _COUNTED:
+        from . import demo, evidence
+        from .infer import plan
+        from .seed import schema
+        _COUNTED.update(evidence.validate(plan(schema("shop"), keys=demo.DEMO_KEYS), demo._demo_db(), max_items=200))
+    return _COUNTED
+
+
+def _sample_link_counts(rels: list[dict]) -> list[dict]:
+    """APFIX1: the sample map's links with what the check counted on the shop's rows, as the map on your own data has
+    them (mcp_apps_pictures.map_from_review): state passed or failed with orphans and rows_with_value. A link the check
+    did not count (the proposed one, which waits for a decision) stays not_checked: the map draws it, the counts leave
+    it out, so the map's links and the Check's "6 of 6 links hold" say the same."""
+    counted = {(r["source"], tuple(c.lower() for c in r["columns"]), r["target"]): r
+               for r in _sample_counted()["relationships"]}
+    out = []
+    for r in rels:
+        k = counted.get((r["source"], tuple(c.lower() for c in r["source_cols"]), r["target"]))
+        if k is None:
+            out.append({**r, "state": "not_checked"})
+        else:
+            out.append({**r, "state": "passed" if not k.get("orphans") else "failed",
+                        "orphans": k.get("orphans"), "rows_with_value": k.get("rows_with_value")})
+    return out
+
+
 def sample_proof() -> dict:
     """WB12 (#70): what the check proved on the synthetic shop, as the Fabric item's proof tiles say it (ProofStrip in
     workload/.../NextStepsView.tsx): rows counted, keys unique, links holding, orphans, duplicate keys, and the grain
     line of the first link whose table has more rows than the one it points at. Counted on seed.py's rows."""
     if _PROOF:
         return _PROOF
-    from . import demo, evidence
-    from .infer import plan
     from .number_words import count
-    from .seed import schema
-    p = plan(schema("shop"), keys=demo.DEMO_KEYS)
-    v = evidence.validate(p, demo._demo_db(), max_items=200)
+    v = _sample_counted()
     keys, rels = v["keys"], v["relationships"]
     rows = sum(int(k.get("rows") or 0) for k in keys)
     unique = [k for k in keys if k.get("nulls") == 0 and k.get("distinct") == k.get("rows")]
@@ -1301,7 +1341,7 @@ def _sample(step: str | None, c: dict | None = None, run: bool = False) -> dict:
             sug = next((s_ for s_ in p["suggestions"] if s_["table"] == t and s_["column"] == col), {})
             rels.append({"id": f"{t}.{col}>{tgt}", "source": t, "source_cols": [col], "target": tgt,
                          "target_cols": list(sug.get("target_cols") or []), "rule": "R5", "review": "proposed"})
-        pic = start_map(tables, rels, {x["item"] for x in decisions if x["state"] == "open"}, taken)
+        pic = start_map(tables, _sample_link_counts(rels), {x["item"] for x in decisions if x["state"] == "open"}, taken)
     nxt = _next_key(now)
     out = {"flow": PROMPT_TITLE, "sample": True, "step": {"n": n, "of": len(STEPS), "key": key, "title": title, "does": does,
                                                          "short": SHORT[key]}, "stage": now, "who": WHO[key],

@@ -263,6 +263,8 @@ EXPECTED = {'shop_lfd': {'plan_summary': '7 tables, 6 with keys, 7 relationships
                           'real_order_value_per_customer': '5129.67'}},
  'sap_lfd': {'plan_summary': '17 tables, 17 with keys, 24 relationships\n'
                              'counted in this call: 17 key(s), 17 unique\n'
+                             'the table names share the leading word sap_; the name rules read each table without '
+                             'it — see plan.name_prefix\n'
                              '17 table(s) recognised by the sap pack: keys and relationships from its public sources '
                              '(rule "SAP pack"), to be checked with validate_plan — see plan.pack',
              'keys': {'sap_t001': 'MANDT+BUKRS (SAP pack)',

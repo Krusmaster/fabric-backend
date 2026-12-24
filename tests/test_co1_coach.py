@@ -1,4 +1,4 @@
-"""CO1: the coach (fabric_backend/coach.py), after Gustav's phone test of 19 November 2026: one guided path with named
+"""CO1: the coach (fabric_backend/coach.py), after the founder's phone test of 19 November 2026: one guided path with named
 stages, said the way the home page's demo chat says it.
 
 - The stage rules: every plan state gives exactly one primary next step, never the call just made (unless it failed),

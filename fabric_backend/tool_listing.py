@@ -1,6 +1,6 @@
 """Round SM4 (fewer doors, docs/SMOOTH/PLAN.md row 3): which tools the hosted server lists by default.
 
-Gustav, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
+The founder, 19 November 2026: "Simple. Simple. Simple. Smooth!" 48 tools were listed; a person or a model meeting Krusgraph
 for the first time saw 48 doors. The default listing now holds the guided path's own tools: Start Krusgraph, the plan,
 the check, the review, the six creating tools of a data product, the catalog, the requirements match, the verifier,
 lineage and the two GraphQL readers. Every other tool is still registered and still answers a `tools/call` by its name

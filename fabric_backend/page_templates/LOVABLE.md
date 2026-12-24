@@ -67,6 +67,11 @@ that `create_backend` made, and its data is synthetic. Figures checked against `
 134 order lines and 324 units; September 24/55/137. The Ask page uses an AI model to draft a read-only query, and the
 app computes the answer from the rows it returns. Click Demo in the app for a guided tour.
 
+When the Fabric capacity of the demo workspace is paused, the demo's pages show a saved copy of the same synthetic
+shop data instead, with a banner and tags that say it is a saved copy: the rows `fabric_backend.seed.rows(42)` makes
+(10 customers, 3 categories, 8 products, 17 addresses, 60 orders and 134 order lines). The demo's pages show units,
+not money. Ask needs the live capacity and gives no answer from the saved copy.
+
 [See the live example →](https://demo.krusgraph.com)
 
 ## Good to know

@@ -90,7 +90,7 @@ Tap **Data agent with R1, R2 as examples (dry run)**. The card sends a sentence 
 month" and "Order value per material and month", and each query starts with `-- R1: ...` or `-- R2: ...`. Under
 `requirements`, `added` is R1 and R2, and R3, R4 and R5 are listed with their states. Nothing is created.
 
-To create it, say **"Create it"** (`dry_run=false`). This writes to the demo tenant, so Gustav decides.
+To create it, say **"Create it"** (`dry_run=false`). This writes to the demo tenant, so the founder decides.
 
 **Tested:** the dry run, with unit tests on the SAP demo (the REST calls are not made in a dry run). The create with
 requirement example queries is not tested.

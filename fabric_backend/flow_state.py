@@ -1,4 +1,4 @@
-"""The guided path's shared state (round WB15, Gustav's phone test of 19 November 2026).
+"""The guided path's shared state (round WB15, the founder's phone test of 19 November 2026).
 
 Why. The start tool is stateless: what was chosen and decided travels in its arguments. That broke in two ways on the
 phone. (E) Accept, Reject and Accept again, tapped 1-2 s apart, ended as "rejected" in the next cards: an older call's

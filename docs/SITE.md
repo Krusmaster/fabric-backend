@@ -133,7 +133,7 @@ text)` shows a bubble. The switch in the footer sets `html[data-mascots=off]` an
 
 ## The chat demo
 
-Round n92 (Gustav's decision of 4 November 2026) put it on the start page; round n93 (his decision of the same day, after
+Round n92 (the founder's decision of 4 November 2026) put it on the start page; round n93 (his decision of the same day, after
 he tried it live) gave it pictures, a direct way to the set-up guide, a place on every ordinary page and a memory within
 the tab. A button with Onto in the bottom right corner, "Try a demo", opens a small chat that walks through the example
 shop with buttons: check how the tables connect, decide on the suggested `orders.ship_to_id` link, then a semantic model,

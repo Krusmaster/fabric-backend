@@ -66,7 +66,7 @@ const HASH = '/docs/why/vision#how-it-keeps-itself-up-to-date';   // DS1: a part
                    active: document.querySelector('nav.docs-menu a[aria-current=page]').getAttribute('href') } : null;
     });
     if (shots) {
-      await page.evaluate(() => { const h = document.querySelector('article.prose h1'); window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 20); });
+      await page.evaluate(() => { const h = document.querySelector('article.prose h1'); window.scrollTo({ top: h.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }); });
       await page.waitForTimeout(150);
       await page.screenshot({ path: path.join(shots, `w7-docs-sap-film-${scheme}.png`) });
     }

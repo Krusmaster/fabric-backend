@@ -2,7 +2,7 @@
 """WP1 (18 November 2026): the parts of .github/workflows/workload-package.yml that are worth testing.
 
 When the workload manifest changes on main, the workflow builds the package with tools/workload_package.py (all tests),
-keeps the .nupkg and the diff as the run's artifact, and opens one GitHub issue that tells Gustav what changes for
+keeps the .nupkg and the diff as the run's artifact, and opens one GitHub issue that tells the founder what changes for
 Fabric and how to upload it by hand. Microsoft documents no upload API (docs/WORKLOAD-PACKAGE-UPDATES.md), so nothing
 here, and nothing in the workflow, calls Fabric or any portal endpoint.
 
@@ -37,7 +37,7 @@ BASELINE_MARKER = re.compile(r"<!-- workload-package baseline: ([^ ]+) -->")
 SAFE_REF = re.compile(r"^(?:[0-9a-f]{7,40}|workload-pkg/\d+\.\d+\.\d+)$")
 UPLOADED_DONE = re.compile(r"^\s*-\s*\[[xX]\]\s*uploaded\b", re.M)
 # Before the first package of this workflow: main at 3610190 (17 November 2026, 20:55 CET, the merge of PR #49) is the
-# commit with 1395 commits, so `1.0.<commits>` there is 1.0.1395, the version Gustav uploaded and activated by hand that
+# commit with 1395 commits, so `1.0.<commits>` there is 1.0.1395, the version the founder uploaded and activated by hand that
 # evening. Its manifest is the first baseline; the manifest has not changed between it and WP1.
 INITIAL_REF = "3610190"
 INITIAL_NOTE = ("the manifest at 3610190 (main on 17 November 2026 with 1395 commits, so most likely what 1.0.1395, "
@@ -64,7 +64,7 @@ def is_uploaded(body: str) -> bool:
 def baseline(issues: list[dict], tags: list[tuple[str, str]]) -> dict[str, str]:
     """What the next package is compared with, and which issue to update or close.
 
-    - An open issue whose box 'uploaded' is not ticked: Gustav has not uploaded that package yet, so the new package
+    - An open issue whose box 'uploaded' is not ticked: the founder has not uploaded that package yet, so the new package
       replaces it in the same issue, compared with the same baseline as before (everything since the last upload).
     - An open issue that is ticked, or none: compare with the last package this workflow offered (the highest
       workload-pkg/ tag), or before the first one, with INITIAL_REF.

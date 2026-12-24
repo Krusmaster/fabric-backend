@@ -1,0 +1,25 @@
+table LocalDateTable_5d3c1f0e
+	isHidden
+	showAsVariationsOnly
+
+	column Date
+		dataType: dateTime
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Date]
+
+	column Year = YEAR([Date])
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	hierarchy 'Date Hierarchy'
+
+		level Year
+			column: Year
+
+	partition LocalDateTable_5d3c1f0e = calculated
+		mode: import
+		source = Calendar(Date(Year(MIN('orders'[order_date])), 1, 1), Date(Year(MAX('orders'[order_date])), 12, 31))
+
+	annotation __PBI_LocalDateTable = true

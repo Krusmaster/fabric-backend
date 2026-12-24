@@ -53,7 +53,7 @@ TOOLS_NAMED = (
     "validate_plan",
     "verify_build", "publish_catalog",
     "qlik_plan", "qlik_measures_draft", "qlik_reconcile_draft", "requirements_draft",
-    "semantic_view_draft")
+    "semantic_view_draft", "directlake_move_draft")
 TOOL_NAME = re.compile(r"\b(?:" + "|".join(sorted(TOOLS_NAMED, key=len, reverse=True)) + r")\b")
 SAP_PACK = "SAP pack: Krusgraph's list of known SAP keys"
 # What each creating tool makes, for the result line.
@@ -143,7 +143,7 @@ _TOOL_WORDS = {"validate_plan": "the check against the rows", "plan_backend": "t
                "dbt_schema": "the dbt draft", "domain_draft": "the data products draft",
                "drift_monitor_draft": "the drift monitor draft", "silver_notebook_draft": "the silver notebook draft",
                "semantic_view_draft": "the semantic view draft", "export_item_definitions": "the export of the item definitions",
-               "compare_semantic_model": "the model comparison", "app_starter": "the app starter",
+               "compare_semantic_model": "the model comparison", "directlake_move_draft": "the Direct Lake move report", "app_starter": "the app starter",
                "rayfin_connector": "the Rayfin connector", "analysis_plan": "the analysis plan",
                "analysis_notebook_draft": "the analysis notebook draft", "requirements_draft": "the requirements check",
                "publish_catalog": "the catalog entry"}
@@ -384,6 +384,20 @@ def model_card(s: dict) -> dict:
         notes.append(_note(f"{_plural(len(hard), 'link needs', 'links need')} a combined key column; Krusgraph can add "
                            f"{'it' if len(hard) == 1 else 'them'} in a gold view.",
                            [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}" for r in hard]))
+    binary = s.get("binary_columns_left_out") if isinstance(s.get("binary_columns_left_out"), dict) else {}
+    if binary.get("columns"):                                   # BIN1: Direct Lake refuses binary columns
+        notes.append(_note(f"{_plural(len(binary['columns']), 'binary column is', 'binary columns are')} left out: Direct Lake "
+                           "does not allow binary columns.",
+                           [f"{c.get('table')}.{c.get('column')}" for c in binary["columns"] if isinstance(c, dict)]
+                           + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in binary.get("relationships") or []
+                              if isinstance(r, dict)]))
+    guids = s.get("guid_columns_left_out") if isinstance(s.get("guid_columns_left_out"), dict) else {}
+    if guids.get("columns"):                                    # GUID1: Direct Lake refuses GUID columns
+        notes.append(_note(f"{_plural(len(guids['columns']), 'GUID column is', 'GUID columns are')} left out: Direct Lake "
+                           "does not allow GUID columns.",
+                           [f"{c.get('table')}.{c.get('column')}" for c in guids["columns"] if isinstance(c, dict)]
+                           + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in guids.get("relationships") or []
+                              if isinstance(r, dict)]))
     comp = [str(x) for x in s.get("composite_keys") or []]
     if comp:
         notes.append(_note(f"{_plural(len(comp), 'table has', 'tables have')} a key of several columns.", comp))

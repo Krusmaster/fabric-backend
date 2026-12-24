@@ -84,7 +84,7 @@ FABRIC_APP = "https://app.fabric.microsoft.com"
 #   GraphQL; `graphql` is the segment the portal's own address bar is expected to show, by the pattern above. Until the
 #   founder has opened one from a card, the link carries `fallback` (the workspace's item list), and the card offers it
 #   beside the item link.
-# - W2: the portal addresses Gustav copied from his workspace's item list on 23 November 2026 (a data agent opened
+# - W2: the portal addresses the founder copied from his workspace's item list on 23 November 2026 (a data agent opened
 #   /dataagents/ before and Fabric answered with its 404 page): data agent aiskills/{id}, notebook synapsenotebooks/{id},
 #   semantic model datasets/{id}/details, pipeline pipelines/{id}, lakehouse lakehouses/{id}, SQL analytics endpoint
 #   sqlanalyticsendpoints/{id}. TYPE_PATHS keeps them by Fabric item type; the workload editor's NavigationController.ts has

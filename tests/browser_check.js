@@ -133,7 +133,8 @@ const pages = ['/', '/start', '/support', '/partners', '/partners/workspace', '/
     const ec = await browser.newContext({ viewport: { width: w, height: h } });
     const ep = await ec.newPage(); watch(ep, `/ entry@${w}x${h}`);
     await open(ep, base + '/');
-    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => document.getElementById('demo').getBoundingClientRect().height / window.innerHeight);
+    // HOME2: the guided demo's card left the home page; null when it is gone
+    facts[`homeEntry@${w}x${h}`] = await ep.evaluate(() => { const d = document.getElementById('demo'); return d ? d.getBoundingClientRect().height / window.innerHeight : null; });
     await ec.close();
   }
   const ac = await browser.newContext({ viewport: { width: 1280, height: 900 } });

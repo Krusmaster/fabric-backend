@@ -98,9 +98,10 @@ from datetime import datetime, timezone
 import sys
 import time
 
-from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH
+from .errors import WORKSPACE_TYPE_PATH as _WORKSPACE_TYPE_PATH, SchemaEmpty
 from .multi_schema import slug as _slug
 from .deploy import SOURCE_ITEM_TYPES, list_items as _list_items, one_listing as _one_listing, outside_listing as _outside_listing
+from .folders import use as _folders_use
 
 PREFIX = "/workload/v1"
 FABRIC_ORIGIN = re.compile(r"^https://([a-z0-9-]+\.)*(fabric\.microsoft\.com|powerbi\.com)$")
@@ -149,7 +150,10 @@ STATUS = {"bad_request": 400, "bad_input": 400, "sign_in": 401, "sql_sign_in": 4
           "would_remove": 409, "already_exists": 409, "capacity": 409, "source_not_ready": 409, "rate_limited": 429,
           "throttled": 429, "server_config": 500, "timeout": 504, "upgrade": 402,
           # REV: refusals the editor's person fixes (a confirm that does not match, a permission, an owner), not a 502
-          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400}
+          "not_allowed": 403, "needs_permission": 403, "bad_owner": 400,
+          "folders_unavailable": 409,                              # ARCH1: Fabric's folders API (preview) does not answer
+          # OPS1: a schedule Krusgraph did not make (never changed), and a keep-fresh action without its dry run's code
+          "not_ours": 403, "confirm": 409}
 NOTHING_CHANGED = "Nothing was created or changed in Fabric."
 # AT1 (requirement 2.3): errors.HINTS speaks to an MCP client ("sign in again in your MCP client"). In the Krusgraph
 # editor the person signed in to Fabric, and the editor gets its token from the Fabric host (acquireFrontendAccessToken),
@@ -331,7 +335,28 @@ def review_request(body) -> dict:
         raise BadRequest("'previous' must be the saved review.json object or null")
     if not isinstance(decisions, list) or not all(isinstance(d, dict) and isinstance(d.get("item"), str) for d in decisions):
         raise BadRequest("'decisions' must be a list of {item, review, reason}")
-    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body)}
+    return {**req, "previous": prev, "decisions": decisions, **_keys_and_confirmed(body), **_since_flag(body), **_sync_flag(body)}
+
+
+def _sync_flag(body: dict) -> dict:
+    """TBL1 (table_gap.py): the editor's Sync SQL endpoint button sends sync_sql_endpoint: true with the review; any
+    other value, or none, is no sync. Never set by the editor on its own."""
+    if body.get("sync_sql_endpoint") not in (None, False, True):
+        raise BadRequest("'sync_sql_endpoint' is true or false")
+    return {"sync_sql_endpoint": True} if body.get("sync_sql_endpoint") is True else {}
+
+
+def _review_gap(out: dict, req: dict, visible, synced: dict | None) -> dict:
+    """TBL1: the review's answer with table_gap (Fabric's own list of the lakehouse against what its SQL analytics
+    endpoint showed; the editor also shows the quiet states, so its button is always next to the reason) and, after
+    the button, sql_endpoint_sync."""
+    from . import server as S
+    gap = S._table_gap_of(req["workspace"], req["source"], visible, None, bool(synced), quiet=("no_gap",), schema=req.get("schema"))
+    if gap:
+        out["table_gap"] = gap
+    if synced:
+        out["sql_endpoint_sync"] = synced
+    return out
 
 
 def _since_flag(body: dict) -> dict:
@@ -375,6 +400,11 @@ def _item_name(v, what: str) -> str:
     return v.strip()
 
 
+def _studio_on() -> bool:
+    from .guided_studio import on
+    return on()
+
+
 def build_request(body) -> dict:
     """Two forms. Phase 1 (n166): name plus outputs ["graphql"], answered as before. n174: outputs as a list of
     {kind, name} (report: model, the name or id of an existing semantic model, or omitted for the one this build makes),
@@ -412,6 +442,8 @@ def build_request(body) -> dict:
             c["jobs"] = _jobs_request(o["jobs"])
         if o["kind"] == "semantic_model" and o.get("roles") is not None:   # BL46: the role candidates the person accepted
             c["roles"] = _roles_request(o["roles"])
+        if o["kind"] == "semantic_model" and o.get("preview") is True and _studio_on():   # VL4f: VL3's preview answers,
+            c["preview"] = True                                                          # dry run only, view switch on
         if o["kind"] == "report" and o.get("model") not in (None, ""):
             if not isinstance(o["model"], str) or len(o["model"]) > 123:
                 raise BadRequest("report.model: the name or id of an existing semantic model, or empty for the one this build makes")
@@ -483,11 +515,71 @@ def build_request(body) -> dict:
     flags["target"] = target_request(body.get("target"))         # n201, n221
     flags.update(layers_request(body))                             # WB2 (#54): the silver and gold schema, dry run and Create alike
     flags["products"] = _ticked_products(body.get("products"))     # n222: the suggested data products the person ticked
+    flags["folder"] = folder_request(body.get("folder"))            # FOLDER1: the Krusgraph item's folder
+    about = _about_request((body.get("product") or {}).get("about"))   # DPO1: product.about, for the data agent (KRUSGRAPH_DPO1)
+    if about:
+        flags["about"] = about
     flags.update(_ids(body))
+    from . import create_guard
+    flags.update(create_guard.continue_flag(body))                 # DUP1: POL2's Continue for any caller (KRUSGRAPH_DUP1)
     chosen.sort(key=lambda c: ORDER.index(c["kind"]))
     return {**req, "outputs": chosen, "dry_run": dry_run, "review": body["review"], "product": product,
             "created": [{k: c.get(k) for k in ("type", "id", "name", "workspace", "output", "plan") if k != "plan" or isinstance(c.get(k), dict)}
                         for c in created], "form": 2, **flags}
+
+
+def folder_request(v) -> dict | None:
+    """FOLDER1: {name: the Krusgraph item's display name, id: the folder id outputs.json kept (optional)}, or null for no
+    folder (the items go to the workspace root, as before; the MCP tools and the guided chat send none)."""
+    if v is None:
+        return None
+    if not isinstance(v, dict) or not isinstance(v.get("name"), str) or not v["name"].strip() or len(v["name"]) > 256:
+        raise BadRequest("'folder' is {name: the Krusgraph item's name, id: the stored folder id or null}, or null")
+    fid = v.get("id")
+    if fid not in (None, "") and not (isinstance(fid, str) and _GUID.match(fid)):
+        raise BadRequest("'folder.id' is the id (a GUID) of the folder an earlier Create used, or null")
+    return {"name": v["name"].strip(), "id": (fid or "").lower() or None}
+
+
+def build_folder(req: dict, workspace: str, headers: dict, dry_run: bool, scopes: set[str] | None):
+    """FOLDER1: (what the answer says about the folder, what create bodies use). The dry run reads only (folders.plan);
+    Create finds or makes the folder on its first item create (folders.BuildFolder). None, None: no folder asked for."""
+    from . import folders
+    f = req.get("folder")
+    if not f or req.get("finish") or req.get("refresh_only") or req.get("select_tables"):
+        return None, None
+    if dry_run:
+        return folders.plan(workspace, f["name"], f.get("id"), headers, scopes), None
+    return None, folders.BuildFolder(workspace, f["name"], f.get("id"), headers, scopes, log)
+
+
+def _folder_answer(out: dict, said: dict | None, resolver) -> None:
+    """FOLDER1: the folder line of a build's answer, and the ontology's card note (Create Ontology takes no folder)."""
+    from . import folders
+    said = said or (resolver.result if resolver is not None else None)
+    if not said:
+        # FOLD2: a Create step that made only the ontology never resolves the folder (Create Ontology takes none), so its
+        # card said nothing and the ontology sat at the top of the workspace silently. Read only (folders.plan): the note
+        # when the build's folder is there or would be made, never a folder made for it.
+        if resolver is None or not any(c.get("output") == "ontology" for c in out.get("outputs") or []):
+            return
+        try:
+            seen = folders.plan(resolver.ws, resolver.item_name, resolver.stored_id, resolver.headers, resolver.scopes)
+        except Exception:                                          # noqa: BLE001 — a note never breaks the answer
+            return
+        if seen.get("id") or seen.get("action") == "create":
+            _ontology_note(out)
+        return
+    out["folder"] = said
+    if said.get("id") or said.get("action") == "create":
+        _ontology_note(out)
+
+
+def _ontology_note(out: dict) -> None:
+    from . import folders
+    for c in out.get("outputs") or []:
+        if c.get("output") == "ontology":
+            c["folder_note"] = folders.NOT_IN_FOLDER
 
 
 def _roles_request(roles) -> list[str]:
@@ -717,8 +809,8 @@ def product_request(body) -> dict:
     if not isinstance(body, dict):
         raise BadRequest("the body must be a JSON object")
     action = body.get("action")
-    if action not in ("status", "retire", "leftovers", "adopt"):
-        raise BadRequest("'action' is status, retire, leftovers or adopt")
+    if action not in ("status", "retire", "leftovers", "adopt", "archive", "restore"):
+        raise BadRequest("'action' is status, retire, leftovers, adopt, archive or restore")
     ws = body.get("workspace")
     if not isinstance(ws, str) or not _GUID.match(ws):
         raise BadRequest("'workspace' is the Krusgraph item's workspace id (a GUID)")
@@ -748,7 +840,9 @@ def product_request(body) -> dict:
     out["product"] = out["source_name"] = name.strip()
     plan = body.get("plan_id")
     out["plan_id"] = plan if isinstance(plan, str) and len(plan) <= 80 else None
-    if action in ("retire", "adopt"):
+    if action in ("archive", "restore"):                         # ARCH1 (archive.py), behind KRUSGRAPH_ARCHIVE
+        out.update(_archive_request(body, action))
+    if action in ("retire", "adopt", "archive"):
         items = body.get("items")
         if action == "adopt" or items is not None:
             if not isinstance(items, list) or not items or len(items) > 200 or not all(isinstance(i, str) and _GUID.match(i) for i in items):
@@ -774,9 +868,31 @@ def product_request(body) -> dict:
     return out
 
 
+def _archive_request(body: dict, action: str) -> dict:
+    """ARCH1: the fields Archive and Restore read besides the ones Retire reads: dry_run, confirm, typed_name and, for
+    restore, the receipts Archive gave (at most archive.MAX_ITEMS)."""
+    from . import archive as A
+    out = {}
+    v = body.get("dry_run", True)
+    if not isinstance(v, bool):
+        raise BadRequest("'dry_run' must be true or false")
+    out["dry_run"] = v
+    for k, limit in (("confirm", 40), ("typed_name", 120)):
+        x = body.get(k)
+        if x is not None and (not isinstance(x, str) or len(x) > limit):
+            raise BadRequest(f"'{k}' is text of at most {limit} characters")
+        out[k] = x
+    if action == "restore":
+        recs = body.get("receipts")
+        if not isinstance(recs, list) or not recs or len(recs) > A.MAX_ITEMS or not all(isinstance(r, dict) for r in recs):
+            raise BadRequest(f"'receipts' is a list of 1 to {A.MAX_ITEMS} receipts that Archive gave")
+        out["receipts"] = recs
+    return out
+
+
 def run_product(req: dict) -> dict:
     """n198: the data product page's actions as the signed-in user (product_life.py). Lists and deletes only."""
-    from . import product_life as life, server as S
+    from . import archive as A, product_life as life, server as S
     from .deploy import send
     from .lineage import _definition_response
     headers = S._headers(None)
@@ -805,13 +921,26 @@ def run_product(req: dict) -> dict:
         if req["action"] == "status":
             rows = life.status(o, listings)
             log("product", action="status", **{s: sum(1 for r in rows if r["state"] == s) for s in life.STATES})
-            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED}
+            from . import product_about as PA                      # DPO1: the editor offers About this data product
+            return {"items": rows, "you": req.get("by", ""), "people": life.people(http, req["workspace"]), "note": NOTHING_CHANGED,
+                    "archive": A.on(), **({"about": True} if PA.on() else {})}
+        if req["action"] in ("archive", "restore"):                # ARCH1: between Turn off and Delete from Fabric
+            if not A.on():
+                return {"error": "Archive is not switched on for this server.", "kind": "feature_disabled",
+                        "hint": f"The operator sets {A.FLAG}=1. Turn off and Delete from Fabric work without it."}
+            areq = {**req, "scopes": token_scopes()}
+            got = (A.archive(http, areq, listings, read_definition) if req["action"] == "archive"
+                   else A.restore(http, areq, listings))
+            log("product", action=req["action"], dry_run=got["dry_run"], items=len(got.get("results") or got.get("steps") or []),
+                refused=len(got["refused"]))
+            return got
         got = life.retire(http, {**req, "items": req.get("items")}, listings, lefts)
         log("product", action="retire", scope=req["scope"], dry_run=req["dry_run"], leftovers=bool(lefts),
             items=len(got.get("items") or got.get("results") or got.get("steps") or []), refused=len(got["refused"]))
         return got
     except life.Refused as e:
-        return {"error": str(e), "kind": "bad_input", "hint": "Nothing was deleted or changed in Fabric."}
+        return {"error": str(e), "kind": getattr(e, "kind", "bad_input"),
+                "hint": getattr(e, "hint", "") or "Nothing was deleted or changed in Fabric."}
 
 
 def run_pipeline_status(req: dict) -> dict:
@@ -838,13 +967,15 @@ def apply_review(plan, review: dict):
     from .review import key_id, rel_id
     rejected = {it["id"]: it for it in review.get("items", []) if it.get("review") == "rejected"}
     checks = {it["id"]: (it.get("check") or {}).get("status") for it in review.get("items", [])}
+    from .review import HELD_OPEN
+    why = lambda i: HELD_OPEN if rejected[i].get("reason") == HELD_OPEN else "rejected in the review"   # noqa: E731  SKIP1
     no_key = {t for t in plan.keys if key_id(t) in rejected}
-    left = [{"id": key_id(t), "what": f"key of {t}", "because": "rejected in the review"} for t in sorted(no_key)]
+    left = [{"id": key_id(t), "what": f"key of {t}", "because": why(key_id(t))} for t in sorted(no_key)]
     keep = []
     for r in plan.relationships:
         rid = rel_id(r.source, r.source_cols, r.target)
         if rid in rejected:
-            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": "rejected in the review"})
+            left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}", "because": why(rid)})
         elif not multi_schema.same_part(plan.schema.schema, r.source, r.target) and checks.get(rid) != "passed":
             # MLA: a link across two schemas is only one a person added; it is built once the rows have proved it
             left.append({"id": rid, "what": f"{r.source}.{'+'.join(r.source_cols)} → {r.target}",
@@ -1002,10 +1133,29 @@ def suggest_products(p, validation: dict | None = None) -> dict:
         out.append({"id": d["slug"], "name": d["name"], "tables": list(d["tables"]), "rule": SUGGEST_RULE,
                     "name_reason": d.get("name_reason", ""), "why": dict(d.get("reasons", {})), "interface": face,
                     "evidence": evidence})
-    return {"products": out, "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
+    return {"products": out, **({} if out else {"why_none": no_products_reason(p)}),          # GOLD2: why none, said
+            "unassigned": [{"table": u["table"], "reason": u["reason"]} for u in prop["unassigned"]],
             "checked": validation is not None, "from": "domain_draft's proposal (domains.propose_plan)",   # W1: for the docs; the editor no longer shows it
             "note": ("Suggestions, not decisions: tick the ones to build. Each becomes a data product over this Krusgraph item's outputs; "
                      "a Fabric domain itself needs a Fabric administrator.")}
+
+
+def no_products_reason(p) -> str:
+    """GOLD2 (a tester's run of 18 December 2026: 10 of 10 keys, no link, no suggestion and nothing said): why the plan
+    gives no data product suggestion, from the plan's own counts. A suggestion is a group of at least domains.MIN_TABLES
+    tables with a key, linked to each other (domains.propose)."""
+    from . import domains as D
+    names = [t.name for t in p.schema]
+    keyed = {t for t in names if p.keys.get(t, ([], ""))[0]}
+    links = [r for r in list(p.relationships) + list(getattr(p, "extended", []))
+             if r.source in keyed and r.target in keyed and r.source != r.target]
+    counts = f"{len(keyed)} of {len(names)} table(s) have a key, with {len(links)} link(s) between them"
+    if not links:
+        return (f"No links between these tables were found, so there is no data product suggestion: {counts}. A suggestion is "
+                f"at least {D.MIN_TABLES} tables with a key that link to each other; accept or add a link on Decide, or check "
+                "against the rows so the rows can propose links.")
+    return (f"No data product suggestion: {counts}, but no group of at least {D.MIN_TABLES} linked tables with a key came out "
+            "of them (the tables not in a suggestion are listed below).")
 
 
 def _chosen_products(req: dict, p, cards: list[dict], dry_run: bool) -> list[dict]:
@@ -1039,10 +1189,21 @@ def run_review(req: dict) -> dict:
     prev = R.read(req["previous"]) if req["previous"] else None
     match_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("match:")]   # MLC: cross_match.py
     link_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("xlink:")]    # MLD: cross_links.py
-    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps]}
+    doc_taps = [d for d in req["decisions"] if str(d.get("item", "")).startswith("dlink:")]     # DL1: document_links.py
+    req = {**req, "decisions": [d for d in req["decisions"] if d not in match_taps and d not in link_taps and d not in doc_taps]}
     keys, confirmed = req.get("keys"), req.get("confirmed")
     k, c = R.merge_arguments(R.carried_arguments(prev), keys, confirmed) if prev else (keys, confirmed)
-    s, execute = _connect(req)
+    synced = S._sql_sync(req["workspace"], req["source"], None) if req.get("sync_sql_endpoint") else None   # TBL1
+    try:
+        s, execute = _connect(req)
+    except SchemaEmpty:                                             # TBL1: none visible yet; Fabric may list Delta tables
+        gap = S._table_gap_of(req["workspace"], req["source"], [], None, bool(synced), quiet=("no_gap",), schema=req.get("schema"))
+        if not gap or gap["state"] != "gap":
+            raise
+        return _review_gap({"error": "No table of this lakehouse is visible through its SQL analytics endpoint yet. "
+                                     + " ".join(gap["words"]), "kind": "source_not_ready",
+                            "hint": "Choose Sync SQL endpoint, or refresh the endpoint in Fabric, then read again."},
+                           req, [], synced)
     req = _exact(req, s.schema)
     try:
         counted = S._within_call(execute)
@@ -1053,12 +1214,16 @@ def run_review(req: dict) -> dict:
                  decisions=req["decisions"], previous=prev)
     with_matches(rv, (prev or {}).get("matches"), match_taps)
     with_links(rv, (prev or {}).get("cross_links"), link_taps)
+    with_document_links(rv, (prev or {}).get("document_links"), doc_taps)
     out = _with_source(_answer(rv), p, execute)
     if rv.get("cross_links"):
         out["cross_links"] = link_view(rv)
+    if rv.get("document_links"):
+        out["document_links"] = document_link_view(rv)
     out["suggested_products"] = _suggested(p, rv)                  # n222
     if req.get("since_last"):                                       # CS1: what changed since the saved review.json
         out["since_last"] = _since_last(prev, rv, counted=False)
+    _review_gap(out, req, [t.name for t in s], synced)              # TBL1
     return _with_schema(_with_csn(out, p), req)
 
 
@@ -1271,6 +1436,67 @@ def links_dry_run(rv: dict) -> dict | None:
                      "semantic model's and the ontology's relationships, the views' and gold's joins, GraphQL.")}
 
 
+# ------------------------------------------------------------------ DL1: links between the systems' documents ------
+# On a plan of several schemas, Check also counts the document_links.py candidates (D0 declared, D1 a reference field),
+# one statement each on the same connection, within what is left of max_items (at most document_links.MAX_COUNTED). The
+# review file keeps them as `document_links`, beside `matches` and `cross_links`. A tap (`dlink:...`) is applied by
+# document_links.decide, which refuses Accept for a link that does not hold. An accepted link is never a relationship
+# of the plan: Create builds it as a bridge table in gold (server.DOCUMENT_LINKS, gold.link_cells), nothing else.
+
+def count_document_links(p, execute, budget: int) -> dict | None:
+    """document_links.count on a plan of several schemas with at least one candidate; None otherwise."""
+    from . import cross_match as X, document_links as DL, multi_schema
+    from .dialects import of
+    if not multi_schema.is_multi(p.schema.schema):
+        return None
+    r = DL.count(X.dotted(p.schema), execute, of(execute), limit=max(0, min(DL.MAX_COUNTED, budget)))
+    if not r["candidates"]:
+        return None
+    return {"cards": [DL.card(c) for c in r["candidates"]], "summary": DL.summary(r), "queries": r["queries"]}
+
+
+def with_document_links(rv: dict, previous: list | None, taps: list[dict], fresh: dict | None = None) -> dict:
+    """The review file's `document_links`: fresh counts merged with the earlier decisions, or the previous file's
+    carried; then the person's taps. A tap with no counted link says Check comes first."""
+    from . import document_links as DL
+    old = [m for m in previous or [] if isinstance(m, dict) and m.get("id")]
+    items = DL.merge(fresh["cards"] if fresh else old, old)
+    if taps and not items:
+        raise BadRequest("there are no counted document links to decide on yet: run Check against the rows first")
+    try:
+        items = DL.decide(items, taps) if taps else items
+    except DL.DocumentLinkDecisionError as e:
+        raise BadRequest(str(e)) from None
+    if items:
+        rv["document_links"] = items
+    return rv
+
+
+def document_link_view(rv: dict, summary: dict | None = None) -> dict:
+    """What the editor shows on Check and Decide: the one line, each link's card and decision, and what is accepted."""
+    from . import document_links as DL
+    items = rv.get("document_links") or []
+    return {"summary": summary, "wording": DL.WORDING, "items": items,
+            "accept": [m["id"] for m in items if m.get("offer") == "accept"],
+            "accepted": [m["id"] for m in DL.accepted(items)]}
+
+
+def document_links_dry_run(rv: dict, gold: str = "gold") -> dict | None:
+    """DL1: the build's word on the document links, from the review file's accepted links only; None without any."""
+    from . import document_links as DL
+    return DL.dry_run(rv.get("document_links"), gold)
+
+
+def document_links_of(rv: dict, req: dict) -> dict | None:
+    """DL1: what server.DOCUMENT_LINKS carries for this build: the review's accepted document links and the gold schema,
+    when one is accepted; None otherwise (Create builds no bridge)."""
+    from . import document_links as DL
+    acc = DL.accepted(rv.get("document_links"))
+    if not acc:
+        return None
+    return {"links": acc, "gold_schema": req.get("gold_schema") or "gold"}
+
+
 def run_check(req: dict) -> dict:
     """validate_plan's counting queries on the reviewed plan (review_plan with validate=true): the review file comes back
     with each item's check status, the decisions unchanged. Read-only; nothing in Fabric changes."""
@@ -1282,11 +1508,16 @@ def run_check(req: dict) -> dict:
     s, execute = _connect(req)
     req = _exact(req, s.schema)
     try:
-        counted = S._within_call(execute)
+        # PERF1: the check's counting goes through the call's memory too, so a key the plan counted (F2) is not counted
+        # again by validate in the same call; with KRUSGRAPH_PERF1 on, its statements are sent ahead (perf1.prefetched_validate)
+        execute = counted = S._within_call(execute)
         p, base = S._hosted_plan(s, k, c, counted), S._hosted_plan(s, None, None, counted)
+        E = _Prefetching(E, execute)
         checks = E.validate(p, execute, max_items=req["max_items"], on_step=check_progress())
         counted_matches = count_matches(p, execute, req["max_items"] - _checked(checks))
         counted_links = count_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0))
+        counted_docs = count_document_links(p, execute, req["max_items"] - _checked(checks) - ((counted_matches or {}).get("queries") or 0)
+                                            - ((counted_links or {}).get("queries") or 0))   # DL1
         flow = count_flow(p, execute)                               # SR6a: F3, F4 and F7, within their own budget
     finally:
         getattr(execute, "close", lambda: None)()
@@ -1298,11 +1529,15 @@ def run_check(req: dict) -> dict:
         with_matches(rv, prev.get("matches"), [], fresh=counted_matches)
     if counted_links is not None:
         with_links(rv, prev.get("cross_links"), [], fresh=counted_links)
+    if counted_docs is not None:
+        with_document_links(rv, prev.get("document_links"), [], fresh=counted_docs)
     out = _with_source(_answer(rv, NOTHING_CHANGED + " The check counted rows; it returns counts, never a value."), p, execute)
     if counted_matches is not None:
         out["matches"] = match_view(rv, counted_matches["summary"])
     if counted_links is not None:
         out["cross_links"] = link_view(rv, counted_links["summary"])
+    if counted_docs is not None:
+        out["document_links"] = document_link_view(rv, counted_docs["summary"])
     out["check"] = check_totals(rv)
     if flow is not None:                                            # SR6a: whether the process flow was counted
         cut = isinstance(flow.get("not_counted"), str)
@@ -1325,6 +1560,22 @@ def run_check(req: dict) -> dict:
 FLOW_MAX_QUERIES = 20
 FLOW_NOT_COUNTED = (f"not counted: the SAP process flow needs more than {FLOW_MAX_QUERIES} statements here; its findings "
                     "are the last ones counted")
+
+
+class _Prefetching:
+    """PERF1: evidence with its validate sent through perf1.prefetched_validate (the same validate without the switch)."""
+
+    def __init__(self, evidence, execute):
+        self._evidence, self._execute = evidence, execute
+
+    def __getattr__(self, name):
+        return getattr(self._evidence, name)
+
+    def validate(self, plan, execute, **kw):
+        from . import perf1, server as S
+        item = getattr(self._execute, "source_item", None)
+        opener = (lambda: S._execute_factory(item, S.auth.sql(None))) if isinstance(item, dict) and item.get("sql_host") else None
+        return perf1.prefetched_validate(self._evidence.validate, plan, execute, opener=opener, **kw)
 
 
 class FlowBudgetSpent(RuntimeError):
@@ -1396,9 +1647,19 @@ def catalog_request(body) -> dict:
     item = body.get("item_id")                         # W3: the Krusgraph item, whose own description is written too
     if item is not None and (not isinstance(item, str) or not _GUID.match(item)):
         raise BadRequest("'item_id' is the Krusgraph item's id (a GUID)")
+    about = _about_request(body.get("about"))         # DPO1: only when the person typed a purpose, contact or refresh
     return {**req, "review": body["review"], "created_ids": ids, "owner": (owner or "").strip() or None, "item_id": (item or "").lower() or None,
             "dry_run": dry, "confirm": confirm, "include": sorted({i.lower() for i in include}),
-            "target": target_request(body.get("target"))}       # ED3: the workspace the data product was built in
+            "target": target_request(body.get("target")), **({"about": about} if about else {})}   # ED3: the workspace the data product was built in
+
+
+def _about_request(v) -> dict | None:
+    """DPO1: outputs.json's `about` (product_about.clean), or None when absent or empty: then the request is as before."""
+    from . import product_about as PA
+    try:
+        return PA.clean(v)
+    except PA.AboutError as e:
+        raise BadRequest(str(e)) from None
 
 
 def run_catalog(req: dict) -> dict:
@@ -1421,7 +1682,7 @@ def run_catalog(req: dict) -> dict:
     validation, checked_at = rc.with_recorded(validation, prev, now)
     headers = S._headers(None)
     get = io.reader(headers)
-    # ED3 (Gustav: the preview proposed a description for the source shop_lh, in its own workspace, and missed what
+    # ED3 (the founder: the preview proposed a description for the source shop_lh, in its own workspace, and missed what
     # this data product built): the workspace the outputs were built in (the item's, n221), the source in its own
     source_ws = str(S._workspace_id(req["workspace"], headers)).lower()
     ws = str((req.get("target") or {}).get("workspace") or source_ws).lower()
@@ -1447,7 +1708,7 @@ def run_catalog(req: dict) -> dict:
     out = cp.prepare(p, req["schema"], ws, chosen, source=req["source_name"], validation=validation,
                      checked_on=checked_at, owners=owners, created_ids=set(req["created_ids"]),
                      tenant_tags=tenant, tags_readable=readable, workspace_tags=on_items, include=set(req["include"]),
-                     source_id=src.get("id"), model_item=model)
+                     source_id=src.get("id"), model_item=model, **({"about": req["about"]} if req.get("about") else {}))
     out["writable"] = ws in cw.allowed_workspaces()
     out["workspace"] = ws                              # W3: where "Open in OneLake catalog" goes (the workspace's list)
     out["left_out"] = left_out
@@ -1463,7 +1724,7 @@ def run_catalog(req: dict) -> dict:
 
 # ------------------------------------------------------------------ WB10: the Data Science starter, created ---------
 # POST /workload/v1/starter: the next step's feature-table notebook (nextSteps.ts featureCells), created as a Notebook
-# item in the item's workspace as the signed-in user, attached to the source lakehouse. Gustav, live test of 18 Nov 2026
+# item in the item's workspace as the signed-in user, attached to the source lakehouse. The founder, live test of 18 Nov 2026
 # (#64): one click, like the other cards. A dry run first (what would be created, nothing written); Create needs the dry
 # run's confirm. Krusgraph never runs the notebook and trains no model. An item of the same name is never overwritten.
 
@@ -1512,7 +1773,7 @@ STARTER_NOT_RUN = "Krusgraph runs it only when you choose Run now."
 
 
 def starter_lakehouse(req: dict, place: dict, items: list[dict], src: dict) -> dict | None:
-    """ED3 (Gustav, 21 November 2026: "vart är advanced analytics-spåret?"): a starter goes where the other outputs go,
+    """ED3 (the founder, 21 November 2026: "vart är advanced analytics-spåret?"): a starter goes where the other outputs go,
     the item's workspace by default (build_place), attached to the lakehouse of this data product's silver and gold: the
     one chosen (target.lakehouse, an id or a name), else the one Create made or reuses (target.create_lakehouse, or the
     name ED2 moved it to), else the workspace's first lakehouse. In the source's own workspace with none of these, the
@@ -1580,7 +1841,7 @@ def run_starter(req: dict) -> dict:
                 "hint": "Creating a notebook needs the Contributor role on the workspace. Nothing else was changed."}
     created = {"type": "Notebook", "id": got["id"], "name": req["name"], "workspace": ws, "output": req.get("output") or "ds_features",
                "attached": lh_id}
-    # ED3 (Gustav: the card said it twice): one sentence of what was made and where; the card adds Run now's one line
+    # ED3 (the founder: the card said it twice): one sentence of what was made and where; the card adds Run now's one line
     return {**out, "would": "created", "created": created,
             "words": f"Created the notebook {req['name']} in {where}, attached to {lh_name}{reads}.",
             "note": "Created as you; nothing was run."}
@@ -1588,7 +1849,7 @@ def run_starter(req: dict) -> dict:
 
 # ------------------------------------------------------------------ W3: Make the data agent available in Copilot ------
 # POST /workload/v1/agent-publish {workspace, agent_id, name, dry_run, confirm}: the agent card's "Make it available in
-# Copilot" step (Gustav's run of 23 November 2026). agent_publish.py already knows Microsoft's requirements; this route
+# Copilot" step (the founder's run of 23 November 2026). agent_publish.py already knows Microsoft's requirements; this route
 # reuses it. A dry run by default, which only reads: the agent item (Items - Get Item), and the Microsoft 365 Copilot
 # preflight (capacity and region, the tenant settings, licences; agent_publish.copilot_preflight). It answers what is
 # needed and what would be done, and a confirm. With dry_run=false and that confirm, one call: Publish data agent
@@ -1911,10 +2172,13 @@ def run_multi_demo(req: dict) -> dict:
 
 
 # ------------------------------------------------------------------ ED3: Run now --------------------------------------
-# POST /workload/v1/run: Gustav, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
+# POST /workload/v1/run: the founder, 21 November 2026, after Create: "sen kanske se resultatet?". One click by the person on
 # a notebook or pipeline Krusgraph created starts one run of it, as the signed-in user, with Fabric's Job Scheduler:
-#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/instances?jobType={RunNotebook|Pipeline}, 202 with
+#   Run On Demand Item Job  POST /v1/workspaces/{ws}/items/{id}/jobs/{RunNotebook|Pipeline}/instances, 202 with
 #                           Location (learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job;
+#                           LIVE-A, 22 December 2026: the page and fabric-rest-api-specs platform/swagger.json
+#                           JobScheduler_RunOnDemandItemJob now put the job type in the path, "replacing the previous use
+#                           of a query parameter", which is still accepted for backward compatibility; the path is sent;
 #                           the job types: learn.microsoft.com/fabric/data-engineering/notebook-public-api, "Run a notebook
 #                           on demand", and data-factory/pipeline-rest-api-capabilities, "Run on demand pipeline job")
 #   Get Item Job Instance   GET /v1/workspaces/{ws}/items/{id}/jobs/instances/{jobInstanceId}: status NotStarted,
@@ -1976,7 +2240,7 @@ def run_permission(scopes: set[str] | None, item_type: str) -> dict | None:
 
 def start_item_run(http, workspace: str, item_id: str, item_type: str) -> dict:
     """Run On Demand Item Job: one run, its job instance id from the Location header."""
-    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/instances?jobType={RUN_JOB_TYPE[item_type]}")
+    r = http("post", f"{_fabric()}/v1/workspaces/{workspace}/items/{item_id}/jobs/{RUN_JOB_TYPE[item_type]}/instances")
     status = getattr(r, "status_code", 0)
     if status != 202:
         msg = ""
@@ -2179,7 +2443,7 @@ ORDER BY s.SCHEMA_NAME
 """
 
 
-# W1 (Gustav's test in a real tenant, 23 November 2026): a lakehouse listed "_rsc", a Fabric system schema, as a choice.
+# W1 (the founder's test in a real tenant, 23 November 2026): a lakehouse listed "_rsc", a Fabric system schema, as a choice.
 # Every name starting with "_" is Fabric's own; the SQL above leaves the others out, and this leaves them out of the
 # fallback query too. Only the list changes: a schema named in a request is planned as before.
 SYSTEM_SCHEMAS = ("sys", "information_schema", "queryinsights", "guest")
@@ -2223,7 +2487,7 @@ def preselect(schemas: list[dict]) -> str | None:
 
 
 # ------------------------------------------------------------------ FIX1: a source the picker gave, found ------------
-# Gustav's test, 14 December 2026: a lakehouse added from another workspace answered "no lakehouse/warehouse/SQL database
+# The founder's test, 14 December 2026: a lakehouse added from another workspace answered "no lakehouse/warehouse/SQL database
 # named or with id '<id>' in workspace '<id>'". The lookup looked only in the workspace the request named, through the
 # typed routes (lakehouses, warehouses, ...), and read every answer other than 200 (404, 403, 429) as "not there"
 # without saying which. _locate keeps that first lookup and, when it misses for an id, asks Fabric what the id is in that
@@ -2577,8 +2841,9 @@ def _schemas_listed(ws: str, item_id: str, names: list[str]) -> bool:
     return all(n.lower() in got for n in names)
 
 
-def run_shortcuts_create(req: dict) -> dict:
-    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed."""
+def run_shortcuts_create(req: dict, before_write=None) -> dict:
+    """MLB2: the dry run (run_shortcuts_plan) and, with dry_run=false and its confirm code, the shortcuts it showed.
+    SEC3: `before_write` (/app's billing gate) is called once every check has passed, before the first write."""
     from . import server as S, shortcut_plan as SP
     from .deploy import send, write_and_wait
     from .errors import classify_http, explain
@@ -2597,6 +2862,8 @@ def run_shortcuts_create(req: dict) -> dict:
     if not dry["create"]["ready"]:
         return {"error": "Create is off: " + " ".join(dry["create"]["why"]), "kind": "not_allowed", "dry": dry,
                 "hint": "Nothing was created. Change what the dry run names, then dry run again."}
+    if before_write is not None:
+        before_write()
     headers = S._headers(None)
     product = dry["product"]
     made = False
@@ -2670,7 +2937,10 @@ def run_shortcuts_create(req: dict) -> dict:
         from . import multi_schema
         p, _item, _ = S._plan(pws, pid, schema, None, None, None)
         out["plan"] = {"possible": True, "schema": schema, "tables": len(p.schema.tables),
-                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(schema) else {schema: len(p.schema.tables)}}
+                       "by_schema": multi_schema.by_schema(p.schema) if multi_schema.is_multi(p.schema.schema)
+                       else {x: (len(p.schema.tables) if x.lower() == p.schema.schema.lower() else 0)   # MS1: one left
+                             for x in multi_schema.parts(schema)} if multi_schema.is_multi(schema)
+                       else {schema: len(p.schema.tables)}}
     except Exception as exc:  # noqa: BLE001 — the shortcuts stay; the plan is said in plain words
         out["plan"] = {"possible": False, **explain(exc, f"the plan over {schema}")}
     out["schema"] = schema
@@ -2995,7 +3265,7 @@ def existing_decision(o: dict, chosen: dict, req: dict, workspace: str, headers:
     bf = built_from(was, mark)
     mine = {c["id"] for c in req.get("created") or []}
     if KINDS[kind]["updates"] and done and all(c["id"] in mine for c in done):
-        # ED2 (Gustav's editor test of 21 November 2026: "already built ... Choose a new name to make another one"): this
+        # ED2 (the founder's editor test of 21 November 2026: "already built ... Choose a new name to make another one"): this
         # item built it (outputs.json) and the plan changed, so Create updates it in place and says "updated"; no
         # question and no new name. An item another Model or a person made is still never written (_ownership).
         for c in done:
@@ -3390,7 +3660,7 @@ def _portal_steps(kind: str, a: dict, chosen: dict | None = None, built: dict | 
     if kind == "pipeline":                                         # n185: what Run once and Schedule did not do already
         res = a.get("result") or {}
         run = res.get("run") or {}
-        # W1 (Gustav's Create of 23 November 2026): a run Fabric accepted (it has a run id) but whose first read did not
+        # W1 (the founder's Create of 23 November 2026): a run Fabric accepted (it has a run id) but whose first read did not
         # answer (Unknown) was started all the same: no "Run the pipeline once" beside "follow the run"
         ran = run.get("status") in ("Running", "Succeeded") or (run.get("status") == "Unknown" and bool(run.get("run_id")))
         scheduled = (res.get("schedule") or {}).get("status") == "Succeeded"
@@ -3685,6 +3955,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
             S.PIPELINE_JOBS.reset(token)
     elif kind == "semantic_model":
         accepted = {"roles": o["roles"]} if o.get("roles") else {}   # BL46: only when the person accepted a role
+        if o.get("preview") and dry_run:                           # VL4f: preview answers (strict mode); never on a Create
+            accepted["preview"] = True
         text = S.create_semantic_model(name=o["name"], **accepted, **layers, **common)
     elif kind == "ontology":
         text = S.create_ontology(name=o["name"], **layers, **common)
@@ -3692,9 +3964,12 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         from . import data_agent as _da
         waits = _da.AFTER_RUN_WAITS if agent_waits(req, dry_run) else ()
         token = _da.TABLE_WAITS.set(waits)                         # W2: tables selected once the endpoint lists them
+        from . import product_about as PA                          # DPO1: the About section, only with the switch
+        about_token = PA.AGENT_ABOUT.set(req.get("about") if PA.on() else None)
         try:
             text = S.create_data_agent(name=o["name"], publish=False, layer=(o.get("agent") or {}).get("layer", "silver"), **layers, **common)
         finally:
+            PA.AGENT_ABOUT.reset(about_token)
             _da.TABLE_WAITS.reset(token)
     elif kind == "rayfin_app":                                     # n181: preflight first, then the package (rayfin_app.py)
         from . import rayfin_app
@@ -3708,7 +3983,8 @@ def _call_tool(S, kind: str, o: dict, chosen: dict, req: dict, keys, confirmed, 
         create = (lambda url, body: write_and_wait(f"{S.FABRIC}/v1/workspaces/{ws}/appBackends", body, headers, mode="created",
                                                    item_type="AppBackend", find=lambda: find_item(ws, o["name"], headers, "AppBackend")))
         return rayfin_app.answer(p, info, headers, o["name"], o.get("app"), dry_run, token_scopes(), S._out_ws(req["workspace"]),
-                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"))
+                                 create=None if dry_run else create, pre=pre, title=(req.get("product") or {}).get("name"),
+                                 review=req.get("review"), created=req.get("created"))   # RAYF2: the studio pages' snapshot
     elif kind == "report":
         model = o.get("model")
         if not model:
@@ -3795,7 +4071,7 @@ def _product(req: dict, rv: dict, p, cards: list[dict], dry_run: bool) -> dict:
             "from": "domain_draft's proposal for this plan: domains are proposed, not created (that needs a Fabric administrator)"}
 
 
-# W1 (Gustav's dry run of 23 November 2026): the data agent's card said "reads the silver tables in silver only ...,
+# W1 (the founder's dry run of 23 November 2026): the data agent's card said "reads the silver tables in silver only ...,
 # otherwise the source tables", while the flow's box and its note said it reads the source tables directly. The card is
 # what the agent does (create_data_agent's layer answer: the layer's tables are selected when they are in the
 # lakehouse, the source's otherwise); the box and the note now say the same. Words only.
@@ -3803,7 +4079,7 @@ _AGENT_LAYER = re.compile(r"^The agent reads the (silver tables|gold views) in (
 _AGENT_SOURCE = re.compile(r"^The agent reads the source tables in ")
 
 
-# W4 (Gustav's tenant test, 24 November 2026): the Data product page and its flow still said the data agent reads the
+# W4 (the founder's tenant test, 24 November 2026): the Data product page and its flow still said the data agent reads the
 # source tables (bronze), although it selects the silver tables. The finish (no tool runs) and a card "already built,
 # skipped" carry no layer words, so the box fell back to the source. What the agent reads now comes from the recorded
 # build, in this order: the card's own words, the created item's `reads` (outputs.json), the request's layer choice.
@@ -3976,13 +4252,23 @@ def run_build_many(req: dict) -> dict:
             log("lakehouse_plan_failed", error=type(exc).__name__)
             lh_plan = ({"name": tgt["create_lakehouse"], "action": "make", "words": lakehouse_words({"name": tgt["create_lakehouse"],
                         "action": "make"}), "rule": LAKEHOUSE_NAME_RULE} if tgt.get("create_lakehouse") else None)
+    said, resolver = build_folder(req, place["workspace_id"], headers, dry_run, scopes)   # FOLDER1
+    with _folders_use(resolver):
+        return _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left,
+                               adjust_checked, tgt, headers, place, lh_plan, said, resolver)
+
+
+def _run_build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
+                    tgt, headers, place, lh_plan, said, resolver) -> dict:
     made = None
     if lh_plan and not dry_run and lh_plan["action"] == "make":
         made = make_lakehouse(place["workspace_id"], lh_plan, headers, req)
         if made.get("error"):
-            return _with_schema({"dry_run": False, "outputs": [], "order": [], "left_out_by_review": [], "refused": 1,
-                                 "to_decide": 0, "build_in": place, "lakehouse": lh_plan, "error": made["error"],
-                                 "kind": made.get("kind", "bad_input"), "hint": made.get("hint", ""), "note": made["error"]}, req)
+            stopped = {"dry_run": False, "outputs": [], "order": [], "left_out_by_review": [], "refused": 1,
+                       "to_decide": 0, "build_in": place, "lakehouse": lh_plan, "error": made["error"],
+                       "kind": made.get("kind", "bad_input"), "hint": made.get("hint", ""), "note": made["error"]}
+            _folder_answer(stopped, said, resolver)
+            return _with_schema(stopped, req)
         lh_plan = {**lh_plan, "name": made.get("name") or lh_plan["name"],
                    **({"words": made["words"]} if made.get("words") else {})}
     create_name = lh_plan["name"] if lh_plan else tgt.get("create_lakehouse")
@@ -3990,6 +4276,7 @@ def run_build_many(req: dict) -> dict:
                                        "workspace_name": place["name"]})   # n201: a read-only source; n221: another workspace
     build_in = S.BUILD_IN.set(place["workspace_id"] if place["cross"] else None)
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, chosen, req))   # MLC2: Create builds what the dry run shows
+    docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL1: the bridges of the accepted document links
     try:
         with _one_listing():                                # n222: the workspace's items listed once, not per name
             out = _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ours, cards, built, left, adjust_checked,
@@ -4001,12 +4288,17 @@ def run_build_many(req: dict) -> dict:
         xl = links_dry_run(rv)                                     # MLD: the accepted links between schemas
         if xl is not None:
             out["cross_links"] = xl
+        dl = document_links_dry_run(rv, req.get("gold_schema") or "gold")   # DL1: the bridges, from accepted links only
+        if dl is not None:
+            out["document_links"] = dl
         if lh_plan:
             out["lakehouse"] = lh_plan                             # ED2: "Create will make the lakehouse ... for silver and gold"
         if made and made.get("made"):
             out["lakehouse_made"] = made
+        _folder_answer(out, said, resolver)                        # FOLDER1
         return out
     finally:
+        S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
         S.WRITE_TARGET.reset(write_target)
@@ -4069,7 +4361,7 @@ def needs_lakehouse(req: dict) -> bool:
 
 LAKEHOUSE_DOC = "https://learn.microsoft.com/rest/api/fabric/lakehouse/items/create-lakehouse"
 
-# ED2 (Gustav's editor test of 21 November 2026): a workspace with no lakehouse made the first Create fail per output,
+# ED2 (the founder's editor test of 21 November 2026): a workspace with no lakehouse made the first Create fail per output,
 # and the second, with "Make a lakehouse" ticked, got HTTP 409 "is already in use" for its name. Now one rule, the same
 # in the dry run and in Create: the name is checked against the workspace's items first. A lakehouse of that name there
 # is used; a name taken by another item (or still held by one deleted a moment ago, which Fabric answers with 409) moves
@@ -4172,7 +4464,7 @@ def make_lakehouse(ws: str, plan: dict, headers: dict, req: dict, list_items=Non
         if int(got.get("http") or 0) != 409 and "already in use" not in str(got.get("error", "")).lower():
             return got
         listed = list_items()
-        # ED3 (Gustav, 21 November: shop_lh_krusgraph_test was in this very workspace, made by an earlier Create, and
+        # ED3 (the founder, 21 November: shop_lh_krusgraph_test was in this very workspace, made by an earlier Create, and
         # Create still got 409 "already in use"): when the listing now shows a lakehouse of exactly this name, it is
         # this data product's own, made before (or a moment ago); it is used, never replaced by name_2
         same = next((it for it in listed if it.get("type") == "Lakehouse"
@@ -4384,6 +4676,11 @@ def _build_many(req, S, rv, keys, confirmed, dry_run, scopes, app_id, chosen, ou
                    + (_runs_note(cards) if cards else ""))
     if not dry_run:
         out["created"] = [x for c in cards for x in c.get("created", [])]
+    block = keep_fresh_block(list(req.get("created") or []) + list(out.get("created") or []) + [
+        {"type": KINDS[c["output"]]["type"], "name": c.get("name")} for c in cards
+        if c.get("output") in ("pipeline", "semantic_model") and not c.get("refusal") and c.get("output") in KINDS])
+    if block.get("applies"):                                       # OPS1: keep it running and fresh, as a dry run
+        out["keep_fresh"] = block
     if req.get("finish"):
         out["note"] = f"{len(cards) - len(refused)} of {len(cards)} output(s) are in Fabric." + (_runs_note(cards) if cards else "")
     return _with_schema(out, req)
@@ -4634,9 +4931,14 @@ def who(claims: dict) -> str:
 PILOT_PAGE = "https://krusgraph.com/pilot/fabric"
 
 
-def tenant_refusal(tenant: str) -> dict:
+def tenant_refusal(tenant: str, reason: str = "", trial_ends: str = "") -> dict:
     """What a signed-in user from a tenant outside KRUSGRAPH_WORKLOAD_ALLOWED_TENANTS sees in the editor (n176): who to ask
-    and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said."""
+    and what to send, in plain words. The tenant id is the user's own; nothing about other tenants is said.
+    TENANT1: with KRUSGRAPH_TENANT_ACCESS=table, or for a tenant on KRUSGRAPH_BLOCKED_TENANTS, the three steps (admin
+    consent, trial or access, Marketplace) and what to do next for the reason (tenant_access.refusal)."""
+    from . import tenant_access
+    if tenant_access.table_on() or reason == "blocked":
+        return tenant_access.refusal(tenant, reason, trial_ends, PILOT_PAGE)
     return {"error": "Krusgraph is not turned on for your organisation yet.",
             "hint": (f"Krusgraph for Fabric is in public preview; it runs only in organisations it has been published to, "
                      f"and until the name Krusgraph.Modeler is registered, that means only in Kruse Consulting AB's own tenant. "
@@ -4698,6 +5000,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             if response.status_code >= 400:
                 log("route_answer", route=where, status=response.status_code, seconds=round(time.monotonic() - started, 1))
             response.headers.setdefault(CORRELATION_HEADER, cid)
+            from . import perf1
+            perf1.gzip_response(response, request.headers.get("accept-encoding", ""))   # PERF1: only with the switch on
             return response
 
         async def inner(request, origin):
@@ -4713,20 +5017,23 @@ def routes(cfg, validator=None, obo=None) -> list:
             try:
                 claims = await run_in_threadpool(validator.validate, token)
             except TenantNotAllowed as e:              # n176: a clear answer the editor shows, not a sign-in loop
-                return reply(tenant_refusal(e.tenant), 403, origin)
+                return reply(tenant_refusal(e.tenant, e.reason, e.trial_ends), 403, origin)
             except TokenError as e:
                 return reply({"error": str(e), "kind": "sign_in"}, 401, origin, {"WWW-Authenticate": 'Bearer error="invalid_token"'})
             from .usage_metrics import counts as _usage_counts          # UM1: the organisation and user, as salted hashes only
             _usage_counts.identity(claims.get("tid"), claims.get("oid") or claims.get("sub"))
+            from . import onboarding_funnel as _onboarding
+            if _onboarding.enabled():                  # ONB1: the tenant's first sign-in (a day, never who)
+                _onboarding.note(claims.get("tid"), "sign_in")
             try:
                 req = parse(json.loads(await request.body() or b"null"))
             except (ValueError, BadRequest) as e:
                 return reply({"error": str(e) if isinstance(e, BadRequest) else "the body is not valid JSON",
                               "kind": "bad_request"}, 400, origin)
 
-            from . import billing
-            if billing.enabled():                      # n213: one decision for every route (billing.decide)
-                got = await run_in_threadpool(lambda: billing.decide(
+            from . import billing, invoice_entitlements
+            if billing.enabled():                      # n213: one decision for every route (billing.decide; INV1: invoices)
+                got = await run_in_threadpool(lambda: invoice_entitlements.decide(
                     str(claims.get("tid") or ""), claims.get("oid") or claims.get("sub"),
                     write=billing.route_writes(where, req), product="workload"))
                 if where == "access":
@@ -4742,6 +5049,8 @@ def routes(cfg, validator=None, obo=None) -> list:
             tokens = Tokens(obo, token, claims["tid"], getattr(cfg, "client_id", None))
             if where in ("product", "catalog", "build"):   # n198: who removed or adopted an item; WB10: the catalog owner's Me; ED2: the data product's owner
                 req["by"] = who(claims)
+            if where in ("lifecycle", "cleanup"):      # LC3: who decides, and this person's state in this item (SWV1 too)
+                req.update(lifecycle_identity(claims, req["item_id"]))
             if where == "operation":                   # n197: the state of a background operation, for its owner only
                 from . import operations
                 owner = operations.owner_of(claims)
@@ -4755,7 +5064,8 @@ def routes(cfg, validator=None, obo=None) -> list:
 
             def work(fn=run):
                 from .server import workload_tokens
-                with workload_tokens(tokens):
+                from . import perf1
+                with workload_tokens(tokens), perf1.request_scope(where, req):   # PERF1: one lookup and connection per request
                     try:
                         return fn(req)
                     except Exception as exc:  # noqa: BLE001 — explained, never leaked (errors.explain)
@@ -4774,20 +5084,37 @@ def routes(cfg, validator=None, obo=None) -> list:
                 except Exception:  # noqa: BLE001 — recording never changes the answer
                     pass
                 return out, (STATUS.get(out.get("kind"), 502) if "error" in out else 200)
-            if "respond-async" in request.headers.get("prefer", "").lower():
-                # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
-                from . import operations
-                fn = run_build_background if where == "build" else run
-                try:
-                    op = await run_in_threadpool(
-                        lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
-                                                 item=req.get("item_id"), output=(req.get("only") or [None])[0],
-                                                 create=req.get("create_id")))
-                    return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
-                except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
-                    log("op_start_failed", route=where, error=type(exc).__name__)
-            out, status = answered(await run_in_threadpool(work))
-            return reply(out, status, origin)
+
+            async def respond(admitted=None):
+                if "respond-async" in request.headers.get("prefer", "").lower():
+                    # n197: answer at once; the work goes on in a thread and the editor reads POST /operation until it ends
+                    from . import operations
+                    fn = run_build_background if where == "build" else run
+                    try:
+                        op = await run_in_threadpool(
+                            lambda: operations.start(where, operations.owner_of(claims), lambda: answered(work(fn)), tokens=tokens,
+                                                     item=req.get("item_id"), output=(req.get("only") or [None])[0],
+                                                     create=req.get("create_id")))
+                        if admitted is not None:
+                            admitted.started(op)
+                        return reply(op, 202, origin, {"Preference-Applied": "respond-async"})
+                    except Exception as exc:  # noqa: BLE001 — no store to keep it in: answered the way it was before n197
+                        log("op_start_failed", route=where, error=type(exc).__name__)
+                out, status = answered(await run_in_threadpool(work))
+                return reply(out, status, origin)
+
+            from . import create_guard
+            if not create_guard.applies(where, req):
+                return await respond()
+            from . import operations                   # DUP1: a second Create while an earlier one still runs (KRUSGRAPH_DUP1)
+            admitted = await run_in_threadpool(create_guard.admit, operations.owner_of(claims), req)
+            if admitted.answer is not None:
+                log("create_guard", route=where, outcome=admitted.answer.get("kind") or "continued")
+                return reply(admitted.answer, admitted.status, origin)
+            try:
+                return await respond(admitted)
+            finally:
+                admitted.release()
         return handler
 
     return [Route(f"{PREFIX}/schemas", endpoint(schemas_request, run_schemas, "schemas"), methods=["POST", "OPTIONS"]),
@@ -4815,8 +5142,24 @@ def routes(cfg, validator=None, obo=None) -> list:
                   methods=["POST", "OPTIONS"]),   # MLC
             Route(f"{PREFIX}/selfcheck", endpoint(selfcheck_request, run_selfcheck, "selfcheck"), methods=["POST", "OPTIONS"]),   # WB9
             Route(f"{PREFIX}/run", endpoint(run_item_request, run_item, "run"), methods=["POST", "OPTIONS"]),   # ED3: Run now
+            Route(f"{PREFIX}/keep-fresh", endpoint(keep_fresh_request, run_keep_fresh, "keep-fresh"),
+                  methods=["POST", "OPTIONS"]),   # OPS1: schedule, pause, remove, refresh after a run, Direct Lake
             Route(f"{PREFIX}/analysis", endpoint(analysis_request, run_analysis, "analysis"), methods=["POST", "OPTIONS"]),   # WB4
-            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])]
+            Route(f"{PREFIX}/lifecycle", endpoint(lifecycle_request, run_lifecycle, "lifecycle", gate=licence),
+                  methods=["POST", "OPTIONS"]),   # LC3: the Lifecycle tab
+            Route(f"{PREFIX}/access", endpoint(access_request, None, "access"), methods=["POST", "OPTIONS"])] + \
+        _cleanup_routes(endpoint, licence) + \
+        _prescan_routes(endpoint)                     # PRESCAN1: the names pass, only with KRUSGRAPH_PRESCAN on
+
+
+def _cleanup_routes(endpoint, licence) -> list:
+    from .guided_cleanup import workload_routes
+    return workload_routes(endpoint, licence)
+
+
+def _prescan_routes(endpoint) -> list:
+    from .prescan import workload_routes
+    return workload_routes(endpoint)
 
 
 def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limit: int = 20000) -> list[dict]:
@@ -4825,6 +5168,121 @@ def _rows(v, what: str, need: tuple[str, ...], lists: tuple[str, ...] = (), limi
             and all(isinstance(x.get(k, []), list) and all(isinstance(c, str) for c in x.get(k, [])) for k in lists) for x in v):
         raise BadRequest(f"{what}: a list of at most {limit} objects, each with {', '.join(need)}")
     return v
+
+
+# ------------------------------------------------------------------ OPS1: keep it running and fresh ----------------
+# After a Create the person should not need to open Fabric to make the data product run and stay current
+# (keep_fresh.py has the rules and the Learn pages). keep_fresh_block is the dry run every surface shows (the MCP
+# tools' next_steps through after_create, /build, /verify, and /app's dry run and after-create card); run_keep_fresh is
+# the one function behind POST /workload/v1/keep-fresh and /app's keep_fresh action. Only items this Krusgraph item (or
+# this /app session) recorded as created are acted on; a schedule Krusgraph did not make is never changed.
+KEEP_FRESH_OPS = ("status", "schedule", "pause", "remove", "refresh")
+
+
+def keep_fresh_block(created) -> dict:
+    """keep_fresh.propose on these items with the sign-in's permissions (when the token can be read)."""
+    from . import keep_fresh as KF
+    try:
+        return KF.propose(created, scopes=token_scopes())
+    except Exception as exc:  # noqa: BLE001 — a proposal never stops a build
+        log("keep_fresh", outcome="unproposed", error=type(exc).__name__)
+        return {"applies": False, "said": []}
+
+
+def keep_fresh_request(body) -> dict:
+    """POST /workload/v1/keep-fresh {op, workspace, created, schedule_ids?, schedule_id?, schedule?, dry_run?, confirm?}:
+    op status (reads only), schedule, pause, remove or refresh; created is outputs.json's created list."""
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    op = body.get("op")
+    if op not in KEEP_FRESH_OPS:
+        raise BadRequest("'op' is " + ", ".join(KEEP_FRESH_OPS))
+    ws = body.get("workspace")
+    if not isinstance(ws, str) or not _GUID.match(ws):
+        raise BadRequest("'workspace' is the Krusgraph item's workspace id (a GUID)")
+    created = body.get("created") or []
+    if (not isinstance(created, list) or len(created) > 200 or not all(
+            isinstance(c, dict) and isinstance(c.get("id"), str) and _GUID.match(c["id"]) and isinstance(c.get("type"), str)
+            and (not c.get("workspace") or (isinstance(c["workspace"], str) and _GUID.match(c["workspace"]))) for c in created)):
+        raise BadRequest("'created' must be outputs.json's created list ({type, id, name, workspace})")
+    ids = body.get("schedule_ids") or []
+    if not isinstance(ids, list) or not all(isinstance(i, str) and _GUID.match(i) for i in ids[:100]):
+        raise BadRequest("'schedule_ids' is a list of the schedule ids Krusgraph recorded (GUIDs)")
+    out = {"op": op, "workspace": ws.lower(), "source": "", "source_name": "keep it running and fresh", "schema": "",
+           "created": [{k: str(c.get(k) or "")[:200] for k in ("type", "id", "name", "workspace")} for c in created],
+           "schedule_ids": [i.lower() for i in ids[:100]], "dry_run": body.get("dry_run") is not False,
+           "confirm": str(body.get("confirm") or "")[:40]}
+    if op in ("pause", "remove"):
+        sid = body.get("schedule_id")
+        if not isinstance(sid, str) or not _GUID.match(sid):
+            raise BadRequest("'schedule_id' is the id of the schedule (a GUID)")
+        out["schedule_id"] = sid.lower()
+    if op == "schedule":
+        from . import pipeline_jobs
+        try:
+            out["schedule"] = pipeline_jobs.schedule_spec(body.get("schedule") or {"every": "day"})
+        except pipeline_jobs.ScheduleError as e:
+            raise BadRequest(str(e)) from None
+    return out
+
+
+def _keep_fresh_http():
+    """The two senders keep_fresh takes, with the signed-in person's own on-behalf-of tokens."""
+    from . import server as S
+    from .deploy import send
+    fabric_headers = {**S._headers(None), "Content-Type": "application/json"}
+    w = S._WORKLOAD_TOKENS.get()
+
+    def fabric(method, url, **kw):
+        return send(method, url, fabric_headers, write=method != "get", timeout=30, **kw)
+
+    def powerbi(method, url, **kw):
+        if w is None or not hasattr(w, "powerbi"):
+            raise RuntimeError("no Power BI sign-in in this request")
+        headers = {"Authorization": f"Bearer {w.powerbi()}", "Content-Type": "application/json"}
+        return send(method, url, headers, write=method != "get" and not url.endswith("/executeQueries"), timeout=30, **kw)
+    return fabric, powerbi
+
+
+def run_keep_fresh(req: dict, http=None) -> dict:
+    """One keep-it-fresh action on the items this Krusgraph item created (keep_fresh.py). `http`: (fabric, powerbi)
+    senders, for tests; else the signed-in person's own."""
+    from . import keep_fresh as KF
+    fabric, powerbi = http or _keep_fresh_http()
+    scopes = token_scopes()
+    made = req["created"]
+    pipe = next((c for c in made if c["type"] == "DataPipeline" and "drift" not in c.get("name", "").lower()), None)
+    model = next((c for c in made if c["type"] == "SemanticModel"), None)
+    ws = req["workspace"]
+    op = req["op"]
+
+    def missing(what: str) -> dict:
+        return {"error": f"This Krusgraph item has built no {what} yet, so there is nothing to {op}.", "kind": "not_found",
+                "hint": "Build it first (Create), then come back to Keep it running and fresh."}
+    if op == "status":
+        out = KF.status(fabric, powerbi, ws, pipe, model, ours=req["schedule_ids"])
+        out["proposal"] = KF.propose(made, scopes=scopes)
+    elif op == "schedule":
+        if not pipe:
+            return missing("pipeline")
+        out = KF.create_schedule(fabric, pipe.get("workspace") or ws, pipe["id"], pipe.get("name") or "the pipeline",
+                                 req["schedule"], ours=req["schedule_ids"], scopes=scopes, dry_run=req["dry_run"], confirm=req["confirm"])
+    elif op in ("pause", "remove"):
+        if not pipe:
+            return missing("pipeline")
+        fn = KF.pause if op == "pause" else KF.remove
+        out = fn(fabric, pipe.get("workspace") or ws, pipe["id"], req["schedule_id"], ours=req["schedule_ids"], scopes=scopes,
+                 dry_run=req["dry_run"], confirm=req["confirm"])
+    else:
+        if not pipe or not model:
+            return missing("pipeline and semantic model" if not pipe and not model else ("pipeline" if not pipe else "semantic model"))
+        out = KF.refresh_after_run(fabric, powerbi, pipe.get("workspace") or ws, pipe["id"], model["id"], model.get("workspace") or ws,
+                                   scopes=scopes, dry_run=req["dry_run"], confirm=req["confirm"],
+                                   pipeline_name=pipe.get("name") or "the pipeline", model_name=model.get("name") or "the model")
+    log("keep_fresh", op=op, dry_run=req["dry_run"], outcome=str(out.get("status") or out.get("kind") or "read"))
+    if out.get("kind") in ("consent", "not_ours", "confirm", "not_found", "not_read") and out.get("error"):
+        return {**out, "op": op}                                   # said as the route's answer (kind, error, hint)
+    return {"op": op, **out}
 
 
 # ------------------------------------------------------------------ n229: Verify what was built ----------------------
@@ -4839,6 +5297,8 @@ VERIFY_KIND = {"semantic_model": "semantic_model", "report": "report", "ontology
 EDITOR_HOW = {
     "refresh": "Choose Create again with the semantic model ticked: a model this Krusgraph item built is refreshed once.",
     "pipeline": "Tick Pipeline under What to build; Run once and Schedule are its two choices, both off until you tick them.",
+    "keep_fresh": "Choose Keep it running and fresh: a dry run shows the schedule, the refresh after a run that succeeded and "
+                  "the Direct Lake check; nothing is set before you confirm.",
     "report": "Tick Report under What to build and choose Create.",
     "data_agent": "Tick Data agent under What to build and choose Create.",
     "app": "Tick App under What to build; Create makes the empty App item and gives the package with its one command.",
@@ -4942,6 +5402,13 @@ def read_shortcuts_back(records: list[dict]) -> list[dict]:
     return lines
 
 
+def verify_mark(rv: dict) -> dict | None:
+    """FIX2: the plan id and schema fingerprint Create wrote into the notebooks (plan_mark: the review's own), for the
+    verifier's dry run; None for a review without a plan id, where the dry run uses the plan's own id as before."""
+    mark = {k: rv.get(k) for k in ("plan_id", "schema_fingerprint") if rv.get(k)}
+    return mark if mark.get("plan_id") else None
+
+
 def run_verify(req: dict) -> dict:
     """The verifier on what this Krusgraph item built, as the signed-in user, on the plan the review left. Only reads."""
     from . import after_create as AC, review as R, server as S
@@ -4980,6 +5447,12 @@ def run_verify(req: dict) -> dict:
     build_in = S.BUILD_IN.set(ws if cross else None)               # n221: where the build went
     made = {c.get("output"): c.get("name") for c in req["created"] if c.get("output")}
     shared_on = S.SHARED_CUSTOMER.set(shared_customer_of(rv, made, req))   # MLC2: compared with the dry run that had it
+    docs_on = S.DOCUMENT_LINKS.set(document_links_of(rv, req))      # DL2: the bridges, in the model and read back
+    # FIX2: the plan id Create wrote into the silver and check notebooks is the review's (plan_mark), not the id of the
+    # plan the review left; with a link rejected the two differ, and the notebooks read "differs" for that line alone.
+    # The dry run here is rebuilt with the same mark, so the comparison is against the id actually used.
+    mark = verify_mark(rv)
+    jobs_on = S.PIPELINE_JOBS.set({"plan": mark} if mark else None)
     try:
         with S.plan_scope(adjust):
             from . import budget
@@ -4989,6 +5462,8 @@ def run_verify(req: dict) -> dict:
                                       gold_schema=req.get("gold_schema") or "",
                                       key_checks=checked_keys(rv))   # W5: the key checks Create stood on (run_build_many)
     finally:
+        S.PIPELINE_JOBS.reset(jobs_on)
+        S.DOCUMENT_LINKS.reset(docs_on)
         S.SHARED_CUSTOMER.reset(shared_on)
         S.BUILD_IN.reset(build_in)
     out.pop("review_by_ai", None)                                  # the editor has no AI client beside it
@@ -5006,6 +5481,7 @@ def run_verify(req: dict) -> dict:
         out["next_steps"].insert(0, {"step": f.get("action"), "label": f["label"], "who": "builder", "why": f["how"],
                                      "how": EDITOR_HOW["refresh"] if f.get("action") == "refresh_model" else f["how"], "item": f["item"]})
     out["already_built"] = steps["already_built"]
+    out["keep_fresh"] = keep_fresh_block(req["created"])          # OPS1: the same proposal as /build and the MCP tools
     out["more"] = [{"step": m["step"], "label": m["label"] + " (a draft)", "who": m["who"], "why": m["why"], "how": EDITOR_HOW["dbt"]}
                    for m in steps["more"]]
     c = out["counts"]
@@ -5113,8 +5589,10 @@ def access_request(body) -> dict:
 def access_answer(got: dict) -> dict:
     """n213: what the editor shows: one quiet line (`words`, empty when there is nothing to say), the state, the days
     left and the offer link. Never a user id or another tenant's anything."""
+    from .guided_cleanup import access_flags
+    from .prescan import access_flags as prescan_flags
     return {k: got[k] for k in ("state", "words", "days_left", "trial_ends", "offer_url", "notice") if k in got} | {
-        "words": got.get("words") or ""}
+        "words": got.get("words") or ""} | access_flags() | prescan_flags()   # SWV1, PRESCAN1: {} while their switch is off
 
 
 # ------------------------------------------------------------------ n200: health per data product -------------------
@@ -5216,10 +5694,10 @@ def _health_target(req: dict, headers: dict) -> dict | None:
             "products": [{"name": req["product_name"], "plan_id": plan}]}
 
 
-# W2 (Gustav, 23 November 2026: "red, 7 failed in the latest run" after a run that succeeded). A check that fails the
+# W2 (the founder, 23 November 2026: "red, 7 failed in the latest run" after a run that succeeded). A check that fails the
 # run (keys, orphans, the gold views' rows and sums, a missing table) raises in the check notebook, so after a run that
 # succeeded the failures can only be checks that do not stop it: freshness, a source table not written for more than
-# FRESHNESS_FAIL_INTERVALS schedule intervals (one day each without a schedule). Gustav's demo source was written days
+# FRESHNESS_FAIL_INTERVALS schedule intervals (one day each without a schedule). The founder's demo source was written days
 # before, so each of its seven tables failed freshness. The pipeline now writes that as a warning when it has no schedule
 # (health.health_spec "scheduled"), and the words say which checks failed and on what.
 CHECK_WORDS = {"freshness": "the source table was last written longer ago than the schedule allows",
@@ -5260,3 +5738,232 @@ def _with_word(out: dict) -> dict:
     # n225: the run and the plan the word comes from, so the page never shows an older run's result as current
     return {**out, "word": p.get("health"), "status": p.get("health"), "words": words, "checked_at": p.get("checked_at"),
             "run_id": p.get("run_id"), "plan_id": p.get("plan_id")}
+
+
+# ------------------------------------------------------------------ LC3: the Lifecycle tab in the item ---------------
+# docs/LIFECYCLE-DESIGN.md section 6 and 5.5, docs/PIPELINE-CARE.md "The Lifecycle view". The item's Lifecycle tab shows
+# the same record /app's Lifecycle view writes (lifecycle.py, in the Files of the lakehouse with the health table) and
+# lets the person approve, reject or undo from the item, with /app's rules: every action below is guided_care's and
+# guided_build's own (the report, lifecycle_view, reject, undo_preview, undo_confirm, versions_diff; Approve is AP2's
+# dry run and confirm on the product's basis, with the reason required here). Nothing of the record's logic is here.
+#
+# The data product is this Krusgraph item, read on each "view" from its own definition as the signed-in person
+# (guided_care.model_product: outputs.json, source.json, review.json), so Fabric decides whether they may read it. Its
+# state (the report just read, a dry run's token, an Undo's token) is kept per person and item (`sid`: a keyed hash of
+# tenant, user and item, never the ids): another person, or the same person in another item, cannot use it. Writes
+# happen only on approve_confirm (then approve_item, one item at a time, in the dry run's order), reject and
+# undo_confirm, each after its own dry run or dialog; Fabric checks the person's rights on each write.
+LIFECYCLE_ACTIONS = ("view", "approve_preview", "approve_confirm", "approve_item", "approve_state", "reject",
+                     "undo_preview", "undo_confirm", "versions",
+                     "fix_preview", "fix_confirm", "fix_recount", "fix_undo_preview", "fix_undo_confirm")   # FIX1 (care_fix.py)
+LIFECYCLE_WRITES = ("approve_confirm", "approve_item",      # Create's licence (billing.CREATE_ROUTES), as /build
+                    "fix_confirm", "fix_undo_confirm")      # FIX1: a guided fix and its Undo write one definition
+LIFECYCLE_NAMES_MAX = 20
+LIFECYCLE_NOTE = "Nothing is written to Fabric until you confirm."
+ITEM_SESSION = ("Krusgraph keeps this record in its server's memory for you and this item only; it is gone after two "
+                "hours, or sooner if Krusgraph's server restarts.")
+APPROVE_NEEDS_REASON = "Say why you approve it: the reason is kept with the decision."
+_LC_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def lifecycle_request(body) -> dict:
+    """POST /workload/v1/lifecycle {workspace, item_id, action, ...}: workspace and item_id are the Krusgraph item's
+    (GUIDs). Per action: reject {proposal, reason}, approve_confirm {token, names, reason}, approve_item {run, kind},
+    approve_state {operation_id}, undo_preview {change}, undo_confirm {token, names, reason?}, versions {a, b}."""
+    if not isinstance(body, dict):
+        raise BadRequest("the body must be a JSON object")
+    ws, item, act = body.get("workspace"), body.get("item_id"), body.get("action")
+    if not isinstance(ws, str) or not _GUID.match(ws) or not isinstance(item, str) or not _GUID.match(item):
+        raise BadRequest("'workspace' and 'item_id' are the Krusgraph item's workspace and item ids (GUIDs)")
+    if act not in LIFECYCLE_ACTIONS:
+        raise BadRequest(f"'action' is one of {', '.join(LIFECYCLE_ACTIONS)}")
+    out = {"workspace": ws.lower(), "item_id": item.lower(), "action": act, "source": "", "source_name": "",
+           "dry_run": act not in LIFECYCLE_WRITES}
+    for k in ("proposal", "token", "change", "a", "b", "run", "kind", "operation_id", "fix"):
+        v = body.get(k)
+        if v is not None:
+            if not isinstance(v, str) or not _LC_ID.match(v):
+                raise BadRequest(f"'{k}' is the id an earlier answer gave")
+            out[k] = v
+    if body.get("reason") is not None:
+        if not isinstance(body["reason"], str) or len(body["reason"]) > 600:
+            raise BadRequest("'reason' is one line of text, at most 600 characters")
+        out["reason"] = body["reason"]
+    _fix_arguments(body, out)                                   # FIX1: option, winner, columns
+    names = body.get("names")
+    if names is not None:
+        if (not isinstance(names, list) or len(names) > LIFECYCLE_NAMES_MAX
+                or not all(isinstance(n, str) and 0 < len(n) <= 256 for n in names)):
+            raise BadRequest(f"'names' is the list of item names the dry run showed, at most {LIFECYCLE_NAMES_MAX}")
+        out["names"] = list(names)
+    return out
+
+
+def _fix_arguments(body: dict, out: dict) -> None:
+    """FIX1: a guided fix's option (care_fix.WRITING or other_key), the winner column of a de-duplication step and the
+    columns of another key, checked for shape only; care_fix checks them against the table."""
+    from .care_fix import MAX_KEY_COLUMNS, OPTIONS
+    if body.get("option") is not None:
+        if body["option"] not in {o for opts in OPTIONS.values() for o in opts}:
+            raise BadRequest("'option' is one the fix's card offers")
+        out["option"] = body["option"]
+    if body.get("winner") is not None:
+        if not isinstance(body["winner"], str) or not 0 < len(body["winner"]) <= 128:
+            raise BadRequest("'winner' is the name of one column of the table")
+        out["winner"] = body["winner"]
+    cols = body.get("columns")
+    if cols is not None:
+        if (not isinstance(cols, list) or not 0 < len(cols) <= MAX_KEY_COLUMNS
+                or not all(isinstance(c, str) and 0 < len(c) <= 128 for c in cols)):
+            raise BadRequest(f"'columns' is 1 to {MAX_KEY_COLUMNS} column names of the table")
+        out["columns"] = list(cols)
+
+
+def lifecycle_identity(claims: dict, item_id: str) -> dict:
+    """Who acts (the record's who: display name and Entra object id, never the tenant id or a token), the operations'
+    owner, and the state's key for this person in this item."""
+    from . import operations
+    owner = operations.owner_of(claims)
+    return {"actor": {"name": who(claims), "oid": str(claims.get("oid") or claims.get("sub") or "")[:64]}, "owner": owner,
+            "sid": "wl-" + hashlib.sha256(f"{owner}|{item_id}".encode()).hexdigest()[:40]}
+
+
+class _PersonTokens:
+    """The route's tokens with the `who` /app's session tokens carry (guided_build.flow reads the person's decisions by
+    it): here the person in this item. Every token still comes from the on-behalf-of exchange."""
+
+    def __init__(self, base, who_: str) -> None:
+        self._base, self.who = base, who_
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+
+def _product_id(item_id: str) -> str:
+    return "item-" + hashlib.sha256(item_id.encode()).hexdigest()[:24]
+
+
+def _item_product(tokens, sid: str, req: dict) -> dict | None:
+    """This Krusgraph item as a data product (guided_care.model_product), read as the person, kept for them in this
+    item under its fixed id. None when it has built nothing or lacks its plan."""
+    from . import guided_care as C, product_life as life, server as S
+    with S.workload_tokens(tokens):
+        headers = S._headers(None)
+        listed = S._workspace_items(req["workspace"], headers)
+        it = next((i for i in listed if str(i.get("id") or "").lower() == req["item_id"]
+                   and life.MODEL_TYPES.match(str(i.get("type") or ""))), None)
+        if it is None:
+            return None
+        parts = S._item_definition_parts(req["workspace"], "items", it["id"], headers)
+        name = next((str(w.get("name") or "") for w in S._workspaces(headers)
+                     if str(w.get("id") or "").lower() == req["workspace"]), "")
+    p = C.model_product({"id": req["workspace"], "name": name}, it, parts)
+    if p is None:
+        return None
+    pid = _product_id(req["item_id"])
+    p["id"], p["where"] = pid, name
+    C._state(sid)["products"][pid] = p
+    return p
+
+
+def _storage_steps(app_id: str | None) -> list[str]:
+    """The Entra admin centre steps that add Azure Storage's delegated user_impersonation to the workload's app."""
+    app = WORKLOAD_APP_NAME + (f" (Application (client) ID {app_id})" if app_id else "")
+    return [f"Entra admin centre (entra.microsoft.com) → App registrations → All applications → {app}.",
+            "API permissions → Add a permission → APIs my organization uses → Azure Storage → Delegated permissions.",
+            "Tick user_impersonation → Add permissions.",
+            "Grant admin consent for your organisation (a Global Administrator or Privileged Role Administrator) → Yes.",
+            "Reload the Fabric tab and open the item again, so the next sign-in carries the permission."]
+
+
+def _for_item(out: dict, app_id: str | None) -> dict:
+    """/app's words where the item says otherwise: where a session-only record lives, how to open it again, and for a
+    missing consent the Entra steps the item shows for every permission."""
+    if not isinstance(out, dict):
+        return out
+    text = json.dumps(out, ensure_ascii=False)
+    text = text.replace("Open /app again.", "Open the Lifecycle tab again.")
+    out = json.loads(text)
+    for where in (out.get("where"),):
+        if not isinstance(where, dict):
+            continue
+        if where.get("stored") == "session":
+            where["words"] = [w if "server's memory" not in w else ITEM_SESSION for w in where.get("words") or []]
+        if isinstance(where.get("consent"), dict):
+            where["consent"] = {**where["consent"], "kind": "consent", "entra_steps": _storage_steps(app_id)}
+    return out
+
+
+def run_lifecycle(req: dict) -> dict:
+    """LC3: one action of the item's Lifecycle tab, as the signed-in person (see above)."""
+    from . import guided_build as B, guided_care as C, server as S
+    base = S._WORKLOAD_TOKENS.get()
+    tokens = _PersonTokens(base, req["sid"])
+    sid, act, pid = req["sid"], req["action"], _product_id(req["item_id"])
+    app_id = getattr(base, "app_id", None)
+    stale = {"error": "Read the Lifecycle tab again: what it showed is no longer kept for you.", "kind": "stale",
+             "hint": "Choose Read again; nothing was written."}
+
+    if act == "view":
+        p = _item_product(tokens, sid, req)
+        if p is None:
+            return {"error": "This Krusgraph item has built nothing yet, or its plan is not saved: there is no data product "
+                             "to keep a record of.", "kind": "not_found",
+                    "hint": "Create the pipeline first; the Lifecycle tab shows what its runs propose."}
+        rep = C.report(tokens, sid, pid)
+        if rep.get("error"):
+            return _for_item(rep, app_id)
+        out = C.lifecycle_view(tokens, sid, pid)
+        if not out.get("error"):
+            out["report"] = {"say": rep.get("say"), "code": rep.get("code"), "budget": rep.get("budget"),
+                             "fixes": rep.get("fixes") or []}             # FIX1: the guided fixes (care_fix.py)
+            out["header"] = LIFECYCLE_NOTE
+            out.pop("approve", None)                            # the item asks for Approve's dry run by action, not by args
+            out["can_approve"] = "approve_words" in out
+        return _for_item(out, app_id)
+
+    if act == "approve_state":                                  # reads the operation of one item being written
+        return _for_item(B.item_state(tokens, sid, req.get("operation_id", ""), req["owner"]), app_id)
+    if act == "approve_item":
+        return _for_item(B.create_item(tokens, sid, req.get("run", ""), req.get("kind", ""), req["owner"]), app_id)
+    if act == "approve_confirm":
+        why = " ".join(str(req.get("reason") or "").split())
+        if not why:
+            return {"error": APPROVE_NEEDS_REASON, "kind": "bad_request"}
+        got = B.confirm(tokens, sid, req.get("token", ""), req.get("names") or [], why, req["actor"])
+        return _for_item(got, app_id)
+
+    p = C.product(sid, pid)
+    if p is None or "code" not in p:
+        return stale
+    if act.startswith("fix_"):                                  # FIX1: care_fix's own dry runs and confirms
+        from .care_fix import handle
+        return _for_item(handle(act, tokens, sid, {**req, "product": pid}, req["actor"]), app_id)
+    if act == "approve_preview":
+        view = C.lifecycle_view(tokens, sid, pid)
+        if view.get("error"):
+            return _for_item(view, app_id)
+        if "approve" not in view:
+            return {"error": "No open proposal here is mended by updating the build in place.", "kind": "bad_request",
+                    "hint": "Read the Lifecycle tab again."}
+        args = view["approve"]
+        basis = C.basis(sid, pid)
+        c = {k: str(p["c"][k]) for k in ("workspace", "source", "schema")}
+        try:
+            target = B.target_of(tokens, c, args.get("target"))
+        except ValueError as e:
+            return {"error": str(e), "kind": "bad_request"}
+        update = list(basis["update"]) if basis.get("update") is not None else list(args.get("update") or [])
+        got = B.dry_run(tokens, sid, c, target, update, basis)
+        if not got.get("error"):
+            got["header"] = LIFECYCLE_NOTE
+            got["reason_needed"] = APPROVE_NEEDS_REASON
+        return _for_item(got, app_id)
+    if act == "reject":
+        return _for_item(C.reject(tokens, sid, pid, req.get("proposal", ""), req.get("reason", ""), req["actor"]), app_id)
+    if act == "undo_preview":
+        return _for_item(C.undo_preview(tokens, sid, pid, req.get("change", "")), app_id)
+    if act == "undo_confirm":
+        return _for_item(C.undo_confirm(tokens, sid, req.get("token", ""), req.get("names") or [], req.get("reason", ""),
+                                        req["actor"]), app_id)
+    return _for_item(C.versions_diff(tokens, sid, pid, req.get("a", ""), req.get("b", "")), app_id)

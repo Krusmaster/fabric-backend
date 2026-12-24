@@ -62,7 +62,7 @@ def test_four_schemas_with_each_systems_own_names_deterministic():
     assert list(t) == ["d365", "sfdc", "m3", "ebs"] and demo.SCHEMA == "d365+sfdc+m3+ebs"
     assert {s: sorted(v) for s, v in t.items()} == {
         "d365": ["account", "contact", "salesorder", "salesorderdetail"],
-        "sfdc": ["Account", "Contact", "Opportunity", "OpportunityLineItem"],
+        "sfdc": ["Account", "Contact", "Opportunity", "OpportunityLineItem", "Order"],      # DL1: Order
         "m3": ["OCUSMA", "OOHEAD", "OOLINE"],
         "ebs": ["HZ_CUST_ACCOUNTS", "HZ_PARTIES", "OE_ORDER_HEADERS_ALL", "OE_ORDER_LINES_ALL"]}
     assert t["d365"]["account"][0][:3] == ["accountid", "name", "accountnumber"]
@@ -239,6 +239,34 @@ def _gold(ex, statements: dict[str, str]) -> sqlite3.Connection:
     for sql in statements.values():
         con.execute(_lite(sql))
     return con
+
+
+def _inlined_copies(sql: str) -> int:
+    """How many CTE bodies the statement holds once every CTE is copied in at each reference, as Spark (InlineCTE),
+    SQL Server and SQLite may do."""
+    lines = sql.split("\n")
+    ctes = dict(re.match(r"^(?:WITH )?(\w+) AS \((.*)\),?$", ln).groups() for ln in lines[1:] if re.match(r"^(?:WITH )?\w+ AS \(", ln))
+    final = "\n".join(ln for ln in lines[1:] if not re.match(r"^(?:WITH )?\w+ AS \(", ln))
+    refs = lambda body: Counter(n for n in re.findall(r"(?:FROM|JOIN) (\w+)\b", body) if n in ctes)
+    memo: dict = {}
+    def copies(name):
+        if name not in memo:
+            memo[name] = 1 + sum(k * copies(n) for n, k in refs(ctes[name]).items())
+        return memo[name]
+    return sum(k * copies(n) for n, k in refs(final).items())
+
+
+def test_the_label_steps_read_the_step_before_once_so_the_statement_grows_linearly():
+    """FLAKE1: each label step read the step before twice, so a fully inlined xref_customer held 2^iterations copies of
+    the first step: SQLite 3.55 refused it ("too many CTEs"), and Spark and SQL Server copy CTEs in the same way."""
+    s, ex = demo.sqlite()
+    r = X.count(s, ex)
+    items = X.decide(X.merge([X.card(c) for c in r["candidates"]], None),
+                     [{"item": c["id"], "review": "accepted"} for c in r["candidates"] if c["counts"]["offer"] == "accept"])
+    acc = X.accepted(items)
+    n = {k: _inlined_copies(X.gold_sql(acc, s, iterations=k)["xref_customer"]) for k in (4, 8, 16)}
+    assert n[16] - n[8] == 2 * (n[8] - n[4]), n          # linear in the steps, not doubling with each
+    assert n[X.ITERATIONS] < 2000, n
 
 
 def test_the_gold_is_built_from_the_accepted_links_only_one_key_per_row_one_company_per_key():

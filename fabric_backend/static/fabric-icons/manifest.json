@@ -1,0 +1,51 @@
+{
+  "about": "ARCH1 (2): Microsoft's Fabric item icons for the architecture diagram on the docs page /docs/hosting-and-permissions/architecture, and for nothing else. Every file is Microsoft's, copied byte for byte from the npm package below at the exact version, never edited. sha256 is of the file in that version; tests/test_arch1_diagram.py checks it. These files are not under this repository's MIT licence: Microsoft's terms below govern them. See README.md in this folder.",
+  "package": "@fabric-msft/svg-icons",
+  "version": "13.0.0",
+  "tarball": "https://registry.npmjs.org/@fabric-msft/svg-icons/-/svg-icons-13.0.0.tgz",
+  "integrity": "sha512-cZAZS9VoCZ6ribvOkVtBrQz8htYRuIO5kVxvwaxujKZxVROzmwDwW06FFP77Oh2YUdrkF8Hhn4GuzbaimK1qwA==",
+  "sourceDir": "svg",
+  "servedAt": "/static/fabric-icons",
+  "terms": "https://learn.microsoft.com/en-us/fabric/fundamentals/icons",
+  "usedOn": [
+    "/docs/hosting-and-permissions/architecture"
+  ],
+  "files": {
+    "data_agent_48_item.svg": {
+      "sha256": "cc263e20fdb76f6bcde3a941f926e1cee6a07cee4407ed6374857b3354e60ab6",
+      "label": "Data agent"
+    },
+    "data_warehouse_48_item.svg": {
+      "sha256": "f1fb93c5c38b69b74c7086bca91626a1f57954b30abbd109ede412b735e0a691",
+      "label": "Warehouse"
+    },
+    "lakehouse_48_item.svg": {
+      "sha256": "7f4ba4303e8f507d4ec8e47bc055bace80eb9715ccc58df40021b776a3c65f08",
+      "label": "Lakehouse"
+    },
+    "notebook_48_item.svg": {
+      "sha256": "d1822f787c453b2edf2f5af8ecca2b8b1258e07859dfaf057562b0f166dbc866",
+      "label": "Notebook"
+    },
+    "ontology_48_item.svg": {
+      "sha256": "566bc2ee597c35b1fffb9ccaeab573411b8a8cdf71ff456f1db01bf7d38dad8a",
+      "label": "Ontology"
+    },
+    "pipeline_48_item.svg": {
+      "sha256": "a0df60d8e899ff5f8bdb80fe5281cba002735267297f371098f5ff6d55bbe744",
+      "label": "Pipeline"
+    },
+    "report_48_item.svg": {
+      "sha256": "2e8640722aa8a530a0f98fde21482f1957a0589ef701823b319bbfccb26d9e44",
+      "label": "Report"
+    },
+    "semantic_model_48_item.svg": {
+      "sha256": "c0317bc92fea437d374b71788b037705f61983cd59573808ce933f3d03e14abb",
+      "label": "Semantic model"
+    },
+    "sql_database_48_item.svg": {
+      "sha256": "dc11db66e7960fd57725373a25c1f5b59a51722af8443631b47475c507896de6",
+      "label": "SQL database"
+    }
+  }
+}
