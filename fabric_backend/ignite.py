@@ -2,10 +2,12 @@
 switch, KRUSGRAPH_IGNITE (off by default; "1", "true", "yes" or "on" switches it on). Off, every tool answer, the tool
 listing and the website are byte for byte what they were before IGF1 (tests/test_igf1_ignite.py).
 
-1. SQL analytics endpoint metadata sync. plan_backend and validate_plan read a lakehouse through its SQL analytics
-   endpoint, whose metadata may not list a Delta table written minutes ago. With the switch on, both offer Fabric's
-   "Refresh Sql Endpoint Metadata" call before they read, and send it when the call says refresh_metadata=true; the
-   answer says how it went under `sql_endpoint_metadata`, and the read goes ahead whatever the refresh answered.
+1. SQL analytics endpoint metadata sync. Retired as its own path by round PERM1 (22 December 2026) in favour of TBL1's
+   explicit "Sync SQL endpoint" (table_gap.sync, sync_sql_endpoint=true on list_tables and start), which needs no switch.
+   plan_backend and validate_plan still accept refresh_metadata=true from a caller that sends it, as an alias that does
+   exactly what sync_sql_endpoint=true does (the sync before the read, its outcome under `sql_endpoint_sync`), whether
+   this switch is on or off; the parameter is no longer listed (HIDDEN) or documented, and nothing is offered under
+   `sql_endpoint_metadata` any more. refresh() below is the one call both use.
    Microsoft Learn, "Items - Refresh Sql Endpoint Metadata" (REST API, SQLEndpoint; updated 17 November 2026, read
    14 December 2026): POST https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/sqlEndpoints/{sqlEndpointId}/
    refreshMetadata; request body optional (recreateTables, tables [{schema, tableNames}] at most 25, timeout, default 15
@@ -72,8 +74,10 @@ MAX_FAILED_NAMED = 10                      # tables named in an answer whose syn
 POLL_SECONDS, MAX_POLLS = 3, 10            # about half a minute of waiting at most; the read goes ahead after that
 
 # The parameters IGF1 adds. Off, they are left out of tools/list (listing) and ignored by the tools.
-PARAMS = {"plan_backend": ("refresh_metadata",), "validate_plan": ("refresh_metadata",),
-          "create_data_agent": ("semantic_model",)}
+PARAMS = {"create_data_agent": ("semantic_model",)}
+# PERM1: accepted, never listed, switch on or off: refresh_metadata is an undocumented alias of sync_sql_endpoint=true
+# (server.plan_backend, server.validate_plan), kept so that a caller that still sends it does not break.
+HIDDEN = {"plan_backend": ("refresh_metadata",), "validate_plan": ("refresh_metadata",)}
 SURGE_KINDS = ("capacity", "throttled")
 
 
@@ -84,12 +88,12 @@ def on(environ=None) -> bool:
 
 def listing(tools: list, environ=None) -> list:
     """tools/list as before IGF1 when the switch is off: the parameters in PARAMS are taken out of a copy of each
-    tool's inputSchema (the registered tool is not changed). On, the listing is returned as it is."""
-    if on(environ):
-        return tools
+    tool's inputSchema (the registered tool is not changed). The parameters in HIDDEN are taken out either way."""
+    switched = on(environ)
     out = []
     for t in tools:
-        hide = PARAMS.get(getattr(t, "name", ""))
+        name = getattr(t, "name", "")
+        hide = tuple(HIDDEN.get(name, ())) + (() if switched else tuple(PARAMS.get(name, ())))
         schema = getattr(t, "inputSchema", None) or getattr(t, "input_schema", None)
         if not hide or not isinstance(schema, dict) or not any(h in (schema.get("properties") or {}) for h in hide):
             out.append(t)
@@ -123,16 +127,6 @@ def with_key(text, key: str, value):
 
 def _call(workspace_id: str, endpoint_id: str) -> str:
     return f"POST {FABRIC}/v1/workspaces/{workspace_id}/sqlEndpoints/{endpoint_id}/refreshMetadata"
-
-
-def offer(workspace_id: str, endpoint_id: str) -> dict:
-    """What the answer says when the call did not ask for a refresh."""
-    return {"state": "offered",
-            "words": ("This lakehouse is read through its SQL analytics endpoint, whose metadata may not list tables written "
-                      "a few minutes ago yet. Pass refresh_metadata=true to ask Fabric to refresh the endpoint's metadata "
-                      "first (all tables; no data is changed), then read."),
-            "call": _call(workspace_id, endpoint_id), "body": {}, "delegated_scope": REFRESH_SCOPE, "role": REFRESH_ROLE,
-            "source": REFRESH_DOC}
 
 
 def _tables(body) -> dict:
@@ -197,21 +191,6 @@ def refresh(requests, headers: dict, workspace_id: str, lakehouse_id: str, wait=
                 "words": "Fabric refreshed the endpoint's metadata before the read.", **base}
     except Exception as exc:  # noqa: BLE001 — the read goes ahead; the answer says why there was no refresh
         return {"state": "failed", "why": type(exc).__name__, "words": "The refresh could not be sent; the read below went ahead.", **base}
-
-
-def sync(requests, headers: dict, workspace_id: str, item: dict, asked: bool, wait=None) -> dict | None:
-    """Item 1 for one call of plan_backend or validate_plan: None for a source that is not a lakehouse (nothing to say),
-    else the offer, or with `asked` the refresh's outcome."""
-    if (item or {}).get("type") != "Lakehouse" or not item.get("id"):
-        return None
-    if asked:
-        return refresh(requests, headers, workspace_id, item["id"], wait)
-    try:
-        r = requests.get(f"{FABRIC}/v1/workspaces/{workspace_id}/lakehouses/{item['id']}", headers=headers, timeout=30)
-        ep = (((r.json() or {}).get("properties") or {}).get("sqlEndpointProperties") or {}).get("id") if r.status_code < 400 else None
-    except Exception:  # noqa: BLE001
-        ep = None
-    return offer(workspace_id, ep or "{sqlEndpointId}")
 
 
 # ------------------------------------------------------------------ 2. semantic model source -------------------------------

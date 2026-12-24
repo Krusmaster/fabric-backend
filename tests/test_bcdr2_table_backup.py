@@ -354,6 +354,18 @@ def test_workflow_is_scheduled_least_privilege_and_never_uploads_an_artifact():
     assert "> /dev/null" in steps                                           # --from-azure prints ids; not in a public log
 
 
+def test_no_job_env_uses_the_runner_context():
+    # GitHub rejects a workflow whose job-level env reads ${{ runner.* }} (that context exists only inside steps): the
+    # file then never runs, and every push shows a failed run with no jobs. Checked for every workflow in the repo.
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        wf = yaml.safe_load(path.read_text())
+        for name, job in (wf.get("jobs") or {}).items():
+            for key, value in (job.get("env") or {}).items():
+                assert "runner." not in str(value), f"{path.name}: jobs.{name}.env.{key} reads the runner context"
+        for key, value in (wf.get("env") or {}).items():
+            assert "runner." not in str(value), f"{path.name}: env.{key} reads the runner context"
+
+
 # ---- the service notice (fabric_backend/pages.py) -------------------------------------------------------------------
 
 def test_no_notice_by_default(monkeypatch):
