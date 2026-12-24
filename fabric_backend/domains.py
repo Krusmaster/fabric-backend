@@ -429,7 +429,7 @@ def _quote(name: str) -> str:
 
 
 def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str = "", validation: dict | None = None,
-             extra=None) -> str:
+             extra=None, about: dict | None = None) -> str:
     """One domain as an ODCS v3.2.0 data contract in YAML: each table with its columns and key, uniqueness of the key
     (duplicateValues mustBe 0), relationships as foreignKey, and an SQL rule counting orphans per relationship
     (mustBe 0). Freshness is left as a commented slaProperties block: the latency is the data owner's to agree."""
@@ -506,9 +506,12 @@ def contract(p, domain: dict, interfaces: list[dict], schema: str, source: str =
     custom += list(extra(domain)) if callable(extra) else list(extra or [])   # n73: the caller's notes (the total that doubles, counted in the rows)
     if custom:
         doc["customProperties"] = custom
+    if about:                                          # DPO1: the owner's purpose, team, contact and stated refresh
+        from . import product_about as _about
+        doc = _about.odcs(doc, about)
     lines = [f"# ODCS {ODCS_VERSION} draft from Krusgraph's plan: review before use. Nothing was created in Fabric."]
     lines += _yaml(doc)
-    if dated:
+    if dated and not (about or {}).get("refresh"):
         lines += ["# Freshness: agree a latency with the data owner, then uncomment (no value is assumed here).",
                   "# slaProperties:", "#   - property: latency", "#     value: <agree>", "#     unit: d",
                   _one_line(f"#     element: {dated[0]}")]

@@ -95,7 +95,8 @@ import {
   resultLine,
   validName,
 } from "./buildWords";
-import { FlowView, PlanMap } from "./lazyParts";   // n223: loaded when first shown
+import { FlowView, PlanMap } from "./lazyParts";
+import { ProofStrip } from "./proofStrip";   // PERF1: without the next steps (nextParts.tsx)   // n223: loaded when first shown
 import { BUILD_IN_WORDS, BuildIn, buildIn, buildInLine, crossWorkspace, defaultLakehouseName, placeLine, targetRequest, validLakehouseName } from "./buildPlace";
 import { builtOn, defaultsLine, notCheckedLine } from "./ed1Words";
 import { ChosenProductsView } from "./SuggestedProductsView";
@@ -109,7 +110,7 @@ import { ICON_SIZE, KIND_TYPE, NOTICES, altBeside, itemIcon } from "./fabricIcon
 import { TypeIcon, TypeName } from "./itemIcons";
 import { ONTO_EMPTY, DEFAULT_BUILD, FIRST_LINE, PIPELINE_PARTS, FootAct, FootChoice, ReviewPart, reviewFoot } from "./stepWords";
 import { FootBar } from "./FootBar";
-import { ProofStrip } from "./NextStepsView";
+
 import { DRY_RUN_WORDS, dryRunState, isSuggestedSet, needsYou, outputSentence, summarySet, summaryTitle } from "./outputSummary";
 import {
   APP_STEPS_TITLE, CardState, FINISH_CSS, LastCreate, STATE_MARK, banner, cardState, itemTypeLabel, keepUpToDate, nextSteps,

@@ -1279,6 +1279,48 @@ and `POST /workload/v1/lifecycle` (`workload_api.lifecycle_request`, `run_lifecy
 - **Not run against Fabric.** Fake Fabric and an in-memory OneLake only. The editor changed: a new workload package is
   needed; the manifest did not change.
 
+### 22. Round PRESCAN1: the names pass and Suggested data products (off by default)
+
+Round 1 of the pre-scan, behind the operator switch `KRUSGRAPH_PRESCAN=1` (off by default). Off, the engine has no
+`/workload/v1/scan` route, `/access` answers as before, the editor shows the Choose source screen as before and an item
+is saved with the same parts as before. Files: `fabric_backend/prescan.py` (the pass), `PrescanView.tsx` and
+`prescanWords.ts` (the screen), `engineClient.scan`, and `scan.json` in `ModelItemDefinition.ts`.
+
+- **When it runs.** Only in an item without a source, when the person opens it: the editor shows the line "Reading the
+  names of the tables in this workspace…" with a Stop, then one card per suggestion. Nothing runs with nobody signed in,
+  on a schedule, or before the item is opened.
+- **What is read.** As the signed-in person, with the same delegated tokens as the review: one listing of the items in
+  the item's own workspace; per source (at most 10 per pass, in name order) the source by its id, its schemas with their
+  table counts, and per schema the two metadata queries of the review (`INFORMATION_SCHEMA.COLUMNS` and the declared
+  keys). At most 300 tables per pass; **Read more** reads the next sources. A schema that does not fit in what is left
+  of a pass is listed as not read, never cut in half. No row is read or counted: the plan is made from names alone
+  (`infer.plan` without a connection), so only the name rules and the knowledge packs run; R5 and every check against
+  the rows wait for the person's Check, as before. Queries on catalog views run on the workspace's capacity like any
+  other query of the SQL analytics endpoint ("Queries on system catalog views and dynamic management views are billable
+  queries", [Warehouse consumption and utilization](https://learn.microsoft.com/en-us/fabric/data-warehouse/usage-reporting)).
+- **The cards.** The groups are `suggest_products` (`domains.data_products`), the catalog names `data_product_match.suggest`,
+  ranked by fixed rules, no score: what the rows hold (a names pass counts nothing, so every card says "by name only, not
+  counted"), catalog fit, an amount or quantity column to sum, fewer open items (doubled-total risks by name, tables
+  without a key, ambiguous columns), more linked tables, then the name. Each card shows its tables, the keys found by the
+  name rules with their rule ids, and its open items. **Plan this** makes the card's source and schema the item's source,
+  ticks the suggestion (outputs.json `products`) and starts the review the existing way; the check against the rows is
+  not started by it.
+- **What is stored, and where.** `scan.json`, a part of the item's definition in the customer's workspace (next to
+  outputs.json; it goes wherever the definition goes, Git integration included): per source its name, id, type, the time
+  it was read, per schema the table names with column counts, key columns with their rule, links with their rule, table
+  and schema fingerprints, and the suggestions. Never a row value. Nothing of it is kept on Krusgraph's side. Opening the
+  item never writes without a click: the pass read on open is kept in the browser's memory, and scan.json is saved with
+  Plan this or after Read more.
+- **Who sees it.** Every answer, also the one that shows a saved scan.json again, keeps only the sources the person's own
+  listing of the workspace has; others are left out and counted ("left out because your sign-in cannot open them").
+- **Stale.** A source read again with another schema fingerprint says what changed (tables added, removed, changed)
+  and its suggestions are replaced.
+- **/app.** Not in round 1: the guided chat has no names pass yet.
+- **Tests.** `tests/test_prescan1_names_pass.py` (off and on, metadata queries only, the limits, access, fingerprints,
+  the route) and `prescan1.test.tsx` (the editor with the engine mocked).
+- **Not run against Fabric.** Faked Fabric and SQL endpoint only (`docs/LIVE-TEST.md`). The editor changed: a new package
+  is needed; the manifest did not change.
+
 ## Save to lakehouse Files
 
 Round WB14 (issue #108; the founder's approval of 18 November 2026). Beside **Download** and **Copy** of every generated file

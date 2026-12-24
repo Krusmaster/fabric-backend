@@ -20,9 +20,18 @@ module.exports = {
     mode: "production",
     entry: "./app/index.ts",
     output: {
-        filename: "bundle.[fullhash].js",
+        // PERF1: each file is named by its own content, so a release changes only the files whose code changed; the
+        // others (React and Fluent UI, the Fabric client) keep their names and stay in the browser's cache (the server
+        // sends them as immutable, fabric_backend/workload_host.py). Before, one hash for the whole build renamed them all.
+        filename: "bundle.[contenthash].js",
+        chunkFilename: "[id].bundle.[contenthash].js",
         path: path.resolve(__dirname, "dist"),
         publicPath: '/',
+    },
+    optimization: {
+        runtimeChunk: "single",        // PERF1: the chunk map in its own small file, so the main bundle keeps its name too
+        moduleIds: "deterministic",
+        chunkIds: "deterministic",
     },
     plugins: [
         new CleanWebpackPlugin(),

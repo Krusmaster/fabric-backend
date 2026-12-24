@@ -4,7 +4,9 @@
  * colour alone) and one button. Cards wrap to one column on a phone (ModelItem.scss, .kg-next).
  * WB4: below them, Recommended analyses (analysisPlan.ts): analysis_plan's ranking on this item, once the check passed.
  */
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { AnalysisContext, StarterContext } from "./nextContexts";
+import type { StarterAnswer } from "./nextContexts";
 import { Badge, Body1, Button, Caption1, Checkbox, Subtitle2 } from "@fluentui/react-components";
 import { Open20Regular, Play20Regular } from "@fluentui/react-icons";
 import { CopyText, FileActions, OutLink } from "./fileOffer";
@@ -22,22 +24,10 @@ import { CreatedActions } from "./RunNowView";
 import { outputTable } from "./runNow";
 import { analysisName, ipynbCells, madeFor, pickedByDefault } from "./advancedAnalytics";
 
-/** WB10 (#64): the Data Science starter's Dry run, then Create (POST /workload/v1/starter): the notebook in the item's
- * workspace, attached to the source lakehouse. Never run by Krusgraph. */
-export interface StarterAnswer {
-  would: "create" | "exists" | "created";
-  name: string;
-  words: string;
-  confirm: string | null;
-  created?: CreatedItem;
-  /** ED3: the lakehouse the notebook is attached to (the data product's silver and gold), for Run now's preview */
-  lakehouse_id?: string;
-}
-export interface StarterSource {
-  run: (opts: { name: string; cells: string[]; dryRun: boolean; confirm?: string | null; output?: string }) => Promise<StarterAnswer>;
-  onCreated?: (item: CreatedItem) => void;
-}
-export const StarterContext = createContext<StarterSource | undefined>(undefined);
+// PERF1: the starter's and the analyses' contexts live in nextContexts.ts, so the editor can provide them without
+// loading this file (lazyParts.tsx loads it when the next steps are first shown); re-exported here as before.
+export { AnalysisContext, StarterContext } from "./nextContexts";
+export type { AnalysisSource, StarterAnswer, StarterSource } from "./nextContexts";
 
 function StarterCreate(props: { name: string; cells: string[]; output?: string }) {
   const source = useContext(StarterContext);
@@ -163,11 +153,6 @@ export function ThreeStages(props: { plan: NonNullable<NextStep["advanced"]>; fe
 
 // ------------------------------------------------------------------ WB4: Recommended analyses ------------------------
 
-/** WB4: the engine's analysis_plan on this item (POST /workload/v1/analysis). Read-only; set by the editor. */
-export interface AnalysisSource {
-  run: () => Promise<AnalysisAnswer>;
-}
-export const AnalysisContext = createContext<AnalysisSource | undefined>(undefined);
 
 /** One answer per source, schema and check, kept while the tab is open: the result view and the Data product page show
  * the same ranking without counting the rows again. */
@@ -423,30 +408,9 @@ function StepCard(props: { step: NextStep; onBuild: (outputs: OutputKind[]) => v
   );
 }
 
-/** W13: what the check proved, as tiles a person can read at a glance: rows counted, keys unique, links holding,
- * orphans, duplicate keys; and the doubled total the proven grain prevents (Onto's sentence). */
-export function ProofStrip(props: { review: NextInput["review"] }) {
-  const p = proofOf(props.review);
-  if (!p.keysChecked && !p.linksChecked) return null;
-  const tiles: [string, string][] = [
-    [p.rows.toLocaleString("en-US"), "rows counted"],
-    [`${p.keysPassed} of ${p.keysChecked}`, "keys unique"],
-    [`${p.linksPassed} of ${p.linksChecked}`, "links holding"],
-    [p.orphans.toLocaleString("en-US"), p.orphans === 1 ? "orphan" : "orphans"],
-    [p.duplicates.toLocaleString("en-US"), p.duplicates === 1 ? "duplicate key" : "duplicate keys"],
-  ];
-  const grain = grainLine(p.grains[0]);
-  return (
-    <section aria-label="What the check proved">
-      <ul className="kg-proof">
-        {tiles.map(([n, what]) => (
-          <li key={what}><strong>{n}</strong><Caption1>{what}</Caption1></li>
-        ))}
-      </ul>
-      {grain && <Body1 data-say="onto"><strong>Onto:</strong> {grain}</Body1>}
-    </section>
-  );
-}
+// PERF1: ProofStrip is in proofStrip.tsx (the check's tiles on Decide show without this file); re-exported as before.
+import { ProofStrip } from "./proofStrip";
+export { ProofStrip };
 
 export function NextStepsPanel(props: NextInput & { onBuild: (outputs: OutputKind[]) => void; onAnalytics?: () => void; now?: Date }) {
   const { proof, steps, waiting } = nextSteps(props);

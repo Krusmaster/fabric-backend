@@ -391,6 +391,13 @@ def model_card(s: dict) -> dict:
                            [f"{c.get('table')}.{c.get('column')}" for c in binary["columns"] if isinstance(c, dict)]
                            + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in binary.get("relationships") or []
                               if isinstance(r, dict)]))
+    guids = s.get("guid_columns_left_out") if isinstance(s.get("guid_columns_left_out"), dict) else {}
+    if guids.get("columns"):                                    # GUID1: Direct Lake refuses GUID columns
+        notes.append(_note(f"{_plural(len(guids['columns']), 'GUID column is', 'GUID columns are')} left out: Direct Lake "
+                           "does not allow GUID columns.",
+                           [f"{c.get('table')}.{c.get('column')}" for c in guids["columns"] if isinstance(c, dict)]
+                           + [f"{r.get('source')}.{'+'.join(r.get('columns') or [])} → {r.get('target')}: not related" for r in guids.get("relationships") or []
+                              if isinstance(r, dict)]))
     comp = [str(x) for x in s.get("composite_keys") or []]
     if comp:
         notes.append(_note(f"{_plural(len(comp), 'table has', 'tables have')} a key of several columns.", comp))

@@ -46,8 +46,10 @@ from . import lineage as _lineage, compact as _compact, sap_pack as _sap_pack
 from . import security_roles as _security_roles                   # BL46: role candidates in the model dry run
 from . import coverage as _coverage
 from . import multi_schema as _multi_schema  # SM5: a plan over several schemas of one item
+from . import perf1 as _perf1  # PERF1: one source lookup and one SQL connection per workload request
 from . import combine as _combine  # SM7: several sources in one data product, matched by rules with counts
 from . import domains as _domains
+from . import product_about as _product_about  # DPO1: the owner's About section in a data agent's instructions
 from . import limits as _limits, usage as _usage, entitlements as _entitlements
 from . import usage_metrics as _usage_metrics  # UM1: anonymous daily counts for /metrics
 from . import activity as _activity  # RT1: four activity days per tenant, and the operator's list (/admin/customers)
@@ -360,13 +362,15 @@ def _item_names(workspace: str, ctx) -> list[str]:
 
 
 def _resolve_source(workspace: str, source: str, headers: dict) -> dict:
-    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host."""
-    return _fabric.resolve_source(workspace, source, headers, find_item_by_name)
+    """Lakehouse / warehouse / SQL database by name or id → item dict with sql endpoint host. PERF1: once per workload
+    request for the same arguments and sign-in (perf1.source); outside a workload request, as before."""
+    return _perf1.source(workspace, source, headers, lambda w, n, h: _fabric.resolve_source(w, n, h, find_item_by_name))
 
 
 def _execute_factory(item: dict, sql_token: str):
-    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18)."""
-    return _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT)
+    """DB-API over the SQL analytics endpoint with an Entra access token (ODBC Driver 18). PERF1: inside a workload
+    request one connection per endpoint and token, given back on close() (perf1.connection); else a new one, as before."""
+    return _perf1.connection(item, sql_token, lambda: _fabric.connect(item, sql_token, LOGIN_TIMEOUT, QUERY_TIMEOUT))
 
 
 R5_SAMPLE, R5_MAX_QUERIES = 200, 20        # R5: the first 200 distinct values of a candidate column, at most 20 counting queries
@@ -480,6 +484,7 @@ def _within_call(execute):
         if sql not in seen:
             seen[sql] = list(execute(sql))
         return seen[sql]
+    run.remembers = lambda sql: sql in seen                    # PERF1: what this call already answered
     for name in ("close", "source_item", "dialect", "csn_found", "unused_found"):
         if hasattr(execute, name):
             try:
@@ -4952,6 +4957,7 @@ def create_data_agent(workspace: _p.Workspace, source: _p.Source, name: _p.Agent
         if at is not info:
             reads = {**at, "item_kind": "Lakehouse"}
     spec = _data_agent.draft(p, reads, name, schema, show_personal_data, counted, layers=layers)
+    spec = _product_about.with_agent(spec)            # DPO1: the owner's About section, when the workload's call carries one
     if reads is not info:                             # the source's tables are not in that lakehouse: no fallback to them
         spec["layers"] = [x for x in spec["layers"] if x["layer"] != "source"]
     traced = None
