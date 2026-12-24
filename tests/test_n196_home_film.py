@@ -2,20 +2,16 @@
 reduced motion); three blocks leave the home page for /docs and the footer; a customer quote on /docs only.
 The browser half runs tests/n196_browser.js."""
 import json
-import os
 import re
 import shutil
-import socket
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
 from fabric_backend import discovery, offering, pages, server
+from live_server import live_server
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -219,25 +215,11 @@ def _playwright() -> bool:
 def browser():
     if not _playwright():
         pytest.skip("node + playwright not available")
-    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
-    env = os.environ | {"PRODUCT_NAME": "Krusgraph", "MCP_PUBLIC_URL": "https://krusgraph.test/mcp", "CONTACT_EMAIL": "hello@krusgraph.test",
-                        "ENTRA_CLIENT_ID": "00000000-0000-0000-0000-000000000000", "ENTRA_CLIENT_SECRET": "test-only"}
-    proc = subprocess.Popen([sys.executable, "-m", "fabric_backend.server", "--host", "127.0.0.1", "--port", str(port)], env=env,
-                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(80):
-            try:
-                urllib.request.urlopen(base + "/healthz", timeout=1); break
-            except Exception:
-                time.sleep(0.25)
-        else:
-            pytest.fail("server did not start")
+    # FLAKE2: the port is this test's from bind to stop; start and stop as in tests/live_server.py
+    with live_server() as base:
         run = subprocess.run(["node", str(ROOT / "tests" / "n196_browser.js"), base], capture_output=True, text=True, timeout=600)
         assert run.returncode == 0, run.stderr[-3000:]
         yield json.loads(run.stdout.strip().splitlines()[-1])
-    finally:
-        proc.terminate(); proc.wait(timeout=10)
 
 
 def test_browser_film_in_the_first_viewport_under_the_buttons(browser):

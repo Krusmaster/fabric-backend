@@ -102,7 +102,8 @@ def fabric_tables(requests, headers: dict, workspace_id: str, lakehouse_id: str)
             rows = body.get("data") if isinstance(body, dict) else None
             if not isinstance(rows, list):
                 return {"state": "not_read", "why": "Fabric's answer had no table list"}
-            out += [{"name": str(t.get("name")), "format": str(t.get("format") or ""), "type": str(t.get("type") or "")}
+            out += [{"name": str(t.get("name")), "format": str(t.get("format") or ""), "type": str(t.get("type") or ""),
+                     "location": str(t.get("location") or "")}      # SEE2 reads type and location; never in an answer
                     for t in rows if isinstance(t, dict) and t.get("name")]
             url = body.get("continuationUri")
             if not url:
@@ -291,6 +292,9 @@ def compare(item: dict, visible, requests=None, headers: dict | None = None, wor
         out["unreachable_shortcuts"] = unreachable
     if not_tables:
         out["not_tables"] = [{k: x[k] for k in ("name", "why")} for x in not_tables]
+    from . import endpoint_cases as _see2                    # SEE2: a table written by path; off, the answer is as above
+    if _see2.on() and listed["state"] == "listed":
+        out = _see2.extend(out, listed["tables"], False, cut_names)
     return out
 
 

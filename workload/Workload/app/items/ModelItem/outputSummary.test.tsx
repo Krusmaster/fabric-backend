@@ -111,7 +111,7 @@ describe("U1: the summary card and the Create button", () => {
 
 describe("U1: the dry run, rendered", () => {
   const html = (a: ManyAnswer, change = true) => renderToStaticMarkup(
-    <PreviewView answer={a} onCreate={() => undefined} mascotsOn={false} createLabel="Create" onChange={change ? () => undefined : undefined} />);
+    <PreviewView answer={a} onNext={() => undefined} mascotsOn={false} onChange={change ? () => undefined : undefined} />);
   const doc = (h: string) => new DOMParser().parseFromString(h, "text/html");
 
   it("shows one summary card with Change, and each output as a summary card with its details folded", () => {
@@ -131,8 +131,9 @@ describe("U1: the dry run, rendered", () => {
       expect(details.querySelector("summary")?.textContent).toBe("Show details");
       expect(details.textContent).toContain("Permissions");           // today's full card, one Show away
     }
-    const create = Array.from(d.querySelectorAll("button")).filter((b) => /^Create/.test(b.textContent ?? ""));
-    expect(create.map((b) => b.textContent)).toEqual(["Create 8 items"]);
+    // UX1: the dry run's button moves to the Create step; "Create 8 items" is the Create step's, after it says what it writes
+    const create = Array.from(d.querySelectorAll("button")).filter((b) => /Create/.test(b.textContent ?? ""));
+    expect(create.map((b) => b.textContent)).toEqual(["Next: Create"]);
   });
 
   it("opens a card that needs you, with its problem above Show details", () => {

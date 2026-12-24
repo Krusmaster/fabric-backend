@@ -102,7 +102,37 @@ Seen, not changed: `demo_lh` already holds the view `krusgraph.vw_order_items`, 
 there at some point, but no protocol of that run exists. Creating with `create_views` stays Experimental until row 20
 is run and written down.
 
+UX1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, in a live workspace, after a dry run: that Next: Create (the Dry run step's foot bar and the ribbon) leaves the workspace unchanged and shows the Create step with the item count, the names, the workspace and folder lines and "This writes to Fabric."; that items appear only after the Create step's "Create N items"; that Back to Dry run writes nothing; and that an item closed while a Create was running reopens with "Continue the interrupted Create?", writes nothing until Continue (a step still running in Fabric is read, not sent again), and that Not now leaves the workspace as it was.
+
+UX1b (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with an item whose pipeline run succeeded while it was closed and whose data agent has no tables selected yet: that reopening it leaves the data agent unchanged (no tables selected, nothing sent); that the Data product page and the data agent's card show "Select tables now" with the line "The pipeline has finished; the data agent's tables can be selected now."; and that one click selects the agent's tables in Fabric, as before.
+
+REV1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, after a dry run that says "Create is off: ...": that the ribbon's Next: Create is off as the foot bar's is, and that the Create step, if reached, shows the same line and keeps Create N items off, so the workspace stays unchanged until the blocker is fixed.
+
+FOLD2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with an item named krusgraph_cert on a lakehouse with schemas and a sign-in that has `Workspace.ReadWrite.All`: that Create makes one folder krusgraph_cert and every created notebook, the pipeline, the API for GraphQL, the data agent, the semantic model and the report are in it; that the ontology is at the top of the workspace and its card says so; that the result's folder line names the folder; and, with a sign-in without that permission and no such folder, that the folder line says the items go to the top of the workspace and why. Not seen in Fabric: whether folder names are compared without letter case, and where Fabric puts items it makes by itself next to a created item.
+
+PRESCAN1 (23 December 2026, unit-tested only; not run in a Fabric tenant; needs `KRUSGRAPH_PRESCAN=1` on the server): to confirm in the editor in Fabric, opening a new item without a source in a workspace with a few lakehouses: that the line "Reading the names of the tables in this workspace…" and Stop show; that the SQL analytics endpoint's query insights list only the schema list and the INFORMATION_SCHEMA queries, none on a table; that each card lists its tables, the keys found by name rules and its open items; that Plan this opens the review of that lakehouse and schema with the suggestion ticked and no check started; that reopening saves nothing until a click; and, with a second person who cannot open one of the lakehouses, that its card is left out for them. Not seen in Fabric: how long a pass takes on a cold endpoint, and how a warehouse or a mirrored database answers the schema list.
+
+PERF1 (23 December 2026, measured locally on the shop doubles with invented latencies; not run in a Fabric tenant): to confirm in the editor in Fabric that it opens with the next steps loaded after the first paint (the panel after a Create and Advanced analytics show skeleton rows for a moment at most); that a review, a check and a dry run answer as before; and, with `KRUSGRAPH_PERF1=1` on the server, that the editor's files and the engine's answers arrive gzipped, that a Create step soon after a review logs in to the SQL analytics endpoint no second time, and that the check's statements sent ahead (at most 4 at once) are not refused or throttled by the endpoint. Not seen in Fabric: how long an idle SQL connection stays usable on a paused or scaled capacity, and whether a gateway in front of the server compresses on its own already.
+
 TBL1/SEE1 (22 December 2026, unit-tested only): to confirm in a live tenant, on a lakehouse without schemas with a Delta table written minutes ago, a folder and a CSV file under `Tables/`, and a shortcut under `Tables/` to a target the person cannot read: that `list_tables` (and the item's review, and /app's Check) names the unsynced table, the folder, the file and the shortcut each under its cause; whether Tables - List Tables and List Shortcuts answer the tokens of the hosted connector and of the item in Fabric (they need `Lakehouse.Read.All` and `OneLake.Read.All`, which docs/SCOPES.md does not list) or the comparison falls back or says it could not compare; and that Sync SQL endpoint (`sync_sql_endpoint=true`) syncs with `Item.ReadWrite.All` and Contributor, answers `consent` or `no_access` without them, and that the table appears on the read after it.
+
+BIND1 (22 December 2026, unit-tested only, with `KRUSGRAPH_BIND1=1`; not run in Fabric): to confirm in a live tenant, with a workspace Test holding a copy of a Krusgraph-built model and report from Dev (a deployment pipeline or Git sync, the binding left unchanged): that `verify_build` on Test says "The semantic model … in workspace Test reads from workspace Dev …" for a Direct Lake on OneLake model (ids in `AzureStorage.DataLake`, with and without text parameters) and "reads from another workspace" for a Direct Lake on SQL model (another workspace's `Sql.Database` host), that the report still bound to Dev's model is named, that `plan_drift` on Test names the same model and leaves out models Krusgraph did not build, that a model that reads Test gives no line, and that Fabric's getDefinition returns `expressions.tmdl` and `definition.pbir` in the forms read here (a Git-synced report may carry `byPath`).
+
+DLK1 (22 December 2026, unit-tested only; `KRUSGRAPH_DLK1=1`): not run in Fabric. To confirm in a live tenant: that `INFORMATION_SCHEMA.TABLES` on a lakehouse's SQL analytics endpoint lists a view as `VIEW` and a materialized lake view not as one (a `create_semantic_model` dry run on a schema with one view should name it as a `view` warning, the gold views of a build should not); that the definition Fabric gives back writes the setting as `directLakeBehavior: directLakeOnly` in `definition/model.tmdl` after it is set in the model's Properties pane (Krusgraph reads it case-insensitively; no Learn page shows the line itself); and that `EVALUATE TABLETRAITS()` agrees with the verdict on the shop sample (`[DirectLakeFallbackInfo]` None for every table).
+
+SEE2 (22 December 2026, unit-tested only, behind `KRUSGRAPH_SEE2`): not run in Fabric. To confirm in a live tenant: that Tables - List Tables returns a table written by path (`CREATE TABLE ... LOCATION` over `Files/`) as type External or with a location outside `Tables/`, and that `list_tables` names it as written by path, not as not synced; that a shortcut under `Tables/` is never named so; that after Sync SQL endpoint on a lakehouse whose OneLake security role names a dropped table, the answer adds the line with the click path and the click path matches the portal; that `sp_help_change_feed` runs with the person's own sign-in on a Fabric SQL database (db_owner, and refused without it), has the documented columns as one result set, and that a table beyond the 1,000-table limit or a Not supported table (json or vector column) is named; and that a 429 or 5xx from Refresh Sql Endpoint Metadata is sent once more and two failures give one message.
+
+BIN1 (23 December 2026, unit-tested only; always on, a fix): not run in Fabric. A live create on gold views was refused with HTTP 400 "Column '...' with binary data type is not allowed in Direct Lake table '...'"; every semantic model Krusgraph writes now leaves binary, varbinary and image columns out and names them in `summary.binary_columns_left_out`. To confirm in a live tenant: a `create_semantic_model` on a lakehouse with a binary column (a photo carried onto a fact view) is created, and its dry run names the column.
+
+BIN2 (23 December 2026, unit-tested and run on a local PySpark 3.5.3 and 4.0.1, behind `KRUSGRAPH_BIN2`): not run in Fabric. To confirm in a live tenant: that the gold notebook's materialized lake views with the `<column>_image` expression are created and refreshed in Fabric Runtime 1.3; that a semantic model on them with `dataCategory: ImageUrl` is created in Direct Lake; that a table, a matrix and a multi-row card show a JPEG, PNG, GIF and BMP data URI as a picture, and whether a WEBP data URI would show (Learn lists BMP, JPG, JPEG, GIF, PNG and SVG; Krusgraph leaves WEBP empty until then); and that a data URI near the 32,000-character limit loads and shows.
+
+GUID1 (23 December 2026, unit-tested and run on a local PySpark 3.5.3; leaving the columns out is always on, the text conversion is behind `KRUSGRAPH_GUID1`): not run in Fabric. To confirm in a live tenant: that a `create_semantic_model` on a warehouse table with a uniqueidentifier column is created with the column left out, and that the same create without the fix is refused (and with which message); which Delta type a SQL database in Fabric and a mirrored database give a uniqueidentifier, and what their SQL analytics endpoint reports; with the switch on, that the silver notebook's text for one value equals `CAST(<column> AS varchar(36))` in the warehouse (the byte order), that a model on the silver tables and on the gold views is created with the column as a string and its relationship active, and that a model on create_views views with the CAST is created.
+
+POL1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_BIN2` on and a source with a binary column, that the dry run's gold views and semantic model cards each show the image columns line, and with the switch off that they show nothing new; and that Onto's cheer for a milestone does not come again after the item is closed and opened in the same Create.
+
+DPO1 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric, with `KRUSGRAPH_DPO1` on, that the Data product page shows About this data product, that a purpose, a refresh and a contact are kept after the item is closed and opened again, that Publish to OneLake catalog then offers `handover/data-product.md` and contracts with `team`, `support` and `slaProperties` while its writes to Fabric are the same as without them, and that a data agent built after that has the About section at the end of its instructions; and with the switch off and nothing typed, that the page, the dry runs and the catalog answer show nothing new.
+
+POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confirm in the editor in Fabric: that the semantic model's dry-run card shows the GUID columns line (left out, or kept as text with `KRUSGRAPH_GUID1` on and a model on the silver tables or gold views) for a warehouse source with a uniqueidentifier column, and nothing new without one; and, with an item whose Create stopped while a step was still running in Fabric, that Not now, a new dry run and Create leave the workspace unchanged and show "An earlier Create may still be running" naming the step, that Check reads again and sends nothing, that Create is offered again once the step has ended, and that Continue goes on with the earlier Create without a second item of the same name.
 
 ## 3. Before the next `create_backend shop_api`
 
@@ -599,6 +629,25 @@ loaded with the synthetic customers of `seed.RECORDS`, the switch `KRUSGRAPH_MAT
 `deploy/krusgraph.json`, the calls with three-part names, the expected count per bucket, the cross-workspace refusal
 and the OneLake shortcut. Its result is recorded here, in a section of its own, once it has run.
 
+## Keep it running and fresh (OPS1, 22 December 2026)
+
+After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (from `/app`, or the editor inside Fabric;
+[OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md)). None of these calls has been sent to a workspace yet.
+
+| # | Step | Expected | Result | Date |
+| --- | --- | --- | --- | --- |
+| K1 | The dry run after the build | the block *Keep it running and fresh*: "Run pipeline_shop every day at 06:00 (Europe/Stockholm time), starting …"; a missing permission named as consent | | |
+| K2 | `keep-fresh` op `schedule`, dry run, then with its `confirm` | one schedule in the pipeline's Schedule pane, Daily 06:00 W. Europe; the pipeline's description carries `[Krusgraph schedule <id>]` | | |
+| K3 | op `status` | "Krusgraph's schedule runs it every day at 06:00 …"; a schedule added by hand in Fabric listed as someone else's | | |
+| K4 | op `pause` on Krusgraph's schedule, then on the hand-made one | Krusgraph's shows Off in Fabric with the same times; the hand-made one answers `not_ours` and is unchanged | | |
+| K5 | op `remove` on Krusgraph's schedule | gone from the Schedule pane; the marker gone from the description; the pipeline unchanged | | |
+| K6 | Run the pipeline once; op `refresh` while it runs, then after it succeeded | waiting; then a dry run that would refresh; with `confirm` a refresh in the model's refresh history | | |
+| K7 | Break the check (a key that fails), run, op `refresh` | skipped: "… So shop_model was not refreshed" | | |
+| K8 | op `status` after the refresh | "All N table(s) of shop_model are read in Direct Lake …"; does `EVALUATE TABLETRAITS()` answer through Execute Queries, and what are the exact `[DirectLakeFallbackInfo]` values (record them for `keep_fresh.FALLBACK`)? | | |
+| K9 | A model on a SQL view (`create_views`), op `status` | the view's table falls back, "because the table is a SQL view" | | |
+| K10 | The editor's Semantic model refresh step added by hand; `getDefinition` of the pipeline | record the activity's JSON shape (type `PBISemanticModelRefresh`) for a later round; Krusgraph writes none today | | |
+| K11 | `verify_build` from Claude on `shop_model` | the model's line has the Direct Lake note | | |
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -641,3 +690,156 @@ catalog and ownership of the `shop` tables (you created them) for rows D9–D12.
 
 A row that passes moves that tool's status in [DATABRICKS.md](DATABRICKS.md) from Draft only to Experimental (the
 local server against a real workspace); nothing on the site changes before that.
+
+## LIVE-A: the parts that are built but have never run live (prepared 22 December 2026)
+
+Five parts are unit-tested with Fabric faked and have never run against a workspace: `cost_sweep` (rules R1 to R7) and
+`sweep_apply` (a schedule off, its receipt, back on), behind `KRUSGRAPH_SWEEP` and `KRUSGRAPH_SWEEP_APPLY`; the
+caretaker (the "Since last time" report in /app); the drift monitor (`create_drift_monitor`'s notebook and pipeline);
+and retire on the data product page in Fabric (`product_life.py`: soft, and the soft delete of what Krusgraph built). `tools/live_a.py`
+runs each of them once, as the engine's own functions, against one demo workspace, with the maintainer's own sign-in
+on his own machine. No agent runs it. **Status: prepared; not run yet.**
+
+What the harness does and refuses:
+
+- Read-only and dry runs by default. A write runs only when `--write` names its step, and only after you type the
+  words it shows. Each write has its undo, which the harness runs right after and checks by reading Fabric back:
+  `apply` switches the schedule off and back on from its receipt; `retire-soft` reads each schedule Krusgraph made,
+  removes it, then creates it again from what it read; `retire-delete` soft-deletes one item (never `hardDelete`) and
+  recovers it with Recoverable Items - Recover Item.
+- Every request goes through one guard: only the workspace named with `--workspace` (the workspace list is read once to
+  find it by name), only Fabric, Power BI, OneLake and the Microsoft sign-in, and no change but the one request a
+  confirmed step announced.
+- It deletes only an item that is in the Krusgraph Model item's `outputs.json`, is a type Krusgraph makes, is not where data
+  lives (lakehouse, warehouse, SQL database, mirrored database and the others in `product_life.NEVER`) and whose
+  description in Fabric carries Krusgraph's plan marker (`[Krusgraph plan …]`). `product_life.retire` applies the
+  same rule since this round: an item without the marker is skipped and named "not built by Krusgraph (no plan
+  marker), left as it is" in the dry run and the answer. It never deletes data.
+- Writes `report.md` (paste it back), one JSON receipt per write and `calls.json` (method, address and status of every
+  request; never a token or a body) to the `--out` folder. Nothing is sent anywhere else.
+
+### Prerequisites
+
+1. The demo capacity is running (`docs/DEMO-CAPACITY-ON-DEMAND.md`); pause it afterwards.
+2. In the demo workspace, with the synthetic data of `fabric_backend/seed.py`:
+   - a test data product built from a Krusgraph Model item, with its pipeline and the schedule Create made (Schedule ticked);
+   - the planted findings for `cost_sweep`: a notebook on an hourly schedule that writes to a lakehouse nothing else
+     reads (R3), a semantic model with a scheduled refresh and no report bound to it (R2), an item named like a copy,
+     for example `shop_silver_copy` (R7);
+   - the drift monitor: `create_drift_monitor` with `dry_run=false` from Claude (a new one; it carries the plan marker,
+     one made before 22 December 2026 does not and retire leaves it alone), its pipeline run once by hand (the
+     first run saves the baseline), and, for one night, its schedule (Fabric's Schedule pane, or `schedule=true` with
+     the opt-in permission);
+   - for the caretaker, one deliberately broken run: rename a column the silver notebook reads, then run the pipeline.
+3. A checkout of this repository with `pip install -e .`, the Azure CLI signed in to the demo tenant
+   (`az login --tenant <tenant>`), and for the caretaker's SQL sections the ODBC Driver 18 for SQL Server.
+4. Scopes. The harness signs in with **your** token (`--token-source az`, the default; `env` reads
+   `KRUSGRAPH_LIVE_TOKEN_FABRIC`, `KRUSGRAPH_LIVE_TOKEN_POWERBI`, `KRUSGRAPH_LIVE_TOKEN_SQL` and
+   `KRUSGRAPH_LIVE_TOKEN_ONELAKE`; `msal` signs in with a public client of your own,
+   untested). The report's first table decodes what that token carries next to what each part needs. A call that works
+   there can still be refused in the product: the last column of the table below says what the product's own Entra app
+   has today. For the live run, the scopes the parts need beyond today's apps are:
+   - `Dataset.ReadWrite.All` (Power BI Service, delegated): `sweep_apply` on a model's scheduled refresh (and being its
+     owner), the caretaker's "Refresh the model once";
+   - `Item.Execute.All` (Fabric, delegated): `sweep_apply` on a notebook's schedule (the generic route takes no narrower
+     scope);
+   - `DataPipeline.Execute.All` (opt-in, `pipeline_execute`): `sweep_apply` on a pipeline's schedule, the caretaker's
+     "Run the pipeline once", `create_drift_monitor` with `schedule=true`, and re-creating a schedule (retire-soft's undo);
+   - Azure Storage `user_impersonation` on the hosted app (R2's unused-objects lists in OneLake): the Fabric item's app
+     has it, the hosted app does not.
+
+### Commands
+
+```text
+python3 tools/live_a.py --workspace demo --out live-a-read                       # 1. every read step, nothing written
+python3 tools/live_a.py --workspace demo --steps sweep --write apply \
+    --target <item id>/<schedule id> --pause --out live-a-apply                  # 2. one schedule off and back on
+python3 tools/live_a.py --workspace demo --steps retire --write retire-soft \
+    --model "<Model item>" --out live-a-soft                                 # 3. retire soft, then the schedules back
+python3 tools/live_a.py --workspace demo --steps retire --write retire-delete \
+    --model "<Model item>" --item <item id> --pause --out live-a-delete       # 4. one item deleted, then recovered
+python3 tools/live_a.py --workspace demo --steps care,monitor --out live-a-night # 5. after the broken run and one night
+```
+
+The `--target` ids come from the `switch_off` column of step 1's cost_sweep table (`<model id>/refresh` for a model's
+scheduled refresh). For step 4 pick a report or a notebook of the test data product, not the pipeline its schedule hangs
+on. `--pause` waits for Enter between a write and its undo, to look at it in Fabric.
+
+### Expected results
+
+| Step | Expected | Result | Date |
+| --- | --- | --- | --- |
+| Token and scopes | The table shows every call; "Your token lacks" lists nothing, or only what the founder chose not to consent | | |
+| cost_sweep (read-only) | PASS: the three planted findings ranked, no "Not read" line, "the same ids" on both schedule routes of every pipeline | | |
+| sweep_apply: off, receipt, back on | PASS: switched off and read back as expected, then switched back on equal to the receipt; two receipts | | |
+| Caretaker report (read-only) | The test data product found; Pipeline runs says failed with Fabric's message; Update the build in place proposed first | | |
+| Drift monitor (read-only) | PASS: the manual run Completed, then one Scheduled run Completed the next night | | |
+| Retire (read-only) | Status rows read; the delete dry run lists the product's items, each with the marker; an item without it and the lakehouse refused | | |
+| Retire soft | PASS: the schedule Krusgraph made removed, created again with the same configuration (a new id) | | |
+| Retire delete | PASS: deleted (not listed), recovered, listed again with the same id | | |
+
+### Reading the report
+
+The top table has one line per step: PASS (what Expected says), FAIL (a write or its undo did not end as expected, or the
+two schedule routes name different schedules), CHECK (something was not read; the lines say what), SKIPPED (not
+confirmed, or nothing to do), ERROR (the step stopped; the line has the exception) and INFO. Each step's section has the
+engine's own words. "Requests the harness refused" lists every request the guard stopped: any line there that is not
+one you expected is a finding. "Changes sent" lists every write with its HTTP status: after a full run, each change has
+its undo next to it. A switched-on schedule whose start time is in the past may start a run at once (Fabric documents
+that for a new schedule); a re-created schedule (retire-soft's undo) gets a new id, so the Model item's
+`outputs.json` still names the old one until the next Create.
+
+### The calls and scopes per part
+
+Read from the code on 22 December 2026; the Learn page names are Microsoft's own. "hosted" is the Entra app of the MCP
+server and /app (`fabric_backend/access.py`), "fabric item" the app the Model item in Fabric signs in through
+(`fabric_backend/admin_steps.py`). `tools/live_a.py` holds the same table (`CALLS`) and prints it with your token's
+column.
+
+| Part | Call | Learn page | Needs (delegated) | Writes | Signs in through | That app has it today |
+| --- | --- | --- | --- | --- | --- | --- |
+| cost_sweep | `GET /v1/workspaces` | Workspaces - List Workspaces (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items` | Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items/{id}/jobs/{Pipeline|RunNotebook}/schedules` | Job Scheduler - List Item Schedules (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/items/{id}/jobs/instances` | Job Scheduler - List Item Job Instances (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `POST /v1/workspaces/{ws}/{notebooks|dataPipelines|semanticModels|reports|dataAgents|items}/{id}/getDefinition` | Items - Get Item Definition (Core), and the item type's own | Item.ReadWrite.All | no | hosted | yes |
+| cost_sweep | `GET /v1/operations/{op}, /v1/operations/{op}/result` | Long Running Operations - Get Operation State / Result (Core) | none named | no | hosted | yes |
+| cost_sweep | `GET /v1/workspaces/{ws}/kqlDatabases` | Items - List KQL Databases (KQLDatabase) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Get Refresh Schedule In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `GET Power BI /groups/{ws}/datasets/{id}/refreshes?$top=100` | Datasets - Get Refresh History In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| cost_sweep | `SQL queryinsights.exec_requests_history (with source=, and R1/C1 in the workspace pass)` | Query insights in Fabric Data Warehousing | user_impersonation (Azure SQL Database) | no | hosted | yes |
+| cost_sweep | `GET OneLake DFS Files/krusgraph/unused/ (R2 class B)` | OneLake access with ADLS Gen2 APIs | user_impersonation (Azure Storage) | no | hosted | no (only the Fabric item's app has Azure Storage) |
+| sweep_apply | `GET /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid}` | Background Jobs - Get Execute Schedule (DataPipeline) | (DataPipeline.Read.All or DataPipeline.ReadWrite.All or Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid}` | Background Jobs - Update Execute Schedule (DataPipeline) | (DataPipeline.Execute.All or Item.Execute.All) and (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | optional, off unless consented |
+| sweep_apply | `GET /v1/workspaces/{ws}/items/{id}/jobs/RunNotebook/schedules/{sid}` | Job Scheduler - Get Item Schedule (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH /v1/workspaces/{ws}/items/{id}/jobs/RunNotebook/schedules/{sid}` | Job Scheduler - Update Item Schedule (Core) | Item.Execute.All and Item.ReadWrite.All | yes | hosted | no |
+| sweep_apply | `GET Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Get Refresh Schedule In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| sweep_apply | `PATCH Power BI /groups/{ws}/datasets/{id}/refreshSchedule` | Datasets - Update Refresh Schedule In Group (Power BI); the model's owner | Dataset.ReadWrite.All | yes | hosted | no |
+| caretaker | `GET /v1/workspaces, /v1/workspaces/{ws}/items` | Workspaces - List Workspaces; Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/items/{model}/getDefinition (outputs.json, source.json, review.json)` | Items - Get Item Definition (Core) | Item.ReadWrite.All | no | hosted | yes |
+| caretaker | `GET /v1/workspaces/{ws}/items/{id}/jobs/instances` | Job Scheduler - List Item Job Instances (Core) | (Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/datapipelines/pipelineruns/{run}/queryactivityruns` | REST API capabilities for pipelines, Query activity runs (Data Factory) | none named | no | hosted | yes |
+| caretaker | `SQL health table, INFORMATION_SCHEMA, the plan's counts (health, drift, re-check, verify)` | SQL analytics endpoint | user_impersonation (Azure SQL Database) | no | hosted | yes |
+| caretaker | `GET/POST Power BI /groups/{ws}/datasets/{id}/refreshes?$top=1, /executeQueries (verify)` | Datasets - Get Refresh History In Group; Execute Queries In Group (Power BI) | (Dataset.Read.All or Dataset.ReadWrite.All) | no | hosted | yes |
+| caretaker | `POST /v1/workspaces/{ws}/items/{pipeline}/jobs/Pipeline/instances (Run the pipeline once)` | Job Scheduler - Run On Demand Item Job (Core) | (DataPipeline.Execute.All or Item.Execute.All) | yes | hosted | optional, off unless consented |
+| caretaker | `POST Power BI /groups/{ws}/datasets/{id}/refreshes (Refresh the model once)` | Datasets - Refresh Dataset In Group (Power BI) | Dataset.ReadWrite.All | yes | hosted | no |
+| drift_monitor | `POST /v1/workspaces/{ws}/notebooks, .../notebooks/{id}/updateDefinition` | Items - Create Notebook; Update Notebook Definition (Notebook) | (Notebook.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | yes |
+| drift_monitor | `POST /v1/workspaces/{ws}/dataPipelines, .../dataPipelines/{id}/updateDefinition` | Items - Create Data Pipeline; Update Data Pipeline Definition (DataPipeline) | (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | yes |
+| drift_monitor | `GET /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules (schedule=true)` | Background Jobs - List Execute Schedules (DataPipeline) | (DataPipeline.Read.All or DataPipeline.ReadWrite.All or Item.Read.All or Item.ReadWrite.All) | no | hosted | yes |
+| drift_monitor | `POST /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules (schedule=true)` | Background Jobs - Schedule Execute (DataPipeline) | (DataPipeline.Execute.All or Item.Execute.All) and (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | hosted | optional, off unless consented |
+| drift_monitor | `GET in the notebook, each night: /v1/workspaces/{ws}/items, getDefinition of APIs for GraphQL` | Items - List Items; Get Item Definition (Core); notebookutils getToken('pbi') | none named | no | the identity that runs the notebook | n/a |
+| retire | `GET /v1/workspaces/{ws}/items` | Items - List Items (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | fabric item | yes |
+| retire | `GET /v1/workspaces/{ws}/roleAssignments` | Workspaces - List Workspace Role Assignments (Core) | (Workspace.Read.All or Workspace.ReadWrite.All) | no | fabric item | yes |
+| retire | `POST /v1/workspaces/{ws}/items/{model}/getDefinition (other Models, for leftovers)` | Items - Get Item Definition (Core) | Item.ReadWrite.All | no | fabric item | yes |
+| retire | `DELETE /v1/workspaces/{ws}/dataPipelines/{id}/jobs/execute/schedules/{sid} (soft)` | Background Jobs - Delete Execute Schedule (DataPipeline) | (DataPipeline.ReadWrite.All or Item.ReadWrite.All) | yes | fabric item | yes |
+| retire | `DELETE /v1/workspaces/{ws}/items/{id} (delete; never hardDelete)` | Items - Delete Item (Core); write permission on the item | Item.ReadWrite.All | yes | fabric item | yes |
+| retire | `POST /v1/workspaces/{ws}/recoverableItems/{id}/recover (the undo; not sent by the product)` | Recoverable Items - Recover Item (Core); Admin, Member or Contributor | Item.ReadWrite.All | yes | fabric item | yes |
+
+Mismatches with the documented API found in the same reading, and fixed (tests in `tests/test_livea_live_kit.py`):
+Run On Demand Item Job now takes the job type in the path (`/jobs/{jobType}/instances`; the query parameter is kept by
+Fabric for backward compatibility), which the caretaker's "Run the pipeline once" now sends; a notebook schedule's
+`executionData` (new in the schedule's documented shape) is sent back unchanged when `sweep_apply` switches it; a
+deleted item's result names Recoverable Items - Recover Item as its undo; `create_drift_monitor` reads every page of a
+pipeline's schedules before it adds one. By the maintainer's decision, retire now also requires the plan marker, and
+`create_drift_monitor` writes it on the notebook and pipeline it creates (an update in place leaves the description, so
+an older monitor stays without it).

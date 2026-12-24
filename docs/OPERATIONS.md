@@ -233,6 +233,12 @@ curl -s -H "Authorization: Bearer $TOKEN" https://$DOMAIN/metrics | head -20
 
 With two replicas each one has its own totals; the Log Analytics query above is the complete picture.
 
+**Suggested data products on open (PRESCAN1, off by default).** With `KRUSGRAPH_PRESCAN=1` an item without a source
+reads the table and column names of its own workspace when opened (at most 10 sources and 300 tables per pass, no row
+read or counted) and shows the suggested data products first; off, the route `/workload/v1/scan` does not exist and the
+editor is as before. What it reads and stores: `docs/WORKLOAD-DEV.md` section 22. The server logs one line per pass
+(event `prescan_pass`: counts and seconds, no names).
+
 **Quiet and stuck customers (RT1, off by default).** With `KRUSGRAPH_ACTIVITY_DATES=1` the server writes four days per
 customer organisation into its existing Marketplace row, else its trial row (`first_check_at`, `first_create_at`,
 `last_activity_at`, `last_create_at`; `fabric_backend/activity.py`); no row is created and nothing about who or what is
@@ -452,6 +458,16 @@ value `off` (`docs/AUTO-DEPLOY.md`, "Changing one setting"; a new revision signs
 the list end at their next request. To turn it on again, set it to `on` (or an empty value). **The default is on:** once
 this code is deployed (a push to `main` with automatic deployment, or `bash deploy/krusgraph.sh --update`), `/app`
 opens to every work account the sign-in accepts. To deploy it closed, set `KRUSGRAPH_APP_OPEN=off` first.
+
+### 4.3 Keep it running and fresh (round OPS1, 22 December 2026)
+
+After a build, Krusgraph proposes the pipeline's daily schedule, refreshes the semantic model only after a run that
+succeeded, and reads whether the model's tables stay in Direct Lake; [OPERATIONS-KEEP-FRESH.md](OPERATIONS-KEEP-FRESH.md)
+has the rules, the routes (`POST /workload/v1/keep-fresh`, `/app`'s `keep_fresh` action) and the permissions. There is
+no switch: every write needs a dry run and its confirm code. What the operator decides: whether to turn on
+`pipeline_execute` (`DataPipeline.Execute.All`, for schedule and pause from the hosted app) and whether the hosted app
+asks for `Dataset.ReadWrite.All` (for the refresh); without them those steps answer `kind: consent` and are shown, not
+done.
 
 ## 5. More MCP clients: Claude Code, VS Code (GitHub Copilot agent mode) and Cursor (prepared, not switched on)
 
@@ -835,6 +851,79 @@ each line says where one lives.
    itself. The certificate is the managed one `--bind-domain` ordered from Azure Container Apps; whether Azure has
    renewed it is what the Certifikat row of `--doctor` shows. Both dates are the two rows after the server there.
 
+## Invoiced organisations
+
+Round INV1 (22 December 2026). Besides Microsoft Marketplace, the publisher can invoice an organisation itself and open
+Create for it here. Nothing in this path needs Azure Marketplace, so it also fits customers who will never buy there.
+The code is `fabric_backend/invoice_entitlements.py`; the tests are `tests/test_inv1_invoiced_entitlements.py`.
+
+**Switch.** `KRUSGRAPH_INVOICES=1` turns on reading the rows (off by default). Rows can be written while it is off,
+but they are not read. The rows live in the entitlement table (`KRUSGRAPH_ENTITLEMENTS_TABLE`), PartitionKey
+`invoice`, RowKey `entra:<tenant id>`. Each row holds the plan (Team or Business), the first and last day (UTC,
+inclusive), an optional seat count and the invoice reference you write (the invoice number, at most 80 characters,
+no e-mail address). It holds no amount and no name. The `entra:` prefix leaves room for another identity later, such as
+`snowflake:<organisation>-<account>` or `databricks:<account id>`. Keys of those kinds are refused until a sign-in of
+that kind reaches the hosted service.
+
+**What it opens.** An active row counts exactly as an active Marketplace subscription does for Create. It counts in
+the MCP server, the Fabric workload (with the workload's access from the table and the static-list bypass) and `/app`.
+After its last day it counts no more, and the organisation is back on the trial or subscription rules. When an
+organisation has more than one active row, the best one wins: the higher plan (Business, then Team or any paid
+Marketplace plan, then the trial), then Marketplace before invoice before trial, then the later end. An unreadable
+table counts as no row.
+
+**Revoked comes first.** A tenant whose access was revoked on the admin page (PartitionKey `access`, revoked true) is
+refused, in the same order as the workload's access from the table: revoked first, then a subscription, an invoice or
+a trial. With `KRUSGRAPH_INVOICES=1` an active invoiced row of a revoked tenant opens nothing, and its writes through
+the MCP creating tools and `/app` are refused before any licence decision, so no trial starts either. Dry runs and
+reads are not affected. An access row that cannot be read refuses the write. Restoring the access opens the invoice
+again.
+
+**Invoices within Europe only.** For now the publisher invoices only customers whose billing country is in Europe:
+the EU and EEA countries, Switzerland and the United Kingdom (`EUROPE` in the module). Everyone else buys through
+Microsoft Marketplace. A grant with a country outside that list is refused unless you pass `--force` (on the page,
+the box "Grant although the country is outside Europe"). The audit row then records `forced_outside_europe`. A grant
+without a country is written with a warning, and the page marks the row "not recorded". The code works out nothing
+else from the country, VAT included.
+
+**From the admin page.** Sign in to `/app/admin/tenants` as an operator named in `KRUSGRAPH_APP_ADMINS`
+(`<tenant id>:<object id>`). Everyone else gets the site's 404. With `KRUSGRAPH_INVOICES=1` the section "Invoiced
+organisations" is on the page. It has:
+
+- **Grant**: tenant id, plan, first day (default today), last day, seats (optional), invoice reference and billing
+  country (optional, ISO 3166-1 alpha-2). A grant replaces any earlier row for that organisation, an ended one
+  included.
+- **Extend**: a new last day, later than the current one.
+- **End now**: the row stops counting at once, whatever its last day says.
+- the list of rows and the latest changes.
+
+The same actions are on the page's JSON API (`POST /app/api/admin/tenants`, from the page's own origin) as
+`invoice-grant`, `invoice-extend`, `invoice-end` and `invoice-list`, with the fields `tenant`, `plan`, `start`, `until`,
+`seats`, `ref`, `country` and `force`.
+
+**From a terminal.** The terminal needs only the package, not `deploy/`. The storage account refuses shared keys, so
+use an Entra access token for storage. Your account needs Storage Table Data Contributor on the table.
+
+```bash
+export KRUSGRAPH_ENTITLEMENTS_TABLE=https://<account>.table.core.windows.net/<table>
+export KRUSGRAPH_STORAGE_TOKEN=$(az account get-access-token --resource https://storage.azure.com --query accessToken -o tsv)
+python -m fabric_backend.invoice_entitlements grant  --tenant <tenant id> --plan Team --until 2027-12-31 --ref "<invoice no>" --country SE
+python -m fabric_backend.invoice_entitlements extend --tenant <tenant id> --until 2028-12-31 --ref "<invoice no>"
+python -m fabric_backend.invoice_entitlements end    --tenant <tenant id>
+python -m fabric_backend.invoice_entitlements list
+unset KRUSGRAPH_STORAGE_TOKEN
+```
+
+The token is read from the environment, never from an argument. `--by <object id>` overrides who is recorded. By
+default it is the token's own object id (`oid`).
+
+**Record.** Every change first writes a row in PartitionKey `invoice-audit` with when, who (the operator's Entra object
+id, never a name), what, the organisation and the detail. Then it makes the change and writes the outcome on that
+row. Without that row nothing is changed.
+
+**When it takes effect.** A change on the admin page counts at once on the replica that made it. The other replicas,
+and a change from a terminal, follow within 60 seconds (the per-replica cache).
+
 ## What the server reads from the environment (summary)
 
 | Variable | Default | Meaning |
@@ -849,8 +938,10 @@ each line says where one lives.
 | `KRUSGRAPH_ACTIVITY_DATES` | `0` | RT1: four activity days per customer organisation in its existing row; the list at `/admin/customers` |
 | `KRUSGRAPH_LOG_RETENTION_DAYS` | unset | tells `/privacy` that console logs are kept that many days |
 | `KRUSGRAPH_ACCESS_LOG` | on | `0` drops uvicorn's per-request line with the client IP |
+| `KRUSGRAPH_PERF1` | `0` | PERF1: gzip for the hosted editor and the engine's answers, SQL connections and the plan's reads (counts and names only) kept a short while between one sign-in's requests, the check's statements sent ahead at most 4 at a time ([PERF1.md](PERF1.md)) |
 | `KRUSGRAPH_ENTITLEMENTS` | `0` | the dormant paid-plan check, see `docs/ENTITLEMENTS.md` |
 | `KRUSGRAPH_TRIAL` | `0` | n213: the 30-day trial per organisation, then a Marketplace subscription (`docs/BILLING-MODEL.md`) |
+| `KRUSGRAPH_INVOICES` | `0` | INV1: an active invoiced row opens Create like a Marketplace subscription ("Invoiced organisations") |
 | `KRUSGRAPH_APP_TENANTS` | unset (404) | AP1: the tenant ids that may sign in to the guided chat at `/app` |
 | `KRUSGRAPH_APP_OPEN` | on | APMKT1, APOPEN1: `/app` for every signed-in work account; creating there needs a subscription or trial, as in the MCP tools; `off` closes it (section 4.2) |
 | `KRUSGRAPH_APP_RATE_ORG` | `600/minute,12000/hour` | APOPEN1: `/app`'s calls per organisation (section 4.2) |

@@ -1486,8 +1486,8 @@
   "Territories": "SELECT TOP (10) [TerritoryID], [TerritoryDescription], [RegionID] FROM [dbo].[Territories]"
  },
  "semantic_model": {
-  "bytes": 40078,
-  "sha256": "4c205aa33e24f3e9acbc7e6e6f61e1b576ae20bb1c252acf47ee0dc24af73c61"
+  "bytes": 40378,
+  "sha256": "9ad31fb02c453a036369923d4c69292621668b0a4d13912275a4b6afe6376272"
  },
  "silver": {
   "bytes": 28221,

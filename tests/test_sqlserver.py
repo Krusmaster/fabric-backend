@@ -106,10 +106,13 @@ def test_sql_server_shapes_survive_quoting_types_and_the_drafts():
     assert "[Order Lines]" in evidence.relationship_sql("shop", "Order Lines", ["order_id"], "orders", ["order_id"])
     assert evidence.sample_sql("shop", "Order Lines", ["order_id", "line_no"], 5) == "SELECT TOP (5) [order_id], [line_no] FROM [shop].[Order Lines]"
     info = dict(workspace_id="", item_id="", item_name="shopdb", item_kind="Warehouse", schema="shop", sql_endpoint="sql01", sql_db="shopdb", schemas_enabled=True)
-    parts = semantic_model.draft(p, info, "m")["parts"]
+    d = semantic_model.draft(p, info, "m")
+    parts = d["parts"]
     orders = parts["definition/tables/orders.tmdl"]
     assert "column placed_at\n\t\tdataType: dateTime" in orders and "column total_amount\n\t\tdataType: decimal" in orders
-    assert "column customer_no\n\t\tdataType: string" in parts["definition/tables/customers.tmdl"]
+    # GUID1: Direct Lake takes no GUID column and a warehouse stores uniqueidentifier as binary in Delta, so it is left out
+    assert "customer_no" not in parts["definition/tables/customers.tmdl"]
+    assert [c["column"] for c in d["summary"]["guid_columns_left_out"]["columns"]] == ["customer_no"]
     assert "table 'Order Lines'" in parts["definition/tables/Order Lines.tmdl"]
     yml = dbt.schema_yml(p, "shop", "shop", database="shopdb")
     assert '      - name: "Order Lines"' in yml and "to: source('shop', 'orders')" in yml

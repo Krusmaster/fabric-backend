@@ -37,6 +37,9 @@ import time
 
 ADMINS_ENV = "KRUSGRAPH_APP_ADMINS"
 ACTIONS = ("list", "trial", "revoke", "restore")
+INVOICE_ACTIONS = {"invoice-grant": "grant", "invoice-extend": "extend", "invoice-end": "end",
+                   "invoice-list": "list"}   # INV1: invoiced organisations (invoice_entitlements.py)
+FORM_FIELDS = ("action", "tenant", "days", "note", "plan", "until", "start", "seats", "ref", "country", "force")
 NOTE_MAX = 200
 _GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -73,6 +76,12 @@ def handle(data: dict, actor: dict, store=None, clock=time.time) -> tuple[dict, 
     """One admin request. `actor` is {"name", "ref"} from the session. Returns (answer, HTTP status)."""
     from . import tenant_access as ta
     action = str((data or {}).get("action") or "list").strip().lower()
+    if action in INVOICE_ACTIONS:                        # INV1: who is the operator's Entra object id, never a name
+        from . import invoice_entitlements as inv
+        got, status = inv.handle({**data, "action": INVOICE_ACTIONS[action]}, str((actor or {}).get("oid") or ""), store)
+        if status == 200 and got.get("done"):
+            got = {**got, "done": action, "tenant": (got.get("invoice") or {}).get("org", "")}
+        return got, status
     if action not in ACTIONS:
         return {"error": f"Unknown action. Use one of: {', '.join(ACTIONS)}.", "kind": "bad_request"}, 400
     try:
@@ -85,6 +94,12 @@ def handle(data: dict, actor: dict, store=None, clock=time.time) -> tuple[dict, 
             got = {"tenants": ta.tenants(store, clock()), "audit": ta.recent_audit(store), "switches": switches()}
         except Exception as e:  # noqa: BLE001
             return {"error": f"The access table could not be read ({type(e).__name__}).", "kind": "unavailable"}, 503
+        from . import invoice_entitlements as inv
+        if inv.enabled():                                # INV1: only with KRUSGRAPH_INVOICES on
+            try:
+                got["invoiced"] = inv.listing(store, clock())
+            except Exception as e:  # noqa: BLE001 — the rest of the page still works
+                got["invoiced"] = {"error": f"The invoiced rows could not be read ({type(e).__name__})."}
         from . import onboarding_funnel
         if onboarding_funnel.enabled():                  # ONB1: only with KRUSGRAPH_ONBOARDING_FUNNEL on
             try:
@@ -200,8 +215,68 @@ A change here takes effect at once on this replica and within a minute on the ot
 <h2>Latest changes</h2>
 <table><thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Tenant id</th><th>Detail</th><th>Outcome</th></tr></thead>
 <tbody>{audit or '<tr><td colspan="6">No changes yet.</td></tr>'}</tbody></table>
-{_funnel_html(answer.get("funnel"))}<p><a href="{_e(PATH)}">Back to the app</a></p>
+{_invoices_html(answer.get("invoiced"), action, key)}{_funnel_html(answer.get("funnel"))}<p><a href="{_e(PATH)}">Back to the app</a></p>
 </main></body></html>"""
+
+
+def _invoices_html(got: dict | None, action: str, key: str) -> str:
+    """INV1: the invoiced organisations: grant, extend and end, with the latest changes (who = an object id)."""
+    if got is None:
+        return ""
+    if got.get("error"):
+        return f'<h2>Invoiced organisations</h2>\n<p class="admin-error" role="alert">{_e(got["error"])}</p>\n'
+    from .invoice_entitlements import ENV, PLANS, REF_MAX, EUROPE
+    hidden = f'<input type="hidden" name="key" value="{_e(key)}">'
+    rows = []
+    for r in got.get("invoices") or []:
+        forms = ""
+        if not r.get("ended_at"):
+            forms = (f'<form method="post" action="{_e(action)}" class="inline">{hidden}'
+                     f'<input type="hidden" name="action" value="invoice-extend"><input type="hidden" name="tenant" '
+                     f'value="{_e(r["org"])}"><input name="until" type="date" required aria-label="New end day">'
+                     f'<button type="submit">Extend</button></form>'
+                     f'<form method="post" action="{_e(action)}" class="inline">{hidden}'
+                     f'<input type="hidden" name="action" value="invoice-end"><input type="hidden" name="tenant" '
+                     f'value="{_e(r["org"])}"><button type="submit">End now</button></form>')
+        rows.append(f"<tr><td><code>{_e(r['org'])}</code></td><td>{'yes' if r.get('active') else 'no'}</td>"
+                    f"<td>{_e(r.get('plan'))}</td><td>{_e(r.get('start'))}</td><td>{_e(r.get('end'))}</td>"
+                    f"<td>{_e(r.get('seats') or '')}</td><td>{_country_cell(r.get('country'), EUROPE)}</td><td>{_e(r.get('invoice_ref'))}</td><td>{forms}</td></tr>")
+    audit = "".join(f"<tr><td>{_e(a['at'])}</td><td><code>{_e(a['by'])}</code></td><td>{_e(a['action'])}</td>"
+                    f"<td><code>{_e(a['org'])}</code></td><td>{_e(a['detail'])}</td><td>{_e(a['outcome'])}</td></tr>"
+                    for a in got.get("audit") or [])
+    plans = "".join(f'<option value="{_e(p)}">{_e(p)}</option>' for p in PLANS)
+    on = "on" if got.get("switch") else "off: the rows are kept but not read"
+    return f"""<h2>Invoiced organisations</h2>
+<p>Create for an organisation the publisher invoices directly, as an active Marketplace subscription opens it.
+Read from the table ({ENV}): <strong>{_e(on)}</strong>. Active through the end day (UTC). No amount is kept here.</p>
+<form method="post" action="{_e(action)}">{hidden}<input type="hidden" name="action" value="invoice-grant">
+<label>Tenant id <input name="tenant" required pattern="[0-9a-fA-F-]{{36}}" size="38"></label>
+<label>Plan <select name="plan">{plans}</select></label>
+<label>First day <input name="start" type="date"></label>
+<label>Last day <input name="until" type="date" required></label>
+<label>Seats (optional) <input name="seats" type="number" min="1"></label>
+<label>Invoice reference <input name="ref" required maxlength="{REF_MAX}"></label>
+<label>Billing country (ISO code) <input name="country" maxlength="2" size="3" pattern="[A-Za-z]{{2}}"></label>
+<label><input type="checkbox" name="force" value="1"> Grant although the country is outside Europe</label>
+<button type="submit">Grant</button></form>
+<p>Invoices go only to customers within Europe ({len(EUROPE)} countries: the EU and EEA, Switzerland and the United
+Kingdom); everyone else buys through Microsoft Marketplace. A country outside that list is refused unless the box is
+ticked.</p>
+<table><thead><tr><th>Organisation</th><th>Active</th><th>Plan</th><th>First day</th><th>Last day</th><th>Seats</th>
+<th>Country</th><th>Invoice reference</th><th>Change</th></tr></thead>
+<tbody>{''.join(rows) or '<tr><td colspan="9">No invoiced organisations.</td></tr>'}</tbody></table>
+<table><thead><tr><th>When (UTC)</th><th>Who (object id)</th><th>What</th><th>Organisation</th><th>Detail</th><th>Outcome</th></tr></thead>
+<tbody>{audit or '<tr><td colspan="6">No changes yet.</td></tr>'}</tbody></table>
+"""
+
+
+def _country_cell(country, europe) -> str:
+    """INV1: the billing country, with a warning when none is recorded or it is outside Europe (granted with force)."""
+    if not country:
+        return '<span class="admin-error">not recorded (invoices go only within Europe)</span>'
+    if country not in europe:
+        return f'{_e(country)} <span class="admin-error">outside Europe, granted with force</span>'
+    return _e(country)
 
 
 def _funnel_html(funnel: dict | None) -> str:

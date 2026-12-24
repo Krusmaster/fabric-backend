@@ -10,6 +10,8 @@ The agent gets, in the shapes the Fabric data agent documentation describes:
   the header amounts that must not be summed over line rows (amounts.check, and validate_plan's amount_levels with the
   n106 flat-table findings when the plan was counted);
 - a data source description;
+- (DESC1) the column texts a landed SAP text table or a declared rules file gives, as in data_dictionary's notebook
+  draft (descriptions.declared), personal-data columns left out; nothing is added for a plan without them;
 - three to five example questions with their T-SQL from answer_query_draft (answers.draft), each over safe joins only,
   with a comment that names the joins.
 
@@ -432,10 +434,14 @@ def build(plan: Plan, source_name: str, schema: str, personal_data: dict | None 
     amount_lines = [f"- {a['instruction']} ({a['status']}; {a['via']})" for a in amts]
     used = {plan.keys.get(t.name, ([], "K3"))[1] for t in plan.schema} | {r.rule for r in plan.relationships}
     rules = [f"- {k}: {v.split(' (')[0]}" for k, v in RULES.items() if k in used and k != "confirmed"]
+    from . import descriptions as _descriptions                       # DESC1: the declared column texts the notebook draft sets
+    column_lines = _descriptions.declared(plan, personal_data)
+
     def ds_sections(tables):
         return [
             ("## General knowledge", [f"Tables live in {_sw(schema)} of {source_name}. {status}"], 0, ""),
             ("## Table descriptions", tables, 5, "table descriptions"),
+            ("## Column descriptions (declared)", column_lines, 6, "declared column descriptions"),
             ("## Safe joins (checked, many-to-one)", safe_lines, 0, ""),
             ("## Safe paths", path_lines, 4, "safe paths"),
             ("## Joins that are not safe", unsafe_lines, 2, "joins that are not safe"),
