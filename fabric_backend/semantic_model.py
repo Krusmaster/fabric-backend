@@ -338,6 +338,23 @@ def active_relationships(plan: Plan, rels: list[Relationship], validation: dict 
 from .graphs import COUNTED_RULE as COUNTED_SAID      # noqa: E402  (BL63: one text for the model and analyze_schema)
 
 
+def _agreement(validation: dict | None, r: Relationship) -> dict | None:
+    """GRAPH2b: the path agreement of an inactive link, for summary.inactive; None without one (the switch off)."""
+    if not (validation or {}).get("path_agreement"):
+        return None
+    from . import path_agreement
+    return path_agreement.agreement_of(validation, r.source, r.source_cols, r.target)
+
+
+def _with_agreement(inactive: list[dict], validation: dict | None) -> list[dict]:
+    """GRAPH2b: validate_plan's path agreement words on each inactive link it counted; the list as it was without them
+    (the switch KRUSGRAPH_PATH_AGREEMENT off). Never changes which link is active."""
+    if not (validation or {}).get("path_agreement"):
+        return inactive
+    from . import path_agreement
+    return path_agreement.annotate(inactive, validation)
+
+
 def active_set(plan: Plan, rels: list[Relationship], validation: dict | None = None, basis_plan: Plan | None = None,
                counted: bool = True, basis: dict | None = None):
     """(active, inactive with the reason, evidence): `evidence` is None when nothing was counted (the forest by
@@ -352,8 +369,10 @@ def active_set(plan: Plan, rels: list[Relationship], validation: dict | None = N
     counted = graphs.counted_active_set(plan, es, validation, basis_plan, basis) if counted else None
     if counted is None:
         active, inactive = graphs.spanning_forest(plan, es)
+        inactive = _with_agreement(inactive, validation)
         return [e["rel"] for e in active], [(e["rel"], e["why"]) for e in inactive], None
     active, inactive = counted
+    inactive = _with_agreement(inactive, validation)
     # The files list the relationships in the forest's order where the counts agree with it, so a model whose active
     # set the counts leave as it was is written byte for byte as before; the rest follow in the counted order.
     old_active, old_inactive = graphs.spanning_forest(plan, es)
@@ -1184,6 +1203,9 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         readme += _images.readme(images)
     for r, why in inactive:
         readme.append(f"- `{r.source}.{r.source_cols[0]} -> {r.target}` is inactive: {why}. Use USERELATIONSHIP in DAX or pick another active one.")
+    if (validation or {}).get("path_agreement"):                  # GRAPH2b: what the two paths' count means for it
+        from . import path_agreement as _pa
+        readme += _pa.readme_lines(inactive, validation, measures)
     for r in composite:
         readme.append(f"- `{r.source}.{'+'.join(r.source_cols)} -> {r.target}.{'+'.join(r.target_cols)}` ({plan.label(r.rule)}) is not in the model: "
                       f"{why_not(r)}.")
@@ -1266,7 +1288,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
                "relationships_active": len(active), "relationships_inactive": len(inactive),
                "relationships_not_expressible": len(composite), "keyless": keyless, "composite_keys": multi_key,
                "storage_mode": "directLake (SQL analytics endpoint)", "compatibility_level": COMPATIBILITY_LEVEL,
-               "inactive": [{"source": r.source, "columns": r.source_cols, "target": r.target, "rule": r.rule, "why": why} for r, why in inactive],
+               "inactive": [{"source": r.source, "columns": r.source_cols, "target": r.target, "rule": r.rule, "why": why,
+                             **({"agreement": a} if (a := _agreement(validation, r)) else {})} for r, why in inactive],
                **({"active_by_counts": {"rule": COUNTED_SAID, "relationships": counted,
                                         **({"confirmed_without_match": warned} if warned else {}),
                                         **({"r3_targets": r3} if r3 else {})}}

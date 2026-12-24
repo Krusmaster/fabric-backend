@@ -2212,6 +2212,26 @@ def validate_plan(workspace: _p.Workspace, source: _p.Source, schema: _p.Schema 
             REPO_HINTS.reset(mark)
 
 
+PATH_AGREEMENT = "KRUSGRAPH_PATH_AGREEMENT"
+
+
+def _path_agreement_on() -> bool:
+    """GRAPH2b: KRUSGRAPH_PATH_AGREEMENT=1 or true counts, in validate_plan, whether two paths between the same tables
+    lead to the same row (path_agreement.py). Off (unset, empty, 0, false): every answer is as before."""
+    return os.environ.get(PATH_AGREEMENT, "").strip().lower() in {"1", "true"}
+
+
+def _with_path_agreement(p, execute, validation: dict | None, tables=None, max_items: int = 200) -> dict | None:
+    """GRAPH2b: validation with path_agreement added when the switch is on (the counts it needs are validation's keys);
+    validation unchanged otherwise. Never changes which relationship is active."""
+    if validation is None or not _path_agreement_on():
+        return validation
+    from . import path_agreement as _pa
+    validation["path_agreement"] = _pa.check(p, execute, validation, tables=tables,
+                                             limit=min(_pa.MAX_PAIRS, max(1, int(max_items))))
+    return validation
+
+
 def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail, profile, sql_sums, fixes, review, tables,
                    resume_from, csn_path, query, refresh_metadata, receipt, ctx) -> str:
     from . import privacy as _privacy, profile as _profile
@@ -2239,6 +2259,8 @@ def _validate_plan(workspace, source, schema, keys, confirmed, max_items, detail
         docs = _document_links(p, execute) if not resume_from else None  # DL1: the document links, counted
         from . import sap_flow as _sap_flow                             # SR3: the SAP process flow, F1 to F8, counted
         flow = _sap_flow.check(p, execute) if not resume_from and _sap_flow.applies(p) else None
+        if not resume_from:                                             # GRAPH2b: only with KRUSGRAPH_PATH_AGREEMENT on
+            _with_path_agreement(p, execute, out, tables=keep, max_items=max_items)
         if sql_sums:                                                    # n134: view definitions only, no rows
             from . import sql_sums as _sql_sums
             sums = _sql_sums.check_connection(p, execute)
@@ -2358,6 +2380,7 @@ def _review_file(workspace, source, schema, keys, confirmed, decisions, previous
         p, base = _hosted_plan(s, k, c, counted), _hosted_plan(s, None, None, counted)
         keep = _compact.match_tables(p.schema, tables)
         checks = _evidence.validate(p, execute, max_items=max(1, min(int(max_items), 200))) if validate else None
+        checks = _with_path_agreement(p, execute, checks, tables=keep, max_items=max_items)   # GRAPH2b: switch on only
         if checks is not None:                                         # SR5: the flow's findings for the review
             from . import sap_flow as _sap_flow
             if _sap_flow.applies(p):
@@ -3111,7 +3134,7 @@ def semantic_model_draft(workspace: _p.Workspace, source: _p.Source, name: _p.Mo
         _s, execute = _connected(workspace, source, schema, ctx)
         schema = _s.schema                                   # n175: the name the metadata returns
         try:
-            checked = _evidence.validate(p, execute)
+            checked = _with_path_agreement(p, execute, _evidence.validate(p, execute), max_items=60)   # GRAPH2b
         finally:
             getattr(execute, "close", lambda: None)()
     keep = _compact.match_tables(p.schema, tables)

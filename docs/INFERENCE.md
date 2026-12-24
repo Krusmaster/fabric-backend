@@ -356,6 +356,165 @@ On the synthetic samples (`tests/test_e5_r3_counted_targets.py`):
 A small synthetic schema in the test covers the other outcomes: one target of three matching (picked), none matching
 (refuted), two matching (a person chooses, none active), and a confirmation that settles a group.
 
+## Two paths, same answer? (round GRAPH2b, 24 December 2026; unit tests only, not run in Fabric)
+
+A semantic model keeps one active path between two tables. When the plan reaches a table two ways, one link is left
+inactive (section above). Two kinds of second path look the same in the diagram and mean different things:
+
+- a **shortcut**: `orders.customer_id -> customers` next to `orders.ship_to_id -> addresses.customer_id -> customers`.
+  If both lead from an order to the same customer, the direct link repeats the longer path;
+- a **role**: `sales.order_date_id` and `sales.ship_date_id`, both to `dates`. They lead to different rows, and each
+  link has its own meaning.
+
+With the operator switch `KRUSGRAPH_PATH_AGREEMENT` on (`1` or `true`; off when unset, empty, `0` or `false`, and then
+every answer is byte for byte as before), `validate_plan` counts, for each pair of paths, on how many rows the two
+lead to the same target row. The count never changes which relationship is active.
+
+### Mathematics
+
+**A link is a relation.** A link $r$ from table $A$ (columns $c_r$) to table $B$ (key $k_B$) is
+
+$$R_r \;=\; \{\, (x, y) \in A \times B \;:\; x[c_r] = y[k_B] \,\}.$$
+
+When $k_B$ is unique, $R_r$ is a partial function $A \rightharpoonup B$: each row has at most one target, and a row with
+an empty value, or a value missing in $B$, has none.
+
+**A path is a composition**, read from the left:
+
+$$R_1 \circ R_2 \;=\; \{\, (x, z) \;:\; \exists y \;\; (x, y) \in R_1 \,\wedge\, (y, z) \in R_2 \,\}, \qquad
+R_P = R_{r_1} \circ R_{r_2} \circ \dots \circ R_{r_k}.$$
+
+$R_P$ is a partial function when every link is one. Its domain is $D_P = \{\, x \in A : R_P(x) \text{ exists} \,\}$.
+
+**Agreement.** For two paths $P$ and $Q$ from $A$ to $C$:
+
+$$
+\begin{aligned}
+\text{compared} &= |D_P \cap D_Q|, &\qquad \text{same} &= \big|\{\, x \in D_P \cap D_Q : R_P(x) = R_Q(x) \,\}\big|,\\[2pt]
+\text{only\_first} &= |D_P \setminus D_Q|, &\qquad \text{only\_second} &= |D_Q \setminus D_P|,
+\end{aligned}
+\qquad
+\operatorname{agree}(P, Q) \;=\; \frac{\text{same}}{\text{compared}} .
+$$
+
+The diagram commutes, $R_P = R_Q$, exactly when $\operatorname{agree} = 1$ and both one-sided counts are 0. The shortcut
+is then derived from the longer path: leaving it out is the transitive reduction of the graph, backed by a count
+instead of assumed.
+
+**The last hop needs no join.** $R_P(x)$ is fixed by the key value the last link carries, read in the table before
+the target: $v_P(x) = \big(R_{r_1} \circ \dots \circ R_{r_{k-1}}\big)(x)\,[c_{r_k}]$. Because $k_C$ is unique,
+
+$$R_P(x) = R_Q(x) \iff v_P(x) = v_Q(x) \quad \text{when both values are in } C .$$
+
+A path of $k$ links costs $k - 1$ joins, and two parallel links cost none. The difference from the strict definition is
+rows where $v_P(x) = v_Q(x)$ but the value is missing in $C$; the relationship check already counts those as orphans,
+and the answer's `note` says so.
+
+**What "all the same" says about tomorrow.** The count covers the whole table today, not a sample. If future rows are
+assumed to look like today's (an assumption, not a fact), zero differences among $n$ compared rows put an upper bound of
+about $p_{\max} \approx 3/n$ on the share that differs (95 %, the rule of three: $(1-p)^n = 0.05$). The shop's 60 of
+60 does not rule out 5 %. That is why `same` on fewer than `FEW_ROWS` compared rows carries `few_rows`
+($3/300 = 1\ \%$, the same line as `mostly_same`).
+
+**Outcomes** (constants in `fabric_backend/path_agreement.py`; a test keeps this text and the code equal):
+`MOSTLY = 0.99`, `FEW_ROWS = 300`.
+
+| Outcome | When | In words |
+| --- | --- | --- |
+| `not_comparable` | compared = 0 | No row has a value on both paths. |
+| `same` | same = compared > 0 | The same row on every compared row; `few_rows` when compared < 300. |
+| `mostly_same` | same < compared, agree ≥ 0.99 | Nearly always the same; the rows that differ are a finding, never a decision. |
+| `differs` | agree < 0.99 | The links mean different things; a role name is suggested. |
+
+Coverage is reported apart (`only_first`, `only_second`) and does not change the outcome.
+
+### Code
+
+| What | Where |
+| --- | --- |
+| The pairs: directed paths from the many side to the one side, at most `MAX_HOPS = 3` links, no table twice, inner tables apart, at most `MAX_TABLES = 4` tables per pair; self-references, conditional links and `plan.extended` are left out. Order: pairs with a link the active set left inactive, then parallel links, then fewer joins, then all links declared or confirmed, then names | `path_agreement.pairs`, `path_agreement.directed_paths` |
+| One counting statement per pair (five sums, no row returned), in the connection's dialect (T-SQL on the SQL analytics endpoint, Spark SQL through `dialects.DATABRICKS`); the parallel pairs of one table share one statement | `path_agreement.sql`, `path_agreement.combined_sql` |
+| A join only onto a table whose key this call counted unique with no NULL (`evidence.target_key_unique`), end values of the same kind of type, and the same key columns at the end; otherwise "not counted" with the reason, and no query | `path_agreement.blocked` |
+| The outcome | `path_agreement.outcome` |
+| At most `MAX_PAIRS = 20` pairs per call (and never more than `max_items`), each statement only while the call's time budget lasts (`budget.py`), three failures in a row stop the rest (`evidence.STOP_AFTER_FAILURES`); only when `resume_from` is 0 | `path_agreement.check` |
+| The switch, and where the count is added (`validate_plan`; `semantic_model_draft` and `review_plan` with `validate=true`) | `server._path_agreement_on`, `server._with_path_agreement` |
+| The summary form (pairs that are a plain `same` become a count) and the next step for a pair that differs | `path_agreement.digest`, `evidence.summarize`, `evidence.next_steps` |
+| The words next to the inactive link (analyze, model), the cycles marked and sorted, the README lines, the review's findings | `path_agreement.annotate`, `path_agreement.mark_cycles`, `path_agreement.readme_lines`, `review.other_checks` |
+
+The statement for the shop's pair, T-SQL:
+
+```sql
+SELECT COUNT_BIG(*) AS rows_read,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS compared,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) AND (s.[customer_id] = q1.[customer_id]) THEN 1 ELSE 0 END) AS same,
+  SUM(CASE WHEN (s.[customer_id] IS NOT NULL) AND NOT (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS only_first,
+  SUM(CASE WHEN NOT (s.[customer_id] IS NOT NULL) AND (q1.[customer_id] IS NOT NULL) THEN 1 ELSE 0 END) AS only_second
+FROM [shop].[orders] AS s LEFT JOIN [shop].[addresses] AS q1 ON s.[ship_to_id] = q1.[address_id]
+```
+
+Two parallel links read one table and join nothing: `s.[order_date_id] = s.[ship_date_id]`. A composite key compares
+every column (`s.[MANDT] = s.[MANDT] AND s.[KUNNR] = s.[KUNRG]`). No row value is ever written into a statement or an
+answer.
+
+### Using it: the shop
+
+On the synthetic shop (`fabric_backend/seed.py`, invented rows), with `orders.ship_to_id -> addresses` confirmed and
+`KRUSGRAPH_PATH_AGREEMENT=1` on the server, `validate_plan` answers (the `sql` field, given with `detail="full"`, is
+left out here; `tests/test_path_agreement.py` counts this example again):
+
+```json
+"path_agreement": {
+  "summary": "1 pair of paths counted: 1 same, 0 mostly same, 0 differs; 0 not counted",
+  "pairs": [{
+    "id": "pair:orders>customers:customer_id|ship_to_id>addresses.customer_id",
+    "from": "orders", "to": "customers",
+    "first": ["orders.customer_id -> customers (R1)"],
+    "second": ["orders.ship_to_id -> addresses (confirmed)", "addresses.customer_id -> customers (R1)"],
+    "rows": 60, "compared": 60, "same": 60, "differs": 0, "only_first": 0, "only_second": 0,
+    "agreement": 1.0, "outcome": "same", "few_rows": true,
+    "inactive": ["addresses.customer_id -> customers"],
+    "reads": "On 60 of 60 rows with a value on both paths, orders reaches the same customers row either way. Fewer than 300 rows were compared.",
+    "next": "Nothing changes on its own. To make orders.ship_to_id -> addresses.customer_id -> customers active instead, pass confirmed=[{source: addresses, source_cols: [customer_id], target: customers}]; confirmed links rank first in the active set."
+  }],
+  "not_counted": [],
+  "limits": {"pairs_found": 1, "max_pairs": 20, "max_hops": 3, "max_tables": 4},
+  "note": "Counts over the whole tables at the moment of the call. Two values that are equal but missing in the target count as the same; the relationship check counts those as orphans."
+}
+```
+
+Without the confirmed link the plan finds `orders.ship_to_id -> addresses` itself (rule R5, on the rows), the active
+set leaves that link inactive instead, and the count is the same 60 of 60.
+
+What to do with each outcome:
+
+- **`same`**: the inactive link is a shortcut. The model's README says it needs no USERELATIONSHIP and its column can
+  be hidden. Whether to switch which path is active is a person's choice (`next` gives the exact `confirmed`): the
+  same today is not the same for every future row, and the day an order ships to another customer's address, sales
+  per customer would follow the address without a word.
+- **`same` with `only_first` or `only_second` above 0**: one path reaches rows the other leaves empty; the README
+  suggests a combined column in gold (not built here).
+- **`mostly_same`**: look at the rows that differ (`sample_rows`) and record the decision in `review_plan`, which lists
+  the pair as a finding.
+- **`differs`**: a role, named from the inactive link's column (`ship_to`, `ship_date`). The README writes the two
+  ways Learn describes for role-playing dimensions
+  ([star schema guidance](https://learn.microsoft.com/en-us/power-bi/guidance/star-schema), "Role-playing dimensions";
+  [model relationships](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-relationships-understand),
+  "Make this relationship active"; both read 24 December 2026): a measure with USERELATIONSHIP over the inactive relationship, or a dimension table per
+  role when both roles filter one visual. Learn's star schema page offers a Power Query reference or a DAX calculated
+  table for that second table, while the
+  [Direct Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview) lists "Adding
+  multiple tables from the same data source table" as not supported in Power BI Desktop or web modeling; for a Direct
+  Lake model the role table would therefore be a gold view of its own. Not built in this round.
+- **`not_comparable`** or not counted: nothing is added.
+
+The summary form of `validate_plan` keeps every pair that is not a plain `same` and counts the rest
+(`same_left_out`); a pair that differs adds `semantic_model_draft` to `next_steps`. `analyze_schema` gets the same words
+only when it is passed counts, which the hosted tool does not do today.
+
+Not run in Fabric (docs/LIVE-TEST.md): the T-SQL against a SQL analytics endpoint, its capacity cost, and the Spark SQL
+form against a Databricks SQL warehouse. The thresholds 0.99 and 300 and the caps 3, 4 and 20 are choices, not
+measured on real data.
+
 ## Large schemas: time and answer size
 
 Measured on 26 October 2026 on synthetic schemas with 300 and 1 000 tables (`tests/test_compact_outputs.py::synth`:

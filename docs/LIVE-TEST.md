@@ -136,6 +136,8 @@ POL2 (23 December 2026, unit-tested only; not run in a Fabric tenant): to confir
 
 DUP1 (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_DUP1=1` on the server, in the editor in Fabric, that a Create started in a second browser tab while a step of the first tab's Create is still running sends nothing to Fabric and shows "An earlier Create may still be running" naming that step, that Continue there goes on with the first Create without a second item of the same name, and that a Create after the step has ended goes on as before; and with the switch off, that nothing changes. Not seen: two requests landing on two engine replicas at the same moment (not covered by the lock), and how long a real step stays running before it ends.
 
+GRAPH2b (24 December 2026, unit-tested only; not run in a Fabric tenant): to confirm with `KRUSGRAPH_PATH_AGREEMENT=1` on the server that `validate_plan` on the shop lakehouse answers `path_agreement` with one pair, `orders.customer_id -> customers` against `orders.ship_to_id -> addresses -> customers`, counted 60, 60, 60, 0, 0 (rows, compared, same, only first, only second) as SQLite counts it, that the T-SQL statement runs on the SQL analytics endpoint within the call's time budget, and the CPU time Query Insights shows for it; and with the switch off, that the answer is as before. Not seen: the Spark SQL form on a Databricks SQL warehouse, a plan with more than one pair, and the capacity cost on a large fact table.
+
 ## 3. Before the next `create_backend shop_api`
 
 `shop_api` carries `orders.ship_to_id → addresses.address_id` as the fields `orders.address` and `addresses.orders`.
