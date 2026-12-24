@@ -572,7 +572,8 @@ def gold_model(plan: Plan, gspec: dict, validation: dict | None = None, products
     said = (f"Built on gold: reads the gold views in schema {gschema} ({n_f} fact view(s), {n_d} dimension view(s), "
             + (f"{len(bridges['tables'])} bridge table(s), " if bridges else "")
             + f"a star schema), grouped into {len(groups)} data product(s): " + ", ".join(g["name"] for g in groups) + ".")
-    return {"plan": gp, "schema": gschema, "kinds": kinds, "product_of": {t: product_of[t] for t in views if t in product_of},
+    return {"images": {t: {i["as"]: i["from"] for i in v.get("images") or []} for t, v in views.items() if v.get("images")},
+            "plan": gp, "schema": gschema, "kinds": kinds, "product_of": {t: product_of[t] for t in views if t in product_of},
             "products": groups, "interfaces": interfaces, "said": said,
             "data_products": [{"name": g["name"], "perspective": g["name"], "tables": g["tables"], "display_folder": g["name"]} for g in groups],
             "interfaces_list": iface_list, "left_out": left_out, "fact_to_fact_left_out": f2f, "not_related": not_related,
@@ -873,6 +874,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     # BIN1: Direct Lake refuses a binary column on any table; without one the plan is the same object, untouched
     from . import direct_lake_columns as _dl_columns, image_columns as _images
     images = _images.found(plan) if _images.on() else {}            # BIN2: text columns with a picture, next to a binary one
+    images_not_marked = []
+    from . import hardening_c as _hardening
+    if images and _hardening.bin2_own():                             # SEC4c: only the gold spec's own image columns
+        images, images_not_marked = _hardening.own_images(images, on_gold)
     plan, binary_left_out = _dl_columns.drop(plan)
     # GUID1: a uniqueidentifier column is a GUID to Direct Lake, and a warehouse stores it as binary in Delta; it stays only
     # when KRUSGRAPH_GUID1 is on and the model reads the silver tables or gold views, where the silver notebook wrote text
@@ -1356,6 +1361,8 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
         summary["guid_columns_as_text"] = guid_kept
     if images:                                                     # BIN2: only with the switch on and an image column
         summary["image_columns"] = _images.model_summary(images)
+    if images_not_marked:                                          # SEC4c: KRUSGRAPH_BIN2_OWN, off by default
+        summary["image_columns_not_marked"] = images_not_marked
     if flat:
         summary["flat_amounts"] = [{"table": t, "column": c, "header": h, "summarize_by": "none"} for (t, c), h in flat.items()]
     if dup.keys() & names:                                         # n150: only when the rows showed one

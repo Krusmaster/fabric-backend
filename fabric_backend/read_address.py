@@ -21,6 +21,10 @@ What the address is:
 - start, the guided path, is served without its dry-run and create steps (START_APP_STEPS) and without its create and
   confirm parameters: a call that asks for them answers like a refused create, and a served step's actions and `after`
   lead to /app instead of to a dry run.
+- SEC4b: a row-value flag sent with any value but false or null (a text "true" too) is refused as true is, and the
+  parameters the listing leaves out are never passed on to the tool. With KRUSGRAPH_READ_NO_SYNC=1 (hardening.py, off
+  by default) the sync parameters (sync_sql_endpoint, refresh_metadata) are left out too. The protection is the
+  address: the same sign-in and token work at /mcp, where the creating tools are.
 - Every answer is given as KRUSGRAPH_NO_ROW_VALUES=1 gives it (switches.without_row_values): row lists become their
   count, a quoted value in an error or hint becomes "…", and next_steps that point at a tool not served here are dropped.
 
@@ -143,7 +147,17 @@ def refusal(name: str, reason: str, arguments: dict | None = None, flag: str | N
 
 
 def _hidden_params(name: str) -> tuple:
-    return ROW_VALUE_FLAGS + (START_CREATE_PARAMS if name == START else ())
+    from . import hardening
+    sync = hardening.SYNC_PARAMS if hardening.read_no_sync() else ()    # SEC4b: KRUSGRAPH_READ_NO_SYNC, off by default
+    return ROW_VALUE_FLAGS + (START_CREATE_PARAMS if name == START else ()) + sync
+
+
+def row_value_flag(arguments) -> str | None:
+    """The first row-value flag the call sends with any value other than false or null (SEC4b: a text "true", 1 or
+    "yes" is refused as true is, since the tool's own argument model would read it as true). The listing offers none
+    of these parameters here, so no call made from the listing sends one."""
+    a = arguments if isinstance(arguments, dict) else {}
+    return next((f for f in ROW_VALUE_FLAGS if f in a and a[f] is not None and a[f] is not False), None)
 
 
 def listed_tool(tool):
@@ -256,7 +270,7 @@ def make(main):
         if tool is None:                                  # no server defines it: the SDK's own Unknown tool error
             return await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
         reason = why_not(name, tool.annotations)
-        flag = next((f for f in ROW_VALUE_FLAGS if (arguments or {}).get(f) is True), None)
+        flag = row_value_flag(arguments)
         body = None
         if reason or flag:
             body = refusal(name, reason, arguments, flag=None if reason else flag)
@@ -264,7 +278,8 @@ def make(main):
             body = start_refusal(arguments)
         if body is not None:
             return CallToolResult(content=[TextContent(type="text", text=json.dumps(body, indent=2))], is_error=True)
-        arguments = {k: v for k, v in (arguments or {}).items() if not (name == START and k in START_CREATE_PARAMS)}
+        hidden = _hidden_params(name)                     # what the listing leaves out is never passed on
+        arguments = {k: v for k, v in (arguments or {}).items() if k not in hidden}
         result = await main._tool_manager.call_tool(name, arguments, context, convert_result=True)
         return _filtered(result, (lambda t: start_answer(t, arguments)) if name == START else None)
 

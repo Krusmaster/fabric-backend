@@ -174,7 +174,7 @@ def test_agent_spec_gets_the_section_when_the_call_carries_one():
         got = PA.with_agent(spec)
     finally:
         PA.AGENT_ABOUT.reset(token)
-    assert got["instructions"].startswith("Plan.\n\n## About this data product\n- Purpose: Customers")
+    assert got["instructions"].startswith("Plan.\n\n## About this data product\n- Purpose: \"Customers")   # SEC4b: quoted
     assert got["layers"][0]["instructions"] == got["instructions"]
     assert got["layers"][1] == "odd"
     assert spec["instructions"] == "Plan."                            # the draft itself is not changed

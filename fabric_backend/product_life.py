@@ -60,6 +60,8 @@ Not verified against Fabric: none of these calls has run against a live workspac
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import base64
 import hashlib
 import json
@@ -125,7 +127,7 @@ def list_items(http, workspace: str) -> dict[str, dict]:
         for it in body.get("value", []):
             if it.get("id"):
                 out[it["id"]] = it
-        url, pages = body.get("continuationUri"), pages + 1
+        url, pages = _next_page(body, url), pages + 1
     return out
 
 
@@ -193,7 +195,7 @@ def people(http, workspace: str) -> list[dict] | None:
                 continue
             upn = (p.get("userDetails") or {}).get("userPrincipalName")
             out.append({"name": p["displayName"], "type": p["type"], "role": a.get("role"), **({"upn": upn} if upn else {})})
-        url, pages = body.get("continuationUri"), pages + 1
+        url, pages = _next_page(body, url), pages + 1
     out.sort(key=lambda x: (x["type"] != "User", x["name"].lower()))
     return out
 

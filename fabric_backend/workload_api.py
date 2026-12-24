@@ -88,6 +88,8 @@ proposal in the editor's words (suggest_products), and the ticked ones come back
 """
 from __future__ import annotations
 
+from .hardening_c import next_page as _next_page  # SEC4c: KRUSGRAPH_PAGE_HOST, off by default
+
 import contextvars
 import hashlib
 import json
@@ -1975,7 +1977,7 @@ def run_selfcheck(req: dict) -> dict:
             r.raise_for_status()
             body = r.json()
             ws = next((w for w in body.get("value", []) if str(w.get("id", "")).lower() == req["workspace"]), None)
-            url = body.get("continuationUri")
+            url = _next_page(body, url)
     except requests.RequestException:
         ws = None
     if ws is None:
@@ -2689,7 +2691,7 @@ def _fabric_list(url: str, headers: dict) -> list[dict]:
         r.raise_for_status()
         body = r.json() or {}
         out += [x for x in body.get("value") or [] if isinstance(x, dict)]
-        url = body.get("continuationUri")
+        url = _next_page(body, url)
     return out
 
 

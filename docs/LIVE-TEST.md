@@ -662,6 +662,10 @@ After a build of `pipeline_shop` and `shop_model` on `demo_lh`, schema `shop` (f
 
 `tests/test_deploy2_start.py` starts the server with `KRUSGRAPH_MCP_APPS=1` and the other production switches, with dummy values. Not run in Azure: the next automatic deploy is the live check (its `/healthz` should report the new build), and `/mcp/read`'s initialize from a real MCP client has not been read.
 
+## The docs pages per built item (ITEMS1, 24 December 2026)
+
+Docs only: the pages under `/docs/items` call nothing in Fabric, so there is nothing of theirs to run live. What they say about Fabric's limits and preview status was read on Microsoft Learn on 24 December 2026 and not tried in a tenant; what they say each creating tool does was read from the code and its tests, and is as far tested live as the lines for that tool above. Not run by us at all: dbt on the drafted project, publishing a drafted semantic view, and the Databricks and Snowflake drafts the pages name as alternatives.
+
 ## Databricks
 
 For a trial workspace of your own (Databricks Free Edition or a trial account), from the **local** stdio server with
@@ -883,3 +887,13 @@ MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/A
 /docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
 recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
 Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
+
+SEC4b (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with `KRUSGRAPH_READ_NO_SYNC=1`, that `list_tables` at `/mcp/read` lists no `sync_sql_endpoint` and starts no sync when one is sent; with `KRUSGRAPH_NAME_CHECK=1`, that `create_data_agent`'s dry run on a warehouse with a column whose name is a sentence lists it under `names_to_check`; that the hosted editor's start-up error box still shows the error's message (the editor's own build and its vitest suite were not run here).
+
+SEC4c (24 December 2026, unit-tested only): not run against Fabric. To confirm in a live tenant: with
+`KRUSGRAPH_PAGE_HOST=1`, that a workspace with more items than one page lists them all (Fabric's next page is on the
+same host); with `KRUSGRAPH_ALERT_GUARD=1`, that the drift monitor's e-mail shows a table name holding `<` or `&` as
+text, and that its line breaks read as before (whether the Office 365 Outlook activity reads the body as HTML has not
+been tried); with `KRUSGRAPH_BIN2_OWN=1`, that a model on the gold views still shows its pictures; with
+`KRUSGRAPH_CREATE_FRESH=1` and `KRUSGRAPH_PERF1=1`, that a Create right after a review sends the counting statements
+again.

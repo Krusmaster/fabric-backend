@@ -76,12 +76,16 @@ export async function initialize(params: InitParams) {
         console.log('✅ App component rendered successfully');
     } catch (error) {
         console.error('❌ Error during React rendering:', error);
-        rootElement.innerHTML = `
-            <div style="padding: 20px; color: red; font-family: monospace;">
-                <h2>❌ React Rendering Error</h2>
-                <p>Error: ${error.message}</p>
-                <pre>${error.stack}</pre>
-            </div>
-        `;
+        // SEC4b: the error's text is set as text, never parsed as HTML
+        const box = document.createElement('div');
+        box.setAttribute('style', 'padding: 20px; color: red; font-family: monospace;');
+        const title = document.createElement('h2');
+        title.textContent = '❌ React Rendering Error';
+        const message = document.createElement('p');
+        message.textContent = `Error: ${error?.message ?? String(error)}`;
+        const stack = document.createElement('pre');
+        stack.textContent = String(error?.stack ?? '');
+        box.append(title, message, stack);
+        rootElement.replaceChildren(box);
     }
 }
