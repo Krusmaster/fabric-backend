@@ -855,6 +855,17 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     from . import direct_lake_columns as _dl_columns, image_columns as _images
     images = _images.found(plan) if _images.on() else {}            # BIN2: text columns with a picture, next to a binary one
     plan, binary_left_out = _dl_columns.drop(plan)
+    # GUID1: a uniqueidentifier column is a GUID to Direct Lake, and a warehouse stores it as binary in Delta; it stays only
+    # when KRUSGRAPH_GUID1 is on and the model reads the silver tables or gold views, where the silver notebook wrote text
+    from . import guid_columns as _guids
+    guid_kept = guid_left_out = None
+    if _guids.found(plan):
+        on_layer = bool(on_gold) or bool(on_silver and pipeline_layer(info))
+        if not on_layer and combined is not False and _guids.on():
+            on_layer = bool(_combined.layer(info, _combined.carry(plan, tables)[1]))
+        guid_kept = _guids.keeps(plan, on_layer)
+        if not guid_kept:
+            plan, guid_left_out = _guids.drop(plan)
     original = plan
     plan, carried = _combined.carry(original, tables) if combined is not False else (original, {})
     layer = _combined.layer(info, carried)
@@ -1164,6 +1175,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
     readme += ["", "## Decisions to check", ""]
     if binary_left_out:                                            # BIN1
         readme += _dl_columns.readme(binary_left_out)
+    if guid_left_out:                                              # GUID1
+        readme += _guids.readme(guid_left_out)
+    if guid_kept:
+        readme += [f"- {guid_kept['said']}"]
     images = {t: v for t, v in images.items() if f"definition/tables/{t}.tmdl" in parts}   # BIN2: the tables in the model
     if images:
         readme += _images.readme(images)
@@ -1312,6 +1327,10 @@ def draft(plan: Plan, info: dict, name: str = "semantic_model", tables: list[str
             summary["combined_key_columns"] = _combined.describe(carried)
     if binary_left_out:                                            # BIN1: only when a column was binary
         summary["binary_columns_left_out"] = binary_left_out
+    if guid_left_out:                                              # GUID1: only when a column was a uniqueidentifier
+        summary["guid_columns_left_out"] = guid_left_out
+    if guid_kept:                                                  # GUID1: switch on, a model on silver or gold
+        summary["guid_columns_as_text"] = guid_kept
     if images:                                                     # BIN2: only with the switch on and an image column
         summary["image_columns"] = _images.model_summary(images)
     if flat:
