@@ -874,3 +874,8 @@ synthetic plans and the shop sample only (`tests/test_graph2d_critical.py`). To 
 schema shop, as a graph"* and *"What builds on orders in demo_lh, schema shop?"*; expected with R5's `ship_to_id`: 4
 bearing tables, 4 bearing links, one block {addresses, customers, orders}, and orders and order_items reaching customers
 by 2 paths each.
+
+MATH1 (24 December 2026): the mathematics page (`fabric_backend/page_templates/ALGORITHMS.md`, on the site at
+/docs/concepts/mathematics) is documentation only, with no change to any tool's behaviour; its worked examples are
+recomputed from the synthetic samples on SQLite (`tests/test_math1_docs.py`). None of its numbers has been counted in
+Fabric, and the typeset page was looked at in Chromium only (Playwright, desktop and phone width, light and dark).
