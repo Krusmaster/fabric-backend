@@ -4139,7 +4139,8 @@ What Fabric does is read from Microsoft Learn on 24 December 2026, with the page
 Learn marks as preview is marked preview here with that date. Other platforms are named as alternatives with a link to
 their own documentation and nothing is claimed about how well they do it. How the keys and relationships themselves are
 worked out is on [How relationships are inferred](/docs/concepts/how-relationships-are-inferred) and
-[How {{PRODUCT}} uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), and is not repeated here.
+[How {{PRODUCT}} uses graph theory](/docs/concepts/how-krusgraph-uses-graph-theory), with the formulas on
+[The mathematics](/docs/concepts/mathematics), and is not repeated here.
 
 **Need by need**
 
